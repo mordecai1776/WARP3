@@ -1363,23 +1363,57 @@ class Eye:
         # Intention (Andrew, 2026-11-01; the area held_out_delta): the held-back pieces read before and after the
         # rounds — what the concept knows of pieces it was never trained on, beside how well it fits its set.
         watched_before = self._watched_reading(trainable)
+        # Intention (Andrew, 2026-11-01: "If there is no improvement from training there is a problem"; the area
+        # held_out_delta; eye/keep_if_better.py): the pair is copied before training, and after every round the
+        # held-back share is read. The rounds stop once it stops rising (no more going over the same few pieces until
+        # they are right while the unseen ones get worse), and the training is kept only if the held-back share has
+        # not fallen past its own noise — else the best state read (before training, or the best round) goes back.
+        from .keep_if_better import restore, share_noise, snapshot, worse
+        from .tensegrity.trainable import TrainingBudgetExpired
+        held_rows = int(trainable.watched_inputs.size(0)) if getattr(trainable, "watched_inputs", None) is not None else 0
+        noise = share_noise(watched_before, held_rows) if watched_before is not None else None
+        start = snapshot(pair.pair) if noise is not None else None
+        best_read, best_state, best_round = watched_before, start, 0
         rounds = []
         prior = self.knowledge.get(name)
-        while True:
-            knowledge = Tensegrity(most).run(trainable, prior)
-            rounds.append(knowledge)
-            prior = knowledge
-            # Intention: rounds go on until the set is answered right (the
-            # desired goal), or a round finds no plan better than staying
-            # as it was, or the caller's own limit on rounds is reached.
-            if (trainable.all_right() or knowledge["chosen"].startswith("none")
-                    or (limit and len(rounds) >= limit)):
-                break
+        try:
+            while True:
+                knowledge = Tensegrity(most).run(trainable, prior)
+                rounds.append(knowledge)
+                prior = knowledge
+                read = self._watched_reading(trainable) if noise is not None else None
+                if read is not None and best_read is not None and read > best_read:
+                    best_read, best_state, best_round = read, snapshot(pair.pair), len(rounds)
+                held_stopped = read is not None and best_round < len(rounds)
+                # Intention: rounds go on until the set is answered right (the
+                # desired goal), or a round finds no plan better than staying
+                # as it was, or the caller's own limit on rounds is reached —
+                # or (2026-11-01) a round did not raise the held-back share.
+                if (trainable.all_right() or knowledge["chosen"].startswith("none")
+                        or (limit and len(rounds) >= limit) or held_stopped):
+                    break
+        except TrainingBudgetExpired:
+            # Intention: out of time part-way, nothing unmeasured is kept — the pair goes back, and the caller's
+            # weighted block (block_set) teaches the set instead, measured the same way.
+            if start is not None:
+                restore(pair.pair, start)
+            raise
         knowledge = dict(rounds[-1], rounds=len(rounds), goal_before=rounds[0]["goal_before"],
                          loss_before=rounds[0]["loss_before"], right_before=rounds[0]["right_before"],
                          maps=[r["map"] for r in rounds])
-        knowledge["watched_right_before"], knowledge["watched_right_after"] = (
-            watched_before, self._watched_reading(trainable))
+        watched_after = self._watched_reading(trainable)
+        gate = "unmeasured"
+        if noise is not None and watched_after is not None:
+            gate = "kept"
+            if best_read is not None and worse(best_read, watched_after, share_noise(best_read, held_rows)):
+                if restore(pair.pair, best_state):
+                    gate = "rolled_back" if best_round == 0 else f"kept_round_{best_round}"
+                    knowledge["watched_right_tried"] = watched_after
+                    watched_after = self._watched_reading(trainable)
+                else:
+                    gate = "kept (could not restore)"
+        knowledge["held_out_gate"], knowledge["held_out_noise"] = gate, noise
+        knowledge["watched_right_before"], knowledge["watched_right_after"] = watched_before, watched_after
         knowledge["keep"] = self._worth_keeping(len(pieces), of_piece, knowledge)
         knowledge["pieces"] = self._teaching(len(pieces), of_piece, knowledge)
         for taken, is_it in pieces:
@@ -1517,12 +1551,29 @@ class Eye:
             logging.getLogger(__name__).warning("watched reading: %s: %s", type(exc).__name__, exc)
             watched = None
         watched_before = self._watched_reading(watched) if watched is not None else None
+        # Intention (Andrew, 2026-11-01; eye/keep_if_better.py): the block is kept only if the held-back share has
+        # not fallen past its own noise; else the pair goes back to how it was.
+        from .keep_if_better import restore, share_noise, snapshot, worse
+        rows = int(watched.watched_inputs.size(0)) if watched is not None else 0
+        noise = share_noise(watched_before, rows) if watched_before is not None else None
+        pair = self.concepts.pairs[name].pair
+        start = snapshot(pair) if noise is not None else None
         did = fitted_block(self, name, [(self.lesson(taken), bool(is_it)) for taken, is_it in everything])
         mistakes = did["mistakes"][:len(pieces)]
+        watched_after = self._watched_reading(watched) if watched is not None else None
+        gate, tried = "unmeasured", None
+        if noise is not None and watched_after is not None:
+            gate = "kept"
+            if worse(watched_before, watched_after, noise):
+                if restore(pair, start):
+                    gate, tried, watched_after = "rolled_back", watched_after, self._watched_reading(watched)
+                else:
+                    gate = "kept (could not restore)"
         return {"concept": name, "examples": len(pieces),
-                "watched": int(watched.watched_inputs.size(0)) if watched is not None else 0,
+                "watched": rows,
                 "watched_right_before": watched_before,
-                "watched_right_after": self._watched_reading(watched) if watched is not None else None,
+                "watched_right_after": watched_after,
+                "watched_right_tried": tried, "held_out_gate": gate, "held_out_noise": noise,
                 "chosen": "a weighted block (out of time)",
                 "goal_before": did.get("before"), "goal_after": did.get("after"),
                 "right_before": did["right_before"], "right_after": did["right_after"],

@@ -4,7 +4,7 @@
 #  Pathway   : WARP2/projects/behemoth_eye/eye/master_practice.py
 #  Used by   : eye/warp_eye.py (kept with the Eye; practised every training
 #              turn), eye/warp_pictures.py (each picture and its words added).
-#  Uses      : eye/space_pair.py (the master's learn/read); pairs/pop_pair.py
+#  Uses      : eye/space_pair.py (the master's learn/read); eye/keep_if_better.py (the best state kept); pairs/pop_pair.py
 #              (HOLD_EVERY); torch;
 #              (stdlib) math, random, time.
 #  Description:
@@ -170,6 +170,13 @@ class MasterPractice:
         # row but the check rows, and teaches with none held back inside the
         # pair — the held-back rows are these check rows, kept apart here.
         order, _ = self._split()
+        # Intention (Andrew, 2026-11-01; eye/keep_if_better.py): measured on the check rows (never taught), the
+        # practice keeps its best state; if it ends below that best by more than the round-to-round noise it measured
+        # itself, the best goes back. Measured on taught rows only (too few check rows), nothing is put back.
+        from .keep_if_better import restore, snapshot, worse
+        held = self._measured_on()[1]
+        best_state = snapshot(master.pair) if held else None
+        steps, step_mean, step_square, last = 0, 0.0, 0.0, before
         while flat < patience and order:
             random.shuffle(order)
             for start in range(0, len(order), max(1, int(batch))):
@@ -183,13 +190,28 @@ class MasterPractice:
                     break
             rounds += 1
             now = self.measure(master)
+            steps += 1
+            change = now - last
+            last = now
+            delta = change - step_mean
+            step_mean += delta / steps
+            step_square += delta * (change - step_mean)
             if now > best + 1e-4:
                 best, flat = now, 0
+                if held:
+                    best_state = snapshot(master.pair)
             else:
                 flat += 1
             self.best_apart = max(self.best_apart, now)
             if seconds and time.monotonic() - began >= float(seconds):
                 break
+        noise = math.sqrt(step_square / (steps - 1)) if steps >= 2 else None
+        gate, tried = ("unmeasured" if not held or noise is None else "kept"), None
+        if held and worse(best, now, noise):
+            if restore(master.pair, best_state):
+                gate, tried, now = "kept_best", now, self.measure(master)
+            else:
+                gate = "kept (could not restore)"
         self.rounds += rounds
         # Intention: the measure named by what it is ("apart" or "fit"), so a
         # report never calls a fit "apart".
@@ -197,7 +219,9 @@ class MasterPractice:
         return {"rounds": rounds, "by": by, f"{by} before": round(before, 4), by: round(now, 4),
                 "best": round(self.best_apart, 4), "kept": len(self.inputs),
                 "held back": self._measured_on()[1],
-                "seconds": round(time.monotonic() - began, 2)}
+                "seconds": round(time.monotonic() - began, 2),
+                "held_out_gate": gate, "held_out_noise": None if noise is None else round(noise, 5),
+                "tried": None if tried is None else round(tried, 4)}
 
     def kept(self) -> dict:
         """Intention: everything needed to carry the practice over a restart."""

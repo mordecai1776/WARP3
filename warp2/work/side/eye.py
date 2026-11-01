@@ -331,6 +331,10 @@ class EyeStep(Step):
         # Intention (Andrew, 2026-11-01): the score read on held-back pieces, the old within-turn rise beside it.
         said["held_out"] = self._held_out(said["parts"])
         said["within_turn_rise"] = self._within_turn_rise(said)
+        # Intention (Andrew, 2026-11-01; eye/keep_if_better.py): how many trainings were kept, and how many put back
+        # because the pieces held back from them got worse.
+        gates = [str(p.get("held_out_gate")) for p in said["parts"] if isinstance(p, dict) and p.get("held_out_gate")]
+        said["held_out_gates"] = {g: gates.count(g) for g in sorted(set(gates))}
         said["trained_examples"] = sum(int(p.get("examples") or 0) for p in said["parts"] if isinstance(p, dict)
                                        and "class" in p) + sum(int(p.get("master taught") or 0)
                                                                for p in said["parts"] if isinstance(p, dict))

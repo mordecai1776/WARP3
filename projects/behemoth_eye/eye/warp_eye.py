@@ -577,6 +577,12 @@ class WarpEye:
                 take = max(1, min(int(take), len(items)))
                 began = time.monotonic()
                 taught = 0
+                # Intention (Andrew, 2026-11-01; eye/keep_if_better.py): the master's pass is kept only if its check
+                # rows (never taught) do not fall past the noise its own past passes measured; else it goes back.
+                from .keep_if_better import restore, snapshot, worse
+                practice_held = self.master_practice._measured_on()[1]
+                master_before = self.master_practice.measure(self.eye.master) if practice_held else None
+                master_state = snapshot(self.eye.master.pair) if practice_held else None
                 for item in items[:take]:
                     # Intention: THE CLOCK IS CHECKED PIECE BY PIECE. A piece
                     # is one whole look by the whole Eye, and the first turn
@@ -601,10 +607,33 @@ class WarpEye:
                 take = taught
                 pace.add(0.0, time.monotonic() - began, max(take, 1))
                 pace.into(known)
+                gate, master_after, master_tried, master_noise = "unmeasured", None, None, None
+                if master_before is not None and self.master_practice._measured_on()[1]:
+                    master_after = self.master_practice.measure(self.eye.master)
+                    # Intention: the noise is the spread of what earlier passes changed (Welford, kept in the part's
+                    # record); with fewer than two passes read, there is no noise measured and the pass is kept.
+                    w = known.setdefault("held_out_changes", {"n": 0, "mean": 0.0, "square": 0.0})
+                    master_noise = math.sqrt(w["square"] / (w["n"] - 1)) if w["n"] >= 2 else None
+                    gate = "kept" if master_noise is not None else "unmeasured"
+                    change = master_after - master_before
+                    w["n"] += 1
+                    d = change - w["mean"]
+                    w["mean"] += d / w["n"]
+                    w["square"] += d * (change - w["mean"])
+                    if worse(master_before, master_after, master_noise):
+                        if restore(self.eye.master.pair, master_state):
+                            gate, master_tried = "rolled_back", master_after
+                            master_after = self.master_practice.measure(self.eye.master)
+                        else:
+                            gate = "kept (could not restore)"
+                master_state = None
                 # Intention: the master's pass does not count as the turn's
                 # one guaranteed teaching — a part still gets its portion, or
                 # a short turn would be the master and nothing else.
                 done.append({"part": part, "master taught": take, "of": len(items),
+                             "held_out_before": master_before, "held_out_after": master_after,
+                             "held_out_tried": master_tried, "held_out_gate": gate,
+                             "held_out_noise": master_noise,
                              "seconds_given": round(left, 1) if seconds else None,
                              "seconds_used": round(time.monotonic() - part_began, 1)})
                 rest = items[take:]
@@ -630,7 +659,13 @@ class WarpEye:
                 pace.into(self.parts.setdefault(part, known))
                 continue
             taken = pace.portion(len(items), left) if seconds else len(items)
-            taken = max(2, min(taken, len(items)))
+            # Intention (Andrew, 2026-11-01: "we need better training"): at least the square root of the set, the
+            # same rule as an unmeasured pace — not 2. The seconds an example is measured on 2-example trainings is
+            # mostly the training's own fixed cost, so it gave 2 again every turn, and the rounds went over the same 2
+            # until they were right while the held-back pieces fell. On bigger portions the measured cost corrects
+            # itself; the rounds stop when the held-back share stops rising (Eye.train_set).
+            taken = max(2, math.isqrt(len(items)), min(taken, len(items)))
+            taken = min(taken, len(items))
             # Intention: STARTING WHERE IT LEFT OFF, round the set, so every
             # example gets its turn over the turns and none is starved by
             # always being at the back.
@@ -692,6 +727,9 @@ class WarpEye:
                              # Intention (Andrew, 2026-11-01): the held-back pieces, never trained on.
                              "watched_right_before": knowledge.get("watched_right_before"),
                              "watched_right_after": knowledge.get("watched_right_after"),
+                             "watched_right_tried": knowledge.get("watched_right_tried"),
+                             "held_out_gate": knowledge.get("held_out_gate"),
+                             "held_out_noise": knowledge.get("held_out_noise"),
                              "seconds_given": round(left, 1) if seconds else None,
                              "seconds_used": round(time.monotonic() - part_began, 1)})
                 gained.append(float(knowledge["right_after"]) - float(knowledge["right_before"]))
