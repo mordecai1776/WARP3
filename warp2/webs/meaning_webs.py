@@ -25,6 +25,7 @@
 from __future__ import annotations
 
 import math
+import sys
 
 from warp2.webs import settings
 from warp2.webs.home import db, tick
@@ -58,8 +59,12 @@ def read_terms(state_dir, overgraph, subjects) -> dict:
 def context(con) -> dict:
     """Intention: {subject: set of tags} as last read; things with no tags are left out."""
     out: dict = {}
+    # Intention (Remy 2026-11-01): one string per name, not one per row. sqlite hands back a new str for every
+    # row, so each tag was kept once per thing that has it and each subject once per web it is in (the webs turn
+    # took the runner to 12.5 GB private, 2026-11-01 08:02). Interned names compare the same; only copies go.
+    one = sys.intern
     for subject, term in con.execute("SELECT subject, term FROM term"):
-        out.setdefault(subject, set()).add(term)
+        out.setdefault(one(subject), set()).add(one(term))
     return out
 
 
@@ -179,9 +184,13 @@ def write(state_dir) -> dict:
         con.executemany("DELETE FROM member WHERE web = ?", [(w,) for w in before if w not in set(ids)])
         con.executemany("INSERT OR IGNORE INTO web_link VALUES (?, ?)",
                         [(ids[g], ids[s]) for g, s in covers(found)])
+        # Intention (Remy 2026-11-01): what is written is let go before the record is carried, so the old and new
+        # memberships are not held alongside every other copy of them at once.
+        n_webs, n_things = len(found), len(things)
+        del made, wanted, standing, by_tag, set_apart, found, things
         order.carry(con, before, order.members_of(con, MEANING))
     con.close()
-    return {"webs": len(found), "things": len(things), "least": least,
+    return {"webs": n_webs, "things": n_things, "least": least,
             "members_kept_whole": kept_whole, "members_rewritten": rewritten,
             "member_rows_written": written, "member_rows_removed": removed}
 
@@ -194,5 +203,5 @@ def _standing_members(con, before: dict) -> dict:
     for web, subject, strength in con.execute(
             "SELECT m.web, m.subject, m.strength FROM member m JOIN web w ON w.id = m.web WHERE w.kind = ?",
             (MEANING,)):
-        out.setdefault(web, {})[subject] = float(strength)
+        out.setdefault(web, {})[sys.intern(subject)] = float(strength)
     return out

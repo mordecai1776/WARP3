@@ -18,6 +18,8 @@
 # ============================================================================
 from __future__ import annotations
 
+import sys
+
 from warp2.webs import proof, settings
 from warp2.webs.home import db, is_web
 
@@ -99,9 +101,11 @@ def order(state_dir, kind: str = "") -> list:
 def members_of(con, kind: str) -> dict:
     """Intention: {web: set of members} for every web of one kind, as it stands."""
     out: dict = {}
+    # Intention (Remy 2026-11-01): one string per subject however many webs hold it (sqlite gives a new str per row).
+    one = sys.intern
     for web, subject in con.execute(
             "SELECT m.web, m.subject FROM member m JOIN web w ON w.id = m.web WHERE w.kind = ?", (kind,)):
-        out.setdefault(web, set()).add(subject)
+        out.setdefault(web, set()).add(one(subject))
     return out
 
 
