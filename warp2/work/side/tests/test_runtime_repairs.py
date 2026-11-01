@@ -74,8 +74,12 @@ def test_exhausted_eye_budget_does_not_start_unlimited_growth(tmp_path, monkeypa
     from warp2.work.side.eye_needs import EyeNeeds
     from warp2.work.side.eye_names import EyeNames
     shared = SimpleNamespace(root=tmp_path, state=tmp_path, tell=lambda *a, **k: None)
+    from contextlib import nullcontext
+
     class Eye:
         def grow(self, **kwargs): raise AssertionError("no budget left")
+        # (BUILD_LOG 1001: the step runs its turn inside the Eye's clock; this stand-in has none to keep.)
+        def within(self, seconds): return nullcontext()
     warp = SimpleNamespace(eye=Eye(), answers={}, train_pending=lambda **k: [], save=lambda: None)
     monkeypatch.setattr(WarpEye, "for_state", lambda state: warp)
     monkeypatch.setattr(EyeNeeds, "run", lambda *a: {"asked": 0, "made": []})

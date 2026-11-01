@@ -56,6 +56,14 @@ class EyeStep(Step):
     target = "component:eye"
     produced = ("state:models",)
     learning = True
+    # Intention (Andrew, 2026-11-01: "If there is no improvement from training there is a problem. It means we need
+    # better training"): the step opens its own turn clock once the Eye is in memory (`_body`), so the seconds it
+    # earned are spent training, not reading the Eye from disk. The side turns (turns.py `_turn_of`) open none for it.
+    # Measured 2026-10-29..11-01: every picture child lets the runner's Eye go, so each train_eye turn read ~170 MB
+    # first on a clock that had already started, while the turn's own earned seconds were counted from after the
+    # read — two clocks that disagreed. In those turns the part sets mostly ended "a weighted block (out of time)" on
+    # 2-4 examples, the raw concept at 0 rounds on some, the master 1 piece.
+    opens_its_turn = True
 
     def __init__(self, shared) -> None:
         """Intention: from here, the machine's own clock — what it spends between this step's turns."""
@@ -168,7 +176,8 @@ class EyeStep(Step):
         # Intention (BUILD_LOG 1001): the whole turn runs inside the Eye's turn clock — every look and training inside
         # it stops at the turn's end where it can stop cleanly (eye/turn_clock.py). Measured 2026-10-30: the seconds
         # reached the training but one look at a dense tag side had no clock and ran 7 hours.
-        with eye.within(earned):
+        from projects.behemoth_eye.eye.turn_clock import turn
+        with turn(max(earned, 1e-6)), eye.within(earned):
             return self._turn(warp, eye, said, earned, trained, started)
 
     def _turn(self, warp, eye, said: dict, earned: float, trained: float, started: float) -> dict:

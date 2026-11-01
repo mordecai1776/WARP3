@@ -585,6 +585,10 @@ class SideTurns:
         from contextlib import nullcontext
         if in_child:
             return nullcontext()
+        # Intention (Andrew, 2026-11-01; warp2/work/side/eye.py `opens_its_turn`): a step that opens its own turn once
+        # what it works on is loaded is not clocked here as well — the sooner clock would count its loading.
+        if getattr(step, "opens_its_turn", False) is True:
+            return nullcontext()
         seconds = None
         for name in ("turn_seconds", "_earned"):
             own = getattr(step, name, None)

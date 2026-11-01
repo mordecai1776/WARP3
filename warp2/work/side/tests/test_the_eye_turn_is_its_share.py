@@ -70,3 +70,36 @@ def test_a_turn_is_never_longer_than_one_turn_and_the_clock_resets_when_it_raise
     except RuntimeError:
         pass
     assert step._earned() < 5.0, "the clock was reset although the turn raised"
+
+
+def test_the_eye_turn_clock_starts_once_the_eye_is_loaded(monkeypatch):
+    """Intention (Andrew, 2026-11-01: "we need better training"): the side turns open no clock for the Eye step, and
+    the step opens its own after the Eye is in memory — reading the Eye from disk is not taken from its training."""
+    from contextlib import nullcontext
+    from projects.behemoth_eye.eye import turn_clock
+    from projects.behemoth_eye.eye.warp_eye import WarpEye
+    from warp2.work.side.turns import SideTurns
+    step = _step(1.0)
+    assert isinstance(SideTurns._turn_of(step, False), nullcontext)
+    loaded_at, seen = [], {}
+
+    class _Eye:
+        def within(self, seconds):
+            return nullcontext()
+
+    def for_state(state):
+        time.sleep(0.05)
+        loaded_at.append(time.monotonic())
+        return SimpleNamespace(eye=_Eye())
+    monkeypatch.setattr(WarpEye, "for_state", staticmethod(for_state))
+    step._since = time.monotonic() - 2.0
+    step.share = 0.1
+
+    def turn(warp, eye, said, earned, trained, started):
+        clock = turn_clock.current()
+        seen["started"], seen["deadline"] = clock.started, clock.deadline
+        return {}
+    monkeypatch.setattr(step, "_turn", turn)
+    step._body()
+    assert seen["started"] >= loaded_at[0]
+    assert turn_clock.current() is None
