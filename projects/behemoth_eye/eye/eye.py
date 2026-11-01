@@ -1168,11 +1168,18 @@ class Eye:
         spreads = targets.normal(torch.tensor([0 if bool(x) else 1 for x in labels]), 2)
         check = PairTrainable(pair.pair, inputs.float(), spreads)
         before, steps = float(check.losses().mean()), 0
+        from .turn_clock import over
         while True:
             pair.pair.learn(inputs.float(), wanted, holdable=[False] * len(wanted))
             steps += 1
             now = float(check.losses().mean())
             if check.all_right() or now >= before:
+                return steps
+            # Intention (BUILD_LOG 1001, the turn's one clock; Remy 2026-11-01): a falling loss alone kept this going
+            # for minutes inside one look - train_eye's master pass sat 14+ min on one piece (piece 2863, 10:18),
+            # every stack sample inside this loop or the activation settle below. At the turn's end it stops,
+            # keeping what it was taught; the next turn's look carries on.
+            if over(self.clock):
                 return steps
             before = now
 
@@ -1193,14 +1200,16 @@ class Eye:
             if float(known.strength(members).mean()) > self.settings["fire_point"]:
                 self._settle(known, inputs, labels)
                 if run.first_state is not None:
-                    self.concept_activation.settle(run.first_state, known.name, self.settings["activation_point"])
+                    self.concept_activation.settle(run.first_state, known.name, self.settings["activation_point"],
+                                                 clock=self.clock)
                 return ""
         pair = self.concepts.add_hidden(pieces, pattern)
         pair.born = self.pieces
         self.concept_activation.join(pair.name)
         self._settle(pair, inputs, labels)
         if run.first_state is not None:
-            self.concept_activation.settle(run.first_state, pair.name, self.settings["activation_point"])
+            self.concept_activation.settle(run.first_state, pair.name, self.settings["activation_point"],
+                                             clock=self.clock)
         self.growth.record("hidden", pair.name, why)
         return pair.name
 

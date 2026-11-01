@@ -124,7 +124,7 @@ class ActivationLayer:
         """Intention: a retired pair is never activated again; its place is kept so nothing else shifts."""
         self.retired.add(str(name))
 
-    def settle(self, inputs: torch.Tensor, name: str, point: float = 1.0) -> int:
+    def settle(self, inputs: torch.Tensor, name: str, point: float = 1.0, clock=None) -> int:
         """The layer taught that a state activates a pair, keeping every pair it already activates there.
 
         Intention: the state's target is shared evenly among everything it
@@ -137,6 +137,7 @@ class ActivationLayer:
         """
         if self.pair is None or str(name) not in self.pair.classes:
             return 0
+        from .turn_clock import over
         wanted = set(self.activated(inputs, set(), point)) | {str(name)}
         spread = torch.zeros(1, len(self.pair.classes))
         for w in wanted:
@@ -147,6 +148,11 @@ class ActivationLayer:
             steps += 1
             now = self.shares(inputs).get(str(name), 0.0)
             if now <= before:
+                break
+            # Intention (BUILD_LOG 1001; Remy 2026-11-01): a share that still rises by any amount kept this going for
+            # minutes inside one look; at the turn's end (`clock`, the Eye's, or the process's own turn) it stops,
+            # keeping what it was taught.
+            if over(clock):
                 break
             before = now
         return steps
