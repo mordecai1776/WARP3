@@ -108,12 +108,16 @@ class WarpTasksView(QFrame):
         self.box.addLayout(self.cards_box)
 
         self._updating = False
+        # Intention (2026-10-31, Remy for Andrew): the quick reading comes each second and this read can take
+        # longer than that; it is redone after a pause of its own cost (warp2/app/parts/paced.py).
+        from warp2.app.parts.paced import Paced
+        self._paced = Paced()
         feed.standing.connect(self._tick)
         feed.snapshot.connect(self._on_snapshot)
 
     def _tick(self, _stand: dict) -> None:
         """Intention: on each quick reading, refresh the list if it is shown and not already refreshing."""
-        if not self.isVisible() or self._updating:
+        if not self.isVisible() or self._updating or not self._paced.due():
             return
         self.refresh()
 
@@ -130,12 +134,17 @@ class WarpTasksView(QFrame):
         self._updating = True
         state = self.feed.state
 
+        def paced_read():
+            """Intention: the read below, its cost measured for the pace."""
+            with self._paced.reading():
+                return read()
+
         def read():
             """Intention: the off-thread part — up to 4 of the warp's tasks from the store."""
             store = getattr(self.feed, "_store", None)
             return get_warp_tasks(state, store=store, limit=4)
 
-        later(read, self._fill, lambda _w: setattr(self, "_updating", False))
+        later(paced_read, self._fill, lambda _w: setattr(self, "_updating", False))
 
     def _fill(self, tasks: list[dict[str, Any]]) -> None:
         """Intention: replace the rows with the tasks just read and set the pill; say "nothing open" when empty."""
