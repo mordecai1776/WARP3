@@ -224,6 +224,7 @@ def _commit_free() -> int | None:
     import ctypes
 
     class Status(ctypes.Structure):
+        """Intention: the MEMORYSTATUSEX record Windows fills (GlobalMemoryStatusEx)."""
         _fields_ = [("length", ctypes.c_ulong), ("load", ctypes.c_ulong), ("total_phys", ctypes.c_ulonglong),
                     ("avail_phys", ctypes.c_ulonglong), ("total_page", ctypes.c_ulonglong),
                     ("avail_page", ctypes.c_ulonglong), ("total_virtual", ctypes.c_ulonglong),
@@ -245,6 +246,7 @@ def _peak() -> int:
     from ctypes import wintypes
 
     class Counters(ctypes.Structure):
+        """Intention: the PROCESS_MEMORY_COUNTERS_EX record Windows fills (GetProcessMemoryInfo)."""
         _fields_ = [("cb", wintypes.DWORD), ("faults", wintypes.DWORD), ("peak_ws", ctypes.c_size_t),
                     ("ws", ctypes.c_size_t), ("a", ctypes.c_size_t), ("b", ctypes.c_size_t),
                     ("c", ctypes.c_size_t), ("d", ctypes.c_size_t), ("pagefile", ctypes.c_size_t),
