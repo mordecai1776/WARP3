@@ -204,7 +204,8 @@ class Pathway:
             verb, target or verb, _body,
             payload={"args": _describe(args), "kwargs": _describe(kwargs),
                      "occurrence": str(occurrence)},
-            effect_of=(lambda result: effect_of(result.get("value")) if effect_of else {}),
+            effect_of=(lambda result: {**(effect_of(result.get("value")) if effect_of else {}),
+                                       **_judged(result, self.deadlines, verb)}),
             ok_if=lambda result: result.get("outcome") == "ok",
         )
         if outcome["outcome"] == "already_done":
@@ -242,6 +243,10 @@ class Pathway:
                 entry[optional] = result[optional]
         if result.get("value") is not None:
             entry["value"] = result["value"]
+        # Intention (2026-10-31, Remy for Andrew: "fix everything that is wrong"): "ok" says the body ran to its end;
+        # whether it did its work, and whether it took far longer than it usually does, are said beside it — added
+        # fields only, so the outcome, the chain and every line already written are unchanged.
+        entry.update(_judged(result, self.deadlines, action.get("verb", "")))
         written = self.journal.append(entry)
         # Intention: the caller gets the recorded truth, not its own hopes —
         # including the sequence number, so it can point at its own action later.
@@ -263,6 +268,51 @@ class Pathway:
     # than discovered at 105 GB.
     def weight(self) -> dict:
         return {"journal": self.journal.weight(), "evidence": self.evidence.weight()}
+
+
+# Intention (2026-10-31): what a body's own answer says it did not do — the words a step uses when it did nothing.
+_DID_NOTHING = ("nothing", "paused", "skipped", "none")
+
+
+def _judged(result: dict, deadlines, verb: str) -> dict:
+    """Whether an "ok" body did its work, and whether it ran far past its usual time — {} when there is nothing to say.
+
+    Intention (2026-10-31, Remy for Andrew: "fix everything that is wrong"). Measured that day: all 5,990 recent
+    receipts said "ok", train_chat ran two hours against a usual twenty minutes, and turns that taught nothing read
+    the same as turns that taught. Read from the body's own answer, never guessed:
+      - "worked": False with "worked_why" — the answer says it did nothing (`did`), its look ran out of time
+        (`stop_reason`), or it taught nothing it was there to teach (`taught` empty or 0);
+      - "over_usual": the seconds and the verb's own measured budget (deadline.py `budget`: its usual cost plus
+        its spread), when a body took longer than that — a temperature, beside the outcome, not a verdict on it.
+    """
+    out: dict = {}
+    if not isinstance(result, dict) or result.get("outcome") != "ok":
+        return out
+    value = result.get("value")
+    why = ""
+    if isinstance(value, dict):
+        did = value.get("did")
+        if isinstance(did, str) and did.strip().lower() in _DID_NOTHING:
+            why = str(value.get("why") or f"did {did}")
+        elif str(value.get("stop_reason") or "") == "out of time":
+            why = "out of time"
+        elif "taught" in value and value.get("taught") in (0, [], {}, None):
+            why = "nothing taught"
+        elif isinstance(value.get("acted"), list) and value["acted"] and all(
+                isinstance(a, dict) and not a.get("taught") and not a.get("held") for a in value["acted"]):
+            why = "nothing taught"
+    if why:
+        out["worked"] = False
+        out["worked_why"] = why[:200]
+    try:
+        seconds = float(result.get("seconds") or 0.0)
+        budget = deadlines.budget(verb) if deadlines is not None and verb else None
+        if budget and budget.get("basis") == "measured" and seconds > float(budget["seconds"]):
+            out["over_usual"] = {"seconds": round(seconds, 1), "usual": round(float(budget["seconds"]), 1),
+                                 "times": round(seconds / max(float(budget["seconds"]), 1e-9), 2)}
+    except Exception:  # noqa: BLE001 — a reading that fails says nothing, as before
+        pass
+    return out
 
 
 # Intention: the score is a magnitude in 1..1000, and nothing else counts —
