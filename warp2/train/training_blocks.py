@@ -2,7 +2,7 @@
 #
 # ============================================================================
 #  Pathway   : WARP2/warp2/train/training_blocks.py
-#  Used by   : warp2/run.py, warp2/train/block_pairs.py, warp2/work/side/shared.py,
+#  Used by   : warp2/run.py, warp2/train/block_pairs.py, warp2/work/side/shared.py, warp2/ui/snapshot.py (the window),
 #              warp2/models/model_customizer.py, warp2/train/dataset.py.
 #  Uses      : warp2/util.py, warp2/store/store.py, warp2/train/block_analyzer.py,
 #              warp2/train/concept_space.py, warp2/train/refined_sampling.py.
@@ -436,6 +436,26 @@ class PotentialSpaceReducer:
 
         return PotentialSpaceReducer.balance_block(block)
 
+def _lines_from_end(path: Path, block: int = 1 << 20):
+    """The file's lines, newest (last) first, read backwards a block at a time; decoded as UTF-8, bad bytes replaced."""
+    with open(path, "rb") as handle:
+        handle.seek(0, 2)
+        at = handle.tell()
+        rest = b""
+        while at > 0:
+            step = min(block, at)
+            at -= step
+            handle.seek(at)
+            chunk = handle.read(step) + rest
+            parts = chunk.split(b"\n")
+            # Intention: the first piece may be the end of a line that starts in the block before; it waits for it.
+            rest = parts[0]
+            for part in reversed(parts[1:]):
+                yield part.decode("utf-8", errors="replace").rstrip("\r")
+        if rest:
+            yield rest.decode("utf-8", errors="replace").rstrip("\r")
+
+
 class TrainingBlockIngestor:
     """Collects WARP activities, synthesizes contrastive blocks, and manages storage across all modalities."""
 
@@ -772,8 +792,11 @@ class TrainingBlockIngestor:
 
         blocks: list[TrainingBlock] = []
         try:
-            lines = self.blocks_file.read_text(encoding="utf-8", errors="replace").splitlines()
-            for line in reversed(lines):
+            # Intention (2026-11-01, measured): FROM THE END, ONLY AS FAR AS NEEDED. The file was 809 MB and this read
+            # all of it into one string and a list of every line to keep the newest 150 — the window does it every
+            # 25 seconds (warp2/ui/snapshot.py), and its private memory went to 8.9 GB. Now it walks back a block at a
+            # time and stops at `limit`, so the cost is set by what is asked for, not by how long the warp has run.
+            for line in _lines_from_end(self.blocks_file):
                 if not line.strip():
                     continue
                 try:
