@@ -4,10 +4,13 @@
 #  Pathway   : WARP2/warp2/store/raw_captures.py
 #  Used by   : projects/behemoth_eye/eye/in_flight_capture.py (each generation,
 #              when it is published); `python -m warp2.store.raw_captures`
-#              (the generations written before this, oldest kept as they were).
+#              (the generations written before this, oldest kept as they were);
+#              warp2/work/side/raw_capture_backlog.py (the same backlog, one
+#              bounded batch a turn, as the Warp's own side step — `Turn`).
 #  Uses      : warp2/store/store.py (assert_fact, current, payload, batch — the
 #              KG's own writer: facts in tags, anything big in the evidence by
-#              its digest), warp2/work/cadence.py (SHARE), warp2/util.py;
+#              its digest), warp2/work/cadence.py (SHARE), warp2/work/memory_gate.py
+#              (MIN_FREE_MB, free_commit_bytes — the runner's memory floor), warp2/util.py;
 #              stdlib gzip, json, time, ctypes.
 #  Description:
 #    A cascade's raw capture generation, dehydrated into the KG: the generation
@@ -254,6 +257,22 @@ def _peak() -> int:
     return int(counters.peak_pagefile)
 
 
+def _plain(entry) -> bool:
+    """Intention: a generation folder still holding its plain original and its manifest."""
+    parts = entry.name.split("_")
+    return (entry.name.startswith("gen_") and len(parts) >= 3 and entry.is_dir()
+            and (Path(entry.path) / "compact_records.json").is_file() and (Path(entry.path) / "manifest.json").is_file())
+
+
+def has_backlog(archive: Path) -> bool:
+    """Intention: whether any generation still waits, stopping at the first — so an empty backlog costs one listing."""
+    try:
+        with os.scandir(archive) as entries:
+            return any(_plain(entry) for entry in entries)
+    except OSError:
+        return False
+
+
 def backlog_order(archive: Path) -> list:
     """The generations still holding a plain original, in the order they are taken.
 
@@ -262,6 +281,8 @@ def backlog_order(archive: Path) -> list:
     cheaply); then the older ones, newest first.
     """
     gens = {}
+    if not Path(archive).is_dir():
+        return []
     for entry in Path(archive).iterdir():
         parts = entry.name.split("_")
         if not (entry.is_dir() and entry.name.startswith("gen_") and len(parts) >= 3):
@@ -283,30 +304,85 @@ def backlog_order(archive: Path) -> list:
     return [(entry, size) for _, size, entry in newest + older]
 
 
-def backlog(state: Path, limit: int | None = None, seconds: float | None = None, out=print) -> dict:
-    """Settle the generations written before this, a throttled batch at a time.
+# Intention: a generation the live capture wrote this recently is still its own to settle (in_flight_capture.py
+# `_settle`); the backlog leaves it, so the two never compress one file at once.
+LIVE_SECONDS = 600.0
+# Intention: what reading a byte of records cost before anything was measured in this state (measured 2026-11-01 on
+# the Windows box: a 36 MB generation took ~270 MB of commit to read, ~7.4 bytes a byte). Each batch keeps the
+# largest it has seen (raw_capture.cost.json), so the guard only ever learns to be more careful.
+FIRST_PER_BYTE = 7.4
+COST_NAME = "raw_capture.cost.json"
 
-    Intention: paced by the cadence — after each generation, a pause of its
-    own cost × (1 − share) / share, so this takes the cadence's share of the
-    machine; a generation whose reading would need more than the cadence's
-    share of the free commit memory (at the cost per byte measured so far) waits
-    for a later batch.
+
+def _per_byte(state: Path) -> float:
+    """Intention: the largest cost per byte of records measured in this state so far, else FIRST_PER_BYTE."""
+    try:
+        got = json.loads((Path(state) / "archive" / COST_NAME).read_text(encoding="utf-8")).get("per_byte")
+        return max(float(got), FIRST_PER_BYTE)
+    except (OSError, ValueError, TypeError, AttributeError):
+        return FIRST_PER_BYTE
+
+
+def _keep_per_byte(state: Path, per_byte: float) -> None:
+    """Intention: the measured cost per byte kept for the next batch (a later batch may run in another process)."""
+    path = Path(state) / "archive" / COST_NAME
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps({"per_byte": round(float(per_byte), 3)}), encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def _room_for(size: int, per_byte: float) -> bool:
+    """Whether reading `size` bytes of records leaves the runner's memory floor free.
+
+    Intention: the same floor the loop waits on between passes (warp2/work/memory_gate.py MIN_FREE_MB, against free
+    commit): a generation whose reading would take the machine under it waits for a later batch.
     """
-    from warp2.store.store import Store, store_home
+    from warp2.work.memory_gate import MIN_FREE_MB, free_commit_bytes
+    free = free_commit_bytes()
+    if free is None:
+        free = _commit_free()
+    if free is None:
+        return True
+    return free - size * per_byte >= MIN_FREE_MB * 1024 * 1024
+
+
+def batch(state: Path, seconds: float | None = None, limit: int | None = None, out=None, pace: bool = False,
+          store=None) -> dict:
+    """Settle one bounded batch of the generations written before this; what the batch did.
+
+    Intention (Andrew, 2026-11-01: "have the warp itself do it"): one batch is one turn of the Warp's own side step
+    (warp2/work/side/raw_capture_backlog.py). It stops at `seconds` or `limit`; a generation already settled has no
+    plain original left and is never listed again (`backlog_order`); one the live capture may still be settling is
+    left (LIVE_SECONDS); one whose reading would take the machine under its memory floor waits (`_room_for`). With
+    `pace`, it sleeps after each generation its own cost × (1 − share) / share (the command line, run outside the
+    Warp); inside the Warp the cadence spaces the turns instead.
+    """
     from warp2.work.cadence import SHARE
     share = float(SHARE)
     state = Path(state)
-    store = Store(store_home(state), run="raw_capture_backlog")
-    began, done, waited, failed, bytes_in, bytes_out = time.monotonic(), 0, 0, 0, 0, 0
-    per_byte = None
+    own = store is None
+    if own:
+        from warp2.store.store import Store, store_home
+        store = Store(store_home(state), run="raw_capture_backlog")
+    began, done, waited, failed, bytes_in, bytes_out, live = time.monotonic(), 0, 0, 0, 0, 0, 0
+    per_byte, learned = _per_byte(state), False
+    order = backlog_order(state / "archive" / "raw_capture")
+    looked = 0
     try:
-        for entry, size in backlog_order(state / "archive" / "raw_capture"):
+        for entry, size in order:
             if limit is not None and done >= limit:
                 break
             if seconds is not None and time.monotonic() - began > seconds:
                 break
-            free = _commit_free()
-            if per_byte is not None and free is not None and size * per_byte > free * share:
+            looked += 1
+            try:
+                if time.time() - (entry / "manifest.json").stat().st_mtime < LIVE_SECONDS:
+                    live += 1
+                    continue
+            except OSError:
+                continue
+            if not _room_for(size, per_byte):
                 waited += 1
                 continue
             start, peak_before = time.monotonic(), _peak()
@@ -314,26 +390,56 @@ def backlog(state: Path, limit: int | None = None, seconds: float | None = None,
                 row = settle(store, state, entry)
             except Exception as exc:
                 failed += 1
-                out(f"failed {entry.name}: {type(exc).__name__}: {exc}")
+                if out:
+                    out(f"failed {entry.name}: {type(exc).__name__}: {exc}")
                 continue
             if size:
-                grew = max(0, _peak() - peak_before)
-                per_byte = max(per_byte or 0.0, grew / size)
+                grew = max(0, _peak() - peak_before) / size
+                if grew > per_byte:
+                    per_byte, learned = grew, True
             if row.get("done") == "verified":
                 done += 1
                 bytes_in += int(row.get("bytes") or 0)
                 bytes_out += int(row.get("bytes_after") or 0)
             else:
                 failed += 1
-                out(f"{row.get('done')} {entry.name}")
-            cost = time.monotonic() - start
-            time.sleep(cost * (1.0 - share) / share)
+                if out:
+                    out(f"{row.get('done')} {entry.name}")
+            if pace:
+                time.sleep((time.monotonic() - start) * (1.0 - share) / share)
     finally:
-        store.close()
-    summary = {"settled": done, "waited": waited, "failed": failed, "bytes_before": bytes_in,
-               "bytes_after": bytes_out, "seconds": round(time.monotonic() - began, 1)}
-    out(json.dumps(summary))
+        if own:
+            store.close()
+    if learned:
+        _keep_per_byte(state, per_byte)
+    summary = {"did": "dehydrated" if done else ("nothing" if not order else "waited"),
+               "settled": done, "waited": waited, "live": live, "failed": failed,
+               "left": max(0, len(order) - done), "bytes_before": bytes_in, "bytes_after": bytes_out,
+               "per_byte": round(per_byte, 3), "seconds": round(time.monotonic() - began, 1)}
+    if out:
+        out(json.dumps(summary))
     return summary
+
+
+def backlog(state: Path, limit: int | None = None, seconds: float | None = None, out=print) -> dict:
+    """Intention: the command line's run — batches paced by the cadence's share, outside the Warp."""
+    return batch(state, seconds=seconds, limit=limit, out=out, pace=True)
+
+
+class Turn:
+    """One batch as a body the Warp's supervisor can run in a child process.
+
+    Intention: only a path and two numbers, so it crosses a spawn on Windows; the child opens its own store and lets
+    go of every byte it read when it ends, so the runner's memory is never the one that grows.
+    """
+
+    def __init__(self, state, seconds: float, limit: int | None = None) -> None:
+        """Intention: the state folder and this turn's bounds."""
+        self.state, self.seconds, self.limit = str(state), float(seconds), limit
+
+    def __call__(self) -> dict:
+        """Intention: run one batch and hand back what it did."""
+        return {**batch(Path(self.state), seconds=self.seconds, limit=self.limit), "in_child": True}
 
 
 def main(argv=None) -> int:

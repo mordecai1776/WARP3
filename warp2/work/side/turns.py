@@ -4,7 +4,7 @@
 #  Pathway   : WARP2/warp2/work/side/turns.py
 #  Used by   : warp2/work/loop.py (Loop.run, once per pass).
 #  Uses      : warp2/work/side/{shared,asked,depth_lessons,true_image_lessons,images,triage,games,code,logic,maths,fleet,
-#              proofs,pairs,eye,chat,wise_men,inflate,builds,models_life,gate_candles,break_down,refine,turn_book,blender,capability,make_eye,tag_catchup,practice,doctor,assemble_webs,tag_types,keep_outputs,picture_concepts,picture_pull}.py, warp2/work/cadence.py (via the
+#              proofs,pairs,eye,chat,wise_men,inflate,builds,models_life,gate_candles,break_down,refine,turn_book,blender,capability,make_eye,tag_catchup,practice,doctor,assemble_webs,tag_types,keep_outputs,raw_capture_backlog,picture_concepts,picture_pull}.py, warp2/work/cadence.py (via the
 #              loop), warp2/ask/waiting.py, warp2/record/pathway.py (act),
 #              warp2/work/lanes.py (which steps this process's lane owns),
 #              warp2/work/side/failures.py (StepFailures — spacing a step that
@@ -50,6 +50,7 @@ from warp2.work.side.gate_candles import GateCandlesStep
 from warp2.work.side.images import ImagesStep
 from warp2.work.side.inflate import InflateStep
 from warp2.work.side.keep_outputs import KeepOutputsStep
+from warp2.work.side.raw_capture_backlog import RawCaptureBacklogStep
 from warp2.work.side.logic import LogicStep
 from warp2.work.side.make_eye import MakeEyeStep
 from warp2.work.side.maths import MathStep
@@ -110,6 +111,9 @@ ORDER = (RefineStep, DoctorSweepStep, MakeEyeStep, TagCatchUpStep, PracticeStep,
          # Intention (Andrew, 2026-10-28: "Evolve on graph ... try to add that in too"; BUILD_LOG 894): the graph plays
          # against itself.
          EvolveOnGraphStep,
+         # Intention (Andrew, 2026-11-01: "Wait have the warp itself do it"): the Eye's raw captures written before
+         # they were dehydrated when made, a bounded batch a turn, into the KG (warp2/work/side/raw_capture_backlog.py).
+         RawCaptureBacklogStep,
          # Intention (Andrew, 2026-10-28; BUILD_LOG 868): the concept pairs fed by the dataset generation system.
          # (BUILD_LOG 895: kept last, where Andrew's design test reads it.)
          ConceptDatasetsStep)

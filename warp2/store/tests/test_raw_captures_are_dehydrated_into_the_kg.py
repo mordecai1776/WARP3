@@ -72,6 +72,7 @@ def test_the_backlog_settles_old_generations_newest_of_each_cascade_first(tmp_pa
     order = [entry.name.split("_")[1] for entry, _ in raw_captures.backlog_order(archive)]
     assert order[-1] == "000001" and set(order[:2]) == {"000002", "000003"}
     monkeypatch.setattr(raw_captures.time, "sleep", lambda s: None)
+    monkeypatch.setattr(raw_captures, "LIVE_SECONDS", 0.0)
     summary = raw_captures.backlog(state, limit=10, out=lambda line: None)
     assert summary["settled"] == 3 and summary["failed"] == 0
     store = Store(store_home(state), run="read")
