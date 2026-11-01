@@ -84,6 +84,11 @@ class ImagesStep(Step):
         subject = str(got.get("subject") or "")
         said = {"subject": subject, "status": str(got.get("status") or ""),
                 "approved": bool(got.get("approved")), "rounds": int(got.get("rounds") or 0)}
+        # Intention (Remy 2026-11-01): a turn that made nothing says why in its receipt (memory floor, reader).
+        if not said["approved"] and got.get("said"):
+            said["said"] = str(got.get("said"))[:300]
+        if got.get("held_by"):
+            said["held_by"] = str(got.get("held_by"))
         if subject:
             self.shared.last_subject = subject
             # Intention: WHAT THE READERS ACTUALLY SAID. This passed no score,

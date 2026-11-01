@@ -143,8 +143,13 @@ class Until:
                                                 round_no=round_no, **self._sized())
             except LowMemory as low:
                 self._told({"round": round_no, "said": f"stopped early — {low}"})
-                return self._said(subject, best, tried, "more_to_do", round_no - 1,
-                                  resume={"round": round_no - 1, "wanted": wanted})
+                out = self._said(subject, best, tried, "more_to_do", round_no - 1,
+                                 resume={"round": round_no - 1, "wanted": wanted})
+                # Intention (Remy 2026-11-01): the answer says it was memory, not the readers. Practice stood at
+                # round 5 for days with no picture and no reason in its receipt; only the told line had it.
+                out["said"] = f"stopped early: {low}"[:400]
+                out["held_by"] = "memory"
+                return out
             result["round"] = round_no
             wanted = [str(one) for one in (result.get("missing") or wanted)]
             tried.append(self._short(result))

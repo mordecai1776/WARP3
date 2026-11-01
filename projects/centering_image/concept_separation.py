@@ -61,8 +61,14 @@ class ConceptSeparationStore:
         attached_datasets: Sequence[str] | None = None,
         preemptive_concepts: Sequence[str] | None = None,
         readers: Sequence[str] | None = None,
+        save: bool = True,
     ) -> dict[str, Any]:
-        """Record an observed image's detected concepts, confidence scores, and dataset attachments."""
+        """Record an observed image's detected concepts, confidence scores, and dataset attachments.
+
+        Intention (Remy 2026-11-01): `save=False` lets a caller that records many at once write the store once at
+        the end (update_all) - written per observation, the whole store was rewritten for every sample, and the
+        practice turn's late dumps (05:49, 07:42) were inside that json.dump.
+        """
         attached_info = tag_and_attach_concepts(
             concept_scores, state_dir=self.state_dir
         )
@@ -78,7 +84,8 @@ class ConceptSeparationStore:
             "updated_at": time.time(),
         }
         self.records[str(image_id)] = record
-        self.save()
+        if save:
+            self.save()
         return record
 
     def co_occurrences(self, concept_a: str, concept_b: str, threshold: float = 0.4) -> dict[str, Any]:
@@ -292,6 +299,7 @@ class ConceptScoreUpdater:
                             concept_scores=attached_info["concept_scores"],
                             attached_datasets=attached_info["attached_datasets"],
                             preemptive_concepts=attached_info["preemptive_concepts"],
+                            save=False,
                         )
                         updated_references += 1
 
@@ -329,6 +337,7 @@ class ConceptScoreUpdater:
                                     concept_scores=att["concept_scores"],
                                     attached_datasets=att["attached_datasets"],
                                     preemptive_concepts=att["preemptive_concepts"],
+                                    save=False,
                                 )
                         atomic(manifest_file, mdata)
                         updated_datasets += 1
