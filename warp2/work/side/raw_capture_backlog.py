@@ -26,8 +26,10 @@ from warp2.settings import number
 from warp2.work.side.step import Step
 
 # Intention: how long one turn's batch works before it hands the machine back; the cadence then waits about nineteen
-# times this (its share) before the next turn.
-TURN_SECONDS = number("WARP2_RAW_CAPTURE_TURN_SECONDS", 60, minimum=1)
+# times this (its share) before the next turn. Andrew (2026-11-01, 2:07 AM CST): ten-minute turns - measured that night,
+# the step got a turn only every two to three hours behind the other side steps, so 60 s turns would have taken about
+# twelve days. The memory floor is still read before every generation in the batch (raw_captures.py batch, _room_for).
+TURN_SECONDS = number("WARP2_RAW_CAPTURE_TURN_SECONDS", 600, minimum=1)
 
 
 class RawCaptureBacklogStep(Step):
