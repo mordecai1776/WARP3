@@ -1,0 +1,141 @@
+experiment_name = "all-analysis-v2-full_block-train-0068-repeat-01"
+seed = 181
+device = "cuda"
+
+[data]
+dataset = "fashionmnist"
+co_datasets = []
+root = "C:\\Users\\morde\\OneDrive\\Desktop\\Adaptive layers by attention\\data"
+batch_size = 128
+num_workers = 0
+val_split = 0.1
+image_size = 32
+augment_rotation_deg = 29.57934030562291
+augment_color_jitter = 0.04894222717214425
+augment_vflip = true
+augment_cutout_prob = 0.2818417616374568
+data_fraction = 0.4031476952212919
+category_fraction = 0.10828841371473953
+
+[model]
+name = "full_core_block"
+stage_widths = [
+    16,
+    32,
+    64,
+]
+stage_blocks = [
+    4,
+    1,
+    4,
+]
+dropout = 0.028477853728961198
+
+[train]
+epochs = 4
+optimizer = "sgd"
+learning_rate = 0.00011765812273024886
+min_learning_rate = 6.822522728934269e-06
+weight_decay = 3.356200963436032e-05
+scheduler = "none"
+label_smoothing = 0.04097268142443891
+amp = true
+compile = true
+warm_start_checkpoint = ""
+
+[output]
+root = "C:\\Users\\morde\\OneDrive\\Desktop\\Adaptive layers by attention\\runs"
+save_every = 1
+
+[adaptive]
+enabled = false
+mode = "static_baseline"
+grow_threshold = 0.8
+cooldown_epochs = 2
+
+[graph]
+enabled = true
+mode = "full_block"
+node_bank_size = 768
+initial_active_nodes = 768
+max_nodes = 3840
+max_levels = 5
+push_node_strategy = "first_member"
+connectivity_mode = "previous_groups_only"
+test_level_limits = [
+    5,
+]
+
+[grouping]
+method = "cofire_overlap"
+target_group_size = 8
+min_group_size = 4
+max_group_size = 32
+tightness = 0.6
+attention_weight = 0.5
+max_memberships_per_node = 3
+cofire_threshold = 0.6
+level_fanout = 2
+merge_threshold = 0.75
+split_threshold = 0.3
+tier2_growth_floor = 0.2
+nursery_novelty_min = 0.35
+nursery_usage_min = 0.08
+nursery_max_epochs = 8
+nursery_graduate_cofire = 0.3
+nursery_budget = 1
+
+[signals]
+push_weight = 1.0
+pull_weight = 1.0
+usage_weight = 0.8
+dead_usage_weight = 0.8
+cofire_weight = 0.8
+attention_weight = 0.7
+novelty_weight = 0.3
+saturation_weight = 0.7
+redundancy_weight = 0.8
+group_size_weight = 0.5
+idle_usage_pull = 1.0
+idle_attention_pull = 0.5
+node_pull_weight = 1.0
+overlap_pull_weight = 1.0
+exclusivity_weight = 0.0
+class_coherence_weight = 0.0
+ema_decay = 0.95
+node_wake_threshold = 0.15
+promote_threshold = 0.35
+node_retire_threshold = -0.2
+demote_threshold = -0.35
+consensus_checks = 2
+promote_threshold_level_decay = 1.0
+idle_pull_min_group_size = 1
+dead_wake_threshold = 0.3
+dead_drop_threshold = 0.05
+
+[growth_penalty]
+base_cost = 0.05
+global_node_exponent = 1.15
+level_node_exponent = 1.1
+group_size_exponent = 1.05
+group_exponent = 1.05
+level_exponent = 1.1
+soft_node_budget = 1024
+hard_node_budget = 2048
+
+[automation]
+grouping_policy = "cofire_overlap"
+signal_policy = "weighted_push_pull"
+edit_policy = "threshold_band"
+validation_policy = "quick_val_guard"
+proposal_limit = 4
+cooldown_epochs = 2
+accept_loss_increase = 0.01
+accept_accuracy_drop = 0.002
+
+[factor_adaptation]
+enabled = true
+learning_rate = 0.05
+max_adjustment = 0.35
+
+[factor_adaptation.sensitivities]

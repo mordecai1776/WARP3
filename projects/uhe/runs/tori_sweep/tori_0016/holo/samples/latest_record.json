@@ -1,0 +1,15 @@
+{
+  "label": "Live HOLO  |  TORI 16 epoch 7  batch 600/1415",
+  "image_safety": [
+    {
+      "sample": 0,
+      "original": "original: safe PNG 1024x1536 2635131 bytes",
+      "reconstruction": "reconstruction: pixel image 90x135x3"
+    },
+    {
+      "sample": 1,
+      "original": "original: safe PNG 1024x1536 3098432 bytes",
+      "reconstruction": "reconstruction: pixel image 90x135x3"
+    }
+  ]
+}

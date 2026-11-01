@@ -1,0 +1,318 @@
+{
+  "models": [
+    {
+      "name": "qwen2.5-coder-1.5b-instruct",
+      "how": "direct",
+      "path": "C:\\Users\\morde\\AppData\\Local\\hf_dl\\qwen2.5-coder-1.5b-instruct",
+      "role": "emergency_fallback",
+      "kinds": [
+        "build",
+        "test",
+        "revise",
+        "connect"
+      ],
+      "context_budget": 32768,
+      "trainable": false,
+      "enabled": false,
+      "disabled_reason": "Second learner (2026-10-08): trains in turn with qwen3-1.7b; enabled when a round of it graduates",
+      "learner": true
+    },
+    {
+      "name": "qwen3:1.7b",
+      "how": "ollama",
+      "path": "http://127.0.0.1:11434/api/chat",
+      "role": "fast_coder_and_syntax_worker",
+      "kinds": [
+        "build",
+        "test",
+        "revise",
+        "connect",
+        "practice"
+      ],
+      "seconds": 60,
+      "max_tokens": 2048,
+      "context_budget": 8192,
+      "trainable": false,
+      "enabled": true
+    },
+    {
+      "name": "llama3.2:3b",
+      "how": "ollama",
+      "path": "http://127.0.0.1:11434/api/chat",
+      "role": "general_reasoner_and_coder",
+      "kinds": [
+        "build",
+        "test",
+        "revise",
+        "connect",
+        "practice"
+      ],
+      "seconds": 60,
+      "max_tokens": 2048,
+      "context_budget": 8192,
+      "trainable": false,
+      "enabled": true
+    },
+    {
+      "name": "codegemma:2b",
+      "how": "ollama",
+      "path": "http://127.0.0.1:11434/api/chat",
+      "role": "code_specialist",
+      "kinds": [
+        "build",
+        "test",
+        "revise",
+        "connect",
+        "practice"
+      ],
+      "seconds": 60,
+      "max_tokens": 2048,
+      "context_budget": 8192,
+      "trainable": false,
+      "enabled": false,
+      "disabled_reason": "Low code generation acceptance (< 20%); demoted to avoid syntax errors and unclosed stubs"
+    },
+    {
+      "name": "gemma2:2b",
+      "how": "ollama",
+      "path": "http://127.0.0.1:11434/api/chat",
+      "role": "logic_and_compact_evaluator",
+      "kinds": [
+        "build",
+        "test",
+        "revise",
+        "connect",
+        "practice"
+      ],
+      "seconds": 60,
+      "max_tokens": 2048,
+      "context_budget": 8192,
+      "trainable": false,
+      "enabled": true
+    },
+    {
+      "name": "phi4-mini:latest",
+      "how": "ollama",
+      "path": "http://127.0.0.1:11434/api/chat",
+      "role": "stem_and_math_reasoner",
+      "kinds": [
+        "build",
+        "test",
+        "revise",
+        "connect",
+        "practice"
+      ],
+      "seconds": 60,
+      "max_tokens": 2048,
+      "context_budget": 8192,
+      "trainable": false,
+      "enabled": true
+    },
+    {
+      "name": "granite-4.1-3b",
+      "how": "direct",
+      "path": "C:\\Users\\morde\\AppData\\Local\\hf_dl\\granite-4.1-3b",
+      "role": "deep_verifier_airllm",
+      "kinds": [
+        "build",
+        "test",
+        "revise",
+        "connect"
+      ],
+      "context_budget": 8192,
+      "trainable": false,
+      "enabled": false,
+      "disabled_reason": "Preserved for backend validation; active work uses tested local Ollama endpoints"
+    },
+    {
+      "name": "qwen2.5-coder-7b-gguf",
+      "how": "direct",
+      "path": "C:\\Users\\morde\\AppData\\Local\\hf_dl\\qwen2.5-coder-7b-gguf",
+      "file": "qwen2.5-coder-7b-instruct-q4_k_m.gguf",
+      "role": "primary_coder",
+      "kinds": [
+        "build",
+        "test",
+        "revise",
+        "connect"
+      ],
+      "context_budget": 16384,
+      "trainable": false,
+      "enabled": false,
+      "disabled_reason": "Preserved for backend validation; active work uses tested local Ollama endpoints"
+    },
+    {
+      "name": "qwen3.5-9b-iq4xs-gguf",
+      "how": "direct",
+      "path": "C:\\Users\\morde\\AppData\\Local\\hf_dl\\qwen3.5-9b-iq4xs-gguf",
+      "file": "Qwen3.5-9B-IQ4_XS.gguf",
+      "role": "reasoning_coder",
+      "kinds": [
+        "build",
+        "test",
+        "revise",
+        "connect"
+      ],
+      "context_budget": 6144,
+      "trainable": false,
+      "enabled": false,
+      "disabled_reason": "Preserved for backend validation; active work uses tested local Ollama endpoints"
+    },
+    {
+      "name": "behemoth-eye-native",
+      "how": "direct",
+      "path": "C:\\Users\\morde\\AppData\\Local\\hf_dl\\qwen3-1.7b",
+      "role": "behemoth_native_model_stack",
+      "kinds": [
+        "build",
+        "test",
+        "revise",
+        "connect"
+      ],
+      "context_budget": 32768,
+      "trainable": false,
+      "enabled": false,
+      "disabled_reason": "Preserved for backend validation; active work uses tested local Ollama endpoints"
+    },
+    {
+      "name": "candidate_fast_coder",
+      "how": "ollama",
+      "ollama_model": "qwen3:1.7b",
+      "path": "http://127.0.0.1:11434/api/chat",
+      "role": "worker",
+      "kinds": [
+        "build",
+        "test",
+        "revise",
+        "connect"
+      ],
+      "trainable": false,
+      "base_model": "qwen3:1.7b",
+      "seconds": 60,
+      "max_tokens": 2048,
+      "context_budget": 8192,
+      "enabled": true
+    },
+    {
+      "name": "qwen3:4b",
+      "how": "ollama",
+      "path": "http://127.0.0.1:11434/api/chat",
+      "kinds": [
+        "build",
+        "test",
+        "revise",
+        "connect",
+        "practice"
+      ],
+      "seconds": 90,
+      "max_tokens": 3072,
+      "context_budget": 8192,
+      "trainable": false,
+      "enabled": true
+    },
+    {
+      "name": "hermes3:8b",
+      "how": "ollama",
+      "path": "http://127.0.0.1:11434/api/chat",
+      "role": "instruction_and_agentic_reasoner",
+      "kinds": [
+        "build",
+        "test",
+        "revise",
+        "connect",
+        "practice"
+      ],
+      "seconds": 90,
+      "max_tokens": 3072,
+      "context_budget": 8192,
+      "trainable": false,
+      "enabled": true
+    },
+    {
+      "name": "huihui_ai/qwen3.5-abliterated:9b",
+      "how": "ollama",
+      "path": "http://127.0.0.1:11434/api/chat",
+      "kinds": [
+        "build",
+        "test",
+        "revise",
+        "connect",
+        "practice"
+      ],
+      "seconds": 90,
+      "max_tokens": 3072,
+      "context_budget": 8192,
+      "trainable": false,
+      "enabled": true
+    },
+    {
+      "name": "moondream:latest",
+      "how": "ollama",
+      "path": "http://127.0.0.1:11434/api/chat",
+      "role": "vision_evaluator_and_reader",
+      "kinds": [
+        "describe",
+        "visual_reader",
+        "eye_evaluator",
+        "practice"
+      ],
+      "seconds": 60,
+      "max_tokens": 2048,
+      "context_budget": 4096,
+      "trainable": false,
+      "enabled": true
+    },
+    {
+      "name": "antigravity",
+      "how": "external",
+      "role": "higher_tier_advisor_and_worker",
+      "kinds": [
+        "advisor"
+      ],
+      "seconds": 600,
+      "max_tokens": 4096,
+      "context_budget": 32768,
+      "trainable": false,
+      "enabled": false,
+      "disabled_reason": "External human/agent advisor; excluded from automated model trial benchmarks"
+    },
+    {
+      "name": "hf.co/bartowski/Qwen2.5-Coder-7B-Instruct-GGUF:Q4_K_M",
+      "how": "ollama",
+      "path": "http://127.0.0.1:11434/api/chat",
+      "role": "candidate",
+      "kinds": [
+        "build",
+        "test",
+        "revise",
+        "connect",
+        "practice"
+      ],
+      "seconds": 60,
+      "max_tokens": 2048,
+      "context_budget": 8192,
+      "trainable": false,
+      "enabled": true,
+      "note": "found by the scout 2026-10-05: coder search, 57415 downloads, 4683074336 bytes"
+    },
+    {
+      "name": "llamacpp:86f220dbe347caec65c4c84e65e9b828cf9e6b2d4938182322a53dd175599bd8",
+      "how": "ollama",
+      "path": "http://127.0.0.1:11434/api/chat",
+      "role": "candidate",
+      "kinds": [
+        "build",
+        "test",
+        "revise",
+        "connect",
+        "practice"
+      ],
+      "seconds": 60,
+      "max_tokens": 2048,
+      "context_budget": 8192,
+      "trainable": false,
+      "enabled": true,
+      "note": "found by the scout 2026-10-09: already on this machine search, None downloads, 6603314838 bytes"
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+# Development requirements.
+
+-r requirements.txt
+pytest>=8.2
+ruff>=0.6

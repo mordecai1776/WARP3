@@ -1,0 +1,9 @@
+ARCHIVED 2026-08-02, at Andrew's "reset the data".
+
+These rows predate the 8-figure roster (circle and sphere trained) and the
+stroke-width cap. They were produced under scene_version 11 with SIX trained
+figures. Not comparable with what follows: the training distribution changed
+(curved figures added) and the small-size rendering changed (stroke capped at
+side/6, which fixed cube/octahedron being pixel-identical at <=4 px).
+
+Kept whole rather than deleted.

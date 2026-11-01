@@ -1,0 +1,11 @@
+[
+  {
+    "num_tori": 16,
+    "epochs_run": 6,
+    "best_tori_val_content_pct": 0.4528426703539762,
+    "best_tori_epoch": 2,
+    "best_holo_val_content_pct": 0.1415906538963318,
+    "best_holo_epoch": 1,
+    "run_dir": "C:\\Users\\morde\\OneDrive\\Desktop\\APEX\\UHE\\runs\\tori_sweep\\tori_0016"
+  }
+]

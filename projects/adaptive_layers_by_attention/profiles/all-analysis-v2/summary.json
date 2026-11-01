@@ -1,0 +1,62 @@
+{
+  "name": "all-analysis-v2",
+  "dataset": "all-combinations",
+  "iteration_cap": 9,
+  "status": "running",
+  "stop_reason": "",
+  "started_trials": 80,
+  "completed_trials": 66,
+  "running_trials": 1,
+  "max_trials": 120,
+  "coverage_target": 50,
+  "max_epochs": 1000,
+  "coverage": {
+    "full_block": 0.472,
+    "pop_up_graph": 0.4787
+  },
+  "coverage_fraction": 0.4754,
+  "completed_by_model": {
+    "full_block": 31,
+    "pop_up_graph": 35
+  },
+  "best_score": {
+    "full_block": 0.7573756119758739,
+    "pop_up_graph": 0.7536880228245879
+  },
+  "next_model_family": "full_block",
+  "epoch_coverage_depth": {
+    "full_block": 228,
+    "pop_up_graph": 255
+  },
+  "goal_progress": {
+    "full_block": {
+      "completed": 31,
+      "min_completed": 30,
+      "volume_ok": true,
+      "coverage": 0.472,
+      "min_coverage": 0.6,
+      "coverage_ok": false,
+      "win_coverage": 0.5477,
+      "validated_configs": 0,
+      "min_validated_configs": 3,
+      "validated_ok": false,
+      "complete": false
+    },
+    "pop_up_graph": {
+      "completed": 35,
+      "min_completed": 80,
+      "volume_ok": false,
+      "coverage": 0.4787,
+      "min_coverage": 0.65,
+      "coverage_ok": false,
+      "win_coverage": 0.4954,
+      "validated_configs": 0,
+      "min_validated_configs": 3,
+      "validated_ok": false,
+      "complete": false
+    }
+  },
+  "goal_done": false,
+  "done": false,
+  "done_reason": ""
+}

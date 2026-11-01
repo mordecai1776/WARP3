@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WARP2 - Knowledge Graph Overarching Webs & Dynamic Growth Telemetry</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --kg-bg: #0B0F19;
+      --kg-card: #162032;
+      --kg-border: #2D3E53;
+      --kg-text: #F8FAFC;
+      --kg-muted: #94A3B8;
+      --kg-accent: #38BDF8;
+      --kg-green: #34D399;
+      --kg-yellow: #FBBF24;
+      --kg-purple: #C084FC;
+      --kg-pink: #F472B6;
+    }
+    body {
+      background-color: var(--kg-bg);
+      color: var(--kg-text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      user-select: none;
+    }
+    .canvas-grid {
+      background-size: 24px 24px;
+      background-image: 
+        linear-gradient(to right, rgba(51, 65, 85, 0.25) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(51, 65, 85, 0.25) 1px, transparent 1px);
+    }
+    .web-card {
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .web-card:hover {
+      filter: drop-shadow(0 8px 24px rgba(56, 189, 248, 0.35));
+      transform: translateY(-2px);
+    }
+    .card-selected {
+      stroke: var(--kg-yellow) !important;
+      stroke-width: 3px !important;
+      filter: drop-shadow(0 0 16px rgba(251, 191, 36, 0.5)) !important;
+    }
+    .node-active {
+      stroke: var(--kg-green) !important;
+      stroke-width: 3.5px !important;
+      filter: drop-shadow(0 0 12px var(--kg-green)) !important;
+      animation: pulseGlow 1.8s infinite ease-in-out;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { filter: drop-shadow(0 0 6px var(--kg-green)); }
+      50% { filter: drop-shadow(0 0 18px var(--kg-green)); }
+    }
+    #viewportGroup {
+      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .no-transition {
+      transition: none !important;
+    }
+    .scrollbar-thin::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .scrollbar-thin::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body class="h-screen w-screen overflow-hidden flex flex-col antialiased bg-[#0B0F19] text-slate-100">
+
+  <!-- 1. Real-Time System Header & Growth Banner -->
+  <header class="h-10 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between px-4 text-xs">
+    <div class="flex items-center space-x-3">
+      <span class="font-bold text-sky-400 text-sm tracking-wide flex items-center gap-1.5">
+        <span>🕸️</span> WARP2 KNOWLEDGE GRAPH OVERVIEW
+      </span>
+      <span class="text-slate-600 hidden sm:inline">|</span>
+      <span class="text-slate-400 hidden md:inline font-mono">9 Overarching Webs · Multi-Tier Semantic Growth Engine</span>
+    </div>
+    <!-- Telemetry Badges -->
+    <div class="flex items-center space-x-2 font-mono text-[11px]">
+      <span class="bg-sky-950/80 border border-sky-800/60 text-sky-300 px-2.5 py-0.5 rounded font-bold">
+        📊 1,570,420 Live Facts
+      </span>
+      <span class="bg-emerald-950/80 border border-emerald-800/60 text-emerald-300 px-2.5 py-0.5 rounded font-bold hidden sm:inline">
+        ⚡ +18,420 facts/day (+6.4%)
+      </span>
+      <span class="bg-purple-950/80 border border-purple-800/60 text-purple-300 px-2.5 py-0.5 rounded font-bold hidden lg:inline">
+        🕸️ 9 Overarching Webs Active
+      </span>
+      <span class="bg-slate-800 border border-slate-700 text-slate-300 px-2.5 py-0.5 rounded font-bold">
+        🛡️ Integrity: 99.8%
+      </span>
+    </div>
+  </header>
+
+  <!-- 2. Operational Toolbar & Semantic Zoom Selector -->
+  <div class="h-11 bg-slate-800/70 border-b border-slate-700/80 flex items-center justify-between px-3 gap-2">
+    <!-- Layer Switching Controls -->
+    <div class="flex items-center space-x-1.5">
+      <span class="text-slate-400 text-xs font-semibold uppercase tracking-wider mr-1 hidden sm:inline">Zoom Layer:</span>
+      <button id="btnLayer1" onclick="setLayer(1)" class="px-3 py-1 rounded text-xs font-bold transition flex items-center gap-1.5 bg-sky-600 text-white shadow-sm">
+        <span>🌐</span> <span>L1: 9 Overarching Webs</span>
+      </button>
+      <button id="btnLayer2" onclick="setLayer(2)" class="px-3 py-1 rounded text-xs font-bold transition flex items-center gap-1.5 bg-slate-700 hover:bg-slate-600 text-slate-300">
+        <span>🏛️</span> <span>L2: Web Spine Topology</span>
+      </button>
+      <button id="btnLayer3" onclick="setLayer(3)" class="px-3 py-1 rounded text-xs font-bold transition flex items-center gap-1.5 bg-slate-700 hover:bg-slate-600 text-slate-300">
+        <span>🎯</span> <span>L3: Ego-Graph Neighborhood</span>
+      </button>
+    </div>
+
+    <!-- Web/Domain Filter Selector -->
+    <div class="flex items-center space-x-2">
+      <div class="relative flex items-center">
+        <span class="absolute left-2 text-slate-400 text-xs">🔍</span>
+        <input id="searchInput" type="text" placeholder="Search webs, anchors, rules..." oninput="onSearch(this.value)"
+               class="pl-7 pr-3 py-1 bg-slate-900 border border-slate-700 rounded text-xs text-slate-200 placeholder-slate-500 w-44 md:w-56 focus:outline-none focus:border-sky-500 transition">
+      </div>
+      <div class="flex items-center bg-slate-900 rounded border border-slate-700 divide-x divide-slate-700 text-xs">
+        <button onclick="zoomIn()" class="px-2 py-1 hover:bg-slate-800 text-slate-300 font-bold" title="Zoom In">+</button>
+        <button onclick="zoomOut()" class="px-2 py-1 hover:bg-slate-800 text-slate-300 font-bold" title="Zoom Out">-</button>
+        <button onclick="resetZoom()" class="px-2.5 py-1 hover:bg-slate-800 text-slate-300 font-medium" title="Reset View">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Main Workspace: Left Sidebar + Central SVG Canvas + Right Inspector -->
+  <div class="flex-1 flex overflow-hidden">
+
+    <!-- Left Sidebar: Overarching Webs Directory & High-Impact Anchors -->
+    <aside class="w-64 bg-slate-900/90 border-r border-slate-800 flex flex-col shrink-0 text-xs select-none">
+      <div class="p-2.5 border-b border-slate-800 bg-slate-950/60">
+        <div class="font-bold text-slate-200 uppercase tracking-wider text-[11px] flex items-center justify-between">
+          <span>🕸️ 9 Overarching Webs</span>
+          <span class="text-[10px] bg-slate-800 text-slate-400 px-1.5 py-0.5 rounded font-mono">100% Live</span>
+        </div>
+      </div>
+      
+      <!-- Overarching Webs Directory List -->
+      <div id="websDirectory" class="flex-1 overflow-y-auto divide-y divide-slate-800/60 scrollbar-thin">
+        <!-- Injected via JavaScript -->
+      </div>
+
+      <!-- High-Impact Anchors Accordion / Section -->
+      <div class="border-t border-slate-800 p-2.5 bg-slate-950/60">
+        <div class="font-bold text-slate-200 uppercase tracking-wider text-[11px] flex items-center justify-between mb-1.5">
+          <span>⭐ High-Impact Anchors</span>
+          <span class="text-[10px] bg-sky-950 text-sky-300 px-1.5 py-0.5 rounded font-mono">Top Degree</span>
+        </div>
+        <div id="anchorsList" class="space-y-1 max-h-36 overflow-y-auto scrollbar-thin">
+          <!-- Injected via JavaScript -->
+        </div>
+      </div>
+    </aside>
+
+    <!-- Center Pane: Interactive Infinite Canvas -->
+    <main class="flex-1 relative overflow-hidden canvas-grid bg-[#0B0F19]" id="canvasContainer">
+      <svg id="kgSvg" class="w-full h-full cursor-grab active:cursor-grabbing" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <!-- Corridor Arrowheads -->
+          <marker id="arrow-corridor" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <polygon points="0 1, 7 4, 0 7" fill="#64748B" />
+          </marker>
+          <marker id="arrow-blue" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <polygon points="0 1, 7 4, 0 7" fill="#38BDF8" />
+          </marker>
+          <marker id="arrow-green" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <polygon points="0 1, 7 4, 0 7" fill="#34D399" />
+          </marker>
+          <marker id="arrow-purple" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <polygon points="0 1, 7 4, 0 7" fill="#C084FC" />
+          </marker>
+          <marker id="arrow-yellow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+            <polygon points="0 1, 7 4, 0 7" fill="#FBBF24" />
+          </marker>
+        </defs>
+        <g id="viewportGroup" class="transform-gpu">
+          <!-- Corridors / Bridges Layer -->
+          <g id="corridorsLayer"></g>
+          <!-- Cards / Nodes Layer -->
+          <g id="nodesLayer"></g>
+          <!-- Hover / Focus Overlay Layer -->
+          <g id="overlayLayer"></g>
+        </g>
+      </svg>
+
+      <!-- Status Floating Pill in Canvas -->
+      <div id="canvasStatusPill" class="absolute bottom-3 left-4 bg-slate-900/90 border border-slate-700/80 px-3 py-1 rounded-full text-xs text-slate-300 font-mono shadow-lg flex items-center gap-2">
+        <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+        <span id="canvasStatusText">🌐 Layer 1: 9 Overarching Webs · Click any card to zoom into Web Spine</span>
+      </div>
+    </main>
+
+    <!-- Right Pane: 360° Knowledge Inspector -->
+    <aside class="w-80 bg-slate-900/90 border-l border-slate-800 flex flex-col shrink-0 text-xs select-none">
+      <div class="p-3 border-b border-slate-800 bg-slate-950/60 flex items-center justify-between">
+        <div class="font-bold text-slate-200 uppercase tracking-wider text-[11px] flex items-center gap-1.5">
+          <span>🔍</span> 360° KNOWLEDGE INSPECTOR
+        </div>
+        <span id="inspectDomainBadge" class="bg-sky-950 text-sky-300 border border-sky-800/80 px-2 py-0.5 rounded text-[10px] font-mono font-bold">
+          [OVERARCHING WEB]
+        </span>
+      </div>
+
+      <!-- Inspector Content Body -->
+      <div class="flex-1 p-3.5 space-y-4 overflow-y-auto scrollbar-thin">
+        <!-- Title & Subtitle -->
+        <div>
+          <div class="flex items-center justify-between">
+            <h2 id="inspectTitle" class="text-sm font-bold text-sky-400">Semantic Web (Overgraph)</h2>
+            <span id="inspectKind" class="text-xs font-mono font-bold text-emerald-400">[WEB]</span>
+          </div>
+          <div id="inspectId" class="text-[11px] font-mono text-slate-400 truncate mt-0.5">web:semantic</div>
+          <p id="inspectDef" class="text-xs text-slate-300 mt-2 bg-slate-950/60 p-2.5 rounded border border-slate-800 leading-relaxed">
+            Semantic knowledge lens over concepts, distilled tagnet points, definitions, and natural language phrases.
+          </p>
+        </div>
+
+        <!-- Telemetry & Velocity Stats Card -->
+        <div class="bg-slate-950/70 border border-slate-800/80 rounded p-3 space-y-2 font-mono text-xs">
+          <div class="flex justify-between">
+            <span class="text-slate-400">📊 Live Fact Volume:</span>
+            <span id="inspectFacts" class="font-bold text-slate-100">420,000 (26.7%)</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-400">⚡ Growth Velocity:</span>
+            <span id="inspectGrowth" class="font-bold text-emerald-400">+7.8% (Fast)</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-400">🛡️ Proof Confidence:</span>
+            <span id="inspectConf" class="font-bold text-sky-400">1,000 / 1,000</span>
+          </div>
+          <div class="w-full bg-slate-800 rounded-full h-1.5 mt-1 overflow-hidden">
+            <div id="inspectConfBar" class="bg-sky-400 h-1.5 rounded-full" style="width: 100%"></div>
+          </div>
+        </div>
+
+        <!-- Governed Types & Cross-Web Corridors -->
+        <div>
+          <h3 class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">🕸️ Governed Types & Relations</h3>
+          <div id="inspectGovernedTypes" class="flex flex-wrap gap-1">
+            <span class="bg-slate-800 text-slate-300 px-2 py-0.5 rounded text-[11px]">concept</span>
+            <span class="bg-slate-800 text-slate-300 px-2 py-0.5 rounded text-[11px]">point</span>
+            <span class="bg-slate-800 text-slate-300 px-2 py-0.5 rounded text-[11px]">phrase</span>
+            <span class="bg-slate-800 text-slate-300 px-2 py-0.5 rounded text-[11px]">defines</span>
+            <span class="bg-slate-800 text-slate-300 px-2 py-0.5 rounded text-[11px]">supports</span>
+          </div>
+        </div>
+
+        <!-- Connected Anchors -->
+        <div>
+          <h3 class="text-[11px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">⭐ Top Anchor Points</h3>
+          <div id="inspectAnchors" class="space-y-1">
+            <div class="bg-slate-800/80 p-1.5 rounded border border-slate-700/60 flex items-center justify-between cursor-pointer hover:bg-slate-800" onclick="focusAnchor('concept:neural_dispatch')">
+              <span class="text-sky-300 font-mono">concept:neural_dispatch</span>
+              <span class="text-slate-400 text-[10px]">1,280 refs</span>
+            </div>
+            <div class="bg-slate-800/80 p-1.5 rounded border border-slate-700/60 flex items-center justify-between cursor-pointer hover:bg-slate-800" onclick="focusAnchor('point:dispatch')">
+              <span class="text-sky-300 font-mono">point:dispatch</span>
+              <span class="text-slate-400 text-[10px]">940 refs</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Action Drill-down Button -->
+        <div class="pt-2">
+          <button id="inspectDrillBtn" onclick="drillDownSelected()" class="w-full py-2 bg-sky-600 hover:bg-sky-500 text-white rounded font-bold text-xs shadow-md transition flex items-center justify-center gap-1.5">
+            <span>🔬</span> <span>Drill Down into Web Spine (L2)</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+  </div>
+
+  <script>
+    // -------------------------------------------------------------
+    // 1. Data Model: 9 Overarching Webs & Connected Topology
+    // -------------------------------------------------------------
+    const WEBS_DATA = {
+      semantic: {
+        id: "web:semantic",
+        key: "semantic",
+        name: "Semantic Web (Overgraph)",
+        icon: "💡",
+        color: "#38BDF8",
+        description: "The semantic lens over concepts, distilled tagnet points, definitions, and natural language phrases.",
+        factCount: 420000,
+        sharePct: 26.7,
+        growthRate: "+7.8%",
+        status: "Rapid",
+        governedTypes: ["concept", "point", "phrase", "defines", "supports", "alternative_to"],
+        anchors: ["concept:neural_dispatch", "point:dispatch", "concept:rule_dispatch"],
+        col: 1, row: 0
+      },
+      structural: {
+        id: "web:structural",
+        key: "structural",
+        name: "Structural Web (Code Tree)",
+        icon: "🏗️",
+        color: "#34D399",
+        description: "The code tree lens: files, modules, AST symbols, classes, methods, and architectural dependencies.",
+        factCount: 310000,
+        sharePct: 19.7,
+        growthRate: "+5.4%",
+        status: "Active",
+        governedTypes: ["area", "project", "component", "file", "contains", "depends_on", "imports"],
+        anchors: ["area:dispatch", "area:store", "area:planner"],
+        col: 1, row: 1
+      },
+      action: {
+        id: "web:action",
+        key: "action",
+        name: "Action Web (Procedural Memory)",
+        icon: "⚡",
+        color: "#FBBF24",
+        description: "Procedural action web: tested code recipes, action chains, and execution degrees of separation.",
+        factCount: 180000,
+        sharePct: 11.5,
+        growthRate: "+4.2%",
+        status: "Steady",
+        governedTypes: ["recipe", "skill", "action", "executes", "calls", "precedes"],
+        anchors: ["recipe:fast_hash", "skill:dispatch_router", "recipe:cache_fetch"],
+        col: 1, row: 2
+      },
+      logic: {
+        id: "web:logic",
+        key: "logic",
+        name: "Logic Web (Signed Temp Flow)",
+        icon: "⚖️",
+        color: "#A78BFA",
+        description: "Directional logic flow, prerequisite rules, signed temperatures (+/-), and mutual consistency constraints.",
+        factCount: 195000,
+        sharePct: 12.4,
+        growthRate: "+6.1%",
+        status: "Active",
+        governedTypes: ["logic_tag", "rule", "requires", "causes", "inverts", "equivalent"],
+        anchors: ["logic:rule_req_1", "rule:gate_check", "logic:rule_equiv_2"],
+        col: 2, row: 0
+      },
+      problem: {
+        id: "web:problem",
+        key: "problem",
+        name: "Problem Web (Error Taxonomy)",
+        icon: "⚠️",
+        color: "#F87171",
+        description: "Hierarchical error classification, flaw signatures, defect root causes, and remediation batches.",
+        factCount: 115000,
+        sharePct: 7.3,
+        growthRate: "+3.8%",
+        status: "Steady",
+        governedTypes: ["problem", "flaw_signature", "incident", "diagnoses", "remediates"],
+        anchors: ["problem:infinite_loop", "problem:type_mismatch", "defect:cache_miss"],
+        col: 0, row: 2
+      },
+      training: {
+        id: "web:training",
+        key: "training",
+        name: "Training Web (Contrastive Space)",
+        icon: "🎓",
+        color: "#818CF8",
+        description: "Contrastive training blocks, positive footprints, negative boundaries, near-misses, and synthetic inflation.",
+        factCount: 145000,
+        sharePct: 9.2,
+        growthRate: "+9.5%",
+        status: "Surging",
+        governedTypes: ["contrast", "exemplar", "near_miss", "has_positive", "has_negative", "inflates"],
+        anchors: ["train:pair_01", "train:contrast_04", "boundary:dispatch_valid"],
+        col: 0, row: 0
+      },
+      provenance: {
+        id: "web:provenance",
+        key: "provenance",
+        name: "Provenance Web (Truth & Evidence)",
+        icon: "🔬",
+        color: "#2DD4BF",
+        description: "Derivation lineage, verification citations, research findings, and causal proof evidence.",
+        factCount: 95000,
+        sharePct: 6.1,
+        growthRate: "+4.0%",
+        status: "Steady",
+        governedTypes: ["finding", "proof", "derivation", "verifies", "derives", "supports"],
+        anchors: ["finding:best_dispatch", "proof:hash_integrity", "finding:optimal_cache"],
+        col: 0, row: 1
+      },
+      karma: {
+        id: "web:karma",
+        key: "karma",
+        name: "Karma Web (Mutual Pull & Tension)",
+        icon: "☯️",
+        color: "#FB923C",
+        description: "Universal connection and mutual pull: actions strain connected anchors until system equilibrium is restored.",
+        factCount: 55000,
+        sharePct: 3.5,
+        growthRate: "+3.2%",
+        status: "Steady",
+        governedTypes: ["karma_tension", "strain", "equilibrium", "pulls", "balances"],
+        anchors: ["karma:anchor_pull_1", "karma:balance_node", "karma:strain_dispatch"],
+        col: 2, row: 1
+      },
+      lens: {
+        id: "web:lens",
+        key: "lens",
+        name: "Lens Web (Context Equalizer)",
+        icon: "🔍",
+        color: "#EC4899",
+        description: "Adaptive context depth equalizer: tunes visibility dials and weightings per model and active task.",
+        factCount: 50420,
+        sharePct: 3.2,
+        growthRate: "+2.9%",
+        status: "Steady",
+        governedTypes: ["lens_profile", "dial_weight", "depth_setting", "tunes", "focuses"],
+        anchors: ["lens:airllm_deep", "lens:coder_fast", "lens:wide_reasoner"],
+        col: 2, row: 2
+      }
+    };
+
+    // Cross-Web Flow Corridors
+    const CORRIDORS = [
+      { from: "training", to: "semantic", label: "Grounds Concepts", color: "#818CF8" },
+      { from: "semantic", to: "structural", label: "Defines Code", color: "#38BDF8" },
+      { from: "structural", to: "action", label: "Implements", color: "#34D399" },
+      { from: "action", to: "problem", label: "Defect Feedback", color: "#FBBF24" },
+      { from: "problem", to: "training", label: "Near-Miss Synthesis", color: "#F87171" },
+      { from: "semantic", to: "logic", label: "Formalizes Rules", color: "#38BDF8" },
+      { from: "logic", to: "karma", label: "Constraint Pull", color: "#A78BFA" },
+      { from: "karma", to: "lens", label: "Depth Dialing", color: "#FB923C" },
+      { from: "provenance", to: "semantic", label: "Evidential Support", color: "#2DD4BF" },
+      { from: "action", to: "provenance", label: "Proves Recipes", color: "#FBBF24" }
+    ];
+
+    // High Impact Anchors
+    const ANCHORS_DATA = [
+      { id: "concept:neural_dispatch", name: "Neural Dispatch", web: "semantic", refs: 1280 },
+      { id: "area:dispatch", name: "Area: Dispatch", web: "structural", refs: 1150 },
+      { id: "finding:best_dispatch", name: "Best Dispatch Practice", web: "provenance", refs: 980 },
+      { id: "recipe:fast_hash", name: "Fast Hash Recipe", web: "action", refs: 920 },
+      { id: "logic:rule_req_1", name: "Dispatch Precondition", web: "logic", refs: 860 },
+      { id: "problem:infinite_loop", name: "Infinite Loop Remediation", web: "problem", refs: 740 }
+    ];
+
+    // -------------------------------------------------------------
+    // 2. State & Coordinate Transformation
+    // -------------------------------------------------------------
+    let currentLayer = 1;
+    let selectedWebKey = "semantic";
+    let selectedNodeId = "web:semantic";
+    let zoomLevel = 1.0;
+    let panX = 0;
+    let panY = 0;
+    let isDragging = false;
+    let startX = 0;
+    let startY = 0;
+    let searchQuery = "";
+
+    const svg = document.getElementById("kgSvg");
+    const viewport = document.getElementById("viewportGroup");
+    const corridorsLayer = document.getElementById("corridorsLayer");
+    const nodesLayer = document.getElementById("nodesLayer");
+
+    // -------------------------------------------------------------
+    // 3. Render Engine: Multi-Level Semantic Zoom
+    // -------------------------------------------------------------
+    function updateTransform() {
+      viewport.setAttribute("transform", `translate(${panX}, ${panY}) scale(${zoomLevel})`);
+    }
+
+    function setLayer(layer) {
+      currentLayer = layer;
+      
+      // Update Layer Buttons
+      for (let l = 1; l <= 3; l++) {
+        const btn = document.getElementById(`btnLayer${l}`);
+        if (l === layer) {
+          btn.className = "px-3 py-1 rounded text-xs font-bold transition flex items-center gap-1.5 bg-sky-600 text-white shadow-sm";
+        } else {
+          btn.className = "px-3 py-1 rounded text-xs font-bold transition flex items-center gap-1.5 bg-slate-700 hover:bg-slate-600 text-slate-300";
+        }
+      }
+
+      // Update Floating Status Pill
+      const statusText = document.getElementById("canvasStatusText");
+      if (layer === 1) {
+        statusText.textContent = "🌐 Layer 1: 9 Overarching Webs · Click any card to drill down into Web Spine";
+        resetZoom();
+      } else if (layer === 2) {
+        const web = WEBS_DATA[selectedWebKey];
+        statusText.textContent = `🏛️ Layer 2: ${web.name} Spine Topology · Anchors & Directional Logic`;
+        resetZoom();
+      } else if (layer === 3) {
+        statusText.textContent = `🎯 Layer 3: Ego-Graph Neighborhood for ${selectedNodeId} · Inbound Preconditions & Outbound Effects`;
+        resetZoom();
+      }
+
+      renderCanvas();
+    }
+
+    function renderCanvas() {
+      corridorsLayer.innerHTML = "";
+      nodesLayer.innerHTML = "";
+
+      if (currentLayer === 1) {
+        renderL1MacroWebs();
+      } else if (currentLayer === 2) {
+        renderL2WebSpine();
+      } else if (currentLayer === 3) {
+        renderL3EgoGraph();
+      }
+    }
+
+    // -------------------------------------------------------------
+    // Layer 1: 9 Overarching Webs Grid + Corridors
+    // -------------------------------------------------------------
+    function renderL1MacroWebs() {
+      const colWidth = 320;
+      const rowHeight = 180;
+      const startX = 140;
+      const startY = 80;
+      const cardW = 240;
+      const cardH = 110;
+
+      const cardPositions = {};
+
+      // 1. Calculate Positions
+      Object.values(WEBS_DATA).forEach(web => {
+        const cx = startX + web.col * colWidth;
+        const cy = startY + web.row * rowHeight;
+        cardPositions[web.key] = { cx, cy };
+      });
+
+      // 2. Draw Cross-Web Corridors / Bridges
+      CORRIDORS.forEach(corridor => {
+        const src = cardPositions[corridor.from];
+        const tgt = cardPositions[corridor.to];
+        if (!src || !tgt) return;
+
+        const dx = tgt.cx - src.cx;
+        const dy = tgt.cy - src.cy;
+        const dist = Math.hypot(dx, dy);
+        if (dist === 0) return;
+
+        // Trim edges to borders of cards
+        const trim = cardW * 0.45;
+        const sx = src.cx + (dx / dist) * trim;
+        const sy = src.cy + (dy / dist) * trim;
+        const tx = tgt.cx - (dx / dist) * trim;
+        const ty = tgt.cy - (dy / dist) * trim;
+
+        // Corridor line
+        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        line.setAttribute("x1", sx);
+        line.setAttribute("y1", sy);
+        line.setAttribute("x2", tx);
+        line.setAttribute("y2", ty);
+        line.setAttribute("stroke", corridor.color);
+        line.setAttribute("stroke-width", "2");
+        line.setAttribute("stroke-dasharray", "5,3");
+        line.setAttribute("marker-end", "url(#arrow-corridor)");
+        line.setAttribute("opacity", "0.7");
+        corridorsLayer.appendChild(line);
+
+        // Corridor Midpoint Label
+        const mx = (sx + tx) / 2;
+        const my = (sy + ty) / 2;
+        const lblBg = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        const lblText = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        lblText.textContent = corridor.label;
+        lblText.setAttribute("x", mx);
+        lblText.setAttribute("y", my + 3);
+        lblText.setAttribute("fill", "#F8FAFC");
+        lblText.setAttribute("font-size", "9");
+        lblText.setAttribute("text-anchor", "middle");
+        lblText.setAttribute("font-family", "Segoe UI, sans-serif");
+        lblText.setAttribute("font-weight", "600");
+
+        const textWidth = corridor.label.length * 5.2 + 8;
+        lblBg.setAttribute("x", mx - textWidth / 2);
+        lblBg.setAttribute("y", my - 8);
+        lblBg.setAttribute("width", textWidth);
+        lblBg.setAttribute("height", 16);
+        lblBg.setAttribute("rx", "3");
+        lblBg.setAttribute("fill", "#0F172A");
+        lblBg.setAttribute("stroke", corridor.color);
+        lblBg.setAttribute("stroke-width", "1");
+
+        corridorsLayer.appendChild(lblBg);
+        corridorsLayer.appendChild(lblText);
+      });
+
+      // 3. Draw Web Cards
+      Object.values(WEBS_DATA).forEach(web => {
+        const { cx, cy } = cardPositions[web.key];
+        const isSelected = (web.key === selectedWebKey);
+        const matchesSearch = !searchQuery || 
+          web.name.toLowerCase().includes(searchQuery) || 
+          web.description.toLowerCase().includes(searchQuery);
+
+        const cardG = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        cardG.setAttribute("class", "web-card");
+        cardG.setAttribute("opacity", matchesSearch ? "1" : "0.3");
+        cardG.onclick = () => selectWeb(web.key);
+        cardG.ondblclick = () => { selectWeb(web.key); setLayer(2); };
+
+        // Outer Glow / Selected Outline
+        if (isSelected) {
+          const glow = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+          glow.setAttribute("x", cx - cardW / 2 - 4);
+          glow.setAttribute("y", cy - cardH / 2 - 4);
+          glow.setAttribute("width", cardW + 8);
+          glow.setAttribute("height", cardH + 8);
+          glow.setAttribute("rx", "10");
+          glow.setAttribute("fill", "none");
+          glow.setAttribute("stroke", "#FBBF24");
+          glow.setAttribute("stroke-width", "2");
+          cardG.appendChild(glow);
+        }
+
+        // Main Card Box
+        const cardBg = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        cardBg.setAttribute("x", cx - cardW / 2);
+        cardBg.setAttribute("y", cy - cardH / 2);
+        cardBg.setAttribute("width", cardW);
+        cardBg.setAttribute("height", cardH);
+        cardBg.setAttribute("rx", "8");
+        cardBg.setAttribute("fill", "#162032");
+        cardBg.setAttribute("stroke", isSelected ? "#FBBF24" : web.color);
+        cardBg.setAttribute("stroke-width", isSelected ? "2.5" : "1.5");
+        cardG.appendChild(cardBg);
+
+        // Header Strip
+        const hdr = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        hdr.setAttribute("x", cx - cardW / 2);
+        hdr.setAttribute("y", cy - cardH / 2);
+        hdr.setAttribute("width", cardW);
+        hdr.setAttribute("height", "28");
+        hdr.setAttribute("rx", "8");
+        hdr.setAttribute("fill", "#0F172A");
+        hdr.setAttribute("stroke", web.color);
+        hdr.setAttribute("stroke-width", "1");
+        cardG.appendChild(hdr);
+
+        // Title text
+        const titleText = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        titleText.textContent = `${web.icon} ${web.name}`;
+        titleText.setAttribute("x", cx - cardW / 2 + 10);
+        titleText.setAttribute("y", cy - cardH / 2 + 18);
+        titleText.setAttribute("fill", web.color);
+        titleText.setAttribute("font-size", "11");
+        titleText.setAttribute("font-weight", "bold");
+        cardG.appendChild(titleText);
+
+        // Facts count
+        const factsText = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        factsText.textContent = `📊 Volume: ${web.factCount.toLocaleString()} facts (${web.sharePct}%)`;
+        factsText.setAttribute("x", cx - cardW / 2 + 10);
+        factsText.setAttribute("y", cy - cardH / 2 + 48);
+        factsText.setAttribute("fill", "#F8FAFC");
+        factsText.setAttribute("font-size", "10");
+        factsText.setAttribute("font-weight", "600");
+        cardG.appendChild(factsText);
+
+        // Velocity & Status
+        const velText = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        velText.textContent = `⚡ Growth: ${web.growthRate} · Status: ${web.status}`;
+        velText.setAttribute("x", cx - cardW / 2 + 10);
+        velText.setAttribute("y", cy - cardH / 2 + 68);
+        velText.setAttribute("fill", "#34D399");
+        velText.setAttribute("font-size", "10");
+        cardG.appendChild(velText);
+
+        // Top Anchors
+        const anchorsText = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        anchorsText.textContent = `⭐ ${web.anchors.slice(0, 2).join(" · ")}`;
+        anchorsText.setAttribute("x", cx - cardW / 2 + 10);
+        anchorsText.setAttribute("y", cy - cardH / 2 + 88);
+        anchorsText.setAttribute("fill", "#94A3B8");
+        anchorsText.setAttribute("font-size", "9");
+        cardG.appendChild(anchorsText);
+
+        nodesLayer.appendChild(cardG);
+      });
+    }
+
+    // -------------------------------------------------------------
+    // Layer 2: Web Spine Topology (Meso Tier)
+    // -------------------------------------------------------------
+    function renderL2WebSpine() {
+      const web = WEBS_DATA[selectedWebKey];
+      const centerX = 460;
+      const centerY = 280;
+
+      // Draw Central Web Hub Spine
+      const spineNodes = [
+        { id: `hub:${web.key}`, title: `${web.icon} ${web.name} Hub Spine`, type: "hub", y: centerY - 120, x: centerX },
+        { id: web.anchors[0] || "anchor_1", title: web.anchors[0] || "Primary Anchor", type: "anchor", y: centerY, x: centerX - 160 },
+        { id: web.anchors[1] || "anchor_2", title: web.anchors[1] || "Secondary Anchor", type: "anchor", y: centerY, x: centerX + 160 },
+        { id: `rule:${web.key}_valid`, title: "Logic Invariant & Boundary Rule", type: "rule", y: centerY + 120, x: centerX }
+      ];
+
+      // Draw Edges between spine elements
+      spineNodes.forEach((node, idx) => {
+        if (idx > 0) {
+          const src = spineNodes[0];
+          const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+          line.setAttribute("x1", src.x);
+          line.setAttribute("y1", src.y);
+          line.setAttribute("x2", node.x);
+          line.setAttribute("y2", node.y);
+          line.setAttribute("stroke", web.color);
+          line.setAttribute("stroke-width", "2");
+          line.setAttribute("marker-end", "url(#arrow-corridor)");
+          corridorsLayer.appendChild(line);
+        }
+      });
+
+      // Draw Nodes
+      spineNodes.forEach(node => {
+        const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        g.setAttribute("class", "web-card");
+        g.onclick = () => focusAnchor(node.id);
+        g.ondblclick = () => { focusAnchor(node.id); setLayer(3); };
+
+        const w = 200;
+        const h = 54;
+        const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+        rect.setAttribute("x", node.x - w / 2);
+        rect.setAttribute("y", node.y - h / 2);
+        rect.setAttribute("width", w);
+        rect.setAttribute("height", h);
+        rect.setAttribute("rx", "6");
+        rect.setAttribute("fill", "#162032");
+        rect.setAttribute("stroke", web.color);
+        rect.setAttribute("stroke-width", "2");
+        g.appendChild(rect);
+
+        const txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        txt.textContent = node.title;
+        txt.setAttribute("x", node.x);
+        txt.setAttribute("y", node.y - 2);
+        txt.setAttribute("fill", "#F8FAFC");
+        txt.setAttribute("font-size", "10");
+        txt.setAttribute("font-weight", "bold");
+        txt.setAttribute("text-anchor", "middle");
+        g.appendChild(txt);
+
+        const sub = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        sub.textContent = `[${node.type.toUpperCase()}] · 1000/1000 Verified`;
+        sub.setAttribute("x", node.x);
+        sub.setAttribute("y", node.y + 14);
+        sub.setAttribute("fill", "#94A3B8");
+        sub.setAttribute("font-size", "9");
+        sub.setAttribute("text-anchor", "middle");
+        g.appendChild(sub);
+
+        nodesLayer.appendChild(g);
+      });
+    }
+
+    // -------------------------------------------------------------
+    // Layer 3: Ego-Graph Neighborhood (Micro Tier)
+    // -------------------------------------------------------------
+    function renderL3EgoGraph() {
+      const centerX = 460;
+      const centerY = 280;
+
+      // Ego Center Node
+      const centerNode = { id: selectedNodeId, title: selectedNodeId, x: centerX, y: centerY };
+
+      // Inbound Nodes
+      const inbounds = [
+        { id: "in:precond_1", title: "Prerequisite Logic Invariant", x: centerX - 240, y: centerY - 60, rel: "requires" },
+        { id: "in:context_2", title: "Active Architecture Area", x: centerX - 240, y: centerY + 60, rel: "supports" }
+      ];
+
+      // Outbound Nodes
+      const outbounds = [
+        { id: "out:effect_1", title: "Proven Dispatch Recipe", x: centerX + 240, y: centerY - 60, rel: "defines" },
+        { id: "out:effect_2", title: "Diagnostic Flaw Signature", x: centerX + 240, y: centerY + 60, rel: "verifies" }
+      ];
+
+      // Draw Inbound Edges
+      inbounds.forEach(src => {
+        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        line.setAttribute("x1", src.x + 80);
+        line.setAttribute("y1", src.y);
+        line.setAttribute("x2", centerNode.x - 90);
+        line.setAttribute("y2", centerNode.y);
+        line.setAttribute("stroke", "#38BDF8");
+        line.setAttribute("stroke-width", "2");
+        line.setAttribute("marker-end", "url(#arrow-blue)");
+        corridorsLayer.appendChild(line);
+
+        // Edge label
+        drawEdgeLabel((src.x + 80 + centerNode.x - 90) / 2, (src.y + centerNode.y) / 2, src.rel, "#38BDF8");
+      });
+
+      // Draw Outbound Edges
+      outbounds.forEach(tgt => {
+        const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        line.setAttribute("x1", centerNode.x + 90);
+        line.setAttribute("y1", centerNode.y);
+        line.setAttribute("x2", tgt.x - 80);
+        line.setAttribute("y2", tgt.y);
+        line.setAttribute("stroke", "#34D399");
+        line.setAttribute("stroke-width", "2");
+        line.setAttribute("marker-end", "url(#arrow-green)");
+        corridorsLayer.appendChild(line);
+
+        // Edge label
+        drawEdgeLabel((centerNode.x + 90 + tgt.x - 80) / 2, (centerNode.y + tgt.y) / 2, tgt.rel, "#34D399");
+      });
+
+      // Draw Center Ego Node
+      drawEgoBox(centerNode.x, centerNode.y, 180, 60, centerNode.title, "[EGO FOCUS]", "#FBBF24", true);
+
+      // Draw Inbound Boxes
+      inbounds.forEach(n => drawEgoBox(n.x, n.y, 160, 50, n.title, "[INBOUND]", "#38BDF8", false));
+
+      // Draw Outbound Boxes
+      outbounds.forEach(n => drawEgoBox(n.x, n.y, 160, 50, n.title, "[OUTBOUND]", "#34D399", false));
+    }
+
+    function drawEdgeLabel(x, y, text, color) {
+      const bg = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+      const txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      txt.textContent = text;
+      txt.setAttribute("x", x);
+      txt.setAttribute("y", y + 3);
+      txt.setAttribute("fill", "#F8FAFC");
+      txt.setAttribute("font-size", "9");
+      txt.setAttribute("text-anchor", "middle");
+      txt.setAttribute("font-weight", "600");
+
+      const w = text.length * 5.2 + 8;
+      bg.setAttribute("x", x - w / 2);
+      bg.setAttribute("y", y - 7);
+      bg.setAttribute("width", w);
+      bg.setAttribute("height", 14);
+      bg.setAttribute("rx", "3");
+      bg.setAttribute("fill", "#0F172A");
+      bg.setAttribute("stroke", color);
+      bg.setAttribute("stroke-width", "1");
+
+      corridorsLayer.appendChild(bg);
+      corridorsLayer.appendChild(txt);
+    }
+
+    function drawEgoBox(x, y, w, h, title, tag, color, isCenter) {
+      const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+      g.setAttribute("class", "web-card");
+      if (isCenter) g.setAttribute("class", "web-card node-active");
+
+      const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+      rect.setAttribute("x", x - w / 2);
+      rect.setAttribute("y", y - h / 2);
+      rect.setAttribute("width", w);
+      rect.setAttribute("height", h);
+      rect.setAttribute("rx", "6");
+      rect.setAttribute("fill", "#162032");
+      rect.setAttribute("stroke", color);
+      rect.setAttribute("stroke-width", isCenter ? "2.5" : "1.5");
+      g.appendChild(rect);
+
+      const txt = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      txt.textContent = title;
+      txt.setAttribute("x", x);
+      txt.setAttribute("y", y - 2);
+      txt.setAttribute("fill", "#F8FAFC");
+      txt.setAttribute("font-size", "10");
+      txt.setAttribute("font-weight", "bold");
+      txt.setAttribute("text-anchor", "middle");
+      g.appendChild(txt);
+
+      const sub = document.createElementNS("http://www.w3.org/2000/svg", "text");
+      sub.textContent = tag;
+      sub.setAttribute("x", x);
+      sub.setAttribute("y", y + 14);
+      sub.setAttribute("fill", color);
+      sub.setAttribute("font-size", "9");
+      sub.setAttribute("text-anchor", "middle");
+      g.appendChild(sub);
+
+      nodesLayer.appendChild(g);
+    }
+
+    // -------------------------------------------------------------
+    // 4. Sidebar & Inspector Sync
+    // -------------------------------------------------------------
+    function renderDirectory() {
+      const dir = document.getElementById("websDirectory");
+      dir.innerHTML = "";
+
+      Object.values(WEBS_DATA).forEach(web => {
+        const item = document.createElement("div");
+        const isSelected = (web.key === selectedWebKey);
+        item.className = `p-2.5 cursor-pointer transition flex items-center justify-between ${isSelected ? 'bg-slate-800/90 border-l-4 border-sky-400 text-slate-100' : 'hover:bg-slate-800/50 text-slate-300'}`;
+        item.onclick = () => selectWeb(web.key);
+
+        item.innerHTML = `
+          <div class="flex items-center space-x-2 truncate">
+            <span class="text-sm">${web.icon}</span>
+            <div class="truncate">
+              <div class="font-bold truncate text-[11px]">${web.name}</div>
+              <div class="text-[10px] text-slate-400 font-mono">${(web.factCount / 1000).toFixed(0)}k facts (${web.sharePct}%)</div>
+            </div>
+          </div>
+          <span class="text-[10px] font-mono px-1.5 py-0.5 rounded ${web.growthRate.startsWith('+') ? 'bg-emerald-950 text-emerald-300 border border-emerald-800/60' : 'bg-slate-800 text-slate-400'}">
+            ${web.growthRate}
+          </span>
+        `;
+        dir.appendChild(item);
+      });
+    }
+
+    function renderAnchors() {
+      const list = document.getElementById("anchorsList");
+      list.innerHTML = "";
+
+      ANCHORS_DATA.forEach(anc => {
+        const item = document.createElement("div");
+        item.className = "bg-slate-800/60 hover:bg-slate-800 p-1.5 rounded cursor-pointer flex items-center justify-between border border-slate-800";
+        item.onclick = () => focusAnchor(anc.id);
+
+        item.innerHTML = `
+          <span class="font-mono text-sky-300 truncate text-[11px]">${anc.id}</span>
+          <span class="text-[10px] text-slate-400 font-mono shrink-0">${anc.refs} refs</span>
+        `;
+        list.appendChild(item);
+      });
+    }
+
+    function selectWeb(webKey) {
+      selectedWebKey = webKey;
+      selectedNodeId = `web:${webKey}`;
+      const web = WEBS_DATA[webKey];
+
+      // Update Inspector
+      document.getElementById("inspectTitle").textContent = web.name;
+      document.getElementById("inspectKind").textContent = "[WEB]";
+      document.getElementById("inspectId").textContent = `web:${web.key}`;
+      document.getElementById("inspectDef").textContent = web.description;
+      document.getElementById("inspectFacts").textContent = `${web.factCount.toLocaleString()} (${web.sharePct}% total)`;
+      document.getElementById("inspectGrowth").textContent = `${web.growthRate} (${web.status})`;
+      document.getElementById("inspectDomainBadge").textContent = "[OVERARCHING WEB]";
+
+      const typesContainer = document.getElementById("inspectGovernedTypes");
+      typesContainer.innerHTML = web.governedTypes.map(t => 
+        `<span class="bg-slate-800 text-slate-300 px-2 py-0.5 rounded text-[10px] font-mono border border-slate-700/60">${t}</span>`
+      ).join(" ");
+
+      const anchorsContainer = document.getElementById("inspectAnchors");
+      anchorsContainer.innerHTML = web.anchors.map(a => `
+        <div class="bg-slate-800/80 p-1.5 rounded border border-slate-700/60 flex items-center justify-between cursor-pointer hover:bg-slate-800" onclick="focusAnchor('${a}')">
+          <span class="text-sky-300 font-mono text-[11px]">${a}</span>
+          <span class="text-slate-400 text-[10px]">active</span>
+        </div>
+      `).join("");
+
+      document.getElementById("inspectDrillBtn").innerHTML = `<span>🔬</span> <span>Drill Down into ${web.name} Spine (L2)</span>`;
+
+      renderDirectory();
+      renderCanvas();
+    }
+
+    function focusAnchor(anchorId) {
+      selectedNodeId = anchorId;
+      document.getElementById("inspectTitle").textContent = anchorId.split(":").slice(1).join(":");
+      document.getElementById("inspectKind").textContent = "[ANCHOR]";
+      document.getElementById("inspectId").textContent = anchorId;
+      document.getElementById("inspectDef").textContent = `High-impact knowledge anchor entity connected to overarching reasoning webs.`;
+      document.getElementById("inspectDomainBadge").textContent = "[KNOWLEDGE ENTITY]";
+      setLayer(3);
+    }
+
+    function drillDownSelected() {
+      if (currentLayer === 1) {
+        setLayer(2);
+      } else if (currentLayer === 2) {
+        setLayer(3);
+      }
+    }
+
+    function onSearch(val) {
+      searchQuery = val.trim().toLowerCase();
+      renderCanvas();
+    }
+
+    // -------------------------------------------------------------
+    // 5. Pan & Zoom Canvas Interactions
+    // -------------------------------------------------------------
+    function zoomIn() {
+      zoomLevel = Math.min(zoomLevel * 1.25, 3.5);
+      updateTransform();
+    }
+
+    function zoomOut() {
+      zoomLevel = Math.max(zoomLevel / 1.25, 0.3);
+      updateTransform();
+    }
+
+    function resetZoom() {
+      zoomLevel = 1.0;
+      panX = 0;
+      panY = 0;
+      updateTransform();
+    }
+
+    svg.addEventListener("mousedown", e => {
+      if (e.target.closest(".web-card")) return;
+      isDragging = true;
+      startX = e.clientX - panX;
+      startY = e.clientY - panY;
+      viewport.classList.add("no-transition");
+    });
+
+    window.addEventListener("mousemove", e => {
+      if (!isDragging) return;
+      panX = e.clientX - startX;
+      panY = e.clientY - startY;
+      updateTransform();
+    });
+
+    window.addEventListener("mouseup", () => {
+      isDragging = false;
+      viewport.classList.remove("no-transition");
+    });
+
+    svg.addEventListener("wheel", e => {
+      e.preventDefault();
+      const zoomFactor = e.deltaY < 0 ? 1.12 : (1 / 1.12);
+      zoomLevel = Math.max(0.3, Math.min(3.5, zoomLevel * zoomFactor));
+      updateTransform();
+    }, { passive: false });
+
+    // Initialize
+    renderDirectory();
+    renderAnchors();
+    selectWeb("semantic");
+    setLayer(1);
+  </script>
+</body>
+</html>

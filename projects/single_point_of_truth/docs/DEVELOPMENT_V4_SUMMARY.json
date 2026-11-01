@@ -1,0 +1,17 @@
+{
+  "protocol_version": 4,
+  "role": "development_only_not_confirmatory",
+  "run": "n1-v1.00-lr0.01-b1-gelu-t000-r0-4f5115be",
+  "step": 125000,
+  "memorization_step": 9000,
+  "mastery": 1.0,
+  "weakest_presence_scale_mastery": 1.0,
+  "label_step": 124000,
+  "accuracy": 0.25,
+  "chance": 0.1667,
+  "p_value": 0.065,
+  "label_separation_eta2": 0.082702,
+  "separation_excess": 0.016738,
+  "separation_p_value": 0.265,
+  "reason_checkpoint_removed": "Protocol v5 uses a new adaptive allocation and fixes GroupNorm divisibility; the v4 checkpoint is incompatible."
+}

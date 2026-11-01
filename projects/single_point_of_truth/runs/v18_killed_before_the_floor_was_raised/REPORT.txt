@@ -1,0 +1,78 @@
+  session 20260802T170948-3538 · rung 147 examples · 10.7 min elapsed
+
+  REFORM — DOES THE PICTURE RE-FORM IN THE MASK (rows = nodes, cols = seeds, sd = spread across seeds)
+  (inside the figure's own extent, do the strokes outscore the holes? 1 = the wireframe is
+   reconstructed, 0 = the map knows only WHERE the figure is, -1 = inverted; above untrained)
+  segment E1                          
+            s0      s1      s2      sd
+   n1   +0.796  +0.846  +0.860   0.034
+
+  REFORM, REGISTERED — the same question allowing a shift of up to two stroke widths
+  (and a figure size within 10%; a picture re-formed in slightly the wrong place still re-formed)
+  segment E1                          
+            s0      s1      s2      sd
+   n1   +0.512  +0.527  +0.523   0.008
+
+  SMEAR — how blurred that re-formation is, in the figure's OWN stroke widths
+  (0 = exact, 1 = smeared by one line width, 4 = the extent box as a cloud; blank = off the scale)
+  segment E1                      
+           s0     s1     s2     sd
+   n1   +6.16  +5.28  +3.39   1.42
+
+  COMBINED MODELS — all six on one scene at once (spot/ensemble.py)
+  (agreement 1.0 = they are one detector wearing six names; own-strokes share is against its own chance)
+  (no combined reading yet - it needs at least two figures to have saved a model at the same node width)
+
+  FINDS — how far above an UNTRAINED net of the same shape
+  segment E1                          
+            s0      s1      s2      sd
+   n1   +0.388  +0.455  +0.417   0.034
+
+  FALSE ALARM — reaction to an UNSEEN figure, as a fraction of its reaction to its own
+  (the trained shape is not in the test; 1 = cannot tell them apart, 0 = it can)
+  segment E1                      
+           s0     s1     s2     sd
+   n1   +0.31  +0.42  +0.03   0.20
+
+  RULER — does the score fall off with how different a shape LOOKS, over 15 unseen shapes
+  (+1 grades by difference, 0 treats all non-truth alike, -1 backwards; shown above an untrained net)
+  segment E1                      
+           s0     s1     s2     sd
+   n1   -0.12  +0.06  -0.01   0.09
+
+  ANGLE RULER — does the score fall with rendered difference as orientation moves away
+  (+1 orders angular appearance, 0 is invariant/no ordering, -1 moves backwards; shown above untrained)
+  segment E1                      
+           s0     s1     s2     sd
+   n1   +0.23  +0.06  -0.18   0.21
+
+  DEPTH, positive examples seen
+  segment E1                          
+            s0      s1      s2      sd
+   n1      147     147     147       .
+
+  cells reporting      3   depth 147 to 147 examples
+  moved off untrained  3 of 3   (best +0.455 above untrained)
+  know their figure   1 of 3   (lowest alarm ratio +0.03)
+  grading by difference 0 of 3   (best +0.06 above untrained)
+  grading by angle      0 of 3   (best +0.23 above untrained)
+  moving, by figure    segment 3
+
+  WHAT MAY BE CLAIMED  (docs/ANALYSIS_PLAN.md, fixed before the run)
+
+  PRIMARY — surface-period dependence of the shape ruler
+    rank correlation with surface period, at exactly 10,000 examples
+    not enough cells at that depth yet
+
+  SECONDARY — 5 tests, Benjamini-Hochberg q=0.05, 2 discoveries
+    ruler inverts at the finest surface    +0.2470 (n   3, p 0.0480, adj 0.0643)
+  * reform above untrained                 +0.8340 (n   3, p 0.0005, adj 0.0014)
+  * reform registered above untrained      +0.5208 (n   3, p 0.0001, adj 0.0004)
+    angle ruler above untrained            +0.0375 (n   3, p 0.7845, adj 0.7845)
+    specificity above untrained            -0.4912 (n   3, p 0.0514, adj 0.0643)
+    angle ruler, arm                       not enough cells
+    reform, arm                            not enough cells
+    trend strengthens from 10,000 to 100,000 not enough cells
+
+  Everything else in this report is EXPLORATORY. Per-cell p-values are not tests:
+    132 cells x 5 measures = 660 of them, so ~33 fall under 0.05 under a complete null.

@@ -1,0 +1,102 @@
+  session 20260801T225433-caf6 · rung 147 examples · 267.5 min elapsed
+
+  REFORM — DOES THE PICTURE RE-FORM IN THE MASK (rows = nodes, cols = seeds, sd = spread across seeds)
+  (inside the figure's own extent, do the strokes outscore the holes? 1 = the wireframe is
+   reconstructed, 0 = the map knows only WHERE the figure is, -1 = inverted; above untrained)
+  segment E1                                     triangle E3                                    circle E64                                     cube E12                                       octa E12                                       sphere E192                                    hyper4 E32                                     hyper5 E80                                  
+            s0      s1      s2      s3      sd             s0      s1      s2      s3      sd             s0      s1      s2      s3      sd             s0      s1      s2      s3      sd             s0      s1      s2      s3      sd             s0      s1      s2      s3      sd             s0      s1      s2      s3      sd             s0      s1      s2      s3      sd
+   n1   +0.734  +0.902  +0.924  +1.081   0.142    n1   +1.073  +1.029  +0.955  +0.844   0.100    n1   +0.985  +0.656  +0.874  +1.020   0.164    n1   +1.045  +0.587  +0.800  +0.919   0.195    n1   +1.052  +1.038  +0.440  +1.011   0.297    n1   +0.943  +0.695  +0.854  +0.825   0.102    n1   +0.713  +0.291  +0.491  +0.449   0.174    n1   +0.951  +0.560  +0.735  +0.786   0.161
+   n2   +0.920  +0.649  +0.478  +0.810   0.193    n2   +0.710  +0.741  +0.401  +0.679   0.157    n2   +0.738  +0.620  +0.032  +0.687   0.328    n2   +0.804  +0.700  -0.005  +0.761   0.382    n2   +0.766  +0.726  +0.542  +0.756   0.105    n2   +0.620  +0.861  +0.364  +0.589   0.203    n2   +0.047  +0.785  +0.571  +0.678   0.327    n2   +0.896  +0.195  +0.362  +0.979   0.388
+   n3   +0.984  +0.881  +0.829  +1.031   0.092    n3   +1.018  +0.784  +0.311  +0.855   0.304    n3   +0.872  +0.844  +0.600  +0.945   0.150    n3   +0.819  +0.896  +0.647  +0.758   0.105    n3   +0.851  +0.927  +0.802  +0.749   0.076    n3   +0.794  +0.895  +0.676  +0.730   0.094    n3   +0.730  +0.816  +0.892  +0.885   0.075    n3   +0.900  +0.918  +0.718  +0.685   0.121
+   n4   +1.061  +0.808  +0.933  +0.968   0.105    n4   +0.974  +0.827  +0.940  +0.635   0.153    n4   +1.055       .       .       .       .                                                                                                                                                                                                                                           
+
+  REFORM, REGISTERED — the same question allowing a shift of up to two stroke widths
+  (and a figure size within 10%; a picture re-formed in slightly the wrong place still re-formed)
+  segment E1                                     triangle E3                                    circle E64                                     cube E12                                       octa E12                                       sphere E192                                    hyper4 E32                                     hyper5 E80                                  
+            s0      s1      s2      s3      sd             s0      s1      s2      s3      sd             s0      s1      s2      s3      sd             s0      s1      s2      s3      sd             s0      s1      s2      s3      sd             s0      s1      s2      s3      sd             s0      s1      s2      s3      sd             s0      s1      s2      s3      sd
+   n1   +0.470  +0.543  +0.489  +0.602   0.059    n1   +0.685  +0.666  +0.611  +0.538   0.066    n1   +0.682  +0.540  +0.545  +0.685   0.081    n1   +0.669  +0.405  +0.516  +0.532   0.108    n1   +0.731  +0.705  +0.292  +0.637   0.203    n1   +0.688  +0.583  +0.602  +0.572   0.053    n1   +0.433  +0.180  +0.383  +0.453   0.125    n1   +0.683  +0.472  +0.566  +0.575   0.086
+   n2   +0.445  +0.361  +0.374  +0.343   0.045    n2   +0.438  +0.364  +0.198  +0.374   0.103    n2   +0.391  +0.344  +0.133  +0.405   0.126    n2   +0.458  +0.405  +0.106  +0.388   0.158    n2   +0.469  +0.354  +0.245  +0.372   0.092    n2   +0.237  +0.510  +0.311  +0.349   0.115    n2   +0.060  +0.477  +0.432  +0.438   0.196    n2   +0.483  +0.119  +0.134  +0.566   0.232
+   n3   +0.363  +0.266  +0.207  +0.384   0.083    n3   +0.521  +0.471  +0.062  +0.365   0.206    n3   +0.505  +0.462  +0.230  +0.546   0.142    n3   +0.399  +0.495  +0.351  +0.437   0.061    n3   +0.478  +0.542  +0.428  +0.443   0.051    n3   +0.400  +0.509  +0.461  +0.508   0.052    n3   +0.322  +0.473  +0.468  +0.480   0.076    n3   +0.448  +0.458  +0.349  +0.360   0.057
+   n4   +0.339  +0.214  +0.215  +0.298   0.062    n4   +0.426  +0.331  +0.359  +0.329   0.045    n4   +0.543       .       .       .       .                                                                                                                                                                                                                                           
+
+  SMEAR — how blurred that re-formation is, in the figure's OWN stroke widths
+  (0 = exact, 1 = smeared by one line width, 4 = the extent box as a cloud; blank = off the scale)
+  segment E1                                triangle E3                               circle E64                                cube E12                                  octa E12                                  sphere E192                               hyper4 E32                                hyper5 E80                             
+           s0     s1     s2     s3     sd            s0     s1     s2     s3     sd            s0     s1     s2     s3     sd            s0     s1     s2     s3     sd            s0     s1     s2     s3     sd            s0     s1     s2     s3     sd            s0     s1     s2     s3     sd            s0     s1     s2     s3     sd
+   n1   +6.83  +4.47  +2.64  +1.68   2.27    n1   +1.39  +2.09  +2.45  +3.75   0.99    n1   +3.63  +6.41  +4.25  +2.89   1.52    n1   +0.91  +4.14  +1.97  +1.58   1.40    n1   +0.62  +0.84  +4.19  +0.81   1.72    n1   +1.40  +3.61  +1.69  +2.03   0.99    n1   +1.77      .  +3.39  +4.68   1.46    n1   +0.58  +4.76  +1.44  +1.15   1.89
+   n2   +1.88  +5.80  +5.68  +3.91   1.84    n2   +3.33  +3.10  +5.16  +3.34   0.96    n2   +4.19  +5.28  +7.13  +4.32   1.36    n2   +1.43  +2.22  +7.11  +1.52   2.72    n2   +1.11  +1.68  +2.20  +1.15   0.51    n2   +2.21  +0.99  +3.85  +2.44   1.17    n2       .  +0.85  +1.63  +1.29   0.39    n2   +0.80      .      .  +0.40   0.28
+   n3   +2.51  +4.03  +3.05  +1.53   1.04    n3       .  +4.08  +6.73  +2.91   1.96    n3   +4.19  +4.51  +5.45  +2.99   1.02    n3   +1.60  +1.16  +2.12  +1.80   0.40    n3   +0.89  +0.55  +1.03  +1.33   0.32    n3   +1.45  +0.99  +1.88  +1.78   0.40    n3   +1.03  +0.80  +0.47  +0.58   0.25    n3   +0.68  +0.58  +1.38  +1.59   0.50
+   n4       .  +5.10  +1.99  +3.07   1.58    n4   +2.52  +4.23  +2.44  +5.20   1.35    n4   +1.85      .      .      .      .                                                                                                                                                                                                                  
+
+  COMBINED MODELS — all six on one scene at once (spot/ensemble.py)
+  (agreement 1.0 = they are one detector wearing six names; own-strokes share is against its own chance)
+  (no combined reading yet - it needs at least two figures to have saved a model at the same node width)
+
+  FINDS — how far above an UNTRAINED net of the same shape
+  segment E1                                     triangle E3                                    circle E64                                     cube E12                                       octa E12                                       sphere E192                                    hyper4 E32                                     hyper5 E80                                  
+            s0      s1      s2      s3      sd             s0      s1      s2      s3      sd             s0      s1      s2      s3      sd             s0      s1      s2      s3      sd             s0      s1      s2      s3      sd             s0      s1      s2      s3      sd             s0      s1      s2      s3      sd             s0      s1      s2      s3      sd
+   n1   +0.380  +0.455  +0.490  +0.551   0.072    n1   +0.553  +0.532  +0.518  +0.439   0.050    n1   +0.525  +0.355  +0.491  +0.544   0.085    n1   +0.552  +0.313  +0.490  +0.505   0.105    n1   +0.558  +0.533  +0.289  +0.544   0.129    n1   +0.502  +0.386  +0.517  +0.426   0.062    n1   +0.454  +0.171  +0.416  +0.251   0.134    n1   +0.524  +0.314  +0.446  +0.415   0.087
+   n2   +0.486  +0.336  +0.211  +0.424   0.119    n2   +0.344  +0.390  +0.229  +0.361   0.070    n2   +0.365  +0.324  +0.078  +0.390   0.143    n2   +0.407  +0.355  +0.043  +0.416   0.177    n2   +0.397  +0.402  +0.314  +0.411   0.045    n2   +0.302  +0.426  +0.187  +0.319   0.098    n2   +0.010  +0.458  +0.345  +0.377   0.198    n2   +0.494  +0.051  +0.149  +0.520   0.239
+   n3   +0.497  +0.431  +0.453  +0.509   0.036    n3   +0.512  +0.390  +0.107  +0.414   0.174    n3   +0.443  +0.397  +0.293  +0.475   0.079    n3   +0.432  +0.458  +0.336  +0.388   0.053    n3   +0.458  +0.476  +0.422  +0.392   0.037    n3   +0.404  +0.453  +0.341  +0.375   0.048    n3   +0.395  +0.413  +0.468  +0.460   0.036    n3   +0.487  +0.506  +0.387  +0.390   0.063
+   n4   +0.533  +0.422  +0.424  +0.495   0.055    n4   +0.471  +0.406  +0.487  +0.326   0.074    n4   +0.522       .       .       .       .                                                                                                                                                                                                                                           
+
+  FALSE ALARM — reaction to an UNSEEN figure, as a fraction of its reaction to its own
+  (the trained shape is not in the test; 1 = cannot tell them apart, 0 = it can)
+  segment E1                                triangle E3                               circle E64                                cube E12                                  octa E12                                  sphere E192                               hyper4 E32                                hyper5 E80                             
+           s0     s1     s2     s3     sd            s0     s1     s2     s3     sd            s0     s1     s2     s3     sd            s0     s1     s2     s3     sd            s0     s1     s2     s3     sd            s0     s1     s2     s3     sd            s0     s1     s2     s3     sd            s0     s1     s2     s3     sd
+   n1   +0.29  -0.23  +0.03  -0.07   0.22    n1   +0.22  +0.05  +0.13  +0.38   0.14    n1   +0.05  -0.04  +0.13  +0.23   0.11    n1   -0.01  -0.61  +0.38  +0.01   0.41    n1   +0.24  -0.02  +0.05  +0.25   0.14    n1   -0.28  +0.03  +0.05  +0.19   0.20    n1   +0.31  -0.37  +0.05  +0.13   0.29    n1   +0.09  +0.04  +0.14  +0.03   0.05
+   n2   +0.19  +0.11  -0.05  +0.30   0.15    n2   +0.27  -0.09  -0.12  +0.14   0.19    n2   -0.01  +0.04  +0.71  +0.11   0.34    n2   +0.25  -0.24      .  +0.15   0.26    n2   -0.25  -0.03  +0.10  +0.25   0.21    n2   +0.57  +0.04  +0.85  +0.59   0.34    n2   +0.22  -0.29  -0.02  +0.18   0.23    n2   +0.28      .  +0.48  +0.03   0.23
+   n3   +0.30  -0.15  -0.03  +0.22   0.21    n3   +0.06  -0.29  -0.40  +0.16   0.27    n3   +0.19  -0.14  -0.38  +0.21   0.28    n3   +0.24  -0.05  -0.01  +0.04   0.13    n3   -0.09  -0.32  -0.23  +0.07   0.17    n3   +0.14  -0.17  -0.41  +0.04   0.25    n3   +0.40  -0.17  +0.20  -0.04   0.25    n3   +0.16  -0.04  +0.25  +0.55   0.24
+   n4   +0.02  -0.11  +0.21  +0.23   0.17    n4   +0.14  +0.03  +0.12  +0.13   0.05    n4   +0.26      .      .      .      .                                                                                                                                                                                                                  
+
+  RULER — does the score fall off with how different a shape LOOKS, over 15 unseen shapes
+  (+1 grades by difference, 0 treats all non-truth alike, -1 backwards; shown above an untrained net)
+  segment E1                                triangle E3                               circle E64                                cube E12                                  octa E12                                  sphere E192                               hyper4 E32                                hyper5 E80                             
+           s0     s1     s2     s3     sd            s0     s1     s2     s3     sd            s0     s1     s2     s3     sd            s0     s1     s2     s3     sd            s0     s1     s2     s3     sd            s0     s1     s2     s3     sd            s0     s1     s2     s3     sd            s0     s1     s2     s3     sd
+   n1   -0.03  -0.03  +0.02  -0.03   0.03    n1   -0.15  -0.01  -0.13  +0.04   0.09    n1   +0.14  -0.05  -0.05  +0.02   0.09    n1   +0.08  +0.12  +0.11  -0.11   0.11    n1   -0.10  +0.01  +0.03  +0.18   0.11    n1   +0.06  -0.10  -0.09  -0.04   0.07    n1   -0.10  -0.11  +0.12  +0.10   0.12    n1   -0.17  +0.13  +0.01  -0.12   0.13
+   n2   -0.08  +0.06  +0.00  +0.02   0.06    n2   -0.10  -0.10  -0.12  +0.01   0.06    n2   -0.13  +0.08  -0.05  +0.03   0.09    n2   +0.04  -0.07  -0.01  +0.03   0.05    n2   -0.07  -0.05  +0.08  +0.07   0.08    n2   +0.08  -0.06  -0.07  -0.12   0.09    n2   +0.03  -0.12  -0.05  -0.13   0.07    n2   -0.10  -0.16  +0.06  -0.03   0.09
+   n3   -0.11  +0.07  +0.06  +0.12   0.10    n3   -0.03  +0.02  +0.02  +0.13   0.06    n3   -0.12  -0.17  +0.04  -0.09   0.09    n3   +0.01  -0.07  -0.09  +0.03   0.06    n3   +0.03  -0.04  +0.00  +0.05   0.04    n3   +0.17  -0.14  +0.05  -0.05   0.13    n3   +0.05  +0.03  -0.06  -0.14   0.09    n3   +0.00  +0.02  +0.04  -0.03   0.03
+   n4   +0.02  +0.23  +0.11  -0.02   0.11    n4   -0.02  +0.01  +0.01  +0.12   0.06    n4   -0.01      .      .      .      .                                                                                                                                                                                                                  
+
+  ANGLE RULER — does the score fall with rendered difference as orientation moves away
+  (+1 orders angular appearance, 0 is invariant/no ordering, -1 moves backwards; shown above untrained)
+  segment E1                                triangle E3                               circle E64                                cube E12                                  octa E12                                  sphere E192                               hyper4 E32                                hyper5 E80                             
+           s0     s1     s2     s3     sd            s0     s1     s2     s3     sd            s0     s1     s2     s3     sd            s0     s1     s2     s3     sd            s0     s1     s2     s3     sd            s0     s1     s2     s3     sd            s0     s1     s2     s3     sd            s0     s1     s2     s3     sd
+   n1   +0.22  -0.05  -0.28  -0.19   0.22    n1   -0.03  +0.46  -0.54  -0.25   0.42    n1   +0.00  +0.00  +0.00  +0.00   0.00    n1   -0.02  +0.03  -0.21  +0.13   0.14    n1   +0.00  -0.23  -0.22  +0.12   0.17    n1   +0.19  +0.09  -0.21  -0.07   0.18    n1   +0.12  +0.02  -0.19  +0.26   0.19    n1   +0.16  -0.04  +0.03  +0.17   0.10
+   n2   -0.34  +0.10  -0.25  -0.31   0.20    n2   +0.24  -0.09  -0.52  -0.40   0.34    n2   +0.00  +0.00  +0.00  +0.00   0.00    n2   -0.01  +0.07  -0.16  -0.08   0.10    n2   -0.03  +0.20  +0.15  +0.05   0.10    n2   +0.12  -0.05  +0.17  -0.11   0.13    n2   -0.16  +0.11  -0.01  +0.01   0.11    n2   +0.12  +0.07  -0.01  +0.14   0.07
+   n3   +0.05  +0.01  -0.03  -0.28   0.15    n3   -0.08  +0.01  -0.07  -0.57   0.27    n3   +0.00  +0.00  +0.00  +0.00   0.00    n3   -0.04  +0.08  -0.18  -0.15   0.12    n3   +0.11  +0.05  +0.13  +0.02   0.05    n3   -0.12  -0.02  -0.15  -0.08   0.05    n3   +0.02  -0.01  +0.03  -0.02   0.02    n3   +0.13  +0.22  +0.04  +0.18   0.08
+   n4   -0.22  +0.15  +0.09  -0.12   0.17    n4   +0.02  +0.20  -0.18  -0.45   0.28    n4   +0.00      .      .      .      .                                                                                                                                                                                                                  
+
+  DEPTH, positive examples seen
+  segment E1                                     triangle E3                                    circle E64                                     cube E12                                       octa E12                                       sphere E192                                    hyper4 E32                                     hyper5 E80                                  
+            s0      s1      s2      s3      sd             s0      s1      s2      s3      sd             s0      s1      s2      s3      sd             s0      s1      s2      s3      sd             s0      s1      s2      s3      sd             s0      s1      s2      s3      sd             s0      s1      s2      s3      sd             s0      s1      s2      s3      sd
+   n1      147     147     147     147       .    n1      147     147     147     147       .    n1      147     147     147     147       .    n1      147     147     147     147       .    n1      147     147     147     147       .    n1      147     147     147     147       .    n1      147     147     147     147       .    n1      147     147     147     147       .
+   n2      147     147     147     147       .    n2      147     147     147     147       .    n2      147     147     147     147       .    n2      147     147     147     147       .    n2      147     147     147     147       .    n2      147     147     147     147       .    n2      147     147     147     147       .    n2      147     147     147     147       .
+   n3      147     147     147     147       .    n3      147     147     147     147       .    n3      147     147     147     147       .    n3      147     147     147     147       .    n3      147     147     147     147       .    n3      147     147     147     147       .    n3      147     147     147     147       .    n3      147     147     147     147       .
+   n4      147     147     147     147       .    n4      147     147     147     147       .    n4      147       .       .       .       .                                                                                                                                                                                                                                           
+
+  cells reporting      105   depth 147 to 147 examples
+  moved off untrained  92 of 105   (best +0.558 above untrained)
+  know their figure   50 of 105   (lowest alarm ratio -0.61)
+  grading by difference 0 of 105   (best +0.23 above untrained)
+  grading by angle      2 of 105   (best +0.46 above untrained)
+  moving, by figure    circle 12  cube 11  hyper4 10  hyper5 10  octa 11  segment 15  sphere 9  triangle 14
+
+  WHAT MAY BE CLAIMED  (docs/ANALYSIS_PLAN.md, fixed before the run)
+
+  PRIMARY — surface-period dependence of the shape ruler
+    rank correlation with surface period, at exactly 10,000 examples
+    not enough cells at that depth yet
+
+  SECONDARY — 5 tests, Benjamini-Hochberg q=0.05, 2 discoveries
+    ruler inverts at the finest surface    +0.0215 (n 105, p 0.2589, adj 0.2589)
+  * reform above untrained                 +0.7616 (n 105, p 0.0000, adj 0.0000)
+  * reform registered above untrained      +0.4292 (n 105, p 0.0000, adj 0.0000)
+    angle ruler above untrained            -0.0259 (n 105, p 0.1308, adj 0.1635)
+    specificity above untrained            +0.1217 (n 103, p 0.0466, adj 0.0777)
+    angle ruler, arm                       not enough cells
+    reform, arm                            not enough cells
+    trend strengthens from 10,000 to 100,000 not enough cells
+
+  Everything else in this report is EXPLORATORY. Per-cell p-values are not tests:
+    132 cells x 5 measures = 660 of them, so ~33 fall under 0.05 under a complete null.

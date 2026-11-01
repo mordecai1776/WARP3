@@ -1,0 +1,54 @@
+{
+  "seq": 9203,
+  "verb": "write_file",
+  "work_kind": "revise",
+  "target": "warp2/work/side/tests/test_runtime_repairs.py",
+  "writes": [
+    "warp2/work/side/tests/test_runtime_repairs.py"
+  ],
+  "outcome": "refused",
+  "basis": "decision model gate_accepts, graduated on 587 held-out writes",
+  "error": "revise was refused for 2 unmet obligations:\n- this is byte-identical to the file that was refused; change it\n- revise may write only projects/**, warp2/ui/**, warp2/ask/** — not warp2/work/side/tests/test_runtime_repairs.py",
+  "hash": "bb2d5f608a7f8549e4b3dd638ae516156a0d41e3c21e0cf85624ddc3539df419",
+  "prev": "1b116501dae9f07a28fa6b6d915aae2ab34a871c726d0e3542abfa3e126c3d0d",
+  "ts": "2026-10-19T15:54:20.392222+00:00",
+  "score": 649,
+  "seconds": 0.0,
+  "stamp": {
+    "clauses": "",
+    "code": "tree:daf4bbe236eb50d1",
+    "host": "Dave",
+    "model": "",
+    "pid": 4488,
+    "policy": "",
+    "prompt": "",
+    "run": "continuous"
+  },
+  "content": {
+    "bytes": 4847,
+    "evidence": "996cae006c8340a70f0279746c22b518f0e5e83f8175260f49d0ee04abcdafe4",
+    "preview": "# WARP2/warp2/work/side/tests/test_runtime_repairs.py\n#\n# ============================================================================\n#  Pathway   : WARP2/warp2/work/side/tests/test_runtime_repairs.py\n#  Used by   : pytest.\n#  Uses      : EyeStep, checkpo",
+    "shape": "text"
+  },
+  "context": {
+    "bytes": 5830,
+    "evidence": "ae06df58e25b189c894d45c20688a9cf603835115ea5eb0916826e830e04d216",
+    "preview": "{\"artifact_module\":\"test_runtime_repairs\",\"artifact_path\":\"warp2/work/side/tests/test_runtime_repairs.py\",\"in_package\":true,\"intention_source\":\"practice\",\"last_complaint\":\"revise was refused for 2 unmet obligations:\\n- this is byte-identical to the file th\", \"shape\":\"json\"}",
+    "shape": "json"
+  },
+  "subsequent_confirmation_in_journal": {
+    "seq": 9205,
+    "verb": "record_build_block",
+    "target": "state:training_blocks",
+    "receipt": "90397a6b9d03c363accbf2b01e334de0",
+    "value": {
+      "recorded": [
+        {
+          "accepted": false,
+          "behavior_verified": false,
+          "path": "warp2/work/side/tests/test_runtime_repairs.py"
+        }
+      ]
+    }
+  }
+}

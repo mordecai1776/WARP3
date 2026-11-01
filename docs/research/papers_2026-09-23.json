@@ -1,0 +1,152 @@
+[
+  {
+    "url": "https://arxiv.org/abs/2505.03335",
+    "title": "Absolute Zero: Reinforced Self-play Reasoning with Zero Data",
+    "authors": "Andrew Zhao, Yiran Wu, Yang Yue, Tong Wu, Quentin Xu, Matthieu Lin, Shenzhi Wang, Qingyun Wu, Zilong Zheng, Gao Huang",
+    "published": "2025-05-06",
+    "about": "training:gate_compliance",
+    "question": "how can a model keep improving by making its own tasks and checking them with code",
+    "read": "One model proposes its own tasks and solves them. A code executor checks both the task and the answer. The reward for proposing favours tasks that are learnable: not already solved and not impossible. With no outside data it reached state of the art on coding and maths, beating models trained on tens of thousands of human examples.",
+    "for_warp": "The warp already has the executor: the gate and the tests. Its benchmark is only three fixed jobs, so a round can only score 0, 1, 2 or 3. The held-out jobs could come from its own gate-accepted work, and practice work could be chosen for being just past what it can already do."
+  },
+  {
+    "url": "https://arxiv.org/abs/2605.30478",
+    "title": "Improving Small Language Models for Code Generation with Reinforcement Learning from Verification Feedback",
+    "authors": "Egor Skopin, Evgeny Kotelnikov",
+    "published": "2026-05-28",
+    "about": "training:gate_compliance",
+    "question": "what verification signal best trains a small code model with LoRA",
+    "read": "Qwen3-0.6B and Llama3.2-1B were trained with LoRA on rewards a program can check: unit tests, linter penalties, and both together. The combined reward raised MBPP pass@1 by up to 13 points. Linter-only rewards pushed the models towards shorter code rather than better code.",
+    "for_warp": "Same size and method as the warp's qwen3-1.7b LoRA. The gate's clauses are the linter side and the tests are the unit-test side; they should both weigh in, and a clause alone can be gamed (the header mend had to be limited for exactly this reason)."
+  },
+  {
+    "url": "https://arxiv.org/abs/2404.17140",
+    "title": "Small Language Models Need Strong Verifiers to Self-Correct Reasoning",
+    "authors": "Yunxiang Zhang, Muhammad Khalifa, Lajanugen Logeswaran, Jaekyeom Kim, Moontae Lee, Honglak Lee, Lu Wang",
+    "published": "2024-04-26",
+    "about": "training:gate_compliance",
+    "question": "can a small model improve itself without a strong outside checker",
+    "read": "Models of 13B and under can learn to correct themselves from critiques of their own wrong answers, but only when a strong verifier decides when a correction is needed. With a weak verifier the gains went away. Small models cannot judge their own work reliably.",
+    "for_warp": "The warp must never let a model's own opinion decide that work passed. The gate and tests are the verifier, and every place that trusts a model's self-report is a place improvement can stall."
+  },
+  {
+    "url": "https://arxiv.org/abs/2501.04519",
+    "title": "rStar-Math: Small LLMs Can Master Math Reasoning with Self-Evolved Deep Thinking",
+    "authors": "Xinyu Guan, Li Lyna Zhang, Yifei Liu, Ning Shang, Youran Sun, Yi Zhu, Fan Yang, Mao Yang",
+    "published": "2025-01-08",
+    "about": "training:gate_compliance",
+    "question": "how do small models keep improving over several training rounds",
+    "read": "Small models were improved over four rounds of self-evolution. Each round the better model from the round before generated new verified step-by-step solutions (checked by running code), and a process reward model was trained beside it. Qwen2.5-Math-7B went from 58.8% to 90.0% on MATH, and Phi3-mini-3.8B from 41.4% to 86.4%.",
+    "for_warp": "Each round built on the model the last round made. The warp started every round from the base because only a 3-of-3 pass was ever carried, and none ever passed. Carrying any round that beat what it started from is the change made on 2026-09-23."
+  },
+  {
+    "url": "https://arxiv.org/abs/2305.17493",
+    "title": "The Curse of Recursion: Training on Generated Data Makes Models Forget",
+    "authors": "Ilia Shumailov, Zakhar Shumaylov, Yiren Zhao, Yarin Gal, Nicolas Papernot, Ross Anderson",
+    "published": "2023-05-27",
+    "about": "training:gate_compliance",
+    "question": "what goes wrong when a model trains on its own outputs",
+    "read": "Training models on generated data again and again causes model collapse: the rare cases in the data disappear and the defects cannot be undone. Real, original data keeps its value.",
+    "for_warp": "Why carrying weights needs an outside check each round, and why the corpus should stay the whole verified set with real references, not only what the model made."
+  },
+  {
+    "url": "https://arxiv.org/abs/2311.17946",
+    "title": "DreamSync: Aligning Text-to-Image Generation with Image Understanding Feedback",
+    "authors": "Jiao Sun, Deqing Fu, Yushi Hu, Su Wang, Royi Rassin, Da-Cheng Juan, Dana Alon, Charles Herrmann, Sjoerd van Steenkiste, Ranjay Krishna, Cyrus Rashtchian",
+    "published": "2023-11-29",
+    "about": "practice:images",
+    "question": "how can an image generator improve from a vision reader's feedback without people",
+    "read": "The generator makes several candidate images per prompt. Two vision-language models pick the best: one checks it matches the text, one checks it looks good. The generator is LoRA-trained on the picked images and the loop repeats. No human labels. Gains on TIFA (+1.7%), DSG1K (+2.9%) and aesthetics (+3.4%).",
+    "for_warp": "The same loop as centering practice (generate, reader judges, train), with one difference: many candidates per round and train on the ones the readers accept. The warp makes one image a round, so a round gives at most one example."
+  },
+  {
+    "url": "https://arxiv.org/abs/2305.16291",
+    "title": "Voyager: An Open-Ended Embodied Agent with Large Language Models",
+    "authors": "Guanzhi Wang, Yuqi Xie, Yunfan Jiang, Ajay Mandlekar, Chaowei Xiao, Yuke Zhu, Linxi Fan, Anima Anandkumar",
+    "published": "2023-05-25",
+    "about": "work:queue",
+    "question": "how does an agent keep learning new skills on its own",
+    "read": "Three parts: an automatic curriculum that proposes the next thing to try, a growing library of skills stored as runnable code, and a loop that feeds execution errors and a self-check back into the next attempt. It found 3.3x more items and reached milestones up to 15.3x faster than earlier agents, and its skills carried to new worlds.",
+    "for_warp": "The warp has all three (derive_work, the skill bible and cookbook, the refusal feedback). The missing piece is the curriculum choosing by learning progress: work just past what is already mastered."
+  },
+  {
+    "url": "https://arxiv.org/abs/2003.04664",
+    "title": "Automatic Curriculum Learning For Deep RL: A Short Survey",
+    "authors": "Remy Portelas, Cedric Colas, Lilian Weng, Katja Hofmann, Pierre-Yves Oudeyer",
+    "published": "2020-03-10",
+    "about": "work:queue",
+    "question": "how should a learner choose what to practise next",
+    "read": "Survey of methods that choose training tasks automatically. A common strong signal is learning progress: pick tasks where performance is changing fastest, not the easiest or hardest ones.",
+    "for_warp": "The Eye's pace.py already measures learning per second for its parts. The same reading could choose which subject, skill or project area to practise, instead of rotation or least-recently-tried."
+  },
+  {
+    "url": "https://proceedings.mlr.press/v202/park23c/park23c.pdf",
+    "title": "TRAK: Attributing Model Behavior at Scale",
+    "authors": "Sung Min Park, Kristian Georgiev, Andrew Ilyas, Guillaume Leclerc, Aleksander Madry",
+    "published": "2023-07",
+    "about": "component:eye",
+    "question": "how can the effect of each training example on every other example be measured cheaply",
+    "read": "TRAK estimates how much each training example changes the model's output on every other example, using a random projection of gradients from a few trained models. It gets close to the accuracy of retraining-based methods at a small fraction of the cost.",
+    "for_warp": "Tensegrity training builds the same map (what each training does to the whole) by really training each example from a checkpoint. A gradient-based estimate could fill the map first and the real trainings could check it, which would make larger sets affordable."
+  },
+  {
+    "url": "https://arxiv.org/abs/2212.04612",
+    "title": "Training Data Influence Analysis and Estimation: A Survey",
+    "authors": "Zayd Hammoudeh, Daniel Lowd",
+    "published": "2022-12-09",
+    "about": "component:eye",
+    "question": "what methods exist to measure how training data influences a model",
+    "read": "Survey of influence methods: retraining-based (leave-one-out, Shapley), gradient-based dynamic ones (TracIn, which follows the training path) and static ones (influence functions). It sets out what each costs and where each is wrong.",
+    "for_warp": "TracIn's idea (sum the gradient agreement along the checkpoints actually trained) is close to what tensegrity measures, and the survey lists when the cheap estimates fail."
+  },
+  {
+    "url": "https://arxiv.org/abs/1811.11682",
+    "title": "Experience Replay for Continual Learning",
+    "authors": "David Rolnick, Arun Ahuja, Jonathan Schwarz, Timothy P. Lillicrap, Greg Wayne",
+    "published": "2018-11-28",
+    "about": "component:eye",
+    "question": "how can a model keep learning new things without forgetting old ones",
+    "read": "Keeping a replay buffer of past experience and mixing it with new learning greatly reduced forgetting, without needing task labels. When the buffer had to be small, dropping old items at random worked almost as well as keeping all of them.",
+    "for_warp": "The Eye keeps each part's examples and trains them again when something new comes in, which is replay. The finding supports keeping that, and says a random thinning is enough if the kept sets grow too big (the Eye is already 946 MB)."
+  },
+  {
+    "url": "https://arxiv.org/abs/2401.18059",
+    "title": "RAPTOR: Recursive Abstractive Processing for Tree-Organized Retrieval",
+    "authors": "Parth Sarthi, Salman Abdullah, Aditi Tuli, Shubh Khanna, Anna Goldie, Christopher D. Manning",
+    "published": "2024-01-31",
+    "about": "store:terms",
+    "question": "how can a store keep an overview at several levels above its raw data",
+    "read": "Raw chunks are embedded, clustered and summarised, then the summaries are clustered and summarised again, building a tree from the bottom up. Retrieval can use any level. With GPT-4 it improved QuALITY by 20 points absolute.",
+    "for_warp": "The same shape as the soft overview KG over the dehydrated tags: raw data at the bottom, summaries at each level up, and the reader goes as deep as it needs."
+  },
+  {
+    "url": "https://arxiv.org/abs/2405.14831",
+    "title": "HippoRAG: Neurobiologically Inspired Long-Term Memory for Large Language Models",
+    "authors": "Bernal Jimenez Gutierrez, Yiheng Shu, Yu Gu, Michihiro Yasunaga, Yu Su",
+    "published": "2024-05-23",
+    "about": "store:terms",
+    "question": "how can a knowledge graph act as an index over stored memory",
+    "read": "Based on the hippocampal indexing theory: a knowledge graph works as the index (the hippocampus) while the language model holds the detail (the neocortex). Retrieval spreads out from the question's concepts with Personalized PageRank. Up to 20% better on multi-hop questions, and 10-30x cheaper than iterative retrieval.",
+    "for_warp": "Matches the connected KG as the soft index over the deep data. Personalized PageRank over the tag network is a concrete way to pick the graph slice a model is given."
+  },
+  {
+    "url": "https://arxiv.org/abs/2205.13147",
+    "title": "Matryoshka Representation Learning",
+    "authors": "Aditya Kusupati, Gantavya Bhatt, Aniket Rege, Matthew Wallingford, Aditya Sinha, Vivek Ramanujan, William Howard-Snyder, Kaifeng Chen, Sham Kakade, Prateek Jain, Ali Farhadi",
+    "published": "2022-05-26",
+    "about": "store:terms",
+    "question": "how can one representation serve several depths of compression",
+    "read": "One embedding is trained so that its first few numbers are already a usable coarse version and more numbers add finer detail. Up to 14x smaller embeddings at the same ImageNet accuracy, and up to 14x faster retrieval.",
+    "for_warp": "A way to make a dehydrated tag readable at any depth: the same tag, cut shorter for a coarse reading or kept whole for full detail."
+  },
+  {
+    "url": "https://arxiv.org/abs/2309.10668",
+    "title": "Language Modeling Is Compression",
+    "authors": "Gregoire Deletang, Anian Ruoss, Paul-Ambroise Duquenne, Elliot Catt, Tim Genewein, Christopher Mattern, Jordi Grau-Moya, Li Kevin Wenliang, Matthew Aitchison, Laurent Orseau, Marcus Hutter, Joel Veness",
+    "published": "2023-09-19",
+    "about": "store:terms",
+    "question": "how does a model that predicts well become a compressor down to bits",
+    "read": "A predictive model plus arithmetic coding is a lossless compressor, and the reverse also holds. Chinchilla 70B compressed ImageNet patches to 43.4% and audio to 16.4%, better than PNG and FLAC.",
+    "for_warp": "The bottom level of the dehydrated tags: once a model predicts the data well, arithmetic coding with it turns the data into the fewest bits, and the same model reads it back exactly."
+  }
+]

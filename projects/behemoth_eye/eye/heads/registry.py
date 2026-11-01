@@ -1,0 +1,86 @@
+# WARP2/projects/behemoth_eye/eye/heads/registry.py
+#
+# ============================================================================
+#  Pathway   : WARP2/projects/behemoth_eye/eye/heads/registry.py
+#  Used by   : eye/eye.py; heads/tests; eye/tests.
+#  Uses      : heads/readers.py, heads/shapes.py, heads/metadata.py,
+#              heads/web.py; numpy.
+#  Description:
+#    The heads the Eye has, by modality, and the one door every piece of data
+#    comes in by. What comes out is the data exactly as it was read (any
+#    size, any value type) and its metadata record, checked against it. The
+#    Eye reads both through the same ladder; nothing is cut or converted here.
+#    A new modality is added with `add`, and nothing else changes.
+#  User intention (Andrew, 2026-09-19):
+#    "It should always be able to take in new heads for new modalities and
+#    adapt them to that system." "take in data of any size and not destroy
+#    the data".
+# ============================================================================
+"""Every head, and the one way data comes in through them."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+
+from .metadata import METADATA_SHAPE, Metadata
+from .readers import (ActionsReader, PictureReader, SoundSamplesReader,
+                      SoundSpectrumReader, TextReader)
+from .shapes import Shape
+from .web import WebReader
+
+
+@dataclass
+class Taken:
+    """One piece of data as a head hands it to the Eye.
+
+    Intention: the data exactly as read, its shape, and its record. The
+    record's bytes are the metadata side, read like any other data.
+    """
+
+    modality: str
+    shape: Shape
+    data: np.ndarray
+    metadata: Metadata
+
+    def sides(self) -> list:
+        """The two sides the Eye looks at: (side name, shape, array).
+
+        Intention: the data and its metadata go through the same ladder and
+        the same kind of looks, so metadata is treated exactly like data.
+        """
+        return [("data", self.shape, self.data),
+                ("metadata", METADATA_SHAPE, self.metadata.as_array())]
+
+
+class Heads:
+    """The heads, by modality name."""
+
+    def __init__(self) -> None:
+        """Intention: the first heads — pictures, text, previous actions, both sound heads, and tags (the Eye's tokens)."""
+        self.readers: dict = {}
+        for reader in (PictureReader(), TextReader(), ActionsReader(),
+                       SoundSamplesReader(), SoundSpectrumReader(), WebReader()):
+            self.add(reader)
+
+    def add(self, reader) -> None:
+        """Intention: a new modality comes in by its reader; a name already taken is refused."""
+        if reader.modality in self.readers:
+            raise ValueError(f"there is already a head for {reader.modality}")
+        self.readers[reader.modality] = reader
+
+    def take(self, modality: str, data, meta: Metadata) -> Taken:
+        """One piece of data and its record, ready for the Eye.
+
+        Intention: the record is set from the data it describes, so a record
+        can never claim a size or type the data does not have; the data's
+        axes are checked against its head's shape.
+        """
+        reader = self.readers[modality]
+        data = np.asarray(data)
+        if data.ndim != reader.shape.axes + 1:
+            raise ValueError(f"{modality} data needs {reader.shape.axes + 1} axes "
+                             f"(channels first), got {data.ndim}")
+        meta.modality, meta.shape = reader.modality, reader.shape.name()
+        meta.size, meta.dtype = [int(n) for n in data.shape], str(data.dtype)
+        return Taken(reader.modality, reader.shape, data, meta)

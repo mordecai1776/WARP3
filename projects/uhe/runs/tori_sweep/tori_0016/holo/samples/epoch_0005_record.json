@@ -1,0 +1,88 @@
+{
+  "epoch": 5,
+  "image_safety": [
+    {
+      "sample": 0,
+      "original": "original: safe PNG 1024x1536 2635131 bytes",
+      "reconstruction": "reconstruction: pixel image 90x135x3"
+    },
+    {
+      "sample": 1,
+      "original": "original: safe PNG 1024x1536 3098432 bytes",
+      "reconstruction": "reconstruction: pixel image 90x135x3"
+    },
+    {
+      "sample": 2,
+      "original": "original: safe PNG 1024x1536 2823292 bytes",
+      "reconstruction": "reconstruction: pixel image 90x135x3"
+    },
+    {
+      "sample": 3,
+      "original": "original: safe PNG 1024x1536 3049059 bytes",
+      "reconstruction": "reconstruction: pixel image 90x135x3"
+    },
+    {
+      "sample": 4,
+      "original": "original: safe PNG 1024x1536 3045373 bytes",
+      "reconstruction": "reconstruction: pixel image 90x135x3"
+    },
+    {
+      "sample": 5,
+      "original": "original: safe JPEG 32x32 865 bytes",
+      "reconstruction": "reconstruction: pixel image 32x32x3"
+    },
+    {
+      "sample": 6,
+      "original": "original: safe JPEG 96x96 3026 bytes",
+      "reconstruction": "reconstruction: pixel image 96x96x1"
+    },
+    {
+      "sample": 7,
+      "original": "original: safe GIF 64x64 3768 bytes",
+      "reconstruction": "reconstruction: pixel image 64x64x1"
+    },
+    {
+      "sample": 8,
+      "original": "original: safe PNG 64x64 3315 bytes",
+      "reconstruction": "reconstruction: pixel image 64x64x1"
+    },
+    {
+      "sample": 9,
+      "original": "original: safe WEBP 64x64 2398 bytes",
+      "reconstruction": "reconstruction: pixel image 64x64x3"
+    },
+    {
+      "sample": 10,
+      "original": "original: safe PPM 32x32 1037 bytes",
+      "reconstruction": "reconstruction: pixel image 32x32x1"
+    },
+    {
+      "sample": 11,
+      "original": "original: safe PPM 32x32 1037 bytes",
+      "reconstruction": "reconstruction: pixel image 32x32x1"
+    },
+    {
+      "sample": 12,
+      "original": "original: safe GIF 64x64 4442 bytes",
+      "reconstruction": "reconstruction: pixel image 64x64x1"
+    },
+    {
+      "sample": 13,
+      "original": "original: safe TIFF 64x64 4218 bytes",
+      "reconstruction": "reconstruction: pixel image 64x64x1"
+    },
+    {
+      "sample": 14,
+      "original": "original: safe GIF 32x32 1816 bytes",
+      "reconstruction": "reconstruction: pixel image 32x32x1"
+    },
+    {
+      "sample": 15,
+      "original": "original: safe JPEG 64x64 2026 bytes",
+      "reconstruction": "reconstruction: pixel image 64x64x3"
+    }
+  ],
+  "val_content_pct": 0.06376314052939415,
+  "val_modality_acc": 1.0,
+  "val_metadata_acc": 0.921640625
+}

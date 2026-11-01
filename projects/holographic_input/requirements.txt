@@ -1,0 +1,12 @@
+# Core runtime dependencies — mirrors sibling project plus holographic-specific additions.
+# Install with: pip install -e .
+# The adaptive-layers-attention package is consumed as a local path dependency
+# declared in pyproject.toml; it does not need to appear here separately.
+matplotlib>=3.9
+numpy>=1.26
+pandas>=2.2
+rich>=13.9
+tomli-w>=1.0
+torch>=2.3
+torchvision>=0.18
+typer>=0.12

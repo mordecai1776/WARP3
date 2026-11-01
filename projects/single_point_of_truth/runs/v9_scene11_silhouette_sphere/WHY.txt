@@ -1,0 +1,6 @@
+ARCHIVED 2026-08-02. scene_version 11, sha ec14b08225ab.
+
+The sphere here was the SILHOUETTE CIRCLE ALONE — the same pixels as the 2D
+circle, rotation-invariant by construction. It is now three great circles
+(scene_version 12, sha 28b72db382c8) and turns visibly under SO(3), so a model
+trained against the silhouette has never seen the figure that follows.

@@ -1,0 +1,38 @@
+# Runtime and learned state are preserved separately, never committed.
+state/
+archive/
+_to_delete/
+
+# Python/test caches and local environments.
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.venv/
+venv/
+
+# Generated logs, models, and media outside state.
+*.log
+*.pt
+*.pth
+*.safetensors
+*.onnx
+*.whl
+*.tmp
+scratch_*.png
+
+# OS/editor files.
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Added by Remy: large binaries
+*.bin
+*.gguf
+*.npy
+*.npz
+*.zip
+*.ckpt
+

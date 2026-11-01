@@ -1,0 +1,132 @@
+# WARP2/projects/behemoth_eye/eye/relations/gram.py
+#
+# ============================================================================
+#  Pathway   : WARP2/projects/behemoth_eye/eye/relations/gram.py
+#  Used by   : eye/relations/book.py (RelationBook — one Gram for what is
+#              learned from, one for what is held back), eye/relations/
+#              four_way.py and mixes.py (read from it), eye/keeping.py
+#              (through the book); eye/tests/test_relations.py.
+#  Uses      : torch.
+#  Description:
+#    The running sums every relation is read from. Every pair's strength on
+#    a look is -1..1: its "is" part is how far above 0 it is, its "is not"
+#    part how far below. For every two names seen on the same looks it adds
+#    up how their "is" and "is not" parts went together — is with is, is
+#    with is not, is not with is not — and how many looks they shared; for
+#    every name alone, the sums and sums of squares of both parts and its
+#    looks. Nothing is kept of the looks themselves, so it costs the same
+#    after a million looks as after one. It grows by one row and column when
+#    a new name is seen, and never before (grown by need).
+#  User intention (Andrew, 2026-09-25): "we need to be able to do combined
+#    opposites and weighted opposites as well along with synonyms and other
+#    differentiations in all sorts of combinations."
+# ============================================================================
+"""Running sums of how every two names' is and is-not parts go together."""
+from __future__ import annotations
+
+import torch
+
+# Intention: the sums kept for every two names (n × n) and for every name (n).
+PAIRWISE = ("ii", "in", "nn", "c")
+SINGLE = ("si", "sn", "qi", "qn", "n")
+
+
+def parts_of(strengths: torch.Tensor) -> tuple:
+    """Intention: a strength's "is" part (how far above 0) and "is not" part (how far below)."""
+    s = strengths.float()
+    return s.clamp(min=0.0), (-s).clamp(min=0.0)
+
+
+class Gram:
+    """The sums, over looks, of every two names' is and is-not parts together."""
+
+    def __init__(self, device: str = "") -> None:
+        """Intention: nothing seen yet — no names, no sums."""
+        self.device = str(device) or "cpu"
+        self.names: list = []
+        self.index: dict = {}
+        self.pairwise = {k: torch.zeros(0, 0, device=self.device) for k in PAIRWISE}
+        self.single = {k: torch.zeros(0, device=self.device) for k in SINGLE}
+
+    def join(self, names) -> torch.Tensor:
+        """Where each name is, new names given a row and column of nothing first.
+
+        Intention: GROWN BY NEED — a name has sums only once it has been
+        seen, so the sums are as big as what the Eye has actually met.
+        """
+        new = [str(n) for n in dict.fromkeys(names) if str(n) not in self.index]
+        if new:
+            for name in new:
+                self.index[name] = len(self.names)
+                self.names.append(name)
+            grow = len(new)
+            for k, m in self.pairwise.items():
+                self.pairwise[k] = torch.nn.functional.pad(m, (0, grow, 0, grow))
+            for k, v in self.single.items():
+                self.single[k] = torch.nn.functional.pad(v, (0, grow))
+        return torch.tensor([self.index[str(n)] for n in names], dtype=torch.long, device=self.device)
+
+    def add(self, names: list, strengths: torch.Tensor, weight: float = 1.0) -> None:
+        """One set of looks: each name's strength on each (names × looks), counted at `weight`.
+
+        Intention: every two names on these looks shared all of them, so
+        their shared count grows by the looks, at the weight they are
+        trusted with (a part's competence, when a part reads alone).
+        """
+        if not names or strengths.numel() == 0:
+            return
+        where = self.join(names)
+        s = strengths.float().to(self.device).reshape(len(names), -1)
+        i, n = parts_of(s)
+        w = float(weight)
+        looks = float(s.shape[1])
+        # Intention: every two names' sums added in one step per sum — the
+        # places in the flat matrix, and the amounts, all at once.
+        size = len(self.names)
+        flat = (where.unsqueeze(1) * size + where.unsqueeze(0)).reshape(-1)
+        for key, amount in (("ii", i @ i.T), ("in", i @ n.T), ("nn", n @ n.T),
+                            ("c", torch.full((len(names), len(names)), looks, device=self.device))):
+            self.pairwise[key].view(-1).index_add_(0, flat, (w * amount).reshape(-1))
+        self.single["si"][where] += w * i.sum(dim=1)
+        self.single["sn"][where] += w * n.sum(dim=1)
+        self.single["qi"][where] += w * (i * i).sum(dim=1)
+        self.single["qn"][where] += w * (n * n).sum(dim=1)
+        self.single["n"][where] += w * looks
+
+    def block(self, names: list) -> "Gram":
+        """Intention: the sums of only these names (all already seen), as a small gram of their own — what is read when only they matter."""
+        out = Gram(self.device)
+        at = torch.tensor([self.index[str(n)] for n in names], dtype=torch.long, device=self.device)
+        out.names = [str(n) for n in names]
+        out.index = {n: i for i, n in enumerate(out.names)}
+        out.pairwise = {k: m.index_select(0, at).index_select(1, at) for k, m in self.pairwise.items()}
+        out.single = {k: v[at] for k, v in self.single.items()}
+        return out
+
+    def rename(self, old: str, new: str) -> None:
+        """Intention: a pair that graduates keeps every sum under its new name."""
+        old, new = str(old), str(new)
+        if old in self.index and new not in self.index:
+            at = self.index.pop(old)
+            self.index[new] = at
+            self.names[at] = new
+
+    def kept(self) -> dict:
+        """Intention: the sums as plain data, on the CPU."""
+        return {"names": list(self.names),
+                "pairwise": {k: m.detach().cpu() for k, m in self.pairwise.items()},
+                "single": {k: v.detach().cpu() for k, v in self.single.items()}}
+
+    @classmethod
+    def restore(cls, kept: dict, device: str = "") -> "Gram":
+        """Intention: the sums back exactly as kept, on this machine's device."""
+        gram = cls(device)
+        if not kept:
+            return gram
+        gram.names = [str(n) for n in kept.get("names", [])]
+        gram.index = {n: i for i, n in enumerate(gram.names)}
+        for k in PAIRWISE:
+            gram.pairwise[k] = kept["pairwise"][k].to(gram.device)
+        for k in SINGLE:
+            gram.single[k] = kept["single"][k].to(gram.device)
+        return gram

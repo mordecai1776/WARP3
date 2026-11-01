@@ -1,0 +1,213 @@
+# WARP2/projects/behemoth_eye/eye/relations/book.py
+#
+# ============================================================================
+#  Pathway   : WARP2/projects/behemoth_eye/eye/relations/book.py
+#  Used by   : eye/eye.py (Eye.concept_relations, Eye.action_relations —
+#              fed by both cascades, read when a part is used alone),
+#              eye/concept_cycle.py and eye/action_cycle.py (what fired how
+#              strongly, together), eye/hierarchy/ (the tree is built from
+#              it), eye/keeping.py, warp2/app/pages/eye_tree.py (through the
+#              kept Eye), eye/tests/test_relations.py.
+#  Uses      : eye/relations/{gram,four_way,order,mixes}.py; torch.
+#  Description:
+#    WHAT THE EYE HAS: every relation between every two of its names, kept
+#    and reaffirmed as it goes. Every set of looks the cascades read is
+#    written into it (`saw`): the pairs that were active and how strongly
+#    each answered on each look. Every fifth set is held back — written into
+#    a second set of sums — so a split or a mix is proven on looks it never
+#    learned from (the same "every fifth" each pair holds back).
+#    WHAT IS THERE vs WHAT IT HAS: before a set is written in, its own
+#    relations are read and compared with the kept ones on the same names,
+#    weighted by how much each kept relation rests on. That difference is
+#    the set's `gap`: 0, the Eye already knew this; 1, it is all new. The
+#    kept relations then take the set in, so a relation that keeps being
+#    seen is reaffirmed and one that is contradicted moves. The gap is also
+#    what the piece is worth to training (Eye.see gives it back).
+#    Reading: `table` (every relation, recomputed only when something new
+#    was written), `relation(a, b)`, `related(name)` (the relations that
+#    stand, strongest first), `mix(name)` (a proven weighted mix) and
+#    `order` (which loads first). And for combinations of models:
+#    `combined(a, b)` (how one combination goes with another) and
+#    `with_combination(c)` (every name against one combination); `mix`
+#    takes a combination as its target too.
+#  User intention (Andrew, 2026-09-25): "It needs to be able to represent
+#    the logic of what is there with the logic of what it has and learn and
+#    reaffirm that through the training of the master then individual thing
+#    cycle."
+# ============================================================================
+"""Every relation between every two of the Eye's names — kept, reaffirmed, and compared with what is there now."""
+from __future__ import annotations
+
+import torch
+
+from .four_way import readings
+from .gram import Gram
+from .mixes import between, combined_corr, mix, opposite_of
+from .order import Order
+
+# Intention: every fifth set of looks is held back for proving — the same
+# rule the Eye's pairs use for their own examples (eye.py HOLD_EVERY).
+HOLD_EVERY = 5
+
+
+class RelationBook:
+    """The relations one side of the Eye has, and how steady they are."""
+
+    def __init__(self, device: str = "") -> None:
+        """Intention: two sets of sums (learned from, held back), the load order, and the running gap."""
+        self.device = str(device) or "cpu"
+        self.train = Gram(self.device)
+        self.held = Gram(self.device)
+        # Intention: THE MODELS' OWN ANSWERS, apart from the activation
+        # layer's. The layer's answers for names it has not learned move all
+        # together (measured on the real Eye, 2026-09-26: 687 real concepts
+        # read exactly alike through it); whether two MODELS are one concept
+        # held twice is read from what the models themselves answered.
+        self.own = Gram(self.device)
+        self.order = Order(self.device)
+        self.sets = 0
+        self.gaps = {"sets": 0, "mean": 0.0}
+        self._table = None
+
+    def saw(self, strengths: dict, weight: float = 1.0, own: bool = False) -> float:
+        """One set of looks: each active name's strength on each look. Its gap to what the Eye has, 0..1.
+
+        Intention: THERE, THEN HAD — the gap is read before the set is
+        taken in, so it says how new this was; then the set is taken in.
+        A single name alone says nothing about relations and is still
+        counted (its own spread is part of every correlation). `own` marks
+        a set of the models' own answers (not the activation layer's): it is
+        kept apart as well, for telling models that are one concept apart.
+        """
+        names = [str(n) for n in strengths]
+        if not names:
+            return 0.0
+        rows = torch.stack([torch.as_tensor(strengths[n], dtype=torch.float32).reshape(-1).to(self.device)
+                            for n in names])
+        gap = self.gap_of(names, rows)
+        self.sets += 1
+        into = self.held if self.sets % HOLD_EVERY == 0 else self.train
+        into.add(names, rows, weight)
+        if own:
+            self.own.add(names, rows, weight)
+        self._table = None
+        self.gaps["sets"] += 1
+        self.gaps["mean"] += (gap - self.gaps["mean"]) / self.gaps["sets"]
+        return gap
+
+    def saw_order(self, first: dict, weight: float = 1.0, strength: dict = None) -> None:
+        """Intention: the cycle each name first fired at in one cascade, and how strongly — the load order."""
+        self.order.saw({str(k): v for k, v in first.items()}, weight,
+                       {str(k): v for k, v in (strength or {}).items()})
+
+    def gap_of(self, names: list, rows: torch.Tensor) -> float:
+        """How far this set's own relations are from the kept ones, weighted by what the kept ones rest on.
+
+        Intention: 0 when there is nothing to compare (fewer than two names
+        or looks, or none of these names ever shared a look before).
+        """
+        if len(names) < 2 or rows.shape[1] < 2:
+            return 0.0
+        now = Gram(self.device)
+        now.add(names, rows)
+        here = readings(now)["value"]
+        kept = [n for n in names if n in self.train.index]
+        if len(kept) < 2:
+            return 0.0
+        # Intention: only the kept names' own block is read — the cost is the
+        # size of what is there, not of everything the Eye has.
+        table = readings(self.train.block(kept))
+        mine = torch.tensor([now.index[n] for n in kept], device=self.device)
+        had = table["value"]
+        rest = table["shared"]
+        diff = (here[mine][:, mine] - had).abs() / 2.0
+        weight = rest.clamp(min=0.0)
+        total = float(weight.sum())
+        return float((diff * weight).sum() / total) if total > 0 else 0.0
+
+    def table(self) -> dict:
+        """Intention: every relation, read again only when something new has been written."""
+        if self._table is None:
+            self._table = readings(self.train)
+        return self._table
+
+    def relation(self, a: str, b: str) -> dict:
+        """Intention: every reading of how A goes with B, and which loads first; {} when they never shared a look."""
+        a, b = str(a), str(b)
+        if a not in self.train.index or b not in self.train.index:
+            return {}
+        t = self.table()
+        i, j = self.train.index[a], self.train.index[b]
+        if float(t["shared"][i, j]) <= 0.0:
+            return {}
+        out = {k: float(t[k][i, j]) for k in ("value", "synonym", "opposite", "broader", "shared")}
+        out["stands"] = bool(t["stands"][i, j])
+        order = self.order.of()
+        if a in self.order.index and b in self.order.index:
+            out["first"] = float(order[self.order.index[a], self.order.index[b]])
+        return out
+
+    def related(self, name: str) -> list:
+        """Every relation of one name that stands, strongest first: [(other, value)].
+
+        Intention: a relation that stands is further from 0 than its own
+        standard error — nothing else is shown or used, and no number of
+        them is set.
+        """
+        name = str(name)
+        if name not in self.train.index:
+            return []
+        t = self.table()
+        i = self.train.index[name]
+        values, stands = t["value"][i], t["stands"][i]
+        out = [(self.train.names[j], float(values[j])) for j in torch.nonzero(stands).reshape(-1).tolist()]
+        return sorted(out, key=lambda kv: -abs(kv[1]))
+
+    def mix(self, target, opposite: bool = False) -> dict:
+        """Intention: a name — or a combination of names {name: weight} — as a proven weighted mix of others; or the opposite of that mix."""
+        found = mix(self.train, self.held, target)
+        return opposite_of(found) if opposite else found
+
+    def combined(self, a, b) -> dict:
+        """How one combination of names goes with another: learned, and on the held-back looks.
+
+        Intention: COMBINATIONS OF MODELS (Andrew, 2026-09-25: "it should be
+        able to do this with combinations of models as well"). Each side is a
+        name or {name: weight} — a few pairs, or a whole group of the
+        hierarchy at equal weight. The value is -1 (opposite) .. 1 (the
+        same); it stands when the held-back looks give it the same sign.
+        """
+        value, held = between(self.train, a, b), between(self.held, a, b)
+        return {"value": value, "held": held, "stands": value * held > 0.0}
+
+    def with_combination(self, target) -> list:
+        """Intention: every name's relation to a combination, strongest first: [(name, value)] — its synonyms and opposites among single names."""
+        values = combined_corr(self.train, target)
+        members = set(target) if isinstance(target, dict) else {str(target)}
+        out = [(n, float(values[i])) for i, n in enumerate(self.train.names) if n not in members and float(values[i]) != 0.0]
+        return sorted(out, key=lambda kv: -abs(kv[1]))
+
+    def rename(self, old: str, new: str) -> None:
+        """Intention: a graduated pair keeps every relation under its new name."""
+        for part in (self.train, self.held, self.own, self.order):
+            part.rename(old, new)
+        self._table = None
+
+    def kept(self) -> dict:
+        """Intention: the whole book as plain data."""
+        return {"train": self.train.kept(), "held": self.held.kept(), "own": self.own.kept(),
+                "order": self.order.kept(),
+                "sets": self.sets, "gaps": dict(self.gaps)}
+
+    @classmethod
+    def restore(cls, kept: dict, device: str = "") -> "RelationBook":
+        """Intention: the book back as kept; an Eye saved before it had one starts with an empty book."""
+        book = cls(device)
+        if kept:
+            book.train = Gram.restore(kept.get("train"), device)
+            book.held = Gram.restore(kept.get("held"), device)
+            book.own = Gram.restore(kept.get("own"), device)
+            book.order = Order.restore(kept.get("order"), device)
+            book.sets = int(kept.get("sets", 0))
+            book.gaps = dict(kept.get("gaps") or book.gaps)
+        return book

@@ -1,0 +1,139 @@
+# WARP2/warp2/train/block_sides.py
+#
+# ============================================================================
+#  Pathway   : WARP2/warp2/train/block_sides.py
+#  Used by   : warp2/train/block_pairs.py (train_pairs — each domain's pair),
+#              projects/behemoth_eye/eye/warp_eye.py (sync_from_kg_blocks),
+#              warp2/train/tests/test_block_sides.py.
+#  Uses      : projects/behemoth_eye/pairs/fronts.py (flat_features),
+#              warp2/record/evidence.py (the prompt and answer bytes, by
+#              digest); (stdlib) re.
+#  Description:
+#    ONE BLOCK AS THE EXAMPLES THE EYE LEARNS FROM — right and wrong, as tags.
+#    Measured 2026-10-29 (BUILD_LOG 931): the Eye's `blocks: <domain>` parts
+#    sat at a coin flip after 4,403 answer blocks, because (1) an answer
+#    block names its prompt and answer by their evidence DIGESTS, so the Eye
+#    was reading sha strings, never the words; (2) its negative side is
+#    empty, so the same features were taught as both "right" and "wrong";
+#    and (3) the grade the judges and the gate gave (3,594 of them) never
+#    became the label. Now: a digest side is read back from the evidence
+#    store and the Eye reads the words; an empty side is no example; an
+#    answer block's side is RIGHT when its grade passed, WRONG when it failed,
+#    and nothing at all while it is ungraded — the truth decides the label.
+#  User intention (Andrew, 2026-10-29): "All of the things that have been
+#    done should be training. So there should be no lack of that."; "The
+#    entire point of the knowledge graph and saving everything is to have a
+#    massive corpus to sit there and train off of."
+# ============================================================================
+"""One training block as the Eye's examples: tags with the real words, labelled by the grade."""
+from __future__ import annotations
+
+import re
+
+RIGHT, WRONG = "right", "wrong"
+# Intention: an evidence digest — sha256 hex — as the record writes it.
+DIGEST = re.compile(r"^[0-9a-f]{64}$")
+# Intention: the sides an answer block names by digest (warp2/train/outputs_web.py kept_block).
+DIGEST_FIELDS = ("prompt", "answer")
+
+
+# Intention (BUILD_LOG 936): the one grade that never trains — a held-out check is the ruler the training is measured
+# with, and training on the ruler breaks it. Everything else that has been done trains (Andrew, 2026-10-29: "All of the
+# things that have been done should be training. So there should be no lack of that"). Codex 237 had also kept
+# candidate checks, benchmark checks, fleet trials and anything flagged "measurement_only" out, under a rule it gave
+# as Andrew's ("self-tests measure and store only") that no entry has in his words; those train now.
+HELD_OUT = ("held-out check", "held_out_check", "held-out")
+
+
+def measurement_only(block, graded_by=()) -> bool:
+    """Intention (BUILD_LOG 936): True only for a held-out check (its kind, how, or who graded it), or for a block a
+    caller marked `training_allowed: False` by hand — the only examples that are not training examples."""
+    holders = [block] if isinstance(block, dict) else [getattr(block, "provenance", None),
+                                                       getattr(block, "features", None)]
+    for holder in holders:
+        if not isinstance(holder, dict):
+            continue
+        if holder.get("training_allowed") is False:
+            return True
+        if any(str(holder.get(key) or "").strip().lower() in HELD_OUT for key in ("kind", "how", "graded_by")):
+            return True
+    return any(str(value or "").strip().lower() in HELD_OUT for value in graded_by)
+
+
+def is_answer_block(block) -> bool:
+    """Intention: a block made from a kept answer (outputs_web.py) — its id starts with "out-"."""
+    return str(getattr(block, "block_id", "") or "").startswith("out-")
+
+
+def grade_of(block):
+    """Intention: True / False when the block's grade is known (features, then provenance), else None."""
+    for holder in (getattr(block, "features", None), getattr(block, "provenance", None)):
+        if isinstance(holder, dict) and "passed" in holder and holder["passed"] is not None:
+            value = holder["passed"]
+            if isinstance(value, str):
+                return value.strip().lower() in ("true", "1", "yes")
+            return bool(value)
+    return None
+
+
+def _words(evidence, digest: str) -> str:
+    """Intention: the bytes a digest names, as text; "" when they cannot be read."""
+    if evidence is None or not isinstance(digest, str) or not DIGEST.match(digest):
+        return ""
+    try:
+        return str(evidence.text(digest))
+    except Exception:  # noqa: BLE001 — missing or corrupt evidence is no words, not a stop
+        return ""
+
+
+def side_tags(block, which: str, evidence=None) -> list:
+    """One side of a block as tags for the Eye's web; [] when the side is empty.
+
+    Intention: the block's own features go with both sides (what the block is about); a record side becomes named
+    numbers, each a tag; a words side is one tag that says them. A digest field is read back as its words, so the
+    Eye reads the prompt and the answer, not their names.
+    """
+    from projects.behemoth_eye.pairs.fronts import flat_features
+    side = getattr(block, which, None)
+    if side is None or side == "" or side == {}:
+        return []
+    says = {}
+    plain = side
+    if isinstance(side, dict):
+        plain = {k: v for k, v in side.items() if k not in DIGEST_FIELDS}
+        for field in DIGEST_FIELDS:
+            words = _words(evidence, side.get(field))
+            if words:
+                says[field] = words
+            elif side.get(field) and not DIGEST.match(str(side.get(field))):
+                says[field] = str(side[field])
+    features = flat_features(plain, which) if isinstance(plain, dict) else {}
+    features.update({f"about.{k}": float(v) for k, v in (getattr(block, "features", None) or {}).items()
+                     if isinstance(v, (int, float)) and not isinstance(v, bool)})
+    features[f"domain={getattr(block, 'domain', '') or 'general'}"] = 1.0
+    tags = [{"name": name, "weight": float(value), "holds": []} for name, value in features.items()]
+    if not isinstance(side, dict):
+        tags.append({"name": which, "weight": 1.0, "says": str(side), "holds": []})
+    for field, words in says.items():
+        tags.append({"name": field, "weight": 1.0, "says": words, "holds": []})
+    return tags
+
+
+def sides(block, evidence=None) -> list:
+    """Intention: [(tags, label, weight)] for one block — the examples it holds, none for what cannot be labelled."""
+    if measurement_only(block):
+        return []
+    weight = max(0.0, float(getattr(block, "weight", 1.0) or 0.0))
+    out = []
+    positive = side_tags(block, "positive", evidence)
+    if positive:
+        if is_answer_block(block):
+            grade = grade_of(block)
+            if grade is not None:
+                out.append((positive, RIGHT if grade else WRONG, weight))
+        else:
+            out.append((positive, RIGHT, weight))
+    negative = side_tags(block, "negative", evidence)
+    if negative:
+        out.append((negative, WRONG, weight))
+    return out

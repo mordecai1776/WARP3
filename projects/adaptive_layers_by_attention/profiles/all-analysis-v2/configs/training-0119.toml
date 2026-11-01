@@ -1,0 +1,191 @@
+experiment_name = "all-analysis-v2-pop_up_graph-train-0012-repeat-02"
+seed = 126
+device = "cuda"
+
+[data]
+dataset = "fashionmnist"
+co_datasets = [
+    "fashionmnist",
+    "svhn",
+]
+root = "C:\\Users\\morde\\OneDrive\\Desktop\\Adaptive layers by attention\\data"
+batch_size = 40
+num_workers = 0
+val_split = 0.1
+image_size = 32
+augment_rotation_deg = 10.848901088456842
+augment_color_jitter = 0.14318344178842302
+augment_vflip = false
+augment_cutout_prob = 0.12226099462562767
+data_fraction = 0.1799885025938402
+category_fraction = 0.31301593015671303
+
+[model]
+name = "pop_up_graph"
+stage_widths = [
+    16,
+    40,
+    80,
+]
+stage_blocks = [
+    2,
+    3,
+    4,
+]
+dropout = 0.34085212742641174
+
+[train]
+epochs = 140
+optimizer = "sgd"
+learning_rate = 0.004392108212663017
+min_learning_rate = 1.1049799686021684e-07
+weight_decay = 1.0979726635332775e-05
+scheduler = "none"
+label_smoothing = 0.05097864154227785
+amp = true
+compile = true
+warm_start_checkpoint = ""
+
+[output]
+root = "C:\\Users\\morde\\OneDrive\\Desktop\\Adaptive layers by attention\\runs"
+save_every = 14
+
+[adaptive]
+enabled = true
+mode = "pop_up_graph"
+grow_threshold = 0.3619946569377657
+cooldown_epochs = 0
+
+[graph]
+enabled = true
+mode = "pop_up_graph"
+node_bank_size = 803
+initial_active_nodes = 129
+max_nodes = 1019
+max_levels = 2
+push_node_strategy = "highest_usage"
+connectivity_mode = "previous_groups_only"
+test_level_limits = [
+    2,
+]
+
+[grouping]
+method = "cofire_overlap"
+target_group_size = 19
+min_group_size = 9
+max_group_size = 28
+tightness = 0.5259896443369354
+attention_weight = 0.48258748455362965
+max_memberships_per_node = 6
+cofire_threshold = 0.4825701917924796
+level_fanout = 5
+merge_threshold = 0.5383272814131119
+split_threshold = 0.2935452153433416
+tier2_growth_floor = 0.2
+nursery_novelty_min = 0.35
+nursery_usage_min = 0.08
+nursery_max_epochs = 8
+nursery_graduate_cofire = 0.3
+nursery_budget = 1
+
+[signals]
+push_weight = 2.030350402644659
+pull_weight = 2.676272013653891
+usage_weight = 1.6763461691821069
+dead_usage_weight = 1.4864096353735803
+cofire_weight = 1.8288817678446854
+attention_weight = 1.5806263523292077
+novelty_weight = 1.8781343415828957
+saturation_weight = 1.9413515589482202
+redundancy_weight = 0.8486229755090735
+group_size_weight = 0.7583534507390502
+idle_usage_pull = 0.8574200369493998
+idle_attention_pull = 1.1804019998599224
+node_pull_weight = 1.667641493915727
+overlap_pull_weight = 0.6334409082252814
+exclusivity_weight = 0.2854486200851265
+class_coherence_weight = 0.06993342027435978
+ema_decay = 0.9321414861800164
+node_wake_threshold = 1.4975308500671505
+promote_threshold = 1.7470407894309488
+node_retire_threshold = -0.95661813835321
+demote_threshold = -0.95661813835321
+consensus_checks = 4
+promote_threshold_level_decay = 0.8004262853961984
+idle_pull_min_group_size = 3
+dead_wake_threshold = 0.3281760869823648
+dead_drop_threshold = 0.07202050704921614
+
+[growth_penalty]
+base_cost = 0.04379122653142264
+global_node_exponent = 1.009955308900667
+level_node_exponent = 1.0287334818080605
+group_size_exponent = 1.1766016616220143
+group_exponent = 1.064686241970916
+level_exponent = 1.2385298845271338
+soft_node_budget = 1019
+hard_node_budget = 1019
+
+[automation]
+grouping_policy = "cofire_overlap"
+signal_policy = "weighted_push_pull"
+edit_policy = "threshold_band"
+validation_policy = "quick_val_guard"
+proposal_limit = 2
+cooldown_epochs = 0
+accept_loss_increase = 0.09460234630906961
+accept_accuracy_drop = 0.11774426390054919
+
+[factor_adaptation]
+enabled = true
+learning_rate = 0.19659569530991114
+max_adjustment = 0.7119991900315362
+
+[factor_adaptation.sensitivities]
+dead_wake_threshold = 0.321450815572658
+dead_drop_threshold = 0.9383792024394237
+target_group_size = 0.3506445180420177
+min_group_size = 0.5132971117544592
+max_group_size = 0.6591983887246282
+tightness = 0.30779544977343753
+attention_weight = 0.18239901769349887
+max_memberships_per_node = 0.5326336281821744
+cofire_threshold = 0.019844338053375377
+merge_threshold = 0.18877731807705678
+split_threshold = 0.7438832927885931
+level_fanout = 0.5650046373181992
+push_weight = 0.6377131170972937
+pull_weight = 0.7098453268507502
+usage_weight = 0.5699624131600771
+dead_usage_weight = 0.29499875649517315
+cofire_weight = 0.33944350081933417
+signal_attention_weight = 0.8824047525566628
+novelty_weight = 0.01710041559541986
+saturation_weight = 0.7677765310518938
+redundancy_weight = 0.09094709646129095
+group_size_weight = 0.3653096903514146
+idle_usage_pull = 0.9941767337585659
+idle_attention_pull = 0.7404792521527518
+node_pull_weight = 0.7905278380641574
+overlap_pull_weight = 0.08182734860481866
+exclusivity_weight = 0.3033287184343546
+class_coherence_weight = 0.45493909384615805
+ema_decay = 0.5351197172540931
+node_wake_threshold = 0.026590030403189413
+promote_threshold = 0.9984730489602126
+node_retire_threshold = 0.4861465071082335
+demote_threshold = 0.032486859072705654
+consensus_checks = 0.1794012030701867
+promote_threshold_level_decay = 0.28893125567511113
+idle_pull_min_group_size = 0.027970495132524364
+base_cost = 0.22266369404214226
+global_node_exponent = 0.6264263841108455
+level_node_exponent = 0.8203417288239662
+group_size_exponent = 0.8496156439450469
+group_exponent = 0.2157784897839371
+level_exponent = 0.5924320835235238
+cooldown_epochs = 0.9104919524366266
+proposal_limit = 0.7153031221194516
+accept_loss_increase = 0.27708632404386624
+accept_accuracy_drop = 0.3980959404658322
+grow_threshold = 0.36796365601091696

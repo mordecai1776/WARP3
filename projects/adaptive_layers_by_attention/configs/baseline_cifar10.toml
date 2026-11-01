@@ -1,0 +1,56 @@
+experiment_name = "baseline-cifar10"
+seed = 7
+device = "auto"
+
+[data]
+dataset = "cifar10"
+root = "data"
+batch_size = 128
+num_workers = 0
+val_split = 0.1
+image_size = 32
+
+[model]
+name = "cofire_group_graph"
+stage_widths = [32, 64, 128]
+stage_blocks = [2, 2, 2]
+dropout = 0.0
+
+[train]
+epochs = 20
+optimizer = "adamw"
+learning_rate = 0.001
+min_learning_rate = 0.00001
+weight_decay = 0.0005
+scheduler = "cosine"
+label_smoothing = 0.0
+amp = true
+compile = false
+
+[output]
+root = "runs"
+save_every = 1
+
+[adaptive]
+enabled = false
+mode = "static_baseline"
+edit_interval_epochs = 1
+grow_threshold = 0.8
+cooldown_epochs = 1
+
+[graph]
+enabled = true
+mode = "full_block"
+node_bank_size = 768
+initial_active_nodes = 768
+dead_nodes_per_group = 0
+allow_shared_dead_nodes = false
+max_groups_per_dead_node = 1
+dead_node_share_threshold = 0.7
+max_nodes = 3840
+max_levels = 5
+promote_top_k = 1
+push_node_strategy = "first_member"
+connectivity_mode = "previous_groups_only"
+test_level_limits = [5]
+edit_interval_epochs = 1

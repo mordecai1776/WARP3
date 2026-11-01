@@ -1,0 +1,32 @@
+{
+  "persistent": true,
+  "source": "live_batch",
+  "epoch": 7,
+  "num_tori": 16,
+  "batch": 652,
+  "total_batches": 1415,
+  "prediction_loss": 3.95140808961969e-10,
+  "predicted_count": 16,
+  "selected_result": {
+    "epoch": 7,
+    "num_tori": 16,
+    "holo_content_pct": 0.5011031627655029,
+    "tori_content_pct": 0.0,
+    "tori_advantage_pp": -50.11031627655029,
+    "epoch_seconds": 0.0
+  },
+  "persistent_train_steps": 17728,
+  "network_settings": {
+    "hidden_dim": 16,
+    "node_bank_size": 64,
+    "initial_active_nodes": 32,
+    "max_nodes": 128,
+    "max_levels": 2,
+    "training_runs": 5,
+    "training_epochs": 200,
+    "live_training_epochs": 10,
+    "learning_rate": 0.001,
+    "min_count": 1,
+    "max_count": 2048
+  }
+}

@@ -1,0 +1,1351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WARP2 - RAPTOR Flowchart Architecture Environment</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --raptor-bg: #f8fafc;
+      --raptor-canvas: #ffffff;
+      --raptor-border: #cbd5e1;
+      --raptor-text: #0f172a;
+      --raptor-muted: #64748b;
+      --raptor-active-glow: #10b981;
+      --raptor-selected: #0284c7;
+    }
+    .dark {
+      --raptor-bg: #0b0f19;
+      --raptor-canvas: #0f172a;
+      --raptor-border: #334155;
+      --raptor-text: #f8fafc;
+      --raptor-muted: #94a3b8;
+      --raptor-active-glow: #34d399;
+      --raptor-selected: #38bdf8;
+    }
+    body {
+      background-color: var(--raptor-bg);
+      color: var(--raptor-text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      user-select: none;
+    }
+    .raptor-node {
+      cursor: pointer;
+      transition: filter 0.2s ease, transform 0.2s ease;
+    }
+    .raptor-node:hover {
+      filter: drop-shadow(0 6px 16px rgba(2, 132, 199, 0.38));
+    }
+    .node-active {
+      stroke: var(--raptor-active-glow) !important;
+      stroke-width: 4px !important;
+      filter: drop-shadow(0 0 14px var(--raptor-active-glow)) !important;
+      animation: pulseGlow 1.8s infinite ease-in-out;
+    }
+    .node-selected {
+      stroke: var(--raptor-selected) !important;
+      stroke-width: 3.5px !important;
+      filter: drop-shadow(0 0 12px rgba(2, 132, 199, 0.45)) !important;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { filter: drop-shadow(0 0 8px var(--raptor-active-glow)); }
+      50% { filter: drop-shadow(0 0 20px var(--raptor-active-glow)); }
+    }
+    /* Blueprint Grid Background */
+    .canvas-grid {
+      background-size: 24px 24px;
+      background-image: 
+        linear-gradient(to right, rgba(148, 163, 184, 0.15) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.15) 1px, transparent 1px);
+    }
+    .dark .canvas-grid {
+      background-image: 
+        linear-gradient(to right, rgba(51, 65, 85, 0.25) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(51, 65, 85, 0.25) 1px, transparent 1px);
+    }
+    /* Smooth viewport transitions */
+    #sceneGroup {
+      transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .no-transition {
+      transition: none !important;
+    }
+  </style>
+</head>
+<body class="h-screen w-screen overflow-hidden flex flex-col antialiased">
+
+  <!-- 1. Real-Time System Header & Health Banner -->
+  <header class="h-8 bg-slate-200 dark:bg-slate-900 border-b border-slate-300 dark:border-slate-800 flex items-center justify-between px-3 text-xs">
+    <div class="flex items-center space-x-3">
+      <span class="font-bold text-sky-700 dark:text-sky-400 text-sm">⚡ WARP2 ARCHITECTURE & REAL-TIME SYSTEM MAP</span>
+      <span class="text-slate-400 hidden sm:inline">|</span>
+      <span class="text-slate-600 dark:text-slate-400 hidden sm:inline font-mono">RAPTOR Flowchart Style · Live Engine & Alternative Add-ons</span>
+    </div>
+    <!-- Live Telemetry Pills -->
+    <div class="flex items-center space-x-2">
+      <span class="bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300 px-2 py-0.5 rounded font-bold text-[11px] font-mono">🗄️ 1.57M Facts (890 proven)</span>
+      <span class="bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 px-2 py-0.5 rounded font-bold text-[11px] font-mono hidden md:inline">📦 14 Projects</span>
+      <span class="bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300 px-2 py-0.5 rounded font-bold text-[11px] font-mono hidden md:inline">🤖 9 Models</span>
+      <span class="bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 px-2 py-0.5 rounded font-bold text-[11px] font-mono hidden sm:inline">🛡️ Gate: 0.96</span>
+      <button id="themeToggleBtn" class="px-2 py-0.5 rounded bg-slate-300 dark:bg-slate-800 text-[11px] font-medium hover:bg-slate-400">🌓 Theme</button>
+    </div>
+  </header>
+
+  <!-- 2. Operational Toolbar & Complexity Layer Bar -->
+  <div class="h-11 bg-slate-100 dark:bg-slate-800/90 border-b border-slate-300 dark:border-slate-700 flex items-center justify-between px-3 gap-2">
+    <!-- Engine Controls -->
+    <div class="flex items-center space-x-1.5">
+      <button id="btnRun" class="flex items-center space-x-1 px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded font-bold text-xs shadow-sm transition">
+        <span>▶</span> <span>Resume Engine</span>
+      </button>
+      <button id="btnPause" class="flex items-center space-x-1 px-2.5 py-1 bg-amber-500 hover:bg-amber-600 text-white rounded font-semibold text-xs shadow-sm transition">
+        <span>⏸</span> <span>Pause</span>
+      </button>
+      <button id="btnStop" class="flex items-center space-x-1 px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded font-bold text-xs shadow-sm transition">
+        <span>🛑</span> <span>ALL_STOP</span>
+      </button>
+      <button id="btnStep" class="flex items-center space-x-1 px-2.5 py-1 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 text-slate-800 dark:text-slate-100 rounded font-semibold text-xs border border-slate-300 dark:border-slate-600 transition">
+        <span>👣</span> <span>Step Stage</span>
+      </button>
+      
+      <!-- Telemetry Refresh Rate -->
+      <div class="flex items-center space-x-1.5 bg-slate-200 dark:bg-slate-700/60 px-2 py-0.5 rounded border border-slate-300 dark:border-slate-600 ml-1">
+        <span class="text-[11px] font-bold text-slate-700 dark:text-slate-300">Rate:</span>
+        <input id="speedSlider" type="range" min="1" max="10" value="6" class="w-16 h-1 accent-sky-600 cursor-pointer">
+        <span id="speedVal" class="text-[11px] font-mono font-bold text-sky-600 dark:text-sky-400">6s</span>
+      </div>
+    </div>
+
+    <!-- 3 Layers of Complexity (Semantic Zoom Controller) -->
+    <div class="flex items-center bg-slate-200 dark:bg-slate-900 p-0.5 rounded-lg border border-slate-300 dark:border-slate-700">
+      <button onclick="setLayer(1)" id="btnLayer1" class="px-2.5 py-1 rounded text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800 transition">
+        🌐 L1: Architecture & Add-ons
+      </button>
+      <button onclick="setLayer(2)" id="btnLayer2" class="px-2.5 py-1 rounded text-xs font-bold bg-white dark:bg-slate-800 text-sky-600 dark:text-sky-400 shadow-sm transition">
+        ⚡ L2: Real-Time Pipeline
+      </button>
+      <button onclick="setLayer(3)" id="btnLayer3" class="px-2.5 py-1 rounded text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800 transition">
+        🔬 L3: Micro Subsystems
+      </button>
+    </div>
+
+    <!-- Zoom & Navigation Controls -->
+    <div class="flex items-center space-x-1">
+      <button id="btnZoomIn" class="px-2 py-1 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 rounded text-xs font-bold" title="Zoom In">➕</button>
+      <button id="btnZoomOut" class="px-2 py-1 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 rounded text-xs font-bold" title="Zoom Out">➖</button>
+      <button id="btnZoomReset" class="px-2 py-1 bg-slate-200 dark:bg-slate-700 hover:bg-slate-300 rounded text-xs font-medium" title="Reset 100%">100%</button>
+      <button id="btnFitView" class="px-2.5 py-1 bg-sky-600 text-white hover:bg-sky-700 rounded text-xs font-bold shadow-sm" title="Fit to View">⛶ Fit</button>
+      <span id="zoomDisplay" class="text-xs font-mono font-bold text-slate-600 dark:text-slate-400 ml-1">100%</span>
+    </div>
+  </div>
+
+  <!-- 3. Main Workspace Area: Left Systems Directory + Canvas + Right Inspector -->
+  <div class="flex-1 flex overflow-hidden">
+
+    <!-- Left Column (Width: 260px): Active Systems & Add-ons Directory + Watch Window -->
+    <div class="w-64 border-r border-slate-300 dark:border-slate-800 flex flex-col bg-slate-50 dark:bg-slate-900 overflow-hidden">
+      
+      <!-- Upper-Left: Active Systems & Add-ons Directory -->
+      <div class="p-2 border-b border-slate-300 dark:border-slate-800">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">Systems & Add-ons</span>
+          <span class="text-[10px] text-slate-400">Click to focus</span>
+        </div>
+        <div class="flex flex-col space-y-1 text-[11px] max-h-48 overflow-y-auto pr-1">
+          <div onclick="focusNode('start')" class="p-1.5 rounded border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 cursor-pointer flex items-center justify-between">
+            <span class="font-bold text-emerald-900 dark:text-emerald-200">⚙️ Continuous Engine</span>
+            <span class="text-[9px] font-bold px-1 rounded bg-emerald-200 dark:bg-emerald-900 text-emerald-800 dark:text-emerald-200">ACTIVE</span>
+          </div>
+          <div onclick="focusNode('stage_visual')" class="p-1.5 rounded border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 cursor-pointer flex items-center justify-between">
+            <span class="font-bold text-amber-900 dark:text-amber-200">🎨 Visual Learning & Triage</span>
+            <span class="text-[9px] font-bold px-1 rounded bg-amber-200 dark:bg-amber-900 text-amber-800 dark:text-amber-200">ACTIVE</span>
+          </div>
+          <div onclick="focusNode('stage_games')" class="p-1.5 rounded border border-sky-300 dark:border-sky-700 bg-sky-50 dark:bg-sky-950/40 hover:bg-sky-100 cursor-pointer flex items-center justify-between">
+            <span class="font-bold text-sky-900 dark:text-sky-200">🎮 Eye Game Player Arena</span>
+            <span class="text-[9px] font-bold px-1 rounded bg-sky-200 dark:bg-sky-900 text-sky-800 dark:text-sky-200">READY</span>
+          </div>
+          <div onclick="focusNode('branch_model')" class="p-1.5 rounded border border-purple-300 dark:border-purple-700 bg-purple-50 dark:bg-purple-950/40 hover:bg-purple-100 cursor-pointer flex items-center justify-between">
+            <span class="font-bold text-purple-900 dark:text-purple-200">🤖 9-Model Fleet & Flaws</span>
+            <span class="text-[9px] font-bold px-1 rounded bg-purple-200 dark:bg-purple-900 text-purple-800 dark:text-purple-200">9 ONLINE</span>
+          </div>
+          <div onclick="focusNode('stage_projects')" class="p-1.5 rounded border border-yellow-300 dark:border-yellow-700 bg-yellow-50 dark:bg-yellow-950/40 hover:bg-yellow-100 cursor-pointer flex items-center justify-between">
+            <span class="font-bold text-yellow-900 dark:text-yellow-200">📦 14-Project Engine</span>
+            <span class="text-[9px] font-bold px-1 rounded bg-yellow-200 dark:bg-yellow-900 text-yellow-800 dark:text-yellow-200">14 ACTIVE</span>
+          </div>
+          <div onclick="focusNode('dec_gate')" class="p-1.5 rounded border border-orange-300 dark:border-orange-700 bg-orange-50 dark:bg-orange-950/40 hover:bg-orange-100 cursor-pointer flex items-center justify-between">
+            <span class="font-bold text-orange-900 dark:text-orange-200">🛡️ Quality Gate & Anti-Slop</span>
+            <span class="text-[9px] font-bold px-1 rounded bg-orange-200 dark:bg-orange-900 text-orange-800 dark:text-orange-200">VERIFIED</span>
+          </div>
+          <div onclick="focusNode('stage_store')" class="p-1.5 rounded border border-sky-300 dark:border-sky-700 bg-sky-50 dark:bg-sky-950/40 hover:bg-sky-100 cursor-pointer flex items-center justify-between">
+            <span class="font-bold text-sky-900 dark:text-sky-200">🗄️ Unified Store (1.57M)</span>
+            <span class="text-[9px] font-bold px-1 rounded bg-sky-200 dark:bg-sky-900 text-sky-800 dark:text-sky-200">1.57M</span>
+          </div>
+          <div onclick="focusNode('branch_sunk')" class="p-1.5 rounded border border-rose-300 dark:border-rose-700 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 cursor-pointer flex items-center justify-between">
+            <span class="font-bold text-rose-900 dark:text-rose-200">🌐 Problem Web & Defects</span>
+            <span class="text-[9px] font-bold px-1 rounded bg-rose-200 dark:bg-rose-900 text-rose-800 dark:text-rose-200">CLEAR</span>
+          </div>
+          <div onclick="focusNode('stage_record')" class="p-1.5 rounded border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 cursor-pointer flex items-center justify-between">
+            <span class="font-bold text-emerald-900 dark:text-emerald-200">🔒 Guarded Write Gateway</span>
+            <span class="text-[9px] font-bold px-1 rounded bg-emerald-200 dark:bg-emerald-900 text-emerald-800 dark:text-emerald-200">SAFE</span>
+          </div>
+          <div onclick="focusNode('io_state')" class="p-1.5 rounded border border-indigo-300 dark:border-indigo-700 bg-indigo-50 dark:bg-indigo-950/40 hover:bg-indigo-100 cursor-pointer flex items-center justify-between">
+            <span class="font-bold text-indigo-900 dark:text-indigo-200">📬 External Assist Mailbox</span>
+            <span class="text-[9px] font-bold px-1 rounded bg-indigo-200 dark:bg-indigo-900 text-indigo-800 dark:text-indigo-200">SYNCED</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Lower-Left: Watch Window -->
+      <div class="flex-1 flex flex-col overflow-hidden">
+        <div class="bg-slate-200 dark:bg-slate-800 px-3 py-1 flex items-center justify-between border-b border-slate-300 dark:border-slate-700">
+          <span class="text-xs font-bold text-slate-700 dark:text-slate-300">Live Telemetry</span>
+          <span id="runnerStateBadge" class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-100 dark:bg-emerald-950/80 px-1.5 py-0.5 rounded">● ACTIVE</span>
+        </div>
+        <div class="flex-1 overflow-y-auto font-mono text-[11px] p-1">
+          <table class="w-full text-left">
+            <thead>
+              <tr class="text-slate-400 border-b border-slate-200 dark:border-slate-800 text-[10px]">
+                <th class="py-0.5 px-1.5">Variable</th>
+                <th class="py-0.5 px-1.5">Value</th>
+              </tr>
+            </thead>
+            <tbody id="watchTableBody" class="divide-y divide-slate-200 dark:divide-slate-800">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center Workspace: Canvas + MasterConsole -->
+    <div class="flex-1 flex flex-col overflow-hidden bg-white dark:bg-slate-900 relative">
+      
+      <!-- Flowchart SVG Canvas Area -->
+      <div id="canvasViewport" class="flex-1 relative overflow-hidden canvas-grid bg-[var(--raptor-canvas)] cursor-grab active:cursor-grabbing">
+        
+        <!-- Interactive SVG Canvas -->
+        <svg id="flowchartSvg" class="w-full h-full absolute inset-0">
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#0f172a" class="dark:fill-slate-300" />
+            </marker>
+            <marker id="arrow-loop" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#0284c7" />
+            </marker>
+            <filter id="boxShadow" x="-10%" y="-10%" width="120%" height="125%">
+              <feDropShadow dx="0" dy="2" stdDeviation="2" flood-color="#64748b" flood-opacity="0.25"/>
+            </filter>
+            <filter id="focusShadow" x="-20%" y="-20%" width="140%" height="145%">
+              <feDropShadow dx="0" dy="0" stdDeviation="6" flood-color="#0284c7" flood-opacity="0.6"/>
+            </filter>
+          </defs>
+
+          <!-- Transform group for Pan and Zoom -->
+          <g id="sceneGroup" transform="matrix(1, 0, 0, 1, 80, 20)">
+            <g id="macroLayer"></g>
+            <g id="edgesLayer"></g>
+            <g id="nodesLayer"></g>
+            <g id="microInternalsLayer"></g>
+          </g>
+        </svg>
+
+        <!-- Minimap Radar (Bottom Right) -->
+        <div class="absolute bottom-3 right-3 w-40 h-28 bg-white/90 dark:bg-slate-900/90 border border-slate-300 dark:border-slate-700 rounded shadow-md overflow-hidden pointer-events-none flex flex-col">
+          <div class="bg-slate-200 dark:bg-slate-800 text-[9px] font-bold px-1.5 py-0.5 text-slate-600 dark:text-slate-400">Minimap View</div>
+          <svg id="minimapSvg" class="flex-1 w-full h-full"></svg>
+        </div>
+
+        <!-- Float Notification Overlay -->
+        <div id="zoomHintOverlay" class="absolute bottom-3 left-3 bg-slate-900/80 text-white text-[11px] px-2.5 py-1 rounded backdrop-blur pointer-events-none transition opacity-90">
+          💡 Double-click any part to zoom directly into it
+        </div>
+      </div>
+
+      <!-- Bottom Dock: MasterConsole Terminal -->
+      <div class="h-24 border-t border-slate-300 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col">
+        <div class="h-6 bg-slate-100 dark:bg-slate-800/90 px-3 flex items-center justify-between border-b border-slate-200 dark:border-slate-700 text-xs">
+          <span class="font-bold text-slate-700 dark:text-slate-300">MasterConsole (WARP Execution Log)</span>
+          <div class="flex items-center space-x-2">
+            <button onclick="clearConsole()" class="text-[10px] text-slate-500 hover:text-slate-800 dark:hover:text-slate-200">Clear</button>
+            <span class="text-slate-300">|</span>
+            <button onclick="copyConsole()" class="text-[10px] text-slate-500 hover:text-slate-800 dark:hover:text-slate-200">Copy</button>
+          </div>
+        </div>
+        <div id="consoleLog" class="flex-1 p-2 font-mono text-[11px] text-slate-800 dark:text-slate-200 overflow-y-auto space-y-0.5">
+          <!-- Log lines -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Drawer: Block Inspector & "How Things Work" Deep Dive -->
+    <div id="inspectorDrawer" class="w-80 border-l border-slate-300 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 flex flex-col overflow-hidden transition-all duration-200 shadow-xl">
+      <div class="p-3 bg-slate-200 dark:bg-slate-800 border-b border-slate-300 dark:border-slate-700 flex items-center justify-between">
+        <span class="text-xs font-bold uppercase tracking-wider text-slate-800 dark:text-slate-100">📋 Block Inspector</span>
+        <span id="inspectShapeTypeBadge" class="text-[10px] font-mono font-bold bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300 px-2 py-0.5 rounded">WARP Node</span>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-4 space-y-3 text-xs">
+        <div>
+          <h3 id="inspectTitle" class="text-sm font-bold text-slate-900 dark:text-slate-100">Select any WARP block</h3>
+          <p id="inspectSubtitle" class="text-slate-500 dark:text-slate-400 text-[11px] mt-0.5">Click on any box in the canvas to zoom in and see how this part of WARP works.</p>
+        </div>
+
+        <!-- Zoom Into This Part Button -->
+        <button id="btnZoomToSelected" onclick="zoomToSelectedNode()" class="w-full py-1.5 px-3 bg-sky-600 hover:bg-sky-700 text-white rounded font-bold text-xs flex items-center justify-center space-x-1.5 shadow-sm transition">
+          <span>🔍</span> <span>Zoom Into This Part</span>
+        </button>
+
+        <!-- Status & Verifications -->
+        <div class="p-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
+          <div class="text-[10px] font-bold uppercase text-slate-400 mb-1">Operational State</div>
+          <div class="flex items-center justify-between">
+            <span id="inspectStatus" class="font-bold text-emerald-600 dark:text-emerald-400">ACTIVE / READY</span>
+            <span id="inspectComplexityBadge" class="text-[10px] text-sky-600 dark:text-sky-400 font-mono bg-sky-50 dark:bg-sky-950 px-1.5 py-0.5 rounded">Complexity: L2</span>
+          </div>
+        </div>
+
+        <!-- How it Works section -->
+        <div>
+          <div class="text-[10px] font-bold uppercase text-slate-400 mb-1">How It Works in WARP2</div>
+          <p id="inspectHowItWorks" class="text-slate-700 dark:text-slate-300 leading-relaxed bg-white dark:bg-slate-800 p-2.5 rounded border border-slate-200 dark:border-slate-700">
+            This flowchart provides a mapped representation of the WARP program itself with semantic zoom layers. Click or double-click any box to inspect its internal logic and zoom directly into it.
+          </p>
+        </div>
+
+        <!-- Rule Compliance -->
+        <div class="p-2.5 rounded-lg border border-amber-200 dark:border-amber-900/50 bg-amber-50/70 dark:bg-amber-950/30">
+          <div class="text-[10px] font-bold uppercase text-amber-800 dark:text-amber-300 mb-1">WARP2 Design Rule</div>
+          <p id="inspectRule" class="text-[11px] text-amber-900 dark:text-amber-200 font-medium leading-tight">
+            Production evidence or it does not come across.
+          </p>
+        </div>
+
+        <!-- Python Implementation Details -->
+        <div>
+          <div class="text-[10px] font-bold uppercase text-slate-400 mb-1">Source Implementation</div>
+          <div id="inspectSource" class="font-mono text-[10px] bg-slate-950 text-emerald-400 p-2 rounded overflow-x-auto">
+            warp2/run.py
+          </div>
+        </div>
+
+        <!-- Micro Internals Functions -->
+        <div id="inspectMicroBox" class="p-2.5 rounded-lg border border-purple-200 dark:border-purple-900/50 bg-purple-50/60 dark:bg-purple-950/30">
+          <div class="text-[10px] font-bold uppercase text-purple-800 dark:text-purple-300 mb-1">Internal Micro-Steps (L3)</div>
+          <div id="inspectMicroSteps" class="font-mono text-[10px] text-purple-950 dark:text-purple-200 space-y-1">
+            <!-- Dynamically populated -->
+          </div>
+        </div>
+
+        <!-- Inputs and Outputs -->
+        <div class="grid grid-cols-2 gap-2">
+          <div class="bg-white dark:bg-slate-800 p-2 rounded border border-slate-200 dark:border-slate-700">
+            <div class="text-[10px] font-bold uppercase text-slate-400">Inputs</div>
+            <div id="inspectInputs" class="text-[11px] text-slate-700 dark:text-slate-300 mt-1">state, config</div>
+          </div>
+          <div class="bg-white dark:bg-slate-800 p-2 rounded border border-slate-200 dark:border-slate-700">
+            <div class="text-[10px] font-bold uppercase text-slate-400">Outputs</div>
+            <div id="inspectOutputs" class="text-[11px] text-slate-700 dark:text-slate-300 mt-1">verified receipt</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- JavaScript Logic for Semantic Zoom Layers & Individual Part Zoom -->
+  <script>
+    // --- Architecture Nodes Definition (3 Layers of Complexity) ---
+    const NODES = [
+      {
+        id: "start",
+        type: "start_end",
+        macroPillar: "entry",
+        title: "Start: warp2.run",
+        sub: "Single command entry surface",
+        file: "warp2/run.py:76",
+        how: "Acquires process lock 'state/runner' and sets up workspace context. Rejects concurrent duplicate runners.",
+        rule: "Discipline: The entry surface must not be the thing that fails to start.",
+        inputs: "CLI args, --root, --state, --passes",
+        outputs: "Workspace loop initialized",
+        status: "ACTIVE",
+        microSteps: ["1. sys.argv parsing (clean flags)", "2. Lock('state/runner', seconds=0)", "3. Processes.register('run')"],
+        x: 420, y: 50, w: 220, h: 48, color: "#dcfce7", stroke: "#15803d"
+      },
+      {
+        id: "io_state",
+        type: "input",
+        macroPillar: "entry",
+        title: "Input: Read State & Locks",
+        sub: "state/, models.json & active locks",
+        file: "warp2/record/locks.py",
+        how: "Inspects workspace locks and state directories. Reads active process registers to ensure no lock corruption or stale file handles.",
+        rule: "Rule 4: Cost designed before storage. The state directory is separated from package code.",
+        inputs: "state/runner lock, models.json",
+        outputs: "lock ownership handle",
+        status: "HELD",
+        microSteps: ["1. Test state/locks directory", "2. Scan models.json endpoints", "3. Validate lock file descriptors"],
+        x: 420, y: 135, w: 290, h: 52, color: "#e0f2fe", stroke: "#0369a1"
+      },
+      {
+        id: "dec_stop",
+        type: "selection",
+        macroPillar: "entry",
+        title: "ALL_STOP.bat raised?",
+        sub: "Check state/locks/stop.flag",
+        file: "warp2/record/stop.py",
+        how: "Evaluates whether an emergency stop was signaled via ALL_STOP.bat or 'python -m warp2.run stop'. If flagged, execution halts immediately.",
+        rule: "ALL_STOP has to be reachable without thinking.",
+        inputs: "locks/stop.flag",
+        outputs: "Yes (Halt) / No (Continue)",
+        status: "CLEAR",
+        microSteps: ["1. Stop.raised() check", "2. Probe state/locks/stop.flag", "3. Branch exit if flagged"],
+        x: 420, y: 225, w: 270, h: 64, color: "#ffedd5", stroke: "#c2410c"
+      },
+      {
+        id: "loop_header",
+        type: "loop",
+        macroPillar: "loop",
+        title: "Loop: Active Work Cycle",
+        sub: "While not ALL_STOP & passes remaining",
+        file: "warp2/work/loop.py:55",
+        how: "Controls the main execution loop. Advances pass counter, records heartbeats in process registry, and coordinates derivation passes.",
+        rule: "Discipline: One place the loop is assembled so all tools inspect the same system.",
+        inputs: "passes_counter, continuous_mode",
+        outputs: "pass_cycle",
+        status: "LOOPING",
+        microSteps: ["1. Evaluate pass_count < limit", "2. Heartbeat process registry", "3. Coordinate round passes"],
+        x: 420, y: 325, w: 300, h: 64, color: "#fef08a", stroke: "#854d0e"
+      },
+      {
+        id: "stage_derive",
+        type: "assignment",
+        macroPillar: "loop",
+        title: "Derive Next Work Unit",
+        sub: "warp2/work/loop.py: Throughput bound",
+        file: "warp2/work/loop.py:64",
+        how: "Derives work against a bound taken from measured throughput, never against the raw size of the graph. Prevents queue exhaustion.",
+        rule: "Rule 3: Sourcing is bounded by the ability to build, never by graph size.",
+        inputs: "active projects, open areas, measured throughput",
+        outputs: "work_unit (task, area, obligations)",
+        status: "DERIVED",
+        microSteps: ["1. Sample throughput budget", "2. Filter open project areas", "3. Select bounded candidate unit"],
+        x: 420, y: 425, w: 310, h: 54, color: "#fef9c3", stroke: "#a16207"
+      },
+      {
+        id: "dec_work",
+        type: "selection",
+        macroPillar: "loop",
+        title: "Work Unit Available?",
+        sub: "Pending project area or open task?",
+        file: "warp2/work/queue.py",
+        how: "Checks if an open unit exists. If queue is empty, runs idle pass, checks external assistant mailbox, or waits.",
+        rule: "Clean: Yield gracefully when no work is pending.",
+        inputs: "work_unit candidate",
+        outputs: "Yes / No",
+        status: "AVAILABLE",
+        microSteps: ["1. Verify queue.has_open()", "2. Route to idle if 0 tasks", "3. Proceed to context assembly"],
+        x: 420, y: 520, w: 270, h: 64, color: "#ffedd5", stroke: "#c2410c"
+      },
+      {
+        id: "branch_idle",
+        type: "call",
+        macroPillar: "loop",
+        title: "Call Session.idle() & Mailbox",
+        sub: "Wait cooldown / check external asks",
+        file: "warp2/work/session.py",
+        how: "Sleeps bounded interval or inspects external mailbox for high-tier model assistance tasks.",
+        rule: "Assist bridge allows outside reasoning models to help on escalated tasks.",
+        inputs: "external mailbox, state",
+        outputs: "cooldown tick",
+        status: "STANDBY",
+        microSteps: ["1. Check external mailbox.json", "2. Sleep session.idle_sec", "3. Yield back to loop"],
+        x: 160, y: 605, w: 250, h: 52, color: "#f3e8ff", stroke: "#7e22ce"
+      },
+      {
+        id: "stage_context",
+        type: "assignment",
+        macroPillar: "loop",
+        title: "Assemble Context & Obligations",
+        sub: "warp2/work/session.py: Facts & clauses",
+        file: "warp2/work/session.py",
+        how: "Retrieves relevant Knowledge Graph facts, area description, and contractual quality clauses the finished code must satisfy.",
+        rule: "Area sentence is what the gate checks the finished artifact against.",
+        inputs: "work_unit, store_home(state)",
+        outputs: "task execution context",
+        status: "ASSEMBLED",
+        microSteps: ["1. Fetch area sentence from store", "2. Query related facts and tags", "3. Bind contractual gate clauses"],
+        x: 420, y: 620, w: 300, h: 54, color: "#fef9c3", stroke: "#a16207"
+      },
+      {
+        id: "dec_model",
+        type: "selection",
+        macroPillar: "models",
+        title: "Requires Neural Model?",
+        sub: "Heuristic/code vs model task",
+        file: "warp2/models/exchange.py",
+        how: "Without models the loop still runs: does the work that code can decide directly. If generative reasoning is needed, routes to models.",
+        rule: "Without models the loop still runs: does work code can decide directly.",
+        inputs: "task_type, models.json",
+        outputs: "Yes (Model) / No (Worker)",
+        status: "ROUTED",
+        microSteps: ["1. Inspect task requirements", "2. Check local model availability", "3. Route cognitive vs deterministic"],
+        x: 420, y: 715, w: 270, h: 64, color: "#ffedd5", stroke: "#c2410c"
+      },
+      {
+        id: "branch_model",
+        type: "call",
+        macroPillar: "models",
+        title: "Call Model Gateway (Ollama/vLLM)",
+        sub: "warp2/models/: Dispatched inference",
+        file: "warp2/models/exchange.py",
+        how: "Queries local models (Ollama, llama.cpp, vLLM) or external assistant bridge, sizing VRAM/context before generation.",
+        rule: "Machine sizing prevents GPU OOM crashes before dispatching.",
+        inputs: "prompt, context, obligations",
+        outputs: "candidate code diff",
+        status: "GENERATED",
+        microSteps: ["1. machine.size_checkpoint()", "2. Stream prompt to endpoint", "3. Receive and parse candidate diff"],
+        x: 590, y: 810, w: 260, h: 52, color: "#f3e8ff", stroke: "#7e22ce"
+      },
+      {
+        id: "branch_worker",
+        type: "assignment",
+        macroPillar: "loop",
+        title: "Execute Algorithmic Worker",
+        sub: "warp2/work/: Deterministic synthesis",
+        file: "warp2/work/loop.py",
+        how: "Executes deterministic builders, test generators, or game arena modules that require no neural inference.",
+        rule: "Deterministic work is preferred whenever code logic suffices.",
+        inputs: "task context, local files",
+        outputs: "candidate artifact",
+        status: "BUILT",
+        microSteps: ["1. Run deterministic rule engine", "2. Compile syntax structures", "3. Format candidate artifact"],
+        x: 240, y: 810, w: 240, h: 52, color: "#fef9c3", stroke: "#a16207"
+      },
+      {
+        id: "dec_gate",
+        type: "selection",
+        macroPillar: "gate",
+        title: "Gate.verify(artifact)?",
+        sub: "warp2/gate/: Syntax, tests & slop",
+        file: "warp2/gate/gate.py",
+        how: "Verifies AST validity, checks imports, executes pytest commands, and audits slop score. Rejects unproven claims.",
+        rule: "Rule 1: Production evidence, or it does not come across. Green tests are necessary, not sufficient.",
+        inputs: "candidate artifact, clauses, test runner",
+        outputs: "Passed / Rejected",
+        status: "PASSED",
+        microSteps: ["1. ast.parse() syntax validation", "2. Resolve imported modules", "3. Execute pytest test suites", "4. SlopDetector anti-bloat score"],
+        x: 420, y: 910, w: 280, h: 66, color: "#ffedd5", stroke: "#c2410c"
+      },
+      {
+        id: "branch_sunk",
+        type: "assignment",
+        macroPillar: "store",
+        title: "Mark Sunk / Escalated",
+        sub: "warp2/store/: Record why-fact",
+        file: "warp2/store/store.py",
+        how: "Marks the failed task as sunk in the queue ledger. Records why it failed as an immutable fact and flags for assistant bridge.",
+        rule: "Failures are never hidden: failure reasons are recorded as why-facts.",
+        inputs: "failure reason, gate report",
+        outputs: "sunk fact: (task, 'has', 'why', reason)",
+        status: "RECORDED",
+        microSteps: ["1. queue.mark_sunk(task_id)", "2. store.record_why(reason)", "3. Signal external assist bridge"],
+        x: 150, y: 1005, w: 240, h: 52, color: "#fee2e2", stroke: "#dc2626"
+      },
+      {
+        id: "stage_record",
+        type: "call",
+        macroPillar: "record",
+        title: "Call Guarded Write Gateway",
+        sub: "warp2/record/: Atomic write & locks",
+        file: "warp2/record/write_gateway.py",
+        how: "The ONE guarded pathway. Writes the approved artifact atomically to disk with file locking and journal digests.",
+        rule: "Discipline: The one guarded pathway, the lanes, the write gateway.",
+        inputs: "verified artifact, target path",
+        outputs: "atomic disk write, SHA256",
+        status: "WRITTEN",
+        microSteps: ["1. Lock target file descriptor", "2. Atomic write to temporary file", "3. Atomic rename/replace", "4. Compute SHA256 digest"],
+        x: 420, y: 1010, w: 300, h: 54, color: "#f3e8ff", stroke: "#7e22ce"
+      },
+      {
+        id: "stage_store",
+        type: "assignment",
+        macroPillar: "store",
+        title: "Commit Facts & Advance Scoreboard",
+        sub: "warp2/store/: open -> built -> proven",
+        file: "warp2/store/store.py",
+        how: "Advances the scoreboard ledger: increments built and proven counts. Commits verified relationships into the Knowledge Graph.",
+        rule: "Rule 2: The output ledger is the scoreboard. Built and proven counts are visible at all times.",
+        inputs: "SHA256 digest, proof receipts",
+        outputs: "ledger: built+1, proven+1",
+        status: "COMMITTED",
+        microSteps: ["1. ledger.advance('built')", "2. ledger.advance('proven')", "3. Insert facts (triple store)", "4. Update terms tag graph"],
+        x: 420, y: 1105, w: 310, h: 54, color: "#fef9c3", stroke: "#a16207"
+      },
+      {
+        id: "io_receipts",
+        type: "output",
+        macroPillar: "record",
+        title: "Output: Journal Proof Receipt",
+        sub: "state/journals/run.jsonl & cockpit",
+        file: "warp2/record/journal.py",
+        how: "Appends immutable SHA256 audit entry to the run journal. Emits live telemetry event to Observer Cockpit.",
+        rule: "Receipts define proof; journals are append-only.",
+        inputs: "verified receipt data",
+        outputs: "journal line, cockpit telemetry",
+        status: "PUBLISHED",
+        microSteps: ["1. Sign envelope with participant PID", "2. Append line to journals/run.jsonl", "3. Emit event to Observer Cockpit"],
+        x: 420, y: 1195, w: 290, h: 52, color: "#e0f2fe", stroke: "#0369a1"
+      },
+      {
+        id: "end",
+        type: "start_end",
+        macroPillar: "entry",
+        title: "End: Settle & Release",
+        sub: "Release runner lock & exit cleanly",
+        file: "warp2/run.py:108",
+        how: "Graceful shutdown. Ownership is released first, then cached lock handles, preventing file descriptor seek errors.",
+        rule: "The order is the fix: ownership released first, then lock handles.",
+        inputs: "shutdown signal",
+        outputs: "exit code 0",
+        status: "TERMINAL",
+        microSteps: ["1. ownership.__exit__()", "2. close_handles()", "3. Processes.unregister()"],
+        x: 420, y: 1285, w: 200, h: 46, color: "#fee2e2", stroke: "#b91c1c"
+      }
+    ];
+
+    const EDGES = [
+      { from: "start", to: "io_state", type: "default" },
+      { from: "io_state", to: "dec_stop", type: "default" },
+      { from: "dec_stop", to: "end", label: "Yes (ALL_STOP)", type: "false_branch", offset: 180 },
+      { from: "dec_stop", to: "loop_header", label: "No (Clear)", type: "default" },
+      { from: "loop_header", to: "stage_derive", label: "Pass Active", type: "default" },
+      { from: "stage_derive", to: "dec_work", type: "default" },
+      { from: "dec_work", to: "branch_idle", label: "No (Queue Empty)", type: "false_branch" },
+      { from: "dec_work", to: "stage_context", label: "Yes (Has Work)", type: "true_branch" },
+      { from: "branch_idle", to: "loop_header", label: "Idle Loopback", type: "loop_back" },
+      { from: "stage_context", to: "dec_model", type: "default" },
+      { from: "dec_model", to: "branch_model", label: "Yes (Cognitive)", type: "true_branch" },
+      { from: "dec_model", to: "branch_worker", label: "No (Algorithmic)", type: "false_branch" },
+      { from: "branch_model", to: "dec_gate", type: "default" },
+      { from: "branch_worker", to: "dec_gate", type: "default" },
+      { from: "dec_gate", to: "branch_sunk", label: "Fail / Slop", type: "false_branch" },
+      { from: "dec_gate", to: "stage_record", label: "Pass (Proven)", type: "true_branch" },
+      { from: "branch_sunk", to: "loop_header", label: "Sunk Loopback", type: "loop_back" },
+      { from: "stage_record", to: "stage_store", type: "default" },
+      { from: "stage_store", to: "io_receipts", type: "default" },
+      { from: "io_receipts", to: "loop_header", label: "Loop Next Pass ⟲", type: "loop_back" },
+      { from: "loop_header", to: "end", label: "Done (Passes Complete)", type: "false_branch", offset: 240 }
+    ];
+
+    // High-Level Macro Pillars for Layer 1
+    const MACRO_PILLARS = [
+      { id: "pillar_entry", title: "1. Entry & Lock Control", sub: "warp2/run.py & state/locks", bounds: { x1: 260, y1: 20, x2: 580, y2: 270 } },
+      { id: "pillar_loop", title: "2. Work Engine & Loop", sub: "warp2/work/loop.py (Throughput Bounded)", bounds: { x1: 120, y1: 295, x2: 590, y2: 670 } },
+      { id: "pillar_models", title: "3. Cognitive Model Fleet", sub: "warp2/models/ (Ollama / vLLM / Bridge)", bounds: { x1: 210, y1: 685, x2: 730, y2: 850 } },
+      { id: "pillar_gate", title: "4. Quality Gatekeeper", sub: "warp2/gate/ (AST, Tests & Anti-Slop)", bounds: { x1: 260, y1: 875, x2: 580, y2: 955 } },
+      { id: "pillar_record", title: "5. Guarded Write Pathway", sub: "warp2/record/ (Atomic Writes & Journals)", bounds: { x1: 250, y1: 975, x2: 590, y2: 1240 } },
+      { id: "pillar_store", title: "6. Knowledge Store & Scoreboard", sub: "warp2/store/ (1.56M Facts & Ledger)", bounds: { x1: 120, y1: 1070, x2: 590, y2: 1140 } }
+    ];
+
+    // --- State Variables ---
+    let currentLayer = 2; // 1: Macro, 2: Pipeline, 3: Micro
+    let selectedNodeId = 'stage_derive';
+    let activeSimulationNodeId = 'stage_derive';
+    let isRunning = false;
+    let runTimer = null;
+    let simulationSpeedMs = 1200;
+
+    // Pan & Zoom
+    let zoomLevel = 1.0;
+    let panX = 80;
+    let panY = 20;
+    let isPanning = false;
+    let startPointerX = 0;
+    let startPointerY = 0;
+
+    // DOM Elements
+    const sceneGroup = document.getElementById('sceneGroup');
+    const nodesLayer = document.getElementById('nodesLayer');
+    const edgesLayer = document.getElementById('edgesLayer');
+    const macroLayer = document.getElementById('macroLayer');
+    const microInternalsLayer = document.getElementById('microInternalsLayer');
+    const canvasViewport = document.getElementById('canvasViewport');
+    const zoomDisplay = document.getElementById('zoomDisplay');
+    const speedSlider = document.getElementById('speedSlider');
+    const speedVal = document.getElementById('speedVal');
+    const consoleLog = document.getElementById('consoleLog');
+    const watchTableBody = document.getElementById('watchTableBody');
+
+    // Inspector elements
+    const inspectTitle = document.getElementById('inspectTitle');
+    const inspectSubtitle = document.getElementById('inspectSubtitle');
+    const inspectStatus = document.getElementById('inspectStatus');
+    const inspectComplexityBadge = document.getElementById('inspectComplexityBadge');
+    const inspectHowItWorks = document.getElementById('inspectHowItWorks');
+    const inspectRule = document.getElementById('inspectRule');
+    const inspectSource = document.getElementById('inspectSource');
+    const inspectInputs = document.getElementById('inspectInputs');
+    const inspectOutputs = document.getElementById('inspectOutputs');
+    const inspectShapeTypeBadge = document.getElementById('inspectShapeTypeBadge');
+    const inspectMicroSteps = document.getElementById('inspectMicroSteps');
+    const breadcrumbSub = document.getElementById('breadcrumbSub');
+    const breadcrumbNode = document.getElementById('breadcrumbNode');
+
+    // --- Semantic Zoom Layer Switcher ---
+    function setLayer(layer) {
+      currentLayer = layer;
+      
+      // Update Layer buttons in header
+      [1, 2, 3].forEach(l => {
+        const btn = document.getElementById(`btnLayer${l}`);
+        if (l === layer) {
+          btn.className = "px-2.5 py-1 rounded text-xs font-bold bg-white dark:bg-slate-800 text-sky-600 dark:text-sky-400 shadow-sm transition";
+        } else {
+          btn.className = "px-2.5 py-1 rounded text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800 transition";
+        }
+      });
+
+      if (layer === 1) {
+        // Macro Overview: Zoom out to see high-level architecture
+        breadcrumbSub.innerText = "Macro Overview (L1)";
+        breadcrumbNode.classList.add('hidden');
+        zoomLevel = 0.55;
+        panX = (canvasViewport.clientWidth - 800 * zoomLevel) / 2;
+        panY = 30;
+      } else if (layer === 2) {
+        // Standard Execution Flow
+        breadcrumbSub.innerText = "Execution Flow (L2)";
+        breadcrumbNode.classList.add('hidden');
+        zoomLevel = 0.95;
+        panX = (canvasViewport.clientWidth - 800 * zoomLevel) / 2;
+        panY = 20;
+      } else if (layer === 3) {
+        // Micro Internals: Zoom directly into selected node
+        breadcrumbSub.innerText = "Micro Internals (L3)";
+        zoomToSelectedNode();
+        return;
+      }
+
+      applyTransform();
+      renderScene();
+      logConsole(`[ZOOM LAYER] Switched to Layer ${layer} (${breadcrumbSub.innerText})`);
+    }
+
+    // --- Zoom into Individual Part ---
+    function zoomToSelectedNode() {
+      const node = NODES.find(n => n.id === selectedNodeId);
+      if (!node) return;
+
+      currentLayer = 3;
+      setLayerButtonUI(3);
+      breadcrumbSub.innerText = "Micro Internals";
+      breadcrumbNode.innerText = `/ ${node.title}`;
+      breadcrumbNode.classList.remove('hidden');
+
+      const viewW = canvasViewport.clientWidth;
+      const viewH = canvasViewport.clientHeight;
+
+      zoomLevel = 1.75;
+      panX = viewW / 2 - node.x * zoomLevel;
+      panY = viewH / 2 - node.y * zoomLevel;
+
+      applyTransform();
+      renderScene();
+      logConsole(`[ZOOM PART] Focused camera on: ${node.title} (Scale 175%)`);
+    }
+
+    function setLayerButtonUI(layer) {
+      [1, 2, 3].forEach(l => {
+        const btn = document.getElementById(`btnLayer${l}`);
+        if (l === layer) {
+          btn.className = "px-2.5 py-1 rounded text-xs font-bold bg-white dark:bg-slate-800 text-sky-600 dark:text-sky-400 shadow-sm transition";
+        } else {
+          btn.className = "px-2.5 py-1 rounded text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-800 transition";
+        }
+      });
+    }
+
+    // --- Render Entire Scene (Adapts based on Current Zoom Layer) ---
+    function renderScene() {
+      macroLayer.innerHTML = '';
+      edgesLayer.innerHTML = '';
+      nodesLayer.innerHTML = '';
+      microInternalsLayer.innerHTML = '';
+
+      // 1. Layer 1: Render Macro Subsystem Pillar Containers
+      if (currentLayer <= 2) {
+        MACRO_PILLARS.forEach(p => {
+          const w = p.bounds.x2 - p.bounds.x1;
+          const h = p.bounds.y2 - p.bounds.y1;
+          const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+
+          const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+          rect.setAttribute('x', p.bounds.x1);
+          rect.setAttribute('y', p.bounds.y1);
+          rect.setAttribute('width', w);
+          rect.setAttribute('height', h);
+          rect.setAttribute('rx', 8);
+          rect.setAttribute('fill', currentLayer === 1 ? 'rgba(241, 245, 249, 0.85)' : 'none');
+          rect.setAttribute('stroke', currentLayer === 1 ? '#0284c7' : 'rgba(148, 163, 184, 0.4)');
+          rect.setAttribute('stroke-width', currentLayer === 1 ? '2.5' : '1.5');
+          rect.setAttribute('stroke-dasharray', currentLayer === 1 ? 'none' : '4 4');
+
+          // If Layer 1, make the container clickable to zoom in!
+          if (currentLayer === 1) {
+            g.style.cursor = 'pointer';
+            g.onclick = () => {
+              setLayer(2);
+            };
+          }
+
+          g.appendChild(rect);
+
+          // Pillar Header Tag
+          const tag = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+          tag.setAttribute('x', p.bounds.x1 + 10);
+          tag.setAttribute('y', p.bounds.y1 + 18);
+          tag.setAttribute('font-size', '11px');
+          tag.setAttribute('font-weight', 'bold');
+          tag.setAttribute('fill', currentLayer === 1 ? '#0369a1' : '#64748b');
+          tag.textContent = p.title;
+          g.appendChild(tag);
+
+          macroLayer.appendChild(g);
+        });
+      }
+
+      // 2. Render Edges (Orthogonal Connectors & Left Loopback)
+      EDGES.forEach(edge => {
+        const source = NODES.find(n => n.id === edge.from);
+        const target = NODES.find(n => n.id === edge.to);
+        if (!source || !target) return;
+
+        const pathEl = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        let d = '';
+
+        if (edge.type === 'loop_back') {
+          // Signature Left-Margin Loopback Line
+          const startX = source.x - source.w / 2;
+          const startY = source.y;
+          const endX = target.x - target.w / 2;
+          const endY = target.y;
+          const marginX = 50;
+
+          d = `M ${startX} ${startY} L ${marginX} ${startY} L ${marginX} ${endY} L ${endX} ${endY}`;
+          pathEl.setAttribute('stroke', '#0284c7');
+          pathEl.setAttribute('stroke-width', '2.5');
+          pathEl.setAttribute('stroke-dasharray', '6 3');
+          pathEl.setAttribute('marker-end', 'url(#arrow-loop)');
+        } else if (edge.offset) {
+          const startX = source.x + source.w / 2;
+          const startY = source.y;
+          const endX = target.x + target.w / 2;
+          const endY = target.y;
+          const branchX = Math.max(startX, endX) + edge.offset;
+
+          d = `M ${startX} ${startY} L ${branchX} ${startY} L ${branchX} ${endY} L ${endX} ${endY}`;
+          pathEl.setAttribute('stroke', '#64748b');
+          pathEl.setAttribute('stroke-width', '2');
+          pathEl.setAttribute('marker-end', 'url(#arrow)');
+        } else if (Math.abs(source.x - target.x) < 20) {
+          const startY = source.y + source.h / 2;
+          const endY = target.y - target.h / 2;
+          d = `M ${source.x} ${startY} L ${target.x} ${endY}`;
+          pathEl.setAttribute('stroke', '#0f172a');
+          pathEl.setAttribute('stroke-width', '2');
+          pathEl.setAttribute('marker-end', 'url(#arrow)');
+        } else {
+          const startY = source.y + source.h / 2;
+          const endY = target.y - target.h / 2;
+          const midY = (startY + endY) / 2;
+          d = `M ${source.x} ${startY} L ${source.x} ${midY} L ${target.x} ${midY} L ${target.x} ${endY}`;
+          pathEl.setAttribute('stroke', '#0f172a');
+          pathEl.setAttribute('stroke-width', '2');
+          pathEl.setAttribute('marker-end', 'url(#arrow)');
+        }
+
+        pathEl.setAttribute('d', d);
+        pathEl.setAttribute('fill', 'none');
+        edgesLayer.appendChild(pathEl);
+
+        if (edge.label && currentLayer >= 2) {
+          const textEl = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+          if (edge.type === 'loop_back') {
+            textEl.setAttribute('x', 58);
+            textEl.setAttribute('y', (source.y + target.y) / 2);
+            textEl.setAttribute('fill', '#0284c7');
+            textEl.setAttribute('font-weight', 'bold');
+            textEl.setAttribute('transform', `rotate(-90, 58, ${(source.y + target.y) / 2})`);
+          } else {
+            const midX = (source.x + target.x) / 2 + (edge.type === 'true_branch' ? 16 : -16);
+            const midY = (source.y + target.y) / 2;
+            textEl.setAttribute('x', midX);
+            textEl.setAttribute('y', midY);
+            textEl.setAttribute('fill', edge.type === 'true_branch' ? '#15803d' : (edge.type === 'false_branch' ? '#b91c1c' : '#64748b'));
+          }
+          textEl.setAttribute('font-size', '10px');
+          textEl.setAttribute('font-family', 'ui-monospace, monospace');
+          textEl.setAttribute('text-anchor', 'middle');
+          textEl.textContent = edge.label;
+          edgesLayer.appendChild(textEl);
+        }
+      });
+
+      // 3. Render Nodes (Geometric SVG Shapes with Multi-Level Details)
+      NODES.forEach(node => {
+        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        g.setAttribute('class', 'raptor-node');
+        g.setAttribute('id', `node_${node.id}`);
+
+        // Click to Select & Inspect
+        g.onclick = (e) => {
+          e.stopPropagation();
+          selectNode(node.id);
+        };
+
+        // Double-Click to Zoom Directly into this Part!
+        g.ondblclick = (e) => {
+          e.stopPropagation();
+          selectNode(node.id);
+          zoomToSelectedNode();
+        };
+
+        const halfW = node.w / 2;
+        const halfH = node.h / 2;
+        let shape;
+
+        if (node.type === 'start_end') {
+          shape = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+          shape.setAttribute('x', node.x - halfW);
+          shape.setAttribute('y', node.y - halfH);
+          shape.setAttribute('width', node.w);
+          shape.setAttribute('height', node.h);
+          shape.setAttribute('rx', halfH);
+          shape.setAttribute('ry', halfH);
+        } else if (node.type === 'selection') {
+          shape = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+          const pts = `${node.x},${node.y - halfH} ${node.x + halfW},${node.y} ${node.x},${node.y + halfH} ${node.x - halfW},${node.y}`;
+          shape.setAttribute('points', pts);
+        } else if (node.type === 'input' || node.type === 'output') {
+          shape = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+          const slant = 14;
+          const pts = `${node.x - halfW + slant},${node.y - halfH} ${node.x + halfW},${node.y - halfH} ${node.x + halfW - slant},${node.y + halfH} ${node.x - halfW},${node.y + halfH}`;
+          shape.setAttribute('points', pts);
+        } else if (node.type === 'call') {
+          shape = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+          const outerRect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+          outerRect.setAttribute('x', node.x - halfW);
+          outerRect.setAttribute('y', node.y - halfH);
+          outerRect.setAttribute('width', node.w);
+          outerRect.setAttribute('height', node.h);
+          outerRect.setAttribute('rx', 4);
+          outerRect.setAttribute('fill', node.color);
+          outerRect.setAttribute('stroke', node.stroke);
+          outerRect.setAttribute('stroke-width', '2');
+
+          const leftBar = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+          leftBar.setAttribute('x1', node.x - halfW + 8);
+          leftBar.setAttribute('y1', node.y - halfH);
+          leftBar.setAttribute('x2', node.x - halfW + 8);
+          leftBar.setAttribute('y2', node.y + halfH);
+          leftBar.setAttribute('stroke', node.stroke);
+          leftBar.setAttribute('stroke-width', '1.5');
+
+          const rightBar = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+          rightBar.setAttribute('x1', node.x + halfW - 8);
+          rightBar.setAttribute('y1', node.y - halfH);
+          rightBar.setAttribute('x2', node.x + halfW - 8);
+          rightBar.setAttribute('y2', node.y + halfH);
+          rightBar.setAttribute('stroke', node.stroke);
+          rightBar.setAttribute('stroke-width', '1.5');
+
+          shape.appendChild(outerRect);
+          shape.appendChild(leftBar);
+          shape.appendChild(rightBar);
+        } else if (node.type === 'loop') {
+          shape = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+          const bevel = 16;
+          const pts = `${node.x - halfW + bevel},${node.y - halfH} ${node.x + halfW - bevel},${node.y - halfH} ${node.x + halfW},${node.y} ${node.x + halfW - bevel},${node.y + halfH} ${node.x - halfW + bevel},${node.y + halfH} ${node.x - halfW},${node.y}`;
+          shape.setAttribute('points', pts);
+        } else {
+          shape = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+          shape.setAttribute('x', node.x - halfW);
+          shape.setAttribute('y', node.y - halfH);
+          shape.setAttribute('width', node.w);
+          shape.setAttribute('height', node.h);
+          shape.setAttribute('rx', 4);
+        }
+
+        if (node.type !== 'call') {
+          shape.setAttribute('fill', node.color);
+          shape.setAttribute('stroke', node.stroke);
+          shape.setAttribute('stroke-width', '2');
+        }
+        shape.setAttribute('filter', 'url(#boxShadow)');
+
+        // Glow active/selected
+        if (node.id === activeSimulationNodeId) {
+          (node.type === 'call' ? shape.firstChild : shape).classList.add('node-active');
+        }
+        if (node.id === selectedNodeId) {
+          (node.type === 'call' ? shape.firstChild : shape).classList.add('node-selected');
+        }
+
+        g.appendChild(shape);
+
+        // Text: Title
+        const titleEl = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        titleEl.setAttribute('x', node.x);
+        titleEl.setAttribute('y', node.y - (node.sub ? 4 : 0));
+        titleEl.setAttribute('text-anchor', 'middle');
+        titleEl.setAttribute('font-size', '12px');
+        titleEl.setAttribute('font-weight', '700');
+        titleEl.setAttribute('fill', '#0f172a');
+        titleEl.setAttribute('pointer-events', 'none');
+        titleEl.textContent = node.title;
+        g.appendChild(titleEl);
+
+        // Text: Subtitle
+        if (node.sub && currentLayer >= 2) {
+          const subEl = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+          subEl.setAttribute('x', node.x);
+          subEl.setAttribute('y', node.y + 12);
+          subEl.setAttribute('text-anchor', 'middle');
+          subEl.setAttribute('font-size', '10px');
+          subEl.setAttribute('fill', '#475569');
+          subEl.setAttribute('pointer-events', 'none');
+          subEl.textContent = node.sub;
+          g.appendChild(subEl);
+        }
+
+        // Layer 3 (Micro Internals Badge right on the canvas when zoomed in!)
+        if (currentLayer === 3 && node.id === selectedNodeId && node.microSteps) {
+          const cardG = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+          const cardX = node.x - halfW - 20;
+          const cardY = node.y + halfH + 12;
+          const cardW = node.w + 40;
+          const cardH = node.microSteps.length * 18 + 26;
+
+          const cardBg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+          cardBg.setAttribute('x', cardX);
+          cardBg.setAttribute('y', cardY);
+          cardBg.setAttribute('width', cardW);
+          cardBg.setAttribute('height', cardH);
+          cardBg.setAttribute('rx', 6);
+          cardBg.setAttribute('fill', '#0f172a');
+          cardBg.setAttribute('stroke', '#38bdf8');
+          cardBg.setAttribute('stroke-width', '1.5');
+          cardBg.setAttribute('filter', 'url(#focusShadow)');
+          cardG.appendChild(cardBg);
+
+          const cardHdr = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+          cardHdr.setAttribute('x', cardX + 10);
+          cardHdr.setAttribute('y', cardY + 16);
+          cardHdr.setAttribute('font-size', '9px');
+          cardHdr.setAttribute('font-weight', 'bold');
+          cardHdr.setAttribute('fill', '#38bdf8');
+          cardHdr.textContent = `🔬 INTERNAL LOGIC: ${node.file}`;
+          cardG.appendChild(cardHdr);
+
+          node.microSteps.forEach((step, idx) => {
+            const stepText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+            stepText.setAttribute('x', cardX + 12);
+            stepText.setAttribute('y', cardY + 34 + idx * 18);
+            stepText.setAttribute('font-size', '9.5px');
+            stepText.setAttribute('font-family', 'ui-monospace, monospace');
+            stepText.setAttribute('fill', '#e2e8f0');
+            stepText.textContent = step;
+            cardG.appendChild(stepText);
+          });
+
+          microInternalsLayer.appendChild(cardG);
+        }
+
+        nodesLayer.appendChild(g);
+      });
+
+      updateMinimap();
+    }
+
+    // --- Node Selection & Inspector Population ---
+    function selectNode(nodeId) {
+      selectedNodeId = nodeId;
+      const node = NODES.find(n => n.id === nodeId);
+      if (!node) return;
+
+      inspectTitle.innerText = node.title;
+      inspectSubtitle.innerText = node.sub || 'WARP2 Algorithmic Primitive';
+      inspectStatus.innerText = node.status || 'ACTIVE';
+      inspectComplexityBadge.innerText = `Layer: L${currentLayer}`;
+      inspectHowItWorks.innerText = node.how || 'Operational stage in WARP2 runtime.';
+      inspectRule.innerText = node.rule || 'Production evidence required.';
+      inspectSource.innerText = node.file || 'warp2/run.py';
+      inspectInputs.innerText = node.inputs || 'context, state';
+      inspectOutputs.innerText = node.outputs || 'verified output';
+      inspectShapeTypeBadge.innerText = node.type.toUpperCase();
+
+      // Render Micro Steps in Inspector
+      if (node.microSteps) {
+        inspectMicroSteps.innerHTML = node.microSteps.map(s => `
+          <div class="flex items-center space-x-1">
+            <span class="text-sky-600 dark:text-sky-400">▸</span>
+            <span>${s}</span>
+          </div>
+        `).join('');
+      } else {
+        inspectMicroSteps.innerHTML = '<span class="text-slate-400">No micro-steps configured</span>';
+      }
+
+      logConsole(`[INSPECT] Selected: ${node.title} (${node.file})`);
+      renderScene();
+      updateWatchWindow();
+    }
+
+    // --- Watch Window Dynamic Updates ---
+    function updateWatchWindow() {
+      const selected = NODES.find(n => n.id === selectedNodeId);
+      const active = NODES.find(n => n.id === activeSimulationNodeId);
+
+      const vars = [
+        { name: 'runner_state', val: isRunning ? 'RUNNING' : 'IDLE', color: isRunning ? 'text-emerald-600' : 'text-slate-600' },
+        { name: 'zoom_complexity', val: `L${currentLayer} (${currentLayer === 1 ? 'Macro' : (currentLayer === 2 ? 'Pipeline' : 'Micro')})`, color: 'text-sky-600' },
+        { name: 'active_module', val: active ? active.file.split(':')[0] : 'warp2/work/loop.py', color: 'text-purple-600' },
+        { name: 'focused_part', val: selected ? selected.id : 'none', color: 'text-amber-600' },
+        { name: 'scoreboard_open', val: '20,172', color: 'text-slate-600' },
+        { name: 'scoreboard_built', val: '185', color: 'text-emerald-600' },
+        { name: 'scoreboard_proven', val: '30', color: 'text-emerald-600' },
+        { name: 'gate_verdict', val: 'PASSED (0 slop)', color: 'text-emerald-600' }
+      ];
+
+      watchTableBody.innerHTML = vars.map(v => `
+        <tr class="hover:bg-slate-100 dark:hover:bg-slate-800">
+          <td class="py-1 px-1.5 font-bold text-slate-700 dark:text-slate-300">${v.name}</td>
+          <td class="py-1 px-1.5 font-bold ${v.color}">${v.val}</td>
+        </tr>
+      `).join('');
+    }
+
+    // --- Pan & Zoom Logic with Dynamic LOD ---
+    function applyTransform() {
+      sceneGroup.setAttribute('transform', `matrix(${zoomLevel}, 0, 0, ${zoomLevel}, ${panX}, ${panY})`);
+      zoomDisplay.innerText = `${Math.round(zoomLevel * 100)}%`;
+
+      // Automatically adjust semantic layer if user zooms past thresholds
+      if (zoomLevel < 0.65 && currentLayer !== 1) {
+        currentLayer = 1;
+        setLayerButtonUI(1);
+        breadcrumbSub.innerText = "Macro Overview (L1)";
+        breadcrumbNode.classList.add('hidden');
+        renderScene();
+      } else if (zoomLevel >= 0.65 && zoomLevel <= 1.4 && currentLayer !== 2) {
+        currentLayer = 2;
+        setLayerButtonUI(2);
+        breadcrumbSub.innerText = "Execution Flow (L2)";
+        breadcrumbNode.classList.add('hidden');
+        renderScene();
+      } else if (zoomLevel > 1.4 && currentLayer !== 3) {
+        currentLayer = 3;
+        setLayerButtonUI(3);
+        breadcrumbSub.innerText = "Micro Internals (L3)";
+        renderScene();
+      }
+
+      updateMinimap();
+    }
+
+    function handleZoomStep(delta) {
+      sceneGroup.classList.remove('no-transition');
+      const newZoom = Math.min(Math.max(zoomLevel + delta, 0.25), 3.2);
+      zoomLevel = parseFloat(newZoom.toFixed(2));
+      applyTransform();
+    }
+
+    function resetZoomPan() {
+      sceneGroup.classList.remove('no-transition');
+      setLayer(2);
+    }
+
+    function fitView() {
+      sceneGroup.classList.remove('no-transition');
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      NODES.forEach(n => {
+        minX = Math.min(minX, n.x - n.w / 2);
+        maxX = Math.max(maxX, n.x + n.w / 2);
+        minY = Math.min(minY, n.y - n.h / 2);
+        maxY = Math.max(maxY, n.y + n.h / 2);
+      });
+
+      const pad = 60;
+      const graphW = (maxX - minX) + pad * 2;
+      const graphH = (maxY - minY) + pad * 2;
+      const viewW = canvasViewport.clientWidth || 800;
+      const viewH = canvasViewport.clientHeight || 600;
+
+      zoomLevel = Math.min(Math.max(Math.min(viewW / graphW, viewH / graphH), 0.3), 1.4);
+      panX = (viewW - graphW * zoomLevel) / 2 - minX * zoomLevel + pad * zoomLevel;
+      panY = 25;
+      applyTransform();
+    }
+
+    // Mouse Wheel Zoom centered on cursor
+    canvasViewport.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      sceneGroup.classList.add('no-transition');
+      const rect = canvasViewport.getBoundingClientRect();
+      const mouseX = e.clientX - rect.left;
+      const mouseY = e.clientY - rect.top;
+
+      const zoomFactor = e.deltaY < 0 ? 1.12 : 0.88;
+      const newZoom = Math.min(Math.max(zoomLevel * zoomFactor, 0.2), 3.5);
+
+      panX = mouseX - (mouseX - panX) * (newZoom / zoomLevel);
+      panY = mouseY - (mouseY - panY) * (newZoom / zoomLevel);
+      zoomLevel = newZoom;
+
+      applyTransform();
+    }, { passive: false });
+
+    // Click and Drag Pan
+    canvasViewport.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      isPanning = true;
+      sceneGroup.classList.add('no-transition');
+      startPointerX = e.clientX - panX;
+      startPointerY = e.clientY - panY;
+      canvasViewport.style.cursor = 'grabbing';
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!isPanning) return;
+      panX = e.clientX - startPointerX;
+      panY = e.clientY - startPointerY;
+      applyTransform();
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (isPanning) {
+        isPanning = false;
+        canvasViewport.style.cursor = 'grab';
+        sceneGroup.classList.remove('no-transition');
+      }
+    });
+
+    // --- Minimap Radar ---
+    function updateMinimap() {
+      const minimapSvg = document.getElementById('minimapSvg');
+      minimapSvg.innerHTML = '';
+
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      NODES.forEach(n => {
+        minX = Math.min(minX, n.x - n.w / 2);
+        maxX = Math.max(maxX, n.x + n.w / 2);
+        minY = Math.min(minY, n.y - n.h / 2);
+        maxY = Math.max(maxY, n.y + n.h / 2);
+      });
+
+      const pad = 40;
+      const gW = (maxX - minX) + pad * 2;
+      const gH = (maxY - minY) + pad * 2;
+      const scale = Math.min(150 / gW, 100 / gH);
+
+      NODES.forEach(n => {
+        const rect = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+        rect.setAttribute('x', (n.x - minX + pad - n.w / 2) * scale);
+        rect.setAttribute('y', (n.y - minY + pad - n.h / 2) * scale);
+        rect.setAttribute('width', Math.max(n.w * scale, 3));
+        rect.setAttribute('height', Math.max(n.h * scale, 2));
+        rect.setAttribute('fill', n.id === activeSimulationNodeId ? '#10b981' : (n.id === selectedNodeId ? '#0284c7' : '#94a3b8'));
+        rect.setAttribute('rx', 1);
+        minimapSvg.appendChild(rect);
+      });
+    }
+
+    // --- Console Logger ---
+    function logConsole(msg) {
+      const time = new Date().toLocaleTimeString();
+      const div = document.createElement('div');
+      div.className = "flex space-x-2";
+      div.innerHTML = `<span class="text-slate-400">[${time}]</span> <span>${msg}</span>`;
+      consoleLog.appendChild(div);
+      consoleLog.scrollTop = consoleLog.scrollHeight;
+    }
+    function clearConsole() { consoleLog.innerHTML = ''; }
+    function copyConsole() {
+      const text = consoleLog.innerText;
+      navigator.clipboard.writeText(text);
+      logConsole('Copied console transcript to clipboard.');
+    }
+
+    // --- Simulation Engine ---
+    function stepSimulation() {
+      const currentIndex = NODES.findIndex(n => n.id === activeSimulationNodeId);
+      const nextIndex = (currentIndex + 1) % NODES.length;
+      activeSimulationNodeId = NODES[nextIndex].id;
+      selectNode(activeSimulationNodeId);
+      logConsole(`[RUN] Stepped into: ${NODES[nextIndex].title} [${NODES[nextIndex].status || 'OK'}]`);
+    }
+
+    function toggleRun() {
+      isRunning = !isRunning;
+      const btn = document.getElementById('btnRun');
+      if (isRunning) {
+        btn.classList.replace('bg-emerald-600', 'bg-amber-600');
+        btn.innerHTML = '<span>⏸</span> <span>Running...</span>';
+        logConsole('[ENGINE] Continuous simulation started.');
+        runTimer = setInterval(stepSimulation, simulationSpeedMs);
+      } else {
+        btn.classList.replace('bg-amber-600', 'bg-emerald-600');
+        btn.innerHTML = '<span>▶</span> <span>Run</span>';
+        clearInterval(runTimer);
+        logConsole('[ENGINE] Simulation paused.');
+      }
+      updateWatchWindow();
+    }
+
+    // Event Listeners
+    document.getElementById('btnRun').onclick = toggleRun;
+    document.getElementById('btnPause').onclick = () => { if (isRunning) toggleRun(); };
+    document.getElementById('btnStop').onclick = () => {
+      if (isRunning) toggleRun();
+      activeSimulationNodeId = NODES[0].id;
+      selectNode(activeSimulationNodeId);
+      logConsole('[ENGINE] Simulation reset to Start.');
+    };
+    document.getElementById('btnStep').onclick = stepSimulation;
+    document.getElementById('btnZoomIn').onclick = () => handleZoomStep(0.2);
+    document.getElementById('btnZoomOut').onclick = () => handleZoomStep(-0.2);
+    document.getElementById('btnZoomReset').onclick = resetZoomPan;
+    document.getElementById('btnFitView').onclick = fitView;
+
+    speedSlider.oninput = (e) => {
+      const val = parseInt(e.target.value);
+      speedVal.innerText = `${val}`;
+      simulationSpeedMs = 2200 - (val * 180);
+      if (isRunning) {
+        clearInterval(runTimer);
+        runTimer = setInterval(stepSimulation, simulationSpeedMs);
+      }
+    };
+
+    document.getElementById('themeToggleBtn').onclick = () => {
+      document.documentElement.classList.toggle('dark');
+    };
+
+    function filterSymbol(type) {
+      const match = NODES.find(n => n.type === type);
+      if (match) {
+        selectNode(match.id);
+        logConsole(`[FILTER] Filtered to symbol type: ${type} -> ${match.title}`);
+      }
+    }
+
+    // --- Initialization ---
+    renderScene();
+    selectNode('stage_derive');
+    setLayer(2);
+    logConsole('[SYSTEM] WARP2 Multi-Layer RAPTOR Map Initialized.');
+    logConsole('[SYSTEM] Layers available: L1 (Macro), L2 (Execution Flow), L3 (Micro Internals).');
+    logConsole('[SYSTEM] Double-click any box or click "Zoom Into This Part" to focus on individual components.');
+  </script>
+</body>
+</html>

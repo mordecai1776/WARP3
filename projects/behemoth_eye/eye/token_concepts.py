@@ -1,0 +1,116 @@
+# WARP2/projects/behemoth_eye/eye/token_concepts.py
+#
+# ============================================================================
+#  Pathway   : WARP2/projects/behemoth_eye/eye/token_concepts.py
+#  Used by   : eye/eye.py (Eye.token_concepts — after each look that is not
+#              quiet), eye/keeping.py, eye/tests/test_tokens_and_tasks.py.
+#  Uses      : eye/need_rule.py (Need), eye/pace.py (Pace), the Eye (its
+#              holders, the hierarchy's spreads, `here_and_away`,
+#              `teach_looks`, receipts); torch; (stdlib) time.
+#  Description:
+#    EVERY TOKEN THE EYE KEEPS SEEING GETS A CONCEPT OF ITS OWN. A token no
+#    concept owns is first held, with others, by a numbered synthetic pair
+#    (eye.py `_held_from`). Here a held token is given a concept of its own
+#    name — the concept of that token — when need says so:
+#      * it has come back (held on more than one piece);
+#      * it is not a hub: its spread (how evenly everything fires on it,
+#        hierarchy/placing.py) is no more than the usual token's — a token
+#        that fires with everything names nothing;
+#      * its holder answers its place poorly: what a concept of its own would
+#        bring is how far the holder is from saying "is" there;
+#      * that, per second a token concept costs, is at least what the token
+#        concepts already made are learning a second (need_rule.py).
+#    The new concept is taught its token's place as what it is and the rest
+#    of the piece as what it is not, and its holder lets the token go. It
+#    fires first, on the token's own place, and the concepts above it read
+#    its tag in the cycles after — so each token's concept is what brings on
+#    the higher, deeper concepts for the task at hand.
+#  User intention (Andrew, 2026-09-26): "It should try to spawn new concepts
+#    from the tokens they see and that should be the concept of that token
+#    that should activate higher more in-depth concepts for the task at hand
+#    to all be under the concept of that task."
+# ============================================================================
+"""A concept of its own for each token the Eye keeps seeing — spawned by need."""
+from __future__ import annotations
+
+import time
+
+import torch
+
+from .need_rule import Need
+from .pace import Pace
+
+
+def usual_spread(spread: dict) -> float | None:
+    """Intention: the middle token's spread — what "not a hub" is measured against; None with none measured."""
+    values = sorted(spread.values())
+    return values[len(values) // 2] if values else None
+
+
+class TokenConcepts:
+    """Tokens given concepts of their own, and what that has bought."""
+
+    def __init__(self) -> None:
+        """Intention: nothing spawned yet, nothing measured."""
+        self.pace = Pace()
+        self.each = 0.0
+        self.spawned = 0
+
+    def _cost(self, seconds: float) -> None:
+        """Intention: what one spawn costs, as a running mean."""
+        self.spawned += 1
+        self.each += (float(seconds) - self.each) / self.spawned
+
+    def spawn(self, eye, sides: dict, tags, tokens: list) -> list:
+        """Every held token on this piece that need says should be a concept of its own, made; their names."""
+        spread = getattr(eye.concept_hierarchy, "spread", {}) or {}
+        usual = usual_spread(spread)
+        made = []
+        for tag in tokens:
+            holder = eye.concepts.holder_of(tag.name)
+            if holder is None or holder.holds.get(tag.name, 0) < 2:
+                continue
+            if usual is not None and spread.get(tag.name, 0.0) > usual:
+                continue
+            here, away = eye.here_and_away(sides, tag.side, tag.center, tag.span)
+            before = self._answer(eye, holder.name, sides, here, tags)
+            gain = (1.0 - before) / 2.0
+            if not Need.worth(gain, self.each, self.pace):
+                continue
+            started = time.monotonic()
+            seen_times = holder.holds.get(tag.name, 0)
+            pair = eye.concepts.add_synthetic(tag.name, "the Eye: a token it keeps seeing")
+            eye.concept_activation.join(pair.name)
+            eye.teach_looks(pair.name, sides, here, away, tags)
+            holder.holds.pop(tag.name, None)
+            after = self._answer(eye, pair.name, sides, here, tags)
+            seconds = time.monotonic() - started
+            self.pace.add(max(after - before, 0.0) / 2.0, seconds, 1)
+            self._cost(seconds)
+            eye.growth.record("synthetic", pair.name,
+                              f"token seen on {seen_times} pieces, held by {holder.name}, "
+                              f"answered there {before:+.2f} by its holder")
+            made.append(pair.name)
+        return made
+
+    @staticmethod
+    def _answer(eye, name: str, sides: dict, here: list, tags) -> float:
+        """Intention: how strongly one pair says "is" on a token's own place, -1..1."""
+        adapted, _ = eye.concept_cycle.read_looks(sides, here)
+        seen = torch.stack([tags.seen_by(look, sides[look.side].shape)[0].to(adapted.device) for look in here])
+        return float(eye.concepts.pairs[name].strength(torch.cat([adapted, seen], dim=1)).mean())
+
+    def kept(self) -> dict:
+        """Intention: the record as plain data."""
+        known: dict = {}
+        self.pace.into(known)
+        return {"pace": known["pace"], "each": self.each, "spawned": self.spawned}
+
+    @classmethod
+    def restore(cls, kept: dict) -> "TokenConcepts":
+        """Intention: back as kept."""
+        out = cls()
+        kept = kept or {}
+        out.pace = Pace.of({"pace": kept.get("pace")})
+        out.each, out.spawned = float(kept.get("each", 0.0)), int(kept.get("spawned", 0))
+        return out

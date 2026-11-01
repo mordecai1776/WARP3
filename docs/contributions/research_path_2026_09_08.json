@@ -1,0 +1,268 @@
+{
+ "metadata": {
+  "source_agent": "Claude (Cowork) with Andrew, 2026-09-08",
+  "timestamp": "2026-09-08T03:40:00+00:00",
+  "reason": "Andrew, 2026-09-08: 'we are currently working on getting the image generation system working and training on being able to produce new kinds of images from research and perfecting that process', then 'it should be the generation system in the user interface window', then 'it should not show an image unless the reader says it is 100% and just retrain if it is not'. Registers the research path \u2014 five new parts and the display rule \u2014 as areas of CENTERING_IMAGE, and states plainly that generation still does not read the concept population."
+ },
+ "facts": [
+  {
+   "subject": "area:centering_image/subject_research",
+   "relation": "has",
+   "attr": "kind",
+   "value": "area"
+  },
+  {
+   "subject": "area:centering_image/subject_research",
+   "relation": "has",
+   "attr": "name",
+   "value": "subject research"
+  },
+  {
+   "subject": "area:centering_image/subject_research",
+   "relation": "has",
+   "attr": "user_intention",
+   "value": "Research a subject before its first attempt rather than only after training on it has stalled. Fetch its reference images with their original text, strip the transport that text is wrapped in, and propose every term it contains. It admits nothing: what counts as a concept is decided by a reader looking at a real image."
+  },
+  {
+   "subject": "area:centering_image/subject_research",
+   "relation": "has",
+   "attr": "artifact",
+   "value": "projects/centering_image/research_source.py"
+  },
+  {
+   "subject": "area:centering_image/subject_research",
+   "relation": "has",
+   "attr": "built",
+   "value": "yes"
+  },
+  {
+   "subject": "project:centering_image",
+   "relation": "contains",
+   "object": "area:centering_image/subject_research"
+  },
+  {
+   "subject": "projects/centering_image/research_source.py",
+   "relation": "has",
+   "attr": "for_area",
+   "value": "area:centering_image/subject_research"
+  },
+  {
+   "subject": "area:centering_image/concept_terms",
+   "relation": "has",
+   "attr": "kind",
+   "value": "area"
+  },
+  {
+   "subject": "area:centering_image/concept_terms",
+   "relation": "has",
+   "attr": "name",
+   "value": "concept terms"
+  },
+  {
+   "subject": "area:centering_image/concept_terms",
+   "relation": "has",
+   "attr": "user_intention",
+   "value": "Turn research text \u2014 a Commons title, object name, description or category, or a reader's caption \u2014 into candidate concept terms. It carries no topic knowledge and no list of unwanted words, because a written list of junk words would be a hard limit standing in for a judgement that is measurable."
+  },
+  {
+   "subject": "area:centering_image/concept_terms",
+   "relation": "has",
+   "attr": "artifact",
+   "value": "projects/centering_image/concept_terms.py"
+  },
+  {
+   "subject": "area:centering_image/concept_terms",
+   "relation": "has",
+   "attr": "built",
+   "value": "yes"
+  },
+  {
+   "subject": "project:centering_image",
+   "relation": "contains",
+   "object": "area:centering_image/concept_terms"
+  },
+  {
+   "subject": "projects/centering_image/concept_terms.py",
+   "relation": "has",
+   "attr": "for_area",
+   "value": "area:centering_image/concept_terms"
+  },
+  {
+   "subject": "area:centering_image/concept_index",
+   "relation": "has",
+   "attr": "kind",
+   "value": "area"
+  },
+  {
+   "subject": "area:centering_image/concept_index",
+   "relation": "has",
+   "attr": "name",
+   "value": "concept index"
+  },
+  {
+   "subject": "area:centering_image/concept_index",
+   "relation": "has",
+   "attr": "user_intention",
+   "value": "The shared concept store. A candidate becomes a concept only when a reader, describing a real image, uses that word. Concepts are shared across every subject and travel with the model in every checkpoint, which is what lets a subject never seen before reuse what is already held. Nothing is deleted: a term no reader ever names stays a visible candidate forever."
+  },
+  {
+   "subject": "area:centering_image/concept_index",
+   "relation": "has",
+   "attr": "artifact",
+   "value": "projects/centering_image/concept_index.py"
+  },
+  {
+   "subject": "area:centering_image/concept_index",
+   "relation": "has",
+   "attr": "built",
+   "value": "yes"
+  },
+  {
+   "subject": "project:centering_image",
+   "relation": "contains",
+   "object": "area:centering_image/concept_index"
+  },
+  {
+   "subject": "projects/centering_image/concept_index.py",
+   "relation": "has",
+   "attr": "for_area",
+   "value": "area:centering_image/concept_index"
+  },
+  {
+   "subject": "area:centering_image/research_curriculum",
+   "relation": "has",
+   "attr": "kind",
+   "value": "area"
+  },
+  {
+   "subject": "area:centering_image/research_curriculum",
+   "relation": "has",
+   "attr": "name",
+   "value": "research curriculum"
+  },
+  {
+   "subject": "area:centering_image/research_curriculum",
+   "relation": "has",
+   "attr": "user_intention",
+   "value": "Choose the next subject from what research has grounded instead of from a written list. A proposal is a describing concept put onto a named thing, grounded under different subjects, never combined before. Which word describes and which is named is measured from how readers actually spoke, and each proposal states the measured reason it was proposed. The SUBJECTS list in experiment.py is now a seed for a model that has grounded nothing, not the limit of what can be learned."
+  },
+  {
+   "subject": "area:centering_image/research_curriculum",
+   "relation": "has",
+   "attr": "artifact",
+   "value": "projects/centering_image/research_curriculum.py"
+  },
+  {
+   "subject": "area:centering_image/research_curriculum",
+   "relation": "has",
+   "attr": "built",
+   "value": "yes"
+  },
+  {
+   "subject": "project:centering_image",
+   "relation": "contains",
+   "object": "area:centering_image/research_curriculum"
+  },
+  {
+   "subject": "projects/centering_image/research_curriculum.py",
+   "relation": "has",
+   "attr": "for_area",
+   "value": "area:centering_image/research_curriculum"
+  },
+  {
+   "subject": "area:centering_image/concept_seeding",
+   "relation": "has",
+   "attr": "kind",
+   "value": "area"
+  },
+  {
+   "subject": "area:centering_image/concept_seeding",
+   "relation": "has",
+   "attr": "name",
+   "value": "concept seeding"
+  },
+  {
+   "subject": "area:centering_image/concept_seeding",
+   "relation": "has",
+   "attr": "user_intention",
+   "value": "Give every grounded concept its persistent pair in the concept population, and present one subject to the population as the concepts it is made of. Andrew, 2026-09-08: 'shared concepts that compose'. Generation does not read the population yet \u2014 generator.py is still one pair per RGB pixel channel \u2014 so this holds and reports the population while generation is moved onto it."
+  },
+  {
+   "subject": "area:centering_image/concept_seeding",
+   "relation": "has",
+   "attr": "artifact",
+   "value": "projects/centering_image/concept_seeding.py"
+  },
+  {
+   "subject": "area:centering_image/concept_seeding",
+   "relation": "has",
+   "attr": "built",
+   "value": "yes"
+  },
+  {
+   "subject": "project:centering_image",
+   "relation": "contains",
+   "object": "area:centering_image/concept_seeding"
+  },
+  {
+   "subject": "projects/centering_image/concept_seeding.py",
+   "relation": "has",
+   "attr": "for_area",
+   "value": "area:centering_image/concept_seeding"
+  },
+  {
+   "subject": "area:centering_image/subject_research",
+   "relation": "depends_on",
+   "object": "area:centering_image/concept_terms"
+  },
+  {
+   "subject": "area:centering_image/research_curriculum",
+   "relation": "depends_on",
+   "object": "area:centering_image/concept_index"
+  },
+  {
+   "subject": "area:centering_image/concept_seeding",
+   "relation": "depends_on",
+   "object": "area:centering_image/concept_index"
+  },
+  {
+   "subject": "area:centering_image/concept_seeding",
+   "relation": "supports",
+   "object": "area:centering_image/concept_population"
+  },
+  {
+   "subject": "projects/centering_image/docs/RESEARCH_PATH.md",
+   "relation": "supports",
+   "object": "area:centering_image/research_curriculum"
+  },
+  {
+   "subject": "projects/centering_image/docs/RESEARCH_PATH.md",
+   "relation": "contradicts",
+   "object": "projects/centering_image/generator.py"
+  },
+  {
+   "subject": "projects/centering_image/docs/RESEARCH_PATH.md",
+   "relation": "has",
+   "attr": "kind",
+   "value": "document"
+  },
+  {
+   "subject": "projects/centering_image/docs/RESEARCH_PATH.md",
+   "relation": "has",
+   "attr": "user_intention",
+   "value": "How a subject never seen gets researched, how research becomes concepts, how the next kind of image is chosen, and what the window shows. Also states plainly what is not done: generation still does not read the concept population."
+  },
+  {
+   "subject": "area:centering_image/experiment_interface",
+   "relation": "has",
+   "attr": "display_rule",
+   "value": "Andrew, 2026-09-08: 'it should not show an image unless the reader says it is 100% and just retrain if it is not.' Run.show_only_if_recognised is the one place that decides. Every reader must return a usable score and the lowest must be 100%. Anything less is still generated, read, kept in the subject's image history and trained on; it is only not shown. The reason is published and the window shows it where the image would have been."
+  },
+  {
+   "subject": "area:centering_image/image_model",
+   "relation": "has",
+   "attr": "open_question",
+   "value": "generator.py still projects a formed subject tag into one NetworkPair per RGB pixel channel and reads none of the concept population. Research now supplies the concepts and the population holds a pair for each, so the unmet half is generation reading them. Until then a never-seen combination can be chosen but not drawn."
+  }
+ ]
+}

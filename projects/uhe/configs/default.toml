@@ -1,0 +1,127 @@
+experiment_name = "uhe-binary-v1"
+seed = 7
+device = "auto"
+
+[encoder]
+# Holographic vector width. This is the bottleneck the whole image is squeezed
+# through, so it's the main capacity lever for reconstruction sharpness. Raised
+# 2048 -> 4096 (2026-05-31). Capacity knob, not structure; level_zero rebuilds
+# to match. NOTE: changing dim makes prior checkpoints incompatible -> start a
+# fresh run.
+dim = 4096
+codebook_seed = 42
+attention_hidden = 64
+attention_dropout = 0.1
+chunk_size = 512
+
+[decoder]
+# max_content_size: number of binary pixel values reconstructed per sample.
+# 36864 = 96 * 96 * 4, enough for full native STL-10/TinyImageNet/CIFAR images.
+# Larger real images are represented by one smooth global full-frame signal
+# with source_width/source_height metadata, never local tiles or patches.
+max_content_size = 36864
+max_metadata_size = 32
+num_modalities = 2
+
+# PopUpGraph settings. node_bank_size raised 256 -> 384 (2026-05-31) to widen
+# the decoder bottleneck: graph_out = node_bank_size * max_levels = 384 * 4 =
+# 1536 (was 1024) feeds the content head. Capacity knob (width), not topology.
+# Changing it invalidates prior checkpoints -> start a fresh run.
+node_bank_size = 384
+initial_active_nodes = 64
+max_nodes = 1536
+max_levels = 4
+# Recurrent refinement: decoder re-fires the graph this many passes, each
+# conditioned on its previous reconstruction, trained pass-by-pass. 1 = single
+# pass. Stage 2 makes this an adaptive ceiling.
+refine_passes = 3
+
+# stage_widths: content head expansion ladder (graph_out -> pixel/byte space).
+# 1024 -> 1024 (ReLU) -> 36864 (Sigmoid) reconstructs full native image binaries.
+stage_widths = [1024]
+dropout = 0.0
+
+[data]
+root = "c:/Users/morde/OneDrive/Desktop/APEX/UHE/data/uhe"
+epoch_samples = 20000
+val_split = 0.1
+batch_size = 16
+num_workers = 0
+seed = 7
+# custom_image_dirs: additional real-image directories. Large files are read
+# as raw bytes and trained through smooth interleaved passes, never resized or
+# truncated.
+custom_image_dirs = ["c:/Users/morde/OneDrive/Desktop/APEX/data/outside_images"]
+curriculum_enabled = true
+curriculum_start_image_size = 32
+curriculum_compressed_format_start = 0.70
+curriculum_accuracy_floor = 0.08
+curriculum_accuracy_ceiling = 0.65
+# Curriculum paces on the smooth PSNR signal (dB) instead of the blunt
+# content_pct threshold. progress = (psnr - floor)/(ceiling - floor).
+curriculum_metric = "psnr"
+curriculum_psnr_floor = 10.0
+curriculum_psnr_ceiling = 28.0
+
+[loss]
+content_weight = 4.0
+# L1 blended into the content loss for sharper, less-blurry reconstructions
+# (content_loss = MSE + content_l1_weight * L1). 0 = pure MSE.
+content_l1_weight = 0.5
+modality_weight = 10.0
+metadata_weight = 2.0
+safe_image_weight = 2.0
+metadata_tolerance = 0.05
+
+[train]
+epochs = 100
+optimizer = "adamw"
+learning_rate = 0.0005
+min_learning_rate = 0.00001
+weight_decay = 0.0005
+scheduler = "cosine"
+# Stability (2026-05-31): linear warmup before cosine decay + gradient clipping,
+# so training descends steadily instead of jumping at low levels.
+warmup_epochs = 2
+grad_clip_norm = 1.0
+amp = true
+compile = false
+warm_start_checkpoint = ""
+
+[output]
+root = "c:/Users/morde/OneDrive/Desktop/APEX/UHE/runs"
+save_every = 1
+
+[overseer]
+hidden_dim = 16
+node_bank_size = 64
+initial_active_nodes = 32
+max_nodes = 128
+max_levels = 2
+training_runs = 5
+training_epochs = 200
+live_training_epochs = 10
+learning_rate = 0.001
+target_content_pct = 0.85
+target_metadata_acc = 0.95
+min_lr_scale = 0.50
+max_lr_scale = 1.25
+min_batch_size = 1
+max_batch_size = 32
+min_epoch_samples = 2000
+max_epoch_samples = 40000
+min_noise_ceiling = 0.05
+max_noise_ceiling = 0.30
+
+[tori_count]
+hidden_dim = 16
+node_bank_size = 64
+initial_active_nodes = 32
+max_nodes = 128
+max_levels = 2
+training_runs = 5
+training_epochs = 200
+live_training_epochs = 10
+learning_rate = 0.001
+min_count = 1
+max_count = 2048

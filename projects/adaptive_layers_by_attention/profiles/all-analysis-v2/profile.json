@@ -1,0 +1,36 @@
+{
+  "created_at": "2026-04-21T06:20:02.118662+00:00",
+  "updated_at": "2026-05-23T21:44:33.697474+00:00",
+  "settings": {
+    "name": "all-analysis-v2",
+    "dataset": "all",
+    "data_root": "C:\\Users\\morde\\OneDrive\\Desktop\\Adaptive layers by attention\\data",
+    "runs_root": "C:\\Users\\morde\\OneDrive\\Desktop\\Adaptive layers by attention\\runs",
+    "max_trials": 120,
+    "random_seed": 7,
+    "auto_epoch_cap": 9,
+    "max_epochs": 1000,
+    "coverage_target": 50,
+    "objective": "balanced",
+    "archive_threshold_gb": 1.0,
+    "max_batch_size": 128,
+    "max_node_bank_size": 1024,
+    "max_levels": 8,
+    "goals": {
+      "pop_up_graph": {
+        "min_completed": 80,
+        "min_coverage": 0.65,
+        "min_validated_configs": 3,
+        "validated_score_threshold": 0.85
+      },
+      "full_block": {
+        "min_completed": 30,
+        "min_coverage": 0.6,
+        "min_validated_configs": 3,
+        "validated_score_threshold": 0.85
+      }
+    }
+  },
+  "status": "running",
+  "stop_reason": ""
+}

@@ -1,0 +1,2 @@
+[console_scripts]
+holographic-input = holographic_input.cli:app

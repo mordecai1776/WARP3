@@ -1,0 +1,587 @@
+{
+  "metadata": {
+    "source_agent": "Claude (Cowork) with Andrew, 2026-09-07",
+    "timestamp": "2026-09-07T17:45:00+00:00",
+    "reason": "Registers CENTERING_IMAGE, which the store had never heard of, and gives it the five parts of the eye's structure — Andrew: \"then that is what should be in the center project.\" Not new scope: the existing `Image model` area already says it builds image generation using the Eye model structure, and the review measured that generator.py does not."
+  },
+  "facts": [
+    {
+      "subject": "project:centering_image",
+      "relation": "has",
+      "attr": "kind",
+      "value": "project"
+    },
+    {
+      "subject": "project:centering_image",
+      "relation": "has",
+      "attr": "name",
+      "value": "CENTERING_IMAGE"
+    },
+    {
+      "subject": "project:centering_image",
+      "relation": "has",
+      "attr": "home",
+      "value": "projects/centering_image"
+    },
+    {
+      "subject": "project:centering_image",
+      "relation": "has",
+      "attr": "state",
+      "value": "open"
+    },
+    {
+      "subject": "project:centering_image",
+      "relation": "has",
+      "attr": "opened",
+      "value": "2026-09-06T12:03:00+00:00"
+    },
+    {
+      "subject": "project:centering_image",
+      "relation": "has",
+      "attr": "user_intention",
+      "value": "Test centering training through image generation using the Eye structure; combine partial reader evidence and derived differences, measure learning, and return reusable components to the Eye. Provide a live GUI showing actual activity."
+    },
+    {
+      "subject": "project:centering_image",
+      "relation": "has",
+      "attr": "source",
+      "value": "_project.md"
+    },
+    {
+      "subject": "project:centering_image",
+      "relation": "contains",
+      "object": "projects/centering_image"
+    },
+    {
+      "subject": "project:centering_image",
+      "relation": "depends_on",
+      "object": "project:behemoth_eye"
+    },
+    {
+      "subject": "project:centering_image",
+      "relation": "has",
+      "attr": "builds",
+      "value": "the eye's required path — the same five parts, built and measured here first, then merged into the eye's own"
+    },
+    {
+      "subject": "area:centering_image/centering_training",
+      "relation": "has",
+      "attr": "kind",
+      "value": "area"
+    },
+    {
+      "subject": "area:centering_image/centering_training",
+      "relation": "has",
+      "attr": "name",
+      "value": "Centering training"
+    },
+    {
+      "subject": "area:centering_image/centering_training",
+      "relation": "has",
+      "attr": "user_intention",
+      "value": "Train model parameters on its generated attempts and reader evidence toward a declared passing accuracy."
+    },
+    {
+      "subject": "area:centering_image/centering_training",
+      "relation": "has",
+      "attr": "artifact",
+      "value": "projects/centering_image/trainer.py"
+    },
+    {
+      "subject": "area:centering_image/centering_training",
+      "relation": "has",
+      "attr": "state",
+      "value": "open"
+    },
+    {
+      "subject": "project:centering_image",
+      "relation": "contains",
+      "object": "area:centering_image/centering_training"
+    },
+    {
+      "subject": "projects/centering_image/trainer.py",
+      "relation": "has",
+      "attr": "user_intention",
+      "value": "Train model parameters on its generated attempts and reader evidence toward a declared passing accuracy."
+    },
+    {
+      "subject": "projects/centering_image/trainer.py",
+      "relation": "has",
+      "attr": "for_area",
+      "value": "area:centering_image/centering_training"
+    },
+    {
+      "subject": "area:centering_image/experiment_interface",
+      "relation": "has",
+      "attr": "kind",
+      "value": "area"
+    },
+    {
+      "subject": "area:centering_image/experiment_interface",
+      "relation": "has",
+      "attr": "name",
+      "value": "Experiment interface"
+    },
+    {
+      "subject": "area:centering_image/experiment_interface",
+      "relation": "has",
+      "attr": "user_intention",
+      "value": "Give the user a responsive GUI showing real current activity, generated images, reader evidence, measurements, and run history."
+    },
+    {
+      "subject": "area:centering_image/experiment_interface",
+      "relation": "has",
+      "attr": "artifact",
+      "value": "projects/centering_image/gui.py"
+    },
+    {
+      "subject": "area:centering_image/experiment_interface",
+      "relation": "has",
+      "attr": "state",
+      "value": "open"
+    },
+    {
+      "subject": "project:centering_image",
+      "relation": "contains",
+      "object": "area:centering_image/experiment_interface"
+    },
+    {
+      "subject": "projects/centering_image/gui.py",
+      "relation": "has",
+      "attr": "user_intention",
+      "value": "Give the user a responsive GUI showing real current activity, generated images, reader evidence, measurements, and run history."
+    },
+    {
+      "subject": "projects/centering_image/gui.py",
+      "relation": "has",
+      "attr": "for_area",
+      "value": "area:centering_image/experiment_interface"
+    },
+    {
+      "subject": "area:centering_image/image_model",
+      "relation": "has",
+      "attr": "kind",
+      "value": "area"
+    },
+    {
+      "subject": "area:centering_image/image_model",
+      "relation": "has",
+      "attr": "name",
+      "value": "Image model"
+    },
+    {
+      "subject": "area:centering_image/image_model",
+      "relation": "has",
+      "attr": "user_intention",
+      "value": "Build image generation using the Eye model structure so centering training can be tested."
+    },
+    {
+      "subject": "area:centering_image/image_model",
+      "relation": "has",
+      "attr": "artifact",
+      "value": "projects/centering_image/generator.py"
+    },
+    {
+      "subject": "area:centering_image/image_model",
+      "relation": "has",
+      "attr": "state",
+      "value": "open"
+    },
+    {
+      "subject": "project:centering_image",
+      "relation": "contains",
+      "object": "area:centering_image/image_model"
+    },
+    {
+      "subject": "projects/centering_image/generator.py",
+      "relation": "has",
+      "attr": "user_intention",
+      "value": "Build image generation using the Eye model structure so centering training can be tested."
+    },
+    {
+      "subject": "projects/centering_image/generator.py",
+      "relation": "has",
+      "attr": "for_area",
+      "value": "area:centering_image/image_model"
+    },
+    {
+      "subject": "area:centering_image/measured_experiments",
+      "relation": "has",
+      "attr": "kind",
+      "value": "area"
+    },
+    {
+      "subject": "area:centering_image/measured_experiments",
+      "relation": "has",
+      "attr": "name",
+      "value": "Measured experiments"
+    },
+    {
+      "subject": "area:centering_image/measured_experiments",
+      "relation": "has",
+      "attr": "user_intention",
+      "value": "Run reproducible image centering experiments and compare learning against controls and independent evaluation."
+    },
+    {
+      "subject": "area:centering_image/measured_experiments",
+      "relation": "has",
+      "attr": "artifact",
+      "value": "projects/centering_image/experiment.py"
+    },
+    {
+      "subject": "area:centering_image/measured_experiments",
+      "relation": "has",
+      "attr": "state",
+      "value": "open"
+    },
+    {
+      "subject": "project:centering_image",
+      "relation": "contains",
+      "object": "area:centering_image/measured_experiments"
+    },
+    {
+      "subject": "projects/centering_image/experiment.py",
+      "relation": "has",
+      "attr": "user_intention",
+      "value": "Run reproducible image centering experiments and compare learning against controls and independent evaluation."
+    },
+    {
+      "subject": "projects/centering_image/experiment.py",
+      "relation": "has",
+      "attr": "for_area",
+      "value": "area:centering_image/measured_experiments"
+    },
+    {
+      "subject": "area:centering_image/reader_evidence",
+      "relation": "has",
+      "attr": "kind",
+      "value": "area"
+    },
+    {
+      "subject": "area:centering_image/reader_evidence",
+      "relation": "has",
+      "attr": "name",
+      "value": "Reader evidence"
+    },
+    {
+      "subject": "area:centering_image/reader_evidence",
+      "relation": "has",
+      "attr": "user_intention",
+      "value": "Collect partial reader observations and derive and combine differences for centering training."
+    },
+    {
+      "subject": "area:centering_image/reader_evidence",
+      "relation": "has",
+      "attr": "artifact",
+      "value": "projects/centering_image/readers.py"
+    },
+    {
+      "subject": "area:centering_image/reader_evidence",
+      "relation": "has",
+      "attr": "state",
+      "value": "open"
+    },
+    {
+      "subject": "project:centering_image",
+      "relation": "contains",
+      "object": "area:centering_image/reader_evidence"
+    },
+    {
+      "subject": "projects/centering_image/readers.py",
+      "relation": "has",
+      "attr": "user_intention",
+      "value": "Collect partial reader observations and derive and combine differences for centering training."
+    },
+    {
+      "subject": "projects/centering_image/readers.py",
+      "relation": "has",
+      "attr": "for_area",
+      "value": "area:centering_image/reader_evidence"
+    },
+    {
+      "subject": "area:centering_image/concept_population",
+      "relation": "has",
+      "attr": "kind",
+      "value": "area"
+    },
+    {
+      "subject": "area:centering_image/concept_population",
+      "relation": "has",
+      "attr": "name",
+      "value": "concept population"
+    },
+    {
+      "subject": "area:centering_image/concept_population",
+      "relation": "has",
+      "attr": "user_intention",
+      "value": "Hold a persistent model for every concept, so that what the data passes through is a population of concepts rather than one network per output role. generator.py today projects a formed subject tag straight into one NetworkPair per RGB pixel channel and uses no population at all."
+    },
+    {
+      "subject": "area:centering_image/concept_population",
+      "relation": "has",
+      "attr": "artifact",
+      "value": "projects/centering_image/concept_population.py"
+    },
+    {
+      "subject": "area:centering_image/concept_population",
+      "relation": "has",
+      "attr": "state",
+      "value": "open"
+    },
+    {
+      "subject": "project:centering_image",
+      "relation": "contains",
+      "object": "area:centering_image/concept_population"
+    },
+    {
+      "subject": "projects/centering_image/concept_population.py",
+      "relation": "has",
+      "attr": "user_intention",
+      "value": "Hold a persistent model for every concept, so that what the data passes through is a population of concepts rather than one network per output role. generator.py today projects a formed subject tag straight into one NetworkPair per RGB pixel channel and uses no population at all."
+    },
+    {
+      "subject": "projects/centering_image/concept_population.py",
+      "relation": "has",
+      "attr": "for_area",
+      "value": "area:centering_image/concept_population"
+    },
+    {
+      "subject": "projects/centering_image/docs/EYE_STRUCTURE_REVIEW.md",
+      "relation": "supports",
+      "object": "area:centering_image/concept_population"
+    },
+    {
+      "subject": "area:centering_image/concept_recurrence",
+      "relation": "has",
+      "attr": "kind",
+      "value": "area"
+    },
+    {
+      "subject": "area:centering_image/concept_recurrence",
+      "relation": "has",
+      "attr": "name",
+      "value": "concept recurrence"
+    },
+    {
+      "subject": "area:centering_image/concept_recurrence",
+      "relation": "has",
+      "attr": "user_intention",
+      "value": "Attach the population's outputs onto the data and pass the enriched data back through the SAME population, carrying each attachment forward, until the population stops firing. The rotation is the mechanism and not an optimisation: nothing reaches the master until it has settled. It exists nowhere yet — not here and not in the Eye — so this is where it gets built first."
+    },
+    {
+      "subject": "area:centering_image/concept_recurrence",
+      "relation": "has",
+      "attr": "artifact",
+      "value": "projects/centering_image/concept_recurrence.py"
+    },
+    {
+      "subject": "area:centering_image/concept_recurrence",
+      "relation": "has",
+      "attr": "state",
+      "value": "open"
+    },
+    {
+      "subject": "project:centering_image",
+      "relation": "contains",
+      "object": "area:centering_image/concept_recurrence"
+    },
+    {
+      "subject": "projects/centering_image/concept_recurrence.py",
+      "relation": "has",
+      "attr": "user_intention",
+      "value": "Attach the population's outputs onto the data and pass the enriched data back through the SAME population, carrying each attachment forward, until the population stops firing. The rotation is the mechanism and not an optimisation: nothing reaches the master until it has settled. It exists nowhere yet — not here and not in the Eye — so this is where it gets built first."
+    },
+    {
+      "subject": "projects/centering_image/concept_recurrence.py",
+      "relation": "has",
+      "attr": "for_area",
+      "value": "area:centering_image/concept_recurrence"
+    },
+    {
+      "subject": "projects/centering_image/docs/EYE_STRUCTURE_REVIEW.md",
+      "relation": "supports",
+      "object": "area:centering_image/concept_recurrence"
+    },
+    {
+      "subject": "area:centering_image/firing_rule",
+      "relation": "has",
+      "attr": "kind",
+      "value": "area"
+    },
+    {
+      "subject": "area:centering_image/firing_rule",
+      "relation": "has",
+      "attr": "name",
+      "value": "firing rule"
+    },
+    {
+      "subject": "area:centering_image/firing_rule",
+      "relation": "has",
+      "attr": "user_intention",
+      "value": "Decide, per situation, what counts as firing and what makes a concept stop firing once its output has been attached — measured from what is in front of it rather than read off a constant. Andrew, 2026-09-07: \"It should depend on the situation.\" A fixed pass count, a convergence threshold or an energy budget would each be a hard limit standing in for the judgement, which is the thing this exists to remove. Absence of new contributions is not absence of activation: a stable nonzero output is not silence. Measured against real reader evidence, where a stable output and a silent one can actually be told apart."
+    },
+    {
+      "subject": "area:centering_image/firing_rule",
+      "relation": "has",
+      "attr": "artifact",
+      "value": "projects/centering_image/firing_rule.py"
+    },
+    {
+      "subject": "area:centering_image/firing_rule",
+      "relation": "has",
+      "attr": "state",
+      "value": "open"
+    },
+    {
+      "subject": "project:centering_image",
+      "relation": "contains",
+      "object": "area:centering_image/firing_rule"
+    },
+    {
+      "subject": "projects/centering_image/firing_rule.py",
+      "relation": "has",
+      "attr": "user_intention",
+      "value": "Decide, per situation, what counts as firing and what makes a concept stop firing once its output has been attached — measured from what is in front of it rather than read off a constant. Andrew, 2026-09-07: \"It should depend on the situation.\" A fixed pass count, a convergence threshold or an energy budget would each be a hard limit standing in for the judgement, which is the thing this exists to remove. Absence of new contributions is not absence of activation: a stable nonzero output is not silence. Measured against real reader evidence, where a stable output and a silent one can actually be told apart."
+    },
+    {
+      "subject": "projects/centering_image/firing_rule.py",
+      "relation": "has",
+      "attr": "for_area",
+      "value": "area:centering_image/firing_rule"
+    },
+    {
+      "subject": "projects/centering_image/docs/EYE_STRUCTURE_REVIEW.md",
+      "relation": "supports",
+      "object": "area:centering_image/firing_rule"
+    },
+    {
+      "subject": "area:centering_image/master_handoff",
+      "relation": "has",
+      "attr": "kind",
+      "value": "area"
+    },
+    {
+      "subject": "area:centering_image/master_handoff",
+      "relation": "has",
+      "attr": "name",
+      "value": "master handoff"
+    },
+    {
+      "subject": "area:centering_image/master_handoff",
+      "relation": "has",
+      "attr": "user_intention",
+      "value": "Send the settled result to the master ONCE, after the population has stopped firing. This is where the single handoff gets built and measured before the Eye relies on it."
+    },
+    {
+      "subject": "area:centering_image/master_handoff",
+      "relation": "has",
+      "attr": "artifact",
+      "value": "projects/centering_image/master_handoff.py"
+    },
+    {
+      "subject": "area:centering_image/master_handoff",
+      "relation": "has",
+      "attr": "state",
+      "value": "open"
+    },
+    {
+      "subject": "project:centering_image",
+      "relation": "contains",
+      "object": "area:centering_image/master_handoff"
+    },
+    {
+      "subject": "projects/centering_image/master_handoff.py",
+      "relation": "has",
+      "attr": "user_intention",
+      "value": "Send the settled result to the master ONCE, after the population has stopped firing. This is where the single handoff gets built and measured before the Eye relies on it."
+    },
+    {
+      "subject": "projects/centering_image/master_handoff.py",
+      "relation": "has",
+      "attr": "for_area",
+      "value": "area:centering_image/master_handoff"
+    },
+    {
+      "subject": "projects/centering_image/docs/EYE_STRUCTURE_REVIEW.md",
+      "relation": "supports",
+      "object": "area:centering_image/master_handoff"
+    },
+    {
+      "subject": "area:centering_image/action_population",
+      "relation": "has",
+      "attr": "kind",
+      "value": "area"
+    },
+    {
+      "subject": "area:centering_image/action_population",
+      "relation": "has",
+      "attr": "name",
+      "value": "action population"
+    },
+    {
+      "subject": "area:centering_image/action_population",
+      "relation": "has",
+      "attr": "user_intention",
+      "value": "Give the action side the same structure as the concept side: a population of action models the master's result passes through, with its own attach-and-refeed loop, and only then the output. Built here against images, where the output is a thing that can be looked at."
+    },
+    {
+      "subject": "area:centering_image/action_population",
+      "relation": "has",
+      "attr": "artifact",
+      "value": "projects/centering_image/action_population.py"
+    },
+    {
+      "subject": "area:centering_image/action_population",
+      "relation": "has",
+      "attr": "state",
+      "value": "open"
+    },
+    {
+      "subject": "project:centering_image",
+      "relation": "contains",
+      "object": "area:centering_image/action_population"
+    },
+    {
+      "subject": "projects/centering_image/action_population.py",
+      "relation": "has",
+      "attr": "user_intention",
+      "value": "Give the action side the same structure as the concept side: a population of action models the master's result passes through, with its own attach-and-refeed loop, and only then the output. Built here against images, where the output is a thing that can be looked at."
+    },
+    {
+      "subject": "projects/centering_image/action_population.py",
+      "relation": "has",
+      "attr": "for_area",
+      "value": "area:centering_image/action_population"
+    },
+    {
+      "subject": "projects/centering_image/docs/EYE_STRUCTURE_REVIEW.md",
+      "relation": "supports",
+      "object": "area:centering_image/action_population"
+    },
+    {
+      "subject": "area:centering_image/concept_recurrence",
+      "relation": "depends_on",
+      "object": "area:centering_image/concept_population"
+    },
+    {
+      "subject": "area:centering_image/concept_recurrence",
+      "relation": "depends_on",
+      "object": "area:centering_image/firing_rule"
+    },
+    {
+      "subject": "area:centering_image/master_handoff",
+      "relation": "depends_on",
+      "object": "area:centering_image/concept_recurrence"
+    },
+    {
+      "subject": "area:centering_image/action_population",
+      "relation": "depends_on",
+      "object": "area:centering_image/master_handoff"
+    },
+    {
+      "subject": "projects/centering_image/docs/EYE_STRUCTURE_REVIEW.md",
+      "relation": "contradicts",
+      "object": "projects/centering_image/generator.py"
+    }
+  ]
+}

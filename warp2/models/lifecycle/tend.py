@@ -1,0 +1,241 @@
+# WARP2/warp2/models/lifecycle/tend.py
+#
+# ============================================================================
+#  Pathway   : WARP2/warp2/models/lifecycle/tend.py
+#  Used by   : warp2/work/side/models_life.py (ModelLifeStep — one turn).
+#  Uses      : warp2/models/lifecycle/{ollama,worth,scout,cold,roster_edit,
+#              pull}.py, warp2/models/sizing.py (probe_cuda — how big the card
+#              is), warp2/record/processes.py (so ALL_STOP reaches the child),
+#              warp2/util.py; stdlib json, shutil, subprocess, sys.
+#  Description:
+#    One turn of the fleet's life, in this order: finish reading any job in
+#    flight; retire a model the record shows is not worth keeping; enlist a
+#    model Ollama already holds that the roster does not; and only then, with
+#    nothing in flight and no candidate still being tried, scout the Hub and
+#    start pulling one new model. One job at a time, never waited on.
+#  User intention (Andrew, 2026-09-23): "look for new models to add in the mix
+#    and try with everything along with a system to remove models that are
+#    deemed not worthy to keep."
+# ============================================================================
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+from warp2.util import atomic_write_bytes, now_iso
+from warp2.record.swallowed import noted
+
+# Intention: room left on the card beside the weights, for the context. A
+# model whose file alone fills the card would run mostly on the CPU.
+KV_HEADROOM_MB = 1024
+
+
+class Tending:
+    """The fleet's life, one turn at a time."""
+
+    def __init__(self, root, state, fleet, refresh=None, scout=None, ollama=None) -> None:
+        """Intention: keep the folders, fleet and roster, and the paths of the job and ledger files."""
+        from warp2.models.lifecycle.roster_edit import RosterEdit
+        self.root, self.state = Path(root), Path(state)
+        self.fleet = fleet
+        self.refresh = refresh
+        self.roster = RosterEdit(root)
+        self.home = self.state / "models" / "lifecycle"
+        self.job_path = self.home / "job.json"
+        self.ledger_path = self.home / "ledger.json"
+        self._scout = scout
+        self._ollama = ollama
+
+    # -- the record of what was tried --------------------------------------
+
+    def _ledger(self) -> dict:
+        """Intention: read the ledger of models already tried; missing or broken reads as nothing tried."""
+        try:
+            return json.loads(self.ledger_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return {"tried": {}}
+
+    def _save_ledger(self, ledger: dict) -> None:
+        """Intention: write the ledger of models tried."""
+        self.home.mkdir(parents=True, exist_ok=True)
+        # Intention (check G3): written whole and moved into place — a torn
+        # ledger read as "tried nothing" and every model was tried again.
+        atomic_write_bytes(self.ledger_path, json.dumps(ledger, indent=1).encode("utf-8"))
+
+    def _server(self):
+        """Intention: the Ollama server to use, made once from the roster's Ollama path or the default."""
+        if self._ollama is None:
+            from warp2.models.lifecycle.ollama import DEFAULT, Ollama
+            url = next((str(e.get("path")) for e in self.roster.entries()
+                        if str(e.get("how")) == "ollama" and e.get("path")), DEFAULT)
+            self._ollama = Ollama(url)
+        return self._ollama
+
+    # -- the job in flight ---------------------------------------------------
+
+    def _job(self) -> dict:
+        """Intention: read the job in flight; missing or broken reads as no job."""
+        try:
+            return json.loads(self.job_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return {}
+
+    def _job_ended(self, job: dict) -> dict:
+        """The last line of a job's status file if it has ended, else {}."""
+        try:
+            lines = Path(job["status"]).read_text(encoding="utf-8").splitlines()
+        except (OSError, KeyError):
+            lines = []
+        last = json.loads(lines[-1]) if lines else {}
+        if last.get("done"):
+            return last
+        from warp2.record.processes import Processes
+        pid = int(job.get("pid") or 0)
+        try:
+            alive = Processes()._alive({"pid": pid, **job.get("who", {})}) if pid else False
+        except Exception:
+            alive = True
+        return {} if alive else {"done": True, "ended": "failed", "said": "the job's process ended without saying"}
+
+    def _start(self, job: dict) -> dict:
+        """Start the slow half in its own process, registered so ALL_STOP can stop it."""
+        self.home.mkdir(parents=True, exist_ok=True)
+        job["status"] = str(self.home / f"{job['do']}_{now_iso()[:19].replace(':', '')}.jsonl")
+        flags = 0x08000000 if os.name == "nt" else 0          # CREATE_NO_WINDOW
+        child = subprocess.Popen([sys.executable, "-B", "-m", "warp2.models.lifecycle.pull", json.dumps(job)],
+                                 cwd=str(self.root), stdin=subprocess.DEVNULL,
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                 creationflags=flags)
+        job.update(pid=child.pid, started=now_iso())
+        try:
+            from warp2.record.processes import Processes
+            job["who"] = Processes().register(f"model_{job['do']}", child.pid)
+        except Exception as exc:
+            noted("warp2/models/lifecycle/tend.py:Tending._start", exc)
+        atomic_write_bytes(self.job_path, json.dumps(job, indent=1).encode("utf-8"))
+        return job
+
+    # -- one turn -------------------------------------------------------------
+
+    def turn(self) -> dict:
+        """Intention: at most one change a turn, the cheapest useful one first."""
+        job = self._job()
+        if job:
+            ended = self._job_ended(job)
+            if not ended:
+                return {"did": "waiting", "job": job.get("do"), "model": job.get("name")}
+            return self._finish(job, ended)
+        retired = self._retire_one()
+        if retired:
+            return retired
+        enlisted = self._enlist_held()
+        if enlisted:
+            return enlisted
+        return self._scout_one()
+
+    def _finish(self, job: dict, ended: dict) -> dict:
+        """Close the job: a pulled model joins the roster; the ledger says what happened."""
+        self.job_path.unlink(missing_ok=True)
+        ledger = self._ledger()
+        ledger["tried"].setdefault(job["name"], {}).update(
+            ended=ended.get("ended"), said=ended.get("said"), at=now_iso(), do=job["do"])
+        self._save_ledger(ledger)
+        if job["do"] == "pull" and ended.get("ended") == "pulled":
+            self.roster.add(job["name"], job["url"], job.get("found") or {})
+            self._refreshed()
+            return {"did": "enlisted", "model": job["name"], "why": "pulled; it is tried on every kind of work"}
+        return {"did": f"{job['do']} {ended.get('ended')}", "model": job["name"], "said": ended.get("said")}
+
+    def _refreshed(self) -> None:
+        """Intention: ask the caller to reload the fleet after a change; a failure here is ignored."""
+        if self.refresh is not None:
+            try:
+                self.refresh()
+            except Exception as exc:
+                noted("warp2/models/lifecycle/tend.py:Tending._refreshed", exc)
+
+    def _retire_one(self) -> dict:
+        """Retire the first model the scoreboard calls unworthy."""
+        from warp2.models.lifecycle.worth import Worth
+        entries = self.roster.entries()
+        by_name = {str(e.get("name")): e for e in entries}
+        for said in Worth(self.fleet, entries).all():
+            if said["verdict"] == "unworthy":
+                name = said["model"]
+                entry = by_name.get(name, {})
+                self.roster.retire(name, f"{said['why']}: {said.get('scores')}")
+                self._refreshed()
+                if str(entry.get("how")) == "ollama":
+                    self._start({"do": "retire", "name": name, "base": self._server().base,
+                                 "scores": said.get("scores") or {}, "entry": entry})
+                else:
+                    from warp2.models.lifecycle.cold import ColdStore
+                    ColdStore().keep(name, "", said.get("scores") or {}, entry)
+                return {"did": "retired", "model": name, "why": said["why"], "scores": said.get("scores")}
+            if said["verdict"] == "keep" and by_name.get(said["model"], {}).get("role") == "candidate":
+                if "performance" in said["why"]:
+                    self.roster.graduate(said["model"])
+        return {}
+
+    def _enlist_held(self) -> dict:
+        """A model Ollama already holds that the roster has never listed is tried first — no download."""
+        from warp2.models.lifecycle.cold import ColdStore
+        try:
+            held = self._server().held()
+        except Exception:
+            return {}
+        listed = {str(e.get("name")) for e in self.roster.entries()} | ColdStore().names()
+        for name in sorted(held):
+            if name not in listed and "embed" not in name.lower():
+                self.roster.add(name, self._server().base + "/api/chat", {"term": "already on this machine",
+                                                                           "bytes": held[name]})
+                self._refreshed()
+                return {"did": "enlisted", "model": name, "why": "Ollama held it and the roster did not"}
+        return {}
+
+    def _budget_bytes(self) -> int:
+        """Intention: what fits on this card, measured — the card's size less room for the context."""
+        from warp2.models.sizing import probe_cuda
+        total = int(probe_cuda().get("total_vram_mb") or 0)
+        return max(0, total - KV_HEADROOM_MB) * 1024 * 1024
+
+    def _scout_one(self) -> dict:
+        """Find and start pulling one new model, if none is still being tried."""
+        entries = self.roster.entries()
+        trying = [e["name"] for e in entries if e.get("role") == "candidate" and e.get("enabled", True)]
+        if trying:
+            return {"did": "nothing", "why": f"{trying[0]} is still being tried"}
+        budget = self._budget_bytes()
+        if not budget:
+            return {"did": "nothing", "why": "no card measured, so nothing can be sized to fit"}
+        weakest = min(("build", "test", "revise", "connect", "practice"),
+                      key=lambda k: max([r["performance"] for r in self.fleet.standing(k)] or [0]))
+        from warp2.models.lifecycle.cold import ColdStore
+        from warp2.models.lifecycle.scout import Scout
+        scout = self._scout or Scout()
+        cold = ColdStore()
+        known = ({str(e.get("name")) for e in entries} | set(self._ledger()["tried"]) | cold.names())
+        try:
+            found = scout.find(scout.term_for(weakest), budget, known)
+        except Exception as exc:
+            return {"did": "nothing", "why": f"the Hub could not be read: {type(exc).__name__}"}
+        if not found:
+            return {"did": "nothing", "why": "nothing new on the Hub fits this card"}
+        pick = found[0]
+        from warp2.models.lifecycle.ollama import store_folder
+        where = store_folder()
+        where.mkdir(parents=True, exist_ok=True)
+        free = shutil.disk_usage(where).free
+        needed = int(pick["bytes"] * 1.2)
+        if free < needed:
+            cleared = cold.make_room(needed, free)
+            free = shutil.disk_usage(where).free
+            if free < needed:
+                return {"did": "nothing", "why": f"not enough disk for {pick['name']}", "cleared": cleared}
+        self._start({"do": "pull", "name": pick["name"], "base": self._server().base,
+                     "url": self._server().base + "/api/chat", "found": pick})
+        return {"did": "pulling", "model": pick["name"], "why": f"weakest at {weakest}; {pick['bytes']} bytes fits"}

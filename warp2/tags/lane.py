@@ -1,0 +1,185 @@
+# WARP2/warp2/tags/lane.py
+#
+# ============================================================================
+#  Pathway   : WARP2/warp2/tags/lane.py
+#  Used by   : warp2/store/store.py (open_lane — the KG's durable record),
+#              warp2/store/reader.py (lane_path), warp2/tags/convert.py.
+#  Uses      : warp2/record/journal.py (Journal — chain, lock, rotation),
+#              warp2/record/chain.py, warp2/tags/facts.py.
+#  Description:
+#    The KG's record, written in the three types. It is the same kind of lane
+#    as before — append only, each entry linked to the one before, rotated by
+#    size — but each entry holds the signatures and tags of one write
+#    (dehydrated, see tree.py) and which of them is the event. The store's
+#    view is still built from it, so everything that reads the KG reads it
+#    as before; `fact_entries` reads the tags back into the facts they say.
+#    A workspace is on the tag lane once it has been converted (the marker
+#    state/store/tags/converted.json), or from the start if it never had the
+#    old fact lane.
+#  User intention (Andrew, 2026-09-24): "All of the kg and its parts should be
+#    in the form of the 3 tag types."
+# ============================================================================
+from __future__ import annotations
+
+import json
+import os
+from pathlib import Path
+
+from warp2.record import chain
+from warp2.record.journal import ROTATE_AFTER_BYTES, Journal
+from warp2.tags import facts
+
+MARKER = "converted.json"
+
+
+def tags_dir(store_dir) -> Path:
+    """Intention: state/store/tags — where the tag lane lives."""
+    return Path(store_dir) / "tags"
+
+
+def old_lane_path(store_dir) -> Path:
+    """Intention: where the old fact lane lives, until it is converted and set aside."""
+    return Path(store_dir) / "facts" / "facts.jsonl"
+
+
+def on_tags(store_dir) -> bool:
+    """Whether this workspace's KG is kept in tags.
+
+    Intention: converted, or never had the old lane — a new workspace starts
+    in tags. A workspace with an old lane stays on it until it is converted,
+    so nothing changes under the warp before EAT is run.
+    """
+    if (tags_dir(store_dir) / MARKER).exists():
+        return True
+    old = old_lane_path(store_dir)
+    return not old.exists() and not any((old.parent / "archive").glob("facts-*.jsonl"))
+
+
+def lane_path(store_dir) -> Path:
+    """Intention: the path of the lane this workspace's KG is in now."""
+    return tags_dir(store_dir) / "tags.jsonl" if on_tags(store_dir) else old_lane_path(store_dir)
+
+
+def body_of(payload: dict, resolve=None) -> dict:
+    """Intention: a fact entry (assert or invalidate) as the tags it is."""
+    if payload.get("fact") == "assert":
+        records, act = facts.stated(payload.get("row") or {})
+    elif payload.get("fact") == "invalidate":
+        key = str(payload.get("key") or "")
+        records, act = facts.ended(key, str(payload.get("reason") or ""), str(payload.get("at") or ""),
+                                   resolve(key) if resolve else None)
+    elif payload.get("fact") == "repeated":
+        # Intention (BUILD_LOG 908): the knowledge that a fact repeated, as its own tag.
+        key = str(payload.get("key") or "")
+        records, act = facts.repeated(key, int(payload.get("count") or 0), str(payload.get("first") or ""),
+                                      str(payload.get("last") or ""), resolve(key) if resolve else None)
+    else:
+        records, act = facts.kept(json.dumps(payload, sort_keys=True, default=repr))
+    return {"tags": records, "act": act}
+
+
+def _unpacked(entry: dict, evidence) -> tuple:
+    """Intention: (records, act) of a stored entry, fetching them back if the lane had to keep them as evidence."""
+    body = entry
+    if "overflow" in body and "tags" in (body.get("dropped") or []) and evidence is not None:
+        body = json.loads(evidence.get(body["overflow"]["evidence"]))
+    records = body.get("tags")
+    if isinstance(records, dict) and "evidence" in records and evidence is not None:
+        records = json.loads(evidence.get(records["evidence"]))
+    return records, body.get("act")
+
+
+def as_fact(entry: dict, evidence=None) -> dict:
+    """The fact entry a tag entry says, with the lane's own seq, time and links.
+
+    Intention: anything that is not a readable tag entry is passed on as
+    "not a fact" with its place, so the view still counts it and stays
+    in step with the lane.
+    """
+    own = {k: entry[k] for k in ("seq", "ts", chain.PREV_FIELD, chain.HASH_FIELD) if k in entry}
+    try:
+        records, act = _unpacked(entry, evidence)
+        said = facts.read(records, act) if records is not None and act else {"fact": "not_a_fact"}
+    except (KeyError, IndexError, TypeError, ValueError):
+        said = {"fact": "not_a_fact"}
+    return {**said, **own}
+
+
+class TagLane(Journal):
+    """The KG's lane, in tags."""
+
+    def __init__(self, path: Path, evidence=None, resolve=None) -> None:
+        """Intention: a Journal whose entries are tags; `resolve(key)` gives the fact a key stands for, to end it."""
+        super().__init__(path, evidence)
+        self.resolve = resolve
+
+    def append(self, payload: dict) -> dict:
+        """Intention: one fact written as its tags; handed back as the fact it says, read from what was stored."""
+        stored = super().append(body_of(payload, self.resolve))
+        return as_fact(stored, self.evidence)
+
+    def fact_entries(self):
+        """Intention: every entry, oldest first, as the fact it says."""
+        for entry in self.entries():
+            yield as_fact(entry, self.evidence)
+
+    def fact_entries_after(self, seq: int):
+        """Intention: the entries after `seq`, as the facts they say."""
+        for entry in self.entries_after(seq):
+            yield as_fact(entry, self.evidence)
+
+
+def open_lane(store_dir, evidence=None):
+    """Intention: the lane this workspace's KG is in — tags, or the old one until converted."""
+    if on_tags(store_dir):
+        tags_dir(store_dir).mkdir(parents=True, exist_ok=True)
+        return TagLane(tags_dir(store_dir) / "tags.jsonl", evidence)
+    return Journal(old_lane_path(store_dir), evidence)
+
+
+class BulkWriter:
+    """Many tag entries written at once, for the conversion.
+
+    Intention: the same entries, chain and rotation as appending one by one,
+    without making the disk sync after every line — a conversion of two
+    million entries would otherwise take hours. It syncs each time it says
+    how far it has got, and at the end.
+    """
+
+    def __init__(self, lane: TagLane) -> None:
+        """Intention: carry on after whatever the lane already holds."""
+        self.lane = lane
+        last = lane._last_entry()
+        self.prev = chain.head(last)
+        self.seq = int(last.get("seq", -1)) + 1 if last else 0
+        self.handle = open(lane.path, "a", encoding="utf-8", newline="\n")
+
+    def write(self, body: dict, ts: str) -> dict:
+        """Intention: one entry, fitted and linked, with the time it first happened."""
+        body = self.lane._fit(dict(body))
+        body["seq"], body["ts"] = self.seq, ts
+        entry = chain.link(body, self.prev)
+        self.handle.write(json.dumps(entry, sort_keys=True, separators=(",", ":"), default=repr) + "\n")
+        self.prev, self.seq = chain.head(entry), self.seq + 1
+        if self.handle.tell() >= ROTATE_AFTER_BYTES:
+            self._rotate()
+        return entry
+
+    def _rotate(self) -> None:
+        """Intention: the live file set into the archive, as the lane itself does, and a new one begun."""
+        self.sync()
+        self.handle.close()
+        # Intention (check G4): one past the highest archive, never the count.
+        from warp2.record.journal import next_archive
+        self.lane.path.rename(next_archive(self.lane.archive_dir, self.lane.path.stem))
+        self.handle = open(self.lane.path, "a", encoding="utf-8", newline="\n")
+
+    def sync(self) -> None:
+        """Intention: what is written is on the disk."""
+        self.handle.flush()
+        os.fsync(self.handle.fileno())
+
+    def close(self) -> None:
+        """Intention: synced and closed."""
+        self.sync()
+        self.handle.close()

@@ -1,0 +1,35 @@
+{
+  "created_at": "2026-04-21T06:20:02.118662+00:00",
+  "updated_at": "2026-05-16T11:17:46.410799+00:00",
+  "archived_at": "2026-05-16T00:00:00+00:00",
+  "settings": {
+    "name": "all-analysis-v1-legacy",
+    "dataset": "all",
+    "data_root": "C:\\Users\\morde\\OneDrive\\Desktop\\Adaptive layers by attention\\data",
+    "runs_root": "C:\\Users\\morde\\OneDrive\\Desktop\\Adaptive layers by attention\\runs",
+    "max_trials": 120,
+    "random_seed": 7,
+    "auto_epoch_cap": 9,
+    "max_epochs": 1000,
+    "coverage_target": 50,
+    "objective": "balanced",
+    "archive_threshold_gb": 1.0,
+    "max_batch_size": 128,
+    "goals": {
+      "pop_up_graph": {
+        "min_completed": 80,
+        "min_coverage": 0.65,
+        "min_validated_configs": 3,
+        "validated_score_threshold": 0.85
+      },
+      "full_block": {
+        "min_completed": 30,
+        "min_coverage": 0.6,
+        "min_validated_configs": 3,
+        "validated_score_threshold": 0.85
+      }
+    }
+  },
+  "status": "archived",
+  "stop_reason": "Superseded by all-analysis-v2. All trials ran at 32x32 resolution. Reset when tinyimagenet (64x64) was added — resolution change made prior results non-comparable. 97 trials completed across pop_up_graph and full_block. Run directories preserved in runs/ (prefix: all-analysis-v2)."
+}

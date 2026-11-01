@@ -1,0 +1,1 @@
+{"cell": "n1-f0-s0-f46bb193", "n_nodes": 1, "batch_size": 1, "truth": "segment", "partner": null, "step": 147, "grade": -0.1208, "grade_p": 0.858, "grade_shapes": 34, "grade_untrained": -0.0352, "grade_excess": -0.0856}

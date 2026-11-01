@@ -1,0 +1,30 @@
+SCALE — the dual, frame 384px, floor 0.65, key 93b7b2081061bd08
+  TRAINED = the figure's own readable band, floor..min(ceil, frame) — measured, not a ratio
+  MEASURED ONLY = 2x..10x the trained top, then decades outward to the horizon
+         figure    E    crit    floor      ceil   peak       TRAINED px   oct  bound by
+        segment    1     3.0     14.0   393.695  0.950   14.0..384.0     4.78     frame
+       polygon4    4     4.1     50.7   391.825  0.933   50.7..384.0     2.92     frame
+       polygon5    5     5.1     63.0   442.904  0.940   63.0..384.0     2.61     frame
+    tetrahedron    6     7.2     64.4    506.33  0.926   64.4..384.0     2.58     frame
+       triangle    3     3.5     67.3   444.453  0.919   67.3..384.0     2.51     frame
+         sphere  192   124.6     81.7     584.3  0.903   81.7..384.0     2.23     frame
+           cube   12    13.6     85.4   498.419  0.903   85.4..384.0     2.17     frame
+       simplex4   10     9.8     87.1   559.154  0.907   87.1..384.0     2.14     frame
+       polygon6    6     6.0     87.2   438.913  0.905   87.2..384.0     2.14     frame
+     octahedron   12     9.1     92.0   453.178  0.898   92.0..384.0     2.06     frame
+   dodecahedron   30    18.1     99.2    571.76  0.887   99.2..384.0     1.95     frame
+       simplex5   15    12.1    100.7   569.938  0.881  100.7..384.0     1.93     frame
+     hypercube4   32    15.7    113.7   597.465  0.865  113.7..384.0     1.76     frame
+         cross4   24    10.3    120.7   528.348  0.855  120.7..384.0     1.67     frame
+       simplex6   21    13.1    139.1   636.482  0.845  139.1..384.0     1.47     frame
+    icosahedron   30    11.4    144.5   561.979  0.852  144.5..384.0     1.41     frame
+       polygon8    8     7.8    164.5   404.101  0.807  164.5..384.0     1.22     frame
+         circle   64    61.1    201.3   415.584  0.765  201.3..384.0     0.93     frame
+         cross5   40    15.4    204.9   583.561  0.781  204.9..384.0     0.91     frame
+     hypercube5   80    24.0    214.4   650.745  0.834  214.4..384.0     0.84     frame
+         cross6   60    14.4    233.9    610.05  0.799  233.9..384.0     0.72     frame
+         cell24   96    15.8    268.7     610.4  0.802  268.7..384.0     0.52     frame
+     hypercube6  192    26.4    278.8   683.776  0.795  278.8..384.0     0.46     frame
+  anomalies: 0
+  built 2026-08-02T18:10:03
+  config sha f46bb1937aee   curve v5

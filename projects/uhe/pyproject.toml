@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.backends.legacy:build"
+
+[project]
+name = "uhe"
+version = "0.1.0"
+description = "Universal Holographic Encoder — encode any binary data to a fixed-size holographic vector and decode it back."
+requires-python = ">=3.11"
+dependencies = [
+    "adaptive-layers-attention",
+    "torch>=2.1",
+    "numpy>=1.24",
+    "pillow>=10.0",
+    "scipy>=1.11",
+    "typer>=0.9",
+    "rich>=13",
+]
+
+[project.scripts]
+uhe = "uhe.cli:app"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-dir]
+"" = "src"

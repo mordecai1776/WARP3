@@ -1,0 +1,303 @@
+# WARP2/warp2/models/roster.py
+#
+# ============================================================================
+#  Pathway   : WARP2/warp2/models/roster.py
+#  Used by   : the loop, which asks for a worker at boot and gets one if this
+#              machine has models; Andrew, who writes the roster file.
+#  Uses      : warp2/models/patience.py, warp2/record/heartbeat.py,
+#              warp2/models/{fleet,worker,backends,legacy}.py, warp2/util.py,
+#              warp2/parts/ (the worker builds new files in parts;
+#              warp2/parts/reliable_size.py — how big an answer each model
+#              has proven it can write),
+#              warp2/gate/import_table.py, warp2/train/outputs.py (the
+#              record every answer is kept in).
+#  Description:
+#    The one file that says which models this machine has and how to reach
+#    them, and the assembly of a working worker from it.
+#  User intention (Andrew):
+#    The models are on his machine and nowhere else. Which ones exist is a fact
+#    about the machine, not about the system, so it lives in a file he edits
+#    rather than in code somebody has to change.
+# ============================================================================
+from __future__ import annotations
+
+import json
+import os
+import sys
+from pathlib import Path
+
+from warp2.models.backends import command_model, direct_model, discover, http_model
+from warp2.models.fleet import Fleet
+from warp2.models.worker import Worker
+from warp2.util import atomic_write_bytes
+
+# Where the roster lives, relative to the tree. Named once so a person and the
+# system are always looking at the same file.
+ROSTER = "models.json"
+
+EXAMPLE = {
+    "models": [
+        {"name": "qwen2.5-coder-7b", "how": "http",
+         "url": "http://127.0.0.1:8080/v1/chat/completions",
+         "kinds": ["build", "test", "connect"]},
+        {"name": "a-script-that-answers", "how": "command",
+         "argv": ["python", "ask.py"], "kinds": ["describe"]},
+    ]
+}
+
+
+def find(root, kinds=("build", "test", "revise", "connect"),
+         bases=(), write: bool = False) -> dict:
+    """Ask this machine what models it has, and offer to write the roster.
+
+    Intention: a person should not have to know which port their runner chose.
+    It PROPOSES by default and writes only when told to, for the same reason
+    the area carry does — what is on this machine is a fact, but which of them
+    should be doing the work is a decision.
+    """
+    seen = discover(bases)
+    named = {str(row.get("name")) for row in seen}
+    seen += [row for row in legacy_seats(root, bases) if row["name"] not in named]
+    report = {"found": seen, "written": "", "already": read(root)}
+    if not seen or not write:
+        return report
+    path = Path(root) / ROSTER
+    known = {str(entry.get("name")) for entry in report["already"]}
+    models = list(report["already"]) + [
+        {**entry, "kinds": list(kinds)} for entry in seen
+        if str(entry.get("name")) not in known]
+    write_roster(path, models)
+    report["written"] = str(path)
+    return report
+
+
+# Intention: LEGACY SEATS ARE PROPOSED WITH EVERYTHING ELSE. Andrew,
+# 2026-07-20: "put new legacy models for every task in case there is no trained
+# dehydrated token model for a task." Wired 2026-09-18. A model dropped into
+# `models/`, `models_restore/` or `drop_in_models/` beside the workspace is
+# offered as a direct seat, marked `legacy`, so a person can tell a base model
+# standing in from a trained specialist. Only when scanning the defaults, like
+# the weight store, and never twice under one name.
+def legacy_seats(root, bases=()) -> list:
+    if bases:
+        return []
+    from warp2.models.legacy import discover_legacy_models
+    return [{"name": row["model_id"], "how": "direct", "path": row["path"],
+             "legacy": True, "source": row["source"]}
+            for row in discover_legacy_models(root)]
+
+
+# Intention: THE ONE WRITER OF THE ROSTER FILE, and the one place it is written
+# ATOMICALLY. DEFECT 42: it was written with `write_text`, which truncates
+# first — so an interrupted write leaves an empty or half-written models.json,
+# and the machine then reports "no models, so nothing can do the work", which
+# reads like a configuration somebody forgot rather than a file that was torn.
+# On a tree that lives on OneDrive that is not a hypothetical.
+# DEFECT 41: `train/projects.py` also wrote this file, by its own hardcoded
+# name and its own parser, so the roster had two owners and a change to its
+# shape in one was invisible to the other — the boundary rule this tree already
+# holds for the store, applied to the other file everything depends on.
+def write_roster(path, models) -> Path:
+    """Write the roster, whole or not at all."""
+    body = json.dumps({"models": list(models)}, indent=2) + "\n"
+    return atomic_write_bytes(Path(path), body.encode("utf-8"))
+
+
+def read(root) -> list:
+    """What the roster file says, or nothing at all.
+
+    Intention: A MISSING ROSTER IS NOT AN ERROR. Most of this tree is tested on
+    machines with no models on them, and a system that refuses to start without
+    one would be untestable everywhere except the one place it runs.
+    """
+    path = Path(root) / ROSTER
+    if not path.is_file():
+        return []
+    try:
+        written = json.loads(path.read_text(encoding="utf-8"))
+    except (ValueError, OSError):
+        return []
+    entries = written.get("models") if isinstance(written, dict) else written
+    return [entry for entry in (entries or []) if isinstance(entry, dict)]
+
+
+def assemble(root, tagnet, deadlines=None, gate=None, stop=None, proving=None,
+             state=None, entries=None):
+    """Build the fleet and the worker this machine can actually run.
+
+    Intention: every model in the roster is enlisted, and one that cannot be
+    understood is SKIPPED WITH ITS REASON rather than stopping the assembly.
+    One malformed line in a config file must not be able to take the whole
+    system down — that is the same rule as everywhere else here, applied to the
+    file a person edits by hand and is therefore most likely to get wrong.
+    """
+    fleet = Fleet(tagnet, deadlines=deadlines, proving=proving)
+    # Intention: every answer this fleet gives is kept (warp2/train/outputs.py).
+    if state is not None:
+        from warp2.train.outputs import Outputs
+        fleet.outputs = Outputs.for_state(state)
+    skipped = []
+    # Intention: how long each model may go quiet, learned and kept (Andrew,
+    # 2026-09-24: no time out, only a check it is still running, and more room
+    # each time everything fails).
+    from warp2.models.patience import Patience
+    patience = Patience(Path(state) / "models" / "patience.json" if state is not None else None)
+    for entry in (read(root) if entries is None else entries):
+        if entry.get("enabled") is False:
+            skipped.append({"entry": entry.get("name"), "why": entry.get("disabled_reason", "disabled")})
+            continue
+        name = str(entry.get("name") or "").strip()
+        how = str(entry.get("how") or "").strip().lower()
+        kinds = tuple(str(kind) for kind in (entry.get("kinds") or ()))
+        if not name:
+            skipped.append({"entry": entry, "why": "no name"})
+            continue
+        chance = None
+        if how == "http" and entry.get("url"):
+            key_env = str(entry.get("key_env") or "")
+            key = os.environ.get(key_env, "") if key_env else str(entry.get("key") or "")
+            if key_env and not key:
+                skipped.append({"entry": name, "why": f"credential environment variable {key_env} is unset"})
+                continue
+            ask = http_model(str(entry["url"]), str(entry.get("model") or name), key=key,
+                             timeout=float(entry.get("seconds") or 0.0))
+        elif how == "external":
+            from warp2.models.exchange import Exchange
+            exchange = Exchange(state or Path(root) / "state", name)
+            ask = _external_backend(exchange, float(entry.get("seconds") or 180), stop)
+        elif how in ("direct", "transformers", "local") and entry.get("path"):
+            ask = _isolated(entry, name, stop, patience)
+        elif how in ("airllm", "ollama") and entry.get("path"):
+            ask = _isolated(entry, name, stop, patience)
+            # Intention (item f, 2026-10-17): an Ollama model can also answer a
+            # yes/no question as a chance read from its token chances.
+            if how == "ollama":
+                chance = _isolated_chance(entry, name, stop, patience)
+        elif how == "command" and entry.get("argv"):
+            ask = command_model(entry["argv"], name=name,
+                                timeout=float(entry.get("seconds") or 0.0),
+                                stop=stop)
+        else:
+            skipped.append({"entry": name, "why": f"cannot reach it: how={how!r}"})
+            continue
+        # Intention: CARRY WHAT THE ENTRY ALREADY SAYS. `context_budget` and
+        # `max_tokens` were written in the roster from the first day and read
+        # by the cockpit's display alone — so the prompt builder had no idea
+        # how much the model it was about to ask could actually take.
+        fleet.enlist(name, ask, kinds=kinds, note=str(entry.get("note") or ""),
+                     context_budget=int(entry.get("context_budget") or 0),
+                     answer_tokens=int(entry.get("max_tokens") or 0), chance=chance)
+    worker = Worker(fleet, gate=gate) if fleet.names() else None
+    if worker is not None:
+        # Intention: new files are built in parts first (Andrew, 2026-09-18),
+        # with the imports accepted files have taught, when there is a state.
+        from warp2.gate.import_table import ImportTable
+        from warp2.parts import PartsBuilder
+        worker.parts = PartsBuilder(root, ImportTable(state) if state is not None else None)
+        # Intention: and how big an answer each model has proven it can write
+        # (Andrew, 2026-09-23), so a file bigger than that is asked for in parts.
+        if state is not None:
+            from warp2.parts.reliable_size import ReliableSize
+            worker.sizes = ReliableSize(state, fleet)
+            # Intention: and the connection web of the part it works on,
+            # read from the KG and the tree's shape index (Andrew, 2026-09-23).
+            from warp2.parts.patterns import Patterns
+            from warp2.parts.web import PartWeb
+            store = getattr(getattr(fleet, "tagnet", None), "store", None)
+            from warp2.parts.blame import PartBlame
+            from warp2.parts.from_siblings import FromSiblings
+            worker.blame = PartBlame(state)
+            patterns = Patterns(root, state)
+            worker.web = PartWeb(store, patterns, blame=worker.blame)
+            # Intention: and new parts written from the common set first.
+            worker.parts.siblings = FromSiblings(root, patterns)
+    report = {"fleet": fleet, "worker": worker, "skipped": skipped,
+              "models": fleet.names()}
+    if not fleet.names():
+        # Intention: an empty fleet says WHAT TO WRITE, in the same shape the
+        # reader above expects. A system that reports "no models" without
+        # saying how to give it one has made the person go and read the code.
+        report["write_this_to"] = str(Path(root) / ROSTER)
+        report["example"] = EXAMPLE
+    return report
+
+
+def _external_backend(exchange, seconds, stop):
+    """Keep each enlisted participant bound to its own mailbox and deadline."""
+    def answer(prompt):
+        """Intention: ask the outside participant through its exchange, with this backend's time limit and stop."""
+        return exchange.ask(prompt, seconds=seconds, stop=stop)
+    return answer
+
+
+# Intention: A MODEL RUNS IN ITS OWN PROCESS, NEVER IN THIS ONE. A local model
+# loaded in-process takes the loop's memory with it, and a model that crashes or
+# wedges takes the loop down with it — which is the whole reason the pathway
+# supervises children with an enforced deadline instead of calling things. So
+# the weights are loaded by `warp2.models.inference` behind a command boundary,
+# and the answer comes back as one envelope line: anything else the process
+# printed on its way — a loader's progress bar, a CUDA warning — is not mistaken
+# for what the model said.
+def served_name(entry, name: str) -> str:
+    """The name the model's server knows it by.
+
+    Intention: A ROSTER NAME IS NOT ALWAYS THE SERVER'S NAME. Measured
+    2026-09-25: "candidate_fast_coder" is qwen3:1.7b on Ollama
+    (`ollama_model`), but the roster name was sent, Ollama answered 404,
+    and every judge's turn for it came back "(said nothing)".
+    """
+    return str(entry.get("ollama_model") or name) if str(entry.get("how")) == "ollama" else name
+
+
+def _isolated(entry, name, stop, patience=None, chance=False):
+    """Intention: a backend that runs the model in its own child process.
+
+    Builds the warp2.models.inference command for this roster entry and returns
+    an ask function; the child is watched by patience, not by a fixed clock.
+    """
+    from warp2.record import heartbeat
+    cmd = [sys.executable, "-m", "warp2.models.inference",
+           "--path", str(entry["path"]), "--name", served_name(entry, name),
+           "--how", str(entry.get("how", "direct")),
+           "--tokens", str(entry.get("max_tokens", 1024)),
+           # Intention: the model's own window, and the parent's beat pace.
+           "--ctx", str(int(entry.get("context_budget") or 0)),
+           "--beat", str(float(heartbeat.BEAT_SECONDS))]
+    if entry.get("adapter_path"):
+        cmd.extend(["--adapter", str(entry["adapter_path"])])
+    if chance:
+        cmd.append("--chance")
+    # Intention: NO CLOCK ON THE ANSWER. The child says it is still running;
+    # it is ended only when it stops saying so, and how long that silence
+    # may be is learned per model. The roster's `seconds` no longer ends work.
+    if patience is None:
+        from warp2.models.patience import Patience
+        patience = Patience()
+    ask = command_model(cmd, name=name, stop=stop, patience=patience)
+    def answer(prompt):
+        """Intention: ask the child process and return the answer from its WARP2_ANSWER line; fails if there is none."""
+        raw = ask(prompt)
+        for line in reversed(raw.splitlines()):
+            if line.startswith("WARP2_ANSWER="):
+                return json.loads(line.split("=", 1)[1])
+        raise RuntimeError(f"{name} returned no inference envelope")
+    return answer
+
+
+def _isolated_chance(entry, name, stop, patience=None):
+    """Intention (item f, 2026-10-17): a yes/no question answered as the chance of "yes", or None.
+
+    The same watched child as `_isolated`, asked with --chance; None when the
+    service gave no token chances or the child's answer is not the chance it
+    should be, so the caller keeps the text path and says so.
+    """
+    answer = _isolated(entry, name, stop, patience, chance=True)
+
+    def chance_of(prompt):
+        """Intention: the child's {"chance"} read as a number from 0 to 1, or None."""
+        try:
+            found = json.loads(answer(prompt)).get("chance")
+            return None if found is None else max(0.0, min(1.0, float(found)))
+        except (TypeError, ValueError, AttributeError):
+            return None
+    return chance_of

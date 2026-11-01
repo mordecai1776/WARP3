@@ -1,0 +1,1005 @@
+# WARP2/warp2/store/procedural.py
+#
+# ============================================================================
+#  Pathway   : WARP2/warp2/store/procedural.py
+#  Used by   : warp2/store/context.py (offers procedural situational guidance),
+#              warp2/work/loop.py (seeds action graphs and evolves them on settlement),
+#              warp2/run.py (CLI inspection of procedural memory).
+#  Uses      : warp2/store/store.py, warp2/record/evidence.py, warp2/util.py,
+#              warp2/settings.py.
+#  Description:
+#    Modular procedural micro-graphs acting as memory for actions, coordinated
+#    and pulled together through the Knowledge Graph. Inspired by Google's
+#    research (arXiv:2609.09153, 2026): (procedure, relation, procedure) triplets
+#    with conditions, guidance, and self-evolving pitfalls.
+#  User intention (Andrew, 2026-09-10):
+#    "add or adapt a part to let the warp have and use a procedual graph to act
+#    as a kind of memory for actions, There should be a lot of small ones for
+#    actions not just one big one and we will pull the small ones together
+#    with the kg"
+# ============================================================================
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from dataclasses import dataclass, field
+from typing import Any
+
+from warp2.settings import number, fraction
+from warp2.util import now_iso, sha256_hex, canonical
+
+# Subject prefix for procedural graphs in the Knowledge Graph.
+PROCEDURAL_PREFIX = "procedural:"
+
+# Default budget of procedural guidance items to offer into a context slice.
+DEFAULT_PROCEDURAL_BUDGET = number("WARP2_PROCEDURAL_BUDGET", 2, minimum=1)
+
+# Weight adjustment rate for self-evolution on success/failure (Google 2026).
+EVOLUTION_ALPHA = fraction("WARP2_PROCEDURAL_ALPHA", 0.2, minimum=0.01)
+
+# Maximum pitfalls kept per edge to prevent unbounded accumulation.
+MAX_PITFALLS_PER_EDGE = number("WARP2_PROCEDURAL_MAX_PITFALLS", 5, minimum=1)
+
+
+@dataclass
+class ProceduralEdge:
+    """A directed triplet (source, relation, target) with situational metadata.
+
+    Intention: following Google's 2026 Procedural Graphs formulation, edges
+    explicitly represent transitions between action procedures with conditions,
+    action guidance, and pitfalls learned from past execution failures.
+    """
+    source: str
+    relation: str
+    target: str
+    condition: str = ""
+    guidance: str = ""
+    pitfalls: list[str] = field(default_factory=list)
+    weight: float = 1.0
+    success_count: int = 0
+    failure_count: int = 0
+
+    def to_dict(self) -> dict[str, Any]:
+        """Convert edge to dictionary representation."""
+        return {
+            "source": self.source,
+            "relation": self.relation,
+            "target": self.target,
+            "condition": self.condition,
+            "guidance": self.guidance,
+            "pitfalls": list(self.pitfalls),
+            "weight": round(float(self.weight), 4),
+            "success_count": int(self.success_count),
+            "failure_count": int(self.failure_count),
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> ProceduralEdge:
+        """Create an edge from dictionary data."""
+        return cls(
+            source=str(data.get("source") or ""),
+            relation=str(data.get("relation") or "leads_to"),
+            target=str(data.get("target") or ""),
+            condition=str(data.get("condition") or ""),
+            guidance=str(data.get("guidance") or ""),
+            pitfalls=list(data.get("pitfalls") or []),
+            weight=float(data.get("weight", 1.0)),
+            success_count=int(data.get("success_count", 0)),
+            failure_count=int(data.get("failure_count", 0)),
+        )
+
+
+class ProceduralGraph:
+    """A small, modular procedural micro-graph representing memory for a single action.
+
+    Intention: Andrew's rule — 'a lot of small ones for actions not just one big
+    one'. Each micro-graph encapsulates a focused procedural workflow (typically
+    3 to 8 steps), tracks its active node, provides situational guidance for
+    decision-making, and self-evolves its weights and pitfalls based on outcomes.
+    """
+
+    def __init__(self, name: str, summary: str = "", entry_node: str = "start",
+                 tags: list[str] | None = None) -> None:
+        self.name = name.strip()
+        self.summary = summary.strip()
+        self.entry_node = entry_node.strip()
+        self.active_node = self.entry_node
+        self.tags: list[str] = [str(t) for t in (tags or [])]
+        self.nodes: dict[str, dict[str, Any]] = {}
+        self.edges: list[ProceduralEdge] = []
+        if self.entry_node:
+            self.add_node(self.entry_node, description="Entry state for this procedure")
+
+    def add_node(self, name: str, description: str = "", terminal: bool = False,
+                 tags: list[str] | None = None, **attrs) -> None:
+        """Add a procedural state node to the micro-graph with optional web tags."""
+        name = name.strip()
+        if not name:
+            return
+        node_info = {
+            "description": description,
+            "terminal": bool(terminal),
+            "tags": [str(t) for t in (tags or [])],
+        }
+        node_info.update(attrs)
+        self.nodes[name] = node_info
+
+    def add_edge(self, source: str, relation: str, target: str, condition: str = "",
+                 guidance: str = "", pitfalls: list[str] | None = None, weight: float = 1.0) -> ProceduralEdge:
+        """Add a directed procedural transition triplet (u, r, v) to the micro-graph."""
+        source = source.strip()
+        target = target.strip()
+        relation = relation.strip() or "leads_to"
+        if source not in self.nodes:
+            self.add_node(source)
+        if target not in self.nodes:
+            self.add_node(target)
+        edge = ProceduralEdge(
+            source=source,
+            relation=relation,
+            target=target,
+            condition=condition.strip(),
+            guidance=guidance.strip(),
+            pitfalls=list(pitfalls or []),
+            weight=float(weight),
+        )
+        self.edges.append(edge)
+        return edge
+
+    def outgoing_edges(self, node: str | None = None) -> list[ProceduralEdge]:
+        """Return all outgoing transitions from the given node (or active node)."""
+        origin = (node or self.active_node).strip()
+        return [e for e in self.edges if e.source == origin]
+
+    def degree_of_separation(self, from_node: str, to_node: str) -> int:
+        """Calculate graph distance (degrees of separation) between two nodes."""
+        from_node = from_node.strip()
+        to_node = to_node.strip()
+        if from_node == to_node:
+            return 0
+        visited = {from_node}
+        queue = [(from_node, 0)]
+        while queue:
+            curr, d = queue.pop(0)
+            for edge in self.outgoing_edges(curr):
+                nxt = edge.target
+                if nxt == to_node:
+                    return d + 1
+                if nxt not in visited:
+                    visited.add(nxt)
+                    queue.append((nxt, d + 1))
+        return -1
+
+    def branches_from(self, node: str, max_depth: int = 2) -> list[dict[str, Any]]:
+        """Traverse downstream branches for hierarchical degree-of-separation compression."""
+        origin = node.strip()
+        branches = []
+        visited = {origin}
+        queue = [(origin, 0, [])]
+        while queue:
+            curr, d, path = queue.pop(0)
+            if d >= max_depth:
+                continue
+            for edge in self.outgoing_edges(curr):
+                nxt = edge.target
+                if nxt not in visited:
+                    visited.add(nxt)
+                    new_path = path + [nxt]
+                    branches.append({
+                        "source": curr,
+                        "target": nxt,
+                        "relation": edge.relation,
+                        "degree": d + 1,
+                        "path": list(new_path),
+                    })
+                    queue.append((nxt, d + 1, new_path))
+        return branches
+
+    def induce_substep(self, source: str, target: str, new_node: str,
+                       description: str = "", condition: str = "",
+                       guidance: str = "", tags: list[str] | None = None) -> bool:
+        """Split a transition (u, leads_to, v) and induce an intermediate verification sub-step.
+
+        Intention: dynamic node induction from Google's Sept 2026 paper. When a direct
+        transition fails repeatedly or requires intermediate preparation (e.g. syntax
+        parsing or contract validation), inserting a sub-step isolates and eliminates
+        recurrent failure modes.
+        """
+        source = source.strip()
+        target = target.strip()
+        new_node = new_node.strip()
+        if not source or not target or not new_node:
+            return False
+        if source not in self.nodes or target not in self.nodes or new_node in self.nodes:
+            return False
+
+        # Find matching edge
+        matched_idx = -1
+        for i, edge in enumerate(self.edges):
+            if edge.source == source and edge.target == target:
+                matched_idx = i
+                break
+
+        if matched_idx == -1:
+            return False
+
+        old_edge = self.edges.pop(matched_idx)
+
+        # Register new node
+        self.add_node(new_node, description=description, tags=tags or [])
+
+        # Insert intermediate edge: source -> new_node
+        self.add_edge(
+            source=source,
+            relation="leads_to",
+            target=new_node,
+            condition=condition or old_edge.condition,
+            guidance=guidance or f"Verify and prepare state before proceeding to {target}.",
+            weight=1.0,
+        )
+
+        # Insert onward edge: new_node -> target
+        self.add_edge(
+            source=new_node,
+            relation=old_edge.relation,
+            target=target,
+            condition=f"verified at [{new_node}]",
+            guidance=old_edge.guidance,
+            pitfalls=list(old_edge.pitfalls),
+            weight=max(1.0, old_edge.weight),
+        )
+        return True
+
+    def situational_guidance(self, node: str | None = None, max_degree: int = 2) -> dict[str, Any]:
+        """Generate structured situational guidance with degree-of-separation compression.
+
+        Intention: localized egocentric guidance (Google 2026). Immediate Degree-1
+        options are presented in full detail (conditions, instructions, pitfalls), while
+        Degree-2+ paths are compressed into concise branch summaries, reducing token
+        and context bloat.
+        """
+        current = (node or self.active_node).strip()
+        candidates = self.outgoing_edges(current)
+        candidates.sort(key=lambda e: -e.weight)
+
+        node_info = self.nodes.get(current, {})
+        node_tags = node_info.get("tags") or self.tags
+
+        options = []
+        for edge in candidates:
+            # Degree 2+ downstream compressed branch projection
+            branch_paths = []
+            if max_degree >= 2:
+                downstream = self.branches_from(edge.target, max_depth=max_degree - 1)
+                for b in downstream:
+                    branch_paths.append(b["target"])
+
+            options.append({
+                "target": edge.target,
+                "relation": edge.relation,
+                "condition": edge.condition,
+                "guidance": edge.guidance,
+                "pitfalls": list(edge.pitfalls),
+                "weight": edge.weight,
+                "score": f"{edge.success_count}W/{edge.failure_count}L",
+                "branches": branch_paths,
+            })
+
+        tag_suffix = f" (tags: {', '.join(node_tags)})" if node_tags else ""
+        rendered_lines = [
+            f"Active procedural step: [{current}] in {self.name}{tag_suffix}",
+            f"Summary: {self.summary}" if self.summary else "",
+        ]
+        if options:
+            rendered_lines.append("Candidate next steps (Degree 1):")
+            for opt in options:
+                cond = f" [when: {opt['condition']}]" if opt["condition"] else ""
+                rendered_lines.append(f"  -> {opt['relation']} to [{opt['target']}]{cond}")
+                if opt["guidance"]:
+                    rendered_lines.append(f"     Guidance: {opt['guidance']}")
+                if opt["pitfalls"]:
+                    rendered_lines.append(f"     Pitfalls to avoid: {'; '.join(opt['pitfalls'])}")
+                if opt.get("branches"):
+                    rendered_lines.append(f"     Branches beyond (Degree 2+): {' -> '.join([f'[{b}]' for b in opt['branches']])}")
+        else:
+            rendered_lines.append("  (Terminal or checkpoint step; procedure complete)")
+
+        return {
+            "graph": self.name,
+            "summary": self.summary,
+            "active_node": current,
+            "tags": list(node_tags),
+            "is_terminal": bool(self.nodes.get(current, {}).get("terminal")),
+            "options": options,
+            "rendered": "\n".join(line for line in rendered_lines if line),
+        }
+
+    def advance(self, target: str, success: bool = True, pitfall: str = "") -> bool:
+        """Advance the active node and evolve edge weights and pitfalls.
+
+        Intention: dynamic self-evolution from the Google 2026 paper. Successful
+        traversals strengthen transition weights, while failures weaken weights
+        and record the specific error/pitfall on the edge.
+        """
+        target = target.strip()
+        current = self.active_node
+        # Find matching edge
+        matched_edge = None
+        for edge in self.edges:
+            if edge.source == current and edge.target == target:
+                matched_edge = edge
+                break
+
+        if matched_edge is not None:
+            if success:
+                matched_edge.success_count += 1
+                matched_edge.weight = min(5.0, matched_edge.weight + float(EVOLUTION_ALPHA))
+            else:
+                matched_edge.failure_count += 1
+                matched_edge.weight = max(0.1, matched_edge.weight - float(EVOLUTION_ALPHA))
+                if pitfall and pitfall.strip():
+                    cleaned_pitfall = pitfall.strip()
+                    if cleaned_pitfall not in matched_edge.pitfalls:
+                        matched_edge.pitfalls.append(cleaned_pitfall)
+                        if len(matched_edge.pitfalls) > int(MAX_PITFALLS_PER_EDGE):
+                            matched_edge.pitfalls.pop(0)
+
+        if target in self.nodes:
+            self.active_node = target
+            return True
+        return False
+
+    def reset(self) -> None:
+        """Reset active node to entry state."""
+        self.active_node = self.entry_node
+
+    def to_dict(self) -> dict[str, Any]:
+        """Serialize micro-graph to dictionary."""
+        return {
+            "name": self.name,
+            "summary": self.summary,
+            "tags": list(self.tags),
+            "entry_node": self.entry_node,
+            "active_node": self.active_node,
+            "nodes": {k: dict(v) for k, v in self.nodes.items()},
+            "edges": [e.to_dict() for e in self.edges],
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> ProceduralGraph:
+        """Reconstruct micro-graph from dictionary."""
+        graph = cls(
+            name=str(data.get("name") or ""),
+            summary=str(data.get("summary") or ""),
+            entry_node=str(data.get("entry_node") or "start"),
+            tags=list(data.get("tags") or []),
+        )
+        graph.active_node = str(data.get("active_node") or graph.entry_node)
+        graph.nodes = {str(k): dict(v) for k, v in (data.get("nodes") or {}).items()}
+        graph.edges = [ProceduralEdge.from_dict(e) for e in (data.get("edges") or [])]
+        return graph
+
+
+class ProceduralMemory:
+    """The procedural memory coordinator, stitching small micro-graphs via the Knowledge Graph.
+
+    Intention: Andrew's architecture — 'There should be a lot of small ones for
+    actions not just one big one and we will pull the small ones together with the kg'.
+    This manager holds the catalog of action micro-graphs, synchronizes them with
+    the Knowledge Graph (`Store`), weaves cross-graph links using native KG relations
+    (`triggers`, `depends_on`, `defines`), and feeds situational guidance unasked into
+    the context slice.
+    """
+
+    def __init__(self, store, evidence=None, root=None) -> None:
+        self.store = store
+        self.evidence = evidence or getattr(store, "evidence", None)
+        self.root = Path(root) if root else None
+        self._graphs: dict[str, ProceduralGraph] = {}
+        self._links: list[dict[str, Any]] = []
+        self._seeded = False
+
+    def register(self, graph: ProceduralGraph, sync_kg: bool = False) -> ProceduralGraph:
+        """Register a procedural micro-graph in memory and optionally synchronize to the KG."""
+        self._graphs[graph.name] = graph
+        if sync_kg and self.store is not None:
+            self.save_to_kg(graph)
+        return graph
+
+    def get(self, name: str) -> ProceduralGraph | None:
+        """Retrieve a procedural micro-graph by name from memory or the KG."""
+        name = name.strip()
+        if name in self._graphs:
+            return self._graphs[name]
+        # Attempt to load from KG
+        loaded = self.load_from_kg(name)
+        if loaded:
+            self._graphs[name] = loaded
+            return loaded
+        return None
+
+    def all_graphs(self) -> list[ProceduralGraph]:
+        """Return all active procedural micro-graphs."""
+        if not self._seeded:
+            self.seed_defaults()
+        return list(self._graphs.values())
+
+    def link_graphs(self, from_name: str, relation: str, to_name: str, reason: str = "",
+                    sync_kg: bool = False) -> dict[str, Any]:
+        """Weave two procedural micro-graphs together using Knowledge Graph relations.
+
+        Intention: this is where the Knowledge Graph fulfills its purpose as the
+        WARP — holding the cross-action coordination threads under tension.
+        Relation can be 'triggers' (action A causes action B), 'depends_on'
+        (action B requires action A), or 'derives'.
+        """
+        subj = f"{PROCEDURAL_PREFIX}{from_name.replace(PROCEDURAL_PREFIX, '')}"
+        obj = f"{PROCEDURAL_PREFIX}{to_name.replace(PROCEDURAL_PREFIX, '')}"
+        relation = relation.strip()
+        entry = {"from": subj, "relation": relation, "to": obj, "reason": reason}
+        if entry not in self._links:
+            self._links.append(entry)
+
+        if sync_kg and self.store is not None:
+            self.store.assert_fact(subj, relation, obj=obj)
+            if reason:
+                self.store.assert_fact(subj, "has", attr=f"link_reason:{relation}:{obj}", value=reason)
+
+        return entry
+
+    def get_workflow(self, start_name: str, depth: int = 2) -> list[dict[str, Any]]:
+        """Traverse connected procedural micro-graphs across the Knowledge Graph and memory."""
+        subj = f"{PROCEDURAL_PREFIX}{start_name.replace(PROCEDURAL_PREFIX, '')}"
+
+        workflow = []
+        visited = set()
+        seen_links = set()
+        frontier = [(subj, 0)]
+
+        while frontier:
+            current, d = frontier.pop(0)
+            if current in visited or d >= depth:
+                continue
+            visited.add(current)
+
+            # Check in-memory links first
+            for link in self._links:
+                if link["from"] == current and link["relation"] in ("triggers", "depends_on", "derives"):
+                    key = (link["from"], link["relation"], link["to"])
+                    if key not in seen_links:
+                        seen_links.add(key)
+                        workflow.append(link)
+                    frontier.append((link["to"], d + 1))
+
+            # Also check persisted KG facts in the store if present
+            if self.store is not None:
+                for fact in self.store.current(subject=current):
+                    rel = fact.get("relation")
+                    obj = fact.get("object")
+                    if rel in ("triggers", "depends_on", "derives") and str(obj or "").startswith(PROCEDURAL_PREFIX):
+                        key = (current, rel, str(obj))
+                        if key not in seen_links:
+                            seen_links.add(key)
+                            workflow.append({"from": current, "relation": rel, "to": str(obj)})
+                        frontier.append((str(obj), d + 1))
+
+        return workflow
+
+    def save_to_kg(self, graph: ProceduralGraph) -> None:
+        """Persist a procedural micro-graph as first-class Knowledge Graph facts."""
+        if self.store is None:
+            return
+        subject = f"{PROCEDURAL_PREFIX}{graph.name.replace(PROCEDURAL_PREFIX, '')}"
+        # Assert fundamental metadata
+        self.store.assert_fact(subject, "has", attr="kind", value="procedural_graph")
+        self.store.assert_fact(subject, "has", attr="name", value=graph.name)
+        self.store.assert_fact(subject, "has", attr="summary", value=graph.summary)
+        self.store.assert_fact(subject, "has", attr="entry_node", value=graph.entry_node)
+        self.store.assert_fact(subject, "has", attr="active_node", value=graph.active_node)
+        self.store.assert_fact(subject, "has", attr="node_count", value=len(graph.nodes))
+        self.store.assert_fact(subject, "has", attr="edge_count", value=len(graph.edges))
+        for tag in graph.tags:
+            self.store.assert_fact(subject, "has", attr="tag", value=tag)
+
+        # Store compact JSON representation in evidence or attribute
+        serialized = json.dumps(graph.to_dict(), sort_keys=True)
+        if self.evidence is not None:
+            digest = self.evidence.put(serialized.encode("utf-8"))
+            self.store.assert_fact(subject, "has", attr="payload_digest", value=digest)
+        else:
+            self.store.assert_fact(subject, "has", attr="payload_json", value=serialized)
+
+    def load_from_kg(self, name: str) -> ProceduralGraph | None:
+        """Load a procedural micro-graph from Knowledge Graph facts and evidence."""
+        if self.store is None:
+            return None
+        subject = f"{PROCEDURAL_PREFIX}{name.replace(PROCEDURAL_PREFIX, '')}"
+        facts = self.store.current(subject=subject)
+        if not facts:
+            return None
+
+        # Check payload digest first
+        for fact in facts:
+            if fact.get("attr") == "payload_digest" and self.evidence is not None:
+                digest = str(fact.get("value") or "")
+                raw = self.evidence.get(digest)
+                if raw:
+                    data = json.loads(raw.decode("utf-8"))
+                    return ProceduralGraph.from_dict(data)
+            elif fact.get("attr") == "payload_json":
+                raw_json = str(fact.get("value") or "")
+                if raw_json:
+                    data = json.loads(raw_json)
+                    return ProceduralGraph.from_dict(data)
+
+        # Fallback reconstruct from atomic facts
+        summary = ""
+        entry_node = "start"
+        active_node = "start"
+        for fact in facts:
+            attr = fact.get("attr")
+            if attr == "summary":
+                summary = str(fact.get("value") or "")
+            elif attr == "entry_node":
+                entry_node = str(fact.get("value") or "start")
+            elif attr == "active_node":
+                active_node = str(fact.get("value") or "start")
+
+        graph = ProceduralGraph(name=name, summary=summary, entry_node=entry_node)
+        graph.active_node = active_node
+        for fact in facts:
+            if fact.get("relation") == "defines":
+                node_obj = str(fact.get("object") or "")
+                node_id = node_obj.split(":")[-1]
+                graph.add_node(node_id)
+        return graph
+
+    def seed_defaults(self) -> None:
+        """Seed standard modular micro-graphs for WARP's core actions and stitch them in the KG.
+
+        Intention: Andrew's requirement — concrete, small procedural graphs for
+        individual actions, woven together via the KG.
+        """
+        if self._seeded:
+            return
+        self._seeded = True
+
+        # 1. Micro-graph: action:test (generating, proving, and committing unit tests)
+        g_test = ProceduralGraph(
+            name="action:test",
+            summary="Autonomous unit test generation, invariant verification, and gate proof",
+            entry_node="inspect_invariants",
+            tags=["tag:test", "tag:invariants", "tag:verification"],
+        )
+        g_test.add_node("inspect_invariants", description="Read artifact source and establish contracts",
+                        tags=["tag:invariants", "tag:ast"])
+        g_test.add_node("draft_assertions", description="Synthesize targeted test assertions",
+                        tags=["tag:test", "tag:assertions"])
+        g_test.add_node("execute_sandbox_proof", description="Execute test under isolated gate proof runner",
+                        tags=["tag:sandbox", "tag:proof"])
+        g_test.add_node("commit_verified_test", description="Record passing proof receipt and verified bytes",
+                        terminal=True, tags=["tag:store", "tag:proof"])
+        g_test.add_node("diagnose_proof_failure", description="Analyze gate refusal or test failure trace",
+                        tags=["tag:repair", "tag:diagnostics"])
+
+        g_test.add_edge(
+            "inspect_invariants", "leads_to", "draft_assertions",
+            condition="artifact source is available and non-empty",
+            guidance="Focus on public functions and edge conditions; do not test private mocks.",
+            pitfalls=["Inventing missing dependencies", "Testing non-existent symbols"]
+        )
+        g_test.add_edge(
+            "draft_assertions", "leads_to", "execute_sandbox_proof",
+            condition="test code syntax is verified by AST parser",
+            guidance="Save draft to sandbox mirror before executing.",
+            pitfalls=["Undefined self variables in closures", "Writing to production disk"]
+        )
+        g_test.add_edge(
+            "draft_assertions", "on_failure", "diagnose_proof_failure",
+            condition="drafted assertions fail syntax parsing or static checks",
+            guidance="Inspect AST syntax error and refine assertions.",
+            pitfalls=["Repeatedly generating invalid Python syntax"]
+        )
+        g_test.add_edge(
+            "execute_sandbox_proof", "on_success", "commit_verified_test",
+            condition="sandbox execution returned 0 failures and 0 errors",
+            guidance="Write test through the verified writes gateway.",
+            pitfalls=["Declaring done without hash-bound proof"]
+        )
+        g_test.add_edge(
+            "execute_sandbox_proof", "on_failure", "diagnose_proof_failure",
+            condition="sandbox execution failed, timed out, or gate refused",
+            guidance="Extract exact failing line and trace root cause via backward slice.",
+            pitfalls=["Blindly retrying the same prompt without diagnosing trace"]
+        )
+        self.register(g_test)
+
+        # 2. Micro-graph: action:repair (cellular self-healing and targeted patching)
+        g_repair = ProceduralGraph(
+            name="action:repair",
+            summary="Cellular self-healing: root-cause diagnosis, targeted patch, and LKG restoration",
+            entry_node="slice_root_cause",
+            tags=["tag:repair", "tag:patch", "tag:self_healing"],
+        )
+        g_repair.add_node("slice_root_cause", description="Trace backward causal slice from error receipt",
+                          tags=["tag:causal", "tag:diagnostics"])
+        g_repair.add_node("locate_failing_frame", description="Identify the single artifact responsible for failure",
+                          tags=["tag:traceback", "tag:frame"])
+        g_repair.add_node("propose_minimal_patch", description="Formulate surgical, bounded correction",
+                          tags=["tag:patch", "tag:ast"])
+        g_repair.add_node("verify_patch_in_sandbox", description="Execute verification suite against patched mirror",
+                          tags=["tag:sandbox", "tag:test"])
+        g_repair.add_node("restore_last_known_good", description="Revert unproven draft to Last Known Good state",
+                          terminal=True, tags=["tag:lkg", "tag:rollback"])
+        g_repair.add_node("apply_verified_repair", description="Write verified patch to tree",
+                          terminal=True, tags=["tag:writes", "tag:lkg"])
+
+        g_repair.add_edge(
+            "slice_root_cause", "leads_to", "isolate_culprit",
+            condition="backward causal slice yields producing entries",
+            guidance="Walk back from consumed artifacts to find the latest producer.",
+            pitfalls=["Blaming downstream symptoms instead of root cause"]
+        )
+        g_repair.add_edge(
+            "isolate_culprit", "leads_to", "propose_minimal_patch",
+            condition="culprit artifact is identified in-tree",
+            guidance="Keep patch minimal and targeted; do not rewrite unrelated modules.",
+            pitfalls=["Broad refactoring during urgent repair"]
+        )
+        g_repair.add_edge(
+            "propose_minimal_patch", "leads_to", "verify_patch_in_sandbox",
+            condition="patch parses cleanly without syntax errors",
+            guidance="Verify that both the regression and pre-existing suites pass.",
+            pitfalls=["Breaking existing passing tests while fixing bug"]
+        )
+        g_repair.add_edge(
+            "verify_patch_in_sandbox", "on_success", "apply_verified_repair",
+            condition="all tests pass in sandbox",
+            guidance="Commit through writes gateway and register new LKG hash.",
+            pitfalls=["Applying unverified edits directly"]
+        )
+        g_repair.add_edge(
+            "verify_patch_in_sandbox", "on_failure", "restore_last_known_good",
+            condition="patch fails verification or causes regression",
+            guidance="Restore artifact to Last Known Good immediately to preserve live tree health.",
+            pitfalls=["Leaving tree in broken unproven state"]
+        )
+        self.register(g_repair)
+
+        # 3. Micro-graph: action:research (investigating needs and stating facts)
+        g_research = ProceduralGraph(
+            name="action:research",
+            summary="Autonomous investigation of knowledge needs and evidence preservation",
+            entry_node="formulate_inquiry",
+            tags=["tag:research", "tag:needs", "tag:evidence"],
+        )
+        g_research.add_node("formulate_inquiry", description="Distill unanswered need into specific question",
+                            tags=["tag:needs", "tag:inquiry"])
+        g_research.add_node("fetch_sources", description="Retrieve web or literature source material",
+                            tags=["tag:sources", "tag:fetch"])
+        g_research.add_node("extract_facts", description="Extract factual statements answering the question",
+                            tags=["tag:facts", "tag:evidence"])
+        g_research.add_node("assert_to_kg", description="Assert verified facts into the store",
+                            terminal=True, tags=["tag:store", "tag:facts"])
+
+        g_research.add_edge(
+            "formulate_inquiry", "leads_to", "fetch_sources",
+            condition="question contains discriminative technical terms",
+            guidance="Target specific authoritative repositories or literature endpoints.",
+            pitfalls=["Recursive research about research need IDs", "Generic search keywords"]
+        )
+        g_research.add_edge(
+            "fetch_sources", "leads_to", "extract_facts",
+            condition="response contains valid content bytes",
+            guidance="Filter out boilerplate, errors, and promotional text.",
+            pitfalls=["Hallucinating answers when sources return 404 or empty"]
+        )
+        g_research.add_edge(
+            "extract_facts", "leads_to", "assert_to_kg",
+            condition="facts map cleanly to valid schema relations",
+            guidance="Assert facts using supports, derives, or has; avoid illegal relations.",
+            pitfalls=["Asserting unverified model beliefs as facts"]
+        )
+        self.register(g_research)
+
+        # 4. Micro-graph: action:practice (skill execution from the skill bible)
+        g_practice = ProceduralGraph(
+            name="action:practice",
+            summary="Autonomous deliberate practice of declared skills from the bible",
+            entry_node="read_skill_contract",
+            tags=["tag:practice", "tag:skills", "tag:mastery"],
+        )
+        g_practice.add_node("read_skill_contract", description="Retrieve obligations and evaluation check",
+                            tags=["tag:skills", "tag:contract"])
+        g_practice.add_node("compose_scenario", description="Generate concrete practice scenario",
+                            tags=["tag:practice", "tag:scenario"])
+        g_practice.add_node("execute_practice", description="Run practice exercise through doer",
+                            tags=["tag:sandbox", "tag:doer"])
+        g_practice.add_node("record_learned_mastery", description="Update learned score and mastery streak",
+                            terminal=True, tags=["tag:mastery", "tag:score"])
+
+        g_practice.add_edge(
+            "read_skill_contract", "leads_to", "compose_scenario",
+            condition="skill is declared in bible with passing criteria",
+            guidance="Anchor scenario to actual project code patterns.",
+            pitfalls=["Practicing artificial toy problems detached from workspace"]
+        )
+        g_practice.add_edge(
+            "compose_scenario", "leads_to", "execute_practice",
+            condition="scenario satisfies obligation bounds",
+            guidance="Measure execution time against learned deadline.",
+            pitfalls=["Overrunning token or timeout budgets"]
+        )
+        g_practice.add_edge(
+            "execute_practice", "leads_to", "record_learned_mastery",
+            condition="practice run produced evaluatable output",
+            guidance="Update learned score using exponential moving average alpha.",
+            pitfalls=["Counting unproven attempts toward mastery"]
+        )
+        self.register(g_practice)
+
+        # 5. Micro-graph: action:refactor (safe structural refactoring)
+        g_refactor = ProceduralGraph(
+            name="action:refactor",
+            summary="Structural code refactoring with AST verification and invariant preservation",
+            entry_node="inspect_callers",
+            tags=["tag:refactor", "tag:ast", "tag:invariants"],
+        )
+        g_refactor.add_node("inspect_callers", description="Map AST call sites and external consumers",
+                            tags=["tag:ast", "tag:callers"])
+        g_refactor.add_node("draft_structural_change", description="Formulate AST-preserving modification",
+                            tags=["tag:ast", "tag:refactor"])
+        g_refactor.add_node("verify_invariants", description="Run complete test suite on modified tree",
+                            tags=["tag:invariants", "tag:test"])
+        g_refactor.add_node("commit_refactor", description="Commit changes via writes gateway",
+                            terminal=True, tags=["tag:store", "tag:writes"])
+
+        g_refactor.add_edge(
+            "inspect_callers", "leads_to", "draft_structural_change",
+            condition="all call sites identified across project packages",
+            guidance="Keep interfaces compatible or update call sites atomically.",
+            pitfalls=["Breaking callers in sibling packages"]
+        )
+        g_refactor.add_edge(
+            "draft_structural_change", "leads_to", "verify_invariants",
+            condition="syntax and imports pass static analysis",
+            guidance="Run both unit and integration tests.",
+            pitfalls=["Renaming public symbols without updating declared doors"]
+        )
+        g_refactor.add_edge(
+            "verify_invariants", "leads_to", "commit_refactor",
+            condition="zero regressions across the test suite",
+            guidance="Apply write and update content digest in the store.",
+            pitfalls=["Committing with failing or skipped tests"]
+        )
+        self.register(g_refactor)
+
+        # --- PULL THE SMALL ONES TOGETHER WITH THE KNOWLEDGE GRAPH ---
+        # The KG acts as the weaver connecting micro-graphs into cross-action workflows
+        self.link_graphs("action:test", "triggers", "action:repair",
+                         reason="A failing unit test triggers cellular self-healing repair")
+        self.link_graphs("action:repair", "depends_on", "action:test",
+                         reason="Cellular repair requires unit tests to verify patch efficacy")
+        self.link_graphs("action:research", "triggers", "action:test",
+                         reason="Newly discovered factual research triggers test writing")
+        self.link_graphs("action:practice", "depends_on", "action:test",
+                         reason="Practicing complex skills relies on verified test harnesses")
+        self.link_graphs("action:refactor", "depends_on", "action:test",
+                         reason="Refactoring requires test coverage to prove invariant preservation")
+
+    def offer(self, focus: str, items: list | None = None, action_kind: str | None = None,
+              budget: int = 0) -> list[dict[str, Any]]:
+        """Select and offer applicable procedural guidance for the current focus and action.
+
+        Intention: offered unasked into `Context.slice` so that workers are
+        immediately grounded with the relevant action memory, active node, candidate
+        next steps, and known pitfalls.
+        """
+        if not self._seeded:
+            self.seed_defaults()
+
+        limit = int(budget or DEFAULT_PROCEDURAL_BUDGET)
+        results = []
+
+        # 1. Match by action kind if specified (e.g. 'test' -> 'action:test')
+        if action_kind:
+            kind_name = f"action:{action_kind.strip()}"
+            graph = self.get(kind_name)
+            if graph:
+                guidance = graph.situational_guidance()
+                results.append(guidance)
+
+        # 2. Match by focus string or entity relations in the store
+        focus_str = str(focus or "").strip()
+        if len(results) < limit and focus_str:
+            if focus_str.startswith("action:") or focus_str.startswith(PROCEDURAL_PREFIX):
+                clean_name = focus_str.replace(PROCEDURAL_PREFIX, "")
+                if clean_name not in [r["graph"] for r in results]:
+                    graph = self.get(clean_name)
+                    if graph:
+                        results.append(graph.situational_guidance())
+
+        # 3. If still space, inspect linked workflows in the KG
+        if len(results) < limit and results:
+            first_graph = results[0]["graph"]
+            workflow = self.get_workflow(first_graph, depth=1)
+            for step in workflow:
+                if len(results) >= limit:
+                    break
+                next_name = step["to"].replace(PROCEDURAL_PREFIX, "")
+                if next_name not in [r["graph"] for r in results]:
+                    next_graph = self.get(next_name)
+                    if next_graph:
+                        guidance = next_graph.situational_guidance()
+                        guidance["linked_via"] = f"{step['relation']} from {first_graph}"
+                        results.append(guidance)
+
+        return results[:limit]
+
+    def record_outcome(self, item: dict[str, Any], done: dict[str, Any],
+                       passed: bool = True, error: str = "") -> dict[str, Any]:
+        """Record the outcome of work execution to evolve the corresponding procedural micro-graph.
+
+        Intention: closes the self-evolution loop (Google 2026). When the gate or
+        proof settling passes or fails, the micro-graph transitions are updated:
+        successful paths are reinforced, and failures record the exact refusal/error
+        message as a pitfall on the edge.
+        """
+        if not self._seeded:
+            self.seed_defaults()
+
+        kind = str(item.get("kind") or "")
+        graph_name = f"action:{kind}" if not kind.startswith("action:") else kind
+        graph = self.get(graph_name)
+
+        if graph is None:
+            return {"graph": "", "evolved": False, "reason": f"no micro-graph for {kind}"}
+
+        # Advance through outgoing edges or entry
+        out_edges = graph.outgoing_edges()
+        target_step = ""
+        if passed:
+            for edge in out_edges:
+                if edge.relation in ("on_success", "leads_to"):
+                    target_step = edge.target
+                    break
+        else:
+            for edge in out_edges:
+                if edge.relation in ("on_failure", "fallback_to"):
+                    target_step = edge.target
+                    break
+
+        if not target_step and out_edges:
+            target_step = out_edges[0].target
+
+        evolved = False
+        if target_step:
+            pitfall_text = error or str(done.get("error") or done.get("said") or "")
+            evolved = graph.advance(target_step, success=passed, pitfall=pitfall_text if not passed else "")
+            # Sync evolved state back to KG
+            self.save_to_kg(graph)
+
+        return {
+            "graph": graph.name,
+            "active_node": graph.active_node,
+            "passed": passed,
+            "target_step": target_step,
+            "evolved": evolved,
+        }
+
+    def refine(self, max_operations: int = 50) -> dict[str, Any]:
+        """Periodic refinement and consolidation of procedural micro-graphs.
+
+        Intention: maintain clean, compact procedural action memory by decaying
+        idle edge weights, pruning stale failure pitfalls, inducing verification
+        sub-steps where recurring failures have clustered, and synchronizing
+        common web tags with the Knowledge Graph.
+        """
+        if not self._seeded:
+            self.seed_defaults()
+
+        pruned_pitfalls = 0
+        induced = 0
+        synced = 0
+        limit = max(1, int(max_operations))
+
+        for graph in list(self._graphs.values()):
+            if limit <= 0:
+                break
+
+            # 1. Prune redundant or overflow pitfalls
+            for edge in graph.edges:
+                if len(edge.pitfalls) > int(MAX_PITFALLS_PER_EDGE):
+                    edge.pitfalls = edge.pitfalls[-int(MAX_PITFALLS_PER_EDGE):]
+                    pruned_pitfalls += 1
+
+            # 2. Check for automated node induction on clustered failures
+            for edge in list(graph.edges):
+                if edge.failure_count >= 2 and len(edge.pitfalls) >= 2:
+                    combined = " ".join(edge.pitfalls).lower()
+                    substep_name = ""
+                    substep_desc = ""
+                    if any(k in combined for k in ("syntax", "parse", "indent")):
+                        substep_name = f"verify_{edge.source}_syntax"
+                        substep_desc = "Verify AST syntax and indentation before execution"
+                    elif any(k in combined for k in ("import", "module", "not found", "nameerror")):
+                        substep_name = f"check_{edge.source}_imports"
+                        substep_desc = "Verify imported modules and declared symbols exist"
+                    elif any(k in combined for k in ("contract", "assertion", "obligation")):
+                        substep_name = f"validate_{edge.source}_contracts"
+                        substep_desc = "Verify contract invariants and obligations"
+
+                    if substep_name and substep_name not in graph.nodes:
+                        ok = graph.induce_substep(
+                            source=edge.source,
+                            target=edge.target,
+                            new_node=substep_name,
+                            description=substep_desc,
+                            tags=["tag:verification", "tag:ast"],
+                        )
+                        if ok:
+                            induced += 1
+                            limit -= 1
+
+            # 3. Synchronize common web tags into the Store if available
+            if self.store is not None:
+                subj = f"{PROCEDURAL_PREFIX}{graph.name.replace(PROCEDURAL_PREFIX, '')}"
+                for tag in graph.tags:
+                    self.store.assert_fact(subj, "has", attr="tag", value=tag)
+                for node_name, node_data in graph.nodes.items():
+                    for tag in node_data.get("tags", []):
+                        self.store.assert_fact(subj, "has", attr=f"node_tag:{node_name}", value=tag)
+                self.save_to_kg(graph)
+                synced += 1
+                limit -= 1
+
+        return {
+            "status": "ok",
+            "pruned_pitfalls": pruned_pitfalls,
+            "induced_substeps": induced,
+            "graphs_synced": synced,
+        }
+
+    def maybe_induce_substep(self, item: dict[str, Any], done: dict[str, Any],
+                             error: str = "") -> bool:
+        """Evaluate whether an unproven attempt warrants splitting the active transition.
+
+        Intention: dynamic node induction from Google's Sept 2026 research. When
+        runtime execution repeatedly stumbles on preventable checks (e.g. syntax,
+        imports, or missing contracts), splitting the transition creates an
+        intermediate verification node to catch the defect early.
+        """
+        kind = str(item.get("kind") or "")
+        graph_name = f"action:{kind}" if not kind.startswith("action:") else kind
+        graph = self.get(graph_name)
+        if graph is None:
+            return False
+
+        err = error or str(done.get("error") or done.get("said") or "")
+        if not err:
+            return False
+
+        for edge in graph.outgoing_edges():
+            if edge.failure_count >= 1:
+                combined = (err + " " + " ".join(edge.pitfalls)).lower()
+                substep_name = ""
+                substep_desc = ""
+                if "syntax" in combined or "parse" in combined:
+                    substep_name = f"validate_ast_{edge.target}"
+                    substep_desc = "Verify AST syntax before running sandbox"
+                elif "import" in combined or "cannot import" in combined:
+                    substep_name = f"resolve_imports_{edge.target}"
+                    substep_desc = "Resolve import dependencies before execution"
+
+                if substep_name and substep_name not in graph.nodes:
+                    ok = graph.induce_substep(
+                        source=edge.source,
+                        target=edge.target,
+                        new_node=substep_name,
+                        description=substep_desc,
+                        tags=["tag:verification", "tag:ast"],
+                    )
+                    if ok and self.store is not None:
+                        self.save_to_kg(graph)
+                    return ok
+        return False

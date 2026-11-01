@@ -1,0 +1,122 @@
+experiment_name = "holographic-multi-dataset"
+seed = 7
+device = "auto"
+
+# Multi-dataset co-training config.
+#
+# The holographic pipeline is shared across all datasets. Each dataset gets
+# its own classification head at the output, but the entire encoding path
+# (binary flatten -> attention -> HDC accumulation -> holographic vector ->
+# PopUpGraph) is shared and trained jointly on randomly interleaved batches
+# from all listed datasets.
+#
+# This forces the attention MLP to learn features that generalize across
+# modalities, resolutions, and class structures — not just CIFAR-10-specific
+# patterns. The attention learns what scalar value patterns are discriminative
+# across ALL datasets simultaneously, which is the intended use of the
+# binary-first universal encoder.
+#
+# Intention: the shared holographic stem sees CIFAR-10 (3x32x32), CIFAR-100
+# (3x32x32), MNIST (1x28x28), FashionMNIST (1x28x28), and SVHN (3x32x32)
+# in random order within each batch. The position encoding distinguishes
+# where in the flattened sequence each value came from. The attention learns
+# a value-based importance function that works for all of them.
+#
+# tinyimagenet is excluded by default (requires manual download).
+# Add it to co_datasets once data/tiny-imagenet-200/ is present.
+
+[holographic]
+enabled = true
+dim = 2048
+codebook_seed = 42
+attention_hidden = 64
+attention_dropout = 0.1
+# Memory management only — does not affect output.
+compute_chunk_size = 256
+
+[data]
+# dataset: primary dataset name (used for image_size reference and fallback).
+dataset = "cifar10"
+# co_datasets: ALL datasets to train on simultaneously.
+# Samples are randomly interleaved each epoch via ConcatDataset + shuffle.
+# Each dataset routes to its own classification head; the encoder is shared.
+co_datasets = ["cifar10", "cifar100", "mnist", "fashionmnist", "svhn"]
+root = "../data"
+batch_size = 128
+num_workers = 0
+val_split = 0.1
+# image_size: all datasets are resized to the largest native resolution in
+# the group (32x32 for this set). Smaller datasets (MNIST 28x28) are
+# upsampled to match so every batch item feeds the same input shape.
+image_size = 32
+
+[model]
+name = "pop_up_graph"
+stage_widths = [32, 64, 128]
+stage_blocks = [2, 2, 2]
+dropout = 0.0
+
+[train]
+epochs = 30
+optimizer = "adamw"
+learning_rate = 0.001
+min_learning_rate = 0.00001
+weight_decay = 0.0005
+scheduler = "cosine"
+label_smoothing = 0.0
+amp = true
+compile = false
+
+[output]
+root = "runs"
+save_every = 1
+
+[graph]
+node_bank_size = 256
+initial_active_nodes = 64
+max_nodes = 2048
+max_levels = 4
+push_node_strategy = "first_member"
+connectivity_mode = "previous_groups_only"
+test_level_limits = [2, 3, 4]
+
+[adaptive]
+enabled = true
+mode = "group_graph"
+grow_threshold = 0.8
+
+[grouping]
+method = "cofire_overlap"
+target_group_size = 8
+min_group_size = 4
+max_group_size = 32
+tightness = 0.6
+cofire_threshold = 0.6
+
+[signals]
+push_weight = 1.0
+pull_weight = 1.0
+usage_weight = 0.8
+ema_decay = 0.95
+promote_threshold = 0.35
+demote_threshold = -0.35
+node_wake_threshold = 0.15
+node_retire_threshold = -0.20
+
+[growth_penalty]
+base_cost = 0.05
+global_node_exponent = 1.15
+level_node_exponent = 1.1
+group_size_exponent = 1.05
+soft_node_budget = 1024
+hard_node_budget = 2048
+
+[automation]
+grouping_policy = "cofire_overlap"
+signal_policy = "weighted_push_pull"
+edit_policy = "threshold_band"
+validation_policy = "quick_val_guard"
+proposal_limit = 4
+cooldown_epochs = 2
+accept_loss_increase = 0.01
+accept_accuracy_drop = 0.002

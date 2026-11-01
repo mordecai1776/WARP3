@@ -1,0 +1,89 @@
+# WARP2/warp2/webs/home.py
+#
+# ============================================================================
+#  Pathway   : WARP2/warp2/webs/home.py
+#  Used by   : warp2/webs/{proof,use_links,use_webs,meaning_webs,task_trees,
+#              order,oracle,arbiter,builder,reader}.py.
+#  Uses      : stdlib sqlite3, pathlib.
+#  Description:
+#    Where the connection KG lives: state/webs/ — one small database for the
+#    links, webs, members, readings and decisions, and the use record it is
+#    rebuilt from. None of it is the base: the store's facts are never here.
+#  User intention (Andrew): clean — the layers kept apart.
+# ============================================================================
+from __future__ import annotations
+
+import sqlite3
+from pathlib import Path
+
+# Intention: the tables, made the first time the database is opened.
+SCHEMA = (
+    "CREATE TABLE IF NOT EXISTS link (a TEXT, b TEXT, weight REAL, at INTEGER, PRIMARY KEY (a, b))",
+    "CREATE TABLE IF NOT EXISTS web (id TEXT PRIMARY KEY, kind TEXT, name TEXT, size INTEGER, "
+    "score REAL, given REAL, done REAL, made_at INTEGER)",
+    "CREATE TABLE IF NOT EXISTS member (web TEXT, subject TEXT, strength REAL, PRIMARY KEY (web, subject))",
+    "CREATE TABLE IF NOT EXISTS proof (subject TEXT PRIMARY KEY, level INTEGER, origin TEXT, how TEXT)",
+    "CREATE TABLE IF NOT EXISTS decision (thing TEXT PRIMARY KEY, value TEXT, level INTEGER, "
+    "evidence TEXT, flips INTEGER, frozen INTEGER)",
+    "CREATE INDEX IF NOT EXISTS member_subject ON member (subject)",
+    # Intention: the pass counter the fade is measured in, and other small readings.
+    "CREATE TABLE IF NOT EXISTS meta (name TEXT PRIMARY KEY, value TEXT)",
+    # Intention: each thing's tags as last read, and when, so the meaning webs
+    # read only what is new plus a turn of the oldest, never everything each turn.
+    "CREATE TABLE IF NOT EXISTS term (subject TEXT, term TEXT, PRIMARY KEY (subject, term))",
+    "CREATE TABLE IF NOT EXISTS term_read (subject TEXT PRIMARY KEY, tick INTEGER)",
+    # Intention: the meaning lattice — which web is the more general of two.
+    "CREATE TABLE IF NOT EXISTS web_link (general TEXT, specific TEXT, PRIMARY KEY (general, specific))",
+    # Intention: how work went when a web's members were in its context, per
+    # kind of work, split by where the member came from (given or done).
+    "CREATE TABLE IF NOT EXISTS web_use (web TEXT, kind TEXT, origin TEXT, got REAL, n REAL, "
+    "PRIMARY KEY (web, kind, origin))",
+    # Intention: connections carried over from the old webs (two things with
+    # the same name in different webs). Given, so they never fade; how much
+    # they count is the learned given_lead.
+    "CREATE TABLE IF NOT EXISTS given_link (a TEXT, b TEXT, why TEXT, PRIMARY KEY (a, b))",
+    # Intention: how many things two webs share — the webs' own connections
+    # to each other, as the old webs counted their crossings.
+    "CREATE TABLE IF NOT EXISTS web_cross (a TEXT, b TEXT, shared INTEGER, PRIMARY KEY (a, b))",
+    # Intention: the web tags' families — which web a new web grew from.
+    "CREATE TABLE IF NOT EXISTS web_parent (child TEXT PRIMARY KEY, parent TEXT)",
+    # Intention: each web's members as last written into the KG, so only
+    # what changed is written (warp2/webs/web_tags.py).
+    "CREATE TABLE IF NOT EXISTS web_noted (web TEXT, subject TEXT, PRIMARY KEY (web, subject))",
+)
+
+
+def folder(state_dir) -> Path:
+    """Intention: state/webs, made on first use."""
+    path = Path(state_dir) / "webs"
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def db(state_dir) -> sqlite3.Connection:
+    """Intention: the connection KG's database, with its tables."""
+    con = sqlite3.connect(str(folder(state_dir) / "webs.sqlite3"))
+    for line in SCHEMA:
+        con.execute(line)
+    return con
+
+
+# Intention: the kinds of web, and how a web's name starts — so a web that
+# brought context (its name as the `via`) is told apart from a tag.
+WEB_KINDS = ("use", "meaning", "task", "old")
+
+
+def is_web(name: str) -> bool:
+    """Intention: whether a `via` is one of the webs rather than a tag of the base."""
+    return str(name).split(":", 1)[0] in WEB_KINDS and ":" in str(name)
+
+
+def tick(con) -> int:
+    """Intention: the pass counter — how many settled units the links have seen."""
+    row = con.execute("SELECT value FROM meta WHERE name = 'tick'").fetchone()
+    return int(row[0]) if row else 0
+
+
+def set_tick(con, value: int) -> None:
+    """Intention: the pass counter moved on by one settled unit."""
+    con.execute("INSERT OR REPLACE INTO meta VALUES ('tick', ?)", (str(int(value)),))

@@ -1,0 +1,1503 @@
+# WARP2/projects/behemoth_eye/eye/warp_eye.py
+#
+# ============================================================================
+#  Pathway   : WARP2/projects/behemoth_eye/eye/warp_eye.py
+#  Used by   : warp2/decide/model.py, warp2/train/weigher.py,
+#              warp2/train/block_pairs.py, warp2/work/side/eye.py (and its
+#              tests, test_eye_needs_and_names),
+#              eye/warp_pictures.py; eye/tests.
+#  Uses      : eye/carried_tally.py (CarriedTally — per-look sub-concept counts, muse-617),
+#              eye/depth_painter.py (DepthPainter — the depth action pair, BUILD_LOG 659),
+#              eye/save_pace.py (SavePace, ChangedFiles — saves paced by cost,
+#              files written only when changed), eye/eye.py (Eye, RAW_MADE), eye/painter.py (Painter — the pop
+#              pair; and the best drawing so far, kept apart), eye/master_practice.py,
+#              eye/replay.py (old kept examples taught beside new, 2026-10-09),
+#              pairs/rest.py (idle networks rest at each save), eye/pace.py (Pace —
+#              how fast a part learns, measured), eye/made.py (Made — how
+#              much made data is worth making), eye/training
+#              (teach_master), heads (ArrayReader, Shape, Metadata, Origin),
+#              pairs/fronts.py (IMAGE, VECTOR), eye/hierarchy/summary.py
+#              (hierarchy.json, for the window); numpy, torch; (stdlib) json,
+#              math, os, time, pathlib.
+#  Description:
+#    The one Eye the WARP has. The master is the entire Eye; everything the
+#    WARP used a pop-network pair for is now a PART of it — a set of the
+#    Eye's own concepts ("decide: <point>: <choice>", "worth: <kind>:
+#    <band>", "blocks: <domain>: right" ...), taught and read through the
+#    Eye, in the one shared concept space, so the Eye can derive concepts
+#    from all of them together.
+#      * WarpEye — the Eye for a state folder (one per process), its parts,
+#        what each part has been taught since its last tensegrity round, the
+#        painter; saved whole under state/models/eye.
+#      * EyePart — a part, answering the way a pair did (a share per class)
+#        so the WARP's callers keep working unchanged.
+#      * EyeMaster — the "everything" part: the Eye itself. What it is taught
+#        is kept; at the WARP's Eye step the whole Eye sees each, and the
+#        master is taught the conclusion.
+#      * EyeBook — the book the WARP opens parts from, in place of PairBook.
+#    A part is given tags — named numbers or formed tags — or text or code,
+#    and reads them as a web of tag-tokens (heads/web.py). (Hashed vectors
+#    and pictures are still taken.)
+#    Every part learns each example at once (a plain step), and keeps it; the
+#    WARP's Eye step (warp2/work/side/eye.py) later trains each part's kept
+#    examples by tensegrity training, with synthetic data.
+#    Each part's kept set is kept by the map: after a round, an example
+#    stays while training it still teaches (Eye.train_set's `keep`), and a
+#    set is trained again when something new comes in. The turn's time is
+#    given out by what each part is measurably learning a second (#121,
+#    eye/pace.py): the parts that are learning get it, a part that is not is
+#    passed over, and a big set is worked through over turns. The everything
+#    part's pieces are also where the Eye's needs come from (what the WARP
+#    did after each) and where its approved actions answer beside the WARP
+#    (`answer_with_actions`, counted in answers.json). The maps are written
+#    where the WARP can read them (maps.json).
+#    The Eye speaks (#116, #117): its say pair is taught answers word by
+#    word (`learn_to_say`, the chat's learning) and says them (`say`),
+#    reading the concepts the prompt carries and the words just said most
+#    strongly, so it can put answers together from parts; the answers it
+#    cannot say yet are saved with it. It acts and speaks from a quiet
+#    look that changes nothing it knows.
+#  User intention (Andrew, 2026-09-19): "get the eye in place of the pop
+#    network in all places where the master is the entire eye and all the
+#    rest are just parts. That it will use to derive concepts." "The eye
+#    will be trained by the warp". (2026-10-05) "it should just be the pair
+#    and the master" — the pop pair is strictly the painter.
+# ============================================================================
+"""The WARP's one Eye, and its parts."""
+from __future__ import annotations
+
+import json
+import math
+import os
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+import torch
+import logging
+
+_ADAPTIVE_SRC = Path(__file__).resolve().parents[2] / "adaptive_layers_by_attention" / "src"
+if _ADAPTIVE_SRC.is_dir() and str(_ADAPTIVE_SRC) not in sys.path:
+    sys.path.insert(0, str(_ADAPTIVE_SRC))
+
+# These imports intentionally follow the optional adaptive-layer sys.path
+# setup above, so installations without that companion keep working.
+from ..pairs.fronts import IMAGE, VECTOR  # noqa: E402
+from .eye import Eye  # noqa: E402
+from .carried_tally import CarriedTally  # noqa: E402
+from .heads import WEB, ArrayReader, Metadata, Origin, Shape  # noqa: E402
+from .painter import Painter, pair_back  # noqa: E402
+from .save_pace import ChangedFiles, SavePace  # noqa: E402
+
+# Intention (Andrew, 2026-10-05: "it should just be the pair and the master"):
+# where the pop pair painter is kept.
+PAINTER_FILES = {"pop": "painter.pt"}
+# Intention: where the best drawing so far is kept (a copy of a painter, see `keep_best`).
+BEST_FILE = "painter_best.pt"
+# Intention (Andrew, 2026-10-25; BUILD_LOG 659): the depth map's action pair, kept beside the painter.
+DEPTH_FILE = "depth_action.pt"
+# Intention (BUILD_LOG 816): the picture head's reading and true-picture pairs, kept beside the Eye (its concepts are
+# the Eye's own, in the pairs folder).
+HEAD_FILE = "picture_head.pt"
+
+RECORDS = "warp record"
+
+# Intention: the Eye's own speaking action — its choices are words (tokens),
+# one a step, and rest ends what it says.
+SAY = "say"
+
+# Intention: every fifth example the machine gives a part is held back for
+# measuring — the same rule every pair follows.
+HOLD_EVERY = 5
+
+# Intention: a record's named numbers are read point for point — each value
+# is a separate name (fronts.named_vector hashes names to places), so seeing
+# them coarsely would blur one name into the next. Measured 2026-09-19: at
+# the 1-D retina of 64 two records that differ in one name read 0.001 apart
+# and a decision could not be learned in 150 outcomes.
+RECORD_WIDTH = 256
+EVERYTHING = "everything"
+
+
+def _atomic(path: Path, write) -> None:
+    """Intention: a file written whole under a temporary name and moved into place — never torn."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(path.name + ".tmp")
+    write(temporary)
+    os.replace(temporary, path)
+
+
+def _flush_all() -> None:
+    """Intention: at the end of the process, every open Eye with a save held back is written."""
+    for held in list(_registry().values()):
+        if getattr(held, "unsaved", False):
+            try:
+                held.save(force=True)
+            except Exception as exc:  # Intention: one Eye failing to write must not stop the others.
+                logging.getLogger("warp2.eye").warning("held-back Eye save failed: %r", exc)
+
+
+def _write_held_for(home) -> None:
+    """Intention: before a folder is read, an open Eye of that folder with a held-back save writes it."""
+    if home is None:
+        return
+    held = _registry().get(str(Path(home).resolve()))
+    if held is not None and getattr(held, "unsaved", False):
+        held.save(force=True)
+
+
+def _flush_at_exit() -> None:
+    """Intention: register the end-of-process write once per process, however many Eyes open."""
+    import atexit
+    holder = sys.modules.get("_warp_eye_flush")
+    if holder is None:
+        import types
+        holder = types.ModuleType("_warp_eye_flush")
+        sys.modules["_warp_eye_flush"] = holder
+        atexit.register(_flush_all)
+
+
+def _example_key(item) -> str:
+    """Intention: a kept example's identity — its input and its label — the same however often it is kept."""
+    import hashlib
+    raw = json.dumps([item[0] if item[1] == WEB else np.asarray(item[0]).tolist(), item[1], item[2]],
+                     sort_keys=True, default=str)
+    return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:24]
+
+
+def _registry() -> dict:
+    """The open Eyes of this process, shared however this file was imported.
+
+    Intention: the WARP imports this file as `projects.behemoth_eye.eye...`
+    and the picture side as `behemoth_eye.eye...`; Python treats those as two
+    modules, so a class-level dict would give each its own Eye for the same
+    folder, and each would save over the other's learning. One dict kept in
+    sys.modules is shared by both.
+    """
+    import sys
+    import types
+    holder = sys.modules.get("_warp_eye_registry")
+    if holder is None:
+        holder = types.ModuleType("_warp_eye_registry")
+        holder.open = {}
+        sys.modules["_warp_eye_registry"] = holder
+    return holder.open
+
+
+class WarpEye:
+    """The Eye for one state folder, and everything the WARP keeps with it."""
+
+    def __init__(self, home, device: str = "") -> None:
+        """Intention: loaded from the state folder when it has been saved before, else made new."""
+        self.home = Path(home) if home is not None else None
+        self.device = str(device)
+        # Intention (2026-10-16): AN EYE READ FROM A FOLDER SEES WHAT IS HELD
+        # BACK FOR IT — an open Eye with an unwritten save for the same folder
+        # writes it first, so a paced save never makes a reader see old work.
+        _write_held_for(self.home)
+        # Intention (2026-10-16): SAVES ARE PACED BY WHAT THEY COST, and a file
+        # is written only when it changed (eye/save_pace.py). Anything held
+        # back is written when the Eye is let go or the process ends.
+        self.pace = SavePace()
+        self.changed = ChangedFiles()
+        self.unsaved = False
+        _flush_at_exit()
+        saved = self.home / "eye.pt" if self.home else None
+        self.eye = Eye.load(saved, device) if saved is not None and saved.is_file() else Eye(device=device)
+        # Observation provenance only; never stored as learning or a model input.
+        self.eye.concept_cycle.observation_home = self.home
+        # Intention: what the Eye uses this moment, written where the window's
+        # Eye tab shows it, constant down its right (Andrew, 2026-09-26: "the
+        # eye tab should have and active thing constant on the right").
+        if self.home is not None:
+            self.eye.watch = self._now
+        self._ensure_heads()
+        self.parts = self._read_json("parts.json", {})
+        self.answers = self._read_json("answers.json", {})
+        self.speaking = self._read_json("speaking.json", {})
+        said = self._read_torch("speaker.pt", None)
+        if said is not None:
+            from ..pairs.pop_pair import PopPair
+            self.speaker = PopPair.restore(said, device)
+        else:
+            self.speaker = None
+        # Intention: the answers the Eye cannot say yet, as prompts (tags) and
+        # words — saved with the Eye, so a restart goes on where it was.
+        self.to_say: list = list(self.speaking.get("to_say", []))
+        # Intention (Andrew, 2026-10-16: "Then lets do b"): the answers that
+        # left that set, still checked after each lesson until they have
+        # stayed right as long as they took to learn (see `learn_to_say`).
+        self.watched: list = list(self.speaking.get("watched", []))
+        self._pending = None
+        # Intention (Andrew, 2026-10-05: "it should just be the pair and the
+        # master"): strictly the PopPair painter and the master — no redundant
+        # plain painter network. `painter` is the PopPair drawing now.
+        self.painters = {"pop": Painter(3, device)}
+        for name, file in PAINTER_FILES.items():
+            kept = self._read_torch(file, None)
+            if kept is not None:
+                self.painters[name].pair = pair_back(kept, device)
+        drawn = self._read_json("painter.json", {})
+        self.drawing = str(drawn.get("drawing", "pop"))
+        if self.drawing not in self.painters:
+            self.drawing = "pop"
+        # Intention (2026-10-03, measured — build log 242): THE BEST DRAWING
+        # SO FAR IS KEPT APART. The painters above keep every lesson; `best`
+        # is a copy, never taught, of whichever painter last drew closest,
+        # and it is what draws. Putting a learner back when a round made it
+        # worse kept the live painters at a plain grey picture for rounds on
+        # end (a painter gets worse before it gets better); kept apart, the
+        # drawing never goes backward and the learners still go forward.
+        self.best = None
+        self.best_error = drawn.get("best_error")
+        kept = self._read_torch(BEST_FILE, None)
+        if kept is not None:
+            self.best = Painter(3, device)
+            self.best.pair = pair_back(kept, device)
+        self.eye.actions.need("draw", ["pixels"], effect=lambda choice, strength: "draw")
+        # Intention (Andrew, 2026-10-25: "have the depth map as a action
+        # network pair"; BUILD_LOG 659): the depth map is drawn by its own
+        # action pair, the painter's way, from what the Eye sees in the photo
+        # (eye/depth_painter.py), and it is one of the Eye's actions.
+        from .depth_painter import DepthPainter
+        self.depth = DepthPainter(device)
+        kept = self._read_torch(DEPTH_FILE, None)
+        if kept is not None:
+            self.depth.pair = pair_back(kept, device)
+        self.eye.actions.need("depth", ["depth map"], effect=lambda choice, strength: "depth")
+        # Intention (Andrew, 2026-10-27: "these should act as the picture head"; BUILD_LOG 816): the picture head back.
+        from .picture_head import PictureHead
+        self.eye.picture_head = PictureHead.restore(self._read_torch(HEAD_FILE, None), device)
+        # Intention (BUILD_LOG 820): the head reads depth with the Eye's own depth pair (its file and lessons as they are).
+        self.eye.picture_head.depth.source = lambda: getattr(self, "depth", None)
+        # Intention: the master's practice — what it has been taught, gone
+        # over every turn until its answers come apart (master_practice.py).
+        from .master_practice import MasterPractice
+        self.master_practice = MasterPractice.restore(self._read_torch("master_practice.pt", None))
+        # Intention (Andrew, muse-468; BUILD_LOG 590): what the master used is retrained.
+        from .used_by_master import UsedByMaster
+        self.used_by_master = UsedByMaster(self._read_json("used_by_master.json", {}))
+        # Intention (2026-10-02, measured): A LOADED NETWORK HAS NOT LEARNED
+        # YET. Its saved optimizer state is let go at once (pairs/rest.py),
+        # so after a start only the networks that learn take that memory —
+        # waiting for the first save left the runner at 16.8 GB for minutes.
+        from ..pairs.rest import rest_idle
+        self.rested = rest_idle()
+
+    @classmethod
+    def for_state(cls, state_dir=None, device: str = "") -> "WarpEye":
+        """Intention: one Eye per state folder in a process; with no folder, one Eye kept in memory only."""
+        home = (Path(state_dir) / "models" / "eye") if state_dir is not None else None
+        key = str(home.resolve()) if home is not None else "(memory)"
+        opened = _registry()
+        if key not in opened:
+            opened[key] = cls(home, device)
+        return opened[key]
+
+    @classmethod
+    def forget(cls, state_dir=None) -> None:
+        """Intention: drop the open Eye for a folder, so the next use loads it fresh (tests, and a restart).
+
+        A save held back by the pace is written first, so letting go never loses work.
+        """
+        home = (Path(state_dir) / "models" / "eye") if state_dir is not None else None
+        held = _registry().pop(str(home.resolve()) if home is not None else "(memory)", None)
+        if held is not None and getattr(held, "unsaved", False):
+            held.save(force=True)
+
+    def _now(self, now: dict) -> None:
+        """Intention: the moment written whole, small, beside the Eye (now.json) — read by the window, never by the Eye."""
+        # Optional observation sink: do not import WARP into a standalone Eye.
+        import sys
+        sink = getattr(sys.modules.get("warp2.work.side.picture_device"), "record_completed_cascade", None)
+        if sink is not None:
+            try:
+                sink(self.home, now)
+            except Exception as exc:
+                logging.getLogger(__name__).warning("completed cascade observation: %s", exc)
+        _atomic(self.home / "now.json", lambda p: p.write_text(json.dumps(now, ensure_ascii=False), encoding="utf-8"))
+        # Intention (muse-617): each look's sub-concept counts kept, for the live parent-unserved share.
+        try:
+            CarriedTally(self.home).add(now)
+        except Exception as exc:
+            logging.getLogger(__name__).warning("carried tally: %s", exc)
+
+    def _ensure_heads(self) -> None:
+        """Intention: the WARP's own head — its named-number records — on every Eye it opens."""
+        if RECORDS not in self.eye.heads.readers:
+            self.eye.heads.add(ArrayReader(RECORDS, Shape(1, False, (RECORD_WIDTH,))))
+
+    def _read_json(self, name: str, empty):
+        """Intention: a kept JSON file, or `empty` when there is none."""
+        path = self.home / name if self.home else None
+        return json.loads(path.read_text(encoding="utf-8")) if path is not None and path.is_file() else empty
+
+    def _read_torch(self, name: str, empty):
+        """Intention: a kept torch file, or `empty` when there is none."""
+        path = self.home / name if self.home else None
+        # Intention: onto whatever machine is here (#128) — see
+        # keeping.where_to_load. A file saved on a card must open without one.
+        from .keeping import where_to_load
+        return (torch.load(path, weights_only=False, map_location=where_to_load(self.device))
+                if path is not None and path.is_file() else empty)
+
+    # -- parts ------------------------------------------------------------------
+
+    def part(self, name: str, classes: list, kind: str = VECTOR, fresh: bool = False):
+        """A part by name, made the first time; new classes join it and keep what the old ones learned.
+
+        Intention: `fresh` starts the part over — for a caller that rebuilds
+        it from its own record (the decisions replay their ledger). Its
+        concepts are made again from their names, so they start exactly as
+        they first did, and the rebuilt part is the part.
+        """
+        name = str(name)
+        if fresh:
+            self.renew(name)
+        known = self.parts.setdefault(name, {"classes": [], "kind": kind})
+        if known["kind"] != kind:
+            raise ValueError(f"{name} takes {known['kind']} input, not {kind}")
+        for c in classes:
+            if str(c) not in known["classes"]:
+                known["classes"].append(str(c))
+        made = (EyeMaster if name.startswith(EVERYTHING) else EyePart)(self, name, known["classes"], kind)
+        made.ensure()
+        return made
+
+    def renew(self, name: str) -> None:
+        """Intention: a part's concepts, kept examples, count and held-back pieces taken out, so it starts again."""
+        known = self.parts.pop(str(name), None)
+        self.pending.pop(str(name), None)
+        for c in (known or {}).get("classes", []):
+            concept = f"{name}: {c}"
+            self.eye.concepts.pairs.pop(concept, None)
+            self.eye.held.pop(concept, None)
+            self.eye.taught.pop(concept, None)
+            self.eye.stats.pop(concept, None)
+
+    def keep(self, part: str, array, modality: str, label: str, weight: float = 1.0,
+             rows=None) -> None:
+        """An example a part was taught — with its weight, and the rows it reads as — kept for its set; tags are kept as the tags they are.
+
+        Intention (2026-10-04, review): THE SAME EXAMPLE IS KEPT ONCE. A
+        picture round teaches the same pictures every round and leaves the
+        pictures part to its own blocks, so the part's list grew by every
+        picture every round, in memory and in pending.pt, until a training
+        turn trimmed it. An example already kept (same part, modality,
+        label and contents) is kept again in its place with the newer
+        weight and rows, not added.
+        """
+        kept = array if modality == WEB else np.asarray(array)
+        items = self.pending.setdefault(str(part), [])
+        key = self._example_key(kept, modality, label)
+        places = self._places(str(part), items)
+        if key is not None and key in places:
+            items[places[key]] = (kept, str(modality), str(label), float(weight), rows)
+            return
+        items.append((kept, str(modality), str(label), float(weight), rows))
+        if key is not None:
+            places[key] = len(items) - 1
+        if len(items) > 500:
+            # Intention (2026-10-09, fix 4.7): the oldest pushed out go to the
+            # replay store — they were deleted outright, and forgotten.
+            for gone in items[:-500]:
+                self.replay.let_go(str(part), gone, room=500)
+            del items[:-500]
+            self._kept_places.pop(str(part), None)
+            places = self._places(str(part), items)
+        self._kept_places[str(part)] = (id(items), len(items), places)
+
+    def _places(self, part: str, items: list) -> dict:
+        """Intention: where each kept example of a part is in its list, by its key — built again only when the list was replaced or changed length elsewhere (a training turn trims it)."""
+        if not hasattr(self, "_kept_places"):
+            self._kept_places = {}
+        known = self._kept_places.get(part)
+        if known is not None and known[0] == id(items) and known[1] == len(items):
+            return known[2]
+        places = {}
+        for at, item in enumerate(items):
+            key = self._example_key(item[0], item[1], item[2])
+            if key is not None:
+                places[key] = at
+        self._kept_places[part] = (id(items), len(items), places)
+        return places
+
+    @staticmethod
+    def _example_key(array, modality, label):
+        """Intention: what makes two kept examples the same: modality, label and the contents; None for contents that cannot be written out."""
+        import hashlib
+        if isinstance(array, np.ndarray):
+            return (str(modality), str(label), array.shape, hashlib.sha1(np.ascontiguousarray(array).tobytes()).hexdigest())
+        # Intention (2026-10-09, fix 4.9, check C8): a tag/web example (words
+        # and their strengths) is the same example when its contents are —
+        # it was kept again every time it was given, pushing out unique ones.
+        try:
+            import json
+            written = json.dumps(array, sort_keys=True, default=str)
+        except (TypeError, ValueError):
+            return None
+        return (str(modality), str(label), "written", hashlib.sha1(written.encode("utf-8")).hexdigest())
+
+    def sync_from_kg_blocks(self, ingestor=None, limit: int = 50) -> int:
+        """Pull weighted training blocks directly from the Knowledge Graph into pending queues.
+
+        Intention: everything trained in WARP2 pulls from weighted training blocks
+        in the Knowledge Graph. Ensures domain parts and the master are always
+        seeded with contrastive positive and negative boundary examples.
+        """
+        if ingestor is None:
+            try:
+                from warp2.train.training_blocks import TrainingBlockIngestor
+                # Intention (2026-10-16): an Eye kept in memory only has no KG of
+                # its own; a bare "state" path read and wrote the real one.
+                from warp2.train.scratch_state import scratch_state
+                state_dir = self.home.parent.parent if self.home else scratch_state()
+                ingestor = TrainingBlockIngestor(state_dir)
+            except Exception:
+                return 0
+        if not hasattr(ingestor, "pull_from_kg"):
+            return 0
+        try:
+            blocks = ingestor.pull_from_kg(limit=limit)
+        except Exception:
+            return 0
+        if not blocks:
+            return 0
+
+        # Intention (BUILD_LOG 931): the same examples the pairs step teaches — the real words, labelled by the grade
+        # (warp2/train/block_sides.py) — never the digests, never an empty side as "wrong".
+        from warp2.train.block_sides import RIGHT, WRONG, sides
+        evidence = None
+        try:
+            from warp2.record.evidence import Evidence
+            from warp2.store.store import store_home
+            state_dir = self.home.parent.parent if self.home else None
+            evidence = Evidence(store_home(state_dir) / "evidence") if state_dir else None
+        except Exception:  # noqa: BLE001 — no evidence store is no words, not a stop
+            evidence = None
+        synced = 0
+        for block in blocks:
+            domain = str(block.domain or "general")
+            part_name = f"blocks: {domain}"
+            examples = sides(block, evidence)
+            if not examples:
+                continue
+            self.part(part_name, [RIGHT, WRONG], VECTOR)
+            existing = self.pending.get(part_name, [])
+            existing_keys = {
+                _example_key((item[0], item[1], item[2]))
+                for item in existing
+            }
+            for tags, label, weight in examples:
+                key = _example_key((tags, WEB, label))
+                if key not in existing_keys:
+                    w = max(0.05, float(weight))
+                    self.keep(part_name, tags, WEB, label, weight=w)
+                    self.keep(f"{EVERYTHING}: {WEB}", tags, WEB, f"{part_name}: {label}", weight=w)
+                    existing_keys.add(key)
+                    synced += 1
+        return synced
+
+    def train_pending(self, made: int = 1, limit: int = 0, seconds: float = 0.0, skip=()) -> list:
+        """Every part's kept examples trained by tensegrity training, with synthetic data.
+
+        Intention: `skip` names parts left for this turn (build log 250: a
+        picture round teaches the pictures part as weighted blocks itself and
+        gives the rest of the Eye its turn here); they keep their place.
+        """
+        try:
+            self.sync_from_kg_blocks(limit=32)
+        except Exception as exc:
+            logging.getLogger(__name__).warning("train_pending: %s: %s", type(exc).__name__, exc)
+        from .made import Made
+        from .pace import Pace
+        from .training.stages import pooled_conclusion, teach_master
+        started = time.monotonic()
+        done = []
+        trained = 0
+        out_of_time = False
+        for part in self._in_order([p for p in self.pending if p not in set(skip)]):
+            items = self.pending.get(part)
+            if not items:
+                continue
+            # Intention: once a part has used up the turn's training budget,
+            # the other parts wait for the next turn — but the master still
+            # has its pass, so it is taught every turn.
+            if out_of_time and not part.startswith(EVERYTHING):
+                continue
+            left = (float(seconds) - (time.monotonic() - started)) if seconds else 0.0
+            # Intention: A TURN ALWAYS TEACHES SOMETHING. The time runs out
+            # for the parts after the first, never before one of them has
+            # had its smallest portion — otherwise a fast machine with a
+            # short gap between turns would train nothing at all.
+            # AND THE MASTER IS NEVER THE ONE LEFT OUT: it goes last, so it
+            # learns from parts that have just been trained, and it always
+            # gets at least one piece (Andrew, 2026-09-24: "train all of its
+            # parts then train with all of the parts").
+            if seconds and left <= 0.0 and trained and not part.startswith(EVERYTHING):
+                continue
+            classes = self.parts.get(part, {}).get("classes", [])
+            if part.startswith(EVERYTHING):
+                # Intention: THE MASTER TAKES ITS TIME LIKE EVERYTHING ELSE
+                # (#128). Every kept piece is seen by the whole Eye and taught
+                # to the master, and that set only grows — measured on the
+                # live Eye, 42 pieces was most of a two-minute turn on its
+                # own, before any part had been trained. It takes what fits
+                # the time it has; the rest keep their place and go first
+                # next turn.
+                known = self.parts.setdefault(part, {})
+                pace = Pace.of(known)
+                take = pace.portion(len(items), left) if seconds else len(items)
+                take = max(1, min(int(take), len(items)))
+                began = time.monotonic()
+                taught = 0
+                for item in items[:take]:
+                    # Intention: THE CLOCK IS CHECKED PIECE BY PIECE. A piece
+                    # is one whole look by the whole Eye, and the first turn
+                    # has no measurement of what that costs — measured on the
+                    # live Eye, a first "taste" of 17 pieces was 85 seconds
+                    # against a 6-second turn. Here the time can be read
+                    # between pieces, so it is.
+                    if taught and seconds and (time.monotonic() - started) >= float(seconds):
+                        break
+                    # Intention (BUILD_LOG 1001): the look itself runs inside what is left of the turn — one look at a
+                    # dense side ran 7 hours past the turn's end before this.
+                    with self.eye.within(max(1e-6, float(seconds) - (time.monotonic() - started)) if seconds else None):
+                        seen = self.eye.see(self.piece(item[0], item[1]))
+                    # Intention (2026-10-09, fix 4.4): kept first; a check row is never taught.
+                    if not self.master_practice.add(seen.master_input, pooled_conclusion(seen), item[2]):
+                        teach_master(self.eye, seen)
+                    # Intention (Andrew, muse-468): every network the master was taught on is owed a retrain.
+                    self.used_by_master.saw(seen)
+                    self.answer_with_actions(seen, item[2])
+                    self.eye.record_outside_action(seen, item[2], "the WARP")
+                    taught += 1
+                take = taught
+                pace.add(0.0, time.monotonic() - began, max(take, 1))
+                pace.into(known)
+                # Intention: the master's pass does not count as the turn's
+                # one guaranteed teaching — a part still gets its portion, or
+                # a short turn would be the master and nothing else.
+                done.append({"part": part, "master taught": take, "of": len(items)})
+                rest = items[take:]
+                if rest:
+                    self.pending[part] = rest
+                else:
+                    self.pending.pop(part, None)
+                continue
+            if not classes:
+                self.pending.pop(part, None)
+                continue
+            known = self.parts.get(part, {})
+            if len(items) < 2 or len(items) <= int(known.get("kept_after", 0)):
+                continue
+            pace = Pace.of(known)
+            # Intention (2026-10-09, fix 4.8, check C3): a part not worth more
+            # time rests, and is tried again when it has rested (eye/pace.py).
+            # Intention (Andrew, muse-468; BUILD_LOG 590): a part holding a
+            # network the master used is trained now, even when not yet due.
+            owed = self.used_by_master.owed([c if part == "pictures" else f"{part}: {c}" for c in classes])
+            if not owed and not pace.due():
+                pace.wait()
+                pace.into(self.parts.setdefault(part, known))
+                continue
+            taken = pace.portion(len(items), left) if seconds else len(items)
+            taken = max(2, min(taken, len(items)))
+            # Intention: STARTING WHERE IT LEFT OFF, round the set, so every
+            # example gets its turn over the turns and none is starved by
+            # always being at the back.
+            first = int(known.get("from", 0)) % len(items)
+            places = [(first + i) % len(items) for i in range(taken)]
+            chosen = [items[i] for i in places]
+            # Intention (2026-10-09, fix 4.7): as many old examples from the
+            # replay store as new ones, taught beside them (Rolnick et al.
+            # 2019). They come after the new ones, so what is measured of the
+            # kept set below (worth, losses) is read for the new ones only.
+            again = self.replay.beside(part, len(chosen))
+            pieces = [(self.piece(item[0], item[1]), item[2]) for item in chosen + again]
+            # Intention: HOW MUCH MADE DATA IS MEASURED, NOT SET (#121). The
+            # record tries each amount on the ladder, keeps what each bought
+            # a second, and gives back the amount that is certainly best —
+            # while anything untried could still beat it, that is tried
+            # instead. `made` is only where it starts.
+            record = Made.of(known)
+            amount = record.next(int(made))
+            shown = {label for _, label in pieces}
+            worth = [False] * len(chosen)
+            losses = [0.0] * len(chosen)
+            gained = []
+            began = time.monotonic()
+            for c in [c for c in classes if c in shown]:
+                concept = c if part == "pictures" else f"{part}: {c}"
+                from .tensegrity.trainable import TrainingBudgetExpired
+                remaining = max(0.000001, float(seconds) - (time.monotonic() - started)) if seconds else 0.0
+                late = False
+                try:
+                    # Intention (BUILD_LOG 1001): and the training's own looks inside the same turn.
+                    with self.eye.within(remaining if seconds else None):
+                        knowledge = self.eye.train_set(concept, [(p, label == c) for p, label in pieces],
+                                                       made=amount, limit=limit, seconds=remaining)
+                except TrainingBudgetExpired:
+                    # Intention (build log 250): the time ran out in the map; the
+                    # chosen pieces are taught as one weighted block instead
+                    # (Eye.block_set), so the turn still teaches, and the part's
+                    # record goes on as for any training; then the turn ends.
+                    knowledge = self.eye.block_set(concept, [(p, label == c) for p, label in pieces], made=amount)
+                    late = out_of_time = True
+                # Intention: what the WARP is told is what the map found —
+                # how much of the set is right before and after, how far
+                # from the goal, and how far training the kept examples
+                # together differed from training each alone.
+                retrained = concept in owed
+                if retrained:
+                    self.used_by_master.paid(concept)
+                done.append({"part": part, "class": c, "retrained_after_master_use": retrained,
+                             "examples": knowledge["examples"],
+                             "watched": knowledge["watched"], "chosen": knowledge["chosen"],
+                             "goal_before": knowledge["goal_before"], "goal_after": knowledge["goal_after"],
+                             "right_before": knowledge["right_before"],
+                             "right_after": knowledge["right_after"],
+                             "together_differs": knowledge["map"]["together_differs"],
+                             "trained": taken, "of": len(items), "made": amount,
+                             "kept": sum(knowledge["keep"])})
+                gained.append(float(knowledge["right_after"]) - float(knowledge["right_before"]))
+                worth = [a or b for a, b in zip(worth, knowledge["keep"])]
+                losses = [a + b["loss"] for a, b in zip(losses, knowledge["pieces"])]
+
+                # User intention (Andrew, 2026-09-27):
+                # "also make sure all eye networks are always trying to murge into one. but always keep networks for each concept"
+                # "it should also do this each training round."
+                # "and if it is training and it hits this it trains like this on all of its data in that thing like this."
+                if float(knowledge.get("right_after", 0.0)) >= 0.999:
+                    try:
+                        from warp2.train.centroid_cluster_training import CentroidClusterTrainingEngine
+                        from warp2.train.scratch_state import scratch_state
+                        state_dir = self.home.parent.parent if self.home else scratch_state()
+                        c_engine = CentroidClusterTrainingEngine(state_dir=state_dir)
+                        all_concept_data = [
+                            {"id": f"{concept}_{idx}", "data": str(it[0]), "certainty": (1.0 if str(it[2]) == str(c) else 0.5)}
+                            for idx, it in enumerate(items)
+                        ]
+                        c_engine.process_dataset(label=concept, dataset=all_concept_data)
+                    except Exception as exc:
+                        logging.getLogger(__name__).warning("train_pending: %s: %s", type(exc).__name__, exc)
+
+                try:
+                    self.eye.grow(seconds=0.1)
+                except Exception as exc:
+                    logging.getLogger(__name__).warning("train_pending: %s: %s", type(exc).__name__, exc)
+                if late:
+                    break
+            # Intention: cut off before any class of this part finished, the
+            # part has learned nothing this turn, so nothing about its set is
+            # judged — its examples keep their places for the next turn.
+            if out_of_time and not gained:
+                continue
+            # Intention: WHAT THIS TIME BOUGHT, measured: how much more of the
+            # set it gets right, per second. It is what decides whether this
+            # part is given time again, and how much of its set fits in it.
+            trained += 1
+            spent = time.monotonic() - began
+            gain = sum(gained) / len(gained) if gained else 0.0
+            pace.add(gain, spent, taken)
+            pace.into(known)
+            record.add(amount, gain, spent)
+            record.into(known)
+            known["from"] = (first + taken) % len(items)
+            # Intention: a kept example must also be getting somewhere: one
+            # whose loss (over all its part's concepts) is no lower than after
+            # its last round has shown, as measured, that training it again
+            # moves nothing, and it is let go. Measured 2026-09-20: records
+            # the WARP had labelled both ways stayed in the set round after
+            # round, and every round measured a bigger set.
+            before = known.get("last_loss", {})
+            keys = [_example_key(item) for item in chosen]
+            worth = [w and (k not in before or loss < before[k]) for w, k, loss in zip(worth, keys, losses)]
+            last_loss = dict(before)
+            for key, loss, w in zip(keys, losses, worth):
+                if w:
+                    last_loss[key] = loss
+                else:
+                    last_loss.pop(key, None)
+            known["last_loss"] = last_loss
+            at = {place: where for where, place in enumerate(places)}
+            kept = [item for i, item in enumerate(items) if i not in at or worth[at[i]]]
+            # Intention (2026-10-09, fix 4.7): an example let go is kept in the
+            # replay store — let go from the set, not from what is remembered.
+            for i, item in enumerate(items):
+                if i in at and not worth[at[i]]:
+                    self.replay.let_go(part, item, room=len(items))
+            if kept:
+                self.pending[part] = kept
+                # Intention: a part only part-way through its set is not
+                # waiting on anything new — it is waiting on time, so it is
+                # not held back until more comes in.
+                known["kept_after"] = len(kept) if taken >= len(items) else 0
+            else:
+                self.pending.pop(part, None)
+                known.pop("kept_after", None)
+        # Intention: THE MASTER PRACTISES LAST, EVERY TURN, on everything it
+        # has been taught (master_practice.py) — after the parts, so it works
+        # from parts that have just been trained (Andrew, 2026-09-24: "train
+        # all of its parts then train with all of the parts"). It goes until
+        # its answers stop coming further apart, or the turn's time is used.
+        left = (float(seconds) - (time.monotonic() - started)) if seconds else 0.0
+        if not seconds or left > 0.0:
+            said = self.master_practice.practice(self.eye.master, seconds=max(0.0, left))
+            if said.get("rounds"):
+                done.append({"part": "master practice", **said})
+        return done
+
+    def _in_order(self, parts: list) -> list:
+        """The parts, in the order their time should be given out.
+
+        Intention: THE PARTS FIRST, THEN THE WHOLE EYE WITH ALL OF THEM
+        (Andrew, 2026-09-24: "The eye needs to train all of its parts then
+        train with all of the parts"). Among the parts, whatever has not been
+        measured goes first, so nothing is judged before it has been seen;
+        then the highest gain a second a part could be showing
+        (`Pace.first`), so the time goes where the learning is. The
+        everything part — the Eye itself, the master — goes last, so what it
+        sees and is taught is the parts as they now are.
+        """
+        from .pace import Pace
+
+        def where(part: str):
+            if str(part).startswith(EVERYTHING):
+                return (1, 0.0)
+            return (0, -Pace.of(self.parts.get(part, {})).first())
+
+        return sorted(parts, key=where)
+
+    def answer_with_actions(self, seen, did: str) -> None:
+        """The Eye's own actions, answering beside the WARP.
+
+        Intention: each action a person approved (a need the Eye had) chose
+        something when the Eye saw this piece; the WARP then did `did`.
+        Whether the Eye's choice matched what the WARP did is counted — how
+        near the Eye is to doing it itself — and the action is taught what
+        the WARP did: its own name when it was done, rest when it was not.
+        So the Eye produces its answer on every piece, and learns from the
+        one that was used, before it is ever the one that acts.
+        """
+        from .activation import REST
+        chose = {step["action"]: step["choice"] for step in seen.actions}
+        for name in list(self.eye.actions.pairs):
+            done_here = str(did) == name
+            mine = chose.get(name, REST)
+            count = self.answers.setdefault(name, {"times": 0, "same": 0, "did": 0})
+            count["times"] += 1
+            count["same"] += int((mine == name) == done_here)
+            count["did"] = count.get("did", 0) + int(done_here)
+            self.eye.teach_action(name, seen, name if done_here else REST)
+
+    def _prompt_part(self, prompt) -> torch.Tensor:
+        """What the say action reads of the prompt itself, the same at every word.
+
+        Intention: the prompt's own tokens, and how strongly the Eye finds
+        in it each concept its answers were taught to convey — so an answer
+        is driven by what is to be conveyed, and a new prompt that carries
+        the same concepts leads to the same kind of answer. (Measured
+        2026-09-20: the master's answers for "hi there" and "what time is
+        it" were 0.036 apart on a length of 10.8, so the master alone could
+        not tell prompts apart.)
+        """
+        from .space import names_vector
+        given, _ = self.eye.token_layer(prompt)
+        concepts = [c for c in self.speaking.get("concepts", []) if c in self.eye.concepts.pairs]
+        found = self.eye.readings(prompt, concepts)[0] if concepts else {}
+        pooled = given.pooled()
+        return torch.cat([pooled, names_vector({c: v for c, v in found.items() if v > 0.0}, device=pooled.device)])
+
+    def _say_input(self, prompt, said: list, part: torch.Tensor = None) -> torch.Tensor:
+        """What the say action reads before its next word.
+
+        Intention: the Eye's quiet look at the prompt with the words already
+        said as its previous actions; the prompt's part (`_prompt_part`);
+        and the words said, the last one strongest and each one before it
+        half as strong as the one after — so the next word follows most from
+        the words just said, and parts of different answers can follow on
+        from each other: that is how answers are put together from parts,
+        not only said whole.
+        """
+        from .space import names_vector
+        steps = [{"action": SAY, "choice": w, "strength": 1.0, "piece": ""} for w in said]
+        self.eye.new_instance()
+        self.eye.history = list(steps)
+        seen = self.eye.see(prompt, previous=True, quiet=True)
+        self.eye.new_instance()
+        recent: dict = {}
+        for back, w in enumerate(reversed(said)):
+            recent[f"{SAY}={w}"] = recent.get(f"{SAY}={w}", 0.0) + 0.5 ** back
+        master = seen.master
+        part = (self._prompt_part(prompt) if part is None else part).to(master.device)
+        return torch.cat([master, part, names_vector(recent, device=master.device)])
+
+    def learn_to_say(self, prompt, words: list, conveys=()) -> int:
+        """The Eye taught to say `words` after `prompt`, with every answer it cannot say yet.
+
+        Intention: before each word, what the say action reads is paired
+        with the word it should choose, and rest after the last. The answer
+        joins the set of answers the Eye cannot yet say, and the whole set
+        is taught in one batch — one answer a step made it forget the one
+        before (measured 2026-09-20). An answer leaves the set once the Eye
+        says every word of it right, so the set holds only what still has to
+        be learned. The set is kept as prompts and words (saved with the
+        Eye), and what the Eye reads is worked out afresh each time, since
+        what it knows moves on. `conveys` are the concepts the answer was
+        agreed to convey. The longest answer taught is how far the Eye may
+        go when it speaks.
+
+        Intention (Andrew, 2026-10-16: "Then lets do b"): an answer that
+        leaves the set is watched, not forgotten about. Teaching the next
+        answer can make the Eye forget it (measured 2026-10-17: with the
+        graphics card's half-precision steps the set emptied while it said
+        "hello friend!"). After every lesson each watched answer is read
+        again — read only, never taught — and one it gets wrong goes back
+        into the set. It stops being watched once it has stayed right for
+        as many lessons as it took to learn, so the watch follows what each
+        answer measured, not a count set by hand.
+        """
+        from .activation import REST
+        words = [str(w) for w in words if str(w).strip()]
+        if not words:
+            return 0
+        # Intention: degenerate answers (e.g. repeating punctuation loops) are ignored
+        if len(words) > 2 and len(set(words)) == 1 and not words[0].isalnum():
+            return 0
+        known = set(self.speaking.get("concepts", []))
+        self.speaking["concepts"] = sorted(known | {str(c) for c in conveys})
+        tags = self.eye.heads.readers[WEB].write(prompt.data, prompt.metadata)
+        same = [e for e in self.to_say + self.watched if e["prompt"] == tags and e["words"] == words]
+        self.to_say = [e for e in self.to_say if e not in same]
+        self.watched = [e for e in self.watched if e not in same]
+        self.to_say.append({"prompt": tags, "words": words,
+                            "lessons": max([int(e.get("lessons", 0)) for e in same] + [0])})
+        rows = [self._say_rows(entry, prompt, tags) for entry in self.to_say]
+        wanted = [w for entry in self.to_say for w in entry["words"] + [REST]]
+        target_dev = rows[0].device if rows else torch.device("cpu")
+        every = torch.cat([r.to(target_dev) for r in rows]) if rows else torch.zeros(0)
+        speaker = self._speaker([w for w in wanted if w != REST], every.size(1))
+        # Intention: nothing held back — every step of an answer is needed to
+        # say it (measured 2026-09-20: with steps held back it never said the
+        # answer; with none held back, ten steps were learned in ten passes).
+        speaker.learn(every, wanted, holdable=[False] * every.size(0))
+        for entry in self.to_say:
+            entry["lessons"] = int(entry.get("lessons", 0)) + 1
+        self._recheck(speaker, rows, prompt, tags)
+        self.speaking["longest"] = max(int(self.speaking.get("longest", 0)), len(words))
+        # A fresh ChatSpeaker checks this capability without opening the Eye.
+        # Keep the manifest and matching weights together at the teaching
+        # boundary; waiting for a later whole-Eye save made learned speech
+        # disappear from discovery and could advertise weights that did not
+        # survive a crash.
+        self._save_speaker()
+        return len(words)
+
+    def _say_rows(self, entry: dict, prompt, tags):
+        """Intention: what the say action reads before each word of one kept answer, and before its rest, as one stack."""
+        piece = prompt if entry["prompt"] == tags else self.piece(entry["prompt"], WEB)
+        part = self._prompt_part(piece)
+        said = entry["words"]
+        say_inputs = [self._say_input(piece, said[:k], part) for k in range(len(said) + 1)]
+        dev = say_inputs[0].device
+        return torch.stack([x.to(dev) for x in say_inputs])
+
+    def _recheck(self, speaker, rows: list, prompt, tags) -> None:
+        """After a lesson: the set keeps what it still gets wrong; what it says right is watched; a watched answer it got wrong comes back.
+
+        Intention: see `learn_to_say`. A watched answer counts the lessons it
+        has stayed right through ("right") and leaves the watch when that
+        reaches the lessons it took to learn.
+        """
+        from .activation import REST
+
+        def says(entry, r) -> bool:
+            """Intention: whether the say action picks every word of the answer, then rest."""
+            return all(max(d, key=d.get) == w for d, w in zip(speaker.read(r), entry["words"] + [REST]))
+
+        learned = [e for e, r in zip(self.to_say, rows) if says(e, r)]
+        self.to_say = [e for e in self.to_say if e not in learned]
+        kept = []
+        for entry in self.watched:
+            if says(entry, self._say_rows(entry, prompt, tags)):
+                entry["right"] = int(entry.get("right", 0)) + 1
+                if entry["right"] < int(entry.get("lessons", 1)):
+                    kept.append(entry)
+            else:
+                entry.pop("right", None)
+                self.to_say.append(entry)
+        self.watched = kept + [dict(e, right=0) for e in learned]
+
+    def _save_speaker(self) -> None:
+        """Persist the speaking capability as one recoverable unit."""
+        if self.home is None or self.speaker is None:
+            return
+        self.speaking["to_say"] = list(self.to_say)
+        self.speaking["watched"] = list(self.watched)
+        _atomic(self.home / "speaker.pt", lambda p: torch.save(self.speaker.kept(), p))
+        _atomic(self.home / "speaking.json",
+                lambda p: p.write_text(json.dumps(self.speaking, ensure_ascii=False), encoding="utf-8"))
+
+    def _speaker(self, words: list, width: int):
+        """The say pair — made the first time, widened to take new words.
+
+        Intention: it is the Eye's speaking action, kept apart from the
+        action side's own cycle, because it reads more than an action does
+        (the prompt's tokens beside the master and the words said).
+        """
+        from ..pairs.pop_pair import PopPair
+        from .activation import REST
+        if self.speaker is None or self.speaker.normal.width != int(width):
+            # Intention: a say pair made for a different reading (an older
+            # Eye) cannot read this one; a new one is made, and its making is
+            # written as a receipt.
+            if self.speaker is not None:
+                self.eye.growth.record("say", SAY, f"remade: it read {self.speaker.normal.width}, now {width}")
+            self.speaker = PopPair(f"action:{SAY}", [REST] + list(dict.fromkeys(words)), VECTOR,
+                                   self.device, width=width)
+            return self.speaker
+        new = [w for w in dict.fromkeys(words) if w not in self.speaker.classes]
+        if new:
+            self.speaker.widen(new)
+        return self.speaker
+
+    def can_say(self) -> bool:
+        """Intention: whether the Eye has been taught to say anything."""
+        return self.speaker is not None and bool(self.speaking.get("longest"))
+
+    def say(self, prompt) -> str:
+        """What the Eye says after `prompt`: the say action's most likely word, step by step, until it rests.
+
+        Intention: it may go one step past the longest answer it was ever
+        taught, and no further. Words are joined with a space, and a
+        symbol goes straight after the word before it.
+        """
+        from .activation import REST
+        if not self.can_say():
+            return ""
+        said = []
+        part = self._prompt_part(prompt)
+        while len(said) <= int(self.speaking["longest"]):
+            read = self.speaker.read(self._say_input(prompt, said, part).reshape(1, -1))[0]
+            scores = dict(read)
+            if said:
+                # Repetition dampening: discount recent words, suppress consecutive identical tokens
+                for w in set(said[-4:]):
+                    if w in scores and w != REST:
+                        scores[w] *= (0.5 ** said[-4:].count(w))
+                if len(said) >= 2 and said[-1] == said[-2]:
+                    repeated = said[-1]
+                    if repeated in scores and repeated != REST:
+                        scores[repeated] = 0.0
+            word = max(scores, key=scores.get)
+            if word == REST:
+                break
+            said.append(word)
+        text = ""
+        for w in said:
+            text += w if (not text or not w[:1].isalnum()) else " " + w
+        return text
+
+    def proven(self, name: str) -> bool:
+        """Whether an action of the Eye's has shown it can do what the WARP does.
+
+        Intention: its choices matched what the WARP did more often than
+        always giving the WARP's more common answer would have — by more
+        than one standard error of its own match rate, so a lucky few are
+        not enough. Nothing else is set: the more it has answered, the
+        smaller the margin it needs.
+        """
+        count = self.answers.get(str(name))
+        if not count or count["times"] < 2:
+            return False
+        n = float(count["times"])
+        rate = count["same"] / n
+        did = float(count.get("did", 0))
+        guess = max(did, n - did) / n
+        return rate - math.sqrt(rate * (1.0 - rate) / n) > guess
+
+    def act(self, row, names: list) -> dict:
+        """The Eye acting: which of these proven actions choose to do their thing for this input, and how strongly.
+
+        Intention: the input is seen whole, as its own instance, and each
+        named action answers; an action that chose its own name is the Eye
+        doing it. Only proven actions are asked (the caller checks), so the
+        cost of seeing is only paid where the Eye has earned it.
+        """
+        array, modality = row if isinstance(row, tuple) else (row, WEB)
+        seen = self.eye.see(self.piece(array, modality), quiet=True)
+        chose = {step["action"]: step for step in seen.actions}
+        return {n: float(chose[n]["strength"]) for n in names
+                if n in chose and chose[n]["choice"] == n}
+
+    def route(self, task: str, row, actions: list, allowed=()) -> dict:
+        """One governed entry point for a WARP task using the Eye.
+
+        The Eye may score only actions that have proved themselves.  A caller
+        separately names which of those actions it authorizes for this task;
+        the trace always explains candidates, proof, scores and the boundary.
+        This method performs no external action.
+        """
+        candidates = list(dict.fromkeys(str(name) for name in actions if str(name)))
+        permitted = set(map(str, allowed or ()))
+        proven = [name for name in candidates if self.proven(name)]
+        scores = self.act(row, proven) if proven else {}
+        selected = max(scores, key=scores.get) if scores else ""
+        authorized = selected if selected and selected in permitted else ""
+        return {"task": str(task), "candidates": candidates, "proven": proven,
+                "scores": scores, "selected": selected, "authorized": authorized,
+                "governed": bool(selected and not authorized)}
+
+    def run_internal_model(self, row, context=None, task: str = "", actions: list = (), allowed=()) -> dict:
+        """Primary internal-model bridge (`warp_internal_model_bridge`).
+
+        Intention: accept a `Taken` or raw multimodal input plus optional
+        context, run concept attachment and refeed to settlement, hand the
+        settled conclusion to `Eye.master` once, evaluate governed actions,
+        optionally compare against the task's `EyePart` adapter, and return a
+        receipt-bearing report of cycles, refeeds, tags, master handoff,
+        action decisions, and stop reasons.
+        """
+        taken = row if hasattr(row, "sides") else (
+            self.piece(row[0], row[1]) if isinstance(row, tuple) else self.piece(row, WEB)
+        )
+        alongside = None
+        if context is not None:
+            ctx_piece = context if hasattr(context, "sides") else (
+                self.piece(context[0], context[1]) if isinstance(context, tuple) else self.piece(context, WEB)
+            )
+            alongside = {"context": ctx_piece}
+        seen = self.eye.see(taken, alongside=alongside, quiet=True)
+        candidates = list(dict.fromkeys(str(name) for name in actions if str(name)))
+        permitted = set(map(str, allowed or ()))
+        proven = [name for name in candidates if self.proven(name)]
+        chose = {step["action"]: step for step in seen.actions}
+        scores = {n: float(chose[n]["strength"]) for n in proven
+                  if n in chose and chose[n]["choice"] == n}
+        selected = max(scores, key=scores.get) if scores else ""
+        authorized = selected if selected and selected in permitted else ""
+        adapter_shares: dict = {}
+        adapter_choice = ""
+        if task and str(task) in self.parts and not hasattr(row, "sides"):
+            known = self.parts[str(task)]
+            raw_in = row[0] if isinstance(row, tuple) else row
+            adapter_shares = self.part(str(task), known["classes"], known["kind"]).read([raw_in])[0]
+            adapter_choice = max(adapter_shares, key=adapter_shares.get) if adapter_shares else ""
+        agrees = (selected.endswith(f": {adapter_choice}") or selected == adapter_choice) if (
+            selected and adapter_choice
+        ) else None
+        return {
+            "task": str(task),
+            "piece": seen.piece,
+            "cycles": seen.cycles,
+            "refeeds": int(seen.refeeds),
+            "carried": dict(getattr(seen, "carried", {}) or {}),
+            "tags": seen.tags,
+            "stop_reason": seen.stop_reason,
+            "master_handoff": {
+                "called_once": True,
+                "concentration": float(seen.concentration),
+                "norm": float(seen.master.norm()),
+            },
+            "action_cycles": seen.action_cycles,
+            "action_stop_reason": seen.action_stop_reason,
+            "candidates": candidates,
+            "proven": proven,
+            "scores": scores,
+            "selected": selected,
+            "authorized": authorized,
+            "governed": bool(selected and not authorized),
+            "adapter_shares": adapter_shares,
+            "adapter_choice": adapter_choice,
+            "agrees_with_adapter": agrees,
+        }
+
+    def piece(self, array: np.ndarray, modality: str):
+        """Intention: an example as a piece of the Eye's own heads, with the WARP as its origin."""
+        meta = Metadata(modality, origin=Origin(maker="the WARP", how="derived"))
+        if modality == WEB:
+            data, meta = self.eye.heads.readers[WEB].read(array, meta.origin)
+            return self.eye.heads.take(WEB, data, meta)
+        if modality == RECORDS:
+            return self.eye.heads.take(modality, np.asarray(array, dtype=np.float32).reshape(1, -1), meta)
+        return self.eye.heads.take(modality, np.asarray(array), meta)
+
+    # -- keeping ----------------------------------------------------------------
+
+    @property
+    def painter(self):
+        """Intention: the painter that draws now — the best drawing so far when one is kept, else the chosen learner (see `painters`)."""
+        return self.best if self.best is not None else self.painters[self.drawing]
+
+    def choose_painter(self, name: str) -> None:
+        """Intention: the named painter draws from now on (the one that measured closer)."""
+        if name in self.painters:
+            self.drawing = str(name)
+
+    def keep_best(self, name: str, error: float) -> None:
+        """The named painter, as it is now, kept apart as the best drawing so far.
+
+        Intention: a copy made from its whole saved form, so the learner can
+        go on learning without changing what draws; `error` is what it
+        measured when it was kept.
+        """
+        if name not in self.painters:
+            return
+        self.best = Painter(3, self.device)
+        self.best.pair = pair_back(self.painters[name].pair.kept(), self.device)
+        self.drawing, self.best_error = str(name), float(error)
+
+    @property
+    def pending(self) -> dict:
+        if getattr(self, "_pending", None) is None:
+            self._pending = self._read_torch("pending.pt", {})
+        return self._pending
+
+    @pending.setter
+    def pending(self, val: dict) -> None:
+        self._pending = val
+
+    @property
+    def replay(self):
+        """Intention (2026-10-09, fix 4.7): each part's replay store (eye/replay.py), read when first needed."""
+        if getattr(self, "_replay", None) is None:
+            from .replay import Replay
+            self._replay = Replay(self._read_torch("replay.pt", {}) if self.home else {})
+        return self._replay
+
+    def save(self, force: bool = False) -> list:
+        """The Eye written to its folder when a save is due, or when `force`; the names of its parts.
+
+        Intention (2026-10-16): measured, every save wrote about 1.2 GB in
+        about 40 s, every 3 min, into the synced folder. A save now happens
+        when the time since the last one is large next to what saving costs
+        (eye/save_pace.py); between, the Eye is marked unsaved and is written
+        on the next due save, when it is let go, or when the process ends.
+        """
+        if self.home is None:
+            return []
+        if not force and not self.pace.due():
+            self.unsaved = True
+            return sorted(self.parts)
+        started = self.pace.began()
+        parts = self._write_all()
+        self.pace.ended(started)
+        self.unsaved = False
+        return parts
+
+    def save_picture_head(self) -> bool:
+        """Intention (BUILD_LOG 816): the picture head written now, alone — its file and its kinds' concept pairs — as
+        the depth pair is (a paced save could be held back and the lessons lost)."""
+        head = getattr(self.eye, "picture_head", None)
+        if self.home is None or head is None:
+            return False
+        self.home.mkdir(parents=True, exist_ok=True)
+        _atomic(self.home / HEAD_FILE, lambda p: torch.save(head.kept(), p))
+        from .keeping import save_pairs
+        save_pairs(self.eye, self.home / "eye.pt", list(head.parts))
+        head.changed = False
+        return True
+
+    def save_depth(self) -> bool:
+        """Intention: the depth action pair written now, alone (BUILD_LOG 659).
+
+        The depth lessons change only this pair. A paced save could be held
+        back, and the runner's Eye is let go without writing before a picture
+        child loads its own, so the lessons would be lost; this file is small
+        and written at once.
+        """
+        if self.home is None or getattr(self, "depth", None) is None:
+            return False
+        self.home.mkdir(parents=True, exist_ok=True)
+        _atomic(self.home / DEPTH_FILE, lambda p: torch.save(self.depth.pair.kept(), p))
+        return True
+
+    def _json_if_changed(self, name: str, value) -> bool:
+        """Intention: one JSON file beside the Eye, written only when its contents changed."""
+        data = json.dumps(value, ensure_ascii=False).encode("utf-8")
+        return self.changed.write(self.home / name, data, _atomic)
+
+    def _write_all(self) -> list:
+        """Intention: the Eye, its parts, their kept examples and the painter, each written whole."""
+        # Intention (2026-10-02): A SAVE ENDS A TURN. Every network that has
+        # not learned since the last save lets its optimizer state go before
+        # it is written (pairs/rest.py) — the weights are kept whole.
+        from ..pairs.rest import rest_idle
+        self.rested = rest_idle()
+        _atomic(self.home / "eye.pt", self.eye.save)
+        self._json_if_changed("parts.json", self.parts)
+        self._json_if_changed("used_by_master.json", self.used_by_master.kept())
+        if getattr(self, "_pending", None) is not None:
+            bounded = {}
+            for part, items in self._pending.items():
+                kept_items = items[-500:] if len(items) > 500 else items
+                bounded[part] = [item[:4] + (None,) for item in kept_items]
+            _atomic(self.home / "pending.pt", lambda p: torch.save(bounded, p))
+        if getattr(self, "_replay", None) is not None:
+            stored = {part: dict(held, items=[item[:4] + (None,) for item in held["items"]])
+                      for part, held in self._replay.kept().items()}
+            _atomic(self.home / "replay.pt", lambda p: torch.save(stored, p))
+        for name, file in PAINTER_FILES.items():
+            _atomic(self.home / file, lambda p, name=name: torch.save(self.painters[name].pair.kept(), p))
+        if self.best is not None:
+            _atomic(self.home / BEST_FILE, lambda p: torch.save(self.best.pair.kept(), p))
+        if getattr(self, "depth", None) is not None:
+            _atomic(self.home / DEPTH_FILE, lambda p: torch.save(self.depth.pair.kept(), p))
+        # Intention (BUILD_LOG 816): the picture head only when it changed here, so a process that only read it never
+        # writes an older head over the one its lessons wrote.
+        head = getattr(self.eye, "picture_head", None)
+        if head is not None and head.changed:
+            _atomic(self.home / HEAD_FILE, lambda p: torch.save(head.kept(), p))
+            head.changed = False
+        _atomic(self.home / "painter.json",
+                lambda p: p.write_text(json.dumps({"drawing": self.drawing, "best_error": self.best_error}),
+                                       encoding="utf-8"))
+        _atomic(self.home / "master_practice.pt", lambda p: torch.save(self.master_practice.kept(), p))
+        # Intention: the maps, where the WARP and a person can read them — for
+        # every concept, what its last tensegrity rounds measured each
+        # training to do to the whole.
+        if self.speaker is not None:
+            self._save_speaker()
+        else:
+            self.speaking["to_say"] = list(self.to_say)
+            self.speaking["watched"] = list(self.watched)
+            _atomic(self.home / "speaking.json",
+                    lambda p: p.write_text(json.dumps(self.speaking, ensure_ascii=False), encoding="utf-8"))
+        self._json_if_changed("answers.json", self.answers)
+        self._json_if_changed("maps.json", self.eye.knowledge)
+        # Intention: the hierarchy and relations, small, where the window can
+        # read them without opening the Eye (hierarchy/summary.py).
+        from .hierarchy.summary import summary
+        before = self._read_json("hierarchy.json", {})
+        self._json_if_changed("hierarchy.json", summary(self.eye, before))
+        self._json_if_changed("concept_web.json", self.concept_web())
+        return sorted(self.parts)
+
+    def concept_web(self, side: str = "concepts", min_weight: float = 0.0) -> dict:
+        """Intention: the Eye's concept web graph for the WARP, window, and inspection."""
+        return self.eye.concept_web(side=side, min_weight=min_weight)
+
+
+class EyePart:
+    """A part of the WARP's Eye: its classes are concepts of the Eye."""
+
+    def __init__(self, warp: WarpEye, name: str, classes: list, kind: str) -> None:
+        """Intention: a view onto the one Eye; it holds nothing the Eye does not (its count of examples lives with the Eye)."""
+        self.warp, self.name, self.classes, self.kind = warp, str(name), classes, str(kind)
+
+    @property
+    def seen(self) -> int:
+        """Intention: how many examples this part has been given, kept with the Eye so every view of the part counts the same."""
+        return int(self.warp.parts[self.name].get("seen", 0))
+
+    @seen.setter
+    def seen(self, value: int) -> None:
+        """Intention: the count kept with the part's record."""
+        self.warp.parts[self.name]["seen"] = int(value)
+
+    @property
+    def eye(self) -> Eye:
+        """Intention: the one Eye this part belongs to."""
+        return self.warp.eye
+
+    def concept(self, label: str) -> str:
+        """Intention: a class's concept name in the Eye."""
+        return f"{self.name}: {label}"
+
+    def ensure(self) -> None:
+        """Intention: every class is a concept of the Eye, defined by the WARP; and the part is a task — its own concept and action thing (tasks.py)."""
+        for c in self.classes:
+            if self.concept(c) not in self.eye.concepts.pairs:
+                self.eye.define(self.concept(c), f"the WARP's {self.name} came out as {c}", "the WARP")
+        self.eye.tasks.ensure(self.eye, self.name, self.classes)
+
+    def widen(self, classes: list) -> None:
+        """Intention: new classes become new concepts; the old ones keep everything they learned."""
+        self.warp.part(self.name, classes, self.kind)
+
+    def _as_piece(self, row) -> tuple:
+        """One input as (array, modality).
+
+        Intention: tags are tokens — named numbers ({name: value}), formed
+        tags, text or code come in as a web of tag-tokens. A vector already
+        hashed is a record; an image is a picture (0..1 floats to bytes).
+        """
+        if not isinstance(row, torch.Tensor):
+            return row, WEB
+        row = row.detach().float().cpu()
+        if self.kind == IMAGE:
+            return (row.clamp(0, 1) * 255).round().to(torch.uint8).numpy(), "picture"
+        return row.reshape(1, -1).numpy(), RECORDS
+
+    def read(self, inputs: torch.Tensor) -> list:
+        """Intention: a share for each class — each concept's strength lifted to 0..1, made to sum to one."""
+        out = []
+        names = [self.concept(c) for c in self.classes]
+        for row in inputs:
+            array, modality = self._as_piece(row)
+            # Intention: a part read alone brings its group from the master (hierarchy.py).
+            strengths, _ = self.eye.readings(self.warp.piece(array, modality), names, part=self.name)
+            self.eye.tasks.note(self.name, list(strengths) + list(getattr(self.eye, "last_company", [])))
+            # Intention: THE TASK'S ACTION THING ANSWERS once it is proven
+            # surely better than its concepts (tasks.py); until then, its
+            # concepts answer as they always have.
+            if self.eye.tasks.proven(self.name):
+                out.append(self._chosen(strengths))
+                continue
+            lifted = [(strengths[n] + 1.0) / 2.0 for n in names]
+            total = sum(lifted) or 1.0
+            out.append({c: v / total for c, v in zip(self.classes, lifted)})
+        return out
+
+    def _chosen(self, strengths: dict) -> dict:
+        """Intention: the action thing's answer as a share for each class — its own reading over the task's choices, rest left out."""
+        from .activation import REST
+        action = self.eye.tasks.actions[self.name]
+        state = self.eye.tasks.state(strengths).to(action.pair.normal.device).reshape(1, -1)
+        read = action.pair.read(state)[0]
+        shares = {c: float(read.get(c, 0.0)) for c in self.classes if c != REST}
+        total = sum(shares.values()) or 1.0
+        return {c: v / total for c, v in shares.items()}
+
+    def learn(self, inputs: torch.Tensor, labels: list, weights=None, holdable=None, rate: float = 1.0) -> dict:
+        """Each input kept, then every class's concept taught on the part's whole kept set in one step.
+
+        Intention: a pair tells things apart from a batch that holds both,
+        not from one example at a time, so each new example is taught
+        together with the part's other kept examples (the same set its next
+        tensegrity round trains on). A weight is how many trains an example
+        stands for; nought teaches nothing. Every fifth example the machine
+        gives is held back for measuring; `holdable` False marks a person's
+        own example, which never is.
+        """
+        taught = 0
+        for i, (row, label) in enumerate(zip(inputs, labels)):
+            weight = (1.0 if weights is None else float(weights[i])) * float(rate)
+            if weight <= 0.0:
+                continue
+            may_hold = True if holdable is None else bool(holdable[i])
+            array, modality = self._as_piece(row)
+            piece = self.warp.piece(array, modality)
+            self.seen += 1
+            if may_hold and self.seen % HOLD_EVERY == 0:
+                for c in self.classes:
+                    self.eye.hold(self.concept(c), piece, c == str(label))
+                continue
+            rows = self.eye.piece_rows(piece)
+            self.warp.keep(self.name, array, modality, str(label), weight, rows)
+            # Intention: THE TASK TAUGHT TOO — its action thing what the WARP
+            # did, its concept this piece (tasks.py) — after both are asked.
+            names = [self.concept(c) for c in self.classes]
+            strengths, _ = self.eye.readings(piece, names, part=self.name)
+            self.eye.tasks.teach(self.eye, self.name, strengths, str(label), rows)
+            taught += 1
+        if taught:
+            kept = self.warp.pending.get(self.name, [])
+            # Intention: rows are not saved with the kept set (they are the
+            # Eye's reading, which changes); after a restart they are read
+            # again from the kept example.
+            for i, k in enumerate(kept):
+                if k[4] is None:
+                    kept[i] = k[:4] + (self.eye.piece_rows(self.warp.piece(k[0], k[1])),)
+            rows = torch.cat([k[4].to(kept[0][4].device) for k in kept]) if kept else torch.zeros(0)
+            per_row = [(k[2], k[3]) for k in kept for _ in range(k[4].size(0))]
+            for c in self.classes:
+                self.eye.teach_rows(self.concept(c), rows, [label == c for label, _ in per_row],
+                                    [w for _, w in per_row])
+            # Intention: THEN THE PART, ALONE, REAFFIRMS what the Eye has —
+            # how its concepts went together on its own set, at how right the
+            # part is on what it held back (Eye.reaffirm).
+            self.eye.reaffirm([self.concept(c) for c in self.classes], rows,
+                              self.check()["normal"]["accuracy"])
+        return {"taught": taught}
+
+    def learn_soft(self, inputs: torch.Tensor, spread: torch.Tensor, weights=None, holdable=None,
+                   rate: float = 1.0) -> dict:
+        """Intention: a spread target taught as its largest class."""
+        labels = [self.classes[int(i)] for i in spread.argmax(dim=1)]
+        return self.learn(inputs, labels, weights, holdable, rate)
+
+    def check(self) -> dict:
+        """Intention: how the part's concepts do on what their pairs held back — normal and inverse networks, averaged."""
+        normal, inverse = [], []
+        for c in self.classes:
+            said = self.eye.concepts.pairs[self.concept(c)].pair.check()
+            normal.append(said["normal"]["accuracy"])
+            inverse.append(said["inverse"]["accuracy"])
+        return {"normal": {"accuracy": sum(normal) / max(len(normal), 1)},
+                "inverse": {"accuracy": sum(inverse) / max(len(inverse), 1)}}
+
+
+class EyeMaster(EyePart):
+    """The "everything" part: the Eye itself, taught as a whole."""
+
+    def concept(self, label: str) -> str:
+        """Intention: the everything part's classes are already whole concept names ("<part>: <class>")."""
+        return str(label)
+
+    def ensure(self) -> None:
+        """Intention: nothing to define — its classes are other parts' concepts."""
+
+    def read(self, inputs) -> list:
+        """Every part's concepts, read by the whole Eye — the master's classes are all of them, named whole.
+
+        Intention: THE MASTER IS THE ENTIRE EYE. Its own class list is never
+        filled (it holds other parts' concepts, `make: plan: <id>`), so read
+        as a part it read nothing at all: every answer the Eye's master was
+        asked to make came back "the Eye chose nothing it was taught"
+        (measured 2026-09-25, state/models/eye/parts.json: "everything:
+        vector" classes []). It now reads every concept of every part, so
+        what the parts learned is combined here and read back out by name.
+        """
+        self.classes = [f"{part}: {c}" for part, known in sorted(self.warp.parts.items())
+                        if not part.startswith(EVERYTHING) for c in known.get("classes", [])]
+        return super().read(inputs)
+
+    def learn(self, inputs: torch.Tensor, labels: list, weights=None, holdable=None, rate: float = 1.0) -> dict:
+        """Intention: each input kept for the WARP's Eye step, where the whole Eye sees it and the master is taught what it concluded (seeing is too heavy to do inline for every decision). A label is what the WARP did after it, named with its part ("decide: go: yes") — what the Eye's needs are read from."""
+        for row, label in zip(inputs, labels):
+            array, modality = self._as_piece(row)
+            self.warp.keep(self.name, array, modality, str(label))
+        return {"kept": len(labels)}
+
+
+class EyeBook:
+    """The parts of the WARP's Eye, opened by task name — in place of the pop-network pair book."""
+
+    def __init__(self, state_dir=None, device: str = "") -> None:
+        """Intention: the one Eye for this state folder."""
+        self.warp = WarpEye.for_state(state_dir, device)
+
+    def everything_name(self, kind: str) -> str:
+        """Intention: the everything part — the Eye as a whole."""
+        return f"{EVERYTHING}: {kind}"
+
+    def pair(self, task: str, classes: list, kind: str = IMAGE, fresh: bool = False):
+        """Intention: a task's part, made the first time (or made again, with `fresh`)."""
+        return self.warp.part(task, classes, kind, fresh)
+
+    def tasks(self) -> list:
+        """Intention: every part the Eye has."""
+        return sorted(self.warp.parts)
+
+    def learn(self, task: str, inputs: torch.Tensor, labels: list, classes: list, kind: str = IMAGE,
+              weights=None, everything: bool = True, holdable=None) -> dict:
+        """Intention: the task's part learns; with `everything`, the Eye as a whole sees them too."""
+        said = {"task": self.pair(task, classes, kind).learn(inputs, labels, weights, holdable)}
+        if everything:
+            said["everything"] = self.pair(self.everything_name(kind), [], kind).learn(
+                inputs, [f"{task}: {label}" for label in labels])
+        return said
+
+    def read(self, task: str, inputs: torch.Tensor) -> list:
+        """Intention: a task's reading; a task the Eye has no part for is an error, not an empty answer."""
+        if str(task) not in self.warp.parts:
+            raise KeyError(f"no part has been trained for {task}")
+        known = self.warp.parts[str(task)]
+        return self.pair(task, known["classes"], known["kind"]).read(inputs)
+
+    def save(self) -> list:
+        """Intention: the whole Eye saved."""
+        return self.warp.save()

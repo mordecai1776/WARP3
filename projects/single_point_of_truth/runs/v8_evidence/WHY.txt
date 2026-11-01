@@ -1,0 +1,12 @@
+Session 20260727T115113 — protocol v8, plus the first few v9 rows that were
+written into it before the session-identity fix (2026-07-30h in BUILD_LOG.md).
+
+This is the dataset docs/FINDINGS_V8.md is computed from. The mirror at
+runs/rung_report.jsonl is OVERWRITTEN by every completed cell of the current
+run, so this copy exists to keep the v8 evidence readable from inside the
+project tree. The authoritative copy is retired on local disk under
+  %LOCALAPPDATA%\BEHEMOTH_EYE\SPOT\runs\deep\_retired_experiments\
+
+The v9 rows in here carry the wrong session and a wrong elapsed_s (counted
+from v8's start on 27 Jul). They are kept, not stripped — dehydrate, never
+delete — but they are not v9 evidence and must not be read as such.

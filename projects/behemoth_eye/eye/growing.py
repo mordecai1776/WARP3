@@ -1,0 +1,122 @@
+# WARP2/projects/behemoth_eye/eye/growing.py
+#
+# ============================================================================
+#  Pathway   : WARP2/projects/behemoth_eye/eye/growing.py
+#  Used by   : eye/eye.py (Eye.grow).
+#  Uses      : growth/gaps.py, growth/retire.py, growth/close.py
+#              (merge_close), growth/meta.py (moved),
+#              training/stages.py (self_train), synthetic/converging.py
+#              (through eye.convergence).
+#  Description:
+#    One round of growth for an Eye:
+#      0. every synthetic pair that holds tokens it was not trained on is
+#         trained from them (Eye.train_held), for the time this round has
+#         and in the order of what each is measurably learning a second
+#         (#121);
+#      1. self-training — each pair learns from its set-aside inverse
+#         readings (the negative side's later mechanism);
+#      2. every gap found (retire, merge) is tried through the creation
+#         cycle, kept only if the Eye does at least as well on held-back
+#         pieces;
+#      3. every tag-token that has converged into a concept is merged into
+#         it (the token leads to the concept; its holder lets it go), tried
+#         the same way;
+#      4. each meta pair proposes a move of its setting; the move is tried
+#         the same way, and the meta pair learns from what happened.
+#    Every step leaves a receipt.
+#  User intention (Andrew, 2026-09-19):
+#    "This will all grow out with the growth things for it laid out in the
+#    knowledge for the eye." "The point of the negative side is a later
+#    mechanism for self training."
+# ============================================================================
+"""One round of growth for an Eye."""
+from __future__ import annotations
+
+import time
+
+from .growth.gaps import find_gaps
+from .growth.meta import moved
+from .growth.close import merge_close
+from .growth.retire import merge, retire
+from .training.stages import self_train
+
+
+def grow(eye, seconds: float = 0.0) -> list:
+    """Intention: self-train, then try every gap, every converged tag-token and every meta proposal through the creation cycle; the receipts of this round."""
+    receipts = []
+    deadline = time.monotonic() + seconds if seconds > 0 else None
+
+    def expired():
+        """Intention: stop between indivisible growth steps when the budget is spent."""
+        return deadline is not None and time.monotonic() >= deadline
+
+    eye.growth.known = None
+    for trained in eye.train_held(limit=1, seconds=seconds):
+        receipts.append(eye.growth.record("synthetic trained", trained["synthetic"],
+                                          f"from {trained['tokens']} of its {trained['of']} token(s), "
+                                          f"{trained['made']} made each; right "
+                                          f"{trained['right_before']:.3g} -> {trained['right_after']:.3g}"))
+    if expired():
+        return receipts
+    taught = self_train(eye)
+    # Intention: the Eye has learned since anything was measured; the first
+    # trial measures it afresh, and each trial after reads what the one
+    # before left (growth/cycle.py).
+    eye.growth.known = None
+    if taught:
+        receipts.append(eye.growth.record("self-training", ", ".join(sorted(taught)),
+                                          f"inverse readings taught back: {taught}"))
+    for gap in find_gaps(eye):
+        if expired():
+            return receipts
+        names = gap["names"]
+        if any(n not in eye.concepts.pairs for n in names):
+            continue
+        if gap["kind"] == "close":
+            receipts.append(eye.growth.trial(eye, "merge", names[0], gap["why"] + f", into {names[1]}",
+                                             lambda a=names[0], b=names[1]: merge_close(eye, a, b),
+                                             touched=names))
+            continue
+        if gap["kind"] == "retire":
+            receipts.append(eye.growth.trial(eye, "retire", names[0], gap["why"],
+                                             lambda n=names[0]: retire(eye, n), touched=names))
+        else:
+            receipts.append(eye.growth.trial(eye, "merge", names[0], gap["why"] + f", into {names[1]}",
+                                             lambda a=names[0], b=names[1]: merge(eye, a, b),
+                                             touched=names))
+    if expired():
+        return receipts
+    for token, concept, why in eye.convergence.ready(eye._held_tokens(), eye._known()):
+        if expired():
+            return receipts
+        holder = eye.concepts.holder_of(token)
+        if holder is None:
+            continue
+
+        def change(t=token, c=concept, h=holder.name):
+            # Intention: the token now leads to the concept it converged
+            # into; its holder lets it go, and a holder left holding nothing
+            # has nothing more to do and retires.
+            eye.aliases[t] = c
+            eye.concepts.pairs[h].holds.pop(t, None)
+            if not eye.concepts.pairs[h].holds:
+                retire(eye, h)
+        receipt = eye.growth.trial(eye, "token merge", token, f"{why}, into {concept}", change,
+                                   touched=[holder.name, concept])
+        if receipt["decision"].startswith("kept"):
+            eye.convergence.forget(token)
+        receipts.append(receipt)
+    if expired():
+        return receipts
+    for setting, direction, confidence, inputs in eye.meta.propose(eye):
+        before = eye.settings[setting]
+        after = moved(setting, before, direction, confidence)
+
+        def change(s=setting, v=after):
+            eye.settings[s] = v
+        receipt = eye.growth.trial(eye, "meta", setting, f"{direction} {before:.4g} -> {after:.4g}", change)
+        eye.meta.learn(setting, inputs, direction if receipt["decision"].startswith("kept") else "keep")
+        receipts.append(receipt)
+    # Intention: nothing measured here is trusted outside this round.
+    eye.growth.known = None
+    return receipts

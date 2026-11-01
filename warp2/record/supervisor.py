@@ -1,0 +1,531 @@
+# WARP2/warp2/record/supervisor.py
+#
+# ============================================================================
+#  Pathway   : WARP2/warp2/record/supervisor.py
+#  Used by   : warp2/record/pathway.py (every action body runs through here).
+#  Uses      : warp2/record/heartbeat.py (whether the body is still alive),
+#              warp2/record/deadline.py (what a verb COSTS — no longer what it
+#              is allowed), warp2/record/stop.py (a raised halt kills the
+#              child), warp2/settings.py, warp2/util.py; stdlib
+#              multiprocessing, faulthandler, sys, threading, time, traceback.
+#  Description:
+#    Runs one action body and stays in control of it: watches whether it is
+#    still beating, records a stack when it goes quiet, cancels it when it has
+#    stopped, and kills it the moment STOP is raised. One master deadline, far
+#    out, catches a body that never freezes and never finishes. Isolation is
+#    decided by measurement, not by preference. An isolated outcome names its
+#    child's process id ("child_pid", 2026-10-22), so a cut-off receipt can be
+#    joined to the progress lines that child wrote under its own mark.
+#  User intention (Andrew, 2026-08-27):
+#    The law stands — nothing runs outside the one guarded pathway, everything
+#    is checked, guarded and recorded. What changes is only WHERE the body runs.
+#    Measured reason: with bodies inline, WARP's two loop verbs stalled 79% and
+#    89% of the time and one slow body held everything. This supervisor makes no
+#    decisions and does no work of its own; it starts, watches, and kills. That
+#    is not the daemon that crashed the old system — nothing here runs
+#    unrecorded.
+# ============================================================================
+from __future__ import annotations
+
+import faulthandler
+import multiprocessing
+import pickle
+import sys
+import threading
+import time
+import traceback
+from pathlib import Path
+
+from warp2.record import heartbeat
+from warp2.settings import fraction, number
+from warp2.util import ensure_dir, now_iso
+from warp2.record.swallowed import joined, noted, since, snapshot
+
+# How much more expensive than starting a child a body must be before isolating
+# it is worth it. Below this, spawning costs more than the body — so cheap work
+# runs inline and the choice is a measurement, not a preference.
+ISOLATE_WHEN_TIMES_SPAWN = fraction("WARP2_ISOLATE_WHEN_TIMES_SPAWN", 5.0, minimum=1.0)
+
+# How long a cancelled child is given to end politely before it is killed.
+GRACE_SECONDS = fraction("WARP2_CANCEL_GRACE_SECONDS", 3.0, minimum=0.1)
+
+# THE MASTER DEADLINE. The only duration in this file, and it is not a
+# prediction about any verb — it is the outer edge, for a body that keeps
+# beating and never finishes. Andrew, 2026-09-11: "have a master deadline way
+# after that that will take care of when it runs off the rails or freezes." The
+# freeze is the heartbeat's job; this is the running off the rails.
+MASTER_SECONDS = fraction("WARP2_MASTER_DEADLINE_SECONDS", 6 * 3600.0, minimum=60.0)
+
+# The measured cost of starting a child on this machine, filled in on first use.
+# A number the system learns about itself rather than one somebody guessed.
+_SPAWN_COST: dict[str, float] = {}
+# Intention: the longest a child has taken to say its first word, per start
+# method — learned from real runs, so the start-up grace fits this machine.
+_FIRST_BEAT: dict[str, float] = {}
+
+
+def _write_traceback(handle, exc) -> None:
+    """Intention: the full traceback of a child's error, written into its dump file; never raises."""
+    if handle is None:
+        return
+    import traceback
+    try:
+        handle.write("".join(traceback.format_exception(type(exc), exc, exc.__traceback__)))
+        handle.flush()
+    except Exception as failed:  # Intention: saying where must not become a new failure.
+        noted("warp2/record/supervisor.py:_write_traceback", failed)
+
+
+class LateStacks:
+    """Write a child's own stacks into its dump file, every `every` seconds, safely.
+
+    Intention (2026-10-17, fix 317): THE OLD DUMPER WAS THE CRASH. The child
+    asked faulthandler to dump every thread every 120 s (repeat=True). That
+    dump is done by a watchdog thread that walks the other threads' frames
+    WITHOUT the interpreter lock, while they run — and five picture children
+    in a row died with exit 0xC0000005 at the very tick of that timer, each
+    dump cut off mid-line by "Windows fatal exception: access violation"
+    (one at 1.6 GB, with 8.5 GB free, on the processor: not memory, not the
+    card). Now the regular dump is read by a Python thread that holds the
+    lock (sys._current_frames), so nothing moves while it reads. faulthandler
+    is kept only as a dead man: this thread re-arms it on every wake, so it
+    fires only when this thread could not run for two periods — a call
+    that holds the lock and never gives it back, when every frame is still
+    and the walk is safe. That keeps what fix 4.11 wanted: a frozen child
+    still says where it is.
+    """
+
+    def __init__(self, handle, every: float):
+        """Intention: remember where to write and how often; nothing starts until start()."""
+        self.handle = handle
+        self.every = max(0.05, float(every))
+        self._stop = threading.Event()
+        self._thread = None
+
+    def start(self) -> "LateStacks":
+        """Intention: arm the dead man first, then start the reading thread; returns itself."""
+        self._arm()
+        self._thread = threading.Thread(target=self._run, name="late-stacks", daemon=True)
+        self._thread.start()
+        return self
+
+    def stop(self) -> None:
+        """Intention: end the reading thread and disarm the dead man; never raises."""
+        self._stop.set()
+        try:
+            faulthandler.cancel_dump_traceback_later()
+        except Exception as exc:  # Intention: ending the watch must not become a failure.
+            noted("warp2/record/supervisor.py:LateStacks.stop", exc)
+
+    def _arm(self) -> None:
+        """Intention: (re)start the dead man's count from now — two periods without this thread running."""
+        faulthandler.dump_traceback_later(self.every * 2.0, repeat=False, file=self.handle)
+
+    def _run(self) -> None:
+        """Intention: every period, re-arm the dead man and write every thread's stack, read under the lock."""
+        while not self._stop.wait(self.every):
+            try:
+                self._arm()
+                self._write()
+            except Exception as exc:  # Intention: a stack that cannot be written is said, never fatal.
+                noted("warp2/record/supervisor.py:LateStacks._run", exc)
+
+    def _write(self) -> None:
+        """Intention: one block naming each thread and its stack, most recent call last, then flush."""
+        names = {t.ident: t.name for t in threading.enumerate()}
+        lines = [f"Late ({self.every:.1f} s) — every thread, read under the lock, at {now_iso()}:\n"]
+        for ident, frame in sys._current_frames().items():
+            if ident == threading.get_ident():
+                continue
+            lines.append(f"\nThread {ident:#x} ({names.get(ident, '?')}), most recent call last:\n")
+            lines.extend(traceback.format_stack(frame))
+        self.handle.write("".join(lines) + "\n")
+        self.handle.flush()
+
+
+# Intention: the body of the child process. It installs its own stack dumper
+# first, so that a body which goes quiet reports where it is FROM THE PROCESS
+# THAT IS STUCK — WARP dumped the watching thread's stacks, which is the one
+# place the answer never is. Then it runs the target and hands back either a
+# value or the text of what went wrong; an exception object is not sent back
+# because unpickling one can fail in the parent, and the recorder must not be
+# the thing that breaks.
+def _child(queue, target, args, kwargs, dump_path: str, late_after: float,
+           beat_path: str = "", beat_every: float = 0.0) -> None:
+    handle = None
+    beating = None
+    late = None
+    # Intention (2026-10-17): what the child steps past is counted in the
+    # child's own process, so it is sent back with the result.
+    before = snapshot()
+    try:
+        if dump_path:
+            handle = open(dump_path, "w", encoding="utf-8")
+            # Intention (2026-10-17, fix 317): read safely, not by faulthandler's
+            # unlocked walk — see LateStacks.
+            late = LateStacks(handle, late_after).start()
+            # Intention (2026-10-09, fix 4.11): a hard crash — a memory access
+            # violation, which no Python handler sees — writes every thread's
+            # stack to the same file as it dies. The picture work ended eight
+            # times with exit 0xC0000005 and nothing said where.
+            faulthandler.enable(file=handle, all_threads=True)
+        # Intention: SAY "STILL HERE" FROM A THREAD OF ITS OWN, so the parent
+        # can tell a body that is working from one that has frozen without
+        # knowing anything about how long the work should take. The thread is a
+        # daemon and does nothing else — if it did, a fault in it could stop the
+        # body it exists to watch.
+        if beat_path:
+            # Intention: beat at the parent's pace. A spawned child does not
+            # share the parent's settings, only what it is handed.
+            beating = heartbeat.Beating(Path(beat_path), every=beat_every).start()
+        value = target(*args, **(kwargs or {}))
+        try:
+            queue.put(("ok", value, since(before)))
+        except Exception as exc:  # a result that cannot cross the boundary
+            queue.put(("error", f"result could not be returned: {exc!r}", since(before)))
+    except BaseException as exc:
+        # Intention (2026-10-16): A CHILD'S ERROR SAYS WHERE, like an inline
+        # one (_where). The picture maker failed three times with only
+        # "float() argument must be ... not 'NoneType'" in the record and an
+        # empty dump file. The whole traceback now goes into the dump file the
+        # record already points at.
+        _write_traceback(handle, exc)
+        try:
+            queue.put(("error", repr(exc), since(before)))
+        except Exception as exc:
+            noted("warp2/record/supervisor.py:_child", exc)
+    finally:
+        if beating is not None:
+            beating.stop()
+        if late is not None:
+            late.stop()
+        if handle:
+            handle.close()
+
+
+class Supervisor:
+    """Start a body, watch it against its deadline, and be able to stop it.
+
+    Intention: one owner of "is this still running and should it be". The
+    pathway decides whether an action may run; this decides only what happens
+    to it while it does.
+    """
+
+    def __init__(self, deadlines, stop, diagnostics_dir: Path, start_method: str | None = None) -> None:
+        """Intention: keep the deadlines, the stop, the diagnostics folder, and how child processes are started."""
+        self.deadlines = deadlines
+        self.stop = stop
+        self.diagnostics = ensure_dir(Path(diagnostics_dir))
+        # Intention: the platform's own default — fork where it exists, spawn on
+        # Windows. Named as a setting because a body that is not picklable needs
+        # fork, and that is a property of the work, not of the supervisor.
+        self.start_method = start_method or multiprocessing.get_start_method()
+
+    # Intention: the isolation decision, made from measurement — and from the
+    # verb's TYPICAL cost, not from its deadline, which is floored so that fast
+    # work is not cancelled on a twitch. A verb that
+    # costs less than a few times the price of starting a child is run inline,
+    # because paying more to watch something than it costs to do it is not
+    # adaptive, it is ceremony.
+    def should_isolate(self, verb: str) -> bool:
+        cost = self.deadlines.cost(verb)
+        if cost["basis"] == "unmeasured":
+            return True
+        return cost["seconds"] >= self.spawn_cost() * ISOLATE_WHEN_TIMES_SPAWN
+
+    def can_isolate(self, target, args: tuple = (), kwargs: dict | None = None) -> bool:
+        """Whether this body can cross the selected process boundary.
+
+        Intention: ON SPAWN, ASK BEFORE STARTING. Windows must pickle the body
+        and everything handed to it; a local worker, lambda, or object holding
+        an open store cannot make that trip. Those are legitimate bodies when
+        the caller owns their state, so the caller may deliberately run them
+        inline. An explicit request for isolation is still strict and still
+        returns an error in :meth:`run` when the body cannot cross.
+        """
+        if self.start_method != "spawn":
+            return True
+        try:
+            pickle.dumps((target, args, kwargs or {}), protocol=pickle.HIGHEST_PROTOCOL)
+        except (AttributeError, TypeError, pickle.PickleError):
+            return False
+        return True
+
+    # Intention: what starting a child actually costs on THIS machine, measured
+    # once and remembered. Windows spawn is an order of magnitude dearer than
+    # Linux fork, and a constant written by someone on one of them would be
+    # wrong on the other.
+    def spawn_cost(self) -> float:
+        if self.start_method in _SPAWN_COST:
+            return _SPAWN_COST[self.start_method]
+        ctx = multiprocessing.get_context(self.start_method)
+        started = time.monotonic()
+        proc = ctx.Process(target=_noop)
+        proc.start()
+        proc.join()
+        cost = max(time.monotonic() - started, 0.001)
+        _SPAWN_COST[self.start_method] = cost
+        return cost
+
+    def run(self, verb: str, target, args: tuple = (), kwargs: dict | None = None,
+            isolate: bool | None = None) -> dict:
+        """Run one body and report what became of it.
+
+        Intention: every path out of here returns the same shape, including the
+        paths where nothing ran. An outcome that is missing because the action
+        never started is the outcome that goes unrecorded, and unrecorded is how
+        WARP ended up with mechanisms nobody could prove had ever fired.
+        """
+        if self.stop.raised():
+            return self._outcome(verb, "halted", seconds=0.0, error="STOP is raised")
+        if isolate is None:
+            isolated = self.should_isolate(verb) and self.can_isolate(target, args, kwargs)
+        else:
+            isolated = isolate
+        started = time.monotonic()
+        # Intention (2026-10-17): EVERY ERROR THIS STEP STEPPED PAST GOES ON
+        # ITS RECORD — counted here in this process, plus whatever an isolated
+        # child counted in its own and sent back.
+        before = snapshot()
+        if not isolated:
+            got = self._inline(verb, target, args, kwargs, started)
+        else:
+            got = self._isolated(verb, target, args, kwargs, started)
+        got["stepped_past"] = joined(since(before), got.get("stepped_past", {}))
+        return got
+
+    # -- the two ways a body runs -------------------------------------------
+
+    # Intention: inline, for work too cheap to be worth watching from outside.
+    # It is still recorded, still stamped, still bounded — the only thing it
+    # lacks is the ability to be cancelled, which is the honest trade for work
+    # that finishes in the time a child takes to start.
+    # Intention (2026-10-09, check F7): CTRL+C AND EXIT ARE A PERSON OR THE
+    # PROCESS ENDING THE RUN, NOT A STEP'S ERROR. Catching BaseException wrote
+    # them down as an error and the loop went on, so the halt WARP2.bat offers
+    # did not halt. Only `Exception` is a step's own failure; the rest is said
+    # where it happened and then let through (the resume layer still writes
+    # its receipt on the way out).
+    def _inline(self, verb, target, args, kwargs, started) -> dict:
+        try:
+            value = target(*args, **(kwargs or {}))
+            return self._finish(verb, "ok", started, value=value, isolated=False)
+        except Exception as exc:
+            return self._finish(verb, "error", started, error=repr(exc), isolated=False,
+                                dump=self._where(verb, exc))
+        except BaseException as exc:
+            self._where(verb, exc)
+            raise
+
+    def _where(self, verb, exc) -> Path | None:
+        """Where an inline body failed, written beside the other dumps.
+
+        Intention: AN ERROR THAT SAYS WHERE. Measured 2026-09-25:
+        assemble_webs failed with "string indices must be integers, not
+        'str'" and nothing in the record said which line. The whole traceback
+        is written to diagnostics/error_<verb>.txt — one file per verb, the
+        latest failure only, so it cannot pile up — and the record points at it.
+        """
+        import traceback
+        try:
+            path = self.diagnostics / f"error_{str(verb).replace('/', '_')}.txt"
+            path.write_text(f"{now_iso()} {verb}\n" + "".join(
+                traceback.format_exception(type(exc), exc, exc.__traceback__)), encoding="utf-8")
+            return path
+        except Exception:
+            return None
+
+    # Intention: isolated, for everything else. The parent holds the clock and
+    # the stop; the child holds the work. The polling interval is derived from
+    # the deadline rather than fixed, so a two-second body is watched closely
+    # and an hour-long one is not woken a thousand times for nothing.
+    def _start_grace(self) -> float:
+        """How long a child may take to say its first word, on this machine.
+
+        Intention: measured, never written down — the spawn cost of a bare
+        child, or the longest first beat seen, whichever is more, times the
+        same multiple that turns silence into gone.
+        """
+        seen = max(self.spawn_cost(), _FIRST_BEAT.get(self.start_method, 0.0))
+        return seen * float(heartbeat.GONE_MULTIPLE)
+
+    def _learn_first_beat(self, seconds: float) -> None:
+        """Intention: keep the longest start seen, so the grace only grows to fit."""
+        _FIRST_BEAT[self.start_method] = max(_FIRST_BEAT.get(self.start_method, 0.0), float(seconds))
+
+    def _isolated(self, verb, target, args, kwargs, started) -> dict:
+        """Intention: run the work in a child process watched by its heartbeat; end it only when it goes silent
+        (frozen) or the stop is raised, and return its outcome."""
+        ctx = multiprocessing.get_context(self.start_method)
+        queue = ctx.Queue(1)
+        dump = self.diagnostics / f"late_{verb.replace('/', '_')}_{int(time.time())}.txt"
+        # Intention: THE BEAT REPLACES THE PREDICTION. What used to be here was
+        # `deadlines.stages(verb)` — a measured mean plus four spreads, times
+        # three — and a body was cancelled for exceeding it whether or not it
+        # was doing anything. That is a guess about the future used as grounds
+        # to kill work, and it killed training twice in one run at 602 s with a
+        # complete dataset. The child says it is there; this watches that, and
+        # nothing else decides whether it is frozen.
+        watching = heartbeat.Watching(heartbeat.beat_path(heartbeat.scratch(), verb),
+                                      grace=self._start_grace())
+        # The child dumps its own stack once it has been quiet long enough to
+        # be worth looking at, so a notice always has something to read.
+        try:
+            proc = ctx.Process(
+                target=_child,
+                args=(queue, target, args, kwargs, str(dump),
+                      float(watching.silent), str(watching.path),
+                      float(heartbeat.BEAT_SECONDS)),
+            )
+            proc.start()
+        except (AttributeError, TypeError, ValueError, OSError) as exc:
+            # Intention: FOUND BY THE SPAWN-PARITY TEST, WHICH IS WHY IT EXISTS.
+            # On Windows a child is spawned, not forked, so the body is pickled
+            # — and a lambda, a closure or a bound local cannot be. That failure
+            # happens in the PARENT, before anything runs, and unguarded it
+            # would escape the one pathway and leave no entry at all: the exact
+            # class of silence this whole piece is built to make impossible.
+            # Falling back to running it inline is refused on purpose, because
+            # an inline body cannot be cancelled and the caller asked for one
+            # that could.
+            watching.forget()
+            return self._finish(
+                verb, "error", started, isolated=True,
+                error=(f"body cannot be sent to a child process ({exc!r}); "
+                       "isolated work must be a module-level function"),
+            )
+        # Intention: SHORT, BECAUSE WHAT IS BEING READ IS CHEAP AND THE ANSWER
+        # MATTERS AT THE END. Each wake is one `stat` and one queue check; what
+        # it buys is how long a body that has ALREADY FINISHED waits before the
+        # parent notices. The old interval was the deadline over a hundred, and
+        # for an unmeasured verb that was a FULL SECOND of dead time on every
+        # isolated action — measured 655 ms against 503 ms per action just by
+        # halving it. A twentieth of a second is still nothing to do twenty
+        # times a second, and it never delays anybody by more than that.
+        interval = min(0.05, max(0.005, float(heartbeat.BEAT_SECONDS) / 4.0))
+        notices: list[dict] = []
+        result = None
+        first_word = None
+        while True:
+            if not queue.empty():
+                result = queue.get()
+                break
+            if not proc.is_alive():
+                # Died without answering: a crash inside the child, or a kill
+                # from outside. Either way the parent still records an outcome.
+                if not queue.empty():
+                    result = queue.get()
+                break
+            elapsed = time.monotonic() - started
+            if first_word is None and watching.heard():
+                first_word = elapsed
+                self._learn_first_beat(first_word)
+            if self.stop.raised():
+                self._end(proc)
+                watching.forget()
+                return _named(proc, self._finish(verb, "halted", started, error="STOP raised while running",
+                                    notices=notices, dump=dump, isolated=True))
+            # Intention: FROZEN. It has stopped saying it is there, so whatever
+            # it was doing it is not doing it any more.
+            if watching.gone():
+                self._end(proc)
+                watching.forget()
+                return _named(proc, self._finish(verb, "cancelled", started,
+                                    error=watching.says(),
+                                    notices=notices, dump=dump, isolated=True))
+            # Intention: OFF THE RAILS. The master deadline, and the only
+            # duration this file holds — for a body that keeps beating and
+            # never finishes. It is deliberately far out, because a body that
+            # is still alive is not the thing this is for.
+            if elapsed >= float(MASTER_SECONDS):
+                self._end(proc)
+                watching.forget()
+                return _named(proc, self._finish(verb, "cancelled", started,
+                                    error=(f"still running after {elapsed:.0f}s, past the "
+                                           f"master deadline of {float(MASTER_SECONDS):.0f}s"),
+                                    notices=notices, dump=dump, isolated=True))
+            if watching.late() and not notices:
+                # Intention: late is a NOTICE, and it is only useful if it says
+                # where. The child has been dumping its own stack since it went
+                # quiet this long.
+                notices.append({"at": now_iso(), "elapsed": elapsed, "state": "late",
+                                "quiet_for": round(watching.quiet_for(), 1),
+                                "dump": str(dump) if dump.exists() else ""})
+            time.sleep(interval)
+        proc.join(timeout=GRACE_SECONDS)
+        watching.forget()
+        # Intention: the child's own tally of what it stepped past, when it sent one.
+        child_tally = result[2] if result and len(result) > 2 and isinstance(result[2], dict) else {}
+        if result and result[0] == "ok":
+            got = self._finish(verb, "ok", started, value=result[1], notices=notices,
+                               dump=dump, isolated=True)
+        else:
+            error = result[1] if result else f"child ended without a result (exit {proc.exitcode})"
+            got = self._finish(verb, "error", started, error=error, notices=notices,
+                               dump=dump, isolated=True)
+        got["stepped_past"] = child_tally
+        return _named(proc, got)
+
+    # -- ending a child ------------------------------------------------------
+
+    # Intention: ask, then insist. A body given no chance to close its files
+    # leaves torn state behind; a body given forever is not cancelled at all.
+    def _end(self, proc) -> None:
+        if proc.is_alive():
+            proc.terminate()
+            proc.join(timeout=GRACE_SECONDS)
+        if proc.is_alive():
+            proc.kill()
+            proc.join(timeout=GRACE_SECONDS)
+
+    # -- one shape for every outcome ----------------------------------------
+
+    def _finish(self, verb, outcome, started, value=None, error="", notices=None,
+                dump: Path | None = None, isolated=False) -> dict:
+        """Intention: close one run of work: learn its time if it ended ok, then build the outcome."""
+        seconds = time.monotonic() - started
+        # Intention: only a body that ran to its own end teaches the deadline
+        # anything. Folding a cancellation back in would teach the system that
+        # this verb takes exactly as long as the limit it just hit, and the
+        # limit would climb forever.
+        if outcome == "ok":
+            self.deadlines.observe(verb, seconds)
+            try:
+                self.deadlines.save()
+            except OSError:
+                pass
+        return self._outcome(verb, outcome, seconds, value=value, error=error,
+                             notices=notices, dump=dump, isolated=isolated)
+
+    @staticmethod
+    def _outcome(verb, outcome, seconds, value=None, error="", notices=None,
+                 dump: Path | None = None, isolated=False) -> dict:
+        """Intention: the one shape every run of work is reported in."""
+        return {
+            "verb": verb,
+            "outcome": outcome,
+            "seconds": round(float(seconds), 4),
+            "value": value,
+            "error": error,
+            "notices": notices or [],
+            "isolated": bool(isolated),
+            "dump": str(dump) if dump and Path(dump).exists() else "",
+        }
+
+
+# Intention (2026-10-22): A RECEIPT SAYS WHICH CHILD IT WAS. A run the master
+# deadline cut off was recorded as "cancelled" with seconds and an error line
+# only; the child's own progress (state/work/picture_device.jsonl size lines)
+# sits under a mark that starts with the child's process id, and nothing in
+# the receipt pointed at it. The id is the join key: a lane mark that starts
+# with it, inside this entry's time, is this run.
+def _named(proc, got: dict) -> dict:
+    """Intention: put the child's process id on an isolated outcome, whatever the outcome was."""
+    got["child_pid"] = proc.pid
+    return got
+
+
+# Intention: the cheapest possible child, used only to measure what starting one
+# costs. Top level so it can be pickled on the platforms that need to.
+def _noop() -> None:
+    return None

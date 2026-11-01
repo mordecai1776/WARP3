@@ -1,0 +1,5 @@
+ARCHIVED 2026-08-02. scene_version 12, sha 28b72db382c8.
+
+Superseded by scene_version 13: the size floor rises 1 px -> 16 px, and the
+TEST surface gains its own size independent of the figure's. Both change what a
+sample IS, so these rows are not comparable with what follows.
