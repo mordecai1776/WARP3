@@ -163,6 +163,16 @@ class RunnerSupervisor:
                "healthy_since": self.healthy_since, "next_retry": self.next_at}
         if self.gates_ended:
             row["gates_ended"] = self.gates_ended
+        if state == "healthy":
+            # Intention (2026-10-31, Remy for Andrew): a fresh beat is not a step that is moving; a step far past
+            # its own usual time is said here too. Said only — it restarts nothing (a long step may be real work).
+            try:
+                from warp2.control.overdue import step_in_flight
+                step = step_in_flight(files.state)
+                if step.get("overdue"):
+                    row["step_overdue"] = step
+            except Exception:  # noqa: BLE001
+                pass
         atomic_write_bytes(files.supervision, json.dumps(row, indent=1).encode("utf-8"))
 
 

@@ -73,6 +73,17 @@ def status(state=None) -> dict:
         workload = {"expected": expected, "runner": runner, "web": web,
                     "overall": ("healthy" if runner["fresh"] and runner["alive"] else
                                 "critical" if expected else "idle")}
+        # Intention (2026-10-31, Remy for Andrew: "fix everything that is wrong"): the beat comes from a side
+        # thread, so a runner stuck inside one step still beat and read "healthy" — train_chat ran two hours
+        # against a usual twenty minutes. The step in flight is said beside it, and a step past its own measured
+        # usual time (mean plus spread, deadline.py) reads "overdue" rather than "healthy".
+        try:
+            from warp2.control.overdue import step_in_flight
+            workload["step"] = step_in_flight(Path(state))
+            if workload["overall"] == "healthy" and workload["step"].get("overdue"):
+                workload["overall"] = "overdue"
+        except Exception as exc:  # noqa: BLE001 — a reading that fails says so and changes nothing else
+            workload["step"] = {"failed": type(exc).__name__}
     return {"when": time.strftime("%Y-%m-%d %H:%M:%S"),
             "memory_free_mb": round(int(system.get("FreePhysicalMemory") or 0) / 1024),
             "memory_total_mb": round(int(system.get("TotalVisibleMemorySize") or 0) / 1024),
