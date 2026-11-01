@@ -141,7 +141,6 @@ def _holds(look, shape, center) -> bool:
     return all(abs(c - lc) <= sp / 2.0 for c, lc, sp in zip(center, look.center, look.span(shape)))
 
 
-@dataclass
 def _not_members(rows: torch.Tensor, members: torch.Tensor) -> list:
     """Which rows are none of `members` exactly — as `not any(torch.equal(r, m) for m in members)`, read in blocks.
 
@@ -169,6 +168,7 @@ def _not_members(rows: torch.Tensor, members: torch.Tensor) -> list:
     return keep
 
 
+@dataclass
 class Seen:
     """What the Eye did with one piece of data.
 
