@@ -76,6 +76,20 @@ def _could_give(model: str, things: list, ledger) -> float:
                + ledger.weighed(CONVEYING, maker, t) for t in things)
 
 
+def _out_of_turn() -> bool:
+    """Whether the turn this conversation runs inside is spent (eye/turn_clock.py) — False when there is no turn.
+
+    Intention (2026-10-31, Remy for Andrew: "fix everything that is wrong"): the models were asked with no clock
+    looked at, so one train_chat turn ran two hours against a usual twenty minutes (stuck_stacks, that night: inside
+    converse -> _answers -> ask). The conversation keeps what it already has and stops asking once the turn is spent.
+    """
+    try:
+        from projects.behemoth_eye.eye.turn_clock import over
+        return bool(over(None))
+    except Exception:  # noqa: BLE001 — no clock is no limit, as before
+        return False
+
+
 def _answers(fleet, scenario, models: list, ledger, eye, turns: list, at: int, answers: list) -> tuple:
     """Every answer needed at one step, until the best is certain enough.
 
@@ -101,6 +115,8 @@ def _answers(fleet, scenario, models: list, ledger, eye, turns: list, at: int, a
         found = max((_value(c, things, ledger) for c in candidates.values()), default=-math.inf)
         could = {m: _could_give(m, things, ledger) for m in untried}
         if candidates and not could_beat(found, list(could.values())):
+            break
+        if candidates and _out_of_turn():
             break
         model = max(sorted(untried), key=lambda m: could[m])
         untried.remove(model)
@@ -129,7 +145,7 @@ def converse(fleet, scenario, models: list, ledger, eye=None) -> dict:
                       "things": things, "unasked": unasked})
         turns.append({"role": "assistant", "text": candidates[chosen]["text"],
                       "speaker": candidates[chosen]["speaker"]})
-        if at + 1 >= scenario.turns:
+        if at + 1 >= scenario.turns or _out_of_turn():
             break
         if at + 1 < len(persons):
             line, speaker = persons[at + 1], scenario.source
