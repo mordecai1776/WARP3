@@ -370,7 +370,11 @@ def batch(state: Path, seconds: float | None = None, limit: int | None = None, o
     began, done, waited, failed, bytes_in, bytes_out, live = time.monotonic(), 0, 0, 0, 0, 0, 0
     per_byte, learned = _per_byte(state), False
     order = backlog_order(state / "archive" / "raw_capture")
-    looked = 0
+    looked, smallest = 0, None
+    from warp2.work.memory_gate import MIN_FREE_MB, free_commit_bytes
+    free_at_start = free_commit_bytes()
+    if free_at_start is None:
+        free_at_start = _commit_free()
     try:
         for entry, size in order:
             if limit is not None and done >= limit:
@@ -386,6 +390,9 @@ def batch(state: Path, seconds: float | None = None, limit: int | None = None, o
                 continue
             if not _room_for(size, per_byte):
                 waited += 1
+                # Intention (Remy 2026-11-01): a batch that held everything back says how tight it was, so whether
+                # the guard or the machine was the reason can be read from its receipt (04:50 and 06:44 held all 5114).
+                smallest = size if smallest is None else min(smallest, size)
                 continue
             start, peak_before = time.monotonic(), _peak()
             try:
@@ -422,6 +429,11 @@ def batch(state: Path, seconds: float | None = None, limit: int | None = None, o
                "settled": done, "waited": waited, "live": live, "failed": failed,
                "left": max(0, len(order) - done), "bytes_before": bytes_in, "bytes_after": bytes_out,
                "per_byte": round(per_byte, 3), "seconds": round(time.monotonic() - began, 1)}
+    if waited:
+        summary.update({"free_commit_mb_at_start": None if free_at_start is None else int(free_at_start // 2**20),
+                        "floor_mb": int(MIN_FREE_MB),
+                        "smallest_waiting_mb": round((smallest or 0) / 2**20, 1),
+                        "smallest_needs_mb": round((smallest or 0) * per_byte / 2**20, 1)})
     if out:
         out(json.dumps(summary))
     return summary
