@@ -933,6 +933,33 @@ class TrueImageLessonsStep(Step):
         """Intention: how long this turn teaches — longer while untrained (BUILD_LOG 719)."""
         return UNTRAINED_TURN_SECONDS if self.untrained() else TURN_SECONDS
 
+    def child(self):
+        """The turn as a child process can run it: the root and the state (its time is its own, read from disk).
+
+        Intention (Andrew, 2026-11-01, "fix everything that is wrong"; Step.child, 2026-10-08 "go on with 3"): the
+        lessons teach the Eye's picture head. Run in the runner, a turn left it at ~5.9 GB (measured 2026-11-01). In a
+        child of its own (warp2/work/side/picture_child.py) that memory ends with the child. A stand-in with no state,
+        or WARP2_TRUE_IMAGE_INLINE=1, runs it here instead.
+        """
+        import os
+        if os.environ.get("WARP2_TRUE_IMAGE_INLINE") == "1" or getattr(self.shared, "state", None) is None:
+            return None
+        from warp2.work.side.picture_child import TrueImageInChild
+        return TrueImageInChild(self.shared.root, self.shared.state)
+
+    def before_child(self) -> None:
+        """Intention: the runner's Eye saved and let go, so the child's Eye has the card and reads the latest work."""
+        from warp2.work.side.asked_child import put_down_picture_work
+        put_down_picture_work()
+
+    def after_child(self, value) -> None:
+        """Intention: the runner's copies dropped (not saved: the child's save is the newer one), and what the Eye
+        learned written into the warp's KG through the runner's own store (BUILD_LOG 794) — the child had none."""
+        from warp2.work.side.asked_child import put_down_picture_work
+        from warp2.work.side.picture_child import write_true_image_facts
+        put_down_picture_work(save=False)
+        write_true_image_facts(value, self.shared.state, getattr(getattr(self.shared, "loop", None), "store", None))
+
     def _frames(self):
         """Intention: every picture source in turn (BUILD_LOG 726) — Hypersim with this step's own place in it (the depth step keeps its own), then the local datasets."""
         from warp2.ask.all_pictures import AllPictures

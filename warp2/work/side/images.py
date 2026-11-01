@@ -2,11 +2,14 @@
 #
 # ============================================================================
 #  Pathway   : WARP2/warp2/work/side/images.py
-#  Used by   : warp2/work/side/turns.py.
+#  Used by   : warp2/work/side/turns.py, warp2/work/side/picture_child.py
+#              (PracticeInChild — the same body, in a child process).
 #  Uses      : warp2/ask/visual.py (VisualLearning.practice),
 #              warp2/work/side/step.py, warp2/work/side/shared.py,
 #              projects/centering_image/readers.py (measured_at — every reader
-#              answered at the bar), warp2/record/swallowed.py (noted).
+#              answered at the bar), warp2/record/swallowed.py (noted),
+#              warp2/work/side/picture_child.py (the turn in a child process),
+#              warp2/work/side/asked_child.py (put_down_picture_work, replay).
 #  Description:
 #    Practise one image subject until a reader accepts it, then write the
 #    result into the training blocks.
@@ -33,6 +36,44 @@ class ImagesStep(Step):
     target = "practice:images"
     produced = ("state:images", "state:training_blocks")
     learning = True
+
+    def child(self):
+        """The turn as a child process can run it: the root, the state and the time it has.
+
+        Intention (Andrew, 2026-11-01, "fix everything that is wrong"; Step.child, 2026-10-08 "go on with 3"): image
+        practice loads the Eye and the picture models. Run in the runner, one turn took the runner from 3.6 to 6.2 GB
+        and it kept it (measured 2026-11-01). In a child of its own (warp2/work/side/picture_child.py) that memory ends
+        with the child, as the asked picture's and the Blender turn's do. A stand-in with no state, or
+        WARP2_PRACTICE_INLINE=1, runs it here instead.
+        """
+        import os
+        if os.environ.get("WARP2_PRACTICE_INLINE") == "1" or getattr(self.shared, "state", None) is None:
+            return None
+        from warp2.work.side.picture_child import PracticeInChild
+        from warp2.work.side.true_image_lessons import UNTRAINED_TURN_SECONDS
+        # Intention: the same time the turns would clock it with here (turns.py _turn_of) — the one-turn cap by this
+        # step's share — so moving it changes where it runs, not how long it has.
+        seconds = float(UNTRAINED_TURN_SECONDS) * float(getattr(self, "share", 1.0) or 1.0)
+        return PracticeInChild(self.shared.root, self.shared.state, seconds)
+
+    def before_child(self) -> None:
+        """Intention: the runner's Eye saved and let go, so the child's Eye has the card and reads the latest work."""
+        from warp2.work.side.asked_child import put_down_picture_work
+        put_down_picture_work()
+
+    def after_child(self, value) -> None:
+        """Intention: what the child noted written by the runner — its blocks through the one ingestor (and so the
+        KG), its mistakes into the loop's own — and the runner's copies dropped (not saved: the child's save is the
+        newer one) so the next use reads the child's work from disk."""
+        from warp2.work.side.asked_child import put_down_picture_work, replay
+        from warp2.work.side.picture_child import replay_blocks
+        put_down_picture_work(save=False)
+        if not isinstance(value, dict):
+            return
+        if value.get("subject"):
+            self.shared.last_subject = str(value["subject"])
+        replay_blocks(value, self.shared.ingestor)
+        replay(value, getattr(getattr(self.shared, "loop", None), "mistakes", None))
 
     def body(self) -> dict:
         """Intention: `every=0` because the loop's cadence is the gate, not a clock in here."""
