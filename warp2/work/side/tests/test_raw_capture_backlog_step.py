@@ -42,7 +42,7 @@ def test_each_turn_is_one_bounded_batch_in_a_child_body_and_settled_work_is_not_
     second = step.child()()
     assert second["settled"] == 1 and second["left"] == 0
     assert step.child() is None
-    assert step() == {"did": "nothing", "left": 0}
+    assert step()["did"] == "nothing"
     log = (state / "archive" / raw_captures.LOG_NAME).read_text().splitlines()
     assert len(log) == 3
 
@@ -51,11 +51,13 @@ def test_what_the_live_capture_just_wrote_and_what_memory_cannot_hold_both_wait(
     state = tmp_path / "state"
     _write(state, 2)
     live = raw_captures.batch(state, seconds=30)
-    assert live["settled"] == 0 and live["live"] == 2 and live["did"] == "waited"
+    assert live["settled"] == 0 and live["live"] == 2 and live["did"] == "nothing"
+    assert "live capture" in live["why"]
     monkeypatch.setattr(raw_captures, "LIVE_SECONDS", 0.0)
     monkeypatch.setattr(raw_captures, "_room_for", lambda size, per_byte: False)
     held = raw_captures.batch(state, seconds=30)
     assert held["settled"] == 0 and held["waited"] == 2 and held["left"] == 2
+    assert "memory floor" in held["why"]
     assert len(raw_captures.backlog_order(state / "archive" / "raw_capture")) == 2
 
 

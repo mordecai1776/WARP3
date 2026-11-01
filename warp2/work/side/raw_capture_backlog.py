@@ -52,6 +52,6 @@ class RawCaptureBacklogStep(Step):
         """Intention: run here only when the child was not wanted — nothing waits, or a stand-in loop; then the batch itself."""
         from warp2.store.raw_captures import batch, has_backlog
         if not has_backlog(self._archive()):
-            return {"did": "nothing", "left": 0}
+            return {"did": "nothing", "why": "no generation left to settle", "left": 0}
         store = getattr(getattr(self.shared, "loop", None), "store", None)
         return batch(self.shared.state, seconds=float(TURN_SECONDS), store=store)

@@ -412,7 +412,11 @@ def batch(state: Path, seconds: float | None = None, limit: int | None = None, o
             store.close()
     if learned:
         _keep_per_byte(state, per_byte)
-    summary = {"did": "dehydrated" if done else ("nothing" if not order else "waited"),
+    # Intention: a batch that settled nothing says so in the pathway's own words (pathway.py `_judged`: "nothing"
+    # with its why), so its receipt reads worked: false — whether nothing was left or everything left had to wait.
+    why = "" if done else ("no generation left to settle" if not order else
+                           f"{waited} held back by the memory floor, {live} still the live capture's, {failed} failed")
+    summary = {"did": "dehydrated" if done else "nothing", **({"why": why} if why else {}),
                "settled": done, "waited": waited, "live": live, "failed": failed,
                "left": max(0, len(order) - done), "bytes_before": bytes_in, "bytes_after": bytes_out,
                "per_byte": round(per_byte, 3), "seconds": round(time.monotonic() - began, 1)}
