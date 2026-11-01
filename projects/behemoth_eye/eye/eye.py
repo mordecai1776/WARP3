@@ -66,6 +66,7 @@ from __future__ import annotations
 
 from contextlib import contextmanager
 
+import logging
 import time
 from collections import deque
 from dataclasses import dataclass, field
@@ -1359,6 +1360,9 @@ class Eye:
                                   pair.seen(torch.cat([w.to(watched_rows[0].device) for w in watched_rows])) if watched_rows else None,
                                   targets.normal(torch.tensor(watched_labels), 2) if watched_rows else None)
         trainable.deadline = deadline
+        # Intention (Andrew, 2026-11-01; the area held_out_delta): the held-back pieces read before and after the
+        # rounds — what the concept knows of pieces it was never trained on, beside how well it fits its set.
+        watched_before = self._watched_reading(trainable)
         rounds = []
         prior = self.knowledge.get(name)
         while True:
@@ -1374,6 +1378,8 @@ class Eye:
         knowledge = dict(rounds[-1], rounds=len(rounds), goal_before=rounds[0]["goal_before"],
                          loss_before=rounds[0]["loss_before"], right_before=rounds[0]["right_before"],
                          maps=[r["map"] for r in rounds])
+        knowledge["watched_right_before"], knowledge["watched_right_after"] = (
+            watched_before, self._watched_reading(trainable))
         knowledge["keep"] = self._worth_keeping(len(pieces), of_piece, knowledge)
         knowledge["pieces"] = self._teaching(len(pieces), of_piece, knowledge)
         for taken, is_it in pieces:
@@ -1405,6 +1411,32 @@ class Eye:
                            f"{knowledge['right_after']:.3g}; distance to the goal "
                            f"{knowledge['goal_before']:.4g} -> {knowledge['goal_after']:.4g}")
         return knowledge
+
+    @staticmethod
+    def _watched_reading(trainable) -> float | None:
+        """Intention: the watched share right, or None when there is none or it cannot be read (never stops training)."""
+        try:
+            return trainable.watched_right()
+        except Exception as exc:  # noqa: BLE001 — a reading beside the training, never its reason to fail
+            logging.getLogger(__name__).warning("watched reading: %s: %s", type(exc).__name__, exc)
+            return None
+
+    def _watched_trainable(self, name: str):
+        """Intention: the concept's held-back pieces as a set to read (never to train), or None with none held."""
+        from ..pairs import targets
+        from .tensegrity import PairTrainable
+        held = list(self.held.get(name, ()))
+        if not held:
+            return None
+        pair = self.concepts.pairs[name]
+        rows, labels = [], []
+        for taken, is_it in held:
+            x = self.piece_rows(taken)
+            rows.append(x)
+            labels += [0 if is_it else 1] * x.size(0)
+        inputs = pair.seen(torch.cat([r.to(rows[0].device) for r in rows]))
+        spreads = targets.normal(torch.tensor(labels), 2)
+        return PairTrainable(pair.pair, inputs[:0], spreads[:0], inputs, spreads)
 
     @staticmethod
     def _worth_keeping(given: int, of_piece: list, knowledge: dict) -> list:
@@ -1477,9 +1509,21 @@ class Eye:
             for taken, is_it in pieces:
                 if is_it:
                     everything += self.made_from(taken, made)
+        # Intention (Andrew, 2026-11-01; the area held_out_delta): the block is read on the held-back pieces too,
+        # before and after, as train_set is — out of time is not out of measuring.
+        try:
+            watched = self._watched_trainable(name)
+        except Exception as exc:  # noqa: BLE001 — a reading beside the training, never its reason to fail
+            logging.getLogger(__name__).warning("watched reading: %s: %s", type(exc).__name__, exc)
+            watched = None
+        watched_before = self._watched_reading(watched) if watched is not None else None
         did = fitted_block(self, name, [(self.lesson(taken), bool(is_it)) for taken, is_it in everything])
         mistakes = did["mistakes"][:len(pieces)]
-        return {"concept": name, "examples": len(pieces), "watched": 0, "chosen": "a weighted block (out of time)",
+        return {"concept": name, "examples": len(pieces),
+                "watched": int(watched.watched_inputs.size(0)) if watched is not None else 0,
+                "watched_right_before": watched_before,
+                "watched_right_after": self._watched_reading(watched) if watched is not None else None,
+                "chosen": "a weighted block (out of time)",
                 "goal_before": did.get("before"), "goal_after": did.get("after"),
                 "right_before": did["right_before"], "right_after": did["right_after"],
                 "map": {"together_differs": 0.0}, "keep": [True] * len(pieces),

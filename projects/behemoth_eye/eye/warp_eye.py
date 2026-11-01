@@ -513,20 +513,38 @@ class WarpEye:
         from .made import Made
         from .pace import Pace
         from .training.stages import pooled_conclusion, teach_master
+        from .turn_split import split
         started = time.monotonic()
         done = []
         trained = 0
         out_of_time = False
+        # Intention (Andrew, 2026-11-01: "we need better training"; eye/turn_split.py): the turn's seconds are split
+        # among the parts due and the master by what each one's due work costs at its own measured pace — the first
+        # part no longer takes the whole turn and the master is given time in proportion to its backlog. What a part
+        # leaves unspent, or a part that rests, goes to the ones after it: each part's time is the split of what is
+        # left of the turn among itself and the claims still to come. The turn's own end still stops everything.
+        claims = self.claims(skip) if seconds else {}
+        passed = set()
         for part in self._in_order([p for p in self.pending if p not in set(skip)]):
             items = self.pending.get(part)
             if not items:
                 continue
+            turn_left = (float(seconds) - (time.monotonic() - started)) if seconds else 0.0
+            if seconds and turn_left <= 0.0:
+                out_of_time = True
             # Intention: once a part has used up the turn's training budget,
             # the other parts wait for the next turn — but the master still
             # has its pass, so it is taught every turn.
             if out_of_time and not part.startswith(EVERYTHING):
                 continue
-            left = (float(seconds) - (time.monotonic() - started)) if seconds else 0.0
+            if seconds:
+                still = {p: c for p, c in claims.items() if p not in passed}
+                still[part] = claims.get(part)
+                left = min(turn_left, split(max(0.0, turn_left), still)[part])
+            else:
+                left = 0.0
+            passed.add(part)
+            part_began = time.monotonic()
             # Intention: A TURN ALWAYS TEACHES SOMETHING. The time runs out
             # for the parts after the first, never before one of them has
             # had its smallest portion — otherwise a fast machine with a
@@ -559,11 +577,11 @@ class WarpEye:
                     # live Eye, a first "taste" of 17 pieces was 85 seconds
                     # against a 6-second turn. Here the time can be read
                     # between pieces, so it is.
-                    if taught and seconds and (time.monotonic() - started) >= float(seconds):
+                    if taught and seconds and (time.monotonic() - part_began) >= left:
                         break
                     # Intention (BUILD_LOG 1001): the look itself runs inside what is left of the turn — one look at a
                     # dense side ran 7 hours past the turn's end before this.
-                    with self.eye.within(max(1e-6, float(seconds) - (time.monotonic() - started)) if seconds else None):
+                    with self.eye.within(max(1e-6, left - (time.monotonic() - part_began)) if seconds else None):
                         seen = self.eye.see(self.piece(item[0], item[1]))
                     # Intention (2026-10-09, fix 4.4): kept first; a check row is never taught.
                     if not self.master_practice.add(seen.master_input, pooled_conclusion(seen), item[2]):
@@ -579,7 +597,9 @@ class WarpEye:
                 # Intention: the master's pass does not count as the turn's
                 # one guaranteed teaching — a part still gets its portion, or
                 # a short turn would be the master and nothing else.
-                done.append({"part": part, "master taught": take, "of": len(items)})
+                done.append({"part": part, "master taught": take, "of": len(items),
+                             "seconds_given": round(left, 1) if seconds else None,
+                             "seconds_used": round(time.monotonic() - part_began, 1)})
                 rest = items[take:]
                 if rest:
                     self.pending[part] = rest
@@ -631,7 +651,7 @@ class WarpEye:
             for c in [c for c in classes if c in shown]:
                 concept = c if part == "pictures" else f"{part}: {c}"
                 from .tensegrity.trainable import TrainingBudgetExpired
-                remaining = max(0.000001, float(seconds) - (time.monotonic() - started)) if seconds else 0.0
+                remaining = max(0.000001, left - (time.monotonic() - part_began)) if seconds else 0.0
                 late = False
                 try:
                     # Intention (BUILD_LOG 1001): and the training's own looks inside the same turn.
@@ -644,7 +664,8 @@ class WarpEye:
                     # (Eye.block_set), so the turn still teaches, and the part's
                     # record goes on as for any training; then the turn ends.
                     knowledge = self.eye.block_set(concept, [(p, label == c) for p, label in pieces], made=amount)
-                    late = out_of_time = True
+                    # Intention (2026-11-01): THIS PART's time ran out; the other parts keep theirs.
+                    late = True
                 # Intention: what the WARP is told is what the map found —
                 # how much of the set is right before and after, how far
                 # from the goal, and how far training the kept examples
@@ -660,7 +681,11 @@ class WarpEye:
                              "right_after": knowledge["right_after"],
                              "together_differs": knowledge["map"]["together_differs"],
                              "trained": taken, "of": len(items), "made": amount,
-                             "kept": sum(knowledge["keep"])})
+                             "kept": sum(knowledge["keep"]),
+                             # Intention (Andrew, 2026-11-01): the held-back pieces, never trained on.
+                             "watched_right_before": knowledge.get("watched_right_before"),
+                             "watched_right_after": knowledge.get("watched_right_after"),
+                             "seconds_given": round(left, 1) if seconds else None})
                 gained.append(float(knowledge["right_after"]) - float(knowledge["right_before"]))
                 worth = [a or b for a, b in zip(worth, knowledge["keep"])]
                 losses = [a + b["loss"] for a, b in zip(losses, knowledge["pieces"])]
@@ -692,7 +717,7 @@ class WarpEye:
             # Intention: cut off before any class of this part finished, the
             # part has learned nothing this turn, so nothing about its set is
             # judged — its examples keep their places for the next turn.
-            if out_of_time and not gained:
+            if late and not gained:
                 continue
             # Intention: WHAT THIS TIME BOUGHT, measured: how much more of the
             # set it gets right, per second. It is what decides whether this
@@ -748,6 +773,36 @@ class WarpEye:
             if said.get("rounds"):
                 done.append({"part": "master practice", **said})
         return done
+
+    def claims(self, skip=()) -> dict:
+        """The seconds each part due and the master would take for what is waiting, by its own measured pace.
+
+        Intention (Andrew, 2026-11-01; eye/turn_split.py): what a turn's seconds are split by. A part claims its
+        measured seconds an example times the examples waiting in its set; the master its seconds a piece times its
+        backlog — so the master's time grows with what it has to learn. Unmeasured is None (turn_split gives it the
+        measured mean). A part that rests this turn, or has too little to train, claims nothing — as train_pending
+        decides it.
+        """
+        from .pace import Pace
+        out = {}
+        for part in [p for p in self.pending if p not in set(skip)]:
+            items = self.pending.get(part) or []
+            if not items:
+                continue
+            known = self.parts.get(part, {})
+            pace = Pace.of(known)
+            if not str(part).startswith(EVERYTHING):
+                classes = known.get("classes", [])
+                if not classes or len(items) < 2 or len(items) <= int(known.get("kept_after", 0)):
+                    continue
+                try:
+                    owed = self.used_by_master.owed([c if part == "pictures" else f"{part}: {c}" for c in classes])
+                except Exception:  # noqa: BLE001 — a claim read wrong only shifts a split; the part is tried as usual
+                    owed = []
+                if not owed and not pace.due():
+                    continue
+            out[part] = pace.each * len(items) if pace.rounds >= 1 and pace.each > 0.0 else None
+        return out
 
     def _in_order(self, parts: list) -> list:
         """The parts, in the order their time should be given out.

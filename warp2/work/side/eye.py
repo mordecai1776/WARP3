@@ -71,6 +71,29 @@ class EyeStep(Step):
         self._since = time.monotonic()
 
     def progress(self, value) -> float | None:
+        """How fast the Eye is getting better on pieces it was never trained on — or, with none read, the old rise.
+
+        Intention (Andrew, 2026-11-01: "If there is no improvement from training there is a problem. It means we
+        need better training"; the area held_out_delta): the step's score is the SLOPE of its held-out right share —
+        each concept's share right on its held-back pieces now, against its last reading (against its reading before
+        this turn's training the first time) — a temperature read the same way each turn, not a bar. A fall reads
+        as nothing gained (the record is kept 0 to 1); the signed slope is said in the answer. With no held-back
+        piece read this turn, the score is the old one below (`within_turn_rise`, kept beside it in the answer).
+        """
+        held = (value or {}).get("held_out") if isinstance(value, dict) else None
+        if isinstance(held, dict) and isinstance(held.get("slope"), (int, float)) \
+                and not isinstance(held.get("slope"), bool):
+            return max(0.0, float(held["slope"]))
+        return self._within_turn_rise(value)
+
+    def level(self, value) -> float | None:
+        """Intention (Andrew, 2026-11-01): the Eye's level is its held-out right share this turn, or None unread."""
+        held = (value or {}).get("held_out") if isinstance(value, dict) else None
+        right = held.get("right") if isinstance(held, dict) else None
+        return float(right) if isinstance(right, (int, float)) and not isinstance(right, bool) else None
+
+    @staticmethod
+    def _within_turn_rise(value) -> float | None:
         """The mean rise in right answers over the part sets trained this turn, or None with none trained.
 
         Intention (2026-10-09, fix 6.1): each part set says how much of it was
@@ -84,6 +107,94 @@ class EyeStep(Step):
                  and isinstance(p.get("right_before"), (int, float))
                  and isinstance(p.get("right_after"), (int, float))]
         return sum(rises) / len(rises) if rises else None
+
+    def _held_out(self, parts: list) -> dict | None:
+        """This turn's held-out reading over the parts trained: the share right and its slope, or None with none read.
+
+        Intention (Andrew, 2026-11-01; the area held_out_delta): each concept's held-back pieces are read before and
+        after its training (Eye.train_set / block_set). Its slope is its share right now against its last reading,
+        kept beside the Eye (held_out.json) — so forgetting between turns counts as well as learning within one —
+        and against this turn's reading before training the first time. Concepts are weighed by how many watched
+        rows they have.
+        """
+        path = Path(self.shared.state) / "models" / "eye" / "held_out.json"
+        try:
+            last = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+        except (OSError, ValueError):
+            last = {}
+        rights, slopes, weights, now = [], [], [], {}
+        for row in parts or []:
+            if not isinstance(row, dict) or "class" not in row:
+                continue
+            after, before = row.get("watched_right_after"), row.get("watched_right_before")
+            count = row.get("watched") or 0
+            if not isinstance(after, (int, float)) or isinstance(after, bool) or not count:
+                continue
+            concept = row["class"] if row.get("part") == "pictures" else f"{row.get('part')}: {row['class']}"
+            was = (last.get(concept) or {}).get("right")
+            if not isinstance(was, (int, float)):
+                was = before if isinstance(before, (int, float)) and not isinstance(before, bool) else None
+            if was is None:
+                continue
+            rights.append(float(after))
+            slopes.append(float(after) - float(was))
+            weights.append(float(count))
+            now[concept] = {"right": round(float(after), 6), "at": time.time()}
+        if not weights:
+            return None
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps({**last, **now}, ensure_ascii=False), encoding="utf-8")
+        except OSError:
+            pass
+        total = sum(weights)
+        return {"right": round(sum(r * w for r, w in zip(rights, weights)) / total, 6),
+                "slope": round(sum(d * w for d, w in zip(slopes, weights)) / total, 6),
+                "concepts": len(weights), "watched": int(total),
+                "from": "held-back pieces, never trained on"}
+
+    def _raw_pace_path(self) -> Path:
+        """Intention: the raw concept's measured pace, beside the Eye (eye/pace.py), for its part of the turn."""
+        return Path(self.shared.state) / "models" / "eye" / "raw_pace.json"
+
+    def _raw_seconds(self, warp, left: float) -> float:
+        """The raw concept's part of `left`, by its measured pace against the parts' and the master's claims.
+
+        Intention (Andrew, 2026-11-01; eye/turn_split.py): the raw concept was given everything left of the turn
+        and trained first, so the parts and the master ran out of time. It claims what one raw picture has cost it
+        (unmeasured: the others' mean), like every other claimant.
+        """
+        from projects.behemoth_eye.eye.pace import Pace
+        from projects.behemoth_eye.eye.turn_split import split
+        try:
+            kept = json.loads(self._raw_pace_path().read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            kept = {}
+        pace = Pace.of(kept)
+        try:
+            claims = dict(warp.claims())
+        except Exception:  # noqa: BLE001 — with no claims read, the raw concept shares with nothing measured
+            claims = {}
+        claims["(raw concept)"] = pace.each if pace.rounds >= 1 and pace.each > 0.0 else None
+        return split(left, claims)["(raw concept)"]
+
+    def _raw_measured(self, seconds: float, knowledge: dict) -> None:
+        """Intention: one raw picture's cost and gain, kept for the next turn's split."""
+        from projects.behemoth_eye.eye.pace import Pace
+        path = self._raw_pace_path()
+        try:
+            kept = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+        except (OSError, ValueError):
+            kept = {}
+        pace = Pace.of(kept)
+        gain = float(knowledge.get("goal_before") or 0.0) - float(knowledge.get("goal_after") or 0.0)
+        pace.add(max(0.0, gain), seconds, 1)
+        pace.into(kept)
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(kept), encoding="utf-8")
+        except OSError:
+            pass
 
     def _learned_raw(self) -> Path:
         """Intention: where the pictures already learned raw are named, beside the Eye."""
@@ -190,14 +301,19 @@ class EyeStep(Step):
             data, meta = reader.read(row["path"])
             meta.origin.maker, meta.origin.how = str(row["subject"]), "captured"
             # Intention (BUILD_LOG 929): the raw concept gets what is LEFT of the turn, not the whole turn again.
-            knowledge = eye.learn_raw(str(row["subject"]).lower(), eye.heads.take("picture", data, meta),
-                                      "a person's confirmed reference",
-                                      seconds=max(1e-6, earned - (time.monotonic() - trained)))
+            # Intention (Andrew, 2026-11-01): and only ITS PART of it, by measured pace (`_raw_seconds`).
+            given = self._raw_seconds(warp, max(1e-6, earned - (time.monotonic() - trained)))
+            raw_began = time.monotonic()
+            with eye.within(max(1e-6, given)):
+                knowledge = eye.learn_raw(str(row["subject"]).lower(), eye.heads.take("picture", data, meta),
+                                          "a person's confirmed reference", seconds=max(1e-6, given))
+            self._raw_measured(time.monotonic() - raw_began, knowledge)
             learned.add(row["digest"])
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(json.dumps(sorted(learned)), encoding="utf-8")
             said["raw"] = {"subject": row["subject"], "rounds": knowledge.get("rounds"),
-                           "goal_before": knowledge["goal_before"], "goal_after": knowledge["goal_after"]}
+                           "goal_before": knowledge["goal_before"], "goal_after": knowledge["goal_after"],
+                           "seconds_given": round(given, 1), "seconds_used": round(time.monotonic() - raw_began, 1)}
         # Intention: ONE round per kept set a turn. A pass is small on purpose
         # (turns.py); every part is also taught its set in one step each time
         # it learns, so one tensegrity round a turn is the careful part, not
@@ -212,6 +328,12 @@ class EyeStep(Step):
         # need to have it go on for less time".
         said["parts"] = warp.train_pending(made=1, limit=1,
                                            seconds=max(1e-6, earned - (time.monotonic() - trained)))
+        # Intention (Andrew, 2026-11-01): the score read on held-back pieces, the old within-turn rise beside it.
+        said["held_out"] = self._held_out(said["parts"])
+        said["within_turn_rise"] = self._within_turn_rise(said)
+        said["trained_examples"] = sum(int(p.get("examples") or 0) for p in said["parts"] if isinstance(p, dict)
+                                       and "class" in p) + sum(int(p.get("master taught") or 0)
+                                                               for p in said["parts"] if isinstance(p, dict))
         # Intention (BUILD_LOG 929): what the parts learned is on disk before growth begins — a turn cut here keeps it.
         warp.save()
         # Intention: THE HOLDERS TAKE WHAT IS LEFT of the same time, not a

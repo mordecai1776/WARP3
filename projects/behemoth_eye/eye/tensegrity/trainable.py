@@ -249,6 +249,21 @@ class PairTrainable:
         """Intention: the loss on every watched example — measured, never trained on."""
         return self._loss(self.watched_inputs, self.watched_spreads)
 
+    def watched_right(self) -> float | None:
+        """The share of the watched examples the pair answers with their own class now, or None with none watched.
+
+        Intention (Andrew, 2026-11-01: "If there is no improvement from training there is a problem"; the area
+        held_out_delta: "measure what a proposed pair actually changed against data it was not trained on"): the
+        watched examples are never trained on, so how many of them are right is what the concept has really learned —
+        the set's own right share only says how well it fits what it was shown.
+        """
+        if self.watched_inputs.size(0) == 0:
+            return None
+        normal = self.pair.normal.logits(self.watched_inputs)
+        inverse = self.pair.inverse.logits(self.watched_inputs)
+        both = combine(normal, inverse, self.pair.share.share)
+        return float((both.argmax(dim=1) == self.watched_kinds()).float().mean())
+
     def kinds(self) -> torch.Tensor:
         """Intention: which class each example mostly is — so every class is brought down together."""
         return self.spreads.argmax(dim=1)
