@@ -8,7 +8,9 @@
 #              Eye), warp2/ask/visual.py (VisualLearning.references — the
 #              pictures a person confirmed), warp2/work/side/step.py,
 #              warp2/work/side/shared.py, warp2/work/side/eye_needs.py,
-#              warp2/work/side/eye_names.py; (stdlib) json, pathlib, time.
+#              warp2/work/side/eye_names.py, warp2/work/side/picture_child.py
+#              (EyeInChild - the turn in a child process), warp2/work/side/
+#              asked_child.py (put_down_picture_work); (stdlib) json, pathlib, time.
 #  Description:
 #    One turn of the WARP training its Eye:
 #      1. raw concept training — the next picture a person confirmed as a
@@ -64,6 +66,14 @@ class EyeStep(Step):
     # read — two clocks that disagreed. In those turns the part sets mostly ended "a weighted block (out of time)" on
     # 2-4 examples, the raw concept at 0 rounds on some, the master 1 piece.
     opens_its_turn = True
+    # Intention (Andrew, 2026-11-01, "if you see a problem fix a problem"; Step.child): the turn runs in a child
+    # process of its own (warp2/work/side/picture_child.py EyeInChild). Measured 2026-11-01: run in the runner, the
+    # 10:15 turn took runner 1836 from 3.0 GB (09:45) through 9.5 GB (10:26) to 16.4 GB private (10:43), and kept it
+    # (13.6 GB the turn before). In a child that memory ends with the child. `given` is the turn's seconds the runner
+    # measured (`_earned`) and handed over; `in_child` leaves asking a person and naming to the runner, which has the
+    # question door, the store and the fleet (`after_child`).
+    given = None
+    in_child = False
 
     def __init__(self, shared) -> None:
         """Intention: from here, the machine's own clock — what it spends between this step's turns."""
@@ -260,9 +270,61 @@ class EyeStep(Step):
         # nothing ("depth did 0, draw did 0, growth []"). The cap is the same turn length the true-image lessons use
         # while untrained (true_image_lessons.UNTRAINED_TURN_SECONDS, 10 minutes); the pool of training steps gives
         # it its next turn by worst times front, so a long gap is paid back as more turns, not one long one.
+        if self.given is not None:
+            return max(0.0, float(self.given))
         from warp2.work.side.true_image_lessons import UNTRAINED_TURN_SECONDS
         share = float(getattr(self, "share", 1.0) or 1.0)
         return min(float(UNTRAINED_TURN_SECONDS), max(0.0, time.monotonic() - self._since) * share)
+
+    def child(self):
+        """The turn as a child process can run it: the root, the state and the seconds this turn earned.
+
+        Intention: the seconds are measured here, from the runner's own clock (`_earned`), so moving the turn changes
+        where it runs, not how long it has. A stand-in with no state, or WARP2_EYE_INLINE=1, runs it here instead.
+        """
+        import os
+        if os.environ.get("WARP2_EYE_INLINE") == "1" or getattr(self.shared, "state", None) is None:
+            return None
+        from warp2.work.side.picture_child import EyeInChild
+        return EyeInChild(self.shared.root, self.shared.state, self._earned())
+
+    def before_child(self) -> None:
+        """Intention: the runner's Eye saved and let go, so the child's Eye has the card and reads the latest work."""
+        from warp2.work.side.asked_child import put_down_picture_work
+        put_down_picture_work()
+
+    def after_child(self, value) -> None:
+        """What the runner does once the child's turn is back.
+
+        Intention: its own clock reset however the turn ended (BUILD_LOG 929, as `body` does); its copy of the Eye
+        dropped, not saved (the child's save is the newer one); then the Eye's needs asked of a person and its finds
+        named (the runner's question door, store and fleet), the Eye saved, and the turn said.
+        """
+        self._since = time.monotonic()
+        from warp2.work.side.asked_child import put_down_picture_work
+        put_down_picture_work(save=False)
+        if not isinstance(value, dict) or not value.get("in_child") or "parts" not in value:
+            return
+        try:
+            from projects.behemoth_eye.eye.warp_eye import WarpEye
+            warp = WarpEye.for_state(self.shared.state)
+            said = dict(value)
+            self._ask(warp, warp.eye, said)
+            warp.save()
+            self._say(said)
+        except Exception as exc:  # noqa: BLE001 - the child's training is saved and on the record; asking is extra
+            from warp2.record.swallowed import noted
+            noted("warp2/work/side/eye.py:EyeStep.after_child", exc)
+
+    def _ask(self, warp, eye, said: dict) -> None:
+        """Intention: the Eye's needs asked of a person, and what it found named by the models and the web."""
+        from warp2.work.side.eye_names import EyeNames
+        from warp2.work.side.eye_needs import EyeNeeds
+        loop = getattr(self.shared, "loop", None)
+        said["needs"] = EyeNeeds(self.shared.state, loop).run(eye)
+        # Intention: the web is asked only by a running loop - a step run on
+        # its own (a test, a dry run) never reaches out.
+        said["names"] = EyeNames(self.shared.state, loop, self._look() if loop is not None else None).run(eye)
 
     def body(self) -> dict:
         """Intention: raw concepts, then every part's kept set, then growth, then save — and say what happened.
@@ -350,25 +412,30 @@ class EyeStep(Step):
         left = max(0.0, earned - (time.monotonic() - trained))
         said["growth"] = ([r["decision"] for r in eye.grow(seconds=left)]
                           if left > 0.0 else [])
-        from warp2.work.side.eye_names import EyeNames
-        from warp2.work.side.eye_needs import EyeNeeds
-        loop = getattr(self.shared, "loop", None)
-        said["needs"] = EyeNeeds(self.shared.state, loop).run(eye)
-        # Intention: the web is asked only by a running loop — a step run on
-        # its own (a test, a dry run) never reaches out.
-        said["names"] = EyeNames(self.shared.state, loop, self._look() if loop is not None else None).run(eye)
+        if not self.in_child:
+            self._ask(warp, eye, said)
         said["actions"] = {name: dict(count) for name, count in warp.answers.items()}
         warp.save()
         said["watch"] = self._watch(warp, time.time() - started)
+        if self.in_child:
+            # Intention: the runner asks, names and says it (`after_child`).
+            said["in_child"] = True
+            return said
+        self._say(said)
+        return said
+
+    def _say(self, said: dict) -> None:
+        """Intention: the turn said in one line on the thread."""
         raw = said.get("raw")
+        needs = said.get("needs") or {"asked": 0, "made": []}
+        names = said.get("names") or {}
         self.shared.tell(
             "Eye: " + (f"learned '{raw['subject']}' from one confirmed picture plus made ones "
                        f"(goal {raw['goal_before']:.3f} -> {raw['goal_after']:.3f}); " if raw else "")
             + f"{len(said['parts'])} part sets trained by tensegrity; "
             + f"{len(said['growth'])} growth changes tried; "
-            + f"{said['needs']['asked']} need(s) asked, {len(said['needs']['made'])} action(s) made; "
-            + (f"names asked for {said['names']['pair']}" if said["names"].get("pair") else "no names asked")
+            + f"{needs.get('asked', 0)} need(s) asked, {len(needs.get('made') or [])} action(s) made; "
+            + (f"names asked for {names['pair']}" if names.get("pair") else "no names asked")
             + f"; {said['watch']['pairs']} pairs ({', '.join(f'{k} {v}' for k, v in sorted(said['watch']['kinds'].items()))}), "
             + f"{said['watch']['megabytes']:.0f} MB, {said['watch']['seconds']:.0f} s",
             parts=len(said["parts"]))
-        return said

@@ -6,6 +6,7 @@
 #              warp2/work/side/true_image_lessons.py
 #              (TrueImageLessonsStep.child / after_child),
 #              warp2/work/side/depth_lessons.py (DepthLessonsStep.child),
+#              warp2/work/side/eye.py (EyeStep.child - train_eye),
 #              warp2/work/side/tests/test_picture_steps_run_in_a_child.py.
 #  Uses      : warp2/work/side/asked_child.py (ChildShared, MistakeNotes,
 #              replay — the same stand-in the asked picture child uses),
@@ -115,6 +116,24 @@ class DepthInChild:
         step = DepthLessonsStep(ChildShared(self.root, self.state, ""))
         with turn(self.seconds):
             said = step.body()
+        return {**said, "in_child": True}
+
+
+class EyeInChild:
+    """The Eye's training turn (train_eye), as a callable that crosses into a child process."""
+
+    def __init__(self, root, state, seconds: float) -> None:
+        """Intention: only paths and the seconds the runner measured for this turn, so it can be sent to a spawned child."""
+        self.root, self.state, self.seconds = str(root), str(state), float(seconds)
+
+    def __call__(self) -> dict:
+        """Intention: the very same turn the runner ran inline (raw concept, parts with their held-out gate, the masters,
+        growth, the save), on the runner's seconds; it opens its own turn clock once the Eye is loaded (EyeStep._body).
+        Asking a person and naming are left to the runner (EyeStep.after_child)."""
+        from warp2.work.side.eye import EyeStep
+        step = EyeStep(ChildShared(self.root, self.state, ""))
+        step.given, step.in_child = self.seconds, True
+        said = step.body()
         return {**said, "in_child": True}
 
 
