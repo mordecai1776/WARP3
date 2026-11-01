@@ -28,6 +28,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import time
 import uuid
 
@@ -77,6 +78,13 @@ class InFlightCapture:
         self.pace_seconds = pace_seconds
         self.last_capture_time: float = 0.0
         self.last_capture_cost: float = 0.0
+        # Intention (2026-10-31, Remy for Andrew: "fix everything that is wrong"): what this writer itself published
+        # through the paced path, oldest first — (directory, cascade id, bytes) — and the disk room it may hold.
+        # Measured 2026-10-31: 6,446 generations, 110 GB, some 102 MB each, written every ~45 s, on a drive with
+        # 51 GB free. A generation's records are the cascade's whole record so far, so a later one of the same
+        # cascade holds everything an earlier one did.
+        self._mine: list = []
+        self._room_bytes = None
         self.archive_dir.mkdir(parents=True, exist_ok=True)
         self._generation = self._scan_highest_generation()
 
@@ -255,7 +263,7 @@ class InFlightCapture:
         if self.due(force):
             began = time.monotonic()
             try:
-                return self.capture_raw_generation(
+                ack = self.capture_raw_generation(
                 cascade_id=cascade_id,
                 piece=piece,
                 boundary=boundary,
@@ -264,9 +272,68 @@ class InFlightCapture:
                 tag_summary=tag_summary,
                 **kwargs,
             )
+                self._keep_room(ack)
+                return ack
             finally:
                 self.last_capture_cost = time.monotonic() - began
         return None
+
+    def room_bytes(self) -> int | None:
+        """Intention (2026-10-31): the disk this writer's paced generations may hold — the cadence's share of what
+        was free on the archive's drive when it first wrote, measured once, never a count (None: no reading)."""
+        if self._room_bytes is None:
+            try:
+                from warp2.work.cadence import SHARE
+                self._room_bytes = int(shutil.disk_usage(self.archive_dir).free * float(SHARE))
+            except Exception:
+                self._room_bytes = None
+        return self._room_bytes
+
+    def _keep_room(self, ack: dict | None) -> None:
+        """What this writer published, kept to what is needed and to its room — its own paced generations only.
+
+        Intention (2026-10-31): 1. SUPERSEDED: a newer generation of the same cascade holds all an older one did
+        (the records are cumulative), so the older ones this writer published for it are let go — every cascade
+        keeps its latest. 2. ROOM: past `room_bytes`, this writer's oldest generations of other cascades go first.
+        Nothing written before this writer started, and nothing another process wrote, is touched. Andrew can keep
+        every generation by setting WARP2_RAW_CAPTURE_KEEP_ALL=1.
+        """
+        if not ack or os.environ.get("WARP2_RAW_CAPTURE_KEEP_ALL"):
+            return
+        try:
+            target = Path(ack["target_directory"])
+            cascade = str(ack.get("cascade_id") or "")
+            size = sum(f.stat().st_size for f in target.iterdir() if f.is_file())
+            keep = []
+            for entry in self._mine:
+                if entry[1] == cascade:
+                    self._let_go(entry[0])
+                else:
+                    keep.append(entry)
+            keep.append((target, cascade, size))
+            room = self.room_bytes()
+            if room is not None:
+                while len(keep) > 1 and sum(e[2] for e in keep) > room:
+                    self._let_go(keep.pop(0)[0])
+            self._mine = keep
+        except Exception as exc:
+            try:
+                from warp2.record.swallowed import noted
+                noted("projects/behemoth_eye/eye/in_flight_capture.py:_keep_room", exc)
+            except Exception:
+                pass
+
+    def _let_go(self, directory: Path) -> None:
+        """Intention: one generation this writer published, removed — its manifest first, so no reader ever lists a
+        generation whose payloads are half gone."""
+        directory = Path(directory)
+        if not directory.name.startswith("gen_") or directory.parent.resolve() != self.archive_dir.resolve():
+            return
+        try:
+            (directory / "manifest.json").unlink(missing_ok=True)
+        except OSError:
+            pass
+        shutil.rmtree(directory, ignore_errors=True)
 
     def pace(self) -> float:
         """Intention (BUILD_LOG 936): the gap between captures — pinned when given; otherwise the last capture's
