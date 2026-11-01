@@ -525,6 +525,11 @@ class WarpEye:
         # left of the turn among itself and the claims still to come. The turn's own end still stops everything.
         claims = self.claims(skip) if seconds else {}
         passed = set()
+        # Intention (2026-11-01, first turn on this split: the masters came last and got 1-20 s of a 600 s turn for
+        # backlogs of 68-373, as the parts before them overran their parts): each master's part of the whole turn is
+        # set aside at the start, and a part may not spend into what the masters still to come were given.
+        kept_for_masters = {p: s for p, s in (split(float(seconds), claims) if seconds else {}).items()
+                            if str(p).startswith(EVERYTHING)}
         for part in self._in_order([p for p in self.pending if p not in set(skip)]):
             items = self.pending.get(part)
             if not items:
@@ -541,6 +546,8 @@ class WarpEye:
                 still = {p: c for p, c in claims.items() if p not in passed}
                 still[part] = claims.get(part)
                 left = min(turn_left, split(max(0.0, turn_left), still)[part])
+                if not part.startswith(EVERYTHING):
+                    left = min(left, turn_left - sum(v for p, v in kept_for_masters.items() if p not in passed))
             else:
                 left = 0.0
             passed.add(part)
@@ -685,7 +692,8 @@ class WarpEye:
                              # Intention (Andrew, 2026-11-01): the held-back pieces, never trained on.
                              "watched_right_before": knowledge.get("watched_right_before"),
                              "watched_right_after": knowledge.get("watched_right_after"),
-                             "seconds_given": round(left, 1) if seconds else None})
+                             "seconds_given": round(left, 1) if seconds else None,
+                             "seconds_used": round(time.monotonic() - part_began, 1)})
                 gained.append(float(knowledge["right_after"]) - float(knowledge["right_before"]))
                 worth = [a or b for a, b in zip(worth, knowledge["keep"])]
                 losses = [a + b["loss"] for a, b in zip(losses, knowledge["pieces"])]

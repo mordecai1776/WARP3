@@ -3,7 +3,7 @@
 # ============================================================================
 #  Pathway   : WARP2/warp2/work/side/depth_lessons.py
 #  Used by   : warp2/work/side/turns.py (ORDER); warp2/work/side/tests/test_depth_lessons.py.
-#  Uses      : warp2/work/side/step.py, warp2/ask/visual.py (VisualLearning:
+#  Uses      : warp2/work/side/step.py, warp2/work/side/picture_child.py (DepthInChild), warp2/ask/visual.py (VisualLearning:
 #              the picture Eye, loaded the way every picture step
 #              does; its depth pair written by WarpEye.save_depth), warp2/ask/depth_frames.py (HypersimFrames),
 #              warp2/ask/thread.py (image_feed — what the Pictures tab shows),
@@ -190,6 +190,34 @@ class DepthLessonsStep(Step):
         # Intention (Andrew, 2026-10-26, "Yeah, that sounds good"; BUILD_LOG 675):
         # untrained until it is well past a flat guess — off by less than half of it.
         return float(last.get("off_m", 1e9)) >= UNTRAINED_SHARE * float(last.get("flat_guess_m", 0.0))
+
+    def child(self):
+        """The turn as a child process can run it: the root, the state and the time it has.
+
+        Intention (Andrew, 2026-11-01, "if you see a problem fix it"): the depth lessons load the picture model and the
+        Eye. Run in the runner, the 06:05 turn took it from 1.7 to 6.1 GB, and it kept it (measured 2026-11-01). In a
+        child of its own (warp2/work/side/picture_child.py), as practice_centering and learn_true_image run, that
+        memory ends with the child. A stand-in with no state, or WARP2_DEPTH_INLINE=1, runs it here instead.
+        """
+        import os
+        if os.environ.get("WARP2_DEPTH_INLINE") == "1" or getattr(self.shared, "state", None) is None:
+            return None
+        from warp2.work.side.picture_child import DepthInChild
+        from warp2.work.side.true_image_lessons import UNTRAINED_TURN_SECONDS
+        # Intention: the same time the turns would clock it with here (turns.py _turn_of), so moving it changes where
+        # it runs, not how long it has.
+        seconds = float(UNTRAINED_TURN_SECONDS) * float(getattr(self, "share", 1.0) or 1.0)
+        return DepthInChild(self.shared.root, self.shared.state, seconds)
+
+    def before_child(self) -> None:
+        """Intention: the runner's Eye saved and let go, so the child's Eye has the card and reads the latest work."""
+        from warp2.work.side.asked_child import put_down_picture_work
+        put_down_picture_work()
+
+    def after_child(self, value) -> None:
+        """Intention: the runner's copies dropped (not saved: the child's save of the depth pair is the newer one)."""
+        from warp2.work.side.asked_child import put_down_picture_work
+        put_down_picture_work(save=False)
 
     def body(self) -> dict:
         """Intention: frames taught for this turn's time (at least one); a drawing shown when one is due; the depth pair saved."""

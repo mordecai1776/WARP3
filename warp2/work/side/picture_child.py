@@ -5,6 +5,7 @@
 #  Used by   : warp2/work/side/images.py (ImagesStep.child / after_child),
 #              warp2/work/side/true_image_lessons.py
 #              (TrueImageLessonsStep.child / after_child),
+#              warp2/work/side/depth_lessons.py (DepthLessonsStep.child),
 #              warp2/work/side/tests/test_picture_steps_run_in_a_child.py.
 #  Uses      : warp2/work/side/asked_child.py (ChildShared, MistakeNotes,
 #              replay — the same stand-in the asked picture child uses),
@@ -96,6 +97,23 @@ class TrueImageInChild:
         from warp2.work.side.true_image_lessons import TrueImageLessonsStep
         step = TrueImageLessonsStep(ChildShared(self.root, self.state, ""))
         with turn(float(step.turn_seconds())):
+            said = step.body()
+        return {**said, "in_child": True}
+
+
+class DepthInChild:
+    """The depth lessons step's body, as a callable that crosses into a child process."""
+
+    def __init__(self, root, state, seconds: float) -> None:
+        """Intention: only paths and the turn's time, so it can be sent to a spawned child."""
+        self.root, self.state, self.seconds = str(root), str(state), float(seconds)
+
+    def __call__(self) -> dict:
+        """Intention: the very same body the runner ran inline, inside its turn clock (the depth pair saves itself)."""
+        from projects.behemoth_eye.eye.turn_clock import turn
+        from warp2.work.side.depth_lessons import DepthLessonsStep
+        step = DepthLessonsStep(ChildShared(self.root, self.state, ""))
+        with turn(self.seconds):
             said = step.body()
         return {**said, "in_child": True}
 
