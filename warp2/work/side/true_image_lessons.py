@@ -915,6 +915,16 @@ class TrueImageLessonsStep(Step):
         if not isinstance(value, dict):
             return None
         taught, helped = value.get("taught"), value.get("helped")
+        # Intention (Andrew, 2026-11-01: "If there is no improvement from training there is a problem"; BUILD_LOG 845,
+        # 907): the turn is measured on the lessons it was JUDGED on — the same ones the streak counts. A lesson with
+        # nothing to see, or one another learner took, neither adds to nor breaks the streak, so it neither raises nor
+        # lowers the turn's measure. Measured 2026-11-01: light halo 0.8 at 1/2, 32 of 44 lessons nothing to see were
+        # counted as misses. A turn with no judged count (older answers) is measured as before.
+        if isinstance(value.get("judged"), int) and not isinstance(value.get("judged"), bool) \
+                and isinstance(value.get("judged_helped"), int) and not isinstance(value.get("judged_helped"), bool):
+            if value["judged"] <= 0:
+                return None
+            taught, helped = value["judged"], value["judged_helped"]
         if isinstance(taught, bool) or isinstance(helped, bool):
             return None
         if not isinstance(taught, int) or not isinstance(helped, int) or taught <= 0:
@@ -1184,6 +1194,11 @@ class TrueImageLessonsStep(Step):
                # Intention (BUILD_LOG 901): how many of this turn's lessons the concept's corrected picture was nearer
                # the truth than what it was shown — the turn's own measure of progress (`progress` below).
                "helped": sum(1 for t in taught if t["off_corrected"] < t["off_shown"])}
+        # Intention (BUILD_LOG 845, 907; Andrew, 2026-11-01): the lessons this turn was judged on — the streak's own
+        # rule — and how many of them the concept helped; `progress` reads these.
+        judged = [t for t in taught if not t.get("nothing_to_see") and t.get("head") == "real" and t.get("learned", True)]
+        out["judged"] = len(judged)
+        out["judged_helped"] = sum(1 for t in judged if t["off_corrected"] < t["off_shown"])
         if progress["shown_at"] < 0 or progress["lessons"] - progress["shown_at"] >= PREVIEW_EVERY:
             out["shown"] = self._show(concept_for(kind), well, place, frames, progress, look_ahead=True)
         out["suspected"] = self._suspected(progress)

@@ -48,4 +48,16 @@ def test_a_real_turn_says_how_many_lessons_helped(tmp_path, monkeypatch):
     _, step = _step(tmp_path, monkeypatch)
     said = step.body()
     assert isinstance(said["helped"], int) and 0 <= said["helped"] <= said["taught"]
-    assert step.progress(said) == said["helped"] / said["taught"]
+    assert 0 <= said["judged_helped"] <= said["judged"] <= said["taught"]
+    expected = None if said["judged"] == 0 else said["judged_helped"] / said["judged"]
+    assert step.progress(said) == expected
+
+
+def test_a_turn_is_measured_on_the_lessons_it_was_judged_on():
+    """Intention (BUILD_LOG 845, 907): nothing-to-see lessons and lessons another learner took do not count either way;
+    a turn judged on none measured nothing; an answer with no judged count is read as before."""
+    step = _hook()
+    assert step.progress({"taught": 44, "helped": 3, "judged": 12, "judged_helped": 3}) == 0.25
+    assert step.progress({"taught": 5, "helped": 0, "judged": 0, "judged_helped": 0}) is None
+    assert step.progress({"taught": 4, "helped": 3}) == 0.75
+    assert step.progress({"taught": 4, "helped": 3, "judged": True, "judged_helped": 1}) == 0.75
