@@ -646,8 +646,14 @@ class ConceptCycle:
                 # Intention (BUILD_LOG 936): no interval set here — the capture paces itself by what it measured
                 # itself to cost (in_flight_capture.pace); WARP2_RAW_CAPTURE_PACE pins it only when a person sets it.
                 pinned = os.environ.get("WARP2_RAW_CAPTURE_PACE")
+                # Intention (Andrew, 2026-11-01: "everything it makes should be dehydrated when it makes it and put
+                # into the kg right then"): a capture filed in the warp's own state is dehydrated into that state's KG
+                # as it is published; one filed anywhere else (a test, a set WARP2_RAW_CAPTURE_DIR) never is.
+                live_state = (Path(__file__).resolve().parents[3] / "state").resolve()
+                kg_state = live_state if Path(archive_dir).resolve() == live_state / "archive" / "raw_capture" else None
                 self._capture = InFlightCapture(archive_dir=archive_dir,
-                                                pace_seconds=float(pinned) if pinned else None)
+                                                pace_seconds=float(pinned) if pinned else None,
+                                                kg_state=kg_state)
             # Intention (BUILD_LOG 936): the records are built only when a capture is due — before, every boundary
             # built the whole of them (every pair's node counts, every cycle) and threw them away on all but one
             # call in the pace.

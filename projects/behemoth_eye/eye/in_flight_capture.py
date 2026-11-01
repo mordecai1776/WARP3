@@ -5,8 +5,10 @@
 #  Used by   : eye/concept_cycle.py (_in_flight_capture_hook, at the safe
 #              boundaries of a cascade); eye/tests.
 #  Uses      : warp2/work/cadence.py (SHARE — the share of the time any one
-#              repeating thing may take); stdlib os, json, hashlib, time,
-#              uuid, pathlib, re.
+#              repeating thing may take), warp2/store/raw_captures.py (each
+#              generation dehydrated into the KG when published, then its
+#              original compressed once the KG gives it back exactly);
+#              stdlib os, json, hashlib, gzip, time, uuid, pathlib, re.
 #  Description:
 #    What a cascade has learned so far, written to state/archive/raw_capture as
 #    append-only generations (gen_NNNNNN/manifest.json + payload), so a cascade
@@ -23,6 +25,7 @@
 
 from __future__ import annotations
 
+import gzip
 import hashlib
 import json
 import os
@@ -70,21 +73,27 @@ def write_durable(path: Path, data_bytes: bytes) -> None:
 class InFlightCapture:
     """Manages isolated, append-only publication of partial cascade learning."""
 
-    def __init__(self, archive_dir: str | Path, child_mark: str = "", pace_seconds: float | None = None):
+    def __init__(self, archive_dir: str | Path, child_mark: str = "", pace_seconds: float | None = None,
+                 kg_state: str | Path | None = None):
         """Intention: bind storage location outside canonical model weights. `pace_seconds` given pins the gap
-        between captures (tests); None (the live case) paces by the last capture's measured cost (BUILD_LOG 936)."""
+        between captures (tests); None (the live case) paces by the last capture's measured cost (BUILD_LOG 936).
+        `kg_state` given (the warp's state folder): every paced generation is dehydrated into that KG when published
+        (warp2/store/raw_captures.py; Andrew, 2026-11-01: "everything it makes should be dehydrated when it makes it
+        and put into the kg right then")."""
         self.archive_dir = Path(archive_dir)
         self.child_mark = child_mark or f"child-{os.getpid()}"
         self.pace_seconds = pace_seconds
         self.last_capture_time: float = 0.0
         self.last_capture_cost: float = 0.0
         # Intention (2026-10-31, Remy for Andrew: "fix everything that is wrong"): what this writer itself published
-        # through the paced path, oldest first — (directory, cascade id, bytes) — and the disk room it may hold.
+        # through the paced path, oldest first — (directory, whether the KG holds it exactly, bytes) — and its room.
         # Measured 2026-10-31: 6,446 generations, 110 GB, some 102 MB each, written every ~45 s, on a drive with
         # 51 GB free. A generation's records are the cascade's whole record so far, so a later one of the same
         # cascade holds everything an earlier one did.
         self._mine: list = []
         self._room_bytes = None
+        self.kg_state = Path(kg_state) if kg_state else None
+        self._store = None
         self.archive_dir.mkdir(parents=True, exist_ok=True)
         self._generation = self._scan_highest_generation()
 
@@ -272,7 +281,8 @@ class InFlightCapture:
                 tag_summary=tag_summary,
                 **kwargs,
             )
-                self._keep_room(ack)
+                verified = self._settle(ack, compact_records)
+                self._keep_room(ack, verified)
                 return ack
             finally:
                 self.last_capture_cost = time.monotonic() - began
@@ -289,33 +299,56 @@ class InFlightCapture:
                 self._room_bytes = None
         return self._room_bytes
 
-    def _keep_room(self, ack: dict | None) -> None:
-        """What this writer published, kept to what is needed and to its room — its own paced generations only.
+    def _settle(self, ack: dict | None, records=None) -> bool:
+        """The generation just published, dehydrated into the KG and read back; its original compressed if exact.
 
-        Intention (2026-10-31): 1. SUPERSEDED: a newer generation of the same cascade holds all an older one did
-        (the records are cumulative), so the older ones this writer published for it are let go — every cascade
-        keeps its latest. 2. ROOM: past `room_bytes`, this writer's oldest generations of other cascades go first.
-        Nothing written before this writer started, and nothing another process wrote, is touched. Andrew can keep
-        every generation by setting WARP2_RAW_CAPTURE_KEEP_ALL=1.
+        Intention (Andrew, 2026-11-01): "the exact knowledge should go into the kg in dehydrated tags and the original
+        should either be deleted or compressed depending on importance." No reading of a capture's importance exists,
+        so the original is compressed, never deleted, here (warp2/store/raw_captures.py says why). Returns whether the
+        KG gives the generation back exactly; a failure leaves the generation as it was written.
+        """
+        if not ack or self.kg_state is None:
+            return False
+        try:
+            from warp2.store import raw_captures
+            if self._store is None:
+                from warp2.store.store import Store, store_home
+                self._store = Store(store_home(self.kg_state), run="eye_capture")
+            row = raw_captures.settle(self._store, self.kg_state, Path(ack["target_directory"]), records)
+            ack["kg_subject"] = row.get("subject")
+            return row.get("done") == "verified"
+        except Exception as exc:
+            try:
+                from warp2.record.swallowed import noted
+                noted("projects/behemoth_eye/eye/in_flight_capture.py:_settle", exc)
+            except Exception:
+                pass
+            return False
+
+    def _keep_room(self, ack: dict | None, verified: bool = False) -> None:
+        """What this writer published, kept within its room — and only a generation the KG holds exactly may go.
+
+        Intention (2026-10-31, 2026-11-01): past `room_bytes`, this writer's oldest generations whose KG copy was
+        verified go first (as the cold store lets its worst go when it needs space, warp2/models/lifecycle/cold.py),
+        each written to the change log. A generation not verified is never let go. Nothing written before this
+        writer started, and nothing another process wrote, is touched. Andrew can keep every generation by setting
+        WARP2_RAW_CAPTURE_KEEP_ALL=1.
         """
         if not ack or os.environ.get("WARP2_RAW_CAPTURE_KEEP_ALL"):
             return
         try:
             target = Path(ack["target_directory"])
-            cascade = str(ack.get("cascade_id") or "")
             size = sum(f.stat().st_size for f in target.iterdir() if f.is_file())
-            keep = []
-            for entry in self._mine:
-                if entry[1] == cascade:
-                    self._let_go(entry[0])
-                else:
-                    keep.append(entry)
-            keep.append((target, cascade, size))
+            self._mine.append((target, bool(verified), size))
             room = self.room_bytes()
-            if room is not None:
-                while len(keep) > 1 and sum(e[2] for e in keep) > room:
-                    self._let_go(keep.pop(0)[0])
-            self._mine = keep
+            if room is None:
+                return
+            while sum(e[2] for e in self._mine) > room:
+                gone = next((e for e in self._mine[:-1] if e[1]), None)
+                if gone is None:
+                    break
+                self._mine.remove(gone)
+                self._let_go(gone[0], gone[2])
         except Exception as exc:
             try:
                 from warp2.record.swallowed import noted
@@ -323,9 +356,9 @@ class InFlightCapture:
             except Exception:
                 pass
 
-    def _let_go(self, directory: Path) -> None:
-        """Intention: one generation this writer published, removed — its manifest first, so no reader ever lists a
-        generation whose payloads are half gone."""
+    def _let_go(self, directory: Path, size: int = 0) -> None:
+        """Intention: one verified generation this writer published, removed — its manifest first, so no reader ever
+        lists a generation whose payloads are half gone — and written to the change log."""
         directory = Path(directory)
         if not directory.name.startswith("gen_") or directory.parent.resolve() != self.archive_dir.resolve():
             return
@@ -334,6 +367,13 @@ class InFlightCapture:
         except OSError:
             pass
         shutil.rmtree(directory, ignore_errors=True)
+        if self.kg_state is not None:
+            try:
+                from warp2.store import raw_captures
+                raw_captures.log_change(self.kg_state, {"path": str(directory), "action": "deleted", "bytes": size,
+                                                        "why": "room, and the KG holds it exactly"})
+            except Exception:
+                pass
 
     def pace(self) -> float:
         """Intention (BUILD_LOG 936): the gap between captures — pinned when given; otherwise the last capture's
@@ -372,9 +412,12 @@ class InFlightCapture:
                             raise ValueError(f"No payloads declared in manifest for {entry.name}")
                         for pname, pmeta in payloads.items():
                             pfile = entry / pmeta.get("file", "")
-                            if not pfile.is_file():
+                            # Intention (2026-11-01): a payload compressed in place once the KG held it exactly
+                            # (warp2/store/raw_captures.py) is read through its .gz.
+                            packed = pfile.with_name(pfile.name + ".gz")
+                            if not pfile.is_file() and not packed.is_file():
                                 raise FileNotFoundError(f"Missing payload file {pmeta.get('file')} in {entry.name}")
-                            data = pfile.read_bytes()
+                            data = pfile.read_bytes() if pfile.is_file() else gzip.decompress(packed.read_bytes())
                             if len(data) != pmeta.get("size_bytes"):
                                 raise ValueError(f"Size mismatch for {pname} in {entry.name}: {len(data)} != {pmeta.get('size_bytes')}")
                             if compute_sha256(data) != pmeta.get("sha256"):
