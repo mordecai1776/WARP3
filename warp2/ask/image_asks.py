@@ -65,6 +65,34 @@ def _catalog_image(cat_file: Path, subject: str) -> str:
     return found
 
 
+def _newest_preview(previews_dir: Path) -> str:
+    """Intention: the newest training preview, looked for again only when the folder's listing changes.
+
+    Sorting every preview by its time was most of what the window's thread did between readings (the folder is under
+    OneDrive, where each file's time is a slow ask); a file added or removed changes the folder's own time.
+    """
+    try:
+        key = ("previews", str(previews_dir), previews_dir.stat().st_mtime_ns)
+    except OSError:
+        return ""
+    found = _CATALOG_SEEN.get(key)
+    if found is None:
+        found = ""
+        try:
+            pngs = sorted(previews_dir.glob("*.png"), key=lambda f: f.stat().st_mtime, reverse=True)
+            if pngs:
+                found = str(pngs[0].resolve())
+        except Exception:  # Intention: a preview can be removed while the folder is sorted; the next place is looked at right after.
+            found = ""
+        if len(_CATALOG_SEEN) > 64:
+            _CATALOG_SEEN.clear()
+        _CATALOG_SEEN[key] = found
+    if found and not Path(found).is_file():
+        _CATALOG_SEEN.pop(key, None)
+        return ""
+    return found
+
+
 class ImageAsks:
     """Every picture asked for, newest first, with where it stands."""
 
@@ -133,12 +161,9 @@ class ImageAsks:
         # 3. Check training_previews directory
         previews_dir = self.state / "visual_learning" / "training_previews"
         if previews_dir.is_dir():
-            try:
-                pngs = sorted(previews_dir.glob("*.png"), key=lambda f: f.stat().st_mtime, reverse=True)
-                if pngs:
-                    return str(pngs[0].resolve())
-            except Exception:  # Intention: a preview can be removed while the folder is sorted; the next place is looked at right after.
-                pass
+            newest = _newest_preview(previews_dir)
+            if newest:
+                return newest
 
         # 4. Check visual_learning root for current snapshots
         vl_dir = self.state / "visual_learning"

@@ -7,7 +7,8 @@
 #  Description:
 #    The newest catalog picture for a subject is found as before; asked again
 #    with the catalog unchanged it is not read again; once the catalog
-#    changes, the new picture is found.
+#    changes, the new picture is found. The newest training preview is
+#    looked for again only when its folder changes.
 #  User intention (Andrew, 2026-11-01): "if you see a problem fix a problem"
 #    (the sidebar re-read a 24.6 MB catalog every two seconds).
 # ============================================================================
@@ -36,4 +37,19 @@ def test_the_catalog_is_read_again_only_when_it_changes(tmp_path, monkeypatch):
         handle.write(json.dumps({"subject": "cat", "image_path": str(new)}) + "\n")
     assert _catalog_image(cat, "cat") == str(new)
     assert reads == [cat]
+    image_asks._CATALOG_SEEN.clear()
+
+
+def test_the_newest_preview_is_looked_for_again_when_the_folder_changes(tmp_path):
+    import os
+    from warp2.ask.image_asks import _newest_preview
+    folder = tmp_path / "previews"; folder.mkdir()
+    (folder / "a.png").write_bytes(b"a")
+    os.utime(folder / "a.png", (1, 1))
+    assert _newest_preview(folder) == str((folder / "a.png").resolve())
+    (folder / "b.png").write_bytes(b"b")
+    os.utime(folder, ns=(folder.stat().st_mtime_ns + 10**9,) * 2)
+    assert _newest_preview(folder) == str((folder / "b.png").resolve())
+    (folder / "b.png").unlink()
+    assert _newest_preview(folder) in ("", str((folder / "a.png").resolve()))
     image_asks._CATALOG_SEEN.clear()
