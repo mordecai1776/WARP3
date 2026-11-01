@@ -130,12 +130,17 @@ class AskedInChild:
                 "in_child": True, "device": device}
 
 
-def put_down_picture_work() -> None:
+def put_down_picture_work(save: bool = True) -> None:
     """The runner's own Eye and picture model, let go.
 
     Intention: before the child, so the card has room for the child's Eye;
     after it, so the runner reads the child's saved work from disk the next
     time anything asks.
+    Intention (Andrew, 2026-11-01, "fix everything that is wrong"): before the
+    child, an Eye with work its save pace held back is saved first (WarpEye.forget),
+    so the child reads it and nothing is lost; after the child (`save=False`) the
+    runner's copy is only dropped — the child's save is the newer one, and an
+    old copy is never saved over it.
     """
     try:
         from warp2.ask import picture_round
@@ -144,7 +149,7 @@ def put_down_picture_work() -> None:
         pass
     try:
         from warp2.models.free_card import _put_down_the_eye
-        _put_down_the_eye()
+        _put_down_the_eye(save=save)
     except Exception as exc:
         noted("warp2/work/side/asked_child.py:put_down_picture_work", exc)
 

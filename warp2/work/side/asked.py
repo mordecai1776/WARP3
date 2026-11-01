@@ -166,7 +166,7 @@ class AskedImageStep(Step):
         """Intention: the child's mistakes into the runner's store; the runner's copies dropped again so the child's saved work is what is read next."""
         from warp2.work.side.asked_child import put_down_picture_work, replay
         replay(value, getattr(self.shared.loop, "mistakes", None))
-        put_down_picture_work()
+        put_down_picture_work(save=False)  # the child's save is the newer one
 
     def body(self) -> dict:
         """One whole round of the oldest ask, its parts back to back.

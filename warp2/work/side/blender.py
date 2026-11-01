@@ -84,7 +84,7 @@ class BlenderStep(Step):
     def after_child(self, value) -> None:
         """Intention: the runner's copies dropped again so the child's saved Eye is what is read next; the clock restarts."""
         from warp2.work.side.asked_child import put_down_picture_work
-        put_down_picture_work()
+        put_down_picture_work(save=False)  # the child's save is the newer one
         self._since = time.monotonic()
 
 

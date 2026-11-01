@@ -58,14 +58,26 @@ def free_the_card() -> list:
     return names
 
 
-def _put_down_the_eye() -> bool:
-    """Intention: every Eye this process has open, closed, and the card's cache let go; whether any was."""
+def _put_down_the_eye(save: bool = True) -> bool:
+    """Intention: every Eye this process has open, closed, and the card's cache let go; whether any was.
+
+    Intention (Andrew, 2026-11-01, "fix everything that is wrong"): LETTING GO NEVER LOSES WORK. An Eye whose save
+    the pace held back (`unsaved`) is saved first, as WarpEye.forget does; before, it was dropped and the lessons
+    since its last save were lost. `save=False` only drops (after a child process saved the newer copy).
+    """
     import sys
     module = sys.modules.get("projects.behemoth_eye.eye.warp_eye")
     if module is None:
         return False
     opened = module._registry()
     had = bool(opened)
+    for held in list(opened.values()):
+        if save and getattr(held, "unsaved", False):
+            try:
+                held.save(force=True)
+            except Exception as exc:  # noqa: BLE001 — a failed save is on the record; the card is still let go
+                from warp2.record.swallowed import noted
+                noted("warp2/models/free_card.py:_put_down_the_eye", exc)
     opened.clear()
     import gc
     gc.collect()
