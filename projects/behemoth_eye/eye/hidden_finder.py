@@ -190,10 +190,11 @@ class HiddenFinder:
                 group.count += 1
                 group.mean = group.mean + (row - group.mean) / group.count
                 middles.put(where, group.mean)
-                group.members.setdefault(piece, []).append(row)
+                # Intention (2026-10-31): its own copy — a view held the whole piece's stacked rows alive.
+                group.members.setdefault(piece, []).append(row.clone())
                 group.notes.setdefault(piece, []).append(note)
             else:
-                self.groups.append(Group(row.clone(), 1, {piece: [row]}, {piece: [note]}))
+                self.groups.append(Group(row.clone(), 1, {piece: [row.clone()]}, {piece: [note]}))
                 middles.put(len(self.groups) - 1, self.groups[-1].mean)
         for group in self.groups:
             group.members = {p: m for p, m in group.members.items() if p in self.pieces_seen}

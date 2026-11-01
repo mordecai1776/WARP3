@@ -142,6 +142,33 @@ def _holds(look, shape, center) -> bool:
 
 
 @dataclass
+def _not_members(rows: torch.Tensor, members: torch.Tensor) -> list:
+    """Which rows are none of `members` exactly — as `not any(torch.equal(r, m) for m in members)`, read in blocks.
+
+    Intention (2026-10-31, Remy for Andrew): the one-pair-at-a-time comparison was rows x members Python calls; on a
+    big cascade (a million unexplained places) it ran for hours after the look's clock had ended. Same answer, a
+    block of rows against every member at once, each block no bigger than the rows themselves.
+    """
+    if rows.numel() == 0 or members.numel() == 0:
+        return [True] * int(rows.shape[0])
+    members = members.to(rows.device)
+    if members.dtype != rows.dtype:
+        rows_c, members_c = rows.float(), members.float()
+    else:
+        rows_c, members_c = rows, members
+    rows_c = rows_c.reshape(rows_c.shape[0], -1)
+    members_c = members_c.reshape(members_c.shape[0], -1)
+    if rows_c.shape[1] != members_c.shape[1]:
+        return [True] * int(rows.shape[0])
+    keep = []
+    block = max(1, int(rows_c.shape[0]) // max(int(members_c.shape[0]), 1))
+    for start in range(0, int(rows_c.shape[0]), block):
+        part = rows_c[start:start + block]
+        same = (part.unsqueeze(1) == members_c.unsqueeze(0)).all(dim=2).any(dim=1)
+        keep.extend((~same).tolist())
+    return keep
+
+
 class Seen:
     """What the Eye did with one piece of data.
 
@@ -1074,7 +1101,7 @@ class Eye:
         for group in self.finder.offer(piece, rows):
             all_m = [m for ms in group.members.values() for m in ms]
             members = torch.stack([m.to(dev) for m in all_m])
-            others = rows[[not any(torch.equal(r, m) for m in members) for r in rows]]
+            others = rows[_not_members(rows, members)]
             made.append(self._new_hidden(group.pieces(), (), members, others, run,
                                          "unexplained places that came back"))
         return [m for m in made if m]
@@ -1105,7 +1132,7 @@ class Eye:
                 for concept, v in note.items():
                     signature[concept] = signature.get(concept, 0.0) + v / len(notes)
             others = torch.stack([row.float().to(fdev) for row, _ in found])
-            others = others[[not any(torch.equal(r, m) for m in members) for r in others]]
+            others = others[_not_members(others, members)]
             words = ", ".join(f"{c} {v:.3f}" for c, v in sorted(signature.items(), key=lambda kv: -kv[1])[:4])
             name = self._new_hidden(group.pieces(), (), members, others, run,
                                     f"overlapping firing came back ({words})")

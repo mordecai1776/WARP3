@@ -52,7 +52,9 @@ class CountFinder:
         here: dict = {}
         for parent in parents:
             shape = signature(parent["counts"])
-            if shape:
+            # Intention (2026-10-31): a parent whose input the cascade had no room to keep (concept_cycle.kept_rows)
+            # is counted there but cannot be taught on, so it is passed by here.
+            if shape and parent.get("input") is not None:
                 here.setdefault(shape, []).append(parent["input"])
         for shape, inputs in here.items():
             if shape in self.made:
@@ -70,7 +72,7 @@ class CountFinder:
                 continue
             positives = [x for rows in by_piece.values() for x in rows]
             negatives = [parent["input"] for parent in parents
-                         if signature(parent["counts"]) != shape]
+                         if signature(parent["counts"]) != shape and parent.get("input") is not None]
             ready.append((shape, sorted(by_piece),
                           torch.stack([p.to(positives[0].device) for p in positives]),
                           torch.stack([n.to(positives[0].device) for n in negatives]) if negatives else None))

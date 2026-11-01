@@ -179,6 +179,11 @@ class ConceptRun:
     fired_on: dict = field(default_factory=dict)
     # Intention (BUILD_LOG 1001): how many fired looks' rows were not kept because the room for them was full.
     rows_dropped: int = 0
+    # Intention (2026-10-31, Remy for Andrew: "fix everything that is wrong"): how many unexplained looks, firing
+    # signatures and parents' inputs were not kept because the room for them was full (RowRoom, as for `rows`).
+    # Measured 2026-10-31: the runner grew ~2.4 GB an hour inside one look; these lists had no room and held views
+    # into each cycle's whole input batch.
+    kept_dropped: int = 0
     refeeds: int = 0
     # Intention: OBSERVATION ONLY (BUILD_LOG 613, muse-558/560). How many
     # times a pair fired on a re-fed look — what the re-feed found. A pair
@@ -221,16 +226,18 @@ class RowRoom:
     """Intention (BUILD_LOG 1001): how many fired looks' rows a cascade may keep — a share of the memory free where
     the rows live, measured once when the cascade starts (eye/step_room.py SHARE), so the number follows the machine."""
 
-    def __init__(self) -> None:
-        """Intention: nothing measured yet; the room is read from the first rows seen."""
+    def __init__(self, share: float | None = None) -> None:
+        """Intention: nothing measured yet; the room is read from the first rows seen. `share` is the part of the
+        free memory this room may take — step_room.SHARE when not given."""
         self.room_bytes = None
         self.kept_bytes = 0
+        self.share = share
 
     def _measure(self, inputs) -> None:
         """Intention: the room, from the memory free where these rows are."""
         from .step_room import SHARE, free_on
         try:
-            self.room_bytes = int(free_on(inputs.device) * SHARE)
+            self.room_bytes = int(free_on(inputs.device) * (SHARE if self.share is None else float(self.share)))
         except Exception:  # noqa: BLE001 — no reading is no limit, as before
             self.room_bytes = None
 
@@ -244,9 +251,43 @@ class RowRoom:
             self._measure(inputs)
         return self.room_bytes is None or self.kept_bytes + self._row_bytes(inputs) <= self.room_bytes
 
-    def took(self, inputs) -> None:
-        """Intention: one more row kept."""
-        self.kept_bytes += self._row_bytes(inputs)
+    def took(self, inputs, count: int = 1) -> None:
+        """Intention: one more row kept (or `count` more)."""
+        self.kept_bytes += self._row_bytes(inputs) * int(count)
+
+    def fits(self, inputs, wanted: int) -> int:
+        """Intention: how many of `wanted` more rows of these fit (all of them when there is no reading)."""
+        if self.room_bytes is None:
+            self._measure(inputs)
+        if self.room_bytes is None:
+            return int(wanted)
+        per = max(self._row_bytes(inputs), 1)
+        return max(0, min(int(wanted), (self.room_bytes - self.kept_bytes) // per))
+
+
+def evidence_room() -> RowRoom:
+    """Intention (2026-10-31): the room for what a cascade keeps for the finders (unexplained looks, firing
+    signatures, parents' inputs) — a share of what the rows' room leaves free (SHARE of the rest), measured once
+    when the cascade starts, so the two together never reach all of the free memory. Never a count."""
+    from .step_room import SHARE
+    return RowRoom(share=SHARE * (1.0 - SHARE))
+
+
+def kept_rows(inputs, where: list, room: RowRoom, run) -> list:
+    """Intention (2026-10-31): the rows at `where`, as their own copy (detached, so neither the cycle's whole input
+    batch nor its graph is held alive by one view), as many as the room has; the rest counted in `run.kept_dropped`.
+    Kept in the order given, so a kept row and what is kept beside it (a signature) stay together."""
+    if not where:
+        return []
+    n = room.fits(inputs, len(where))
+    if n < len(where):
+        run.kept_dropped += len(where) - n
+    if n <= 0:
+        return []
+    index = torch.as_tensor(list(where[:n]), dtype=torch.long, device=inputs.device)
+    block = inputs.detach().index_select(0, index).clone()
+    room.took(inputs, n)
+    return list(block.unbind(0))
 
 
 def first_looks(sides: dict) -> list:
@@ -351,6 +392,8 @@ class ConceptCycle:
         # run, measured once at the start (eye/step_room.py), never a count. Measured: 1.43M rows of 256 held as
         # python tuples took the runner to 21.5 GB.
         room = RowRoom()
+        # Intention (2026-10-31): the room the finders' evidence may take (evidence_room) — before, it had none.
+        keep = evidence_room()
         while looks:
             if over(clock) and run.looks:
                 run.stop_reason = "out of time"
@@ -372,7 +415,7 @@ class ConceptCycle:
                     looks, fired, expanded, pass_start, cycle = first_looks(sides), set(), set(), None, cycle + 1
                     continue
                 run.stop_reason = "activation settled"
-                self._unexplained(run, looks, adapted, sides, tags, explained)
+                self._unexplained(run, looks, adapted, sides, tags, explained, keep)
                 break
             if first_active is None:
                 first_active = active[0]
@@ -416,7 +459,9 @@ class ConceptCycle:
                     side = sides[looks[i].side]
                     s = float(strength[i])
                     tags.add(name, looks[i], side.shape, side.size, s, f"pair:{name}", cycle)
-                    content = s * (identity(name) + adapted[i]) / 2.0
+                    # Intention (2026-10-31): detached — what goes into the prime space is a value, so it never holds
+                    # the cycle's whole adapted batch (and its graph) alive.
+                    content = s * (identity(name) + adapted[i].detach()) / 2.0
                     run.contributions.append((name, content, s * coverage[i]))
                     self.dependencies.saw(name, seen[i][1])
                     hits.add(i)
@@ -481,7 +526,8 @@ class ConceptCycle:
             # learning, and inputs owns the copied vectors. Release the large
             # reading list before the next cycle adapts its expanded looks.
             del seen
-            run.strengths.append(every)
+            # Intention (2026-10-31): kept as values (detached) — read only by the relations, never trained through.
+            run.strengths.append({n: v.detach() for n, v in every.items()})
             # Intention (BUILD_LOG 891): a pass after the first is a cascade of its own (each concept still fires once a
             # cascade, muse-467), kept apart in run.rerun_cycles.
             (run.cycles if rerun.passes == 1 else run.rerun_cycles).append(
@@ -498,11 +544,15 @@ class ConceptCycle:
                     for name in names:
                         counts[name] = counts.get(name, 0) + 1
             unexplained = [i for i in range(len(looks)) if i not in hits]
-            run.unexplained.extend(inputs[i] for i in unexplained)
+            # Intention (2026-10-31): kept as their own copies while the room lasts (kept_rows); a signature is kept
+            # with the same copy of its look, so the two never cost twice.
+            left = kept_rows(inputs, unexplained, keep, run)
+            run.unexplained.extend(left)
             self._in_flight_capture_hook(run, tags, boundary="in_cycle_paced", cursor=run.looks, force=False)
-            if answered:
-                run.signatures.extend((inputs[i], {n: float(v[i]) for n, v in answered.items()})
-                                      for i in unexplained)
+            if answered and left:
+                cpu = {n: v.detach().float().reshape(-1).cpu() for n, v in answered.items()}
+                run.signatures.extend((row, {n: float(v[i]) for n, v in cpu.items()})
+                                      for row, i in zip(left, unexplained))
             has_unfired = any(n not in fired and n not in self.activation.retired for n in self.concepts.pairs)
             nxt, keys, refed = [], set(), set()
             for i in sorted(hits):
@@ -519,7 +569,10 @@ class ConceptCycle:
                     run.refeeds += 1
                 if key not in expanded:
                     expanded.add(key)
-                    run.parents.append({"input": inputs[i], "counts": {}})
+                    # Intention (2026-10-31): its own copy while the room lasts; past it the parent is still counted
+                    # (its children's counts), with no input kept — the count finder passes it by (count_finder.py).
+                    own = kept_rows(inputs, [i], keep, run)
+                    run.parents.append({"input": own[0] if own else None, "counts": {}})
                     parent_idx = len(run.parents) - 1
                     if key in refed:
                         refed_parents.add(parent_idx)
@@ -539,7 +592,7 @@ class ConceptCycle:
         run.passes = rerun.said()
         return run
 
-    def _unexplained(self, run, looks, adapted, sides, tags, explained) -> None:
+    def _unexplained(self, run, looks, adapted, sides, tags, explained, keep: RowRoom | None = None) -> None:
         """Intention: the last looks, when the layer stops, are unexplained too if nothing fired on them."""
         # Intention (2026-10-25): READ IN BATCHES, NOT ONE LOOK AT A TIME. One
         # `seen_by` per look rebuilt the side's tag arrays from every readable
@@ -549,13 +602,31 @@ class ConceptCycle:
         # No tag is added while this runs, so one batch's arrays stay true.
         # Batches are UNEXPLAINED_PACE_EVERY long, so only that many readings
         # are held at once.
+        # Intention (2026-10-31, Remy): this read had no clock and no room — it now stops at the turn's end between
+        # batches (eye/turn_clock.py, as the cascade does), keeping what it read, and keeps rows only while the
+        # evidence room lasts (evidence_room).
+        from .turn_clock import over
+        clock = getattr(self, "clock", None)
+        keep = keep if keep is not None else evidence_room()
         shapes = {name: side.shape for name, side in sides.items()}
         waiting = [i for i, look in enumerate(looks) if look.key() not in explained]
         for start in range(0, len(waiting), UNEXPLAINED_PACE_EVERY):
+            if over(clock):
+                run.stop_reason = "out of time"
+                break
             batch = waiting[start:start + UNEXPLAINED_PACE_EVERY]
+            room_for = None
             readings = tags.seen_by_many([looks[i] for i in batch], shapes)
             for i, (vector, _) in zip(batch, readings):
-                run.unexplained.append(torch.cat([adapted[i], vector.to(adapted[i].device)]))
+                row = torch.cat([adapted[i].detach(), vector.to(adapted[i].device)])
+                if room_for is None:
+                    room_for = keep.fits(row.reshape(1, -1), len(batch))
+                if room_for > 0:
+                    run.unexplained.append(row)
+                    keep.took(row.reshape(1, -1))
+                    room_for -= 1
+                else:
+                    run.kept_dropped += 1
             del readings
             # Intention: this read can run for hours on a big cascade; offer the
             # paced capture inside it too, so a deadline cut here still keeps
