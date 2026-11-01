@@ -28,6 +28,14 @@ from warp2.record.swallowed import noted
 _AGGREGATE_CACHE: dict[str, dict[str, Any]] = {}
 
 
+def prefix_reads_use_the_index(db) -> None:
+    """Intention: this connection's LIKE matches case, so `subject LIKE 'concept:%'` is an index range, not a scan."""
+    try:
+        db.execute("PRAGMA case_sensitive_like = ON")
+    except Exception as exc:  # noqa: BLE001 — a slower reading, never a missing one
+        noted("warp2/ui/snapshot.py:prefix_reads_use_the_index", exc)
+
+
 class ObserverSnapshot:
     """Read-only gather of current WARP2 state."""
 
@@ -149,6 +157,12 @@ class ObserverSnapshot:
         from warp2.store.store import Store, store_home
         if getattr(self, "_store", None) is None:
             self._store = Store(store_home(self.state))
+            # Intention (2026-11-01, measured): THE PREFIX READS USE THE INDEX. Every reading here asks for facts by a
+            # lowercase prefix (`subject LIKE 'concept:%'`), and SQLite's LIKE ignores case, so it cannot use the
+            # subject index and scanned all 5.8 million facts (2.9 GB) for each — one window reading ran over twenty
+            # minutes at 200 MB/s of disk. Case-sensitive LIKE, on this reader's own connection only, turns each into
+            # an index range (fact_current, fact_object); the kinds are always written in lowercase.
+            prefix_reads_use_the_index(self._store.view.db)
         return self._store
 
     def _read_ledger(self) -> dict[str, int]:
