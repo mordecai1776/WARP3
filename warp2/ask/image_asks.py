@@ -4,7 +4,8 @@
 #  Pathway   : WARP2/warp2/ask/image_asks.py
 #  Used by   : warp2/ask/window.py (the image queue in the sidebar).
 #  Uses      : warp2/ask/inbox.py (what was asked), warp2/ask/request_folder.py
-#              (what the project did with it).
+#              (what the project did with it), state/images/catalog.jsonl
+#              (read again only when it changes).
 #  Description:
 #    Where each picture a person asked for stands, read from the records the
 #    window and the loop already write. The window keeps no queue of its own.
@@ -23,6 +24,45 @@ from warp2.record.swallowed import noted
 
 # Intention: the four words the sidebar already draws icons for.
 PENDING, QUEUED, DONE, FAILED = "pending", "rendering", "completed", "failed"
+
+
+# Intention (2026-11-01, measured): THE CATALOG IS READ ONCE PER CHANGE. The sidebar asks every two seconds for each
+# picture still being made; each ask read and parsed the whole 24.6 MB catalog, which kept the window's own thread at
+# half a core. The answer for one subject only changes when the catalog does, so it is kept until the file changes.
+_CATALOG_SEEN: dict = {}
+
+
+def _catalog_image(cat_file: Path, subject: str) -> str:
+    """Intention: the newest catalog picture whose subject matches, read again only when the catalog changes."""
+    try:
+        st = cat_file.stat()
+    except OSError:
+        return ""
+    key = (str(cat_file), st.st_mtime_ns, st.st_size, subject)
+    if key in _CATALOG_SEEN:
+        return _CATALOG_SEEN[key]
+    found = ""
+    try:
+        import json
+        lines = cat_file.read_text(encoding="utf-8", errors="replace").splitlines()
+        for line in reversed(lines):
+            line = line.strip()
+            if not line:
+                continue
+            entry = json.loads(line)
+            ent_sub = str(entry.get("subject") or "").strip().lower()
+            if subject and (ent_sub == subject or subject in ent_sub):
+                img_p = entry.get("image_path")
+                if img_p and Path(img_p).is_file():
+                    found = str(img_p)
+                    break
+    except Exception as exc:
+        noted("warp2/ask/image_asks.py:_catalog_image", exc)
+        found = ""
+    if len(_CATALOG_SEEN) > 64:
+        _CATALOG_SEEN.clear()
+    _CATALOG_SEEN[key] = found
+    return found
 
 
 class ImageAsks:
@@ -86,21 +126,9 @@ class ImageAsks:
         # 2. Check catalog.jsonl for latest image with matching subject
         cat_file = self.state / "images" / "catalog.jsonl"
         if cat_file.is_file():
-            try:
-                import json
-                lines = cat_file.read_text(encoding="utf-8", errors="replace").splitlines()
-                for line in reversed(lines):
-                    line = line.strip()
-                    if not line:
-                        continue
-                    entry = json.loads(line)
-                    ent_sub = str(entry.get("subject") or "").strip().lower()
-                    if subject and (ent_sub == subject or subject in ent_sub):
-                        img_p = entry.get("image_path")
-                        if img_p and Path(img_p).is_file():
-                            return str(img_p)
-            except Exception as exc:
-                noted("warp2/ask/image_asks.py:ImageAsks._latest_preview", exc)
+            img_p = _catalog_image(cat_file, subject)
+            if img_p and Path(img_p).is_file():
+                return str(img_p)
 
         # 3. Check training_previews directory
         previews_dir = self.state / "visual_learning" / "training_previews"
