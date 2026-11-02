@@ -186,7 +186,13 @@ class EyeStep(Step):
         except Exception:  # noqa: BLE001 — with no claims read, the raw concept shares with nothing measured
             claims = {}
         claims["(raw concept)"] = pace.each if pace.rounds >= 1 and pace.each > 0.0 else None
-        return split(left, claims)["(raw concept)"]
+        given = split(left, claims)["(raw concept)"]
+        # Intention (2026-11-01, measured on the 18:33 turn: given 0.1 s, it used 9.2 s and did 0 rounds, as every
+        # turn that day): the raw concept is given at least what one raw picture measurably costs, up to an even
+        # claimant's share of the turn — enough for a round, never more than its share.
+        if pace.rounds >= 1 and pace.each > 0.0:
+            given = max(given, min(pace.each, left / (len(claims) + 1)))
+        return given
 
     def _raw_measured(self, seconds: float, knowledge: dict) -> None:
         """Intention: one raw picture's cost and gain, kept for the next turn's split."""
@@ -387,8 +393,15 @@ class EyeStep(Step):
         # are given that time by what they are measurably learning a second
         # (warp_eye.train_pending, eye/pace.py). Andrew, 2026-09-20: "we just
         # need to have it go on for less time".
-        said["parts"] = warp.train_pending(made=1, limit=1,
-                                           seconds=max(1e-6, earned - (time.monotonic() - trained)))
+        # Intention (2026-11-01, measured: growth was handed what the parts left, which was nothing, and decided
+        # nothing in any turn that day): growth keeps an even claimant's share of what is left, set aside before the
+        # parts are given theirs.
+        left_now = max(1e-6, earned - (time.monotonic() - trained))
+        try:
+            growth_share = left_now / (len(warp.claims()) + 2)
+        except Exception:  # noqa: BLE001 — with no claims read, growth is given what the parts leave, as before
+            growth_share = 0.0
+        said["parts"] = warp.train_pending(made=1, limit=1, seconds=max(1e-6, left_now - growth_share))
         # Intention (Andrew, 2026-11-01): the score read on held-back pieces, the old within-turn rise beside it.
         said["held_out"] = self._held_out(said["parts"])
         said["within_turn_rise"] = self._within_turn_rise(said)
