@@ -19,6 +19,11 @@
 #      * close  — two models surely closer in what they answer than the
 #        closest two real concepts are (growth/close.py): one concept held
 #        twice, merged in what they do.
+#      * fold   — two pairs whose names are one token written differently
+#        ("Data"/"data", eye/token_fold.py): one concept held twice. The one
+#        that goes merges into the one kept and its name becomes a second
+#        token for it (an alias). A named pair may go this way (it is the
+#        same name), but a person's concept never goes.
 #    Hidden, synthetic and count-pattern pairs are found as the Eye sees
 #    (eye.py); meta proposals come from growth/meta.py.
 #    Hidden pairs that have not earned their place are retired at a known
@@ -53,6 +58,7 @@ def find_gaps(eye) -> list:
     # what they answer than two real concepts ever are (growth/close.py).
     from .close import close_gaps
     gaps += close_gaps(eye)
+    gaps += fold_gaps(eye, {n for g in gaps if g.get("names") for n in g["names"]})
     # User intention (Andrew, 2026-09-27):
     # "also make sure all eye networks are always trying to murge into one. but always keep networks for each concept"
     # All found/hidden/synthetic networks continuously seek to merge into one (preferring concept
@@ -99,8 +105,42 @@ def find_gaps(eye) -> list:
     # ("synthetic 3", "hidden 2") merge as before; a named one goes only into
     # a pair it has always fired together with (a synonym, "kitty" -> "cat"),
     # and is never retired or closed away.
-    return [g for g in gaps if not (g.get("names") and named(g["names"][0]) and not (
+    # Intention (Andrew, 2026-11-01): a fold is not a guess — the two names
+    # are one token written differently — so it is the one way a named pair
+    # goes into another without having always fired with it.
+    return [g for g in gaps if g.get("kind") == "fold" or not (g.get("names") and named(g["names"][0]) and not (
         g.get("kind") == "merge" and len(g["names"]) > 1 and always_together(eye, *g["names"][:2])))]
+
+
+def fold_gaps(eye, busy: set = frozenset()) -> list:
+    """Every pair whose name is another pair's written differently, as {kind: fold, names: [goes, kept], why}.
+
+    Intention (Andrew, 2026-11-01): "a system to fold capital letter
+    duplicates and things like that as 2 different tokens for the same
+    concept"; "it is probably meant to happen through concept pair merging".
+    The kept one is a person's concept; else the one that fired more; else
+    the spelling equal to the fold key ("data" over "Data"); else the older
+    (growth/close.py which_way, with the spelling before age). A person's
+    concept never goes (growth/retire.py): two concepts written alike are
+    left for a person. Numbered names ("synthetic 3") are not words and are
+    never folded.
+    """
+    from ..token_fold import fold, groups
+    pairs = eye.concepts.pairs
+    words = [n for n in pairs if named(n)]
+    out = []
+    for key, names in groups(words).items():
+        def rank(n, key=key):
+            p = pairs[n]
+            return (p.kind == "concept", eye.stats.get(n, {}).get("fired", 0), n == key, -int(getattr(p, "born", 0)))
+        names = sorted(names, key=rank, reverse=True)
+        kept = names[0]
+        for goes in names[1:]:
+            if pairs[goes].kind == "concept" or goes in busy or kept in busy:
+                continue
+            out.append({"kind": "fold", "names": [goes, kept],
+                        "why": f"'{goes}' and '{kept}' are one token written two ways ('{key}')"})
+    return out
 
 
 # Intention: the merge rule this file was written with — every time the rarer

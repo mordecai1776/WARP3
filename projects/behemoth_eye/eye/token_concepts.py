@@ -70,6 +70,19 @@ class TokenConcepts:
             holder = eye.concepts.holder_of(tag.name)
             if holder is None or holder.holds.get(tag.name, 0) < 2:
                 continue
+            same = eye.named(tag.name)
+            if same != tag.name and same in eye.concepts.pairs:
+                # Intention (Andrew, 2026-11-01, token_fold.py): the token is
+                # another way of writing a concept already made (made earlier
+                # on this same piece, from its other spelling): it becomes a
+                # second token of that concept, taught here, and is not made
+                # twice.
+                here, away = eye.here_and_away(sides, tag.side, tag.center, tag.span)
+                eye.aliases[str(tag.name)] = same
+                eye.teach_looks(same, sides, here, away, tags)
+                holder.holds.pop(tag.name, None)
+                eye.growth.record("token fold", tag.name, f"another way of writing {same}: a second token for it")
+                continue
             if usual is not None and spread.get(tag.name, 0.0) > usual:
                 continue
             here, away = eye.here_and_away(sides, tag.side, tag.center, tag.span)

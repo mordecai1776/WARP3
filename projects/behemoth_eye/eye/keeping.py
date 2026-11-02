@@ -631,6 +631,21 @@ def _apart(eye) -> dict:
     return parts
 
 
+# Intention (the dehydration rule: an original is never deleted unverified):
+# a pair that retired or merged away leaves its file here, not deleted.
+RETIRED = "pairs_retired"
+
+
+def put_away(leftover: Path, into: Path) -> None:
+    """Intention: a pair file no pair names any more, moved aside with the time it went; a file that will not move stays."""
+    try:
+        into.mkdir(parents=True, exist_ok=True)
+        stamp = time.strftime("%Y%m%dT%H%M%S", time.gmtime())
+        os.replace(leftover, into / f"{leftover.stem}.{stamp}{leftover.suffix}")
+    except OSError:
+        pass
+
+
 def save(eye, path) -> None:
     """The whole Eye: its own file, and each concept pair in its own file beside it.
 
@@ -674,10 +689,7 @@ def save(eye, path) -> None:
             # OVER (#128). Tidying up belongs to saving, but it is the least
             # of what saving is for; one locked or read-only leftover used to
             # raise here and the Eye's whole turn was lost with it.
-            try:
-                leftover.unlink()
-            except OSError:
-                pass
+            put_away(leftover, path.parent / RETIRED)
     eye.written = {n: f for n, f in written.items()
                    if n in eye.concepts.pairs or n in APART}
     torch.save(kept(eye, apart=True), str(path))

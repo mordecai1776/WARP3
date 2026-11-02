@@ -77,6 +77,15 @@ def grow(eye, seconds: float = 0.0) -> list:
                                              lambda a=names[0], b=names[1]: merge_close(eye, a, b),
                                              touched=names))
             continue
+        if gap["kind"] == "fold":
+            # Intention (Andrew, 2026-11-01): one concept written two ways —
+            # the kept pair learns what the other held back, the other
+            # retires (its file put away, keeping.py), and its name is a
+            # second token for the kept one.
+            receipts.append(eye.growth.trial(eye, "merge", names[0], gap["why"] + f", into {names[1]}",
+                                             lambda a=names[0], b=names[1]: merge(eye, a, b),
+                                             touched=names))
+            continue
         if gap["kind"] == "retire":
             receipts.append(eye.growth.trial(eye, "retire", names[0], gap["why"],
                                              lambda n=names[0]: retire(eye, n), touched=names))

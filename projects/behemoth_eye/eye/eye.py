@@ -308,11 +308,33 @@ class Eye:
     # -- what people say -------------------------------------------------------
 
     def named(self, name: str) -> str:
-        """Intention: a name as the Eye holds it now — a merged pair's old name leads to the pair that took it in."""
+        """Intention: a name as the Eye holds it now — a merged pair's old name leads to the pair that took it in.
+
+        Intention (Andrew, 2026-11-01, eye/token_fold.py): a token written
+        another way ("Data" for "data") is a second token for the same
+        concept, so a name with no pair of its own leads to the pair whose
+        name it folds to. A name that has its own pair is never moved.
+        """
         name = str(name)
         while name in self.aliases:
             name = self.aliases[name]
-        return name
+        pairs = self.concepts.pairs
+        if name in pairs:
+            return name
+        indexes = self.__dict__.get("_fold_index")
+        if indexes is None:
+            from .token_fold import FoldIndex
+            indexes = self.__dict__["_fold_index"] = (FoldIndex(), FoldIndex())
+        same = indexes[0].find(pairs, name)
+        if same is None and self.aliases:
+            # Intention: a merged token written another way ("Kitty" for the
+            # merged "kitty") leads where that token leads.
+            token = indexes[1].find(self.aliases, name)
+            if token is not None:
+                while token in self.aliases:
+                    token = self.aliases[token]
+                same = token if token in pairs else None
+        return same if same is not None else name
 
     def define(self, name: str, definition: str, by: str):
         """Intention: a person defines a concept (or a synthetic one becomes a concept); it can be activated, tagged and taught."""
