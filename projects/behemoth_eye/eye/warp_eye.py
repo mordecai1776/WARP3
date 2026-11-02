@@ -626,6 +626,10 @@ class WarpEye:
                 # Intention (Andrew, 2026-11-01; eye/keep_if_better.py): the master's pass is kept only if its check
                 # rows (never taught) do not fall past the noise its own past passes measured; else it goes back.
                 from .keep_if_better import restore, snapshot, worse
+                # Intention (2026-11-01, measured on the 20:39 turn): before and after are read on the rows kept before
+                # this pass — the pass adds check rows, and reading after on more rows than before measured the rows,
+                # not the pass (vector: put back exactly, still read 0.2115 -> 0.1975).
+                kept_before = len(getattr(self.master_practice, "inputs", None) or [])
                 practice_held = self.master_practice._measured_on()[1]
                 master_before = self.master_practice.measure(self.eye.master) if practice_held else None
                 master_state = snapshot(self.eye.master.pair) if practice_held else None
@@ -663,8 +667,9 @@ class WarpEye:
                 pace.into(known)
                 known["last_each"] = (time.monotonic() - began) / max(take, 1)
                 gate, master_after, master_tried, master_noise = "unmeasured", None, None, None
-                if master_before is not None and self.master_practice._measured_on()[1]:
-                    master_after = self.master_practice.measure(self.eye.master)
+                master_all_rows, forgot = None, 0
+                if master_before is not None and self.master_practice._measured_on(kept_before)[1]:
+                    master_after = self.master_practice.measure(self.eye.master, upto=kept_before)
                     # Intention: the noise is the spread of what earlier passes changed (Welford, kept in the part's
                     # record); with fewer than two passes read, there is no noise measured and the pass is kept.
                     w = known.setdefault("held_out_changes", {"n": 0, "mean": 0.0, "square": 0.0})
@@ -678,9 +683,13 @@ class WarpEye:
                     if worse(master_before, master_after, master_noise):
                         if restore(self.eye.master.pair, master_state):
                             gate, master_tried = "rolled_back", master_after
-                            master_after = self.master_practice.measure(self.eye.master)
+                            forgot = self.master_practice.forget_after(kept_before)
+                            master_after = self.master_practice.measure(self.eye.master, upto=kept_before)
                         else:
                             gate = "kept (could not restore)"
+                if master_before is not None:
+                    # Intention: the score on every row kept now, said apart — what the next pass is read on.
+                    master_all_rows = self.master_practice.measure(self.eye.master)
                 master_state = None
                 # Intention: the master's pass does not count as the turn's
                 # one guaranteed teaching — a part still gets its portion, or
@@ -688,7 +697,8 @@ class WarpEye:
                 done.append({"part": part, "master taught": take, "of": len(items), "taught_as_one_batch": batched,
                              "held_out_before": master_before, "held_out_after": master_after,
                              "held_out_tried": master_tried, "held_out_gate": gate,
-                             "held_out_noise": master_noise,
+                             "held_out_noise": master_noise, "held_out_rows_before_pass": kept_before,
+                             "held_out_on_all_rows_now": master_all_rows, "rows_put_back": forgot,
                              "seconds_given": round(left, 1) if seconds else None,
                              "seconds_used": round(time.monotonic() - part_began, 1)})
                 rest = items[take:]
@@ -772,10 +782,17 @@ class WarpEye:
             losses = [0.0] * len(chosen)
             gained = []
             began = time.monotonic()
-            for c in [c for c in classes if c in shown]:
+            taught_classes = [c for c in classes if c in shown]
+            for at, c in enumerate(taught_classes):
                 concept = c if part == "pictures" else f"{part}: {c}"
                 from .tensegrity.trainable import TrainingBudgetExpired
-                remaining = max(0.000001, left - (time.monotonic() - part_began)) if seconds else 0.0
+                # Intention (2026-11-01, measured on the 20:39 turn: the first class used most of a part's time and the
+                # second fell to an out-of-time block that ran 1-17 s past the part's end): each class is given an even
+                # share of what is left of the part, and a measured block's cost is kept out of it for the block.
+                share = (max(0.0, left - (time.monotonic() - part_began)) / (len(taught_classes) - at)) if seconds else 0.0
+                class_end = time.monotonic() + share
+                block_cost = float(known.get("block_each", 0.0) or 0.0)
+                remaining = max(0.000001, share - block_cost if block_cost < share else share) if seconds else 0.0
                 late = False
                 try:
                     # Intention (BUILD_LOG 1001): and the training's own looks inside the same turn.
@@ -798,7 +815,13 @@ class WarpEye:
                                      "seconds_used": round(time.monotonic() - part_began, 1)})
                         late = True
                         break
-                    knowledge = self.eye.block_set(concept, [(p, label == c) for p, label in pieces], made=amount)
+                    block_began = time.monotonic()
+                    # Intention (2026-11-01): the block's looks and steps read the class's own end and stop there
+                    # cleanly, keeping what they did (eye/turn_clock.py); its held-back gate still decides.
+                    with self.eye.within(max(0.000001, class_end - time.monotonic()) if seconds else None):
+                        knowledge = self.eye.block_set(concept, [(p, label == c) for p, label in pieces],
+                                                       made=amount)
+                    known["block_each"] = round(time.monotonic() - block_began, 3)
                     # Intention (2026-11-01): THIS PART's time ran out; the other parts keep theirs.
                     late = True
                 # Intention: what the WARP is told is what the map found —
@@ -851,7 +874,9 @@ class WarpEye:
                     self.eye.grow(seconds=0.1)
                 except Exception as exc:
                     logging.getLogger(__name__).warning("train_pending: %s: %s", type(exc).__name__, exc)
-                if late:
+                # Intention (2026-11-01): each class has its own share now, so one class's block ends that class, not
+                # the part — the next class still has its share, while the part's time lasts.
+                if late and (not seconds or time.monotonic() - part_began >= left):
                     break
             # Intention: cut off before any class of this part finished, the
             # part has learned nothing this turn, so nothing about its set is

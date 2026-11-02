@@ -82,10 +82,10 @@ def fitted_block(eye, name: str, block: list) -> dict:
     if pair.scale is not None and not hold.holds_any():
         pair.scale.learn(torch.cat([read["inputs"].reshape(-1, read["inputs"].shape[-1]) for read, _ in block]))
     with hold:
-        return _fitted(pair, name, block)
+        return _fitted(pair, name, block, clock=getattr(eye, "clock", None))
 
 
-def _fitted(pair, name: str, block: list) -> dict:
+def _fitted(pair, name: str, block: list, clock=None) -> dict:
     """Intention: the stepping itself — each step measured, the first that does not lower the mean mistake is the last."""
     wrong = mistakes(pair, block)
     before = last = sum(wrong) / len(wrong)
@@ -103,6 +103,11 @@ def _fitted(pair, name: str, block: list) -> dict:
             last = now
             break
         last = now
+        # Intention (2026-11-01, measured on the 20:39 turn: out-of-time blocks ran 1-17 s past their part's end): the
+        # stepping stops at the turn's end once a step is taken, keeping it (eye/turn_clock.py).
+        from .turn_clock import over
+        if over(clock):
+            break
     return {"concept": name, "steps": steps, "pieces": len(block), "before": round(before, 4), "after": round(last, 4),
             "right_before": round(right_before, 4), "right_after": round(sum(w < 0.5 for w in wrong) / len(wrong), 4),
             "mistakes": [round(w, 4) for w in wrong]}

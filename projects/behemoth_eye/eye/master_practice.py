@@ -113,16 +113,23 @@ class MasterPractice:
         self.labels.append(str(label))
         return is_check(len(self.inputs) - 1)
 
-    def _split(self) -> tuple:
-        """Intention: (rows practice teaches, check rows it never teaches)."""
-        rows = range(len(self.inputs))
+    def _split(self, upto=None) -> tuple:
+        """Intention: (rows practice teaches, check rows it never teaches) — of the first `upto` kept, or all."""
+        rows = range(len(self.inputs) if upto is None else min(int(upto), len(self.inputs)))
         return [i for i in rows if not is_check(i)], [i for i in rows if is_check(i)]
 
-    def _measured_on(self) -> tuple:
-        """Intention: the check rows when they can be measured the same way as everything (two rows, and two labels when "apart"); else every row, said so."""
-        _, checks = self._split()
-        enough = len(checks) >= 2 and (self.by() == "fit" or len({self.labels[i] for i in checks}) >= 2)
-        return (checks, True) if enough else (list(range(len(self.inputs))), False)
+    def _measured_on(self, upto=None) -> tuple:
+        """Intention: the check rows when they can be measured the same way as everything (two rows, and two labels when "apart"); else every row, said so.
+
+        Intention (2026-11-01, measured on the 20:39 turn: vector's pass was rolled back and its master put back
+        exactly, yet the score read 0.1975 against 0.2115 before it — the pass had added check rows, so after was
+        read on other rows than before): `upto` reads the rows kept before a pass, so before and after are one set.
+        """
+        n = len(self.inputs) if upto is None else min(int(upto), len(self.inputs))
+        _, checks = self._split(n)
+        by = self.by(n)
+        enough = len(checks) >= 2 and (by == "fit" or len({self.labels[i] for i in checks}) >= 2)
+        return (checks, True) if enough else (list(range(n)), False)
 
     def _rows(self, places: list, device) -> tuple:
         """Intention: the kept rows at these places, as float on the master's device."""
@@ -130,21 +137,31 @@ class MasterPractice:
         y = torch.stack([self.wanted[i] for i in places]).float().to(device)
         return x, y
 
-    def by(self) -> str:
+    def by(self, upto=None) -> str:
         """Intention: what the practice is measured by — "apart" once two different things are kept, else "fit"."""
-        return "apart" if len(set(self.labels)) >= 2 else "fit"
+        labels = self.labels if upto is None else self.labels[:int(upto)]
+        return "apart" if len(set(labels)) >= 2 else "fit"
 
-    def measure(self, master) -> float:
-        """Intention: how apart the master keeps the kept things right now (or, with one thing kept, how well it fits it)."""
-        if len(self.inputs) < 2:
+    def measure(self, master, upto=None) -> float:
+        """Intention: how apart the master keeps the kept things right now (or, with one thing kept, how well it fits it); on the first `upto` kept rows when given."""
+        n = len(self.inputs) if upto is None else min(int(upto), len(self.inputs))
+        if n < 2:
             return 0.0
         device = master.pair.normal.device
-        places, _ = self._measured_on()
+        places, _ = self._measured_on(n)
         x, y = self._rows(places, device)
         with torch.no_grad():
             answers = master.read(x).cpu()
         labels = [self.labels[i] for i in places]
-        return apart(answers, labels) if self.by() == "apart" else fit(answers, y.cpu())
+        return apart(answers, labels) if self.by(n) == "apart" else fit(answers, y.cpu())
+
+    def forget_after(self, n: int) -> int:
+        """Intention (2026-11-01): a pass that was put back takes its kept rows with it — else practice would teach
+        them again and the pass would come back by another door; how many rows went."""
+        n = max(0, int(n))
+        gone = max(0, len(self.inputs) - n)
+        del self.inputs[n:], self.wanted[n:], self.labels[n:]
+        return gone
 
     def practice(self, master, seconds: float = 0.0, batch: int = 64, patience: int = 10) -> dict:
         """Go over everything kept, round after round, until the answers stop coming further apart.
