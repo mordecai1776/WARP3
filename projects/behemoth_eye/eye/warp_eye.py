@@ -185,6 +185,20 @@ def _registry() -> dict:
     return holder.open
 
 
+def _measured_cost(known: dict):
+    """Seconds one example (or master piece) costs: the last training's, else the running mean; None unmeasured.
+
+    Intention (2026-11-01): the running mean in the pace remembers every round alike, so after the turn's looks were
+    clocked one master piece measured 75 s while its mean still said 592 s; the last training is what the next costs.
+    """
+    last = (known or {}).get("last_each")
+    if isinstance(last, (int, float)) and not isinstance(last, bool) and last > 0.0:
+        return float(last)
+    pace = (known or {}).get("pace") or {}
+    each = pace.get("each", 0.0)
+    return float(each) if int(pace.get("rounds", 0) or 0) >= 1 and isinstance(each, (int, float)) and each > 0.0 else None
+
+
 class WarpEye:
     """The Eye for one state folder, and everything the WARP keeps with it."""
 
@@ -530,6 +544,12 @@ class WarpEye:
         # set aside at the start, and a part may not spend into what the masters still to come were given.
         kept_for_masters = {p: s for p, s in (split(float(seconds), claims) if seconds else {}).items()
                             if str(p).startswith(EVERYTHING)}
+        # Intention (Andrew, 2026-11-01: "no improvement from training is a problem"; measured on the 15:45 turn: the
+        # blocks parts were given 0.2-3.7 s for trainings that cost 3-17 s, so every one ran out of time and fell back
+        # to a weighted block, and the web master was given -21 s): what one piece of each master costs, measured, is
+        # all a part may not spend into — the rest of a master's split is not held from a part whose smallest batch
+        # would otherwise not fit.
+        master_floor = {p: (_measured_cost(self.parts.get(p, {})) or 0.0) for p in kept_for_masters}
         for part in self._in_order([p for p in self.pending if p not in set(skip)]):
             items = self.pending.get(part)
             if not items:
@@ -573,6 +593,11 @@ class WarpEye:
                 # next turn.
                 known = self.parts.setdefault(part, {})
                 pace = Pace.of(known)
+                # Intention (2026-11-01): a master is given at least what one piece measurably costs, while the turn
+                # has it — not a negative or sub-second part it cannot use.
+                cost = _measured_cost(known)
+                if seconds and cost and left < cost:
+                    left = max(left, min(cost, turn_left))
                 take = pace.portion(len(items), left) if seconds else len(items)
                 take = max(1, min(int(take), len(items)))
                 began = time.monotonic()
@@ -607,6 +632,7 @@ class WarpEye:
                 take = taught
                 pace.add(0.0, time.monotonic() - began, max(take, 1))
                 pace.into(known)
+                known["last_each"] = (time.monotonic() - began) / max(take, 1)
                 gate, master_after, master_tried, master_noise = "unmeasured", None, None, None
                 if master_before is not None and self.master_practice._measured_on()[1]:
                     master_after = self.master_practice.measure(self.eye.master)
@@ -658,6 +684,28 @@ class WarpEye:
                 pace.wait()
                 pace.into(self.parts.setdefault(part, known))
                 continue
+            # Intention (Andrew, 2026-11-01: "no improvement from training is a problem"; KG: the September
+            # tensegrity rounds gave each part the time its set needed): a part is given at least what its smallest
+            # batch (the square root of its set, as below) measurably costs, when the turn has that beyond one piece
+            # of each master still to come. When it has not, the part waits for a later turn with its place kept and
+            # goes first then (`_in_order`) — it is not handed a part of a second, overrun it, and fall back to a
+            # weighted block that teaches nothing the held-back pieces show.
+            cost = _measured_cost(known) if seconds else None
+            if cost:
+                need = cost * max(2, math.isqrt(len(items)))
+                if left < need:
+                    turn_now = float(seconds) - (time.monotonic() - started)
+                    room = turn_now - sum(v for p, v in master_floor.items() if p not in passed)
+                    if room >= need:
+                        left = need
+                    elif trained:
+                        known = self.parts.setdefault(part, known)
+                        known["waited_for_time"] = int(known.get("waited_for_time", 0)) + 1
+                        done.append({"part": part, "waits_for_time": True, "seconds_needed": round(need, 1),
+                                     "seconds_there": round(max(0.0, room), 1)})
+                        continue
+                    else:
+                        left = max(left, min(need, max(0.0, room)))
             taken = pace.portion(len(items), left) if seconds else len(items)
             # Intention (Andrew, 2026-11-01: "we need better training"): at least the square root of the set, the
             # same rule as an unmeasured pace — not 2. The seconds an example is measured on 2-example trainings is
@@ -773,6 +821,8 @@ class WarpEye:
             gain = sum(gained) / len(gained) if gained else 0.0
             pace.add(gain, spent, taken)
             pace.into(known)
+            known["last_each"] = spent / max(int(taken), 1)
+            known.pop("waited_for_time", None)
             record.add(amount, gain, spent)
             record.into(known)
             known["from"] = (first + taken) % len(items)
@@ -866,8 +916,12 @@ class WarpEye:
 
         def where(part: str):
             if str(part).startswith(EVERYTHING):
-                return (1, 0.0)
-            return (0, -Pace.of(self.parts.get(part, {})).first())
+                return (1, 0, 0.0)
+            # Intention (2026-11-01): a part that waited for time (train_pending) goes before the measured ones, the
+            # longest waiting first, so a part whose smallest batch costs much is not left out turn after turn.
+            known = self.parts.get(part, {})
+            first = Pace.of(known).first()
+            return (0, 0 if first == float("inf") else -int(known.get("waited_for_time", 0)), -first)
 
         return sorted(parts, key=where)
 
