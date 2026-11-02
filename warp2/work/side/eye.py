@@ -214,13 +214,12 @@ class EyeStep(Step):
         """Intention: the first confirmed picture not yet learned raw, or None."""
         try:
             from warp2.ask.visual import VisualLearning
-            rows = VisualLearning(self.shared.root, self.shared.state).references(status="confirmed")
+            # Intention (2026-11-01): only the rows that could be used are checked, until one passes — hashing every
+            # confirmed picture took minutes of the turn's own time (warp2/ask/visual.py first_reference).
+            return VisualLearning(self.shared.root, self.shared.state).first_reference(status="confirmed",
+                                                                                       skip=learned)
         except Exception:
             return None
-        for row in rows:
-            if row.get("digest") not in learned and row.get("subject"):
-                return row
-        return None
 
     def _look(self):
         """Intention: the web fetcher research uses, or None where it cannot be had."""

@@ -241,6 +241,23 @@ class VisualLearning:
                 and (status is None or row['status'] == status)
                 and Path(row['path']).is_file() and _digest(row['path']) == row['digest']]
 
+    def first_reference(self, status=None, skip=()):
+        """The first reference (in ledger order) with a subject, whose digest is not in `skip` and whose bytes are
+        still the ones confirmed; or None.
+
+        Intention (2026-11-01, measured: the Eye turn's `references(status="confirmed")` hashed all 31,607 confirmed
+        pictures, 839 MB on OneDrive, minutes of a thirteen-minute turn, to use one): the same check as
+        `references`, made only of the rows that could be used, one at a time, until one passes. A row whose bytes
+        changed is passed over exactly as `references` drops it.
+        """
+        skip = set(skip)
+        for row in self._load()['references'].values():
+            if (status is None or row.get('status') == status) and row.get('subject') \
+                    and row.get('digest') not in skip \
+                    and Path(row['path']).is_file() and _digest(row['path']) == row['digest']:
+                return row
+        return None
+
     # Intention (2026-10-09, fix 3.5, check B11): one place a found picture
     # enters the ledger — the round's search and the chat's "search &
     # research" both — so a picture a person confirms is in the ledger to be

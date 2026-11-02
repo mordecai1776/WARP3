@@ -65,6 +65,18 @@ def extract_search_query(question: str) -> str:
         r"\s+and what should it be for$",
         r"\s+and what makes it work$",
         r"\s+normally done$",
+        # Intention (2026-11-01, Remy): the make cycle's common-problem agent
+        # asks "how do you avoid <problem> when doing <what>", and a review of
+        # a finding names its work "the finding for: <the first question>" —
+        # measured 2026-10-31..11-01: 52 of 222 findings were the first kind,
+        # 24 carried the second's whole question again, and both went to the
+        # literature as they stood. The asking words, and the warp's own name
+        # for the work it was doing (with any question it echoes), are not
+        # what is being looked for; the problem is.
+        r"^how do you avoid\s*",
+        r"\s+when doing\s.*$",
+        r"^where can examples of\s*",
+        r"\s+be found\??$",
     ]
     cleaned = q
     for bp in boilerplates:
@@ -242,7 +254,10 @@ def _wikipedia_fetcher(question: str, max_results: int = 3, timeout: float = 3.0
     if data.get("error"):
         return []
 
-    results = [{"url": page.get("fullurl", ""), "text": page.get("extract", "")}
+    # Intention (2026-11-01, Remy): the title comes too — how much a source
+    # is about its question is read from its title and text together
+    # (on_topic.share), and an article's title is most of what it is about.
+    results = [{"url": page.get("fullurl", ""), "title": page.get("title", ""), "text": page.get("extract", "")}
                for page in (data.get("query", {}).get("pages", {}).values())
                if page.get("fullurl") and page.get("extract")]
 
@@ -254,7 +269,7 @@ def _wikipedia_fetcher(question: str, max_results: int = 3, timeout: float = 3.0
             fallback_req = _ur.Request(fallback_url, headers={"User-Agent": "WARP2-Researcher/2.0"})
             with _ur.urlopen(fallback_req, timeout=timeout) as resp:
                 data = _json.loads(resp.read(1024 * 1024).decode("utf-8", "replace"))
-            results = [{"url": page.get("fullurl", ""), "text": page.get("extract", "")}
+            results = [{"url": page.get("fullurl", ""), "title": page.get("title", ""), "text": page.get("extract", "")}
                        for page in (data.get("query", {}).get("pages", {}).values())
                        if page.get("fullurl") and page.get("extract")]
         except Exception as exc:
@@ -381,7 +396,7 @@ class Look:
             return {"need": need, "found": False,
                     "said": "nothing here can go and look"}
         try:
-            answers = list(self.fetch(question) or [])
+            answers = list(self._fetched(question) or [])
         except Exception as exc:
             if self.governor is not None:
                 self.governor.record_lookup(need, found=False, sources_count=0)
@@ -397,7 +412,18 @@ class Look:
         # is one more signal there. Word weights come from every question the
         # warp has asked, so there is no word list.
         weight = self._weights()
-        for answer in answers[:int(MOST_SOURCES) * 3]:
+        # Intention (2026-11-01, Remy): THE MOST ON-TOPIC ARE CHECKED FIRST.
+        # Measured on the live store, 2026-10-31..11-01: the first three that
+        # came back were kept, whatever they were about — median on_topic
+        # 0.40, 38% under 0.3 ("Importing food into Saudi Arabia" for a
+        # question about importing a module). Asked again for nine and
+        # ordered by the same share, the three kept averaged 0.63 against
+        # 0.44. Nothing is thrown away for its share and there is no bar:
+        # the order is all that changes, and a source that is never checked
+        # was never kept before either.
+        pool = answers[:int(MOST_SOURCES) * 3]
+        pool = sorted(pool, key=lambda a: -self._share(a or {}, question, weight))
+        for answer in pool:
             verdict = self.check(answer)
             if verdict["state"] == LIVE:
                 verdict = {**verdict, "on_topic": round(self._share(verdict, question, weight), 3)}
@@ -422,6 +448,23 @@ class Look:
         settled = self.needs.attempted(need, found=True)
         return {"need": need, "found": True, "kept": kept, "refused": refused,
                 "state": settled["state"], "said": f"kept {len(kept)} source(s)"}
+
+    def _fetched(self, question: str) -> list:
+        """What the fetcher brings back for a question: enough to choose MOST_SOURCES from.
+
+        Intention (2026-11-01, Remy): the web fetcher answers three unless it
+        is asked for more, so the most a look could keep was three of three.
+        It is asked for three times what is kept, when it can be asked at all;
+        a fetcher that takes only the question is called as it always was.
+        """
+        import inspect
+        try:
+            takes = "max_results" in inspect.signature(self.fetch).parameters
+        except (TypeError, ValueError):
+            takes = False
+        if takes:
+            return self.fetch(question, max_results=int(MOST_SOURCES) * 3)
+        return self.fetch(question)
 
     # -- checking ------------------------------------------------------------
 
