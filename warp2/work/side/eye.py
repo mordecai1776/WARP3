@@ -421,7 +421,10 @@ class EyeStep(Step):
         # They are trained inside growth, so growth is given the rest of the
         # time and shares it out the same way — by what each is measurably
         # learning a second.
-        left = max(0.0, earned - (time.monotonic() - trained))
+        # Intention (2026-11-01, measured on the 20:39 turn: growth_share was set aside, but the parts used past what
+        # they were given and growth was handed 0 s and decided nothing): the share set aside for growth is kept for
+        # it even when the parts overrun theirs.
+        left = max(growth_share, earned - (time.monotonic() - trained))
         said["growth"] = ([r["decision"] for r in eye.grow(seconds=left)]
                           if left > 0.0 else [])
         if not self.in_child:
