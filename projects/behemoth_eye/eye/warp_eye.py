@@ -538,7 +538,15 @@ class WarpEye:
         # leaves unspent, or a part that rests, goes to the ones after it: each part's time is the split of what is
         # left of the turn among itself and the claims still to come. The turn's own end still stops everything.
         claims = self.claims(skip) if seconds else {}
+        # Intention (Andrew, 2026-11-01: "no improvement from training is a problem"; measured on the 18:33 turn: the
+        # picture master claimed 592 s a piece times 70 pieces, about 70 turns, and was given 411 of a ~560 s turn
+        # for one piece while fifteen parts got nothing): no claimant asks for more than the whole turn. What waits
+        # beyond one turn is paid back as later turns, not by taking this one from everything else.
+        if seconds:
+            claims = {p: (min(float(c), float(seconds)) if isinstance(c, (int, float)) and not isinstance(c, bool)
+                          and c > 0.0 else c) for p, c in claims.items()}
         passed = set()
+        gave_waiter = False
         # Intention (2026-11-01, first turn on this split: the masters came last and got 1-20 s of a 600 s turn for
         # backlogs of 68-373, as the parts before them overran their parts): each master's part of the whole turn is
         # set aside at the start, and a part may not spend into what the masters still to come were given.
@@ -549,7 +557,10 @@ class WarpEye:
         # to a weighted block, and the web master was given -21 s): what one piece of each master costs, measured, is
         # all a part may not spend into — the rest of a master's split is not held from a part whose smallest batch
         # would otherwise not fit.
-        master_floor = {p: (_measured_cost(self.parts.get(p, {})) or 0.0) for p in kept_for_masters}
+
+        def owed_to_masters(this=None) -> float:
+            """Intention: the seconds still set aside for the masters to come (not `this` one)."""
+            return sum(v for p, v in kept_for_masters.items() if p not in passed and p != this)
         for part in self._in_order([p for p in self.pending if p not in set(skip)]):
             items = self.pending.get(part)
             if not items:
@@ -566,8 +577,10 @@ class WarpEye:
                 still = {p: c for p, c in claims.items() if p not in passed}
                 still[part] = claims.get(part)
                 left = min(turn_left, split(max(0.0, turn_left), still)[part])
-                if not part.startswith(EVERYTHING):
-                    left = min(left, turn_left - sum(v for p, v in kept_for_masters.items() if p not in passed))
+                # Intention (2026-11-01, measured on the 18:33 turn: the picture master took 418 s and the three masters
+                # after it were given -8, -10 and -21 s): every claimant, a master too, is held to what is left of the
+                # turn after what the masters still to come were set aside, read against the clock now.
+                left = max(0.0, min(left, turn_left - owed_to_masters(part)))
             else:
                 left = 0.0
             passed.add(part)
@@ -593,13 +606,21 @@ class WarpEye:
                 # next turn.
                 known = self.parts.setdefault(part, {})
                 pace = Pace.of(known)
-                # Intention (2026-11-01): a master is given at least what one piece measurably costs, while the turn
-                # has it — not a negative or sub-second part it cannot use.
-                cost = _measured_cost(known)
-                if seconds and cost and left < cost:
-                    left = max(left, min(cost, turn_left))
-                take = pace.portion(len(items), left) if seconds else len(items)
-                take = max(1, min(int(take), len(items)))
+                # Intention (2026-11-01, measured on the 18:33 turn: one picture piece took 411 s — the look's cascade
+                # goes on until it settles or its clock ends, and a picture's never settled, so a piece cost whatever it
+                # was given): each piece gets its even part of the master's time for the square root of its backlog,
+                # the same tasting rule as the parts, and the look stops at that part's end keeping what it did. More
+                # pieces are taught while time is left.
+                planned = max(1, min(len(items), math.isqrt(len(items))))
+                each_clock = (left / planned) if seconds else None
+                take = len(items)
+                # Intention (2026-11-01; measured: every picture pass so far lowered the masters' shared held-back
+                # score, mean -0.006, while vector's raised it): a master whose own passes have on average lowered
+                # that score is taught its pass as ONE batch — one averaged step for the pass, not one full step a
+                # piece. Read from its own record, not set.
+                w_past = known.get("held_out_changes") or {}
+                batched = int(w_past.get("n", 0) or 0) >= 2 and float(w_past.get("mean", 0.0) or 0.0) < 0.0
+                rows_in, rows_wanted = [], []
                 began = time.monotonic()
                 taught = 0
                 # Intention (Andrew, 2026-11-01; eye/keep_if_better.py): the master's pass is kept only if its check
@@ -618,17 +639,25 @@ class WarpEye:
                     if taught and seconds and (time.monotonic() - part_began) >= left:
                         break
                     # Intention (BUILD_LOG 1001): the look itself runs inside what is left of the turn — one look at a
-                    # dense side ran 7 hours past the turn's end before this.
-                    with self.eye.within(max(1e-6, left - (time.monotonic() - part_began)) if seconds else None):
+                    # dense side ran 7 hours past the turn's end before this — and inside its own piece's part of it.
+                    with self.eye.within(max(1e-6, min(each_clock, left - (time.monotonic() - part_began)))
+                                         if seconds else None):
                         seen = self.eye.see(self.piece(item[0], item[1]))
                     # Intention (2026-10-09, fix 4.4): kept first; a check row is never taught.
                     if not self.master_practice.add(seen.master_input, pooled_conclusion(seen), item[2]):
-                        teach_master(self.eye, seen)
+                        if batched:
+                            rows_in.append(seen.master_input.reshape(1, -1))
+                            rows_wanted.append(pooled_conclusion(seen).reshape(1, -1))
+                        else:
+                            teach_master(self.eye, seen)
                     # Intention (Andrew, muse-468): every network the master was taught on is owed a retrain.
                     self.used_by_master.saw(seen)
                     self.answer_with_actions(seen, item[2])
                     self.eye.record_outside_action(seen, item[2], "the WARP")
                     taught += 1
+                if rows_in:
+                    self.eye.master.learn(torch.cat(rows_in, dim=0), torch.cat(rows_wanted, dim=0),
+                                          holdable=[False] * len(rows_in))
                 take = taught
                 pace.add(0.0, time.monotonic() - began, max(take, 1))
                 pace.into(known)
@@ -656,7 +685,7 @@ class WarpEye:
                 # Intention: the master's pass does not count as the turn's
                 # one guaranteed teaching — a part still gets its portion, or
                 # a short turn would be the master and nothing else.
-                done.append({"part": part, "master taught": take, "of": len(items),
+                done.append({"part": part, "master taught": take, "of": len(items), "taught_as_one_batch": batched,
                              "held_out_before": master_before, "held_out_after": master_after,
                              "held_out_tried": master_tried, "held_out_gate": gate,
                              "held_out_noise": master_noise,
@@ -695,17 +724,22 @@ class WarpEye:
                 need = cost * max(2, math.isqrt(len(items)))
                 if left < need:
                     turn_now = float(seconds) - (time.monotonic() - started)
-                    room = turn_now - sum(v for p, v in master_floor.items() if p not in passed)
+                    room = turn_now - owed_to_masters()
                     if room >= need:
                         left = need
-                    elif trained:
+                    elif room > 0.0 and (not trained or (not gave_waiter and int(known.get("waited_for_time", 0)))):
+                        # Intention (2026-11-01, measured on the 18:33 turn: fifteen parts needed ~4,000 s of a ~560 s
+                        # turn and all waited): the first part of a turn, and the longest-waiting part that does not
+                        # fit, are given what room there is — one such slot a turn — so every part has a real turn
+                        # within a few, as the September tensegrity rounds gave each part its time.
+                        left = min(need, room)
+                        gave_waiter = gave_waiter or bool(trained)
+                    else:
                         known = self.parts.setdefault(part, known)
                         known["waited_for_time"] = int(known.get("waited_for_time", 0)) + 1
                         done.append({"part": part, "waits_for_time": True, "seconds_needed": round(need, 1),
                                      "seconds_there": round(max(0.0, room), 1)})
                         continue
-                    else:
-                        left = max(left, min(need, max(0.0, room)))
             taken = pace.portion(len(items), left) if seconds else len(items)
             # Intention (Andrew, 2026-11-01: "we need better training"): at least the square root of the set, the
             # same rule as an unmeasured pace — not 2. The seconds an example is measured on 2-example trainings is
@@ -753,6 +787,17 @@ class WarpEye:
                     # chosen pieces are taught as one weighted block instead
                     # (Eye.block_set), so the turn still teaches, and the part's
                     # record goes on as for any training; then the turn ends.
+                    # Intention (2026-11-01, measured on the 18:33 turn: a part given 29.5 s used 131.6 s, 100 s of it
+                    # in this block, which reads no clock): the block runs only while the turn has time beyond what the
+                    # masters still to come were set aside; otherwise this class waits for a later turn. The turn's
+                    # first part still always teaches something.
+                    spare = (float(seconds) - (time.monotonic() - started)) - owed_to_masters() if seconds else 1.0
+                    if seconds and trained and spare <= 0.0:
+                        done.append({"part": part, "class": c, "out_of_time": True, "examples": 0,
+                                     "seconds_given": round(left, 1),
+                                     "seconds_used": round(time.monotonic() - part_began, 1)})
+                        late = True
+                        break
                     knowledge = self.eye.block_set(concept, [(p, label == c) for p, label in pieces], made=amount)
                     # Intention (2026-11-01): THIS PART's time ran out; the other parts keep theirs.
                     late = True
@@ -921,7 +966,14 @@ class WarpEye:
             # longest waiting first, so a part whose smallest batch costs much is not left out turn after turn.
             known = self.parts.get(part, {})
             first = Pace.of(known).first()
-            return (0, 0 if first == float("inf") else -int(known.get("waited_for_time", 0)), -first)
+            waited = 0 if first == float("inf") else int(known.get("waited_for_time", 0))
+            if waited:
+                # Intention (2026-11-01): among parts that waited as long, the one whose smallest batch costs least
+                # goes first, so one big part does not take the room several would fit in; the big ones wait longer
+                # and so come to the front.
+                cost = _measured_cost(known) or 0.0
+                return (0, -waited, cost * max(2, math.isqrt(len(self.pending.get(part) or []))))
+            return (0, 0, -first)
 
         return sorted(parts, key=where)
 
