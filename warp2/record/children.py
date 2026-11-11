@@ -5,6 +5,10 @@
 #  Used by   : warp2/gate/proof.py (running a test), warp2/models/backends.py
 #              (running a model), warp2/record/writes.py (the survival import).
 #  Uses      : warp2/record/quiet.py (no console window, 2026-10-08),
+#              warp2/room/{mine,moving}.py (the child's room - BUILD_LOG 1483;
+#              its fence moved as it runs - BUILD_LOG 1487),
+#              warp2/record/working.py (a child run while it works is read
+#              for work at its bounds - BUILD_LOG 1490),
 #               warp2/record/stop.py, warp2/settings.py; stdlib os, signal,
 #              subprocess, sys, time.
 #  Description:
@@ -15,6 +19,13 @@
 #    "Stop is a kill switch, never a cooperative flag." WARP measured the exact
 #    failure this closes: terminating only the root process left what it had
 #    launched alive, and ALL_STOP appeared not to work.
+#    2026-11-09 18:49: "use only internal models ... better control of the ram
+#    use" - each child is handed the room there is and, on Windows, fenced to
+#    it (BUILD_LOG 1483).
+#    2026-11-09 22:41: "make the time constraints more adaptive and have it do
+#    checks for freezes. We should allow for long times"; 22:49: "can we put
+#    something like this everywhere" - the WARP's own long work is ended when
+#    it is still, not when it is slow (BUILD_LOG 1490).
 # ============================================================================
 from __future__ import annotations
 
@@ -52,7 +63,8 @@ WINDOWS = sys.platform.startswith("win")
 def run_watched(command, seconds: float, stop: Stop | None = None,
                 cwd: str = "", env: dict | None = None, text: str = "",
                 quiet_seconds: float = 0.0,
-                meaningful_quiet_seconds: float = 0.0) -> dict:
+                meaningful_quiet_seconds: float = 0.0,
+                while_working: bool = False) -> dict:
     """Run a command that can be stopped, and say how it ended.
 
     Intention: FOUR ENDINGS, AND THE DIFFERENCE MATTERS TO EVERY CALLER. A
@@ -70,6 +82,17 @@ def run_watched(command, seconds: float, stop: Stop | None = None,
     time has passed. `seconds` remains the outer bound, because Andrew must be
     able to say "nothing runs longer than this" and have it be true. 0 keeps
     the old behaviour exactly, so every other caller is unchanged.
+
+    `while_working` (Andrew, 2026-11-09 22:41: "make the time constraints more
+    adaptive and have it do checks for freezes. We should allow for long
+    times"; 22:49: "can we put something like this everywhere"; BUILD_LOG
+    1490) is for the WARP's own long work - a training round, the check of a
+    trained model. A child that reaches either bound is then read for work
+    (warp2/record/working.py) and is ended only once it has been still - no
+    words, no work - for that bound, or has used its set amount of compute
+    (22:53: "All work on the warp should use a set amount of compute"): its
+    seconds on every processor of this machine. Code a model wrote is never
+    run this way: it keeps its time limit.
     """
     stop = stop if stop is not None else Stop()
     started = time.monotonic()
@@ -93,6 +116,13 @@ def run_watched(command, seconds: float, stop: Stop | None = None,
     # 101,975 bytes, the run wrote `build_context` at 16:54:01 and never wrote
     # another line. A real file has no buffer to fill, so the child reads at
     # its own pace and the parent is never the one that waits.
+    # Intention (BUILD_LOG 1483): THE CHILD IS GIVEN THE ROOM THERE IS, AND HELD TO IT. A model answering in its own
+    # child loads to fit that room (warp2/room/split_load.py), and on Windows the child is fenced to it
+    # (warp2/room/fence.py), so a model cannot take the machine. With no room measured, nothing changes.
+    from warp2.room.mine import ROOM_ENV, my_room
+    room = my_room()
+    if room > 0:
+        env = dict(env if env is not None else os.environ, **{ROOM_ENV: str(int(room))})
     feed = None
     if text:
         feed = tempfile.TemporaryFile(mode="w+", encoding="utf-8", errors="replace")
@@ -117,6 +147,10 @@ def run_watched(command, seconds: float, stop: Stop | None = None,
         return {"how": UNREACHABLE, "code": None, "said": f"{type(exc).__name__}: {exc}",
                 "seconds": 0.0}
 
+    # Intention (BUILD_LOG 1487): the fence moves with the machine while the child runs (warp2/room/moving.py) - a
+    # command fenced once to 3 GB hit MemoryError in its tests while 8 GB stood free (measured 2026-11-09 21:42).
+    from warp2.room.moving import MovingFence
+    fenced = MovingFence(proc.pid, room) if room > 0 else None
     # Intention: the parent is finished with the input the moment the child has
     # it. Closing here rather than in a `finally` far below keeps the handle's
     # life the same length as the thing that needs it.
@@ -145,7 +179,8 @@ def run_watched(command, seconds: float, stop: Stop | None = None,
     spoke_at, spoken = time.monotonic(), 0
     try:
         return _watch(proc, sink, stop, started, seconds, quiet_seconds,
-                      meaningful_quiet_seconds, interval, spoke_at, spoken)
+                      meaningful_quiet_seconds, interval, spoke_at, spoken, fenced,
+                      StillChild(proc.pid, started) if while_working else None)
     except BaseException:
         # Intention: THE PARENT GOING AWAY MUST NOT LEAVE THE CHILD RUNNING.
         # There was no `finally` here at all, and the child is deliberately put
@@ -162,6 +197,8 @@ def run_watched(command, seconds: float, stop: Stop | None = None,
         _drain(sink)
         raise
     finally:
+        if fenced is not None:
+            fenced.close()
         if board is not None:
             try:
                 board.unregister(proc.pid)
@@ -169,17 +206,47 @@ def run_watched(command, seconds: float, stop: Stop | None = None,
                 noted("warp2/record/children.py:run_watched", exc)
 
 
+class StillChild:
+    """How long a child that runs while it works has been still, read only once a bound is reached."""
+
+    def __init__(self, pid: int, started: float, last_work=None, clock=time.monotonic) -> None:
+        """Intention: the child, when it started, and what reads its work (a test hands in its own)."""
+        self.pid, self.clock = int(pid), clock
+        self.make = last_work
+        self.work = None
+        self.words_at = started
+
+    def still(self, words_at: float) -> float:
+        """Intention: seconds with neither words nor work. The first asking starts the reading (nothing is read
+        before a bound is reached, so a child that ends in time costs nothing) and counts as no stillness."""
+        self.words_at = max(self.words_at, float(words_at))
+        if self.work is None:
+            make = self.make
+            if make is None:
+                from warp2.record.working import LastWork as make
+            self.work = make(self.pid)
+            return 0.0
+        return self.work.still_for(self.words_at)
+
+    def spent(self) -> float:
+        """Intention (BUILD_LOG 1490): the processor seconds the child and all it started were seen to use."""
+        return self.work.spent() if self.work is not None else 0.0
+
+
 def _watch(proc, sink, stop, started, seconds, quiet_seconds,
            meaningful_quiet_seconds, interval,
-           spoke_at, spoken) -> dict:
+           spoke_at, spoken, fenced=None, still=None) -> dict:
     """Wait for the child, and say how it ended.
 
     Intention: lifted out whole so the waiting has one exit and the caller can
-    wrap it. Nothing here changed.
+    wrap it. Nothing here changed. (BUILD_LOG 1487: on every wake the child's
+    fence is looked at, and moved when a move is due.)
     """
     meaningful_at = started
     meaningful_seen = 0
     while True:
+        if fenced is not None:
+            fenced.look()
         code = proc.poll()
         if code is not None:
             return {"how": FINISHED, "code": code, "said": _drain(sink),
@@ -219,7 +286,7 @@ def _watch(proc, sink, stop, started, seconds, quiet_seconds,
                                              " (heartbeat-only output)"),
                             "seconds": round(time.monotonic() - started, 3)}
             quiet = time.monotonic() - spoke_at
-            if quiet >= float(quiet_seconds):
+            if quiet >= float(quiet_seconds) and (still is None or still.still(spoke_at) >= float(quiet_seconds)):
                 _end(proc)
                 said = _drain(sink)
                 return {"how": TIMED_OUT, "code": None,
@@ -227,7 +294,31 @@ def _watch(proc, sink, stop, started, seconds, quiet_seconds,
                                         f"(silence is bounded at {float(quiet_seconds):.1f}s) "
                                         f"after running {elapsed:.1f}s"),
                         "seconds": round(elapsed, 3)}
-        if elapsed >= float(seconds):
+        if elapsed >= float(seconds) and still is not None:
+            # Intention (BUILD_LOG 1490): SLOW IS NOT FROZEN. Past its seconds the WARP's own work is ended only
+            # once it has been still for the bound that applies to stillness - its silence bound, else its seconds.
+            bound = float(quiet_seconds or seconds)
+            quiet_for = still.still(spoke_at)
+            # Intention (Andrew, 2026-11-09 22:53: "All work on the warp should use a set amount of compute and be
+            # built to do so"; BUILD_LOG 1490): AND IT HAS A SET AMOUNT OF COMPUTE - its seconds on every processor
+            # of this machine. Work that is slow because the machine is busy still gets all of it; a thing stuck
+            # in a loop, which never looks still, runs out of it.
+            from warp2.record.working import compute_for
+            if still.spent() >= compute_for(seconds):
+                _end(proc)
+                said = _drain(sink)
+                return {"how": TIMED_OUT, "code": None,
+                        "said": said + (f"\nit used its set amount of compute ({still.spent():.0f} of "
+                                        f"{compute_for(seconds):.0f} processor seconds) after running {elapsed:.1f}s"),
+                        "seconds": round(elapsed, 3)}
+            if quiet_for >= bound:
+                _end(proc)
+                said = _drain(sink)
+                return {"how": TIMED_OUT, "code": None,
+                        "said": said + (f"\nit was still (no words, no work) for {quiet_for:.1f}s "
+                                        f"after running {elapsed:.1f}s"),
+                        "seconds": round(elapsed, 3)}
+        elif elapsed >= float(seconds):
             _end(proc)
             said = _drain(sink)
             return {"how": TIMED_OUT, "code": None,

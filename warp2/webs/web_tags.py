@@ -7,6 +7,7 @@
 #  Description:
 #    (2026-10-26, BUILD_LOG 696: match looks only at old webs a group shares a member with.)
 #    (2026-10-26, BUILD_LOG 701: note writes in turns of a few minutes, keeping what it wrote.)
+#    (2026-11-06, BUILD_LOG 1271: match may keep names at their own, lower bar - the name bar.)
 #    Web tags, formed by use, in families:
 #      match — each group found this turn is matched to the web tags already
 #              there by how much they share; a group that shares enough (the
@@ -61,14 +62,18 @@ def _shared(groups: list, before: dict) -> list:
     return out
 
 
-def match(before: dict, groups: list, vigilance: float, kind: str, tick: int) -> list:
+def match(before: dict, groups: list, vigilance: float, kind: str, tick: int, name_bar: float | None = None) -> list:
     """[(web id, parent id or "")] for each group, in order.
 
     Intention: the closest pairs are matched first, each old web tag at most
     once, so a web that split keeps its name on its bigger half and the rest
     are its children. Same answer as the full every-pair check (kept in
     archive/2026-10-26_web_tags_match_speed/), only without the pairs that share nothing.
+
+    Intention (BUILD_LOG 1271, muse-1261): a group keeps an old web's name when it shares at least the
+    name bar with it; with no name bar given, that is the vigilance, as before.
     """
+    vigilance = vigilance if name_bar is None else float(name_bar)
     if vigilance <= 0:
         return _match_every_pair(before, groups, vigilance, kind, tick)
     sizes = [len(set(g)) for g in groups]
@@ -127,11 +132,14 @@ def _noted(con) -> dict:
     return out
 
 
-def note(state_dir, store, noted_kinds=("use", "meaning", "task"), seconds=None, clock=None) -> dict:
+def note(state_dir, store, noted_kinds=("use", "meaning", "task", "practice"), seconds=None, clock=None) -> dict:
     """What changed in the webs since the last note, written into the KG as web tags.
 
     Intention: the old webs' own members are already in the KG as their
     tags (tag:web=...), so for them only the web tag itself is written.
+    The practice webs (warp2/webs/practice.py, BUILD_LOG 1076) are noted
+    with their members like the use, meaning and task webs, so a file's
+    practices are joined to it in the KG too.
 
     Intention (2026-10-26, BUILD_LOG 701): A NOTE IN TURNS, KEEPING WHAT IT
     WROTE. Measured 13:30 UTC: the meaning webs grew from 135,563 noted

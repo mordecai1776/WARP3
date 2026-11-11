@@ -42,13 +42,12 @@ class RefineStep(Step):
 
     def wanted(self) -> list:
         """Intention: the wanted topics, written out the first time so they can be seen and added to."""
+        from warp2.record.kept_file import read_kept, write_kept
         path = self.shared.state / "refine" / "wanted.json"
-        try:
-            return list(json.loads(path.read_text(encoding="utf-8")))
-        except (OSError, ValueError):
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(json.dumps(FIRST_WANTED, indent=1), encoding="utf-8")
-            return list(FIRST_WANTED)
+        if not path.is_file():
+            write_kept(path, FIRST_WANTED, indent=1)
+        # Intention (2026-11-07): a file a person edited is never replaced; unreadable stops the step.
+        return list(read_kept(path, list(FIRST_WANTED)))
 
     def grown(self) -> list:
         """Intention: the built datasets general work has brought new examples to, asked once a turn."""

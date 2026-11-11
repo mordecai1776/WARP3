@@ -4,7 +4,8 @@
 #  Pathway   : WARP2/warp2/webs/home.py
 #  Used by   : warp2/webs/{proof,use_links,use_webs,meaning_webs,task_trees,
 #              order,oracle,arbiter,builder,reader}.py.
-#  Uses      : stdlib sqlite3, pathlib.
+#  Uses      : warp2/webs/held_small.py (the largest tables held with every
+#              name kept once, BUILD_LOG 1506); stdlib sqlite3, pathlib.
 #  Description:
 #    Where the connection KG lives: state/webs/ — one small database for the
 #    links, webs, members, readings and decisions, and the use record it is
@@ -61,16 +62,26 @@ def folder(state_dir) -> Path:
 
 
 def db(state_dir) -> sqlite3.Connection:
-    """Intention: the connection KG's database, with its tables."""
+    """Intention: the connection KG's database, with its tables.
+
+    Intention (Andrew, 2026-11-10 18:30: "The graph itself should be all dehydrated. All of it."; BUILD_LOG 1506): the
+    largest tables are held with every name kept once (warp2/webs/held_small.py); under their old names they read
+    and write as before. Their lines in SCHEMA are left out once they are held small."""
+    from warp2.webs.held_small import HELD, held, hold_small
     con = sqlite3.connect(str(folder(state_dir) / "webs.sqlite3"))
     for line in SCHEMA:
+        if any(f" {table} " in line and held(con, table) for table in HELD):
+            continue
         con.execute(line)
+    hold_small(con)
     return con
 
 
 # Intention: the kinds of web, and how a web's name starts — so a web that
 # brought context (its name as the `via`) is told apart from a tag.
-WEB_KINDS = ("use", "meaning", "task", "old")
+# Intention (2026-11-02, BUILD_LOG 1075): "practice" — one web per code file holding its practices
+# (warp2/webs/practice.py).
+WEB_KINDS = ("use", "meaning", "task", "old", "practice")
 
 
 def is_web(name: str) -> bool:

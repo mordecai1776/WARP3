@@ -8,7 +8,8 @@
 #              (holdings, ago, ENDED — the outline),
 #              warp2/record/stop.py (Halt — the resume),
 #              warp2/record/all_stop.py (the Stop: flag, then kill),
-#              warp2/ui/runner.py (start — the runner asked for on Resume).
+#              warp2/ui/runner.py (start — the runner asked for on Resume),
+#              warp2/app/parts/standing_words.py (the pill, the doing line, local time).
 #  Description:
 #    The machine at a glance: running or stopped (with the Stop / Resume
 #    button — the one control that must never be on another window), what it
@@ -20,6 +21,11 @@
 #    words only where a picture cannot say it.
 #  User intention (Andrew): "One launcher, one stop, one monitor." Runs show
 #    visual cues.
+#    2026-11-08 (BUILD_LOG 1455; "The gui still doesn't say everything is
+#    going fix it"): the pill says paused for memory, a step taking long, or
+#    can't tell, and offers Start only when the runner is surely down; the
+#    doing line names the main runner's step in flight; times are in this
+#    machine's clock; a number not read shows "—", never 0.
 # ============================================================================
 from __future__ import annotations
 
@@ -35,6 +41,11 @@ from warp2.app.parts.worker import later
 
 # Intention: how many of the latest actions are shown — a screen of them.
 RECENT = 10
+
+
+def _count(value) -> str:
+    """Intention: a counted number with thousands marks, or — when it was not read (never 0 for unknown)."""
+    return f"{value:,}" if type(value) is int else "—"
 
 
 class HomePage(Page):
@@ -98,22 +109,16 @@ class HomePage(Page):
         feed.standing.connect(self.stand)
 
     def stand(self, stand: dict) -> None:
-        """Intention: running or stopped, and what it is on, shown within a second."""
-        if stand.get("stopped"):
-            self.state_pill.set("■ Stopped", theme.WARN)
-            self.stop_button.setText("Resume")
-            self.stop_button.setIcon(FluentIcon.PLAY)
-        elif stand.get("running"):
-            self.state_pill.set("● Running", theme.GOOD)
-            self.stop_button.setText("Stop")
-            self.stop_button.setIcon(FluentIcon.PAUSE)
-        else:
-            self.state_pill.set("○ Not running", theme.QUIET)
-            self.stop_button.setText("Start")
-            self.stop_button.setIcon(FluentIcon.PLAY)
-        self.running = bool(stand.get("running")) and not stand.get("stopped")
-        why = f" — stopped because: {stand['why']}" if stand.get("why") else ""
-        self.doing.setText(f"{stand.get('doing', '')}{why}")
+        """Intention: running, paused for memory, a long step, stopped or can't tell - and what it is on - shown within a second."""
+        from warp2.app.parts.standing_words import doing_line, pill
+        words, colour, button = pill(stand)
+        self.state_pill.set(words, colour)
+        self.button_says = button
+        self.stop_button.setEnabled(bool(button))
+        self.stop_button.setText(button or "Stop")
+        self.stop_button.setIcon(FluentIcon.PAUSE if button in ("Stop", "") else FluentIcon.PLAY)
+        self.running = stand.get("running") if not stand.get("stopped") else False
+        self.doing.setText(doing_line(stand))
 
     def _stop_or_resume(self) -> None:
         """The stop raised while it runs; otherwise lifted and the runner asked for — the one thing this page writes.
@@ -123,7 +128,12 @@ class HomePage(Page):
         """
         from warp2.record.stop import Halt
         halt = Halt(self.feed.state)
-        if halt.raised() or not getattr(self, "running", False):
+        # Intention (BUILD_LOG 1455): Start only when the reading said the runner is surely down (button "Start" or
+        # "Resume"); when it could not tell, the button is off and nothing is started beside a live runner.
+        if getattr(self, "button_says", "") not in ("Start", "Resume", "Stop"):
+            self.feed.reader.ask_now()
+            return
+        if halt.raised() or self.button_says in ("Start", "Resume"):
             halt.clear()
             from warp2.ui.runner import start
             try:
@@ -197,31 +207,34 @@ class HomePage(Page):
         kg = snap.get("kg") or {}
         gate = snap.get("gate") or {}
         models = snap.get("models") or []
-        total = ledger.get("total") or 0
-        self.done.set(f"{ledger.get('done', 0):,}", f"{ledger.get('share_done', 0):.0%} of {total:,} units")
-        self.open.set(f"{ledger.get('open', 0):,}", "waiting or being worked on")
-        self.sunk.set(f"{ledger.get('sunk', 0):,}", "set down after trying")
-        self.share.set([(ledger.get("done", 0), theme.GOOD), (ledger.get("open", 0), theme.ACCENT),
-                        (ledger.get("sunk", 0), theme.WARN)])
+        from warp2.app.parts.standing_words import local_time
+        from warp2.app.parts.tone import pct
+        total = ledger.get("total")
+        self.done.set(_count(ledger.get("done")), f"{pct(ledger.get('share_done'))} of {_count(total)} units")
+        self.open.set(_count(ledger.get("open")), "waiting or being worked on")
+        self.sunk.set(_count(ledger.get("sunk")), "set down after trying")
+        self.share.set([(ledger.get("done") or 0, theme.GOOD), (ledger.get("open") or 0, theme.ACCENT),
+                        (ledger.get("sunk") or 0, theme.WARN)])
         grew = kg.get("growth_rate")
-        self.facts.set(f"{kg.get('total_facts', 0):,}",
-                       f"{kg.get('velocity_today', 0):,} new today" + (f" (+{grew}%)" if grew is not None else ""))
+        self.facts.set(_count(kg.get("total_facts")),
+                       f"{_count(kg.get('velocity_today'))} new today" + (f" (+{grew}%)" if grew is not None else ""))
         status = str(gate.get("status") or "—")
-        self.gate.set(status, f"{gate.get('safeguards_monitored', 0)} checks watched",
-                      theme.GOOD if status == "CHECKED" else theme.WARN)
+        self.gate.set(status, f"{_count(gate.get('safeguards_monitored'))} checks watched",
+                      theme.GOOD if status == "CHECKED" else theme.QUIET if status == "—" else theme.WARN)
         on = [m for m in models if m.get("enabled", True)]
-        self.models.set(f"{len(on)}", f"of {len(models)} enabled; {len(snap.get('workers') or [])} worker(s)")
+        self.models.set(f"{len(on)}" if models else "—",
+                        f"of {len(models)} enabled; {len(snap.get('workers') or [])} worker(s)" if models else "not read")
         for name, colour in (("done", theme.GOOD), ("open", theme.ACCENT), ("sunk", theme.WARN)):
             self.chart.show(name, *self.feed.history.of(name), colour=colour)
         # Intention: the latest actions only — a screen of them, the newest first.
-        rows = [(str(r.get("timestamp", ""))[11:19], r.get("verb", ""), r.get("target", ""),
+        rows = [(local_time(r.get("timestamp"), clock_only=True), r.get("verb", ""), r.get("target", ""),
                  r.get("outcome", ""), "" if r.get("seconds") is None else f"{float(r['seconds']):.1f}")
                 for r in (snap.get("recent") or [])[:RECENT]]
-        colours = {(i, 3): (theme.GOOD if str(r[3]) in ("ok", "passed", "done") else
-                            theme.BAD if str(r[3]) in ("failed", "error", "refused") else theme.QUIET)
-                   for i, r in enumerate(rows)}
+        from warp2.app.pages.capability import ENDED
+        colours = {(i, 3): ENDED.get(str(r[3]), theme.QUIET) for i, r in enumerate(rows)}
         self.recent.fill(rows, keys=[f"{r[0]}{r[1]}{r[2]}" for r in rows], colours=colours)
         missed = snap.get("could_not_read") or []
-        self.sources.setText(f"read {str(snap.get('at', ''))[:19].replace('T', ' ')} · "
+        self.sources.setText(f"read {local_time(snap.get('at'))}" + (" (from the last session)" if snap.get("cached") else "")
+                             + " · "
                              + ("everything from the store" if not missed else
                                 f"all but {len(missed)} reading(s) from the store: " + "; ".join(m[:60] for m in missed)))

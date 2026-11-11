@@ -8,7 +8,7 @@
 #    That the first usable confirmed reference is found by checking the rows
 #    that could be used, one at a time, not by hashing every picture; and that
 #    a picture whose bytes changed is still passed over.
-#  Intention (2026-11-01): the Eye turn hashed 31,607 confirmed pictures to
+#  User intention (2026-11-01): the Eye turn hashed 31,607 confirmed pictures to
 #    use one, and that time came out of the turn's training.
 # ============================================================================
 from __future__ import annotations

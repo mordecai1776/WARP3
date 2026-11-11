@@ -36,12 +36,19 @@ class TaskNotes:
         return row
 
     def rows(self) -> list:
-        """Intention: every try so far, oldest first; none yet is an empty list."""
-        try:
-            return [json.loads(line) for line in self.path.read_text(encoding="utf-8").splitlines()
-                    if line.strip()]
-        except (OSError, ValueError):
+        """Intention: every try so far, oldest first; no file yet is an empty list. A torn line is said with its number
+        (2026-11-07) - one used to make every past try vanish, and the picker then tried everything again."""
+        if not self.path.is_file():
             return []
+        rows = []
+        for number, line in enumerate(self.path.read_text(encoding="utf-8").splitlines(), 1):
+            if not line.strip():
+                continue
+            try:
+                rows.append(json.loads(line))
+            except ValueError as exc:
+                raise ValueError(f"{self.path} line {number} is not JSON: {exc}") from exc
+        return rows
 
     def of(self, task: str) -> list:
         """Intention: the tries at one task, oldest first."""

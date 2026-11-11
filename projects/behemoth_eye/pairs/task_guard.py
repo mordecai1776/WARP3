@@ -90,11 +90,18 @@ def _losses(model, recent: list) -> list:
     return out
 
 
-def harm(before: list, after: list) -> float:
-    """Intention: the edit's mean relative change in loss on the same batches — positive is worse, negative is better."""
+def harm(before: list, after: list) -> float | None:
+    """Intention: the edit's mean relative change in loss on the same batches — positive is worse, negative is better;
+    None when no batch could be read on both sides (2026-11-07: it used to say 0.0, and 0.0 passed the edit)."""
     changes = [(a - b) / max(abs(b), 1e-12) for b, a in zip(before, after)
                if a is not None and b is not None]
-    return sum(changes) / len(changes) if changes else 0.0
+    return sum(changes) / len(changes) if changes else None
+
+
+def probe_loss(losses: list) -> float | None:
+    """Intention (Muse-1073, BUILD_LOG 1098): the probe's own loss before the edit — the mean of the batches that were read — so a filed harm can be read beside the loss it moved; None when nothing was read."""
+    known = [float(x) for x in losses if x is not None]
+    return sum(known) / len(known) if known else None
 
 
 def _key(proposal) -> str:
@@ -159,11 +166,33 @@ class TaskEffectGuard:
                 setattr(copied, key, copy.deepcopy(value, memo))
         return copied
 
+    def _held(self):
+        """Intention (2026-11-07): the network's held-back rows as a batch, when it has any - the rows it never learned."""
+        held_batch = getattr(self.net, "held_batch", None)
+        return held_batch() if callable(held_batch) else None
+
+    def _rows(self) -> list:
+        """Intention: what an edit is judged on - the held-back rows when there are any, else the probe batches.
+        Measured before this (design/plans/POPNET_REVIEW_2026-11-07.md 2): part class pairs held nothing, the probe
+        was the rows just trained on, and a node that fitted noise could never be removed."""
+        held = self._held()
+        return [held] if held is not None else self.net.probe.batches()
+
+    def _measure(self) -> list:
+        """Intention: the loss on each judged batch, read without learning."""
+        return _losses(self.net.model, self._rows())
+
+    def tolerance(self) -> float:
+        """Intention: how much worse is still "as able" - the measured spread of the held loss when judged on held rows
+        (pop_net.held_noise); float rounding (SAME) when judged on the probe."""
+        if self._held() is None:
+            return SAME
+        return max(float(self.net.held_noise()), SAME)
+
     def _tried(self, proposal):
         """Intention: the edit applied in place, the loss measured, and everything put back — returns (before, after) or None if it cannot be tried in place."""
         model = self.net.model
-        recent = self.net.probe.batches()
-        before = _losses(model, recent)
+        before = self._measure()
         kept = model.snapshot_growth_state()
         # Intention: THE GRAPH STATE IS KEPT BY REFERENCE, NOT COPIED. An edit
         # never changes it in place (apply_edit only reads it; the controller
@@ -176,7 +205,7 @@ class TaskEffectGuard:
             result = model.apply_edit(proposal)
             if result is not None and proposal.action in GROWN and result.get("node_id"):
                 silence_output(model, str(result["node_id"]))
-            after = _losses(model, recent) if result is not None else None
+            after = self._measure() if result is not None else None
         finally:
             model.load_growth_state(kept)
             if spare:
@@ -192,6 +221,10 @@ class TaskEffectGuard:
         same kind in one step is refused here (pairs/one_node_at_a_time.py).
         """
         from adaptive_layers.group_graph import ValidationDecision
+        # Intention (Andrew, 2026-11-05: "freezing while it's running its previous concept pairs"): a network
+        # held while its parts are taught refuses every grown node.
+        if getattr(self.net, "growth_held", False) and getattr(proposal, "action", None) in ("add_node", "push_node"):
+            return ValidationDecision(validation_score=-1.0, reason="growth_held_for_parts")
         if not hasattr(self, "one"):
             self.one = OneNodeAtATime()
         step = int(self.net.batches) if self.net is not None else -1
@@ -219,7 +252,7 @@ class TaskEffectGuard:
         """
         from adaptive_layers.group_graph import ValidationDecision
         decision = self.tested.validate(proposal, context)
-        if not decision.accepted or len(self.net.probe) < 2:
+        if not decision.accepted or (self._held() is None and len(self.net.probe) < 2):
             return decision
         key = _key(proposal)
         until, times = self.held_back.get(key, (0, 0))
@@ -230,12 +263,24 @@ class TaskEffectGuard:
             self.untried += 1
             return decision
         done = harm(*tried)
-        if done <= SAME:
+        tolerance = self.tolerance()
+        if done is None:
+            # Intention (2026-11-07): nothing measured is not "no harm" - the edit is refused and tried again later.
+            self.refused += 1
+            self.held_back[key] = (self.net.batches + 2 ** times, times + 1)
+            return ValidationDecision(validation_score=-1.0, reason="task_effect_guard_could_not_measure",
+                                      metrics={"harm": None, "probe_loss": probe_loss(tried[0])})
+        if done <= tolerance:
             self.held_back.pop(key, None)
             self.passed += 1
             return ValidationDecision(validation_score=decision.validation_score,
-                                      reason="task_effect_guard_as_able_or_better", metrics={"harm": done})
+                                      reason="task_effect_guard_as_able_or_better",
+                                      metrics={"harm": done, "probe_loss": probe_loss(tried[0])})
         self.refused += 1
         self.held_back[key] = (self.net.batches + 2 ** times, times + 1)
+        # Intention (Muse-1073, BUILD_LOG 1098): "harm" is already a share (each
+        # batch's loss change over its loss before, averaged); the probe loss
+        # it was measured against is filed beside it so both can be read off
+        # one row.
         return ValidationDecision(validation_score=-done, reason="task_effect_guard_made_the_task_worse",
-                                  metrics={"harm": done})
+                                  metrics={"harm": done, "probe_loss": probe_loss(tried[0])})

@@ -53,14 +53,18 @@ class Pace:
         # show it had started learning.
         self.rest = int(rest)
         self.waited = int(waited)
+        # Intention (2026-11-08): how many parts the turns are shared among - the most this part waits (due).
+        self.among = 0
 
     @classmethod
-    def of(cls, known: dict) -> "Pace":
-        """Intention: the pace kept with a part, or an unmeasured one."""
+    def of(cls, known: dict, among: int = 0) -> "Pace":
+        """Intention: the pace kept with a part, or an unmeasured one; `among` is how many parts share the turns."""
         kept = (known or {}).get("pace") or {}
-        return cls(kept.get("rounds", 0), kept.get("mean", 0.0),
+        pace = cls(kept.get("rounds", 0), kept.get("mean", 0.0),
                    kept.get("square", 0.0), kept.get("each", 0.0),
                    kept.get("rest", 0), kept.get("waited", 0))
+        pace.among = int(among)
+        return pace
 
     def into(self, known: dict) -> None:
         """Intention: kept with the part, so it is saved and read back with parts.json."""
@@ -85,9 +89,18 @@ class Pace:
         self.rest = 0 if self.worth() else max(1, 2 * self.rest)
         self.waited = 0
 
-    def due(self) -> bool:
-        """Whether the part is trained this turn: worth the time, or rested long enough to be measured again."""
-        return self.worth() or self.waited >= self.rest
+    def due(self, among: int | None = None) -> bool:
+        """Whether the part is trained this turn: worth the time, or rested long enough to be measured again.
+
+        Intention (Andrew, 2026-11-08 14:55: train more on what improves AND more on what improves
+        less; research: learning-progress schedules keep a floor of even turns - Aioli 2024 found
+        most mixers lose to equal shares without one): however long a part's rest has doubled to,
+        it waits no more turns than there are parts (`among`), so every part is measured again at
+        least as often as an even share would give it. Measured live 2026-11-08: rests had doubled
+        to 2^56 turns - never again.
+        """
+        among = self.among if among is None else among
+        return self.worth() or self.waited >= self.rest or (among > 0 and self.waited >= among)
 
     def wait(self) -> None:
         """Intention: one turn rested."""

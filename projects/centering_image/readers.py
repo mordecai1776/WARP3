@@ -24,6 +24,8 @@
 #    say the subject is not there; the score is the reader's own chance of
 #    "yes", and it compares with a real picture when there is one; no reader
 #    means not judged; no fixed time or room for a reader's answer.
+#    2026-11-09 18:49 (BUILD_LOG 1483): "use only internal models" - an empty
+#    list of readers handed in means none, not Ollama's.
 #    2026-10-16 approved direction (history as judge): each verdict names its
 #    judge (model + question hash), so slopes are read per judge.
 #    2026-10-17 (relay muse-20): the hash also covers the request settings and
@@ -624,7 +626,9 @@ def test_searched_image(image_path, tag, readers=None) -> dict[str, Any]:
     # vision readers running now; none running means nobody looked — "not
     # judged", never passed. The stand-in that scored any picture with some
     # variance at 0.75-0.85 is in archive/2026-10-09_phase3/.
-    chosen = list(readers) if readers else [OllamaReader(name) for name in available_readers()]
+    # Intention (BUILD_LOG 1483): an empty list handed in means "no readers" (only internal models are used, and
+    # there is no internal vision reader yet) - not "go and find Ollama's".
+    chosen = list(readers) if readers is not None else [OllamaReader(name) for name in available_readers()]
     if not chosen:
         return {'score': 0.0, 'observation': '', 'passed': False, 'judged': False, 'readers': [],
                 'said': 'not judged: no vision reader is running'}

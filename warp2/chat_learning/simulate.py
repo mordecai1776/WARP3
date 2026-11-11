@@ -50,10 +50,12 @@ def _value(candidate: dict, things: list, ledger) -> float:
 
 
 def _tag(fleet, candidate: dict, models: list, turns: list, ledger) -> None:
-    """Intention: one answer tagged by every model that did not give it, and what they agree on."""
+    """Intention: one answer tagged by every model that did not give it, and what they agree on; the taggers are
+    shown the names already agreed on and taught (BUILD_LOG 1118), so they reuse them."""
     taggers = [m for m in models if f"model:{m}" != candidate["speaker"]]
     trust = {m: ledger.trust(m) for m in taggers}
-    candidate["by"] = tag_reply(fleet, taggers, turns, candidate["text"], trust)
+    known = ledger.things(TEACHING) | ledger.things(CONVEYING)
+    candidate["by"] = tag_reply(fleet, taggers, turns, candidate["text"], trust, known=known)
     candidate["agreed"] = agree(candidate["by"], trust)
 
 
@@ -116,7 +118,11 @@ def _answers(fleet, scenario, models: list, ledger, eye, turns: list, at: int, a
         could = {m: _could_give(m, things, ledger) for m in untried}
         if candidates and not could_beat(found, list(could.values())):
             break
-        if candidates and _out_of_turn():
+        # Intention (BUILD_LOG 1120): the turn's end stops the asking only once one model has been asked beside the
+        # data — one answer alone teaches nothing (a tag is taught from answers that have it against ones that do
+        # not). Measured 2026-11-03: with every model tagging, tagging the data's answer spent the asking share, and
+        # three turns running heard one answer and taught 0 tags. One model, not all: the turn still ends.
+        if candidates and len(untried) < len(models) and _out_of_turn():
             break
         model = max(sorted(untried), key=lambda m: could[m])
         untried.remove(model)

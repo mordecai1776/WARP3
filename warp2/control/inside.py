@@ -38,6 +38,12 @@ from warp2.record.swallowed import noted
 # The walk to describe one is the costly part; the totals cover everything.
 DESCRIBED = 25
 
+# Intention: the rows and the shape of one let-go probe copy (entry 1052).
+# Muse-1034 (2026-11-01): a clean card must say "none at all", not only "no
+# group big enough to make the top 20" — so the card counts them exactly.
+PROBE_ROWS = 4096
+PROBE_SHAPE = (4096, 512)
+
 
 def _process_memory() -> dict:
     """Intention: this process's private and working memory in MB (Windows), or what the platform can say."""
@@ -120,6 +126,18 @@ def _holders(thing, depth: int = 5, ignore=frozenset()) -> str:
     return " <- ".join(chain)
 
 
+def _probe_rows(found: dict) -> dict:
+    """Intention: an exact count of every tensor and array with PROBE_ROWS rows, and how many are PROBE_SHAPE — a number that does not depend on where a list is cut."""
+    rows = [(shape, size) for _thing, size, _kind, shape, _dtype, _device in found.values()
+            if len(shape) >= 1 and int(shape[0]) == PROBE_ROWS]
+    probes = [size for shape, size in rows if tuple(int(n) for n in shape) == PROBE_SHAPE]
+    return {"rows": PROBE_ROWS, "count": len(rows), "mb": round(sum(s for _, s in rows) / 2**20, 1),
+            "probe_shape": list(PROBE_SHAPE), "probe_count": len(probes),
+            "probe_mb": round(sum(probes) / 2**20, 1),
+            "in_words": (f"{len(rows)} tensors/arrays have {PROBE_ROWS} rows; "
+                         f"{len(probes)} of them are {list(PROBE_SHAPE)}.")}
+
+
 def report() -> dict:
     """Every tensor and array the process holds, counted once each: totals, and the biggest with their holders."""
     np = sys.modules.get("numpy")
@@ -180,6 +198,7 @@ def report() -> dict:
                           sorted(totals.items(), key=lambda item: -item[1][1])},
             "same_shape_mb": [{"what": k, "count": c, "mb": round(t / 2**20, 1), "one_held_by": held.get(k, "")}
                               for k, (c, t) in by_shape],
+            "rows_4096": _probe_rows(found),
             "biggest": described, "python_objects": python_objects, "longest_containers": containers,
             "cuda": _cuda_memory(torch), "networks": _networks(),
             "seconds": round(time.monotonic() - began, 1)}

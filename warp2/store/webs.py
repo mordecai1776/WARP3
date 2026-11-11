@@ -151,6 +151,17 @@ class WebFormer:
             description="The Training Web: contrastive training blocks, positive footprints, negative boundaries, all-modality topologies, and synthetic inflation",
             traversal_rule="bidirectional",
         )
+        # 10. Practice Web (Best practice per code part, from the record).
+        # Intention (Andrew, 2026-11-02: "the best practice for a code part in the warp to be obvious to models ...
+        # a system or web in the kg"; BUILD_LOG 1076): one web per code file in warp2/webs/practice.py; here it is
+        # registered beside the other web systems so the KG lists it with them.
+        self.form_web(
+            name="practice",
+            allowed_types={"practice", "says", "example", "evidence", "practice_kind", "contains", "closed_at"},
+            description="The Practice Web: each code file's practices — Andrew's design words, builds undone or "
+                        "proven by a failing-then-passing test, the tree rule — and its neighbours' practices",
+            traversal_rule="bidirectional",
+        )
 
     def form_web(self, name: str, allowed_types: set[str] | list[str],
                  description: str = "", traversal_rule: str = "forward") -> Web:

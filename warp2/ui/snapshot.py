@@ -9,9 +9,16 @@
 #  Description:
 #    Headless state gatherer for the dashboard and cockpit. Collects a complete,
 #    read-only view of WARP2's standing without requiring tkinter or GUI libraries.
+#    The whole-table counts (facts per relation, facts per web, every fact
+#    ever) and the lens boards are read again only as often as their own
+#    measured cost allows (SavePace: about a tenth of the time), not every 25 s.
 #  User intention (Andrew):
 #    The data gatherer stands alone so scripts and tests can inspect system state
 #    cleanly on headless hosts.
+#    2026-11-09 16:19: "look for more things to make the warp run leaner"
+#    (BUILD_LOG 1480). Measured that day on 7 million facts: the three whole-
+#    table counts took 220 s of each window reading (128 s, 75 s, 16 s) and the
+#    lens boards 8 s, and the window read again every few minutes.
 # ============================================================================
 from __future__ import annotations
 
@@ -26,6 +33,30 @@ from warp2.record.swallowed import noted
 
 # Short TTL cache for heavy whole-database aggregation scans so snapshot gathers run in ~1s
 _AGGREGATE_CACHE: dict[str, dict[str, Any]] = {}
+
+# Intention (BUILD_LOG 1480): one pace per costly reading per state, kept for the life of the process.
+_PACES: dict = {}
+
+
+class CostPace:
+    """When a costly reading is next worth taking: its own measured cost decides (SavePace), not a set time."""
+
+    def __init__(self, state: str, name: str) -> None:
+        """Intention: the shared pace for this reading of this state."""
+        from projects.behemoth_eye.eye.save_pace import SavePace
+        self.pace = _PACES.setdefault((state, name), SavePace())
+
+    def due(self, kept: bool) -> bool:
+        """Intention: read again when nothing is kept yet, or the pace says it is time."""
+        return not kept or self.pace.due()
+
+    def read(self, how):
+        """Intention: the reading taken and its cost learned."""
+        began = self.pace.began()
+        try:
+            return how()
+        finally:
+            self.pace.ended(began)
 
 
 def prefix_reads_use_the_index(db) -> None:
@@ -230,8 +261,10 @@ class ObserverSnapshot:
             cache_key = str(self.state)
             now_ts = time.time()
             cached = _AGGREGATE_CACHE.setdefault(cache_key, {})
-            if "lens_profiles" in cached and (now_ts - cached.get("lens_profiles_at", 0)) < 25:
+            pace = CostPace(cache_key, "lens_profiles")
+            if not pace.due("lens_profiles" in cached):
                 return list(cached["lens_profiles"])
+            began = pace.pace.began()
             store = self._shared_store()
             from warp2.store.context_reading import ContextReading
             from warp2.store.tagnet import TagNet
@@ -249,6 +282,7 @@ class ObserverSnapshot:
                                 "trials": sum(net.trials(r, chain[0]) for r in ("near", "wide"))})
             cached["lens_profiles"] = out
             cached["lens_profiles_at"] = now_ts
+            pace.pace.ended(began)
             return out
         except Exception:
             return []
@@ -511,18 +545,17 @@ class ObserverSnapshot:
             cache_key = str(self.state)
             now_ts = time.time()
             cached = _AGGREGATE_CACHE.setdefault(cache_key, {})
-            if "rel_counts" in cached and (now_ts - cached.get("rel_counts_at", 0)) < 25:
+            if not CostPace(cache_key, "rel_counts").due("rel_counts" in cached):
                 rel_counts = dict(cached["rel_counts"])
                 total_facts = int(cached["total_facts"])
                 total_historical = int(cached["total_historical"])
             else:
-                rel_rows = store.view.query(
+                rel_rows, hist_row = CostPace(cache_key, "rel_counts").read(lambda: (store.view.query(
                     "SELECT relation, count(*) as count FROM fact WHERE valid_to IS NULL GROUP BY relation"
-                )
+                ), store.view.query("SELECT count(*) as total_hist FROM fact")))
                 rel_counts = {str(r.get("relation") or ""): int(r.get("count", 0) or r.get("count(*)", 0))
                               for r in rel_rows}
                 total_facts = sum(rel_counts.values())
-                hist_row = store.view.query("SELECT count(*) as total_hist FROM fact")
                 total_historical = int(hist_row[0].get("total_hist", 0)) if hist_row else total_facts
                 cached["rel_counts"] = rel_counts
                 cached["total_facts"] = total_facts
@@ -1254,7 +1287,7 @@ class ObserverSnapshot:
                 cached["t_blocks_at"] = now_ts
 
             # 14. What each overarching web really holds (warp2/ui/web_counts.py, cached 25s)
-            if "web_growth" in cached and (now_ts - cached.get("web_growth_at", 0)) < 25:
+            if not CostPace(cache_key, "web_growth").due("web_growth" in cached):
                 web_growth = dict(cached["web_growth"])
                 new_today = int(cached["new_today"])
             else:
@@ -1268,7 +1301,7 @@ class ObserverSnapshot:
                     "problem": [p.get("name", "") for p in problems_list[:3]],
                     "training": [f"{b.get('modality', '')}:{b.get('id', '')[:8]}" for b in training_blocks_list[:3]],
                 }
-                web_growth = web_counts.read(store, real_anchors)
+                web_growth = CostPace(cache_key, "web_growth").read(lambda: web_counts.read(store, real_anchors))
                 for w_key, row in web_growth.items():
                     from warp2.ui.theme import WEB_DESCRIPTIONS, WEB_ICONS, WEB_TITLES
                     row["title"] = WEB_TITLES.get(w_key, w_key.title())

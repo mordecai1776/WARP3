@@ -3,7 +3,7 @@
 # ============================================================================
 #  Pathway   : WARP2/warp2/webs/meaning_webs.py
 #  Used by   : warp2/webs/builder.py.
-#  Uses      : warp2/webs/home.py, warp2/webs/settings.py (iceberg, vigilance),
+#  Uses      : warp2/webs/home.py, warp2/webs/settings.py (iceberg, vigilance, name_bar),
 #              warp2/webs/order.py (carry), warp2/webs/arbiter.py (apart),
 #              warp2/store/overgraph.py (terms_of, read only),
 #              warp2/webs/web_tags.py (existing web tags keep their names).
@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import math
 import sys
+import time
 
 from warp2.webs import settings
 from warp2.webs.home import db, tick
@@ -118,17 +119,23 @@ def _name(intent) -> str:
 def write(state_dir) -> dict:
     """Intention: the meaning webs found again from the tags read so far; what was found."""
     from warp2.webs import arbiter, order, web_tags
+    # Intention (BUILD_LOG 1328, claude-372/muse-1319): the meaning part took 3,091 s of the webs turn (15787) and
+    # nobody could see which of its steps took it. Each step's seconds go into the record, so the cost is seen.
+    took = PartClock()
     con = db(state_dir)
     with con:
         things = context(con)
+        took.mark("read_tags")
         least = max(2, math.ceil(settings.value(state_dir, "iceberg") * len(things)))
         vigilance = settings.value(state_dir, "vigilance")
         found = concepts(things, least)
+        took.mark("find_concepts")
         before = order.members_of(con, MEANING)
         # Intention (BUILD_LOG 914): the members as they stand, with their strengths, so a web whose members did not
         # change is left as it is — before, every run deleted and rewrote every membership row (7.08 million,
         # measured 2026-10-29) whether anything moved or not, and the webs file grew to 6.3 GB.
         standing = _standing_members(con, before)
+        took.mark("read_standing")
         con.execute("DELETE FROM web WHERE kind = ?", (MEANING,))
         con.execute("DELETE FROM web_link")
         now = tick(con)
@@ -138,6 +145,7 @@ def write(state_dir) -> dict:
                 by_tag.setdefault(t, set()).add(subject)
         # Intention (BUILD_LOG 914): the oracle's "apart" answers read once, not once per nearby thing.
         set_apart = arbiter.apart_set(con)
+        took.mark("clear_and_index")
         made = []
         for extent, intent in found:
             hub = _name(intent)
@@ -149,11 +157,16 @@ def write(state_dir) -> dict:
                 if fit >= (1.0 if subject in extent else vigilance) and (hub, subject) not in set_apart:
                     held[subject] = fit
             made.append((hub, len(extent), held))
+        took.mark("gather_members")
         # Intention: EXISTING WEB TAGS KEEP THEIR NAMES (web_tags.py): a
         # concept whose things are mostly those of a meaning web already there
         # is that web, changed; a new one is made only when none fits.
-        pairs = web_tags.match(before, [list(h) for _n, _s, h in made], vigilance, MEANING, now)
+        # Intention (BUILD_LOG 1271, muse-1261): the name is kept at its own, forgiving bar (never above the
+        # vigilance), so a strict join draw does not rename every web that drifted a little.
+        keep_name = settings.name_bar(state_dir, vigilance)
+        pairs = web_tags.match(before, [list(h) for _n, _s, h in made], vigilance, MEANING, now, name_bar=keep_name)
         web_tags.parents(con, pairs)
+        took.mark("match_names")
         ids = [wid for wid, _p in pairs]
         # Intention: several concepts may match ONE standing web (web_tags.match); their members join under that id
         # as they always did (the later fit for a subject wins, as INSERT OR REPLACE did), and the web is compared
@@ -168,31 +181,112 @@ def write(state_dir) -> dict:
         # were still deleted and written again (the meaning part: 860 s). Now a web's rows that did not change are
         # not touched; members that left are deleted by (web, subject); new and changed ones are written.
         kept_whole, rewritten, written, removed = 0, 0, 0, 0
+        why = RewriteReasons(RewriteReasons.prints_of(standing))
         for wid, held in wanted.items():
             stand = standing.get(wid, {})
             if stand == held:
                 kept_whole += 1
                 continue
             rewritten += 1
+            why.add(wid in standing, stand, held)
             gone = [(wid, subject) for subject in stand if subject not in held]
             changed = [(wid, subject, fit) for subject, fit in held.items() if stand.get(subject) != fit]
             con.executemany("DELETE FROM member WHERE web = ? AND subject = ?", gone)
             con.executemany("INSERT OR REPLACE INTO member VALUES (?, ?, ?)", changed)
             written += len(changed)
             removed += len(gone)
+        took.mark("write_rows")
         # Intention: a web that is gone (no concept matched it this run) loses its members.
         con.executemany("DELETE FROM member WHERE web = ?", [(w,) for w in before if w not in set(ids)])
         con.executemany("INSERT OR IGNORE INTO web_link VALUES (?, ?)",
                         [(ids[g], ids[s]) for g, s in covers(found)])
+        took.mark("drop_gone_and_link")
         # Intention (Remy 2026-11-01): what is written is let go before the record is carried, so the old and new
         # memberships are not held alongside every other copy of them at once.
         n_webs, n_things = len(found), len(things)
         del made, wanted, standing, by_tag, set_apart, found, things
         order.carry(con, before, order.members_of(con, MEANING))
+        took.mark("carry_order")
     con.close()
+    took.mark("commit")
     return {"webs": n_webs, "things": n_things, "least": least,
             "members_kept_whole": kept_whole, "members_rewritten": rewritten,
-            "member_rows_written": written, "member_rows_removed": removed}
+            "member_rows_written": written, "member_rows_removed": removed,
+            "vigilance": vigilance, "name_bar": keep_name, "why_rewritten": why.as_dict(),
+            "seconds_by_step": took.as_dict()}
+
+
+class PartClock:
+    """Seconds spent in each step of one meaning write, in the order the steps ran.
+
+    Intention (BUILD_LOG 1328): measure before fixing — the meaning part's time is split by step, so the next fix
+    goes to the step that costs, not the one guessed.
+    """
+
+    def __init__(self) -> None:
+        """Intention: the clock starts when the write starts."""
+        self.last = time.monotonic()
+        self.steps: dict = {}
+
+    def mark(self, step: str) -> None:
+        """Intention: the seconds since the last mark are filed under this step."""
+        now = time.monotonic()
+        self.steps[step] = round(self.steps.get(step, 0.0) + now - self.last, 3)
+        self.last = now
+
+    def as_dict(self) -> dict:
+        """Intention: the steps and their seconds as they go into the turn's record."""
+        return dict(self.steps)
+
+
+class RewriteReasons:
+    """Why the webs that were not kept whole were rewritten, counted in one place.
+
+    Intention (muse-1253, 2026-11-05): "members_kept_whole" was 0 in every run while 0.8 to 14 million member rows
+    were written a run; the cause was guessed (float strengths, ids, vigilance), not seen. This counts it: a web
+    under a new id (none of its rows stood before), members that joined, members that left, members whose
+    strength moved, and the largest move, so the next run's record says which one it is.
+    """
+
+    def __init__(self, standing_prints: set | None = None) -> None:
+        """Intention: every count starts at nothing; the standing member sets' prints are kept to compare against."""
+        self.new_ids = 0
+        self.joined = 0
+        self.left = 0
+        self.moved = 0
+        self.largest_move = 0.0
+        # Intention (BUILD_LOG 1262, muse-1257/claude-349): "cause 1" was a web whose members did not change but
+        # whose id did. webs_under_new_id alone cannot tell that from a web that changed enough to lose its name
+        # (web_tags.match keeps a name only at overlap >= the vigilance in force). This counts the first kind only:
+        # a web under a new id whose exact member set stood before under another id.
+        self.standing_prints = standing_prints or set()
+        self.same_members_new_id = 0
+
+    @staticmethod
+    def prints_of(standing: dict) -> set:
+        """Intention: one print per standing web's member set, so an unchanged set under a new id can be seen."""
+        return {hash(frozenset(members)) for members in standing.values() if members}
+
+    def add(self, stood_before: bool, stand: dict, held: dict) -> None:
+        """Intention: one rewritten web's differences added to the counts."""
+        if not stood_before:
+            self.new_ids += 1
+            if held and hash(frozenset(held)) in self.standing_prints:
+                self.same_members_new_id += 1
+        for subject, fit in held.items():
+            old = stand.get(subject)
+            if old is None:
+                self.joined += 1
+            elif old != fit:
+                self.moved += 1
+                self.largest_move = max(self.largest_move, abs(old - fit))
+        self.left += sum(1 for subject in stand if subject not in held)
+
+    def as_dict(self) -> dict:
+        """Intention: the counts as they go into the turn's record."""
+        return {"webs_under_new_id": self.new_ids, "rows_joined": self.joined, "rows_left": self.left,
+                "rows_strength_moved": self.moved, "largest_strength_move": self.largest_move,
+                "same_members_new_id": self.same_members_new_id}
 
 
 def _standing_members(con, before: dict) -> dict:

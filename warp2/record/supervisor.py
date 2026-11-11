@@ -4,6 +4,10 @@
 #  Pathway   : WARP2/warp2/record/supervisor.py
 #  Used by   : warp2/record/pathway.py (every action body runs through here).
 #  Uses      : warp2/record/heartbeat.py (whether the body is still alive),
+#              warp2/record/child_card.py (a child answers memory.child.request),
+#              warp2/record/card_turn.py (a child step waits while a start gate has the card),
+#              warp2/room/ (the room a child waits for and is fenced to, and
+#              its measured peak - BUILD_LOG 1481),
 #              warp2/record/deadline.py (what a verb COSTS — no longer what it
 #              is allowed), warp2/record/stop.py (a raised halt kills the
 #              child), warp2/settings.py, warp2/util.py; stdlib
@@ -16,6 +20,19 @@
 #    decided by measurement, not by preference. An isolated outcome names its
 #    child's process id ("child_pid", 2026-10-22), so a cut-off receipt can be
 #    joined to the progress lines that child wrote under its own mark.
+#    A child step takes the warp's share of the graphics card first (BUILD_LOG 1471): while a start gate is
+#    waiting for the card or holding it, no new child starts; the wait is said on the outcome
+#    ("card_wait_seconds", "card_waited_for") and is not counted in the step's own cost.
+#    (2026-11-09, BUILD_LOG 1481) A child first waits for its measured need to
+#    fit the room the WARP may take now, runs fenced to that room (a Windows
+#    job object caps it), and its peak is kept for next time ("memory").
+#    (BUILD_LOG 1487) The fence is moved as the child runs: what its tree
+#    holds plus the room there is now (warp2/room/moving.py).
+#    (BUILD_LOG 1482) The child is handed its room (WARP2_ROOM_BYTES) and the
+#    processor threads standing idle (warp2/room/machine.py), so its work can
+#    size itself. A step run inline has the runner's growth measured;
+#    one that grows it more than a bare child costs runs in a child next time,
+#    and when the room is short the runner gives memory back after it.
 #  User intention (Andrew, 2026-08-27):
 #    The law stands — nothing runs outside the one guarded pathway, everything
 #    is checked, guarded and recorded. What changes is only WHERE the body runs.
@@ -24,11 +41,16 @@
 #    decisions and does no work of its own; it starts, watches, and kills. That
 #    is not the daemon that crashed the old system — nothing here runs
 #    unrecorded.
+#    2026-11-09 17:45: "get the ram use down to reasonable levels and get it to
+#    be adaptive to what it has access to" (BUILD_LOG 1481). 18:37: "if it
+#    doesn't have enough, it needs to adjust. If it has more, it needs to adjust
+#    to that" (BUILD_LOG 1482).
 # ============================================================================
 from __future__ import annotations
 
 import faulthandler
 import multiprocessing
+import os
 import pickle
 import sys
 import threading
@@ -37,6 +59,8 @@ import traceback
 from pathlib import Path
 
 from warp2.record import heartbeat
+from warp2.record.card_turn import INSIDE_ENV, CardTurn
+from warp2.record.child_card import ChildCard, control_from_dump
 from warp2.settings import fraction, number
 from warp2.util import ensure_dir, now_iso
 from warp2.record.swallowed import joined, noted, since, snapshot
@@ -59,6 +83,7 @@ MASTER_SECONDS = fraction("WARP2_MASTER_DEADLINE_SECONDS", 6 * 3600.0, minimum=6
 # The measured cost of starting a child on this machine, filled in on first use.
 # A number the system learns about itself rather than one somebody guessed.
 _SPAWN_COST: dict[str, float] = {}
+_CHILD_MEMORY: dict[str, int] = {}
 # Intention: the longest a child has taken to say its first word, per start
 # method — learned from real runs, so the start-up grace fits this machine.
 _FIRST_BEAT: dict[str, float] = {}
@@ -155,9 +180,13 @@ def _child(queue, target, args, kwargs, dump_path: str, late_after: float,
     handle = None
     beating = None
     late = None
+    card = None
     # Intention (2026-10-17): what the child steps past is counted in the
     # child's own process, so it is sent back with the result.
     before = snapshot()
+    # Intention (BUILD_LOG 1471): this child is inside its parent's turn on the card; a step it runs itself does
+    # not ask again (it would wait for its own parent).
+    os.environ[INSIDE_ENV] = "1"
     try:
         if dump_path:
             handle = open(dump_path, "w", encoding="utf-8")
@@ -178,6 +207,11 @@ def _child(queue, target, args, kwargs, dump_path: str, late_after: float,
             # Intention: beat at the parent's pace. A spawned child does not
             # share the parent's settings, only what it is handed.
             beating = heartbeat.Beating(Path(beat_path), every=beat_every).start()
+        # Intention (2026-11-01, Muse-1028): a child's memory can be asked for
+        # (state/control/memory.child.request), like the runner's card.
+        control = control_from_dump(dump_path)
+        if control is not None:
+            card = ChildCard(control).start()
         value = target(*args, **(kwargs or {}))
         try:
             queue.put(("ok", value, since(before)))
@@ -195,6 +229,8 @@ def _child(queue, target, args, kwargs, dump_path: str, late_after: float,
         except Exception as exc:
             noted("warp2/record/supervisor.py:_child", exc)
     finally:
+        if card is not None:
+            card.stop()
         if beating is not None:
             beating.stop()
         if late is not None:
@@ -211,15 +247,22 @@ class Supervisor:
     to it while it does.
     """
 
-    def __init__(self, deadlines, stop, diagnostics_dir: Path, start_method: str | None = None) -> None:
-        """Intention: keep the deadlines, the stop, the diagnostics folder, and how child processes are started."""
+    def __init__(self, deadlines, stop, diagnostics_dir: Path, start_method: str | None = None, room=None) -> None:
+        """Intention: keep the deadlines, the stop, the diagnostics folder, and how child processes are started;
+        the room each child waits for and is fenced to (BUILD_LOG 1481), and where its measured peak is kept."""
         self.deadlines = deadlines
         self.stop = stop
         self.diagnostics = ensure_dir(Path(diagnostics_dir))
+        from warp2.room.peaks import Peaks
+        self.peaks = Peaks(Path(diagnostics_dir).parent / "room" / "peaks.json")
+        self.room = room
         # Intention: the platform's own default — fork where it exists, spawn on
         # Windows. Named as a setting because a body that is not picklable needs
         # fork, and that is a property of the work, not of the supervisor.
         self.start_method = start_method or multiprocessing.get_start_method()
+        # Intention (BUILD_LOG 1471): the card is shared with the start gate; its marks live beside the
+        # diagnostics, in the same state folder (state/locks/card).
+        self.turn = CardTurn(self.diagnostics.parent)
 
     # Intention: the isolation decision, made from measurement — and from the
     # verb's TYPICAL cost, not from its deadline, which is floored so that fast
@@ -231,7 +274,12 @@ class Supervisor:
         cost = self.deadlines.cost(verb)
         if cost["basis"] == "unmeasured":
             return True
-        return cost["seconds"] >= self.spawn_cost() * ISOLATE_WHEN_TIMES_SPAWN
+        if cost["seconds"] >= self.spawn_cost() * ISOLATE_WHEN_TIMES_SPAWN:
+            return True
+        # Intention (BUILD_LOG 1482): A STEP THAT GROWS THE RUNNER MORE THAN A CHILD COSTS RUNS IN A CHILD. Measured
+        # 2026-10-29 to 11-09: the runner held 5.9 GB typically and 29 GB at its peak, from work run inside it. Run
+        # in a child, the same work is fenced to its room and gives all of it back when it ends.
+        return self.peaks.need("inline:" + str(verb)) > self.child_memory()
 
     def can_isolate(self, target, args: tuple = (), kwargs: dict | None = None) -> bool:
         """Whether this body can cross the selected process boundary.
@@ -267,6 +315,33 @@ class Supervisor:
         _SPAWN_COST[self.start_method] = cost
         return cost
 
+    def child_memory(self) -> int:
+        """The memory a bare child holds on this machine, measured once.
+
+        Intention (BUILD_LOG 1482): the price of isolating by memory, the way spawn_cost is its price in time - an
+        inline step that grows the runner by more than this is cheaper in a child.
+        """
+        if self.start_method in _CHILD_MEMORY:
+            return _CHILD_MEMORY[self.start_method]
+        import psutil
+        ctx = multiprocessing.get_context(self.start_method)
+        ready, done = ctx.Event(), ctx.Event()
+        proc = ctx.Process(target=_rest, args=(ready, done))
+        proc.start()
+        held = 0
+        try:
+            if ready.wait(max(1.0, self.spawn_cost() * float(heartbeat.GONE_MULTIPLE))):
+                held = int(psutil.Process(proc.pid).memory_info().rss)
+        except Exception:  # fault: ok - a child that cannot be read leaves the price unknown, so no step moves by it
+            held = 0
+        finally:
+            done.set()
+            proc.join(timeout=GRACE_SECONDS)
+            if proc.is_alive():
+                proc.kill()
+        _CHILD_MEMORY[self.start_method] = held or (1 << 62)
+        return _CHILD_MEMORY[self.start_method]
+
     def run(self, verb: str, target, args: tuple = (), kwargs: dict | None = None,
             isolate: bool | None = None) -> dict:
         """Run one body and report what became of it.
@@ -282,6 +357,15 @@ class Supervisor:
             isolated = self.should_isolate(verb) and self.can_isolate(target, args, kwargs)
         else:
             isolated = isolate
+        # Intention (BUILD_LOG 1471): A CHILD STEP WAITS WHILE A START GATE HAS THE CARD, before its clock
+        # starts, so the wait is said on the outcome and never taught to the step's measured cost.
+        mark, card_wait, waited_for = (None, 0.0, [])
+        if isolated:
+            mark, card_wait, waited_for = self.turn.step(verb, self.stop)
+            if mark is None and self.stop.raised():
+                got = self._outcome(verb, "halted", seconds=0.0, error="STOP raised while waiting for the card")
+                got["card_wait_seconds"], got["card_waited_for"] = card_wait, waited_for
+                return got
         started = time.monotonic()
         # Intention (2026-10-17): EVERY ERROR THIS STEP STEPPED PAST GOES ON
         # ITS RECORD — counted here in this process, plus whatever an isolated
@@ -290,7 +374,13 @@ class Supervisor:
         if not isolated:
             got = self._inline(verb, target, args, kwargs, started)
         else:
-            got = self._isolated(verb, target, args, kwargs, started)
+            try:
+                got = self._isolated(verb, target, args, kwargs, started)
+            finally:
+                if mark is not None:
+                    mark.take_away()
+            if waited_for:
+                got["card_wait_seconds"], got["card_waited_for"] = card_wait, waited_for
         got["stepped_past"] = joined(since(before), got.get("stepped_past", {}))
         return got
 
@@ -307,15 +397,19 @@ class Supervisor:
     # where it happened and then let through (the resume layer still writes
     # its receipt on the way out).
     def _inline(self, verb, target, args, kwargs, started) -> dict:
+        from warp2.room.inline import InlineGrowth
+        growth = InlineGrowth(self.peaks, verb)
         try:
             value = target(*args, **(kwargs or {}))
-            return self._finish(verb, "ok", started, value=value, isolated=False)
+            got = self._finish(verb, "ok", started, value=value, isolated=False)
         except Exception as exc:
-            return self._finish(verb, "error", started, error=repr(exc), isolated=False,
-                                dump=self._where(verb, exc))
+            got = self._finish(verb, "error", started, error=repr(exc), isolated=False,
+                               dump=self._where(verb, exc))
         except BaseException as exc:
             self._where(verb, exc)
             raise
+        got["memory"] = growth.ended()
+        return got
 
     def _where(self, verb, exc) -> Path | None:
         """Where an inline body failed, written beside the other dumps.
@@ -368,8 +462,28 @@ class Supervisor:
         # nothing else decides whether it is frozen.
         watching = heartbeat.Watching(heartbeat.beat_path(heartbeat.scratch(), verb),
                                       grace=self._start_grace())
+        # Intention (BUILD_LOG 1481): THE CHILD WAITS FOR ITS ROOM. What it was measured to need must fit what the
+        # WARP may take now (warp2/room/); it is then fenced to that room, so it cannot push the machine into the
+        # page file (measured 2026-10-30: 37 GB held on a 16 GB machine).
+        given = self._room().wait_for(self.peaks.need(verb), self.stop)
+        if given["halted"]:
+            watching.forget()
+            return self._outcome(verb, "halted", time.monotonic() - started, error="STOP raised while waiting for room",
+                                 isolated=True)
+        if given["room"] <= 0:
+            watching.forget()
+            return self._outcome(verb, "refused", time.monotonic() - started, isolated=True,
+                                 error=(f"no room for it on this machine now (needs {given['need'] / 2**20:.0f} MB; "
+                                        f"the rest of the machine needs what is free)"))
+        # Intention: the wait for room is said on the outcome ("memory") and is not counted in the step's own cost.
+        started += given["waited"]
         # The child dumps its own stack once it has been quiet long enough to
         # be worth looking at, so a notice always has something to read.
+        from warp2.room.machine import idle_threads, thread_env
+        from warp2.room.mine import ROOM_ENV
+        handed = dict(thread_env(idle_threads()), **{ROOM_ENV: str(int(given["room"]))})
+        was = {name: os.environ.get(name) for name in handed}
+        os.environ.update(handed)
         try:
             proc = ctx.Process(
                 target=_child,
@@ -378,7 +492,9 @@ class Supervisor:
                       float(heartbeat.BEAT_SECONDS)),
             )
             proc.start()
+            _restore(was)
         except (AttributeError, TypeError, ValueError, OSError) as exc:
+            _restore(was)
             # Intention: FOUND BY THE SPAWN-PARITY TEST, WHICH IS WHY IT EXISTS.
             # On Windows a child is spawned, not forked, so the body is pickled
             # — and a lambda, a closure or a bound local cannot be. That failure
@@ -394,6 +510,34 @@ class Supervisor:
                 error=(f"body cannot be sent to a child process ({exc!r}); "
                        "isolated work must be a module-level function"),
             )
+        # Intention (BUILD_LOG 1487): the fence moves with the machine while the child runs (warp2/room/moving.py).
+        from warp2.room.moving import MovingFence
+        fenced = MovingFence(proc.pid, given["room"])
+        try:
+            got = self._watch(verb, proc, queue, watching, dump, started, fenced)
+        finally:
+            peak = fenced.peak()
+            fenced.close()
+        got["memory"] = self._kept_peak(verb, peak, given, fenced.capped)
+        return got
+
+    def _room(self):
+        """Intention: the room each child waits for - made when first asked, so a supervisor never asked costs nothing."""
+        if self.room is None:
+            from warp2.room.wait import RoomWait
+            self.room = RoomWait()
+        return self.room
+
+    def _kept_peak(self, verb, peak: int, given: dict, capped: bool) -> dict:
+        """Intention: the child's measured peak kept as what it needs next time, and said beside its outcome."""
+        self.peaks.record(verb, peak, given["room"])
+        return {"peak_mb": round(peak / 2**20), "room_mb": round(given["room"] / 2**20),
+                "needed_mb": round(given["need"] / 2**20), "waited": given["waited"], "fitted": given["fits"],
+                "fenced": bool(capped)}
+
+    def _watch(self, verb, proc, queue, watching, dump, started, fenced) -> dict:
+        """Intention: watch a started child until it answers, dies, goes quiet, runs off the rails or is halted;
+        its memory looked at on every wake where it cannot be read after."""
         # Intention: SHORT, BECAUSE WHAT IS BEING READ IS CHEAP AND THE ANSWER
         # MATTERS AT THE END. Each wake is one `stat` and one queue check; what
         # it buys is how long a body that has ALREADY FINISHED waits before the
@@ -407,6 +551,7 @@ class Supervisor:
         result = None
         first_word = None
         while True:
+            fenced.look()
             if not queue.empty():
                 result = queue.get()
                 break
@@ -529,3 +674,18 @@ def _named(proc, got: dict) -> dict:
 # costs. Top level so it can be pickled on the platforms that need to.
 def _noop() -> None:
     return None
+
+
+def _rest(ready, done) -> None:
+    """Intention (BUILD_LOG 1482): a bare child that says it is up and waits, so what it holds can be measured."""
+    ready.set()
+    done.wait()
+
+
+def _restore(was: dict) -> None:
+    """Intention: the environment settings put back as they were before a child was started with its own."""
+    for name, value in was.items():
+        if value is None:
+            os.environ.pop(name, None)
+        else:
+            os.environ[name] = value

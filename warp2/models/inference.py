@@ -3,10 +3,13 @@
 # Used by   : models/roster.py through the watched command backend;
 #             models/backends.py reads its ABSENT exit code.
 # Uses      : models/backends.py, models/airllm.py, models/still_here.py,
-#             models/yes_no.py (--chance: a yes/no answer read from token chances);
+#             models/yes_no.py (--chance: a yes/no answer read from token chances),
+#             room/ollama_room.py (room made for the model first - BUILD_LOG 1481);
 #             stdlib JSON and argparse.
 # Description: Model loading and generation in an interruptible child process.
 # User intention (Andrew): model work cannot hold the entire warp or outrun ALL_STOP.
+#   2026-11-09 17:45: "adapt this to ... all of the models with a splitting the way air llm does" - an Ollama model
+#   is loaded only when the room has space for it, and kept after only while it still has (BUILD_LOG 1481).
 from __future__ import annotations
 
 import argparse
@@ -115,10 +118,12 @@ def _ollama_stream(args, prompt: str, options: dict, extra: dict) -> tuple:
     """
     import urllib.error
     import urllib.request
+    from warp2.room.ollama_room import OllamaRoom
+    keep = OllamaRoom().make_room_for(args.name)["keep_alive"]
     request = urllib.request.Request(args.path, headers={"Content-Type": "application/json"},
         data=json.dumps({"model": args.name, "stream": True, "think": False,
             "messages": [{"role": "user", "content": prompt}],
-            "options": options, "keep_alive": "5m", **extra}).encode("utf-8"))
+            "options": options, **({} if keep is None else {"keep_alive": keep}), **extra}).encode("utf-8"))
     try:
         response = urllib.request.urlopen(request)
     except urllib.error.URLError as exc:

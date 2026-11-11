@@ -76,7 +76,7 @@ import torch
 
 from .action_cycle import ActionCycle
 from .actions import ActionBook
-from .activation import MAX_ACTIVATED_CONCEPTS, REST, ActivationLayer
+from .activation import REST, ActivationLayer
 from .adapters import Adapters
 from .concept_cycle import KNOWN_KINDS, ConceptCycle, first_looks, sides_of
 from .concepts import IS, IS_NOT, ConceptBook
@@ -91,9 +91,11 @@ from .hidden_finder import HiddenFinder
 from .hierarchy import Hierarchy
 from .ladder.looks import Look, children
 from .needs import Needs
+from .prerequisites import PrerequisiteBook
 from .prime_space import PrimeSpace
 from .relations import RelationBook
 from .relations.link import Link
+from .relations.web_edges import edges_of
 from .space import SPACE_WIDTH, names_vector
 from .space_pair import SpacePair
 from .synthetic.converging import Convergence
@@ -124,8 +126,8 @@ HELD_PIECES = 32
 SETTINGS = {"fire_point": 0.0, "activation_point": 1.0, "outside": 0.0, "node_tags": 1.0,
             "small_frozen": 0.0,
             # Intention (Andrew, 2026-10-28: "rerunning if needed ... guard this by the temperature mechanism";
-            # BUILD_LOG 891): a cycle's re-run cut and most passes (eye/loops.py).
-            "rerun_cut": 0.02, "rerun_most": 3.0}
+            # BUILD_LOG 891): a cycle's re-run cut (eye/loops.py); there is no most (2026-11-06).
+            "rerun_cut": 0.02}
 
 # Intention: settings only a person changes (Eye.freeze_small) — no meta pair for them.
 PERSON_SETTINGS = ("small_frozen",)
@@ -207,6 +209,23 @@ class Seen:
     passes: dict = field(default_factory=dict)
 
 
+def looks_seen(layer, looks: list, shape_of, device) -> torch.Tensor:
+    """What every look sees of a layer's tags, one row per look, in the order of `looks`.
+
+    Intention (BUILD_LOG 1464, 2026-11-09): the looks are read TOGETHER (TagLayer.seen_by_many: one numpy pass
+    over every look and tag, the one-look read's numbers number for number, BUILD_LOG 944). Before, every place
+    here read one look at a time (seen_by), a Python loop over every tag per look; py-spy on the live runner
+    (try_eye_on_tasks at 4.5x its usual, 70+ min) found it in that loop under _company_in, which reads the looks
+    again after every fire. A layer without the batch read (a stand-in) is read one look at a time, as before.
+    """
+    many = getattr(layer, "seen_by_many", None)
+    if many is None:
+        readings = [layer.seen_by(look, shape_of(look)) for look in looks]
+    else:
+        readings = many(looks, {look.side: shape_of(look) for look in looks})
+    return torch.stack([vector.to(device) for vector, _ in readings])
+
+
 class Eye:
     """The main unit."""
 
@@ -232,6 +251,9 @@ class Eye:
         self.concept_relations = RelationBook(device)
         self.action_relations = RelationBook(device)
         self.concept_hierarchy = Hierarchy("concepts")
+        # Intention (Andrew, 2026-11-05, "number 2"): the named links from a concept to the concepts it is made
+        # of (eye/prerequisites.py), read as its company first.
+        self.prerequisites = PrerequisiteBook()
         self.action_hierarchy = Hierarchy("actions")
         # Intention: how alike the activation layer's answer and each small
         # model's own answer are, name by name (relations/link.py).
@@ -477,6 +499,11 @@ class Eye:
         prime space is read, not settled — for when the Eye is asked to act
         or speak, which must not change what it knows.
         """
+        # Intention (Andrew, 2026-11-03: "the eye should be using all of its parts one at a time"; BUILD_LOG 1154):
+        # a look begins here; parts used before it, that nothing holds, are put away as this look reads its own
+        # (keeping.put_away_unused).
+        from .concepts import _USE
+        self.look_began = next(_USE)
         # Intention (BUILD_LOG 816): a picture goes through the picture head first — the head's concepts that have
         # passed and fire fix it, each fed what the one before made; the Eye sees the true picture, a new piece.
         # Intention (BUILD_LOG 820): looked at, a picture is also read by the head — its depth, temperature and each
@@ -753,58 +780,13 @@ class Eye:
 
         edges = []
         if side in ("concepts", "both") and self.concept_relations.train.names:
-            book = self.concept_relations
-            t = book.table()
-            names = book.train.names
-            order = book.order.of()
-            for i in range(len(names)):
-                for j in range(i + 1, len(names)):
-                    val = float(t["value"][i, j])
-                    stands = bool(t["stands"][i, j])
-                    shared = float(t["shared"][i, j])
-                    if abs(val) >= min_weight or stands:
-                        a, b = names[i], names[j]
-                        edge = {
-                            "source": a,
-                            "target": b,
-                            "side": "concepts",
-                            "value": round(val, 4),
-                            "synonym": round(float(t["synonym"][i, j]), 4),
-                            "opposite": round(float(t["opposite"][i, j]), 4),
-                            "broader": round(float(t["broader"][i, j]), 4),
-                            "shared": round(shared, 1),
-                            "stands": stands,
-                        }
-                        if a in book.order.index and b in book.order.index:
-                            edge["order"] = round(float(order[book.order.index[a], book.order.index[b]]), 4)
-                        edges.append(edge)
+            # Intention (2026-11-06): each book's readings are read once as plain
+            # numbers and only drawn twos are visited (relations/web_edges.py);
+            # the one-index-at-a-time walk held the runner for over two minutes.
+            edges.extend(edges_of(self.concept_relations, "concepts", min_weight))
 
         if side in ("actions", "both") and self.action_relations.train.names:
-            book = self.action_relations
-            t = book.table()
-            names = book.train.names
-            order = book.order.of()
-            for i in range(len(names)):
-                for j in range(i + 1, len(names)):
-                    val = float(t["value"][i, j])
-                    stands = bool(t["stands"][i, j])
-                    shared = float(t["shared"][i, j])
-                    if abs(val) >= min_weight or stands:
-                        a, b = names[i], names[j]
-                        edge = {
-                            "source": a,
-                            "target": b,
-                            "side": "actions",
-                            "value": round(val, 4),
-                            "synonym": round(float(t["synonym"][i, j]), 4),
-                            "opposite": round(float(t["opposite"][i, j]), 4),
-                            "broader": round(float(t["broader"][i, j]), 4),
-                            "shared": round(shared, 1),
-                            "stands": stands,
-                        }
-                        if a in book.order.index and b in book.order.index:
-                            edge["order"] = round(float(order[book.order.index[a], book.order.index[b]]), 4)
-                        edges.append(edge)
+            edges.extend(edges_of(self.action_relations, "actions", min_weight))
 
         for part, task in tasks_dict.items():
             task_node_id = f"task: {part}"
@@ -874,7 +856,7 @@ class Eye:
         tags = tags if tags is not None else TagLayer()
         looks = here + away
         adapted, _ = self.concept_cycle.read_looks(sides, looks)
-        seen = torch.stack([tags.seen_by(look, sides[look.side].shape)[0].to(adapted.device) for look in looks])
+        seen = looks_seen(tags, looks, lambda look: sides[look.side].shape, adapted.device)
         pair = self.concepts.pairs[name]
         # Intention (Andrew, muse-463; BUILD_LOG 589): its subnetwork is held still while it learns.
         from .subnetwork_hold import SubnetworkHold
@@ -962,54 +944,34 @@ class Eye:
         return {n for n, p in self.concepts.pairs.items() if p.kind in KNOWN_KINDS}
 
     def _held_from(self, sides: dict, tags, tokens: list, taken: Taken) -> list:
-        """Tag-tokens that no concept or hidden pair owns, held by synthetic pairs.
+        """Tag-tokens that no concept or hidden pair owns: each gets a synthetic pair of its own.
 
-        Intention: a token already held stays where it is. The piece's other
-        unowned tokens join the synthetic pair that holds most of this
-        piece's held ones (tokens given together are held together); when
-        none are held yet, a new numbered synthetic pair is made to hold
-        them, with a receipt. Each unowned token's own piece — the token
-        and every token joined to it, as it was given here — is kept, and
-        its holder is marked to be trained from its tokens (`train_held`):
-        a synthetic is trained from the token (Andrew, 2026-09-19).
+        Intention (Andrew, 2026-11-10 18:10: "Anything that is given a token gets a synthetic pair. It's a universal
+        concept ... If it's not a concept pair, or a hidden concept pair, it is a synthetic pair."; 18:04: "So instead
+        of turning it into a synthetic concept like it should?"; BUILD_LOG 1508): a token no pair owns is given its own
+        synthetic pair, of its own name, the first time it is seen - one token, one pair. It was put with the other
+        new tokens of its piece under one numbered pair ("tokens given together are held together") and waited there
+        until it earned a concept (token_concepts.py) - a builder's rule, not his. A token already held by a numbered
+        pair made before stays where it is. Each token's own piece is kept and its pair is marked to be trained from
+        it (`train_held`): a synthetic is trained from the token (Andrew, 2026-09-19).
         """
         unowned = [(i, t) for i, t in enumerate(tokens) if t.name not in self.concepts.pairs]
         if not unowned:
             return []
-        holders: dict = {}
-        loose = []
+        made = []
+        origin = taken.metadata.origin
         for i, tag in unowned:
             holder = self.concepts.holder_of(tag.name)
-            if holder is None:
-                loose.append(tag)
-            else:
-                holders.setdefault(holder.name, []).append(tag)
-        made = []
-        if loose:
-            if holders:
-                most = max(holders, key=lambda n: len(holders[n]))
-                self.concepts.pairs[most].holds.update({t.name: 0 for t in loose})
-                holders[most] += loose
-            else:
-                origin = taken.metadata.origin
-                pair = self.concepts.add_holder(sorted({t.name for t in loose}),
-                                                origin.maker or origin.source or "the data")
-                self.concept_activation.join(pair.name)
-                self.growth.record("synthetic", pair.name,
-                                   f"holds {len(pair.holds)} tag-token(s) no concept owns")
-                holders[pair.name] = loose
-                made.append(pair.name)
-        reader = self.heads.readers[taken.modality]
-        joined = {t.name for t in loose}
-        for name, mine in holders.items():
-            holder = self.concepts.pairs[name]
-            for tag in mine:
+            if holder is not None:
                 holder.holds[tag.name] = holder.holds.get(tag.name, 0) + 1
-            # Intention: a holder is trained again only when a token it had
-            # not held joins it — measured 2026-09-20: marking it on every
-            # piece retrained it every turn from the same tokens.
-            if any(tag.name in joined for tag in mine):
-                self.untrained.add(name)
+                continue
+            pair = self.concepts.add_synthetic(tag.name, origin.maker or origin.source or "the data")
+            pair.holds = {tag.name: 1}
+            self.concept_activation.join(pair.name)
+            self.growth.record("synthetic", pair.name, "a token no pair owned, given its own synthetic pair")
+            self.untrained.add(pair.name)
+            made.append(pair.name)
+        reader = self.heads.readers[taken.modality]
         for i, tag in unowned:
             data, meta = neighbourhood(taken, i, reader)
             self.token_pieces[tag.name] = self.heads.take(taken.modality, data, meta)
@@ -1268,21 +1230,9 @@ class Eye:
         adapted, _ = self.concept_cycle.read_looks(sides, looks)
         empty = self.token_layer(taken, sides)[0]
         data = sides["data"]
-        self.last_company = []
         own = [n for n in (names or []) if n in self.concepts.pairs]
-        brought = self.concept_hierarchy.company(own, self.concept_relations) if part and own else []
-        for other in brought[:MAX_ACTIVATED_CONCEPTS]:
-            if other not in self.concepts.pairs:
-                continue
-            seen_now = torch.cat([adapted, torch.stack(
-                [empty.seen_by(look, data.shape)[0].to(adapted.device) for look in looks])], dim=1)
-            strength = self.concepts.pairs[other].strength(seen_now)
-            for i, look in enumerate(looks):
-                if float(strength[i]) > self.settings["fire_point"]:
-                    empty.add(other, look, data.shape, data.size, float(strength[i]), f"group:{other}", 0)
-            self.last_company.append(other)
-        inputs = torch.cat([adapted, torch.stack(
-            [empty.seen_by(look, data.shape)[0].to(adapted.device) for look in looks])], dim=1)
+        self.last_company = self._company_in(adapted, empty, looks, data, own, bool(part))
+        inputs = torch.cat([adapted, looks_seen(empty, looks, lambda look: data.shape, adapted.device)], dim=1)
         state = self.concept_cycle.state(adapted, empty, [])
         shares = self.concept_activation.shares(state)
         active_list = self.concept_activation.pick(shares, set(), self.settings["activation_point"])
@@ -1291,13 +1241,14 @@ class Eye:
             candidates = [name for name in active_list if name in self.concepts.pairs]
             candidates.sort(key=lambda n: float(shares.get(n, 0.0)), reverse=True)
         else:
+            # Intention (2026-11-05): a part asked about its own classes reads EVERY one of them. The wake limit
+            # (MAX_ACTIVATED_CONCEPTS) is the master's, for a read with no class list; a part with more classes than
+            # that could never answer a picture whose class had not woken - measured on fashion_mnist, 10 classes:
+            # every class read, 55% of unseen right; through the limit, 35-40% (why6). Andrew: no set numbers.
             candidates = list(dict.fromkeys(n for n in names if n in self.concepts.pairs))
-            if part and len(candidates) > MAX_ACTIVATED_CONCEPTS:
-                # A broad part has its own class list, but still routes through
-                # the master activation layer. Stable ties keep its declared
-                # order; at most eight concept pairs wake for this part read.
-                candidates.sort(key=lambda n: float(shares.get(n, 0.0)), reverse=True)
-        wanted = candidates[:MAX_ACTIVATED_CONCEPTS] if names is None or part else candidates
+        # Intention (Andrew, 2026-11-05 19:11): no cap - a read with no class list reads every pair the activation
+        # layer's rule woke.
+        wanted = candidates
         strengths = {name: float(self.concepts.pairs[name].strength(inputs).mean()) for name in wanted}
         if part:
             self._tell({"kind": "part", "part": str(part), "own": own, "brought": list(self.last_company),
@@ -1312,14 +1263,52 @@ class Eye:
 
     # -- small sets: tensegrity training and raw concepts -----------------------
 
-    def piece_rows(self, taken: Taken) -> torch.Tensor:
-        """Intention: a piece as its concept pairs read it whole — one row per channel of its data side."""
+    def _company_in(self, adapted, empty, looks, data, own: list, part: bool) -> list:
+        """The company read into `empty` for these concepts; the names brought, in order.
+
+        Intention (Andrew, 2026-11-05, "number 2"; 19:07; 19:11): the whole tree of parts under the concepts
+        (eye/prerequisites.py, deepest first) comes first, then the hierarchy's company; whether a part fires is
+        the activation layer's own rule (ActivationLayer.fires), read from the state before any company, with no
+        cap on how many; the hierarchy's company fires above the fire point as before. What fires is added to
+        what the concepts' own pairs see, so a pair reads the whole from its parts and can stay small.
+        """
+        if not (part and own):
+            return []
+        company = self.concept_hierarchy.company(own, self.concept_relations)
+        parts = [p for n in own for p in self.prerequisites.tree(n)]
+        brought = list(dict.fromkeys(parts + company))
+        before = self.concept_activation.shares(self.concept_cycle.state(adapted, empty, [])) if parts else {}
+        seen = []
+        # Intention (BUILD_LOG 1384): what the looks see is built once and built again only after a concept fires
+        # (a fire is added to `empty`, which changes what is seen). Before, it was built again for every concept, the
+        # same numbers each time; a train_pairs turn ran 6x its usual on it. Every concept still reads the same numbers.
+        seen_now = None
+        for other in brought:
+            if other not in self.concepts.pairs:
+                continue
+            if seen_now is None:
+                seen_now = torch.cat([adapted, looks_seen(empty, looks, lambda look: data.shape, adapted.device)], dim=1)
+            strength = self.concepts.pairs[other].strength(seen_now)
+            for i, look in enumerate(looks):
+                fires = (self.concept_activation.fires(before, other, self.settings["activation_point"])
+                         if other in parts else float(strength[i]) > self.settings["fire_point"])
+                if fires:
+                    empty.add(other, look, data.shape, data.size, float(strength[i]), f"group:{other}", 0)
+                    seen_now = None
+            seen.append(other)
+        return seen
+
+    def piece_rows(self, taken: Taken, names=None, part=None) -> torch.Tensor:
+        """Intention: a piece as its concept pairs read it whole — one row per channel of its data side. With
+        `names` and `part`, read as a part's lesson reads it: the concepts' parts in it as company (2026-11-05), so
+        what a part keeps and teaches on is what its reads see."""
         sides = sides_of(taken)
         looks = [look for look in first_looks(sides) if look.side == "data"]
         adapted, _ = self.concept_cycle.read_looks(sides, looks)
         empty = self.token_layer(taken, sides)[0]
-        return torch.cat([adapted, torch.stack(
-            [empty.seen_by(look, sides["data"].shape)[0].to(adapted.device) for look in looks])], dim=1)
+        own = [n for n in (names or []) if n in self.concepts.pairs]
+        self._company_in(adapted, empty, looks, sides["data"], own, bool(part))
+        return torch.cat([adapted, looks_seen(empty, looks, lambda look: sides["data"].shape, adapted.device)], dim=1)
 
     def made_from(self, taken: Taken, count: int) -> list:
         """Synthetic pieces from one piece: (piece, is it).
@@ -1424,11 +1413,10 @@ class Eye:
                         or (limit and len(rounds) >= limit) or held_stopped):
                     break
         except TrainingBudgetExpired:
-            # Intention: out of time part-way, nothing unmeasured is kept — the pair goes back, and the caller's
-            # weighted block (block_set) teaches the set instead, measured the same way.
-            if start is not None:
-                restore(pair.pair, start)
-            raise
+            # Tensegrity restores the interrupted round's starting point. Finish measuring
+            # completed rounds as usual. The caller falls back to a block only if none finished.
+            if not rounds:
+                raise
         knowledge = dict(rounds[-1], rounds=len(rounds), goal_before=rounds[0]["goal_before"],
                          loss_before=rounds[0]["loss_before"], right_before=rounds[0]["right_before"],
                          maps=[r["map"] for r in rounds])
@@ -1671,8 +1659,7 @@ class Eye:
                                         sides["data"].shape)
         adapted, _ = self.concept_cycle.read_looks(sides, looks)
         empty = self.token_layer(taken, sides)[0]
-        inputs = torch.cat([adapted, torch.stack(
-            [empty.seen_by(look, sides[look.side].shape)[0].to(adapted.device) for look in looks])], dim=1)
+        inputs = torch.cat([adapted, looks_seen(empty, looks, lambda look: sides[look.side].shape, adapted.device)], dim=1)
         data = [i for i, look in enumerate(looks[:first]) if look.side == "data"]
         state = self.concept_cycle.state(adapted[data], empty, [])
         return {"inputs": inputs.detach(), "looks": len(looks), "state": state.detach().reshape(1, -1)}
@@ -1741,14 +1728,32 @@ class Eye:
         two records in one step were told apart in 60).
         """
         name = self.named(name)
-        w = None if weights is None else torch.tensor([float(x) for x in weights])
         pair = self.concepts.pairs[name]
+        base = [1.0] * len(is_it) if weights is None else [float(x) for x in weights]
+        # Intention (2026-11-07, design/plans/POPNET_REVIEW_2026-11-07.md 2-4): one row in HOLD_EVERY of EACH SIDE is
+        # held back - the same rows every step, by their place in the set - and the pair is judged on those; the
+        # taught rows' weights give each side half, so a class of 19 "is" rows against 173 "is not" is not taught
+        # to say "not" (as concept_blocks.py already does for its blocks).
+        held, taught = [], []
+        count = {True: 0, False: 0}
+        for i, it in enumerate(is_it):
+            side = bool(it)
+            (held if count[side] % HOLD_EVERY == HOLD_EVERY - 1 else taught).append(i)
+            count[side] += 1
+        seen = pair.seen(rows)
+        labels = [IS if bool(is_it[i]) else IS_NOT for i in taught]
+        pos = sum(base[i] for i in taught if is_it[i])
+        neg = sum(base[i] for i in taught if not is_it[i])
+        total = pos + neg
+        w = torch.tensor([float(base[i] * total / (2.0 * (pos if is_it[i] else neg))) if (pos if is_it[i] else neg) > 0 else 0.0
+                          for i in taught])
         # Intention (Andrew, muse-463; BUILD_LOG 589): its subnetwork is held still while it learns.
         from .subnetwork_hold import SubnetworkHold
         with SubnetworkHold(self, name):
-            return pair.pair.learn(
-                pair.seen(rows), [IS if bool(x) else IS_NOT for x in is_it], weights=w,
-                holdable=[False] * len(is_it))
+            if held:
+                pair.pair.hold_rows(seen[held], [IS if bool(is_it[i]) else IS_NOT for i in held])
+            said = pair.pair.learn(seen[taught], labels, weights=w, holdable=[False] * len(taught))
+        return dict(said or {}, held=len(held), taught=len(taught))
 
     def hold(self, name: str, taken: Taken, is_it: bool) -> None:
         """Intention: a machine piece held back from a concept for measuring (never a person's word)."""

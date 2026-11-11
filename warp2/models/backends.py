@@ -5,7 +5,8 @@
 #  Used by   : whoever assembles the fleet on a machine that has models —
 #              the launcher (piece 8), and Andrew by hand.
 #  Uses      : warp2/settings.py, warp2/record/children.py, warp2/models/inference.py
-#              (its ABSENT exit code only), a Patience (warp2/models/patience.py)
+#              (its ABSENT exit code only), warp2/room/split_load.py (where a
+#              direct model's layers go), a Patience (warp2/models/patience.py)
 #              handed in by the roster; stdlib json, socket, urllib. NOTHING ELSE — a
 #              backend that needs a library the machine does not have is a
 #              backend that cannot be tried.
@@ -16,6 +17,9 @@
 #    The models run locally. Nothing here may assume a network beyond the
 #    machine itself, and nothing here may be required for the rest to be
 #    testable — which is why every one of these is optional and injected.
+#    2026-11-09 17:45 / 18:37 (BUILD_LOG 1482): a direct model is loaded to fit
+#    what the machine has free - card, memory, or a layer at a time from disk
+#    ("splitting the way air llm does").
 # ============================================================================
 from __future__ import annotations
 
@@ -304,14 +308,20 @@ def direct_model(model_path: str, name: str = "", timeout: float = 0.0, max_toke
         try:
             if path not in _LOADED_DIRECT_MODELS:
                 tokenizer = AutoTokenizer.from_pretrained(path, trust_remote_code=True)
+                # Intention (BUILD_LOG 1482): THE LAYERS GO WHERE THERE IS ROOM. On the card when it fits there,
+                # split between the card and memory when it fits both, and the rest read from disk one layer at a
+                # time when it fits neither (warp2/room/split_load.py) - so a model bigger than the machine answers.
+                from warp2.room.split_load import placement
+                load_as = "bfloat16" if torch.cuda.is_available() else "float32"
+                placed = placement(path, load_as, _Path(path).parent / "warp2_offload")
                 model = AutoModelForCausalLM.from_pretrained(
                     path,
-                    torch_dtype=torch.bfloat16 if torch.cuda.is_available() else torch.float32,
+                    torch_dtype=getattr(torch, load_as),
                     low_cpu_mem_usage=True,
-                    device_map="auto" if torch.cuda.is_available() else None,
                     trust_remote_code=True,
+                    **placed["kwargs"],
                 )
-                if not torch.cuda.is_available():
+                if not placed["kwargs"]:
                     model.to("cpu")
 
                 # Attach what this model was trained into, if anything was.

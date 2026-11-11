@@ -99,7 +99,9 @@ def test_the_turn_runs_a_child_body_isolated_and_lets_go_around_it():
     body = object()
     step = _Step(body)
     turns._run(step, cadence, "1")
-    assert turns.loop.pathway.calls[-1][1] is body and turns.loop.pathway.calls[-1][2] is True
+    # Intention (BUILD_LOG 1499): the child body goes through inside its step's turn (warp2/work/side/clocked_child.py).
+    assert turns.loop.pathway.calls[-1][1].body is body and turns.loop.pathway.calls[-1][2] is True
+    assert turns.loop.pathway.calls[-1][1].seconds > 0
     assert step.seen == ["before", ("after", {"from": "child"})]
     plain = _Step(None)
     turns._run(plain, cadence, "2")

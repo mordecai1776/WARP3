@@ -3,7 +3,8 @@
 # ============================================================================
 #  Pathway   : WARP2/warp2/train/dataset_curator.py
 #  Used by   : continuous loop, training runner, autonomous dataset discovery.
-#  Uses      : warp2.train.skills (prepare_skill_dataset), warp2.util, PIL.
+#  Uses      : warp2.train.skills (prepare_skill_dataset), warp2.util, PIL,
+#              projects.behemoth_eye.eye.turn_clock (the readers look while the turn lasts).
 #  Description:
 #    Autonomous dataset search, quality curation ("keep the best"), and dynamic
 #    dataset generation for local models and the Eye. Searches web media
@@ -268,67 +269,89 @@ class DatasetCurator:
         """Filter media samples, keeping only the best verified items.
 
         User Intention: 'keep the best of them'
+        Intention (2026-11-07, fix 1335): the readers look only at the pictures that are kept. The list is ordered
+        and cut by picture quality alone, so a reader's look at a picture past the cut changed nothing and was
+        thrown away. MEASURED: learn_true_image grew 676 -> 2,280 s with its time in this loop, every reader asked
+        about every searched picture. Same pictures kept, same order, same tags; fewer reader calls. Each kept
+        picture now carries how long its readers took (reader_seconds), so the cost per picture is a reading.
+        Intention (2026-11-07, Claude hourly; design/RULES_FOR_EVERY_WORKER.md rule 4 - a loop stops when the turn
+        ends): the readers look while the step's turn lasts. MEASURED: search_components_for_grown_concepts ran
+        50+ minutes against its 600 s turn, every two-minute sample of it inside a reader call in this loop - the
+        turn was read only between parts, never between pictures. The picture being read is finished and kept;
+        the ones not reached are not kept (they are searched and read again next turn), so no unread picture is
+        passed on as read. Outside a turn (no clock) every kept picture is read, as before.
         """
+        from projects.behemoth_eye.eye.turn_clock import over
+        evaluated = self._quality_ordered(samples, min_quality)[:top_k]
+        judged = []
+        for entry in evaluated:
+            if judged and over(None):
+                log.info("The turn ended: %d of %d kept pictures read; the rest wait for the next turn",
+                         len(judged), len(evaluated))
+                break
+            self._judge_entry(entry)
+            judged.append(entry)
+        return judged
+
+    def _quality_ordered(self, samples: List[Dict[str, Any]], min_quality: float) -> List[Dict[str, Any]]:
+        """Intention: the samples that are real, new (by content hash) and good enough, best picture quality first."""
         evaluated = []
         seen_hashes = set()
-
         for s in samples:
             fpath = Path(s.get("path", ""))
             if not fpath.is_file():
                 continue
-
-            # Deduplicate by content hash
             digest = hashlib.sha256(fpath.read_bytes()).hexdigest()
             if digest in seen_hashes:
                 continue
             seen_hashes.add(digest)
-
             metrics = compute_image_quality(fpath)
             score = metrics.get("score", 0.0)
-
             if score >= min_quality:
                 entry = dict(s)
-                topic = s.get("topic") or "visual_subject"
-                try:
-                    ci_path = self.root_dir / "projects" / "centering_image"
-                    if ci_path.is_dir() and str(ci_path) not in sys.path:
-                        sys.path.insert(0, str(ci_path))
-                    from readers import test_searched_image
-                    eval_res = test_searched_image(fpath, {"name": topic})
-                    entry["tags"] = eval_res.get("tags", [topic])
-                    entry["concept_scores"] = eval_res.get("detected_concepts", {})
-                    entry["concept_tags"] = eval_res.get("concept_tags", [])
-                    entry["attached_datasets"] = eval_res.get("attached_datasets", [])
-                    entry["preemptive_concepts"] = eval_res.get("preemptive_concepts", [])
-                    entry["reader_score"] = eval_res.get("score", score)
-                    entry["reader_verdict"] = "verified" if eval_res.get("passed") else "unverified"
-                except Exception:
-                    try:
-                        from concept_terms import tag_and_attach_concepts
-                        att = tag_and_attach_concepts({topic: score}, state_dir=self.state_dir)
-                        entry["tags"] = att["tags"]
-                        entry["concept_scores"] = att["concept_scores"]
-                        entry["concept_tags"] = att["concept_tags"]
-                        entry["attached_datasets"] = att["attached_datasets"]
-                        entry["preemptive_concepts"] = att["preemptive_concepts"]
-                    except Exception:
-                        entry["tags"] = [topic]
-                        entry["concept_scores"] = {topic: score}
-                        entry["concept_tags"] = [{"concept": topic, "confidence": score, "attached": False, "dataset": None, "preemptive": True}]
-                        entry["attached_datasets"] = []
-                        entry["preemptive_concepts"] = [topic]
-
-                entry.update({
-                    "score": score,
-                    "quality_score": score,
-                    "metrics": metrics,
-                    "digest": digest,
-                })
+                entry.update({"score": score, "quality_score": score, "metrics": metrics, "digest": digest})
                 evaluated.append(entry)
-
-        # Sort descending by quality score and keep top_k
         evaluated.sort(key=lambda x: x["quality_score"], reverse=True)
-        return evaluated[:top_k]
+        return evaluated
+
+    def _judge_entry(self, entry: Dict[str, Any]) -> None:
+        """Intention: the readers say whether this kept picture is of its topic; their tags and verdict go on it,
+        and how long they took. If they cannot be asked, the concept tags stand in, as before."""
+        fpath = Path(entry.get("path", ""))
+        score = entry["quality_score"]
+        topic = entry.get("topic") or "visual_subject"
+        started = time.monotonic()
+        try:
+            ci_path = self.root_dir / "projects" / "centering_image"
+            if ci_path.is_dir() and str(ci_path) not in sys.path:
+                sys.path.insert(0, str(ci_path))
+            from readers import test_searched_image
+            eval_res = test_searched_image(fpath, {"name": topic})
+            entry["tags"] = eval_res.get("tags", [topic])
+            entry["concept_scores"] = eval_res.get("detected_concepts", {})
+            entry["concept_tags"] = eval_res.get("concept_tags", [])
+            entry["attached_datasets"] = eval_res.get("attached_datasets", [])
+            entry["preemptive_concepts"] = eval_res.get("preemptive_concepts", [])
+            entry["reader_score"] = eval_res.get("score", score)
+            # A reader that never looked is "not_judged", not "unverified" (same words as media.py / visual.py).
+            entry["reader_verdict"] = "verified" if eval_res.get("passed") else (
+                "not_judged" if eval_res.get("judged") is False else "unverified")
+        except Exception:
+            try:
+                from concept_terms import tag_and_attach_concepts
+                att = tag_and_attach_concepts({topic: score}, state_dir=self.state_dir)
+                entry["tags"] = att["tags"]
+                entry["concept_scores"] = att["concept_scores"]
+                entry["concept_tags"] = att["concept_tags"]
+                entry["attached_datasets"] = att["attached_datasets"]
+                entry["preemptive_concepts"] = att["preemptive_concepts"]
+            except Exception:
+                entry["tags"] = [topic]
+                entry["concept_scores"] = {topic: score}
+                entry["concept_tags"] = [{"concept": topic, "confidence": score, "attached": False, "dataset": None, "preemptive": True}]
+                entry["attached_datasets"] = []
+                entry["preemptive_concepts"] = [topic]
+        entry["reader_seconds"] = round(time.monotonic() - started, 3)
 
     def build_visual_dataset(
         self,

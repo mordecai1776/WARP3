@@ -1,0 +1,145 @@
+{
+ "id": "two2_1108_0200_both_concat_shown_1000",
+ "kind": "wall",
+ "choices": {
+  "grid": "both",
+  "centre": "fixed",
+  "centre_width": 16,
+  "centre_look": 16,
+  "join": "concat",
+  "augment": "circumstances",
+  "fixed": "none",
+  "reader": "conv",
+  "per_class": 1000,
+  "rings": 16,
+  "spokes": 48,
+  "spacing": "even",
+  "views": "eight",
+  "overlap": 1.5,
+  "disc_points": 24,
+  "scat_scales": 2,
+  "scat_angles": 6,
+  "scat_size": 7,
+  "random_width": 64,
+  "random_size": 5,
+  "widths": [
+   32,
+   64,
+   128
+  ],
+  "flex_share": 0.2,
+  "flex_hidden": 32,
+  "flex_basis": 9,
+  "epochs": 30,
+  "lr": 0.001,
+  "weight_decay": 0.0005,
+  "batch": 128
+ },
+ "inputs": {
+  "data": "C:\\Users\\morde\\OneDrive\\Desktop\\APEX\\WARP2\\projects\\data",
+  "sizes": [
+   32,
+   24,
+   48
+  ],
+  "small_turn": 15.0,
+  "shift_share": 0.25,
+  "held": 1000
+ },
+ "conditions": [
+  "size32",
+  "size24",
+  "size48",
+  "quarter_turn",
+  "turn15",
+  "shift"
+ ],
+ "device": "cuda",
+ "repeats": [
+  {
+   "seed": 7,
+   "rows": 10000,
+   "params": 586110,
+   "seconds": 89.2,
+   "best_held": 0.736,
+   "best_epoch": 26,
+   "under": {
+    "size32": 0.7315,
+    "size24": 0.7043,
+    "size48": 0.4719,
+    "quarter_turn": 0.5616,
+    "turn15": 0.6857,
+    "shift": 0.6148
+   }
+  },
+  {
+   "seed": 8,
+   "rows": 10000,
+   "params": 586110,
+   "seconds": 89.3,
+   "best_held": 0.755,
+   "best_epoch": 26,
+   "under": {
+    "size32": 0.7354,
+    "size24": 0.7042,
+    "size48": 0.4101,
+    "quarter_turn": 0.5521,
+    "turn15": 0.6676,
+    "shift": 0.6168
+   }
+  },
+  {
+   "seed": 9,
+   "rows": 10000,
+   "params": 586110,
+   "seconds": 89.2,
+   "best_held": 0.75,
+   "best_epoch": 28,
+   "under": {
+    "size32": 0.7284,
+    "size24": 0.7042,
+    "size48": 0.4502,
+    "quarter_turn": 0.5794,
+    "turn15": 0.6887,
+    "shift": 0.6084
+   }
+  }
+ ],
+ "held": {
+  "mean": 0.747,
+  "sd": 0.009848857801796113,
+  "n": 3
+ },
+ "under": {
+  "size32": {
+   "mean": 0.7317666666666667,
+   "sd": 0.0035076107727815753,
+   "n": 3
+  },
+  "size24": {
+   "mean": 0.7042333333333334,
+   "sd": 5.7735026918956215e-05,
+   "n": 3
+  },
+  "size48": {
+   "mean": 0.44406666666666667,
+   "sd": 0.031353202919850665,
+   "n": 3
+  },
+  "quarter_turn": {
+   "mean": 0.5643666666666667,
+   "sd": 0.013858691616936042,
+   "n": 3
+  },
+  "turn15": {
+   "mean": 0.6806666666666666,
+   "sd": 0.011415048547129943,
+   "n": 3
+  },
+  "shift": {
+   "mean": 0.6133333333333334,
+   "sd": 0.004387862045841135,
+   "n": 3
+  }
+ }
+}

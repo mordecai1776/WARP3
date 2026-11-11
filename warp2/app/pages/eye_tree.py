@@ -4,9 +4,10 @@
 #  Pathway   : WARP2/warp2/app/pages/eye_tree.py
 #  Used by   : warp2/app/window.py (the Eye tree tab).
 #  Uses      : state/models/eye/hierarchy.json (written by the Eye on every
-#              save — projects/behemoth_eye/eye/hierarchy/summary.py),
-#              warp2/app/parts/{page,cards,tree_view,relation_bars,eye_now,
-#              tiles,worker}.py,
+#              save — projects/behemoth_eye/eye/hierarchy/summary.py), read
+#              small through warp2/app/parts/eye_digest.py (BUILD_LOG 1477),
+#              warp2/app/parts/{page,cards,tree_view,relation_bars,
+#              tiles,worker,eye_digest}.py,
 #              PySide6, qfluentwidgets; (stdlib) json, pathlib.
 #  Description:
 #    THE EYE'S HIERARCHY, SEEN. For the concept side or the action side:
@@ -26,12 +27,8 @@
 #      * one task (a smaller one): its concept, how its concept thing and
 #        its action thing have done, which one answers, what it uses — and
 #        the tree dimmed to what it uses.
-#    Down the right, in the warp's own Now view under what the warp is doing
-#    (Andrew, 2026-09-26: "it shold also still keep what the warp is doing" —
-#    "combine them"), WHAT THE EYE USES NOW (parts/
-#    eye_now.py): the look or the part reading alone, what fired, and the
-#    group in use as a path through the tree — click any step or name and
-#    the tree goes there; the group in use is ringed in yellow in the tree.
+#    (What the Eye used at each moment was shown down the right until
+#    2026-11-09 - Andrew: "lets get rid of the eye in use now"; BUILD_LOG 1480. It is in archive/2026-11-09_lean_window_and_room/.)
 #    Only what is needed to understand it; everything as a picture first.
 #    The file is read again only when the Eye has written it again.
 #  User intention (Andrew, 2026-09-25): "Add an Eye tree tab" — "The shown
@@ -50,7 +47,6 @@ from qfluentwidgets import BodyLabel, ComboBox, SegmentedWidget
 
 from warp2.app import theme
 from warp2.app.parts.cards import KeyValue, Panel, StatCard
-from warp2.app.parts.eye_now import EyeNow
 from warp2.app.parts.page import Page
 from warp2.app.parts.relation_bars import RelationBars
 from warp2.app.parts.tiles import TileGrid
@@ -65,11 +61,10 @@ SIDES = (("concepts", "Concepts"), ("actions", "Actions"))
 
 
 def read(path: Path) -> dict:
-    """Intention: the hierarchy the Eye last wrote; {} when there is none yet or it cannot be read."""
-    try:
-        return json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
+    """Intention: the hierarchy the Eye last wrote, its relations as one small table (parts/eye_digest.py); {} when
+    there is none yet. BUILD_LOG 1477: the 96 MB file is read in a process of its own, never in the window."""
+    from warp2.app.parts.eye_digest import read_digest
+    return read_digest(Path(path).parents[2])
 
 
 def nodes(tree: dict | None) -> dict:
@@ -82,10 +77,12 @@ def nodes(tree: dict | None) -> dict:
     return out
 
 
-def strongest(relations: list, among: set | None = None) -> list:
-    """Intention: the relations with the most weight, either way — among some names only, when given."""
-    rows = [r for r in relations if among is None or (r[0] in among and r[1] in among)]
-    return sorted(rows, key=lambda r: -abs(float(r[2])))[:BARS]
+def strongest(relations, among: set | None = None) -> list:
+    """Intention: [(a, b, weight)] with the most weight, either way — among some names only, when given; as many as
+    a list shows at a glance (BARS)."""
+    from warp2.app.parts.eye_digest import Relations, relations_of
+    table = relations if isinstance(relations, Relations) else relations_of({"relations": relations})
+    return table.strongest(among, BARS)
 
 
 def short(name: str) -> str:
@@ -95,43 +92,18 @@ def short(name: str) -> str:
 
 
 class EyeTreePage(QWidget):
-    """The Eye tab: the tree and relations, and what the Eye uses now, always in view on the right."""
+    """The Eye tab: the tree and the relations."""
 
     def __init__(self, feed, parent=None) -> None:
-        """Intention: the page that scrolls on the left, the moment fixed on the right, each able to lead the other."""
+        """Intention: the page that scrolls, drawn again when the Eye writes."""
         super().__init__(parent)
         self.setObjectName("eye_tree")
         line = QHBoxLayout(self)
         line.setContentsMargins(0, 0, 0, 0)
         line.setSpacing(0)
         self.view = EyeTreeView(feed)
-        # Intention: made here, shown on every tab in the shared Now view.
-        self.now = EyeNow(feed.state, self)
-        self.now.hide()
         line.addWidget(self.view, 1)
-        self.open_eye = None
-        self.now.group_picked.connect(self.go_group)
-        self.now.name_picked.connect(self.go_name)
-        self.now.using.connect(self.view.tree.mark)
-        self.view.tree_changed = lambda _side: self.now.set_side(self.view.data.get("concepts") or {})
-        feed.standing.connect(self.now.tick)
         feed.standing.connect(self.view.draw)
-
-    def go_group(self, uid: int) -> None:
-        """Intention: a live group opens the Eye tab on its concept tree."""
-        if self.open_eye is not None:
-            self.open_eye()
-        self.view.switch.setCurrentItem("concepts")
-        self.view._side("concepts")
-        self.view.go_group(uid)
-
-    def go_name(self, name: str) -> None:
-        """Intention: a live name opens the Eye tab and selects its concept."""
-        if self.open_eye is not None:
-            self.open_eye()
-        self.view.switch.setCurrentItem("concepts")
-        self.view._side("concepts")
-        self.view.go_name(name)
 
     def take(self, snapshot: dict) -> None:
         """Intention: a reading handed to the page that draws it."""
@@ -225,7 +197,6 @@ class EyeTreeView(Page):
         self.task_panel.add(self.task_bars)
         self.body.addWidget(self.task_panel)
         self.body.addStretch(1)
-        self.tree_changed = None
         self.rows = ((middle, (tree_panel, self.group_panel)), (bottom, (ties, one)))
 
     def resizeEvent(self, event) -> None:
@@ -268,7 +239,8 @@ class EyeTreeView(Page):
         tree = side.get("tree")
         groups = nodes(tree)
         cut = [n for n in groups.values() if n.get("sides")]
-        relations = side.get("relations") or []
+        from warp2.app.parts.eye_digest import relations_of
+        relations = relations_of(side)
         self.cards["groups"].set(len(groups))
         self.cards["cuts"].set(len(cut), f"{sum(1 for n in cut if n.get('cut') == 'kinds')} by kind, "
                                          f"{sum(1 for n in cut if n.get('cut') == 'sides')} by side")
@@ -288,10 +260,8 @@ class EyeTreeView(Page):
             self.cards["spacing"].set("—" if closest is None else f"{float(closest):.2f}", note)
             self.cards["close"].set(len(known.get("too_close") or []) if closest is not None else "—", note)
         self.tree.show_tree(tree)
-        if self.tree_changed is not None:
-            self.tree_changed(side)
-        self.ties.set([(f"{short(a)}  ·  {short(b)}", v) for a, b, v, _c in strongest(relations)])
-        names = sorted({n for r in relations for n in r[:2]} | set((tree or {}).get("members") or []))
+        self.ties.set([(f"{short(a)}  ·  {short(b)}", v) for a, b, v in strongest(relations)])
+        names = sorted(set(relations.named()) | set((tree or {}).get("members") or []))
         current = self.name_pick.currentText()
         self.name_pick.blockSignals(True)
         self.name_pick.clear()
@@ -335,7 +305,7 @@ class EyeTreeView(Page):
                               ("Tokens here", ", ".join(tokens[:6]) + (" …" if len(tokens) > 6 else "") or "none"),
                               ("Names", ", ".join(short(m) for m in members[:6]) + (" …" if len(members) > 6 else ""))])
         self.group_bars.set([(f"{short(a)}  ·  {short(b)}", v)
-                             for a, b, v, _c in strongest(side.get("relations") or [], set(members))])
+                             for a, b, v in strongest(side.get("relations") or [], set(members))])
 
     def _task(self, part: str) -> None:
         """Intention: one task shown — its two things' record, what it uses as bars — and the tree's other groups dimmed."""
@@ -361,21 +331,6 @@ class EyeTreeView(Page):
             if uid in self.tree.dots:
                 self.tree.dots[uid].setOpacity(1.0 if mine & set(node.get("members") or []) else 0.25)
 
-    def go_group(self, uid: int) -> None:
-        """Intention: a group reached from the right, picked in the tree and shown."""
-        self.tree.pick(int(uid))
-
-    def go_name(self, name: str) -> None:
-        """Intention: a name reached from the right, shown in "One name", and its smallest group picked."""
-        if self.name_pick.findText(name) < 0:
-            self.name_pick.addItem(name)
-        self.name_pick.setCurrentText(name)
-        side = self.data.get(self.side) or {}
-        from warp2.app.parts.eye_now import path_to
-        steps = path_to(side.get("tree"), [name])
-        if steps:
-            self.tree.pick(int(steps[-1]["uid"]))
-
     def _name(self, name: str) -> None:
         """Intention: one name — what it goes with and against, and the mix of others it is."""
         side = self.data.get(self.side) or {}
@@ -384,7 +339,8 @@ class EyeTreeView(Page):
             self.mix_bars.set([])
             self.mix_note.setText("")
             return
-        mine = [(b if a == name else a, v) for a, b, v, _c in side.get("relations") or [] if name in (a, b)]
+        from warp2.app.parts.eye_digest import relations_of
+        mine = relations_of(side).ties(name, BARS)
         link = (side.get("link") or {}).get(name)
         if link:
             mine = [("the activation layer (link)", float(link["link"]))] + mine

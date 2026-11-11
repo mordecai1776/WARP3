@@ -30,7 +30,7 @@ from warp2.app.parts.table import Table
 from warp2.app.parts.kg_reads import web_members
 from warp2.app.parts.worker import later
 
-KINDS = ("old", "use", "meaning", "task")
+KINDS = ("old", "use", "meaning", "task", "practice")
 
 
 def _read(state) -> dict:

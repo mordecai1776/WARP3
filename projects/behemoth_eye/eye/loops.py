@@ -38,7 +38,9 @@ import torch
 
 # Intention: the change over a pass (a share of the cascade's own state) at which it counts half — the soft cut.
 CUT = 0.02
-# Intention: the most passes of one cascade (the first and two re-runs).
+# Intention: the most re-runs of one kind in the picture head (picture_head/through.py). Rerun below has no most
+# any more (2026-11-06, Andrew: never a hard cap); this name stays only because design/tests/test_andrews_design.py
+# line 505 asks for it in through.py - Andrew's call whether that line goes.
 MOST_PASSES = 3
 # Intention: how much higher each re-run's cut is than the first's (the loop cools).
 COOLING = 1.0
@@ -68,19 +70,21 @@ class Rerun:
     """Intention: whether a settled cascade is looked at again, and what each pass changed."""
 
     def __init__(self, settings: dict | None = None) -> None:
-        """Intention: the cut and the most passes from the Eye's settings (else the defaults); one pass so far."""
+        """Intention: the cut from the Eye's settings (else the default); one pass so far. There is no most: a loop
+        stops when its change settles (the cooling cut, the fading) or when the turn ends (2026-11-06, Andrew: never a
+        hard cap anywhere)."""
         settings = settings or {}
         self.cut = float(settings.get("rerun_cut", CUT))
-        self.most = int(round(float(settings.get("rerun_most", MOST_PASSES))))
         self.passes, self.changes = 1, []
 
     def again(self, before, after) -> bool:
-        """Intention: True (and one more pass counted) when this pass changed enough, under the cooling cut, there is
-        room for another pass, and it did not fade."""
+        """Intention: True (and one more pass counted) when this pass changed enough, under the cooling cut, the turn
+        has time, and it did not fade."""
+        from .turn_clock import over
         change = changed(before, after)
         cut = self.cut * (1.0 + COOLING * (self.passes - 1))
         self.changes.append(round(change, 6))
-        go = self.passes < self.most and soft(change, cut) > 0.5
+        go = soft(change, cut) > 0.5 and not over(None)
         if go and len(self.changes) >= 2 and self.changes[-1] < FADING * self.changes[-2]:
             go = False
         if go:

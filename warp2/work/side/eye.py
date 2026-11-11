@@ -127,11 +127,9 @@ class EyeStep(Step):
         and against this turn's reading before training the first time. Concepts are weighed by how many watched
         rows they have.
         """
+        from warp2.record.kept_file import read_kept
         path = Path(self.shared.state) / "models" / "eye" / "held_out.json"
-        try:
-            last = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
-        except (OSError, ValueError):
-            last = {}
+        last = read_kept(path, dict)  # an unreadable file stops the turn; it is never written over
         rights, slopes, weights, now = [], [], [], {}
         for row in parts or []:
             if not isinstance(row, dict) or "class" not in row:
@@ -197,20 +195,14 @@ class EyeStep(Step):
     def _raw_measured(self, seconds: float, knowledge: dict) -> None:
         """Intention: one raw picture's cost and gain, kept for the next turn's split."""
         from projects.behemoth_eye.eye.pace import Pace
+        from warp2.record.kept_file import read_kept, write_kept
         path = self._raw_pace_path()
-        try:
-            kept = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
-        except (OSError, ValueError):
-            kept = {}
+        kept = read_kept(path, dict)
         pace = Pace.of(kept)
         gain = float(knowledge.get("goal_before") or 0.0) - float(knowledge.get("goal_after") or 0.0)
         pace.add(max(0.0, gain), seconds, 1)
         pace.into(kept)
-        try:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(json.dumps(kept), encoding="utf-8")
-        except OSError:
-            pass
+        write_kept(path, kept)
 
     def _learned_raw(self) -> Path:
         """Intention: where the pictures already learned raw are named, beside the Eye."""
@@ -397,10 +389,8 @@ class EyeStep(Step):
         # nothing in any turn that day): growth keeps an even claimant's share of what is left, set aside before the
         # parts are given theirs.
         left_now = max(1e-6, earned - (time.monotonic() - trained))
-        try:
-            growth_share = left_now / (len(warp.claims()) + 2)
-        except Exception:  # noqa: BLE001 — with no claims read, growth is given what the parts leave, as before
-            growth_share = 0.0
+        # Intention (2026-11-07): the claims are read or the turn says why; growth is not quietly given nothing.
+        growth_share = left_now / (len(warp.claims()) + 2)
         said["parts"] = warp.train_pending(made=1, limit=1, seconds=max(1e-6, left_now - growth_share))
         # Intention (Andrew, 2026-11-01): the score read on held-back pieces, the old within-turn rise beside it.
         said["held_out"] = self._held_out(said["parts"])

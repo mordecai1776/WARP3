@@ -44,14 +44,12 @@ def value_loss(actual: torch.Tensor, wanted: torch.Tensor, shape=None, perceptua
 
     result = l2 + 0.25 * (edge_loss + coarse_loss)
 
-    try:
-        from ..eye.reactive_policy import ReactivePolicy
-        policy = ReactivePolicy.current()
-        use_perceptual = policy.perceptual_enabled if perceptual is None else bool(perceptual)
-        w = policy.loss_weights()
-    except Exception:
-        use_perceptual = bool(perceptual)
-        w = {}
+    # Intention (2026-11-07): the loss is the one the policy says, or the error is raised - a broken policy used to
+    # change the loss function quietly.
+    from ..eye.reactive_policy import ReactivePolicy
+    policy = ReactivePolicy.current()
+    use_perceptual = policy.perceptual_enabled if perceptual is None else bool(perceptual)
+    w = policy.loss_weights()
 
     if not use_perceptual:
         return result

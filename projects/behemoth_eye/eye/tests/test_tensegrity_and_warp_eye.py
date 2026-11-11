@@ -84,6 +84,35 @@ def test_a_round_measures_what_pulls_what_and_keeps_the_best_or_stays():
     assert all("map_missed" in t and "together_differs" in t for t in mapped["trials"])
 
 
+def test_a_later_timeout_keeps_the_completed_round(monkeypatch):
+    from behemoth_eye.eye.tensegrity.trainable import TrainingBudgetExpired
+
+    eye = Eye(slots=4, device="cpu")
+    eye.define("left", "left side", "test")
+    pieces = [(eye.heads.take("picture", picture, Metadata("picture")), label)
+              for picture, label in [(np.zeros((3, 8, 8), dtype=np.uint8), True),
+                                     (np.full((3, 8, 8), 128, dtype=np.uint8), False)]]
+    calls = []
+
+    def round_or_timeout(trainer, trainable, prior):
+        calls.append(prior)
+        if len(calls) == 2:
+            raise TrainingBudgetExpired()
+        return {"examples": 2, "watched": 0, "clear_at": 1, "chosen": "plain",
+                "goal_before": 1.0, "goal_after": 0.5, "loss_before": 1.0, "loss_after": 0.5,
+                "right_before": 0.0, "right_after": 0.5, "re_planned": 0, "level_best": 1.0,
+                "map": {"examples": []}, "final": [0.5] * len(trainable)}
+
+    monkeypatch.setattr(Tensegrity, "_run", round_or_timeout)
+    monkeypatch.setattr(PairTrainable, "all_right", lambda self: False)
+
+    result = eye.train_set("left", pieces, seconds=1.0)
+
+    assert len(calls) == 2
+    assert result["rounds"] == 1
+    assert eye.knowledge["left"]["chosen"] == "plain"
+
+
 def test_the_map_is_corrected_by_what_was_tried():
     pair, trainable = _small_set()
     watched_x = torch.randn(3, 16, generator=torch.Generator().manual_seed(5))

@@ -9,7 +9,9 @@
 #              parts),
 #              warp2/train/outputs.py (through the fleet's `outputs`: the
 #              judged work and each judge's own answer, graded),
-#              warp2/wise_men/tally.py (heard_enough — the one quorum rule).
+#              warp2/wise_men/tally.py (heard_enough — the one quorum rule),
+#              warp2/models/backends.py (Unreachable — a judge that could
+#              not be asked at all).
 #  Description:
 #    Several models judge one answer: each gives a score, whether it is right,
 #    which items of a list are wrong, and tags. The
@@ -31,6 +33,12 @@
 #    every verdict says which path it used ("paths"). When both paths give
 #    a reading on the same call, both are kept ("readings", and in each
 #    judge's graded line), so how far the two agree is measured, not argued.
+#    A judge that could not be asked at all (its chance call raised
+#    Unreachable and its text came back empty) is SKIPPED, like a judge the
+#    thinning passed over: it is not listed as unreadable and not graded as
+#    a failed judge, because "did not answer" is not "answered badly"
+#    (backends.Unreachable). Its weight stays in the panel, as a skipped one's
+#    does, so the quorum rule is unchanged. Verdicts list them ("skipped").
 #  User intention (Andrew, 2026-09-24): "All models should give tags."
 #    (2026-10-16, item f): "JUDGES BY FIXED-OPTION SCORING" — score the
 #    fixed options directly; keep the text path only where logprobs are not
@@ -44,6 +52,7 @@ import hashlib
 
 from warp2.chat_learning.asking import ask
 from warp2.make import scoring, step_trust
+from warp2.models.backends import Unreachable
 from warp2.record.swallowed import noted
 from warp2.wise_men.tally import heard_enough
 
@@ -172,6 +181,8 @@ class Judges:
         readings = {}
         # Intention: what each judge said, word for word, so its own answer is graded as itself.
         heard_by = {}
+        # Intention: judges that could not be asked at all, and why (counted as skipped).
+        skipped = {}
         for at, model in enumerate(judges):
             waiting = sum(weights[m] for m in judges[at:])
             # Intention (2026-10-16): asking thins only once a quorum has been
@@ -183,7 +194,14 @@ class Judges:
             heard = ask(self.fleet, model, asked)
             heard_by[model] = heard
             said = scoring.read(heard)
-            sure = self._chance(model, yes_asked)
+            sure, reached = self._reading(model, yes_asked)
+            if said is None and not reached:
+                # Intention (Unreachable counted as skipped): nobody was there
+                # to ask — not an unreadable answer, so the judge is neither
+                # listed as unread nor graded as a failed judge.
+                heard_by.pop(model, None)
+                skipped[model] = "could not be asked"
+                continue
             readings[model] = {k: v for k, v in (("options", sure),
                                                  ("text", said["score"] if said else None))
                                if v is not None}
@@ -239,7 +257,7 @@ class Judges:
         return {"score": round(score, 4), "right": round(right, 4), "quorum": quorum,
                 "passed": passed,
                 "wrong_items": wrong_items, "rights": rights, "unread": unread,
-                "paths": paths, "readings": readings, "by": scores, "tags": tags, "why": why}
+                "paths": paths, "readings": readings, "skipped": skipped, "by": scores, "tags": tags, "why": why}
 
     def _chance(self, model: str, prompt: str) -> float | None:
         """The judge's chance of "yes" on the fixed-option question, or None to read its text.
@@ -248,11 +266,25 @@ class Judges:
         none, or could not be asked) is read by the text path, as before; one
         judge's trouble never stops the others.
         """
+        return self._reading(model, prompt)[0]
+
+    def _reading(self, model: str, prompt: str) -> tuple:
+        """(the judge's chance of "yes" or None, whether the judge could be asked at all).
+
+        Intention (judge fix, Unreachable counted as skipped): the same
+        reading as `_chance`, but a call that raised `Unreachable` says the
+        model could not be asked, so the judge can be skipped rather than
+        charged with an unreadable verdict. Any other failure is a judge
+        that was there and gave nothing readable, as before.
+        """
         reader = getattr(self.fleet, "chance", None)
         if reader is None:
-            return None
+            return None, True
         try:
-            return reader(model, prompt)
+            return reader(model, prompt), True
+        except Unreachable as exc:
+            noted("warp2/make/judges.py:Judges._reading", exc)
+            return None, False
         except Exception as exc:
             noted("warp2/make/judges.py:Judges._chance", exc)
-            return None
+            return None, True

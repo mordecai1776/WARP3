@@ -5,7 +5,9 @@
 #  Used by   : warp2/ask/picture_round.py (the `parts` part of a picture round).
 #  Uses      : models.json (the roster: which local Ollama models are on);
 #              warp2/ask/parts.py (NOT_A_PART, FUNCTION_WORDS); warp2/util.py
-#              (atomic_write_bytes); (stdlib) json, re, time, urllib, pathlib.
+#              (atomic_write_bytes); warp2/room/ollama_room.py (room made for
+#              the model first - BUILD_LOG 1481); (stdlib) json, re, time,
+#              urllib, pathlib.
 #  Description:
 #    The models GUESS at the sub-concepts inside a concept: its types (kinds
 #    of cat) and its parts (feet, paw, paw pads, claws), and the parts of
@@ -22,6 +24,12 @@
 #    statements just what is it questions and even if they don't work the
 #    system itself should be in a state to where oh well we tried adding that
 #    in and we tried training on that". BUILD_LOG 584.
+#    2026-11-09 17:45: "adapt this to ... all of the models with a splitting the
+#    way air llm does" - the model is loaded only when the room has space for
+#    it, and kept after only while it still has (BUILD_LOG 1481).
+#    18:49: "use only internal models" - with "internal_only" in models.json
+#    the WARP's own models are asked, each in its own child (BUILD_LOG 1483),
+#    or through the WARP's own model house (BUILD_LOG 1484).
 # ============================================================================
 """Guessing a concept's types and parts with a small local LLM, kept and tried."""
 from __future__ import annotations
@@ -33,9 +41,6 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-# Intention: how many names one answer may give. A list of forty "parts" is
-# a model rambling, and every name is another network and another search.
-MOST_NAMES = 8
 
 # Intention: how long one question may take. These are one-line answers from
 # small models; a model that is not done in this time is not answering.
@@ -43,7 +48,8 @@ ASK_SECONDS = 60.0
 
 # Intention: the small models first (Andrew: "a simple LLM"). Names not on the
 # roster, or switched off there, are skipped.
-PREFERRED = ("llama3.2:3b", "gemma2:2b", "qwen3:1.7b", "phi4-mini:latest", "qwen3:4b")
+PREFERRED = ("qwen3-1.7b", "qwen2.5-coder-1.5b-instruct", "llama3.2:3b", "gemma2:2b", "qwen3:1.7b", "phi4-mini:latest",
+             "qwen3:4b")
 
 OLLAMA_CHAT = "http://127.0.0.1:11434/api/chat"
 
@@ -76,7 +82,8 @@ class AnswerNames:
         self.never = set(NOT_A_PART) | set(FUNCTION_WORDS)
 
     def read(self, text: str, concept: str) -> list:
-        """Intention: up to MOST_NAMES names of one to four words, not the concept itself."""
+        """Intention: every name of one to four words the answer gives, not the concept itself - no cap on how many
+        (Andrew, 2026-11-05 19:11: "There should never be a hard cap anywhere ever")."""
         text = _THINKING.sub(" ", str(text or ""))
         pieces = []
         for line in text.splitlines():
@@ -93,40 +100,57 @@ class AnswerNames:
                 continue
             if name not in names:
                 names.append(name)
-            if len(names) >= MOST_NAMES:
-                break
         return names
 
 
 class LocalAsker:
-    """Asks one local Ollama model one question; the models come from the roster."""
+    """Asks one local model one question; the models come from the roster.
 
-    def __init__(self, root, opener=None) -> None:
-        """Intention: `opener` is urllib's by default; tests give their own."""
+    Intention (BUILD_LOG 1483): with "internal_only" in models.json, the models asked are the WARP's own (direct),
+    each answering in its own watched child that loads it to fit the room (warp2/models/roster.py _isolated); Ollama
+    is asked only when the roster allows outside models.
+    """
+
+    def __init__(self, root, opener=None, inside=None) -> None:
+        """Intention: `opener` is urllib's by default; tests give their own, and `inside` how an internal model is asked."""
         self.root = Path(root)
         self.opener = opener or urllib.request.urlopen
+        self.inside = inside or (lambda entry, prompt: _ask_inside(entry, prompt, self.root))
+        self.entries: dict = {}
 
     def models(self) -> list:
-        """Intention: the switched-on Ollama models, the small preferred ones first."""
+        """Intention: the switched-on practice models - internal ones only when the roster says so - the small
+        preferred ones first."""
+        from warp2.models.internal import internal_only
         try:
             written = json.loads((self.root / "models.json").read_text(encoding="utf-8"))
         except (OSError, ValueError):
             return []
+        own = internal_only(self.root)
         entries = written.get("models") if isinstance(written, dict) else written
         on = {}
         for entry in entries or ():
             if not isinstance(entry, dict) or entry.get("enabled") is False:
                 continue
-            if str(entry.get("how")) != "ollama" or "practice" not in (entry.get("kinds") or ()):
+            if "practice" not in (entry.get("kinds") or ()):
                 continue
+            how = str(entry.get("how"))
             name = str(entry.get("name") or "")
-            on[name] = str(entry.get("ollama_model") or name)
+            if own and how in ("direct", "transformers", "local", "house") and entry.get("path"):
+                self.entries[name] = entry
+                on[name] = name
+            elif not own and how == "ollama":
+                on[name] = str(entry.get("ollama_model") or name)
         first = [on[name] for name in PREFERRED if name in on]
         return first + [served for name, served in on.items() if served not in first]
 
     def ask(self, model: str, prompt: str) -> str:
         """Intention: the model's reply text, or "" when it could not answer."""
-        body = json.dumps({"model": model, "stream": False,
+        if model in self.entries:
+            return self.inside(self.entries[model], prompt)
+        from warp2.room.ollama_room import OllamaRoom
+        keep = OllamaRoom().make_room_for(model)["keep_alive"]
+        body = json.dumps({"model": model, "stream": False, **({} if keep is None else {"keep_alive": keep}),
                            "messages": [{"role": "user", "content": prompt}]}).encode("utf-8")
         request = urllib.request.Request(OLLAMA_CHAT, data=body, headers={"Content-Type": "application/json"})
         try:
@@ -135,6 +159,21 @@ class LocalAsker:
         except (urllib.error.URLError, OSError, TimeoutError, ValueError):
             return ""
         return str(((payload or {}).get("message") or {}).get("content") or "")
+
+
+def _ask_inside(entry: dict, prompt: str, root=None) -> str:
+    """Intention: one internal model's answer - from the house (BUILD_LOG 1484) or its own watched child; "" when it
+    could not answer."""
+    try:
+        if str(entry.get("how")) == "house":
+            from warp2.house.client import HouseClient
+            root = Path(root) if root is not None else Path(__file__).resolve().parents[2]
+            return HouseClient(root, root / "state").chat(str(entry.get("name") or ""), prompt,
+                                                          int(entry.get("max_tokens") or 0))
+        from warp2.models.roster import _isolated
+        return str(_isolated(entry, str(entry.get("name") or ""), None)(prompt) or "")
+    except Exception:  # fault: ok - a model that cannot answer gives no guess; the round goes on to the next model
+        return ""
 
 
 class GuessBook:

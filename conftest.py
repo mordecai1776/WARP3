@@ -42,6 +42,8 @@
 #    folder, so no test cascade is filed in the live capture archive.
 #    2026-10-25 (BUILD_LOG 645): every test runs with the live memory floor
 #    off (`_no_live_memory_floor`), so free RAM cannot fail the start-up tests.
+#    2026-11-08: and with the room kept for the rest of the machine measured
+#    on a quiet stand-in machine (warp2/work/background_room.py).
 # ============================================================================
 import atexit
 import os
@@ -82,6 +84,26 @@ def _own_volatile_runtime(tmp_path_factory, monkeypatch):
     yield
 
 
+
+class _QuietMachine:
+    """A machine with nothing outside the WARP and nothing in use - what a test sees.
+
+    Intention (2026-11-08, BUILD_LOG 1456): so the code is tested, not what the machine runs that moment. Kept here,
+    beside the one fixture that uses it, not in warp2/work/background_room.py, where nothing in production called it.
+    """
+
+    @staticmethod
+    def largest() -> tuple:
+        """Intention: nothing runs outside the WARP on a quiet machine."""
+        return 0, ""
+
+    @staticmethod
+    def free() -> tuple:
+        """Intention: all of the real machine's size free, so nothing in use moves a test."""
+        from warp2.work.background_room import OutsideLook
+        total = OutsideLook.free()[1]
+        return total, total
+
 @pytest.fixture(autouse=True)
 def _no_live_memory_floor(monkeypatch):
     """Every test runs with the machine's memory floor off, unless it sets one itself.
@@ -101,6 +123,11 @@ def _no_live_memory_floor(monkeypatch):
     if gate is None:
         from warp2.work import memory_gate as gate
     monkeypatch.setattr(gate, "MIN_FREE_MB", 0)
+    # Intention (2026-11-08, warp2/work/background_room.py): the room kept for the rest of the machine is measured
+    # from the live machine; a test sees a quiet machine instead - nothing outside, nothing used - so neither the
+    # floor nor the Eye's pairs move with what the machine runs that moment. Tests of the room set their own.
+    from warp2.work import background_room as room
+    monkeypatch.setattr(room, "_ROOM", {"": room.BackgroundRoom(None, _QuietMachine())})
     yield
     from warp2.record.locks import close_handles
     close_handles()

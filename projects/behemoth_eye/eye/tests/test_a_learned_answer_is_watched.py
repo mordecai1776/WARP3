@@ -9,7 +9,8 @@
 #    An answer the Eye can say leaves the set it still has to learn and is
 #    watched: read again after each lesson, put back in the set when it
 #    gets it wrong, and let go once it has stayed right as many lessons as
-#    it took to learn. The watch is saved with the Eye.
+#    it took to learn. The watch is saved with the Eye. The save/load check
+#    learns inside a turn, as the live say pair does (BUILD_LOG 1104).
 #  User intention (Andrew, 2026-10-16): "Then lets do b" — the Eye checks
 #    again on answers it "learned", since the next lesson can make it forget.
 # ============================================================================
@@ -72,10 +73,16 @@ def test_a_watched_answer_stays_watched_until_it_has_been_right_as_long_as_it_to
 def test_the_watch_is_saved_and_loaded(tmp_path):
     warp = WarpEye.for_state(tmp_path)
     hi = warp.piece([{"name": "user", "weight": 1.0, "says": "hi there", "holds": []}], WEB)
-    for _ in range(60):
-        warp.learn_to_say(hi, ["hello", ",", "friend", "!"])
-        if warp.watched:
-            break
+    # Intention (Claude, 2026-11-02, BUILD_LOG 1104): the live say pair learns inside a turn (train_chat's clock),
+    # and since BUILD_LOG 1102 a lesson inside a turn teaches its rows until they are said. Outside a turn a lesson
+    # is one step, and a new pair needs about 134 steps to say this answer, so 60 lessons never got it to the
+    # watch. Learning inside a turn, as the warp does, gets it there; what is checked (the watch is saved and
+    # loaded) is unchanged.
+    with warp.eye.within(600.0):
+        for _ in range(60):
+            warp.learn_to_say(hi, ["hello", ",", "friend", "!"])
+            if warp.watched:
+                break
     assert warp.watched and warp.watched[0]["lessons"] >= 1
     warp.save(force=True)
     WarpEye.forget(tmp_path)

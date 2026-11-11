@@ -12,8 +12,9 @@
 #    group a dot, the opposite cut marked, a picked group's facts and ties,
 #    the strongest relations, one name with its mix; and down the right,
 #    what the Eye uses now — its group ringed in the tree, and a click on a
-#    name going there; and a web in use too big to read is walked one name
-#    at a time, found by name, and drawn whole on ask.
+#    name going there; the strongest ties in use as plain bars, the names
+#    found by name; and the 96 MB hierarchy read small, in its own process,
+#    only when the Eye wrote it again (BUILD_LOG 1477).
 #  User intention (Andrew, 2026-09-25): "Add an Eye tree tab" — "with more of
 #    a visuals centered concept".
 # ============================================================================
@@ -78,10 +79,11 @@ def test_the_eye_tree_tab_draws_the_hierarchy_the_eye_wrote(app, tmp_path):
          "cycles": [[0, ["hot", "warm"]]], "actions": []}), encoding="utf-8")
     whole = EyeTreePage(feed)
     whole.show()
-    whole.now.show()
     page = whole.view
     page.draw({})
-    end = time.time() + 20
+    # Intention (BUILD_LOG 1477): the hierarchy is now read in a child process; on the busy home PC (measured
+    # 2026-11-09, the full app tests failed this at 20 s and passed alone in 19 s) that start needs longer.
+    end = time.time() + 90
     while time.time() < end and not page.tree.dots:
         app.processEvents()
         time.sleep(0.05)
@@ -89,82 +91,36 @@ def test_the_eye_tree_tab_draws_the_hierarchy_the_eye_wrote(app, tmp_path):
     assert page.cards["opposite"].value.text() == "2"
     assert page.ties.rows and any(v < 0 for _w, v in page.ties.rows) and any(v > 0 for _w, v in page.ties.rows)
     ties = len(page.ties.rows)
-    ticks.standing.emit({})
-    end = time.time() + 20
-    while time.time() < end and not whole.now.in_use_groups:
-        app.processEvents()
-        time.sleep(0.05)
-    heat = next(u for u, d in page.tree.dots.items() if d.pen().color().name() == "#facc15")
-    assert whole.now.in_use_groups == [heat] and "cycle 0" in whole.now.used.text()
-    whole.now._went("n:cold")
-    assert page.name_pick.currentText() == "cold"
+    assert not hasattr(whole, "now"), "BUILD_LOG 1480: the Eye's in-use panel is gone"
     page.name_pick.setCurrentText("hot")
     assert page.name_ties.rows and page.mix_bars.rows
     page.switch.setCurrentItem("actions")
     page._side("actions")
     assert not page.tree.dots
     print(f"\n  [OK] {7} groups drawn, 2 opposite cuts, {ties} ties as bars; hot's mix shown; "
-          f"in use now: hot and warm ringed, and a click on cold went there")
+          f"no in-use panel")
     whole.close()
 
 
-def test_a_large_web_in_use_is_walked_one_name_at_a_time_and_found_by_name(app, tmp_path):
-    from warp2.app.parts.eye_now import EyeNow
-    state = tmp_path / "state"
-    home = state / "models" / "eye"
+def test_the_hierarchy_is_read_small_in_its_own_process_and_only_again_when_written(tmp_path):
+    """Intention (BUILD_LOG 1477): one table of weights instead of a list of rows; read again only after a new save."""
+    pytest.importorskip("numpy")
+    from warp2.app.parts.eye_digest import Relations, digest_home, read_digest
+    home = tmp_path / "models" / "eye"
     home.mkdir(parents=True)
-    names = [f"part: thing {i}" for i in range(120)]
-    relations = [[names[i], names[(i * 7 + 3) % 120], 0.6 if i % 2 else -0.5, 40.0] for i in range(120)]
-    view = EyeNow(state)
-    view.resize(320, 900)
-    view.show()
-    view.set_side({"tree": {"uid": 0, "members": names, "sides": []}, "relations": relations})
-    view._fill({"at": time.time(), "kind": "look", "piece": "piece 1", "gap": 0.5, "made": [],
-                "cycles": [[0, names[:60]], [1, names[60:]]], "actions": []})
-    app.processEvents()
-    first = view.web.focus
-    assert first and len(view.web.dots) < 120, "too many to read: the web is walked"
-    assert "fired" in view.used.text() and view.names.count() == 120
-    other = next(n for n in view.web.dots if n != first)
-    view._walk(other)
-    assert view.web.focus == other
-    view.find.setText("thing 11")
-    shown = [view.names.item(i).text() for i in range(view.names.count()) if not view.names.item(i).isHidden()]
-    assert shown and all("thing 11" in s for s in shown)
-    view._went("w:whole")
-    assert len(view.web.dots) == 120
-    print(f"\n  [OK] 120 names in use: walked from {first} to {other} ({len(shown)} found by 'thing 11'); whole on ask")
-    view.close()
-
-
-def test_signed_web_keeps_one_edge_per_pair_and_refreshes_values(app):
-    """Intention: repeated and reverse relations draw once, and redraws use the new observations."""
-    from warp2.app.parts.eye_web import EyeWeb, SignedLink
-    view = EyeWeb()
-    relations = [["a", "b", -0.5, 1], ["b", "a", -0.5, 1], ["a", "b", -0.5, 1]]
-    view.show_web(["a", "b"], relations, ["a", "b"], whole=True)
-    links = [item for item in view.scene().items() if isinstance(item, SignedLink)]
-    assert len(links) == 1 and links[0].value == -0.5
-    view.show_web(["a", "b"], [["a", "b", 0.75, 1]], ["a", "b"], whole=True)
-    links = [item for item in view.scene().items() if isinstance(item, SignedLink)]
-    assert len(links) == 1 and links[0].value == 0.75
-    view.close()
-
-
-def test_signed_web_can_expand_again_after_collapsing(app):
-    """Intention: drawing-time deduplication must not hide an edge removed by navigation."""
-    from warp2.app.parts.eye_web import EyeWeb
-    view = EyeWeb()
-    view.show_web(["a"], [], ["a"], whole=True)
-    nodes, edges = [{"id": "b", "label": "b"}], [("a", "b", "tie")]
-    assert view.expand("a", nodes, edges) == 1
-    view.expand("a", [], [("b", "a", "tie")])
-    assert len(view.dots["a"].links) == 1
-    assert view.collapse("a") == 1
-    assert not view.dots["a"].links
-    assert view.expand("a", nodes, edges) == 1
-    assert len(view.dots["a"].links) == 1
-    view.close()
+    rows = [["a", "b", 0.5, 3.0], ["b", "c", -0.9, 2.0], ["a", "c", 0.1, 1.0], ["c", "b", -0.8, 2.0]]
+    (home / "hierarchy.json").write_text(json.dumps({"concepts": {"relations": rows, "tree": {"uid": 0}},
+                                                     "actions": {}, "tasks": {}}), encoding="utf-8")
+    got = read_digest(tmp_path, seconds=60)
+    table = got["concepts"]["relations"]
+    assert isinstance(table, Relations) and len(table) == 3 and got["concepts"]["tree"] == {"uid": 0}
+    assert table.strongest() == [("b", "c", pytest.approx(-0.8)), ("a", "b", 0.5), ("a", "c", pytest.approx(0.1))]
+    assert table.strongest({"a", "c"}) == [("a", "c", pytest.approx(0.1))]
+    assert [o for o, _v in table.ties("c")] == ["b", "a"] and table.ties("nobody") == []
+    made = (digest_home(tmp_path) / "concepts.npz").stat().st_mtime_ns
+    read_digest(tmp_path, seconds=60)
+    assert (digest_home(tmp_path) / "concepts.npz").stat().st_mtime_ns == made
+    assert got["digest_why"] == ""
 
 
 def test_deferred_scale_is_shown_as_prior_or_unknown(app, tmp_path):

@@ -21,11 +21,22 @@
 #    Only a FINISHED gate's closing score counts as its measured time
 #    (BUILD_LOG 1016): the running score printed every 50 tests is not the
 #    gate's length, and a cut-off gate leaves only that one behind.
+#    A FAILED gate's output is kept before triage runs again (BUILD_LOG 1475):
+#    the rerun writes over tests.out.txt, so the failing test and its reason
+#    are copied to tests.failed.txt and a dated copy under
+#    state/diagnostics/failed_gates/, which no later run writes over.
+#    PATIENCE BOUNDS STILLNESS (BUILD_LOG 1490): a gate past its patience is
+#    read for work (warp2/record/working.py) and waited for while it works;
+#    it is ended as hung only after a whole patience with none, or once it
+#    has used its set amount of compute (its patience on every processor).
 #  User intention (Andrew): the bat's own note says a continuous run "starts
 #    only when the fast, CPU-safe regression gate passes". Found 2026-10-09
 #    (check F5): the watcher's restarts and the window's Start skipped it.
 #    Open item from the hourly prompt: "the watcher ends a start-up test run
 #    that has hung past its patience".
+#    2026-11-09 22:41: "make the time constraints more adaptive and have it do
+#    checks for freezes. We should allow for long times." 22:53: "All work on
+#    the warp should use a set amount of compute." (BUILD_LOG 1490.)
 # ============================================================================
 """The fast regression gate, run before any continuous start."""
 from __future__ import annotations
@@ -129,6 +140,44 @@ class Hung:
         return said
 
 
+class FailedGate:
+    """Intention: keep a failed gate's output where no later gate run can write over it.
+
+    Found 2026-11-09 (BUILD_LOG 1473/1474): the gate failed, triage set 15
+    files aside and ran the gate again; the passing rerun wrote over
+    tests.out.txt, so the failing test and its reason were lost and the set-
+    aside could not be checked afterwards. Keep everything (Andrew).
+    """
+
+    def __init__(self, root: Path) -> None:
+        """Intention: know where the gate writes its output and where the kept copies go."""
+        diagnostics = Path(root) / "state" / "diagnostics"
+        self.out = diagnostics / "tests.out.txt"
+        self.latest = diagnostics / "tests.failed.txt"
+        self.folder = diagnostics / "failed_gates"
+
+    def keep(self) -> Path | None:
+        """Intention: copy the failed output to tests.failed.txt and a dated copy; never raise."""
+        try:
+            text = self.out.read_bytes()
+        except OSError:  # fault: ok - no gate output to keep; None tells the caller nothing was kept (BUILD_LOG 1477)
+            return None
+        try:
+            self.folder.mkdir(parents=True, exist_ok=True)
+            dated = self.folder / time.strftime("tests.failed-%Y%m%d-%H%M%S.txt")
+            n = 1
+            while dated.exists():
+                dated = self.folder / time.strftime(f"tests.failed-%Y%m%d-%H%M%S-{n}.txt")
+                n += 1
+            dated.write_bytes(text)
+            self.latest.write_bytes(text)
+            print(f"[WARP2] gate failed; its output is kept in {dated}", flush=True)
+            return dated
+        except OSError as exc:
+            print(f"[WARP2] gate failed; could not keep its output: {exc}", flush=True)
+            return None
+
+
 def passes(root: Path, state: Path | None = None) -> bool:
     """Whether the prestart regression gate passes in this tree.
 
@@ -143,6 +192,7 @@ def passes(root: Path, state: Path | None = None) -> bool:
     root = Path(root)
     if _gate_once(root):
         return True
+    FailedGate(root).keep()
     try:
         from warp2.builders.triage import Triage
         report = Triage(root, Path(state) if state else root / "state").run(lambda: _gate_once(root))
@@ -165,13 +215,34 @@ def _gate_once(root: Path) -> bool:
     process = subprocess.Popen([sys.executable, "-B", str(root / "run_tests.py"), "--preflight"],
                                cwd=str(root), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                                stderr=subprocess.DEVNULL, **group, **quiet())
-    try:
-        return process.wait(timeout=patience) == 0
-    except subprocess.TimeoutExpired:
-        hung = Hung(root)
-        hung.end(process)
-        print("[WARP2] " + hung.note(patience).strip(), flush=True)
-        return False
+    return _waited(root, process, patience)
+
+
+def _waited(root: Path, process, patience: float, last_work=None) -> bool:
+    """Intention (Andrew, 2026-11-09 22:41: "make the time constraints more adaptive and have it do checks for
+    freezes. We should allow for long times"; BUILD_LOG 1490): PATIENCE BOUNDS STILLNESS, NOT WORK. The gate is
+    waited for one patience; past it, it is read for work (warp2/record/working.py) and waited for again while it
+    works, and ended as hung only once it has done none for a whole patience - or has used its set amount of
+    compute (22:53: "All work on the warp should use a set amount of compute"): its patience on every processor."""
+    work = None
+    while True:
+        try:
+            return process.wait(timeout=patience) == 0
+        except subprocess.TimeoutExpired:
+            if work is None:
+                if last_work is None:
+                    from warp2.record.working import LastWork as last_work
+                work = last_work(process.pid)
+                continue
+            from warp2.record.working import compute_for
+            if work.still_for() < patience and work.spent() < compute_for(patience):
+                print(f"[WARP2] the prestart gate is past its patience ({patience:.0f} s) and still working; "
+                      "waiting on.", flush=True)
+                continue
+            hung = Hung(root)
+            hung.end(process)
+            print("[WARP2] " + hung.note(patience).strip(), flush=True)
+            return False
 
 
 def main(argv: list | None = None) -> int:
@@ -184,7 +255,8 @@ def main(argv: list | None = None) -> int:
     root = Path(args[0]) if args else Path.cwd()
     if not passes(root):
         print("[WARP2] Prestart regression failed. Runner was not started; "
-              "see state\\diagnostics\\tests.out.txt.", flush=True)
+              "see state\\diagnostics\\tests.failed.txt (first failure) "
+              "and tests.out.txt (last try).", flush=True)
         return 1
     from warp2 import run
     where = ["--root", str(root)] + (["--state", str(args[1])] if len(args) > 1 else [])

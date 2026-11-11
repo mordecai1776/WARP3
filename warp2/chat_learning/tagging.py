@@ -3,7 +3,7 @@
 # ============================================================================
 #  Pathway   : WARP2/warp2/chat_learning/tagging.py
 #  Used by   : warp2/chat_learning/{simulate,learning}.py; tests.
-#  Uses      : warp2/chat_learning/asking.py.
+#  Uses      : warp2/chat_learning/{asking,ledger,files}.py.
 #  Description:
 #    Every model tags every other model's answer. A tag is WARP2's formed
 #    tag — {name, says, why, weight, holds} — with a weight from -1 to 1
@@ -15,6 +15,13 @@
 #    tags matched the agreed ones (their overlap over their union) is what
 #    its trust is learned from. Taggers are asked most trusted first, and
 #    asking stops once the rest could not change what is agreed.
+#    (2026-11-02, BUILD_LOG 1118) A tagger that gives no tags earns no
+#    trust: silence had matched an empty agreement as a perfect 1.0, so the
+#    two models that never tag (moondream, qwen3:4b) became the most
+#    trusted, were asked first, and settled every reply as having no agreed
+#    tag — 0 tags taught, turn after turn. The trust earned under that rule
+#    is forgotten once (TrustReset). And every tagger is shown the names
+#    already in use, so the same thing is named the same way.
 #  User intention (Andrew, 2026-09-20): "have all of them tag the responses
 #    of each other". "tags are tokens".
 # ============================================================================
@@ -75,16 +82,31 @@ def settled(by: dict, trust: dict, waiting: float) -> bool:
     return all(support > total / 2.0 or support + waiting <= total / 2.0 for support in given.values())
 
 
-def tag_reply(fleet, taggers: list, turns: list, reply: str, trust: dict = None) -> dict:
+def named_already(known) -> str:
+    """The line that shows a tagger the names already in use, or "" when there are none.
+
+    Intention (BUILD_LOG 1118): agreement needs the same name from more than
+    half the trust, and free-chosen names almost never coincide ("greeting",
+    "greets", "salutation"). Shown the names in use, a tagger reuses one
+    when it fits and makes a new one only when none does.
+    """
+    names = sorted({str(n) for n in known or () if str(n).strip()})
+    if not names:
+        return ""
+    return ("\nNames already in use — reuse one exactly when it fits, make a new one only when none fits: "
+            + ", ".join(names))
+
+
+def tag_reply(fleet, taggers: list, turns: list, reply: str, trust: dict = None, known=()) -> dict:
     """Every tagger's tags for one reply, by tagger — asked most trusted first, until what is agreed is decided.
 
     Intention: all of them tag, until more asking could not change which
     tags are agreed (`settled`); the rest are then not asked, which is
     where most of the tagging's cost goes. The weights of agreed tags are
-    read from the taggers asked.
+    read from the taggers asked. `known` is the names already in use.
     """
     trust = trust or {}
-    prompt = PROMPT.format(context=context_of(turns), reply=reply)
+    prompt = PROMPT.format(context=context_of(turns), reply=reply) + named_already(known)
     order = sorted(taggers, key=lambda m: (-trust.get(m, 1.0), m))
     by: dict = {}
     for at, model in enumerate(order):
@@ -121,7 +143,40 @@ def agree(by: dict, trust: dict) -> list:
 
 
 def matched(tags: list, agreed: list) -> float:
-    """Intention: how far one tagger's tags matched the agreed ones — their overlap over their union (1 when both are empty)."""
+    """How far one tagger's tags matched the agreed ones — their overlap over their union.
+
+    Intention (BUILD_LOG 1118): a tagger that gave no tags did not tag, so
+    it matched nothing — 0, even when nothing was agreed. It was 1 when both
+    were empty, and silence became the most trusted word.
+    """
     mine, all_of = {t["name"] for t in tags}, {t["name"] for t in agreed}
-    union = mine | all_of
-    return len(mine & all_of) / len(union) if union else 1.0
+    if not mine:
+        return 0.0
+    return len(mine & all_of) / len(mine | all_of)
+
+
+class TrustReset:
+    """The tagging trust earned while silence counted as agreement, forgotten once.
+
+    Intention (BUILD_LOG 1118): those records say who stayed silent, not who
+    tags well; kept, the silent models would hold the most trust for
+    hundreds of turns more. A mark beside the ledger says it was done.
+    """
+
+    def __init__(self, home, ledger) -> None:
+        """Intention: the chat's own folder (for the mark) and its ledger."""
+        from pathlib import Path
+        self.mark = Path(home) / "tagging_rule.json"
+        self.ledger = ledger
+
+    def once(self) -> int:
+        """Intention: the tagging records dropped and the mark written, the first time only; how many were dropped."""
+        if self.mark.is_file():
+            return 0
+        from warp2.chat_learning.files import write_json
+        from warp2.chat_learning.ledger import TAGGING
+        dropped = self.ledger.forget(TAGGING)
+        self.ledger.save()
+        write_json(self.mark, {"rule": "a tagger that gives no tags earns no trust", "build_log": 1118,
+                               "dropped": dropped})
+        return dropped

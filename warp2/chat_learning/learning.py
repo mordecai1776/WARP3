@@ -4,7 +4,7 @@
 #  Pathway   : WARP2/warp2/chat_learning/learning.py
 #  Used by   : warp2/work/side/chat.py (ChatStep); tests.
 #  Uses      : warp2/chat_learning/{scenario,simulate,lessons,ledger,shelf,
-#              datasets,turns}.py; projects/behemoth_eye/eye/warp_eye.py
+#              datasets,turns,lesson_share,tagging}.py (tagging: TrustReset); projects/behemoth_eye/eye/warp_eye.py
 #              (through the WarpEye it is given); (stdlib) json, pathlib.
 #  Description:
 #    One turn of the chat's learning:
@@ -31,6 +31,9 @@
 #    new; a page is one row, doubling while pages hold no conversation.
 #    With one model, it tags the data's and the Eye's answers (never its
 #    own); with none, nothing runs.
+#    (2026-11-02, BUILD_LOG 1118) A row about a picture is never a
+#    conversation here (datasets.about_a_picture), and the tagging trust
+#    earned while silence counted as agreement is forgotten once.
 #  User intention (Andrew, 2026-09-20): the chat's learning — "a simulation
 #    with the other models", "start looking up datasets", "build in the
 #    current active from datasets and compress the rest", "gives the best
@@ -44,10 +47,12 @@ from pathlib import Path
 
 from warp2.chat_learning import datasets
 from warp2.chat_learning.lessons import said, score, score_held, see, speak, teach
+from warp2.chat_learning.lesson_share import LessonShare
 from warp2.chat_learning.ledger import TEACHING, Ledger
 from warp2.chat_learning.scenario import from_conversation, generated
 from warp2.chat_learning.shelf import Shelf, row_sha
 from warp2.chat_learning.simulate import converse
+from warp2.chat_learning.tagging import TrustReset
 from warp2.chat_learning.turns import ChatTurns
 from warp2.chat_learning.files import read_json, write_json
 
@@ -80,6 +85,8 @@ class ChatLearning:
         self.seconds = float(seconds or 0.0)
         self.home = self.state / "chat_learning"
         self.ledger = Ledger(self.home)
+        # Intention (BUILD_LOG 1118): the trust earned while silence counted as agreement is forgotten, once.
+        TrustReset(self.home, self.ledger).once()
         self.shelf = Shelf(self.home)
         held_path = self.home / "held_out.json"
         self.held_out = set(read_json(held_path, [], list))
@@ -94,6 +101,12 @@ class ChatLearning:
                                     (*self.shelf.active.keys(), *self.shelf.dry.keys())}
         where = self.home / "read_at.json"
         self.read_at = read_json(where, {}, dict)
+
+    @staticmethod
+    def _talk(row) -> list:
+        """Intention (BUILD_LOG 1118): a row as a conversation the chat can learn — none for a row about a picture
+        (datasets.about_a_picture), whose picture the models never see."""
+        return [] if datasets.about_a_picture(row) else datasets.conversation_of(row)
 
     @staticmethod
     def _scenario_key(scenario) -> str:
@@ -137,7 +150,7 @@ class ChatLearning:
     def _from_active(self, want: str):
         """Intention: a row in use that teaches what is wanted (any, when nothing is)."""
         for sha, item in self.shelf.active.items():
-            messages = datasets.conversation_of(item["row"])
+            messages = self._talk(item["row"])
             if messages and (not want or want in item["teaches"]):
                 scenario = from_conversation(messages, f"dataset:{item['source']}", [want] if want else [])
                 if self._scenario_key(scenario) not in self.held_out:
@@ -148,7 +161,7 @@ class ChatLearning:
         """Intention: a dehydrated row that matches what is wanted, made active again."""
         for sha in self.shelf.matching(want) if want else []:
             item = self.shelf.wet(sha)
-            messages = datasets.conversation_of(item["row"])
+            messages = self._talk(item["row"])
             if messages:
                 scenario = from_conversation(messages, f"dataset:{item['source']}", [want])
                 if self._scenario_key(scenario) not in self.held_out:
@@ -164,7 +177,7 @@ class ChatLearning:
             size = int(self.read_at.get(f"{name}#page", 1))
             page = datasets.hub_rows(name, at, size, self.get)
             self.read_at[name] = at + len(page)
-            usable = any(datasets.conversation_of(r) for r in page)
+            usable = any(self._talk(r) for r in page)
             self.read_at[f"{name}#page"] = 1 if usable else min(size * 2, VIEWER_MOST)
             yield [(f"hf:{name}#{at + i}", row) for i, row in enumerate(page)]
 
@@ -180,7 +193,7 @@ class ChatLearning:
             for source, row in page:
                 if self.shelf.known(row_sha(row)):
                     continue
-                messages = datasets.conversation_of(row)
+                messages = self._talk(row)
                 scenario = (from_conversation(messages, f"dataset:{source}", [want] if want else [])
                             if messages else None)
                 usable = scenario is not None and self._scenario_key(scenario) not in self.held_out
@@ -232,15 +245,26 @@ class ChatLearning:
 
     def _act(self, scenario, models: list, held: bool = False) -> dict:
         """Intention: one scenario acted out, seen, taught from and scored — or, held back, only scored."""
-        simulation = converse(self.fleet, scenario, models, self.ledger, self._eye_answer)
         if held:
+            simulation = converse(self.fleet, scenario, models, self.ledger, self._eye_answer)
             score_held(simulation, self.ledger)
             return {"source": scenario.source, "held": True, "taught": [],
                     "answers": sum(len(s["candidates"]) for s in simulation["steps"]),
                     "eye_answered": sum(1 for s in simulation["steps"] if "eye" in s["candidates"])}
-        seen = see(self.warp, simulation)
-        taught = teach(self.warp, simulation, self.ledger, seconds=self.seconds)
-        words = speak(self.warp, simulation)
+        # Intention (BUILD_LOG 1113; Andrew, 2026-10-16: "get everything in working order"): the asking runs in its
+        # own part of what is left of the turn and the rest is kept for the lessons (lesson_share.py), so the say
+        # lesson no longer starts after the turn is spent. A scenario held back has no lessons and keeps the turn.
+        share = LessonShare(self.home)
+        own = getattr(getattr(self.warp, "eye", None), "clock", None)
+        # Intention (BUILD_LOG 1115, Muse-1092): the lessons claim for the rows this scenario can give (its turns,
+        # each answered by the models and by the data or the Eye), then the rows it gave are filed with their cost.
+        with share.asking(own, rows=int(getattr(scenario, "turns", 0) or 0) * (len(models) + 1)):
+            simulation = converse(self.fleet, scenario, models, self.ledger, self._eye_answer)
+        share.rows(sum(len(s["candidates"]) for s in simulation["steps"]))
+        with share.lessons(own):
+            seen = see(self.warp, simulation)
+            taught = teach(self.warp, simulation, self.ledger, seconds=self.seconds)
+            words = speak(self.warp, simulation)
         score(simulation, self.ledger)
         return {"source": scenario.source, "answers": sum(len(s["candidates"]) for s in simulation["steps"]),
                 "turns": seen, "taught": taught, "words_taught": words,

@@ -7,7 +7,7 @@
 #              learning step); warp2/ask/until.py (catches LowMemory and ends
 #              the part early, keeping where it got to).
 #  Uses      : warp2/work/memory_gate.py (free_physical_bytes, free_commit_bytes,
-#              MIN_FREE_MB —
+#              floor_bytes —
 #              the runner's own floor and its reading of free memory);
 #              stdlib gc; torch when it is there.
 #  Description:
@@ -73,12 +73,12 @@ def above_floor(where: str, free=None) -> int | None:
     cannot report its memory is never stopped on a guess.
     """
     read = free if free is not None else _free_now
-    floor = int(memory_gate.MIN_FREE_MB) * 2 ** 20
+    floor = memory_gate.floor_bytes()
     have = read()
     if floor <= 0 or have is None or have >= floor:
         return have
     give_back()
     have = read()
     if have is not None and have < floor:
-        raise LowMemory(f"{where}: {have / 2 ** 20:.0f} MB free, under the floor of {memory_gate.MIN_FREE_MB} MB")
+        raise LowMemory(f"{where}: {have / 2 ** 20:.0f} MB free, under the floor of {floor / 2 ** 20:.0f} MB")
     return have

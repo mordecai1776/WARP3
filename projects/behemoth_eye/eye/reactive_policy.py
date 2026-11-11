@@ -160,15 +160,17 @@ class ReactivePolicy:
             "last_health": self.last_health,
             "perceptual_enabled": self.perceptual_enabled,
         }
-        p.write_text(json.dumps(data, indent=2), encoding="utf-8")
+        from warp2.record.kept_file import write_kept
+        write_kept(p, data, indent=2)  # whole, under a temporary name (2026-11-07)
 
     def load(self, path: Path | str) -> None:
-        """Restore policy state."""
+        """Restore policy state; a file that cannot be read stops here (never the defaults saved over it)."""
+        from warp2.record.kept_file import read_kept
         p = Path(path)
         if not p.is_file():
             return
+        data = read_kept(p, dict)
         try:
-            data = json.loads(p.read_text(encoding="utf-8"))
             self.high_weight = float(data.get("high_weight", self.high_weight))
             self.edge_weight = float(data.get("edge_weight", self.edge_weight))
             self.var_weight = float(data.get("var_weight", self.var_weight))

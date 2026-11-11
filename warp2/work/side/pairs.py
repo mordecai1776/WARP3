@@ -5,11 +5,14 @@
 #  Used by   : warp2/work/side/turns.py, warp2/work/side/progress.py
 #              (PairsStep.level).
 #  Uses      : warp2/train/block_pairs.py (BlockPairs.train_step, through
-#              Shared.pairs), warp2/work/side/step.py, warp2/work/side/shared.py.
+#              Shared.pairs), warp2/work/side/step.py, warp2/work/side/shared.py,
+#              warp2/makers/skills.py.
 #  Description:
 #    One turn of teaching the WARP's Eye from the training blocks: each
 #    domain is a part of the Eye (the verb keeps its old name so the record
 #    of its turns carries on).
+#    Each domain's held-back accuracy also goes into the skills table
+#    (warp2/makers/skills.py, BUILD_LOG 1466), where general practice finds it.
 #  User intention (Andrew, 2026-09-19):
 #    "get the eye in place of the pop network in all places where the master
 #    is the entire eye and all the rest are just parts."
@@ -30,11 +33,58 @@ class PairsStep(Step):
     produced = ("state:models",)
     learning = True
 
+    # Intention (Andrew, 2026-11-08 15:39; warp2/work/side/pairs_child.py): what is chosen in the runner, kept for
+    # after_child, which notes it once the child has taught it.
+    _chosen = None
+
+    def child(self):
+        """The teaching as a child process runs it, or None to teach here.
+
+        Intention (Andrew, 2026-11-08 15:39: the program must not take the machine's whole memory): measured that
+        day, this step ran five hours inside the runner and the runner grew to 10 GB; in a child the Eye's memory ends
+        with the child. The blocks are chosen here, where the store is. A stand-in with no state, or
+        WARP2_PAIRS_INLINE=1, teaches here.
+        """
+        import os
+        if os.environ.get("WARP2_PAIRS_INLINE") == "1" or getattr(self.shared, "state", None) is None:
+            return None
+        from warp2.work.side.pairs_child import BlocksInChild
+        chosen, by_domain, walked, of = self.shared.pairs.choose()
+        if not by_domain:
+            return None
+        self._chosen = (chosen, by_domain, walked, of)
+        return BlocksInChild(self.shared.state, by_domain)
+
+    def before_child(self) -> None:
+        """Intention: the runner's Eye saved and let go, so the child's Eye reads the latest work."""
+        from warp2.work.side.asked_child import put_down_picture_work
+        put_down_picture_work()
+
+    def after_child(self, value) -> None:
+        """Intention: the runner's copies dropped (the child's save is newer); the walk and the blocks' tags noted;
+        said in the thread."""
+        from warp2.work.side.asked_child import put_down_picture_work
+        put_down_picture_work(save=False)
+        kept, self._chosen = self._chosen, None
+        if kept is None or not isinstance(value, dict) or not value.get("in_child"):
+            return
+        chosen, by_domain, walked, of = kept
+        self._said(self.shared.pairs.note(chosen, by_domain, value.get("checked") or {}, walked, of))
+
     def body(self) -> dict:
         """Intention: teach, then say how each domain's pair does on what it has not seen."""
-        got = self.shared.pairs.train_step()
+        return self._said(self.shared.pairs.train_step())
+
+    def _said(self, got) -> dict:
+        """Intention: how each domain's pair does on what it has not seen, in the thread; the turn's receipt."""
         checked = ", ".join(f"{d} {round(100 * c['normal']['accuracy'])}%/{round(100 * c['inverse']['accuracy'])}%"
                             for d, c in got.checked.items())
+        # Intention (BUILD_LOG 1466): each domain's held-back accuracy into the skills table, where practice finds it.
+        from warp2.makers.skills import note_skill
+        state = getattr(self.shared, "state", None)
+        for domain, c in (got.checked.items() if state is not None else ()):
+            note_skill(state, f"blocks: {domain}", "blocks", (c.get("normal") or {}).get("accuracy"),
+                       "held-back right, normal network")
         self.shared.tell(
             f"Eye blocks: taught {got.blocks} blocks ({got.walked_to} of {got.of} walked); "
             f"held-back right, normal/inverse: {checked or 'nothing yet'}",

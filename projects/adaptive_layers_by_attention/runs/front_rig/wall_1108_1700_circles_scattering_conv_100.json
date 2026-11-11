@@ -1,0 +1,129 @@
+{
+ "id": "wall_1108_1700_circles_scattering_conv_100",
+ "kind": "wall",
+ "choices": {
+  "grid": "circles",
+  "fixed": "scattering",
+  "reader": "conv",
+  "per_class": 100,
+  "rings": 16,
+  "spokes": 48,
+  "spacing": "even",
+  "views": "eight",
+  "overlap": 1.5,
+  "disc_points": 24,
+  "scat_scales": 2,
+  "scat_angles": 6,
+  "scat_size": 7,
+  "random_width": 64,
+  "random_size": 5,
+  "widths": [
+   32,
+   64,
+   128
+  ],
+  "flex_share": 0.2,
+  "flex_hidden": 32,
+  "flex_basis": 9,
+  "epochs": 30,
+  "lr": 0.001,
+  "weight_decay": 0.0005,
+  "batch": 128
+ },
+ "conditions": [
+  "size32",
+  "size24",
+  "size48",
+  "quarter_turn",
+  "turn15",
+  "shift"
+ ],
+ "device": "cuda",
+ "repeats": [
+  {
+   "seed": 7,
+   "rows": 1000,
+   "params": 377738,
+   "seconds": 53.8,
+   "best_held": 0.368,
+   "best_epoch": 20,
+   "under": {
+    "size32": 0.3731,
+    "size24": 0.3471,
+    "size48": 0.3686,
+    "quarter_turn": 0.3722,
+    "turn15": 0.361,
+    "shift": 0.2236
+   }
+  },
+  {
+   "seed": 8,
+   "rows": 1000,
+   "params": 377738,
+   "seconds": 66.8,
+   "best_held": 0.383,
+   "best_epoch": 20,
+   "under": {
+    "size32": 0.3699,
+    "size24": 0.3431,
+    "size48": 0.3654,
+    "quarter_turn": 0.3727,
+    "turn15": 0.3572,
+    "shift": 0.2275
+   }
+  },
+  {
+   "seed": 9,
+   "rows": 1000,
+   "params": 377738,
+   "seconds": 42.2,
+   "best_held": 0.377,
+   "best_epoch": 19,
+   "under": {
+    "size32": 0.3818,
+    "size24": 0.35,
+    "size48": 0.3712,
+    "quarter_turn": 0.3821,
+    "turn15": 0.3655,
+    "shift": 0.2408
+   }
+  }
+ ],
+ "held": {
+  "mean": 0.37600000000000006,
+  "sd": 0.007549834435270756,
+  "n": 3
+ },
+ "under": {
+  "size32": {
+   "mean": 0.37493333333333334,
+   "sd": 0.006158192375472947,
+   "n": 3
+  },
+  "size24": {
+   "mean": 0.34673333333333334,
+   "sd": 0.0034645827069552273,
+   "n": 3
+  },
+  "size48": {
+   "mean": 0.3684,
+   "sd": 0.0029051678092667757,
+   "n": 3
+  },
+  "quarter_turn": {
+   "mean": 0.37566666666666665,
+   "sd": 0.005577036249956912,
+   "n": 3
+  },
+  "turn15": {
+   "mean": 0.3612333333333333,
+   "sd": 0.004154916766113761,
+   "n": 3
+  },
+  "shift": {
+   "mean": 0.23063333333333333,
+   "sd": 0.009017945072650045,
+   "n": 3
+  }
+ }
+}

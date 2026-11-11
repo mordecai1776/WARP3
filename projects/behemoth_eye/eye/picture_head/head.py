@@ -23,8 +23,10 @@
 #    the real world — the depth (the Eye's depth pair) and the temperature of
 #    the materials (its own pair) — each said known or unknown, and what it
 #    could not tell kept to learn from (picture_head/known.py, reality.py). Which kinds have passed their
-#    lessons (only those fix the pictures the Eye sees), and whether anything
-#    changed since it was last written, are kept too.
+#    lessons (only those fix the pictures the Eye sees), for a pooled pass the
+#    sizes it earned (it fixes only there — picture_head/size_scope.py,
+#    BUILD_LOG 1070), and whether anything changed since it was last
+#    written, are kept too.
 #  User intention (Andrew, 2026-10-27): "it should all use concept pairs for
 #    all of these and these should act as the picture head"; "have it be able
 #    to create its own when needed from data. In a similar way we get hidden
@@ -89,6 +91,9 @@ class PictureHead:
         self.parts: dict = {}
         self.activation = ErrorActivation(device)
         self.passed: set = set()
+        # Intention (Muse-1052; BUILD_LOG 1070): for a kind passed on pooled lessons, the sizes it earned its pass at
+        # (it fixes only there — picture_head/size_scope.py); a kind not named here fixes at every size.
+        self.sizes: dict = {}
         self.changed = False
         self.firing = HeadFiring()
         # Intention (Andrew, 2026-10-27: "Make sure things like depth and temperature are in there as well"; "There
@@ -239,17 +244,23 @@ class PictureHead:
             self.changed = True
         return out
 
-    def mark_passed(self, kinds) -> None:
-        """Intention: the kinds that have passed every lesson step — only these fix the pictures the Eye sees."""
+    def mark_passed(self, kinds, sizes: dict | None = None) -> None:
+        """Intention: the kinds that have passed every lesson step — only these fix the pictures the Eye sees.
+        Intention (Muse-1052; BUILD_LOG 1070): `sizes`, for kinds passed on pooled lessons, the sizes each earned its
+        pass at — it fixes only there; None leaves the sizes as they were."""
         now = {str(k) for k in kinds}
         if now != self.passed:
             self.passed, self.changed = now, True
+        if sizes is not None:
+            scoped = {str(k): sorted(str(s) for s in v) for k, v in dict(sizes).items()}
+            if scoped != self.sizes:
+                self.sizes, self.changed = scoped, True
 
     def kept(self) -> dict:
         """Intention: everything the head holds, to be written beside the Eye."""
         other = {"other": self._other.kept()} if self.real and self._other is not None else {}
         return {**other, "real": self.real, "book": self.book.kept(), "parts": {k: p.kept() for k, p in self.parts.items()},
-                "activation": self.activation.kept(), "passed": sorted(self.passed),
+                "activation": self.activation.kept(), "passed": sorted(self.passed), "sizes": dict(self.sizes),
                 "temperature": self.temperature.kept(), "unknowns": self.unknowns.kept(),
                 "lenses": self.lenses.kept(), "readings": self.readings.kept(),
                 "order": self.order.kept()}
@@ -267,6 +278,7 @@ class PictureHead:
         if kept.get("activation"):
             head.activation = ErrorActivation.restore(kept["activation"], device)
         head.passed = set(kept.get("passed", []))
+        head.sizes = {str(k): list(v) for k, v in dict(kept.get("sizes", {})).items()}
         head.temperature = TemperatureReality.restore(kept.get("temperature"), device)
         head.unknowns = Unknowns(kept.get("unknowns"))
         head.lenses = LensPool(kept.get("lenses"))

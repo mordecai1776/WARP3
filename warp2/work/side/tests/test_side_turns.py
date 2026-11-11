@@ -185,7 +185,7 @@ def test_every_real_step_is_whole(tmp_path):
     no two share a verb, and image practice keeps the competence share Loop.run
     already gave `practice_centering`."""
     verbs = [cls.verb for cls in ORDER]
-    assert len(set(verbs)) == len(verbs) == 35  # with the graph playing against itself (2026-10-28, BUILD_LOG 894), with the concept pairs fed datasets (2026-10-28, BUILD_LOG 868), with stage 1, the true image (2026-10-26, BUILD_LOG 708), with the Eye's depth lessons (2026-10-25, BUILD_LOG 659), with 3 wise men and maths learning (2026-10-08), with the picture pulls and the picture-concept measure (2026-10-03), the Eye's make lessons, tag catch-up, practice, the doctor's sweep, assembling the webs, tag types (2026-09-24), keeping every answer (2026-09-25)
+    assert len(set(verbs)) == len(verbs) == 40  # with the code turn (2026-11-08, BUILD_LOG 1466), with the component search (2026-11-05, BUILD_LOG 1247), with the public side shared (2026-11-03, BUILD_LOG 1155), with the warp growing its own seed (2026-11-02, BUILD_LOG 1073), with the raw capture backlog (2026-11-01, Remy), with the graph playing against itself (2026-10-28, BUILD_LOG 894), with the concept pairs fed datasets (2026-10-28, BUILD_LOG 868), with stage 1, the true image (2026-10-26, BUILD_LOG 708), with the Eye's depth lessons (2026-10-25, BUILD_LOG 659), with 3 wise men and maths learning (2026-10-08), with the picture pulls and the picture-concept measure (2026-10-03), the Eye's make lessons, tag catch-up, practice, the doctor's sweep, assembling the webs, tag types (2026-09-24), keeping every answer (2026-09-25)
     # Intention: the webs take their own turn too (#124).
     assert "keep_webs" in verbs
     assert "learn_depth" in verbs

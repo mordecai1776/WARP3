@@ -18,6 +18,10 @@
 #              The earlier shape of this file -- failed images trained as
 #              negatives, and only human-confirmed references ever used -- is
 #              recorded in `generate`, with why each half of it had to go.
+#              2026-11-09 18:49: "use only internal models" - with
+#              "internal_only" in models.json no Ollama reader is asked
+#              (BUILD_LOG 1483); the house's own picture readers judge
+#              (warp2/house/picture_reader.py, BUILD_LOG 1485).
 from __future__ import annotations
 
 import hashlib
@@ -197,6 +201,13 @@ class VisualLearning:
         one second timeout, so a reader that is not there is refused quickly
         rather than waited on.
         """
+        # Intention (BUILD_LOG 1483): with only internal models (models.json), no Ollama vision reader is asked.
+        # (BUILD_LOG 1485) The house's own picture readers judge instead; with none on its shelf a picture is
+        # "not judged", never passed.
+        from warp2.models.internal import internal_only
+        if internal_only(self.root):
+            from warp2.house.picture_reader import house_readers
+            return house_readers(self.root, self.state)
         from readers import OllamaReader, available_readers
         config_path = self.home / 'settings.json'
         settings = json.loads(config_path.read_text()) if config_path.exists() else {}

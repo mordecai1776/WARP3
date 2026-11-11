@@ -52,7 +52,7 @@ def status(state=None) -> dict:
     # processes held about 12 GB — the rest was invisible here.
     others = _powershell("Get-CimInstance Win32_Process | Where-Object { $_.Name -notmatch '^pyw?(thonw?)?(\\.exe)?$' } | "
                          "Sort-Object PrivatePageCount -Descending | Select-Object -First 10 "
-                         "ProcessId,Name,WorkingSetSize,PrivatePageCount") or []
+                         "ProcessId,ParentProcessId,Name,WorkingSetSize,PrivatePageCount,CommandLine") or []
     others = [others] if isinstance(others, dict) else others
     workload = {}
     if state is not None:
@@ -106,7 +106,12 @@ def status(state=None) -> dict:
                               key=lambda row: -row["private_mb"]),
             "biggest_others": [{"pid": p.get("ProcessId"), "name": str(p.get("Name") or ""),
                                 "working_mb": round(int(p.get("WorkingSetSize") or 0) / 2**20),
-                                "private_mb": round(int(p.get("PrivatePageCount") or 0) / 2**20)}
+                                "private_mb": round(int(p.get("PrivatePageCount") or 0) / 2**20),
+                                # Intention (2026-11-02, BUILD_LOG 1074): who started it and how, so a
+                                # big outside program (three llama-server.exe, ~11 GB, none of them the
+                                # warp's) can be traced to what launched it.
+                                "parent": p.get("ParentProcessId"),
+                                "command": str(p.get("CommandLine") or "")[:240]}
                                for p in others]}
 
 

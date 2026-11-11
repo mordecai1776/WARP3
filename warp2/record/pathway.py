@@ -238,7 +238,8 @@ class Pathway:
         # Written only when there were some, like a receipt.
         # "child_pid" (2026-10-22): which child process ran it, so a cut-off
         # entry can be joined to the progress that child wrote under its mark.
-        for optional in ("receipt", "effect", "stepped_past", "child_pid"):
+        # "memory" (BUILD_LOG 1481): the room a child was given, what it was measured to need and its peak.
+        for optional in ("receipt", "effect", "stepped_past", "child_pid", "memory"):
             if result.get(optional):
                 entry[optional] = result[optional]
         if result.get("value") is not None:
@@ -282,6 +283,9 @@ def _judged(result: dict, deadlines, verb: str) -> dict:
     the same as turns that taught. Read from the body's own answer, never guessed:
       - "worked": False with "worked_why" — the answer says it did nothing (`did`), its look ran out of time
         (`stop_reason`), or it taught nothing it was there to teach (`taught` empty or 0);
+        Intention (2026-11-02, BUILD_LOG 1108): a chat scenario that taught the say pair words
+        (`words_taught` > 0) taught something, even when it taught no tags — measured that day, train_chat
+        seq 13868 taught 5 words (speaker.pt lessons 18 -> 19) and was filed "nothing taught";
       - "over_usual": the seconds and the verb's own measured budget (deadline.py `budget`: its usual cost plus
         its spread), when a body took longer than that — a temperature, beside the outcome, not a verdict on it.
     """
@@ -299,7 +303,8 @@ def _judged(result: dict, deadlines, verb: str) -> dict:
         elif "taught" in value and value.get("taught") in (0, [], {}, None):
             why = "nothing taught"
         elif isinstance(value.get("acted"), list) and value["acted"] and all(
-                isinstance(a, dict) and not a.get("taught") and not a.get("held") for a in value["acted"]):
+                isinstance(a, dict) and not a.get("taught") and not a.get("words_taught") and not a.get("held")
+                for a in value["acted"]):
             why = "nothing taught"
     if why:
         out["worked"] = False

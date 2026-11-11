@@ -17,6 +17,12 @@
 #    the walk goes round again; the Eye as a whole sees every block too.
 #    Refined distribution sampling draws minimal, non-repetitive swaths
 #    balanced across types and levels, updating movement scores.
+#    KEPT AS IT GOES (2026-11-08, BUILD_LOG 1453): the Eye is saved after
+#    each domain is taught, when a save is due by its own measured cost
+#    (eye/save_pace.py), so a turn that is stopped part way keeps what it
+#    had already taught.
+#    A DOMAIN IS NOT STARTED ONCE THE TURN IS OVER (2026-11-10, BUILD_LOG
+#    1500): the domains the turn did not reach are not marked as taught.
 #  User intention (Andrew, 2026-09-19):
 #    This replaces the Eye and Master co-training. "rip all the eye parts
 #    out ... replace it by positive and negative popup networks (one trained
@@ -133,8 +139,20 @@ class BlockPairs:
         Uses RefinedDistributionSampler to pull a balanced swath across types
         and levels, prioritizing blocks with high movement score and filtering
         repetitive data. Post-training, updates block history tags and KG store facts.
+        The three parts (choose, teach, note) are the same here as in a child
+        process (warp2/work/side/pairs_child.py), where the teaching runs.
         """
-        from projects.behemoth_eye.pairs.fronts import VECTOR
+        chosen, by_domain, walked, of = self.choose(limit)
+        checked = self.teach(by_domain)
+        return self.note(chosen, by_domain, checked, walked, of)
+
+    def choose(self, limit: int = 0) -> tuple:
+        """(chosen blocks, {domain: (tags, labels, weights)}, where the walk gets to, how many blocks there are).
+
+        Intention (Andrew, 2026-11-08 15:39: the program must not take the machine's whole memory): what is taught
+        is chosen in the runner, which holds the blocks and the store; the rows are plain values, so the teaching can
+        go to a child process whose memory ends with it.
+        """
         if hasattr(self.ingestor, "pull_from_kg"):
             blocks = self.ingestor.pull_from_kg(limit=10**9)
         else:
@@ -156,19 +174,53 @@ class BlockPairs:
                 rows[1].append(label)
                 rows[2].append(weight)
         by_domain = {d: rows for d, rows in by_domain.items() if rows[0]}
+        return chosen, by_domain, at + len(chosen), len(blocks)
+
+    def teach(self, by_domain: dict) -> dict:
+        """Each domain's rows taught to its part of the Eye, the Eye saved; how each part does on what it held back.
+
+        Intention: only the Eye is used here (`book`, the Eye of the state folder), so this runs the same in the
+        runner or in a child process (a BlockPairs made there with no ingestor).
+        """
+        from projects.behemoth_eye.pairs.fronts import VECTOR
+        book = self.book
+        taught: list = []
         for domain, (vectors, labels, weights) in sorted(by_domain.items()):
-            self.book.learn(f"blocks: {domain}", list(vectors), labels,
-                            [RIGHT, WRONG], VECTOR, weights=weights)
-        if by_domain:
-            self.book.save()
-        walked = at + len(chosen)
+            # Intention (Andrew, 2026-11-10 17:10: "Put it in everywhere"; BUILD_LOG 1500): A DOMAIN IS NOT STARTED
+            # ONCE THE TURN IS OVER. Its blocks keep their place in the walk's history (`note` marks only what was
+            # taught), so they come round again. The first domain is always taught - a turn does some work.
+            if taught and self._turn_is_over():
+                break
+            taught.append(domain)
+            book.learn(f"blocks: {domain}", list(vectors), labels,
+                       [RIGHT, WRONG], VECTOR, weights=weights)
+            # Intention (Andrew, 2026-11-08 20:24: "Make sure when it stops training that it keeps the training it had
+            # already done"; BUILD_LOG 1453): saved after each domain when a save is due - a turn stopped part way (its
+            # deadline, a restart, the machine reset) keeps every domain saved before it. Paced by the save's own
+            # measured cost, so it costs no more than saving already does.
+            book.save()
+        return {domain: book.pair(f"blocks: {domain}", [RIGHT, WRONG], VECTOR).check() for domain in taught}
+
+    @staticmethod
+    def _turn_is_over() -> bool:
+        """Intention: whether the turn this teaching runs inside has ended; no turn open is never over."""
+        from projects.behemoth_eye.eye.turn_clock import current, over
+        return over(current())
+
+    def note(self, chosen: list, by_domain: dict, checked: dict, walked: int, of: int) -> PairsReceipt:
+        """Where the walk got to, and each taught block's history tag; what the turn taught.
+
+        Intention: after the teaching, wherever it ran — the walk moves on and the blocks' tags say how much they moved
+        things only once the Eye has learned them.
+        """
         self.place_file.parent.mkdir(parents=True, exist_ok=True)
         atomic_write_bytes(self.place_file, json.dumps({"at": walked}).encode("utf-8"))
-        checked = {domain: self.book.pair(f"blocks: {domain}", [RIGHT, WRONG], VECTOR).check()
-                   for domain in sorted(by_domain)}
-
         # Intention: update training history tags with movement score and saturation detection
         for block in chosen:
+            # Intention (BUILD_LOG 1500): a block whose domain the turn did not reach was not taught, so its history
+            # is left as it was.
+            if checked and str(block.domain or "general") not in checked:
+                continue
             domain_res = checked.get(str(block.domain or "general"), {})
             normal_check = domain_res.get("normal", {}) if isinstance(domain_res, dict) else {}
             accuracy = float(normal_check.get("accuracy", 0.5)) if isinstance(normal_check, dict) else 0.5
@@ -186,6 +238,7 @@ class BlockPairs:
                 gain=gain,
             )
 
-        return PairsReceipt(blocks=len(chosen), pairs=len(by_domain) + (1 if by_domain else 0),
-                            domains=sorted(by_domain), checked=checked,
-                            walked_to=walked, of=len(blocks))
+        reached = sorted(d for d in by_domain if not checked or d in checked)
+        return PairsReceipt(blocks=len(chosen), pairs=len(reached) + (1 if reached else 0),
+                            domains=reached, checked=checked,
+                            walked_to=walked, of=of)

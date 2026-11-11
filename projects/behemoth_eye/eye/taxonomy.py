@@ -464,22 +464,20 @@ class ConceptTaxonomy:
             "custom_parts": self.custom_parts,
             "custom_connections": self.custom_connections,
         }
-        try:
-            self.taxonomy_path.write_text(json.dumps(data, indent=2), encoding="utf-8")
-        except Exception as exc:
-            logging.getLogger(__name__).warning("ConceptTaxonomy.save: %s: %s", type(exc).__name__, exc)
+        from warp2.record.kept_file import write_kept
+        write_kept(self.taxonomy_path, data, indent=2)
 
     def load(self) -> None:
         """Load persisted taxonomy knowledge."""
         if not self.taxonomy_path.is_file():
             return
-        try:
-            data = json.loads(self.taxonomy_path.read_text(encoding="utf-8"))
-            self.custom_subtypes = data.get("custom_subtypes", {})
-            self.custom_parts = data.get("custom_parts", {})
-            self.custom_connections = data.get("custom_connections", {})
-        except Exception as exc:
-            logging.getLogger(__name__).warning("ConceptTaxonomy.load: %s: %s", type(exc).__name__, exc)
+        # Intention (2026-11-07): a store that cannot be read stops here (warp2/record/kept_file.py); it used to be
+        # warned about, left empty, and written over by the next save.
+        from warp2.record.kept_file import read_kept
+        data = read_kept(self.taxonomy_path, dict)
+        self.custom_subtypes = data.get("custom_subtypes", {})
+        self.custom_parts = data.get("custom_parts", {})
+        self.custom_connections = data.get("custom_connections", {})
 
 
 class AbilityBalancer:
@@ -524,61 +522,68 @@ class AbilityBalancer:
         return self.abilities[c]
 
     def record_visual_operations(self, subject: str, visual_ops: dict[str, Any]) -> dict[str, float]:
-        """Record competence for centering, contour definition, segmentation, frequency, pose, and sharpening."""
+        """Intention (2026-11-07): competence recorded for what the readings MEASURED - centering, contours,
+        segmentation, fine details, pose, sharpening, depth, temporal - and nothing for a reading that has no score.
+        Before this a missing score was invented as 0.5 and written down as an ability (Andrew: a made-up number
+        "would directly fly in the face of the adaptive concept"). The answer names what is known; None is unknown."""
         sub = " ".join(str(subject).lower().split())
-        c_score = visual_ops.get("centering", {}).get("score", 0.5)
-        edge_score = visual_ops.get("contours", {}).get("score", 0.5)
-        seg_score = visual_ops.get("segmentation", {}).get("score", 0.5)
-        freq_ratio = min(1.0, float(visual_ops.get("frequency", {}).get("high_ratio", 0.2)) * 3.0)
 
-        self.record_ability(f"{sub} centering", float(c_score))
-        self.record_ability(f"{sub} contours", float(edge_score))
-        self.record_ability(f"{sub} segmentation", float(seg_score))
-        self.record_ability(f"{sub} fine details", float(freq_ratio))
+        def score_of(reading) -> float | None:
+            """Intention: the reading's score as a number, or None when the reading has none."""
+            value = reading.get("score") if isinstance(reading, dict) else None
+            return float(value) if isinstance(value, (int, float)) else None
 
-        pose_info = visual_ops.get("pose", {})
-        if pose_info:
-            pose_type = pose_info.get("pose_type")
-            pose_score = float(pose_info.get("score", 0.5))
-            if pose_type:
-                self.record_ability(f"{sub} {pose_type}", pose_score)
-            self.record_ability(f"{sub} pose matching", pose_score)
+        def record(name: str, value: float | None) -> None:
+            if value is not None:
+                self.record_ability(name, float(value))
 
-        sharp_info = visual_ops.get("sharpening", {})
+        record(f"{sub} centering", score_of(visual_ops.get("centering")))
+        record(f"{sub} contours", score_of(visual_ops.get("contours")))
+        record(f"{sub} segmentation", score_of(visual_ops.get("segmentation")))
+        frequency = visual_ops.get("frequency") if isinstance(visual_ops.get("frequency"), dict) else {}
+        high_ratio = frequency.get("high_ratio")
+        if isinstance(high_ratio, (int, float)):
+            record(f"{sub} fine details", min(1.0, float(high_ratio) * 3.0))
+
+        pose_info = visual_ops.get("pose") if isinstance(visual_ops.get("pose"), dict) else {}
+        pose_type = pose_info.get("pose_type")
+        pose_score = score_of(pose_info)
+        if pose_type:
+            record(f"{sub} {pose_type}", pose_score)
+        record(f"{sub} pose matching", pose_score)
+
+        sharp_info = visual_ops.get("sharpening") if isinstance(visual_ops.get("sharpening"), dict) else {}
+        sharp_score = score_of(sharp_info)
         if sharp_info:
-            sharp_score = float(sharp_info.get("score", 0.5))
-            classification = sharp_info.get("classification", "sharp image")
-            self.record_ability(f"{sub} {classification}", sharp_score)
-            self.record_ability(f"{sub} sharp image", sharp_score)
+            record(f"{sub} {sharp_info.get('classification', 'sharp image')}", sharp_score)
+            record(f"{sub} sharp image", sharp_score)
 
-        depth_info = visual_ops.get("depth", {})
+        depth_info = visual_ops.get("depth") if isinstance(visual_ops.get("depth"), dict) else {}
+        depth_score = score_of(depth_info)
         if depth_info:
-            depth_score = float(depth_info.get("score", 0.5))
-            layer_type = depth_info.get("depth_layer", "layered depth")
-            self.record_ability(f"{sub} {layer_type}", depth_score)
-            self.record_ability(f"{sub} depth estimation", depth_score)
-            self.record_ability(f"{sub} 3d depth", depth_score)
+            record(f"{sub} {depth_info.get('depth_layer', 'layered depth')}", depth_score)
+            record(f"{sub} depth estimation", depth_score)
+            record(f"{sub} 3d depth", depth_score)
 
-        temporal_info = visual_ops.get("temporal", {})
-        if temporal_info:
-            temp_score = float(temporal_info.get("score", 0.5))
-            self.record_ability(f"{sub} 4d spatio temporal", temp_score)
-            self.record_ability(f"{sub} 3d motion trajectory", temp_score)
+        temporal_info = visual_ops.get("temporal") if isinstance(visual_ops.get("temporal"), dict) else {}
+        temp_score = score_of(temporal_info)
+        record(f"{sub} 4d spatio temporal", temp_score)
+        record(f"{sub} 3d motion trajectory", temp_score)
 
         res = {
-            "centering": self.abilities.get(f"{sub} centering", 0.5),
-            "contours": self.abilities.get(f"{sub} contours", 0.5),
-            "segmentation": self.abilities.get(f"{sub} segmentation", 0.5),
-            "fine_details": self.abilities.get(f"{sub} fine details", 0.5),
+            "centering": self.abilities.get(f"{sub} centering"),
+            "contours": self.abilities.get(f"{sub} contours"),
+            "segmentation": self.abilities.get(f"{sub} segmentation"),
+            "fine_details": self.abilities.get(f"{sub} fine details"),
         }
-        if pose_info and pose_info.get("pose_type"):
-            res["pose"] = self.abilities.get(f"{sub} {pose_info.get('pose_type')}", 0.5)
+        if pose_type:
+            res["pose"] = self.abilities.get(f"{sub} {pose_type}")
         if sharp_info:
-            res["sharpening"] = self.abilities.get(f"{sub} sharp image", 0.5)
+            res["sharpening"] = self.abilities.get(f"{sub} sharp image")
         if depth_info:
-            res["depth"] = self.abilities.get(f"{sub} depth estimation", 0.5)
+            res["depth"] = self.abilities.get(f"{sub} depth estimation")
         if temporal_info:
-            res["temporal"] = self.abilities.get(f"{sub} 4d spatio temporal", 0.5)
+            res["temporal"] = self.abilities.get(f"{sub} 4d spatio temporal")
 
         return res
 
@@ -625,18 +630,14 @@ class AbilityBalancer:
             "abilities": self.abilities,
             "trials": self.trials,
         }
-        try:
-            self.store_path.write_text(json.dumps(data, indent=2), encoding="utf-8")
-        except Exception as exc:
-            logging.getLogger(__name__).warning("AbilityBalancer.save: %s: %s", type(exc).__name__, exc)
+        from warp2.record.kept_file import write_kept
+        write_kept(self.store_path, data, indent=2)
 
     def load(self) -> None:
         """Load persisted ability levels."""
         if not self.store_path.is_file():
             return
-        try:
-            data = json.loads(self.store_path.read_text(encoding="utf-8"))
-            self.abilities = {str(k): float(v) for k, v in data.get("abilities", {}).items()}
-            self.trials = {str(k): int(v) for k, v in data.get("trials", {}).items()}
-        except Exception as exc:
-            logging.getLogger(__name__).warning("AbilityBalancer.load: %s: %s", type(exc).__name__, exc)
+        from warp2.record.kept_file import read_kept
+        data = read_kept(self.store_path, dict)  # unreadable stops here; never left empty and saved over
+        self.abilities = {str(k): float(v) for k, v in data.get("abilities", {}).items()}
+        self.trials = {str(k): int(v) for k, v in data.get("trials", {}).items()}

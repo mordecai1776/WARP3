@@ -10,6 +10,7 @@
 #              and weighed; recipe.py — each run weighted by the runs before;
 #              combine.py — other skills' rows from an accepted combination),
 #              warp2/train/candidate_check.py (tasks_print, measured),
+#              warp2/train/paired.py (through the check: job by job - BUILD_LOG 1488),
 #              warp2/train/lost_rounds.py (a round the warp stopped in, finished),
 #              warp2/train/outputs_rows.py (every graded answer as an example),
 #              warp2/train/held_out_guard.py (no held-out jobs, no round).
@@ -21,6 +22,11 @@
 #  User intention (Andrew 2026-07-17):
 #    "Are all of the models training?" — report missing evidence honestly;
 #    never substitute simulated losses or placeholder weights for training.
+#    2026-11-09 21:46 (BUILD_LOG 1488): "let's get all that in there" - a
+#    round is promoted on its job-by-job gain over what it replaces, when
+#    that gain is clear of its own error.
+#    2026-11-09 22:49 (BUILD_LOG 1490): a round that is working is not ended
+#    by the clock.
 # ============================================================================
 from __future__ import annotations
 
@@ -363,7 +369,9 @@ class TrainingRunner:
             str(self.state_dir.resolve()), base_model,
             str((self.state_dir / "datasets" / skill_name).resolve()),
             str(start["carry_from"])],
-            seconds=self._bound(), quiet_seconds=float(TRAIN_QUIET_SECONDS))
+            seconds=self._bound(), quiet_seconds=float(TRAIN_QUIET_SECONDS),
+            # Intention (BUILD_LOG 1490): a round that is working is left to it; only a still one is ended.
+            while_working=True)
         # Intention: AND WHAT IT COST IS KEPT. A bound learned from measurement
         # only learns if somebody records the measurement — and only a run that
         # FINISHED says anything true about how long training takes. A
@@ -393,7 +401,8 @@ class TrainingRunner:
         adapter_path = result.get("adapter_path") or ckpt_path
         final_loss = result.get("metrics", {}).get("final_train_loss")
         promotion, shown = self.graduated(base_model, final_loss, result, prove,
-                                          against=self.bar_for(start, base_model))
+                                          against=self.bar_for(start, base_model),
+                                          rival=str(start.get("carry_from") or ""))
         # Intention: A ROUND THAT CHANGED THE BASE IS BROKEN, whatever its
         # benchmark said. It is not promoted, and the reason is the drift.
         form = original.check()
@@ -645,7 +654,7 @@ class TrainingRunner:
             return start.get("carried_rate")
         return CandidateCheck(self.state_dir).measured(base_model, start["carry_from"]).get("pass_rate")
 
-    def graduated(self, base_model: str, final_loss, result, prove, against=None) -> tuple:
+    def graduated(self, base_model: str, final_loss, result, prove, against=None, rival: str = "") -> tuple:
         """Whether this model has shown it can do the work.
 
         Intention: Andrew, 2026-09-12 — "It should only graduate when it can do
@@ -680,9 +689,12 @@ class TrainingRunner:
         adapter = str(result.get("adapter_path") or "")
         try:
             try:
-                card = prove(base_model, adapter=adapter, against=against)
+                card = prove(base_model, adapter=adapter, against=against, rival=rival)
             except TypeError:
-                card = prove(base_model)
+                try:
+                    card = prove(base_model, adapter=adapter, against=against)
+                except TypeError:
+                    card = prove(base_model)
         except Exception as exc:
             return "not_promoted", {"why": f"the check could not be run: "
                                            f"{type(exc).__name__}: {exc}"}
@@ -702,6 +714,27 @@ class TrainingRunner:
         # model it replaces (the carried adapter, measured on this benchmark,
         # or the base) — the same comparison that decides what is carried. A
         # later round that does better replaces it the same way.
+        # Intention (Andrew, 2026-11-09 21:46: "let's get all that in there"; BUILD_LOG 1488): JUDGED JOB BY JOB WHEN
+        # IT CAN BE. Measured that day: 47 rounds, none promoted, each judged by two whole-benchmark rates on 53
+        # points where chance alone moves a rate about 7 points. With both models' answers to the same jobs on
+        # record, the round is promoted when its mean per-job gain stands above nought by more than its own standard
+        # error (warp2/train/paired.py), and not otherwise - whatever the two rates say.
+        found = card.get("paired") or {}
+        if found.get("se") is not None:
+            words = (f"job by job against {found.get('rival', 'what it replaces')}: {found['mean']:+.3f} points a job "
+                     f"over {found['jobs']} jobs, give or take {found['se']:.3f} "
+                     f"({found.get('wins', 0)} better, {found.get('losses', 0)} worse)")
+            shown = {"pass_rate": rate, "against": card.get("against", against), "paired": found, "scorecard": card}
+            if found.get("better"):
+                return "promoted", {"why": f"it did {passed} of {total} benchmark jobs; {words} - the best so far",
+                                    **shown}
+            # Intention: AND HOW MANY JOBS WOULD TELL. A gain this size, with the spread these jobs showed, stands
+            # clear of its error on that many jobs - so a benchmark too small to judge says so, in jobs.
+            from warp2.train.paired import jobs_needed
+            more = jobs_needed(found, abs(float(found["mean"])))
+            tell = f"; a gain this size would take about {more} jobs to tell" if more else ""
+            return "not_promoted", {"why": f"it did {passed} of {total} benchmark jobs; {words} - not clear of "
+                                           f"chance{tell}", "jobs_to_tell": more, **shown}
         against = card.get("against", against)
         try:
             beaten = float(against)
@@ -767,7 +800,8 @@ class TrainingRunner:
         start = cycle.start_from(skill_name, model)
         promotion, shown = self.graduated(model, found["loss"],
                                           {"status": "completed", "adapter_path": adapter},
-                                          prove, against=self.bar_for(start, model))
+                                          prove, against=self.bar_for(start, model),
+                                          rival=str(start.get("carry_from") or ""))
         card = (shown or {}).get("scorecard") or {}
         if promotion == "promoted":
             self.promote(skill_name, model, adapter)

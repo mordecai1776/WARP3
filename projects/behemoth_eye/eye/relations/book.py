@@ -25,11 +25,18 @@
 #    what the piece is worth to training (Eye.see gives it back).
 #    Reading: `table` (every relation, recomputed only when something new
 #    was written), `relation(a, b)`, `related(name)` (the relations that
-#    stand, strongest first), `mix(name)` (a proven weighted mix) and
+#    stand, strongest first), `mix(name)` (a proven weighted mix),
+#    `mix_each()` (every name's mix; all mixes share one read of the sums
+#    until something new is written) and
 #    `order` (which loads first). And for combinations of models:
 #    `combined(a, b)` (how one combination goes with another) and
 #    `with_combination(c)` (every name against one combination); `mix`
 #    takes a combination as its target too.
+#    `strongest(names, others)` reads, for each other name, its strongest
+#    relation to any of the names, from one read of the table (2026-11-08,
+#    BUILD_LOG 1465: asked pair by pair, with the whole load-order table
+#    worked out again for every pair, it held the runner 90 minutes in
+#    try_eye_on_tasks).
 #  User intention (Andrew, 2026-09-25): "It needs to be able to represent
 #    the logic of what is there with the logic of what it has and learn and
 #    reaffirm that through the training of the master then individual thing
@@ -42,7 +49,7 @@ import torch
 
 from .four_way import readings
 from .gram import Gram
-from .mixes import between, combined_corr, mix, opposite_of
+from .mixes import Readings, between, combined_corr, mix, opposite_of
 from .order import Order
 
 # Intention: every fifth set of looks is held back for proving — the same
@@ -68,6 +75,9 @@ class RelationBook:
         self.sets = 0
         self.gaps = {"sets": 0, "mean": 0.0}
         self._table = None
+        # Intention (2026-11-09): one read of both sets of sums for every mix
+        # asked until something new is written (mixes.Readings).
+        self._read = None
 
     def saw(self, strengths: dict, weight: float = 1.0, own: bool = False) -> float:
         """One set of looks: each active name's strength on each look. Its gap to what the Eye has, 0..1.
@@ -84,6 +94,14 @@ class RelationBook:
             return 0.0
         rows = torch.stack([torch.as_tensor(strengths[n], dtype=torch.float32).reshape(-1).to(self.device)
                             for n in names])
+        # Intention (2026-11-09): a name that answered not-a-number says
+        # nothing in this set — left out of the gap and of every set of sums.
+        finite = torch.isfinite(rows).all(dim=1)
+        if not bool(finite.all()):
+            names = [n for n, ok in zip(names, finite.tolist()) if ok]
+            rows = rows[finite]
+            if not names:
+                return 0.0
         gap = self.gap_of(names, rows)
         self.sets += 1
         into = self.held if self.sets % HOLD_EVERY == 0 else self.train
@@ -91,6 +109,7 @@ class RelationBook:
         if own:
             self.own.add(names, rows, weight)
         self._table = None
+        self._read = None
         self.gaps["sets"] += 1
         self.gaps["mean"] += (gap - self.gaps["mean"]) / self.gaps["sets"]
         return gap
@@ -142,9 +161,35 @@ class RelationBook:
             return {}
         out = {k: float(t[k][i, j]) for k in ("value", "synonym", "opposite", "broader", "shared")}
         out["stands"] = bool(t["stands"][i, j])
-        order = self.order.of()
         if a in self.order.index and b in self.order.index:
-            out["first"] = float(order[self.order.index[a], self.order.index[b]])
+            # Intention (BUILD_LOG 1465): the one entry of the load order, not the whole table worked out again.
+            k, m = self.order.index[a], self.order.index[b]
+            both = float(self.order.both[k, m])
+            out["first"] = float(self.order.before[k, m]) / both if both > 0.0 else 0.0
+        return out
+
+    def strongest(self, names, others) -> dict:
+        """{other: how strongly it is tied to any of `names`} - the largest |value| of its relations to them that
+        rest on a shared look; 0.0 for one that shares none.
+
+        Intention (2026-11-08, BUILD_LOG 1465): the same as asking `relation` for every two and keeping the largest,
+        from one read of the table - asked pair by pair it was the runner's longest wait.
+        """
+        others = [str(m) for m in others]
+        index = self.train.index
+        mine = [index[str(n)] for n in names if str(n) in index]
+        theirs = [index[m] for m in others if m in index]
+        out = {m: 0.0 for m in others}
+        if not mine or not theirs:
+            return out
+        t = self.table()
+        rows = torch.tensor(mine, device=t["value"].device)
+        cols = torch.tensor(theirs, device=t["value"].device)
+        value = t["value"][rows][:, cols].abs()
+        shared = t["shared"][rows][:, cols] > 0.0
+        best = torch.where(shared, value, torch.zeros_like(value)).max(dim=0).values
+        for m, v in zip([m for m in others if m in index], best.tolist()):
+            out[m] = float(v)
         return out
 
     def related(self, name: str) -> list:
@@ -165,8 +210,27 @@ class RelationBook:
 
     def mix(self, target, opposite: bool = False) -> dict:
         """Intention: a name — or a combination of names {name: weight} — as a proven weighted mix of others; or the opposite of that mix."""
-        found = mix(self.train, self.held, target)
+        found = mix(self.train, self.held, target, read=self.reading())
         return opposite_of(found) if opposite else found
+
+    def reading(self) -> tuple:
+        """Intention: both sets of sums read once (learned from, held back), kept until something new is written in.
+
+        The window's summary asks every name's mix in turn; before, each ask
+        read both sets of sums again (2026-11-09).
+        """
+        if self._read is None:
+            self._read = (Readings(self.train), Readings(self.held))
+        return self._read
+
+    def mix_each(self) -> dict:
+        """Intention: every name's proven mix at once, from one read of the sums."""
+        out = {}
+        for name in self.train.names:
+            found = self.mix(name)
+            if found:
+                out[name] = found
+        return out
 
     def combined(self, a, b) -> dict:
         """How one combination of names goes with another: learned, and on the held-back looks.
@@ -192,6 +256,7 @@ class RelationBook:
         for part in (self.train, self.held, self.own, self.order):
             part.rename(old, new)
         self._table = None
+        self._read = None
 
     def kept(self) -> dict:
         """Intention: the whole book as plain data."""

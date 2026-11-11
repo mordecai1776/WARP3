@@ -16,7 +16,9 @@
 #    every name alone, the sums and sums of squares of both parts and its
 #    looks. Nothing is kept of the looks themselves, so it costs the same
 #    after a million looks as after one. It grows by one row and column when
-#    a new name is seen, and never before (grown by need).
+#    a new name is seen, and never before (grown by need). A name whose
+#    answer is not a number is left out of that set, and sums spoiled that
+#    way before are started over when read back (2026-11-09).
 #  User intention (Andrew, 2026-09-25): "we need to be able to do combined
 #    opposites and weighted opposites as well along with synonyms and other
 #    differentiations in all sorts of combinations."
@@ -47,6 +49,8 @@ class Gram:
         self.index: dict = {}
         self.pairwise = {k: torch.zeros(0, 0, device=self.device) for k in PAIRWISE}
         self.single = {k: torch.zeros(0, device=self.device) for k in SINGLE}
+        # Intention: the names whose spoiled (NaN) sums were started over when read back (clear_unreadable).
+        self.cleared: list = []
 
     def join(self, names) -> torch.Tensor:
         """Where each name is, new names given a row and column of nothing first.
@@ -75,8 +79,20 @@ class Gram:
         """
         if not names or strengths.numel() == 0:
             return
-        where = self.join(names)
         s = strengths.float().to(self.device).reshape(len(names), -1)
+        # Intention (2026-11-09, Claude): A NAME THAT ANSWERED NOT-A-NUMBER
+        # SAYS NOTHING. One such set made "blocks: game: right/wrong" NaN in
+        # the sums, every correlation and mix read from them went NaN, and
+        # each mix then took in every name (a NaN never fails "did it help"):
+        # saves sat in the hierarchy summary for hours. Such a name is left
+        # out of this set; the rest are written in.
+        finite = torch.isfinite(s).all(dim=1)
+        if not bool(finite.all()):
+            names = [n for n, ok in zip(names, finite.tolist()) if ok]
+            s = s[finite]
+            if not names:
+                return
+        where = self.join(names)
         i, n = parts_of(s)
         w = float(weight)
         looks = float(s.shape[1])
@@ -129,4 +145,29 @@ class Gram:
             gram.pairwise[k] = kept["pairwise"][k].to(gram.device)
         for k in SINGLE:
             gram.single[k] = kept["single"][k].to(gram.device)
+        gram.cleared = gram.clear_unreadable()
         return gram
+
+    def clear_unreadable(self) -> list:
+        """The names whose sums held not-a-number, each started over from nothing; [] when all were readable.
+
+        Intention (2026-11-09, Claude): sums already spoiled by a NaN answer
+        (before `add` left such answers out) cannot be read back to what they
+        were; the spoiled names begin again, so every other name's relations
+        read true again. Their names are kept, and they are said (`cleared`).
+        """
+        bad = torch.zeros(len(self.names), dtype=torch.bool, device=self.device)
+        for m in self.pairwise.values():
+            if m.numel():
+                bad |= ~torch.isfinite(m).all(dim=1) | ~torch.isfinite(m).all(dim=0)
+        for v in self.single.values():
+            if v.numel():
+                bad |= ~torch.isfinite(v)
+        if not bool(bad.any()):
+            return []
+        for k, m in self.pairwise.items():
+            m[bad, :] = 0.0
+            m[:, bad] = 0.0
+        for k, v in self.single.items():
+            v[bad] = 0.0
+        return [self.names[i] for i in bad.nonzero().reshape(-1).tolist()]

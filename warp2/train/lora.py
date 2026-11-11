@@ -11,6 +11,8 @@
 #  User intention (Andrew):
 #    LoRA adapters are equipped from disk by a single naming contract, so a
 #    trained skill actually loads.
+#    2026-11-09 21:46 (BUILD_LOG 1488): a new adapter is put on every linear
+#    layer.
 # ============================================================================
 from __future__ import annotations
 
@@ -84,7 +86,11 @@ def inject_lora(
     if model is None:
         return {"status": "unavailable", "rank": r, "reason": "no base model supplied"}
     from peft import LoraConfig, TaskType, get_peft_model
-    adapted = get_peft_model(model, LoraConfig(task_type=TaskType.CAUSAL_LM,
+    # Intention (BUILD_LOG 1488): ADAPTERS ON EVERY LINEAR LAYER. With none named, PEFT put them on two of each
+    # block's layers; a 2026 comparison of LoRA and its variants found adapters on all linear layers beat adapters
+    # on some, and no variant beat plain LoRA (Which LoRA?, arXiv 2606.10428). An adapter carried from before keeps
+    # the layers it was made with.
+    adapted = get_peft_model(model, LoraConfig(task_type=TaskType.CAUSAL_LM, target_modules="all-linear",
         r=r, lora_alpha=lora_alpha, lora_dropout=lora_dropout, bias="none"))
     total = sum(p.numel() for p in adapted.parameters())
     trainable = sum(p.numel() for p in adapted.parameters() if p.requires_grad)

@@ -37,6 +37,15 @@ MAX_FILES = number("WARP2_WORKER_MAX_FILES", 3, minimum=1)
 WORTH_ESCALATING = ("SyntaxError", "does not define", "no test_ functions",
                     "import the artifact module", "wildcard")
 
+# Intention (BUILD_LOG, 2026-11-04): AN ANSWER THAT CHANGES NOTHING IS NO ANSWER.
+# A model that hands back the very file that was already refused has not
+# answered, the same as a model that returned no file - and no file already
+# goes to the second model. MEASURED 2026-10-28..11-04: 6 writes refused as
+# byte-identical, and none of them was sent on, because this words list is
+# the only other way to the second rung. These are the gate's own words
+# (warp2/gate/checks.py, _changes_something).
+NOTHING_CHANGED = "byte-identical to the file that was refused"
+
 _FENCE = re.compile(r"```(?:[a-zA-Z0-9_+-]*)\n(.*?)```", re.DOTALL)
 _PATH = re.compile(r"(?m)^\s*(?:#|//)\s*(?:file|path)\s*:\s*(\S+)\s*$")
 
@@ -639,6 +648,9 @@ class Worker:
         if not attempt.get("files"):
             return True
         text = " ".join(attempt.get("issues") or ())
+        # Intention: an unchanged file is no file (NOTHING_CHANGED), so it goes on like no file.
+        if NOTHING_CHANGED in text:
+            return True
         return any(marker in text for marker in WORTH_ESCALATING)
 
 

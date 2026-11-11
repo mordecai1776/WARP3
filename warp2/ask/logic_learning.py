@@ -4,7 +4,8 @@
 #  Pathway   : WARP2/warp2/ask/logic_learning.py
 #  Used by   : warp2/ask/tests/test_logic_learning.py,
 #              warp2/work/side/logic.py
-#  Uses      : the standard library only
+#  Uses      : warp2/ask/logic_rules.py (RuleProofs — a rule topic's own
+#              truth-table proof, BUILD_LOG 1118); the standard library
 #  Description:
 #    LogicLearning: Researches formal logic, automated reasoning, and proves
 #    logical skills.
@@ -420,8 +421,12 @@ class LogicProver:
         """
         import inspect
         method = PROOF_METHODS.get(str(proof_name))
+        if method is None:
+            # Intention (BUILD_LOG 1118): a rule's truth-table proof — the rule, its fallacy, and the check.
+            from warp2.ask.logic_rules import RuleProofs
+            return RuleProofs.source(str(proof_name))
         try:
-            return inspect.getsource(method) if method is not None else ""
+            return inspect.getsource(method)
         except (OSError, TypeError):
             return ""
 
@@ -434,7 +439,10 @@ class LogicProver:
         """
         name = TOPIC_PROOFS.get(str(topic))
         if name is None:
-            return None
+            # Intention (BUILD_LOG 1118): a rule topic is proven by its own truth table against its fallacy
+            # (logic_rules.py); any other topic still has none.
+            from warp2.ask.logic_rules import RuleProofs
+            return RuleProofs.prove(str(topic))
         ok, msg, ms = PROOF_METHODS[name]()
         return ok, name, msg, ms
 
@@ -476,10 +484,10 @@ class LogicLearning:
             }
             self._save_ledger()
         else:
-            try:
-                self.data = json.loads(self.ledger_path.read_text(encoding="utf-8"))
-            except Exception:
-                self.data = {"concepts": {}, "proven_skills": {}, "total_passes": 0, "last_domain": ""}
+            # Intention (2026-11-07): a ledger that cannot be read stops here (warp2/record/kept_file.py) - it used to
+            # be read as empty and the next save wrote the empty one over the whole learning history.
+            from warp2.record.kept_file import read_kept
+            self.data = read_kept(self.ledger_path, {"concepts": {}, "proven_skills": {}, "total_passes": 0, "last_domain": ""})
         return self.data
 
     def _save_ledger(self) -> None:

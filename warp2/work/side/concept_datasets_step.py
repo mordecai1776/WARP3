@@ -25,6 +25,8 @@
 """The concept pairs with the fewest pictures get whole datasets."""
 from __future__ import annotations
 
+from pathlib import Path
+
 from warp2.work.side.step import Step
 
 
@@ -36,13 +38,18 @@ class ConceptDatasetsStep(Step):
     produced = ("state:visual_learning",)
 
     def _known(self):
-        """Intention (BUILD_LOG 932): the names of the concept pairs the Eye holds — the only names worth a dataset;
-        None (no filter) when the Eye cannot be read, so a reading problem never stops the feeding."""
-        try:
-            from projects.behemoth_eye.eye.warp_eye import WarpEye
-            return set(WarpEye.for_state(self.shared.state).eye.concepts.pairs)
-        except Exception:  # noqa: BLE001 — no Eye to read is no filter, not a stop
-            return None
+        """Intention (BUILD_LOG 932): the names of the concept pairs the Eye holds — the only names worth a dataset.
+        An Eye that cannot be read stops the turn with the reason (2026-11-07) - it used to mean "no filter", and
+        every concept was fed."""
+        from projects.behemoth_eye.eye.warp_eye import WarpEye, _registry
+        # Intention (Andrew, 2026-11-08 15:39: the program must not take the machine's memory): an Eye this step opened
+        # only to read its names is let go again; one already open here (someone's work) is left as it is.
+        home = str((Path(self.shared.state) / "models" / "eye").resolve())
+        was_open = home in _registry()
+        names = set(WarpEye.for_state(self.shared.state).eye.concepts.pairs)
+        if not was_open:
+            WarpEye.forget(self.shared.state)
+        return names
 
     def body(self) -> dict:
         """Intention: the thinnest concepts asked for by name and put in; what each got said."""

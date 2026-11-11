@@ -72,9 +72,32 @@ class PopPair:
         # learn while the connection layer is being learned from.
         self.frozen = False
 
+    @property
+    def whole_set(self) -> bool:
+        """Intention (BUILD_LOG 1094): whether this pair is taught its whole set in every step (both networks say the same)."""
+        return bool(self.normal.whole_set)
+
+    @whole_set.setter
+    def whole_set(self, value: bool) -> None:
+        """Intention: set by whoever teaches the pair its whole set each step (the say action); both networks then end an epoch when their ability probe has been filled (PopNet._epoch_due)."""
+        self.normal.whole_set = bool(value)
+        self.inverse.whole_set = bool(value)
+
     def index(self, label: str) -> int:
         """Intention: a class name to its place; an unknown name is an error, never a guess."""
         return self.classes.index(str(label))
+
+    def hold_rows(self, inputs: torch.Tensor, labels: list) -> None:
+        """Intention (2026-11-07): THESE rows are the pair's held-back set now - the same rows every step, never taught -
+        so both networks are judged on rows they never learned (the tested project's validation split). What was held
+        before is let go: the set is what the caller says it is."""
+        where = torch.tensor([self.index(label) for label in labels])
+        spread = targets.normal(where, len(self.classes)).float()
+        for net in (self.normal, self.inverse):
+            net.held_x.clear()
+            net.held_t.clear()
+        self.normal.hold(inputs, spread)
+        self.inverse.hold(inputs, targets.inverse_of(spread))
 
     def learn(self, inputs: torch.Tensor, labels: list, weights=None, holdable=None,
               rate: float = 1.0) -> dict:

@@ -21,6 +21,76 @@ from warp2.control.restart import Restart
 from warp2.control.watcher import watch
 
 
+@pytest.fixture
+def process_probe(monkeypatch):
+    """Intention: a process query stays read-only even when the shell tool is stuck."""
+    from types import SimpleNamespace
+    from warp2.control import windows
+
+    def configure(handle=17, waited=0x102, error=0):
+        closed, waits = [], []
+
+        def wait(process, milliseconds):
+            waits.append((process, milliseconds))
+            return waited
+
+        api = SimpleNamespace(OpenProcess=lambda *args: handle,
+                              WaitForSingleObject=wait, CloseHandle=closed.append)
+        monkeypatch.setattr(windows, "_process_api", lambda: api, raising=False)
+        monkeypatch.setattr(windows, "ctypes", SimpleNamespace(
+            get_last_error=lambda: error,
+            WinError=lambda code=None: OSError(error if code is None else code, "query failed")),
+            raising=False)
+
+        def stuck(*args, **kwargs):
+            import subprocess
+            raise subprocess.TimeoutExpired("tasklist", 20)
+
+        monkeypatch.setattr(windows.subprocess, "run", stuck)
+        return windows.WindowsHands(), closed, waits
+
+    return configure
+
+
+@pytest.mark.parametrize("waited, alive", [(0x102, True), (0, False)])
+def test_process_liveness_does_not_wait_for_tasklist(process_probe, waited, alive):
+    """Intention: a live or exited process answers immediately, with its handle closed."""
+    hands, closed, waits = process_probe(waited=waited)
+    assert hands.alive(123) is alive
+    assert waits == [(17, 0)] and closed == [17]
+
+
+def test_missing_process_is_not_alive(process_probe):
+    """Intention: a PID Windows says no longer exists is the one safe negative answer."""
+    hands, closed, waits = process_probe(handle=0, error=87)
+    assert hands.alive(123) is False
+    assert not waits and not closed
+
+
+def test_access_denied_is_not_mistaken_for_an_exited_process(process_probe):
+    """Intention: uncertainty must still abort a restart, never authorize a replacement."""
+    hands, closed, waits = process_probe(handle=0, error=5)
+    with pytest.raises(OSError):
+        hands.alive(123)
+    assert not waits and not closed
+
+
+def test_failed_process_wait_stays_unknown_and_closes_the_handle(process_probe):
+    """Intention: even a failed query releases its handle without claiming an exit."""
+    hands, closed, waits = process_probe(waited=0xFFFFFFFF, error=6)
+    with pytest.raises(OSError):
+        hands.alive(123)
+    assert waits == [(17, 0)] and closed == [17]
+
+
+def test_nonpositive_pid_is_not_a_process(process_probe):
+    """Intention: the absence of a recorded PID does not become a Windows query."""
+    hands, closed, waits = process_probe()
+    assert hands.alive(0) is False
+    assert hands.alive(-1) is False
+    assert not waits and not closed
+
+
 class Clock:
     """Intention: time that moves only when slept, so waits are instant and exact."""
     def __init__(self):
@@ -157,6 +227,18 @@ def test_all_stop_is_never_crossed(tmp_path, monkeypatch):
     said = Restart(tmp_path, state, hands, clock=clock, sleep=clock.sleep).run({})
     assert said["outcome"] == "refused" and hands.done == []
     assert (state / "locks" / "stop.flag").exists()
+
+
+@pytest.mark.parametrize("encoding", ["utf-8", "utf-8-sig"])
+def test_restart_request_keeps_json_settings_with_or_without_a_bom(tmp_path, encoding):
+    """Intention: a Windows writer's UTF-8 marker must not turn settings into a plain reason."""
+    files = ControlFiles(tmp_path / "state")
+    files.ready()
+    asked = {"why": "load the current source", "background": False, "grace_seconds": 12}
+    files.request.write_text(json.dumps(asked), encoding=encoding)
+    assert files.take() == asked
+    assert not files.request.exists()
+    assert files.take() is None
 
 
 def test_a_request_is_taken_once(tmp_path):

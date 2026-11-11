@@ -35,7 +35,6 @@ from ..pairs.fronts import VECTOR
 from ..pairs.pop_pair import PopPair
 
 REST = "(rest)"
-MAX_ACTIVATED_CONCEPTS = 8
 
 
 class ActivationLayer:
@@ -77,6 +76,14 @@ class ActivationLayer:
         """
         return self.pick(self.shares(inputs), fired, point)
 
+    def fires(self, given: dict, name: str, point: float = 1.0) -> bool:
+        """Intention: the rule `activated` states, for one pair, with no cap on how many may fire - for the parts a
+        concept is made of (Andrew, 2026-11-05 19:07: "no limits on how many subnetworks a concept can have going
+        into it. The activation system should be what determines whether it fires or not")."""
+        if not given or name not in given or name == REST or name in self.retired:
+            return False
+        return float(given[name]) >= float(point) / len(given)
+
     def pick(self, given: dict, fired: set, point: float = 1.0) -> list:
         """Intention: from shares already read, the pairs to run now — the rule `activated` states."""
         if not given:
@@ -84,9 +91,9 @@ class ActivationLayer:
         even = float(point) / len(given)
         eligible = [name for name, share in given.items()
                     if name != REST and name not in fired and name not in self.retired and share >= even]
-        chosen = set(sorted(eligible, key=lambda name: float(given[name]), reverse=True)
-                     [:MAX_ACTIVATED_CONCEPTS])
-        return [name for name in eligible if name in chosen]
+        # Intention (Andrew, 2026-11-05 19:11: "There should never be a hard cap anywhere ever"): every pair the
+        # rule says, however many.
+        return [name for name in eligible if name not in fired]
 
     def signed(self, given: dict, point: float = 1.0) -> dict:
         """Every pair's answer from the layer, -1..1, around its own undecided point.

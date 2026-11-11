@@ -11,11 +11,11 @@
 #    rest). The colour says how a group was cut — by kind (blue), by side
 #    (violet), or not cut (grey) — and a green ring says it has a pair of
 #    its own. Where a group cut by side has two sides that are opposites, a
-#    red dashed arc joins them, with how opposite they are. The groups in
-#    use this moment are ringed in yellow (`mark`). The wheel zooms toward
-#    the pointer, dragging pans, clicking a group picks it.
+#    red dashed arc joins them, with how opposite they are. The wheel zooms
+#    toward the pointer, dragging pans, clicking a group picks it.
 #  User intention (Andrew, 2026-09-25): "Add an Eye tree tab" — "with more of
 #    a visuals centered concept".
+#    2026-11-09 (BUILD_LOG 1480): the in-use ring is gone with the in-use panel.
 # ============================================================================
 from __future__ import annotations
 
@@ -182,15 +182,6 @@ class TreeView(QGraphicsView):
         self.chosen = int(uid)
         if tell:
             self.picked.emit(int(uid))
-
-    def mark(self, uids) -> None:
-        """Intention: the groups in use this moment ringed in yellow; every other dot back to its own ring."""
-        uids = {int(u) for u in uids}
-        for key, dot in self.dots.items():
-            if key in uids:
-                dot.setPen(QPen(QColor(theme.WARN), 3.5))
-            else:
-                dot.setPen(dot.own_pen)
 
     def fit(self) -> None:
         """Intention: the whole tree in view."""

@@ -7,7 +7,7 @@
 #              warp2/app/pages/*.py (with pages/improving.py — is it
 #              improving), warp2/app/capabilities.py (a tab for each
 #              capability), warp2/app/parts/now_view.py (what it is doing now,
-#              down the right, on every tab, with the Eye's "in use now").
+#              down the right, on every tab).
 #              warp2/app/one_window.py (one window: a newer one replaces it).
 #  Description:
 #    The one window: a Fluent side menu down the left, every page in the
@@ -16,6 +16,8 @@
 #    tab under Capabilities, and a new one appears when the warp grows one.
 #    Each page is told of every new reading and draws it only while showing.
 #  User intention (Andrew, 2026-09-25): "remake the gui parts into one window".
+#    2026-11-09 (BUILD_LOG 1480): "lets get rid of the eye in use now" - the
+#    Eye's in-use panel is no longer carried down the right.
 # ============================================================================
 from __future__ import annotations
 
@@ -112,10 +114,6 @@ class WarpWindow(FluentWindow):
             opener.open_cap = self.open_cap
         for key in ("home", "capabilities", "chat"):
             self.pages[key].open_page = self.open_page
-        # Intention: ONE VIEW DOWN THE RIGHT on every tab, with navigation
-        # from the active Eye back into its full tree (2026-09-26).
-        self.now.carry(self.pages["eye_tree"].now)
-        self.pages["eye_tree"].open_eye = lambda: self.switchTo(self.pages["eye_tree"])
         self.feed.trouble.connect(self._trouble)
         self._troubled = ""
         self._pending_cap = None

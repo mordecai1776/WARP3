@@ -83,27 +83,27 @@ def test_tags_text_and_code_are_one_web_seen_as_a_link_grid_and_come_back_exactl
     assert empty.shape == (1, 1, 1) and placed(eye.heads.take(WEB, empty, empty_meta)) == []
 
 
-def test_tokens_nobody_owns_are_held_together_and_each_synthetic_is_trained_from_its_tokens():
+def test_each_token_nobody_owns_gets_its_own_synthetic_pair_trained_from_it():
+    """Intention (Andrew, 2026-11-10 18:10: "Anything that is given a token gets a synthetic pair"; BUILD_LOG 1508):
+    one token, one synthetic pair of its own name - not a numbered pair holding the piece's new tokens together."""
     eye = Eye(slots=2, device="cpu")
     eye.define("bear", "a big animal", "Andrew")
     seen = eye.see(_piece(eye, NESTED))
     tokens = [t["name"] for t in seen.tags if t["by"] == "token"]
     assert tokens == ["bear", "a", "big", "animal", "seen", "fur", "cave"]
-    holders = [p for p in eye.concepts.pairs.values() if p.kind == "synthetic"]
-    assert len(holders) == 1 and set(holders[0].holds) == {"a", "big", "animal", "seen", "fur", "cave"}
-    assert holders[0].name in seen.made and eye.untrained == {holders[0].name}
+    synthetic = {p.name: p for p in eye.concepts.pairs.values() if p.kind == "synthetic"}
+    assert set(synthetic) == {"a", "big", "animal", "seen", "fur", "cave"}
+    assert all(set(pair.holds) == {name} for name, pair in synthetic.items())
+    assert set(seen.made) >= set(synthetic) and eye.untrained == set(synthetic)
     fur = eye.token_pieces["fur"]
     assert eye.heads.readers[WEB].write(fur.data, fur.metadata) == [("bear", 0.5), ("fur", 1.0)]
     done = eye.train_held(made=1, limit=1)
-    assert done and done[0]["tokens"] == 6 and eye.untrained == set()
-    assert eye.knowledge[holders[0].name]["maps"]
+    assert done and eye.untrained == set()
+    assert eye.knowledge["fur"]["maps"]
     eye.see(_piece(eye, {"fur": 1.0, "den": 0.5, "bear": 1.0}))
-    # Intention: fur came back, so it is a concept of its own now
-    # (token_concepts.py); den is new, so it is held.
-    assert "den" in holders[0].holds and "fur" not in holders[0].holds
-    assert eye.concepts.pairs["fur"].kind == "synthetic"
+    assert eye.concepts.pairs["den"].kind == "synthetic" and set(eye.concepts.pairs["den"].holds) == {"den"}
     eye.define("den", "where a bear sleeps", "Andrew")
-    assert "den" not in holders[0].holds and "den" not in eye.token_pieces
+    assert eye.concepts.pairs["den"].kind == "concept"
     rows = eye.piece_rows(_piece(eye, {"fur": 1.0}))
     other = eye.piece_rows(_piece(eye, {"cave": 1.0}))
     assert not torch.equal(rows, other)
@@ -216,9 +216,12 @@ def test_everything_new_is_saved_and_loaded(tmp_path):
     eye.hold("bear", eye.heads.take(WEB, *eye.heads.readers[WEB].read({"a": 1.0})), True)
     eye.save(tmp_path / "eye.pt")
     back = Eye.load(tmp_path / "eye.pt")
-    holder = next(p for p in back.concepts.pairs.values() if p.kind == "synthetic")
-    assert holder.holds == next(p for p in eye.concepts.pairs.values() if p.kind == "synthetic").holds
-    assert back.concepts.synthetic_made == 1
+    # Intention (Andrew 2026-11-10 18:10, BUILD_LOG 1508): each token its own synthetic pair - every one of them, and
+    # what each holds, comes back as it was saved (no numbered holder any more).
+    synthetic = {name: pair.holds for name, pair in eye.concepts.pairs.items() if pair.kind == "synthetic"}
+    assert synthetic and {name: pair.holds for name, pair in back.concepts.pairs.items()
+                          if pair.kind == "synthetic"} == synthetic
+    assert back.concepts.synthetic_made == eye.concepts.synthetic_made
     assert back.graduation.votes == eye.graduation.votes
     assert back.convergence.pairs == eye.convergence.pairs
     held = back.held["bear"][0][0]
@@ -301,7 +304,7 @@ def test_the_map_says_which_examples_are_still_worth_training_on():
         "a wrong piece its own training does not move is let go"
 
 
-def test_the_eye_learns_to_say_answers_word_by_word():
+def test_the_eye_learns_to_say_answers_whole():
     from behemoth_eye.eye.warp_eye import WarpEye
     warp = WarpEye(None)
     hi = warp.piece([{"name": "user", "weight": 1.0, "says": "hi there", "holds": []}], WEB)
@@ -323,15 +326,15 @@ def test_the_eye_learns_to_say_answers_word_by_word():
     assert warp.speaking["longest"] == 4
 
 
-def test_what_the_eye_cannot_say_yet_is_saved_and_it_reads_the_words_just_said_most(tmp_path):
+def test_what_the_eye_cannot_say_yet_is_saved_and_each_place_of_a_reply_reads_its_own(tmp_path):
     from behemoth_eye.eye.warp_eye import WarpEye
     warp = WarpEye.for_state(tmp_path)
     hi = warp.piece([{"name": "user", "weight": 1.0, "says": "hi there", "holds": []}], WEB)
     warp.learn_to_say(hi, ["hello", ",", "friend", "!"], ["greeting"])
     assert warp.to_say and warp.speaking["concepts"] == ["greeting"]
-    one = warp._say_input(hi, ["a", "b"])
-    two = warp._say_input(hi, ["b", "a"])
-    assert not torch.equal(one, two)
+    # Intention (BUILD_LOG 1495): a reply is read by place from one look; no two places read the same.
+    rows = warp._say_rows_at(warp._look_to_say(hi), warp._prompt_part(hi), 3)
+    assert not torch.equal(rows[0], rows[1]) and not torch.equal(rows[1], rows[2])
     warp.save()
     WarpEye.forget(tmp_path)
     again = WarpEye.for_state(tmp_path)

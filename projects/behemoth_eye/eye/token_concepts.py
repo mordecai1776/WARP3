@@ -4,7 +4,8 @@
 #  Pathway   : WARP2/projects/behemoth_eye/eye/token_concepts.py
 #  Used by   : eye/eye.py (Eye.token_concepts — after each look that is not
 #              quiet), eye/keeping.py, eye/tests/test_tokens_and_tasks.py.
-#  Uses      : eye/need_rule.py (Need), eye/pace.py (Pace), the Eye (its
+#  Uses      : eye/token_collision.py (two pairs claiming one token),
+#              eye/need_rule.py (Need), eye/pace.py (Pace), the Eye (its
 #              holders, the hierarchy's spreads, `here_and_away`,
 #              `teach_looks`, receipts); torch; (stdlib) time.
 #  Description:
@@ -55,6 +56,8 @@ class TokenConcepts:
         self.pace = Pace()
         self.each = 0.0
         self.spawned = 0
+        from .token_collision import TokenCollision
+        self.collision = TokenCollision()
 
     def _cost(self, seconds: float) -> None:
         """Intention: what one spawn costs, as a running mean."""
@@ -71,17 +74,28 @@ class TokenConcepts:
             if holder is None or holder.holds.get(tag.name, 0) < 2:
                 continue
             same = eye.named(tag.name)
-            if same != tag.name and same in eye.concepts.pairs:
+            if same in eye.concepts.pairs:
                 # Intention (Andrew, 2026-11-01, token_fold.py): the token is
                 # another way of writing a concept already made (made earlier
                 # on this same piece, from its other spelling): it becomes a
                 # second token of that concept, taught here, and is not made
                 # twice.
+                # Intention (BUILD_LOG 1517): the same holds when the token's
+                # OWN name is already a pair while a holder still holds it -
+                # it is taught to that pair and let go, never made again
+                # (making it again killed the 2026-11-11 17:16 train_eye turn).
                 here, away = eye.here_and_away(sides, tag.side, tag.center, tag.span)
+                if same == tag.name:
+                    # Intention (Andrew 2026-11-11 15:31, BUILD_LOG 1531): TWO PAIRS CLAIM THIS TOKEN - the holder
+                    # and the pair named for it. Whether they are one concept is decided by evidence: tried as one,
+                    # measured on held-back pieces, kept only if the score did not drop (token_collision.py). 1517
+                    # taught the named pair and let the token go without measuring.
+                    self.collision.settle(eye, tag.name, holder, sides, here, away, tags)
+                    continue
                 eye.aliases[str(tag.name)] = same
+                eye.growth.record("token fold", tag.name, f"another way of writing {same}: a second token for it")
                 eye.teach_looks(same, sides, here, away, tags)
                 holder.holds.pop(tag.name, None)
-                eye.growth.record("token fold", tag.name, f"another way of writing {same}: a second token for it")
                 continue
             if usual is not None and spread.get(tag.name, 0.0) > usual:
                 continue

@@ -76,8 +76,12 @@ class SelfRepair:
         from warp2.improve.route import kind_for
         kind = kind_for("revise", rel)
         item = f"work:{kind}:{rel}"
+        # Intention (2026-11-07, design/RULES_FOR_EVERY_WORKER.md): the fix is at the cause, never a try/except or a
+        # default at the crash site; a revision that adds a fault of the known kinds is not proven (improve/proof.py).
         verification = (f"the side step `{verb}` runs to the end without this error: "
-                        f"{said} (it broke at {where})")
+                        f"{said} (it broke at {where}) - fixed at the cause, where the wrong thing came from, not by "
+                        f"catching the error or putting a default in its place (design/RULES_FOR_EVERY_WORKER.md); "
+                        f"the file has no more faults of the known kinds than before (warp2/builders/faults.py)")
         store = getattr(self.loop, "store", None)
         if store is not None:
             try:

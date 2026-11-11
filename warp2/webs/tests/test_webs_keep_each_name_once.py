@@ -9,6 +9,8 @@
 #    rows name it (sqlite hands back a new str for every row; the turn took
 #    the runner to 12.5 GB private on 2026-11-01), and a meaning-webs write
 #    still runs end to end.
+#  User intention (see warp2/webs/meaning_webs.py): preserve the requested
+#    categorical separation while avoiding repeated allocation of its names.
 # ============================================================================
 from __future__ import annotations
 

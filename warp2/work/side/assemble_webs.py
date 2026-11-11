@@ -42,7 +42,9 @@ class AssembleWebsStep(Step):
             tested = (f"; tested '{oracle['member']}' in {oracle['web']}: {oracle['answer']} ({oracle['why']})"
                       if oracle.get("did") == "tested" else "")
             self.shared.tell(f"Webs: {said['use']['webs']} use, {said['meaning']['webs']} meaning, "
-                             f"{said['tasks']['trees']} task trees; {said['seeded']['ideas']} ideas seeded, "
+                             f"{said['tasks']['trees']} task trees, "
+                             f"{(said.get('practice') or {}).get('webs', 0)} practice webs; "
+                             f"{said['seeded']['ideas']} ideas seeded, "
                              f"{said['patterns']['offered']} patterns offered{tested}." + progress_line(said.get("web_tags")))
         elif said.get("why") != getattr(self, "_last_why", None):
             # Intention: why it waits, said once — not every turn.

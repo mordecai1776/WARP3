@@ -16,6 +16,13 @@
 #    (`judge: <level>`) whether work like it passed.
 #    Each judgement part's guesses on the new stages are counted before and
 #    after it is taught, side by side in the step's one result row.
+#    KEPT AS IT GOES (2026-11-08, BUILD_LOG 1453): the Eye is saved after
+#    each level is taught, when a save is due by its own measured cost
+#    (eye/save_pace.py), so a turn stopped part way keeps what it had taught.
+#    The lessons are marked read only after the last save, so what was not
+#    yet taught is taught again next time, never skipped.
+#    The judge's guess on new stages goes into the skills table
+#    (warp2/makers/skills.py, BUILD_LOG 1466), so practice can find it.
 #  User intention (Andrew, 2026-09-24): "after every time it should train on
 #    what it has done no matter what" and every task by "the eyes small parts
 #    and ... the eye master".
@@ -98,9 +105,18 @@ def teach(state_dir) -> dict:
         # whether teaching moved its guesses toward what really happened is
         # read from this one row, without joining two records.
         before = _guesses_right(book, judge_name(level), inputs, labels)
+        # Intention (Andrew, 2026-11-08 20:44: "general practice"; BUILD_LOG 1466): the guess on work it was not
+        # taught is the judge's honest score, so it goes into the skills table, where practice finds it.
+        if before and before["of"]:
+            from warp2.makers.skills import note_skill
+            note_skill(state_dir, judge_name(level), "judge", before["right"] / before["of"],
+                       f"guessed {before['right']} of {before['of']} new stages right")
         book.learn(judge_name(level), inputs, labels, list(VERDICTS), VECTOR, weights=weights)
         judged[level] = dict((v, labels.count(v)) for v in VERDICTS)
         guesses[level] = {"before": before, "after": _guesses_right(book, judge_name(level), inputs, labels)}
+        # Intention (Andrew, 2026-11-08 20:24: "Make sure when it stops training that it keeps the training it had
+        # already done"; BUILD_LOG 1453): kept after each level when a save is due by its measured cost.
+        book.save()
     lessons.read(JUDGE, len(judging_rows))
     if not fresh:
         book.save()
@@ -112,6 +128,8 @@ def teach(state_dir) -> dict:
         book.learn(part_name(level), inputs, labels, library.ids(level), VECTOR, weights=weights,
                    everything=False)
         taught[level] = len(labels)
+        # Intention (BUILD_LOG 1453): kept after each level when a save is due.
+        book.save()
     master_inputs, master_labels = [], []
     for level, (inputs, labels, weights) in sorted(_by_level([r for r in lessons.rows() if _teachable(r)]).items()):
         # Intention: A LEVEL WITH NO PART YET IS TAUGHT, NOT A STOP (Andrew,

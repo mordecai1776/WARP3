@@ -452,4 +452,8 @@ def test_real_small_model_teaches_every_row_with_no_cap(tmp_path, monkeypatch):
              for line in path.read_text(encoding='utf-8').splitlines()
              if '"step"' in line]
     taught = [s for s in steps if s.get('stage') == 'step']
-    assert len(taught) == 57 * 2
+    # Intention (BUILD_LOG 1488): the square-root slice held back to read the round on is not taught.
+    from warp2.train.validation import held_back
+    kept, held = held_back(rows)
+    assert held and len(kept) + len(held) == 57
+    assert len(taught) == len(kept) * 2

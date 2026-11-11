@@ -107,55 +107,21 @@ def test_chart_history_thins_but_keeps_its_ends():
     assert values[0] == 0 and values[-1] == 999 and len(values) <= 700
 
 
-def test_live_eye_is_connected_across_tabs_and_recovers_a_partial_read(app, tmp_path, monkeypatch):
-    """Intention: real file updates reach the shared side view before the Eye tab is opened."""
-    import json
-    import time
+def test_the_side_has_no_eye_panel_and_every_page_still_opens(app, tmp_path, monkeypatch):
+    """Intention (BUILD_LOG 1480): "lets get rid of the eye in use now" - the right side carries only what the warp does."""
     from pathlib import Path
     from warp2.app.feed import Feed
     from warp2.app.window import WarpWindow
-    from warp2.app.parts import eye_now
     monkeypatch.setattr(Feed, "start", lambda self: None)
-    home = tmp_path / "state" / "models" / "eye"
-    home.mkdir(parents=True)
-    (home / "hierarchy.json").write_text(json.dumps({"concepts": {
-        "tree": {"uid": 7, "members": ["hot", "warm", "alone"], "sides": []},
-        "relations": [["hot", "warm", 0.8, 20]]}, "actions": {}}), encoding="utf-8")
-    (home / "now.json").write_text(json.dumps({"at": time.time(), "kind": "look",
-        "piece": "integration", "cycles": [[0, ["hot"]]], "actions": []}), encoding="utf-8")
     window = WarpWindow(Path("."), tmp_path / "state")
     from PySide6.QtCore import Qt
     window.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen)
     window.show()
-    eye = window.pages["eye_tree"]
     try:
-        real_read = eye_now.read
-        attempts = []
-
-        def partial_once(path):
-            attempts.append(path)
-            return {} if len(attempts) == 1 else real_read(path)
-        monkeypatch.setattr(eye_now, "read", partial_once)
-        for _ in range(40):
-            window.feed.standing.emit({"doing": "Warp working"})
-            _pump(app, 0.1)
-            if eye.now.web.dots:
-                break
-        assert len(attempts) >= 2, "a failed read must retry without needing another file write"
-        assert window.now.carried is eye.now and eye.now.isVisible()
-        assert "warm" in eye.now.web.dots and eye.now.in_use_groups == [7]
+        assert not hasattr(window.now, "carry") and not hasattr(window.pages["eye_tree"], "now")
+        window.feed.standing.emit({"doing": "Warp working"})
+        _pump(app, 0.1)
         assert window.now.doing.text() == "Warp working"
-        for page in window.pages.values():
-            window.switchTo(page)
-            _pump(app, 0.02)
-            assert eye.now.isVisible()
-        eye.view._side("actions")
-        assert "warm" in eye.now.web.dots, "the live concepts keep their own relations"
-        window.switchTo(window.pages["home"])
-        eye.now._went("n:alone")
-        assert window.stackedWidget.currentWidget() is eye
-        assert eye.view.side == "concepts" and eye.view.name_pick.currentText() == "alone"
-        assert eye.view.tree.chosen == 7
         window.open_cap("work:later")
         window._add_caps([{"key": "work:later", "name": "Later", "kind": "work"}])
         assert window.stackedWidget.currentWidget() is window.cap_pages["work:later"]
@@ -164,7 +130,7 @@ def test_live_eye_is_connected_across_tabs_and_recovers_a_partial_read(app, tmp_
             window.open_page(key)
             assert window.stackedWidget.currentWidget() is window.pages[key]
         _pump(app, 0.6)
-        window.grab().save(str(tmp_path / "combined-eye.png"))
+        window.grab().save(str(tmp_path / "side.png"))
     finally:
         window.close()
 

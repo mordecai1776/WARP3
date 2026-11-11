@@ -316,10 +316,9 @@ class EyePictures:
     def _see_words(self, tag, subject: str):
         """Intention: the Eye looks at the words (quietly — nothing is made), with the subject named on them."""
         prompt = self._prompt_piece(tag, subject)
-        try:
-            return self.eye.see(prompt, quiet=True, person_tags=[self._subject_tag(subject, prompt)])
-        except Exception:
-            return self.eye.see(prompt, quiet=True)
+        # Intention (2026-11-07): seen WITH the subject, or the error is raised - it used to retry without the subject
+        # tag on any error, which is the wrong lesson answered quietly.
+        return self.eye.see(prompt, quiet=True, person_tags=[self._subject_tag(subject, prompt)])
 
     def _asked_by(self, tag, subject: str, concept_scores: dict) -> dict:
         """The words this picture would be asked by: its tag, with the picture's own concepts as its parts.
@@ -348,12 +347,10 @@ class EyePictures:
         WORDS, which it had never been given — measured on the live painter
         2026-10-02, a drawing asked that way was flat grey (spread 0.02 of
         the range). It is now taught with the answer it will be asked with.
-        None when the words cannot be seen (the caller falls back).
+        An error seeing the words is raised (2026-11-07): the caller used to fall back to the picture's own code,
+        which is the flat-grey drawing this method exists to prevent.
         """
-        try:
-            return self._see_words(tag, subject).master.detach().cpu().numpy()
-        except Exception:
-            return None
+        return self._see_words(tag, subject).master.detach().cpu().numpy()
 
     def _master_learns_the_words(self, tag, subject: str, picture_seen, weight: float) -> dict:
         """The master learns the picture's conclusion, from the picture AND from the words.
@@ -498,13 +495,13 @@ class EyePictures:
                 last_score = (example or {}).get("last_score")
                 if last_score is not None:
                     sc = float(last_score)
-                    if sc > 1.0:
-                        sc /= 100.0
-                    subject_gap = max(0.0, min(1.0, 1.0 - sc))
+                    if not 0.0 <= sc <= 1.0:
+                        # Intention (2026-11-07): a score is a share; one outside 0..1 is not a share and is refused, not
+                        # guessed to be a percent.
+                        raise ValueError(f"last_score {sc!r} is not a share (0..1) for {self.subject_of((example or {}).get('tag'))!r}")
+                    subject_gap = 1.0 - sc
             if paint:
                 cond = self._draw_condition(asked, subject)
-                if cond is None:
-                    cond = seen.master.detach().cpu().numpy()
                 # Intention (2026-10-04): with the picture's own code (eye/picture_codes.py).
                 self._paint_lesson(subject, rgb, rate=weight, conditioning=with_code(cond, path), gap=subject_gap)
             else:

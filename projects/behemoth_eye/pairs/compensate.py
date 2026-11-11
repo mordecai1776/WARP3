@@ -136,48 +136,62 @@ class Compensating:
     compensating = True
 
     def __init__(self, apply_edit, model, inputs_of) -> None:
-        """Intention: the three are kept as weak holds; a plain function is kept as it is (it holds no network)."""
-        self._model = weakref.ref(model)
-        self._edit = _weakly(apply_edit)
-        self._inputs = _weakly(inputs_of)
-        self._edit_func = getattr(apply_edit, "__func__", None)
-        self._inputs_func = getattr(inputs_of, "__func__", None)
+            """Intention: the three are kept as weak holds; a plain function is kept as it is (it holds no network)."""
+            self._model = weakref.ref(model)
+            self._edit = _weakly(apply_edit)
+            self._inputs = _weakly(inputs_of)
+            self._edit_func = getattr(apply_edit, "__func__", None)
+            self._inputs_func = getattr(inputs_of, "__func__", None)
 
     def __call__(self, proposal):
-        """Intention: the edit, with a removed node's work folded into its stand-in; an edit for a network that is gone is an error, never a silent no-op."""
-        model, apply_edit, inputs_of = self._model(), self._edit(), self._inputs()
-        if model is None or apply_edit is None or inputs_of is None:
-            raise ReferenceError("the network this edit was for is gone")
-        inputs = inputs_of()
-        levels = node_outputs(model, inputs)[1] if inputs is not None else None
-        result = apply_edit(proposal)
-        gone = str((result or {}).get("retired_node_id", ""))
-        if result is not None and gone and levels is not None:
-            from adaptive_layers.model import _parse_node_id
-            level, index = _parse_node_id(gone)
-            if level < len(levels):
-                result = dict(result)
-                result["folded"] = fold(model, level, index, levels[level])
-        return result
+            """Intention: the edit, with a removed node's work folded into its stand-in; an edit for a network that is gone is an error, never a silent no-op."""
+            model, apply_edit, inputs_of = self._model(), self._edit(), self._inputs()
+            if model is None or apply_edit is None or inputs_of is None:
+                raise ReferenceError("the network this edit was for is gone")
+            inputs = inputs_of()
+            levels = node_outputs(model, inputs)[1] if inputs is not None else None
+            result = apply_edit(proposal)
+            gone = str((result or {}).get("retired_node_id", ""))
+            if result is not None and gone and levels is not None:
+                from adaptive_layers.model import _parse_node_id
+                level, index = _parse_node_id(gone)
+                if level < len(levels):
+                    result = dict(result)
+                    result["folded"] = fold(model, level, index, levels[level])
+            return result
+
+    def serves(self, model, owner) -> bool:
+            """Whether this wrap edits `model` and reads its nodes on `owner`'s inputs, both still here.
+
+            Intention (2026-11-02, BUILD_LOG 1088; live train_eye 11:10 UTC,
+            "the network this edit was for is gone"): a pop network kept a wrap
+            made for a network that was let go — it skipped re-wrapping because
+            the model already said "compensating" — and the next edit lost the
+            whole train_eye step. A network asks this before its turns and wraps
+            again when the answer is no.
+            """
+            inputs = self._inputs()
+            return (self._model() is model and self._edit() is not None
+                    and inputs is not None and getattr(inputs, "__self__", owner) is owner)
 
     def __deepcopy__(self, memo):
-        """A copy bound to the copied model and network when they are copied in the same copy, else to the same ones.
+            """A copy bound to the copied model and network when they are copied in the same copy, else to the same ones.
 
-        Intention (2026-10-18, build log 326): copy.deepcopy puts each object
-        it has started copying into `memo` before copying what it holds, so
-        a model copied with its network finds both copies there.
-        """
-        def again(held, func):
-            owner = getattr(held(), "__self__", None) if func is not None else None
-            if owner is None:
-                return held()
-            return func.__get__(memo.get(id(owner), owner))
-        model = self._model()
-        model = memo.get(id(model), model)
-        copied = Compensating(again(self._edit, self._edit_func), model,
-                              again(self._inputs, self._inputs_func))
-        memo[id(self)] = copied
-        return copied
+            Intention (2026-10-18, build log 326): copy.deepcopy puts each object
+            it has started copying into `memo` before copying what it holds, so
+            a model copied with its network finds both copies there.
+            """
+            def again(held, func):
+                owner = getattr(held(), "__self__", None) if func is not None else None
+                if owner is None:
+                    return held()
+                return func.__get__(memo.get(id(owner), owner))
+            model = self._model()
+            model = memo.get(id(model), model)
+            copied = Compensating(again(self._edit, self._edit_func), model,
+                                  again(self._inputs, self._inputs_func))
+            memo[id(self)] = copied
+            return copied
 
 
 def _weakly(call):

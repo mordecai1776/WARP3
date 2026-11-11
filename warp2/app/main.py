@@ -4,11 +4,14 @@
 #  Pathway   : WARP2/warp2/app/main.py
 #  Used by   : warp2/app/__main__.py, warp2/run.py (`cockpit`, `ask`), WARP2.bat.
 #  Uses      : PySide6 (QApplication), warp2/app/theme.py, warp2/app/window.py,
-#              warp2/control/inside.py (what the window holds, when asked).
+#              warp2/control/inside.py (what the window holds, when asked),
+#              warp2/room/own_fence.py (the window's own fence, BUILD_LOG 1485).
 #  Description:
 #    Starts the one window: sharp on high-resolution screens, the dark Fluent
 #    theme, Windows 11's Mica backdrop where it is there, and the window.
 #  User intention (Andrew): one launcher, one window.
+#    2026-11-09 17:45: "adapt this to the gui" - the window is fenced to its
+#    own room, moved every two seconds (BUILD_LOG 1485).
 # ============================================================================
 from __future__ import annotations
 
@@ -56,17 +59,33 @@ def launch(root=".", state=None) -> int:
         _purge_gui_modules()
 
 
+def _own_fence():
+    """Intention (Andrew, 2026-11-09 17:45: "adapt this to the gui"; BUILD_LOG 1485): the window fenced to what it
+    holds plus the room there is (warp2/room/own_fence.py) - measured 2026-10-02 at 28.9 GB and 2026-11-09 at 9 GB
+    peak on a 16 GB machine; None when the fence cannot be made, and the window runs as before."""
+    try:
+        from warp2.room.own_fence import OwnFence
+        return OwnFence()
+    except Exception as exc:
+        noted("warp2/app/main.py:_own_fence", exc)
+        return None
+
+
 def _report_memory_when_asked(state) -> None:
     """Intention (2026-10-02): the window says what it holds when asked (warp2/control/inside.py), from its own small thread — measured that day at 28.9 GB eighty seconds after it opened, while its feed was busy and could not answer."""
     import threading
     import time as _time
 
     def looking():
-        """Intention: the thread's loop — answer any memory question every 2 seconds; a failed answer is skipped."""
+        """Intention: the thread's loop — answer any memory question every 2 seconds; a failed answer is skipped.
+        (BUILD_LOG 1485) On the same beat the window's own fence is moved to the room there is now."""
         from warp2.control.inside import answer_memory
+        fenced = _own_fence()
         while True:
             try:
                 answer_memory(state, "window")
+                if fenced is not None:
+                    fenced.again()
             except Exception as exc:
                 noted("warp2/app/main.py:_report_memory_when_asked.looking", exc)
             _time.sleep(2.0)

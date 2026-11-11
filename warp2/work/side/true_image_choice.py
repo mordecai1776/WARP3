@@ -38,6 +38,13 @@
 #    `progress["place"]` kept before is the chosen kind's, so `untrained()`
 #    and the window read it as before; a progress file from before has its
 #    place filed under its kind the first time it is read.
+#    ITS SIZE RUNG AND STREAK ARE ITS OWN TOO (BUILD_LOG 1072): the rung
+#    (1/8, 1/4, 1/2, full) and the pass streak are kept under the kind with
+#    its place and put back when the kind is chosen again. Before, they were
+#    one number for all kinds: a climb one kind earned was handed to the
+#    next kind chosen, and any kind's step pass or set-aside sent every kind
+#    back to the smallest size (861 of the 1000 kept lessons at rung 0,
+#    2026-11-02).
 #  User intention (Andrew, 2026-10-29): "set up the trainer to train the most
 #    basic concepts first ... That way it learns the most basic concepts and
 #    folds out from there"; "we need to not block it from learning higher
@@ -230,8 +237,10 @@ class KindChoice:
         return places
 
     def place_for(self, progress: dict, kind: str, kept):
-        """Intention: the kind's own place (kept.place_of), or the start of its ladder."""
+        """Intention: the kind's own place (kept.place_of), or the start of its ladder — and its own rung and streak
+        put back as the turn's (BUILD_LOG 1072)."""
         places = self.places(progress)
+        KindLadder().put_back(progress, kind, self.kinds, places)
         if kind in places:
             return kept.place_of(places[kind])
         from projects.behemoth_eye.eye.errors.lesson_well import Place
@@ -240,5 +249,34 @@ class KindChoice:
     def keep(self, progress: dict, place, kept) -> None:
         """Intention: the place written twice — as the one place (read as before) and under its kind."""
         row = kept.kept_of(place)
+        KindLadder().file(progress, row)
         progress["place"] = row
         self.places(progress)[self.kinds[int(place.kind)]] = row
+
+
+class KindLadder:
+    """Intention (BUILD_LOG 1072; Andrew, 2026-10-29: each kind keeps its own place — "the ladder orders sizes and
+    strengths WITHIN a kind"): a kind's size rung and pass streak, kept with its place and put back when it is chosen."""
+
+    def put_back(self, progress: dict, kind: str, kinds, places: dict) -> None:
+        """Intention: the chosen kind's own rung and streak made the turn's. A kind with none kept takes the one rung
+        and streak from before only if they were its (the kind of the one place kept before); any other starts small."""
+        mine = places.get(kind) if isinstance(places.get(kind), dict) else {}
+        if "rung" in mine:
+            progress["rung"], progress["streak"] = int(mine["rung"]), int(mine.get("streak", 0))
+        elif self._owner(progress, kinds) != kind:
+            progress["rung"], progress["streak"] = 0, 0
+
+    @staticmethod
+    def file(progress: dict, row: dict) -> None:
+        """Intention: the turn's rung and streak filed in the kind's kept row, beside its place."""
+        row["rung"], row["streak"] = int(progress.get("rung", 0) or 0), int(progress.get("streak", 0) or 0)
+
+    @staticmethod
+    def _owner(progress: dict, kinds) -> str | None:
+        """Intention: the kind the one rung and streak belonged to — the kind of the one place kept last."""
+        kept = progress.get("place")
+        if not isinstance(kept, dict):
+            return None
+        at = int(kept.get("kind", -1))
+        return kinds[at] if 0 <= at < len(kinds) else None

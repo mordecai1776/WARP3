@@ -8,7 +8,8 @@
 #  Description:
 #    One streamed chat call to the local model service. The answer arrives in
 #    pieces, and the wait applies between pieces: a model that is still
-#    writing is never cut off, and one that has gone silent is. Hands back the
+#    writing is never cut off, and one that has gone silent is. A done marker
+#    finishes the reply without waiting for socket closure. Hands back the
 #    whole text, the token chances when the service gives them, and why it
 #    stopped ("length" means it ran out of room).
 #  User intention (Andrew, 2026-09-24): "model calls must have no time out,
@@ -37,7 +38,10 @@ def ask(endpoint: str, body: dict, silence: float | None) -> dict:
     with urllib.request.urlopen(request, timeout=silence) as response:
         for line in response:
             if line.strip():
-                _take(said, json.loads(line))
+                piece = json.loads(line)
+                _take(said, piece)
+                if piece.get('done'):
+                    break
     return said
 
 

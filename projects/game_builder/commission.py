@@ -14,6 +14,11 @@
 #  User intention (Andrew, 2026-09-18):
 #    "we need to make it actually able to code games." Chosen: as project
 #    work, through the normal build and gate path.
+#    Andrew, 2026-11-08 20:44: "try to make those games either as good as it
+#    is seen or better." A copy's spec (game_spec.py) goes into the intention
+#    too, so the builder is told every thing, move and rule the found copy
+#    has; a card that gains a spec is commissioned again, the same as one that
+#    gains a copy (BUILD_LOG 1466).
 # ============================================================================
 from __future__ import annotations
 
@@ -32,10 +37,12 @@ def artifact_of(card: GameCard) -> str:
     return f"projects/{PROJECT}/games/{card.slug}.py"
 
 
-def intention_of(card: GameCard) -> str:
-    """Intention: what the game is, what it was found from, and the shape it must have."""
+def intention_of(card: GameCard, spec_text: str = "") -> str:
+    """Intention: what the game is, what it was found from, what the copy does (its spec), and the shape it must have."""
     lines = [f"Code the game {card.name} so a player can play it and learn it.",
              f"What it is: {card.description}"]
+    if spec_text:
+        lines.append(spec_text)
     if card.found_from == "copy" and card.source:
         lines += [f"A copy of the game was found ({card.url}). Keep its rules; rewrite it to the shape below:",
                   card.source[:COPY_IN_INTENTION]]
@@ -50,17 +57,21 @@ class Commission:
         """Intention: the loop's own Projects board, so the work lands in the same store."""
         self.projects = projects
 
-    def ensure(self, card: GameCard) -> dict:
+    def ensure(self, card: GameCard, spec_text: str = "") -> dict:
         """The card's area, made if it is not there yet.
 
         Intention: a card that later gains a copy is commissioned again, so
-        the game is rewritten from the copy rather than from a sentence.
+        the game is rewritten from the copy rather than from a sentence; and
+        again when it gains the copy's spec (BUILD_LOG 1466).
         """
         where = artifact_of(card)
         store = self.projects.store
         stated = store.current(subject=where, attr="user_intention")
-        wanted = intention_of(card)
-        if stated and (card.found_from != "copy" or "A copy of the game was found" in str(stated[0].get("value"))):
+        wanted = intention_of(card, spec_text)
+        said = str(stated[0].get("value")) if stated else ""
+        has_copy = card.found_from != "copy" or "A copy of the game was found" in said
+        has_spec = not spec_text or "What the found copy of" in said
+        if stated and has_copy and has_spec:
             return {"card": card.name, "artifact": where, "made": False}
         made = self.projects.add_area(PROJECT, f"game {card.name}", wanted, artifact=where)
         return {"card": card.name, "artifact": made["artifact"], "made": True}

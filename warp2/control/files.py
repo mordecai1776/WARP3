@@ -57,7 +57,9 @@ class ControlFiles:
         if not self.request.exists():
             return None
         try:
-            text = self.request.read_text(encoding="utf-8").strip()
+            # Intention (Codex, 2026-11-01): Windows writers may prefix UTF-8
+            # with a BOM; it must not make JSON settings fall back to plain text.
+            text = self.request.read_text(encoding="utf-8-sig").strip()
         except OSError:
             return None
         try:

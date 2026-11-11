@@ -2,8 +2,11 @@
 #
 # ============================================================================
 #  Pathway   : WARP2/projects/game_player/learner.py
-#  Used by   : projects/game_player/coded_arena.py, projects/game_player/coded_session.py.
-#  Uses      : stdlib hashlib, json, math, time, tracemalloc, pathlib.
+#  Used by   : projects/game_player/coded_arena.py, projects/game_player/coded_session.py,
+#              projects/game_player/planner.py (known_best, value).
+#  Uses      : projects/game_player/planner.py (GameCopier, Lookahead — each
+#              move looked ahead for, BUILD_LOG 1118);
+#              stdlib hashlib, json, math, random, time, tracemalloc, pathlib.
 #  Description:
 #    A player that learns a coded game by playing it: what each move was
 #    worth in each thing it saw, updated after every move (Q-learning over
@@ -77,6 +80,24 @@ class Learner:
 
         return max(actions, key=lambda a: (worth(a), -actions.index(a)))
 
+    def known_best(self, key: str, actions: list) -> str | None:
+        """The move the table rates best here, or None while it has not tried every move here.
+
+        Intention (BUILD_LOG 1118): what the look-ahead plays on with where the
+        table knows the screen (planner.py); a screen only partly tried is not known.
+        """
+        row = self.data["q"].get(key)
+        if not row or any(a not in row for a in actions):
+            return None
+        return max(actions, key=lambda a: (row[a][0], -actions.index(a)))
+
+    def value(self, key: str, actions: list) -> float:
+        """Intention (BUILD_LOG 1118): what the table says the best move here is worth; nought for a screen it has
+        never met — the value at the end of each line the look-ahead plays (planner.py)."""
+        row = self.data["q"].get(key, {})
+        known = [row[a][0] for a in actions if a in row]
+        return max(known) if known else 0.0
+
     def _learn(self, key: str, action: str, reward: float, next_key: str, next_actions: list,
                over: bool) -> None:
         """Intention: one move's worth, moved toward what it led to."""
@@ -96,14 +117,34 @@ class Learner:
         """Intention: the most moves an episode gets — set by the game's own finished lengths."""
         return max(STEP_FLOOR, 4 * int(self.data.get("longest", 0)))
 
-    def episode(self, game_cls, seed: int, learning: bool = True, weigh: bool = False) -> dict:
+    def move_seconds(self, turn_seconds: float) -> float:
+        """How long the look-ahead may take before one move.
+
+        Intention (BUILD_LOG 1118): one game fits in the turn — the turn's
+        seconds over the moves a game takes (the longest that finished, or the
+        cap while none has). From the turn Andrew set and the game's own length.
+        """
+        moves = int(self.data.get("longest", 0)) or self.cap()
+        return max(0.0, float(turn_seconds)) / max(1, moves)
+
+    def episode(self, game_cls, seed: int, learning: bool = True, weigh: bool = False,
+                plan_seconds: float = 0.0, plan_tries: int = 0) -> dict:
         """Play one game from a seed; learn from every move; say what it cost.
 
         Intention: THE COST IS PART OF THE LESSON (Andrew: "train on what
         resources said game takes"). Wall time and processor time are always
         measured; memory only when `weigh` is set, because measuring it slows
         the game down.
+        Intention (BUILD_LOG 1118): with `plan_seconds` (or `plan_tries`, for a
+        test) every move is chosen by looking ahead in copies of the game
+        (planner.py), played on by this table; without, by the table alone.
+        Either way the table learns from every real move.
         """
+        import random
+        from projects.game_player.planner import GameCopier, Lookahead
+        planning = learning and (plan_seconds > 0.0 or plan_tries > 0)
+        copier = GameCopier(game_cls, seed) if planning else None
+        ahead = Lookahead(self, LOOK_AHEAD, random.Random(seed)) if planning else None
         if weigh:
             tracemalloc.start()
         began, cpu = time.perf_counter(), time.process_time()
@@ -115,7 +156,11 @@ class Learner:
                 actions = game.actions()
                 if not actions:
                     break
-                move = self.choose(key, actions, learning)
+                if planning:
+                    move = ahead.choose(game, copier, frame_key, seconds=plan_seconds, tries=plan_tries)
+                    copier.moved(move)
+                else:
+                    move = self.choose(key, actions, learning)
                 game.step(move)
                 steps += 1
                 over = game.done()

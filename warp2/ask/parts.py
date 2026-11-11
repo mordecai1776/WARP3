@@ -56,11 +56,6 @@ FUNCTION_WORDS = {
     "does", "did", "doing", "been", "being", "would", "could", "shall",
 }
 
-# How many parts one round may chase. Every part is another search and another
-# batch of training, and a reader listing nine differences is a reader that did
-# not recognise the picture at all — chasing all nine is chasing none.
-MOST_PARTS = 3
-
 # The derived reader writes its difference in a fixed shape, and reading that
 # shape is exact where pulling words out of prose is a guess.
 _MISSING = re.compile(r"missing\s*\[([^\]]*)\]", re.IGNORECASE)
@@ -69,9 +64,9 @@ _MISSING = re.compile(r"missing\s*\[([^\]]*)\]", re.IGNORECASE)
 class Parts:
     """What is missing from the picture, as things that can be gone and got."""
 
-    def __init__(self, most: int = 0) -> None:
-        """Intention: set how many missing parts are kept at most; 0 means the file default MOST_PARTS."""
-        self.most = int(most or MOST_PARTS)
+    def __init__(self) -> None:
+        """Intention (2026-11-06; Andrew: no limit on parts): every part named is returned, best first; the round
+        chases as many as its turn has time for."""
 
     def missing(self, result) -> list:
         """The parts the readers said were not there, best first.
@@ -88,7 +83,7 @@ class Parts:
             for part in self._from(str(reader.get("difference") or "")):
                 counted[part] = counted.get(part, 0) + 1
         order = sorted(counted.items(), key=lambda one: (-one[1], one[0]))
-        return [part for part, _ in order][:self.most]
+        return [part for part, _ in order]  # every part, best first
 
     def _from(self, said: str) -> list:
         """The parts named in one reader's difference — the stated list only.
@@ -137,7 +132,7 @@ class Parts:
         of the thing that shows the part clearly.
         """
         subject = " ".join(str(subject).split())
-        asked = [f"{subject} {part}" for part in (parts or ()) if part][:self.most]
+        asked = [f"{subject} {part}" for part in (parts or ()) if part]  # one search per part named
         return asked or [subject]
 
     def covered_by(self, reference, parts) -> int:

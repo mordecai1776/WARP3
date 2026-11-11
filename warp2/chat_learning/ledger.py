@@ -2,7 +2,7 @@
 #
 # ============================================================================
 #  Pathway   : WARP2/warp2/chat_learning/ledger.py
-#  Used by   : warp2/chat_learning/{simulate,learning}.py; tests.
+#  Used by   : warp2/chat_learning/{simulate,learning,tagging}.py; tests.
 #  Uses      : (stdlib) json, os, pathlib.
 #  Description:
 #    The teaching ledger: the scores of everything that teaches, by what it
@@ -24,6 +24,7 @@
 #    the highest value (simulate.py). It also gives each tagger's trust.
 #    Each record also keeps its spread (Welford's sum of squares), so how
 #    low and how high it may truly be is known (`bounds`, certainty.py).
+#    Records of one kind can be forgotten whole (forget, BUILD_LOG 1118).
 #    Kept whole in state/chat_learning/ledger.json.
 #  User intention (Andrew, 2026-09-20): "There should be a system for all of
 #    this that takes in their scores from what they are meant to teach and
@@ -112,6 +113,14 @@ class Ledger:
     def things(self, kind: str = TEACHING) -> set:
         """Intention: every thing anything has been scored on."""
         return {key.split("|", 2)[2] for key in self.scores if key.startswith(kind + "|")}
+
+    def forget(self, kind: str) -> int:
+        """Intention (BUILD_LOG 1118): every record of one kind dropped; how many. For records earned under a
+        rule found wrong (tagging.py TrustReset)."""
+        gone = [key for key in self.scores if key.startswith(kind + "|")]
+        for key in gone:
+            del self.scores[key]
+        return len(gone)
 
     def save(self) -> None:
         """Intention: written whole under a temporary name and moved into place."""

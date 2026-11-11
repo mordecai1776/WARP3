@@ -44,11 +44,23 @@ from .objective import right, score
 
 
 def expanded(units: list, weights: list, n: int) -> torch.Tensor:
-    """Intention: a plan as one weight per example — so plans made of different units can be compared and placed in one weight space."""
+    """Intention: a plan as one weight per example — so plans made of different units can be compared and placed in one weight space.
+
+    Intention (BUILD_LOG 1431, measured: 0.9 s of a 10 s round was this loop): the places are written in one go when
+    no example is in two units; when one is, in order, so the later unit's weight is the one kept, as before.
+    """
     out = torch.zeros(int(n))
+    places, values = [], []
     for unit, w in zip(units, weights):
         for i in unit:
-            out[int(i)] = float(w)
+            places.append(int(i))
+            values.append(float(w))
+    if len(set(places)) == len(places):
+        if places:
+            out[torch.tensor(places, dtype=torch.long)] = torch.tensor(values, dtype=out.dtype)
+        return out
+    for i, w in zip(places, values):
+        out[i] = w
     return out
 
 
@@ -63,13 +75,18 @@ class InfluenceMap:
         self.units: dict = {}
         self.trials: list = []
         self._known = None
+        # Intention (BUILD_LOG 1431): a unit's change at a weight read once and kept - planning asks for the same
+        # (unit, weight) thousands of times in a round; a new measurement of the unit clears what was kept for it.
+        self._responses: dict = {}
 
     # -- what was measured ---------------------------------------------------
 
     def record_unit(self, unit: list, count: int, change: torch.Tensor, watched: torch.Tensor) -> None:
         """Intention: one unit trained `count` times from the checkpoint: its change on the set and on the watched examples."""
-        known = self.units.setdefault(tuple(int(i) for i in unit), {"set": {}, "watched": {}})
+        key = tuple(int(i) for i in unit)
+        known = self.units.setdefault(key, {"set": {}, "watched": {}})
         known["set"][float(count)], known["watched"][float(count)] = change, watched
+        self._responses = {k: v for k, v in self._responses.items() if k[0] != key}
 
     def field(self, unit: list) -> dict:
         """Intention: a unit's measured changes on the set, by count."""
@@ -101,8 +118,15 @@ class InfluenceMap:
         total = torch.zeros_like(self.start)
         for unit, w in zip(units, weights):
             if w > 0.0:
-                total = total + response(self.field(unit), float(w))
+                total = total + self._response(unit, float(w))
         return total
+
+    def _response(self, unit: list, weight: float) -> torch.Tensor:
+        """Intention: `response` for this unit at this weight, read once per measurement of the unit (the same tensor every time)."""
+        key = (tuple(int(i) for i in unit), weight)
+        if key not in self._responses:
+            self._responses[key] = response(self.field(unit), weight)
+        return self._responses[key]
 
     def _tried(self) -> tuple:
         """The tried plans as one table, their residuals, and their usual spacing — worked out once per new trial.

@@ -4,8 +4,8 @@
 #  Pathway   : WARP2/warp2/make/kg_wiring.py
 #  Used by   : warp2/work/loop.py (Loop.take_a_phase, the wiring phase).
 #  Uses      : warp2/make/{runner,levels}.py, warp2/make/agents/{wiring,
-#              kg_plan}.py, warp2/store/store.py (pairs — the graph's shape
-#              read in one pass per relation).
+#              kg_plan}.py, warp2/store/store.py (degrees: each concept's count of
+#              relations, grouped in one query).
 #  Description:
 #    A stage that only wires the knowledge graph. The least connected concept
 #    not wired lately is picked, with the concepts whose names share the most
@@ -29,14 +29,9 @@ WIRED = "wired_at"
 
 
 def _degrees(store) -> dict:
-    """Intention: how many relations each concept has, read once per relation."""
-    degree: dict = {}
-    for relation in RELATIONS + ("derives",):
-        for a, b in store.pairs(relation):
-            for end in (a, b):
-                if str(end).startswith("concept:"):
-                    degree[end] = degree.get(end, 0) + 1
-    return degree
+    """Intention: how many relations each concept has, counted by the store in one grouped query
+    (2026-11-06: the old per-pair loop held the runner silent for 122 s)."""
+    return store.degrees(RELATIONS + ("derives",), "concept:")
 
 
 def _names(store) -> dict:

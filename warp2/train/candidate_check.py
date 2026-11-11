@@ -7,7 +7,9 @@
 #              (TrainingRunner.graduated) calls after every finished round;
 #              warp2/train/lost_rounds.py (a round the warp stopped in the
 #              middle of, finished from the card its check kept).
-#  Uses      : warp2/train/evaluator.py (BenchmarkEvaluator — the same three
+#  Uses      : warp2/train/paired.py (the round's model against what it would
+#              replace, job by job - BUILD_LOG 1488),
+#              warp2/train/evaluator.py (BenchmarkEvaluator — the same three
 #              jobs, the same worker prompt, the same gate), warp2/train/
 #              held_out.py (HeldOutBench — the warp's own held-out work, two
 #              points a job), warp2/gate/guard.py
@@ -210,7 +212,9 @@ class CandidateCheck:
         done = run_watched([sys.executable, "-m", "warp2.train.candidate_check",
                             str(self.state_dir.resolve()), str(base_model), str(adapter)],
                            seconds=seconds,
-                           quiet_seconds=float(self.quiet_seconds or TRAIN_QUIET_SECONDS))
+                           quiet_seconds=float(self.quiet_seconds or TRAIN_QUIET_SECONDS),
+                           # Intention (BUILD_LOG 1490): a check that is working is left to it.
+                           while_working=True)
         for line in reversed(str(done.get("said") or "").splitlines()):
             if line.startswith(MARK):
                 return json.loads(line[len(MARK):])
@@ -255,7 +259,7 @@ class CandidateCheck:
         keep(self.state_dir, base_model, adapter, card)
         return card
 
-    def __call__(self, base_model: str, adapter: str, against: float | None = None) -> dict:
+    def __call__(self, base_model: str, adapter: str, against: float | None = None, rival: str = "") -> dict:
         """The trained model's scorecard, with how it compares.
 
         Intention: `against` is the pass rate of the model this round started
@@ -266,6 +270,7 @@ class CandidateCheck:
         # Intention: MEASURED, SO A CARD THE CHILD ALREADY KEPT IS NOT PAID FOR
         # TWICE. An adapter's weights do not change once saved.
         card = dict(self.measured(base_model, adapter))
+        told = against is not None
         if against is None:
             base = self.base(base_model)
             against = base.get("pass_rate")
@@ -275,6 +280,16 @@ class CandidateCheck:
             card["better"] = float(card.get("pass_rate")) > float(against)
         except (TypeError, ValueError):
             card["better"] = False
+        # Intention (BUILD_LOG 1488): AND JOB BY JOB, against what it would replace - the carried adapter (`rival`)
+        # when there is one, else the base - on the same jobs (warp2/train/paired.py). Both cards are kept ones, so
+        # this costs nothing more. `better` is then the paired answer: above nought by more than its own error.
+        # A rate handed in with no adapter behind it names nothing to pair with, so the rates decide as before.
+        from warp2.train.paired import paired
+        other = self.measured(base_model, rival) if rival else ({} if told else self.base(base_model))
+        found = paired(card, other)
+        if found:
+            card["paired"] = dict(found, rival=Path(rival).name if rival else "base")
+            card["better"] = bool(found["better"])
         return card
 
 

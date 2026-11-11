@@ -5,7 +5,8 @@
 #  Used by   : warp2/work/loop.py (the training phase orders its round by it),
 #              warp2/make/practice.py (the top need is what is practised),
 #              warp2/ui/make_tab.py (shown).
-#  Uses      : warp2/make/{ledger,trust}.py, warp2/research/weak_spots.py.
+#  Uses      : warp2/make/{ledger,trust}.py, warp2/research/weak_spots.py,
+#              warp2/makers/skills.py (ranked).
 #  Description:
 #    What needs training most, measured and ranked, one number each from 0
 #    (fine) to 1 (can do nothing): each maker at each level of making (the
@@ -15,6 +16,12 @@
 #    record with little in it counts for little either way (n/(n+1)), so an
 #    untried area reads as needing it. Written to state/make/training_needs.json
 #    each time so the cockpit can show it.
+#    BUILD_LOG 1466 (Andrew, 2026-11-08 20:44: practice "would be general
+#    practice"): every skill in the skills table (warp2/makers/skills.py) is a
+#    need too - each game played, each game made, each coding task, the Eye's
+#    judgement part at each level, each of the Eye's block domains - its kind
+#    "skill:<kind>", its need the table's own (room left times how it moves or
+#    how long since it was tried).
 #  User intention (Andrew, 2026-09-24): "have a system to what needs the most
 #    training it should also look for what it needs to pratice on."
 # ============================================================================
@@ -37,6 +44,12 @@ STEPS_FOR = {
     "role": ("practice_what_is_weakest", "tag_what_all_have_not"),
     "gate": ("practice_what_is_weakest", "weigh_the_gate"),
     "capability": ("try_eye_on_tasks",),
+    # Intention (BUILD_LOG 1466): the skills table's kinds - practice first, then the step that does that work.
+    "skill:play": ("practice_what_is_weakest", "make_and_play_game"),
+    "skill:game": ("practice_what_is_weakest", "make_and_play_game"),
+    "skill:code": ("practice_what_is_weakest", "make_code"),
+    "skill:judge": ("practice_what_is_weakest", "teach_eye_what_was_made"),
+    "skill:blocks": ("train_pairs",),
 }
 
 
@@ -74,6 +87,12 @@ def needs(state_dir, store, fleet, ledger) -> list:
                     else "decision" if spot["about"].startswith("decision:") else "gate")
             rows.append({"area": spot["about"], "kind": kind, "about": spot["about"],
                          "need": round(float(spot["weakness"]), 4), "why": spot["why"]})
+    from warp2.makers.skills import ranked
+    for skill in ranked(state_dir):
+        rows.append({"area": skill["skill"], "kind": f"skill:{skill['kind']}", "skill": skill["skill"],
+                     "skill_kind": skill["kind"], "need": skill["need"],
+                     "why": f"level {skill['level']:.2f} over {skill['tries']} tries, moving {skill['progress']}, "
+                            f"stale {skill['stale']:.2f}"})
     rows.sort(key=lambda r: (-r["need"], r["area"]))
     try:
         (home(state_dir) / "training_needs.json").write_text(json.dumps(rows[:50], indent=1), encoding="utf-8")

@@ -33,12 +33,29 @@
 #    and how much the others gave back (build log 322). A release that gave
 #    nothing back runs the garbage collector once before giving up, and that
 #    is counted too, with its time (build log 325).
+#    (2026-11-09, BUILD_LOG 1470) After a pass that gave nothing back, make_room
+#    lets no more pairs go, and runs no collector, until this process's own
+#    holding has grown by at least the size of the pair that pass let go
+#    (own_held; skipped_after_nothing counts the passes it spared).
+#    (2026-11-07, BUILD_LOG 1378) A move a hold refused is written to
+#    state/diagnostics/held_moves.jsonl with how long it waited (note_hold).
+#    (2026-11-03, BUILD_LOG 1154) One look at a time: when a pair is read,
+#    the pairs used before the current look began (Eye.see marks it), that
+#    no running code holds, are put away (put_away_unused).
 #    An action's effect is code, not data, so it is not saved: it is given
 #    back by asking for the action again (`need_action` with the effect),
 #    which keeps the pair and everything it learned.
+#    (2026-11-07, BUILD_LOG 1374) A file moved into place waits for a
+#    passing hold: on this machine OneDrive opens each new .pt file to sync
+#    it, and a move made while it holds the file is refused (WinError 5,
+#    seen 2026-11-07 16:54 UTC: try_eye_on_tasks lost 865 s of Eye work).
+#    replace_patiently tries again over about 25 s before it gives up.
 #  User intention (Andrew, 2026-09-19):
 #    "Get everything in or place in detailed notes where it does not have a
 #    part".
+#    2026-11-09 18:37 (BUILD_LOG 1482): "adaptive all the way down to the
+#    hardware" - in a fenced step's child, pairs leave before its room is
+#    full (fenced_line), so a bigger room keeps more of them.
 # ============================================================================
 """Saving and loading a whole Eye."""
 from __future__ import annotations
@@ -151,6 +168,7 @@ def kept(eye, apart: bool = False) -> dict:
         "pieces": eye.pieces,
         "history": list(eye.history),
         "adapters": {k: _space_pair_kept(p) for k, p in eye.adapters.pairs.items()},
+        "adapters_retired": {k: _space_pair_kept(p) for k, p in eye.adapters.retired.items()},
         # Intention: THE BIG PARTS THAT SELDOM CHANGE GET THEIR OWN FILES
         # (#128). The master and the two activation layers are most of
         # eye.pt — 212 MB rewritten every turn whether or not they had
@@ -213,6 +231,63 @@ def kept(eye, apart: bool = False) -> dict:
     }
 
 
+# Intention (BUILD_LOG 1374): how long a refused move waits before each new try — doubling, about 25 s in all.
+REPLACE_WAITS = (0.1, 0.2, 0.4, 0.8, 1.6, 3.2, 6.4, 12.8)
+
+
+def replace_patiently(temporary, target, waits=REPLACE_WAITS, sleep=time.sleep) -> int:
+    """A finished file moved into place, waiting through a passing hold on it.
+
+    Intention (BUILD_LOG 1374): on Windows a move is refused while another
+    process (OneDrive syncing a new .pt file) holds the target open without
+    delete sharing. Such a hold passes in seconds, so the move is tried again
+    after each wait; once the waits are spent the refusal is raised as before,
+    and the finished file stays under its temporary name. Returns how many
+    tries were refused before the move went through.
+    """
+    from time import monotonic  # Intention (BUILD_LOG 1378): how long the hold lasted, for the note.
+    refused, began = 0, monotonic()
+    for wait in (*waits, None):
+        try:
+            os.replace(temporary, target)
+            if refused:
+                note_hold(target, refused, monotonic() - began, "moved")
+            return refused
+        except PermissionError:
+            if wait is None:
+                note_hold(target, refused, monotonic() - began, "gave_up")
+                raise
+            refused += 1
+            REPLACE_REFUSED["count"] += 1
+            sleep(wait)
+    return refused
+
+
+# Intention (BUILD_LOG 1374): how many moves were refused and tried again in this process — read by tests and checks.
+REPLACE_REFUSED = {"count": 0}
+
+# Intention (BUILD_LOG 1378): where each held move is written, so how long holds last is measured, not guessed
+# (Muse-1388). Tests point it at their own folder.
+HOLD_LOG = {"path": Path(__file__).resolve().parents[3] / "state" / "diagnostics" / "held_moves.jsonl"}
+
+
+def note_hold(target, refused: int, seconds: float, outcome: str) -> None:
+    """Intention: one line per move refused at least once: which file, how many refusals, how long it waited,
+    and whether it went through ("moved") or not ("gave_up"). A note that cannot be written never stops the save."""
+    import json
+    from datetime import datetime, timezone
+    line = {"at": datetime.now(timezone.utc).isoformat(), "file": Path(target).name,
+            "folder": Path(target).parent.name, "refused": int(refused), "seconds": round(float(seconds), 3),
+            "outcome": outcome, "pid": os.getpid()}
+    try:
+        path = Path(HOLD_LOG["path"])
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("a", encoding="utf-8") as out:
+            out.write(json.dumps(line) + "\n")
+    except OSError:
+        return  # Intention: the note describes the save; failing to write it must not fail the save.
+
+
 def where_to_load(device: str = "") -> str:
     """Intention: deserialize mixed model/metadata checkpoints on CPU.
 
@@ -233,11 +308,13 @@ def restored(saved: dict, device: str = "", folder=None):
     eye = Eye(slots=int(saved["slots"]), device=device)
     eye.pieces, eye.history = int(saved["pieces"]), list(saved["history"])
     eye.adapters.pairs = {k: _space_pair_back(v, device) for k, v in saved["adapters"].items()}
+    eye.adapters.retired = {k: _space_pair_back(v, device) for k, v in saved.get("adapters_retired", {}).items()}
     eye.master = _space_pair_back(_whole(saved["master"], device, folder), device)
     for name, c in saved["concepts"].items():
         loader = None
         if "pair" in c:
-            pair = PopPair.restore(c["pair"], device)
+            # Intention (BUILD_LOG 1431): read back where the concept pairs live (small_device.py), not the card.
+            pair = PopPair.restore(c["pair"], eye.concepts.device)
             loader = None
         else:
             pair = None
@@ -248,7 +325,7 @@ def restored(saved: dict, device: str = "", folder=None):
                            dict(c.get("holds", {})), dict(c.get("near", {})),
                            int(c.get("born", 0)), _pair_loader=loader)
         if "pair" not in c:
-            made._pair_loader = _lazy(eye, Path(folder), name, made, device)
+            made._pair_loader = _lazy(eye, Path(folder), name, made, eye.concepts.device)
         eye.concepts.pairs[name] = made
     # Intention (build log 243): the shared picture scale back, and each
     # picture concept reading through it again, with its balance.
@@ -349,7 +426,10 @@ ROOM = {"let_go": 0, "read_back": 0, "written_on_leaving": 0,
         # for the garbage collector, so a release that gave nothing back runs
         # it once and measures again. collected counts those runs, collect_ms
         # their time (what this costs per pair), collected_kb what they gave.
-        "collected": 0, "collect_ms": 0, "collected_kb": 0}
+        "collected": 0, "collect_ms": 0, "collected_kb": 0,
+        # Intention (2026-11-09, BUILD_LOG 1470): passes make_room spared because
+        # the last one gave nothing back and this process has not grown by a pair since.
+        "skipped_after_nothing": 0}
 
 
 def _lazy(eye, folder: Path, name: str, concept, device: str):
@@ -365,6 +445,9 @@ def _lazy(eye, folder: Path, name: str, concept, device: str):
     path = folder / pair_file(name)
 
     def load():
+        # Intention (Andrew, 2026-11-03: "the eye should be using all of its parts one at a time"; BUILD_LOG 1154):
+        # the parts the last look or lesson used, and nothing holds now, go before another is read.
+        put_away_unused(eye, folder, device)
         make_room(eye, folder, device)  # Intention: on the card or off it (build log 320: room).
         if path.is_file():
             ROOM["read_back"] += 1  # Intention: counted (build log 321).
@@ -381,13 +464,21 @@ def card(device: str):
     Intention (build log 319): the card's own size is the line — no number is
     set here. torch's own counter of what it holds is read; it never starts a
     card that is not already in use.
+    (BUILD_LOG 1482) The line is what this process holds plus what the card
+    has free now, so what others hold on the card is counted.
     """
     if not str(device).startswith("cuda") or not torch.cuda.is_available():
         return None
     try:
         index = torch.device(device).index
         index = torch.cuda.current_device() if index is None else index
-        return torch.cuda.memory_allocated(index), torch.cuda.get_device_properties(index).total_memory
+        held = torch.cuda.memory_allocated(index)
+        # Intention (BUILD_LOG 1482): the card is shared - Ollama, a game, another step. Its own size was the line,
+        # and what others held on it was never counted; now the line is what this process holds plus what the card
+        # has free right now, and a pair leaves while one more pair (as measured by those let go) would not fit.
+        free, _total = torch.cuda.mem_get_info(index)
+        pair = (ROOM["freed_kb"] * 1024 // ROOM["let_go"]) if ROOM.get("let_go") else 0
+        return held + pair, held + int(free)
     except Exception:
         return None
 
@@ -468,7 +559,13 @@ def _machine_bytes():
 
 
 def machine(device: str):
-    """How much this process holds and how big the machine's memory is, in bytes, or None on a card.
+    """What the machine uses plus the room the rest of it needs, and how big the machine's memory is, in bytes; None on a card.
+
+    Intention (Andrew, 2026-11-08 15:39: run full tilt, but always leave enough for something like a game running
+    beside it; warp2/work/background_room.py): the line was this process's own memory against the whole machine, so a
+    process could take all of it - measured that day, the runner held 10 GB of 16.8 GB and the machine paged 8 GB.
+    Now the whole machine's use counts, every WARP process together, plus the room kept for the largest outside
+    program seen; a pair leaves while that does not fit.
 
     Intention (2026-10-17, build log 320): a picture child on the processor
     grew from 1.6 GB to 24 GB private on a 16 GB machine in 40 minutes,
@@ -479,10 +576,35 @@ def machine(device: str):
     """
     if str(device).startswith("cuda"):
         return None
-    held, size = _private_bytes(), _machine_bytes()
-    if held is None or not size:
+    try:
+        from warp2.work.background_room import background_room
+        line = background_room().line()
+    except Exception:  # fault: ok - without warp2 or psutil the old line stands: this process against the machine
+        held, size = _private_bytes(), _machine_bytes()
+        if held is None or not size:
+            return None
+        line = (held, size)
+    fenced = fenced_line()
+    if fenced is not None and (line is None or fenced[0] * line[1] > line[0] * fenced[1]):
+        return fenced
+    return line
+
+
+def fenced_line():
+    """(this process's memory plus one pair, the room it was given) in bytes, or None outside a fenced child.
+
+    Intention (Andrew, 2026-11-09 18:37: "if it doesn't have enough, it needs to adjust. If it has more, it needs to
+    adjust to that"; BUILD_LOG 1482): a step's child runs fenced to its room (warp2/room/), and past the fence Windows
+    refuses it memory. Pairs leave before that: while what this process holds, plus the size of a pair as measured
+    by the pairs already let go, is more than its room. A bigger room keeps more pairs; a smaller one fewer.
+    """
+    from warp2.room.mine import ROOM_ENV
+    said = os.environ.get(ROOM_ENV, "")
+    held = _private_bytes()
+    if not said.isdigit() or held is None:
         return None
-    return held, size
+    pair = (ROOM["freed_kb"] * 1024 // ROOM["let_go"]) if ROOM.get("let_go") else 0
+    return held + pair, int(said)
 
 
 def room(device: str):
@@ -516,14 +638,58 @@ def release(eye, folder: Path, name: str, device: str) -> None:
         target.parent.mkdir(parents=True, exist_ok=True)
         temporary = target.with_name(target.name + ".tmp")
         torch.save(pair.kept(), temporary)
-        os.replace(temporary, target)
+        replace_patiently(temporary, target)
         written[name] = now
         ROOM["written_on_leaving"] += 1  # Intention: counted (build log 321).
     object.__setattr__(concept, "pair", None)
     object.__setattr__(concept, "_pair_loader", _lazy(eye, Path(folder), name, concept, device))
 
 
-def make_room(eye, folder: Path, device: str, measure=None) -> list:
+# Intention (BUILD_LOG 1154): how many hold a pair that only its concept holds, as sys.getrefcount counts them inside
+# in_use — the concept's own hold, the caller's name for it, in_use's own name for it, and getrefcount's argument.
+# Not a setting: it is how Python counts (measured on the live Eye: 3 when asked directly, through one name).
+HELD_ONLY_BY_ITS_CONCEPT = 4
+
+
+def in_use(pair) -> bool:
+    """Intention (BUILD_LOG 1154): whether running code holds this pair beside its concept — a set being taught
+    together, two pairs being merged — so it must stay; measured on the live Eye 2026-11-03: a pair nothing uses is
+    held by its concept alone."""
+    return sys.getrefcount(pair) > HELD_ONLY_BY_ITS_CONCEPT
+
+
+def put_away_unused(eye, folder: Path, device: str) -> list:
+    """Every pair in memory that nothing holds and that was not used since the current look began, put away.
+
+    Intention (Andrew, 2026-11-03: "the eye should be using all of its parts one at a time to keep down on
+    memory"; BUILD_LOG 1154): a pair stayed in memory from its first use until the machine was full, so a long turn
+    held every pair it had touched (the Eye's turn lines: about 1.1 GB). Now the Eye holds the parts of one look or
+    lesson at a time: when another part is read, the parts used before this look began (Eye.see marks it), that no
+    running code holds, are written when they learned and let go — read back from their files when next used. Parts
+    of the look going on now stay, so a look that goes over its parts many times while it settles does not read them
+    from the disk again and again (measured 2026-11-03: one look used 20 of 1,553 parts, many times each). Before
+    any look has begun there is no mark, and nothing is put away here (make_room still keeps the card and the machine
+    within their size).
+    """
+    began = int(getattr(eye, "look_began", 0) or 0)
+    if not began:
+        return []
+    gone = []
+    for name, concept in list(eye.concepts.pairs.items()):
+        pair = concept.peek_pair()
+        if pair is None or object.__getattribute__(concept, "_used") >= began:
+            continue
+        held = in_use(pair)
+        del pair
+        if held:
+            continue
+        release(eye, folder, name, device)
+        gone.append(name)
+        ROOM["one_at_a_time"] = ROOM.get("one_at_a_time", 0) + 1  # Intention: counted, beside let_go.
+    return gone
+
+
+def make_room(eye, folder: Path, device: str, measure=None, own=None) -> list:
     """While the card (or, off it, the machine) holds more than its own size, the pair used longest ago leaves; the names let go.
 
     Intention (build log 319): a pair in use now was marked last
@@ -532,7 +698,24 @@ def make_room(eye, folder: Path, device: str, measure=None) -> list:
     go did not lower what the card holds (something else still holds it) —
     so it never empties the card for nothing. Off the card the measure is
     the machine (build log 320: room).
+
+    Intention (2026-11-09, BUILD_LOG 1470): py-spy on the live runner caught 7 of
+    10 samples in the collector under make_room, under each pair read: the
+    machine was over its line with the memory held mostly outside this
+    process, so every pair read let one pair go, saw no drop, ran a full
+    collection, saw no drop, and stopped - and the pair let go was read back
+    soon after. Now a pass that gave nothing back is remembered with this
+    process's own holding then and the size of the pair it let go; until this
+    process has grown by at least that much (own_held), make_room lets nothing
+    go and runs no collector. A release then can give back no more than it
+    did. Only the live measure is spared so: a stand-in measure is spared
+    only when its own stand-in comes with it.
     """
+    if own is None and measure is None:
+        own = lambda: own_held(device)
+    if own is not None and _spared(eye, own):
+        ROOM["skipped_after_nothing"] += 1  # Intention: counted beside no_drop (BUILD_LOG 1470).
+        return []
     if measure is None:
         measure = room
         if str(device).startswith("cuda"):
@@ -560,12 +743,56 @@ def make_room(eye, folder: Path, device: str, measure=None) -> list:
             after = _collected(measure, device, after)
         if after is None or after[0] >= held[0]:
             ROOM["no_drop"] += 1  # Intention: a release that gave nothing back (build log 322).
+            if own is not None:
+                _remember_nothing(eye, own, Path(folder) / pair_file(name))
             break
         ROOM["freed_kb"] += (held[0] - after[0]) // 1024  # Intention: what it gave back (build log 322).
+        eye.room_gave_nothing = None  # Intention: a release that gave back clears the note (BUILD_LOG 1470).
         held = after
     if gone and str(device).startswith("cuda") and torch.cuda.is_available():
         torch.cuda.empty_cache()
     return gone
+
+
+def own_held(device: str):
+    """This process's own holding where its pairs live, in bytes: what torch holds on a card, or private memory off it.
+
+    Intention (2026-11-09, BUILD_LOG 1470): the machine's line counts every
+    program on it; only this process's own holding can say whether letting
+    its pairs go could give anything back.
+    """
+    held = card(device)
+    return held[0] if held is not None else _private_bytes()
+
+
+def _remember_nothing(eye, own, released: Path) -> None:
+    """Notes, on the Eye, this process's holding when a pass gave nothing back and the size of the pair it let go.
+
+    Intention (2026-11-09, BUILD_LOG 1470): the measured size of the pair let
+    go (its file) is how much this process must grow before a release could
+    give back more than this one did; no number is set here. With no file
+    there is no measured size, so nothing is noted.
+    """
+    if not released.is_file():
+        return  # Intention: no file, no measured size, so no note; the next pass tries again.
+    eye.room_gave_nothing = {"own": own(), "pair": released.stat().st_size}
+
+
+def _spared(eye, own) -> bool:
+    """Whether this pass is spared: the last gave nothing back and this process has not grown by a pair since.
+
+    Intention (2026-11-09, BUILD_LOG 1470): once this process has grown by the
+    pair's size, or cannot say what it holds, room-making is tried again and
+    the note is dropped.
+    """
+    mark = getattr(eye, "room_gave_nothing", None)
+    if not mark:
+        return False
+    now = own()
+    if now is None or mark.get("own") is None or now >= mark["own"] + mark["pair"]:
+        eye.room_gave_nothing = None
+        return False
+    return True
 
 
 def _collected(measure, device: str, before):
@@ -670,7 +897,7 @@ def save(eye, path) -> None:
         if written.get(name) != now or not target.is_file():
             temporary = target.with_name(target.name + ".tmp")
             torch.save(pair.kept(), temporary)
-            os.replace(temporary, target)
+            replace_patiently(temporary, target)
             written[name] = now
     # Intention: the master and the activation layers, each written only when
     # it has learned since it was last written (#128).
@@ -680,7 +907,7 @@ def save(eye, path) -> None:
         if written.get(key) != now or not target.is_file():
             temporary = target.with_name(target.name + ".tmp")
             torch.save(as_data(), temporary)
-            os.replace(temporary, target)
+            replace_patiently(temporary, target)
             written[key] = now
     named = {pair_file(n) for n in eye.concepts.pairs} | set(APART.values())
     for leftover in folder.glob("*.pt"):
@@ -711,7 +938,7 @@ def save_pairs(eye, path, names) -> list:
         target = folder / pair_file(name)
         temporary = target.with_name(target.name + ".tmp")
         torch.save(pair.kept(), temporary)
-        os.replace(temporary, target)
+        replace_patiently(temporary, target)
         written[name] = _fingerprint(pair)
         done.append(name)
     eye.written = written
@@ -721,6 +948,12 @@ def save_pairs(eye, path, names) -> list:
 def load(path, device: str = ""):
     """Intention: the whole Eye back from its file and its pairs' files (an Eye saved whole in one file is read too)."""
     path = Path(path)
+    # Intention (warp2/work/background_room.py): the room kept for the rest of the machine is remembered beside the Eye.
+    try:
+        from warp2.work.background_room import background_room
+        background_room(path.parent)
+    except ImportError:  # fault: ok - an Eye opened without the WARP (its own tests) keeps no room record
+        pass
     eye = restored(torch.load(str(path), weights_only=False, map_location=where_to_load(device)),
                    device, path.parent / PAIRS)
     # The pair files are the authoritative saved copies.  Unknown baselines

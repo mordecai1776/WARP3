@@ -533,6 +533,31 @@ class Store:
             " WHERE valid_to IS NULL AND relation = ? AND object IS NOT NULL",
             (str(relation),))
 
+    def degrees(self, relations, prefix: str) -> dict:
+        """How many live relations of these kinds touch each thing whose name starts with `prefix`.
+
+        Intention: the narrow door once more, for a COUNT. The wiring stage
+        wanted only "how connected is each concept", and pulled every live
+        pair of seven relations into Python to count them; seen 2026-11-06
+        23:50 UTC, the runner wrote nothing for 122 s inside that loop
+        (state/diagnostics/stuck_stacks.txt). The database groups and counts
+        in one pass. Both ends of a fact are counted, as the loop did, and
+        only facts still live with an object.
+        """
+        kinds = tuple(str(r) for r in relations)
+        if not kinds:
+            return {}
+        marks = ",".join("?" * len(kinds))
+        live = f"valid_to IS NULL AND object IS NOT NULL AND relation IN ({marks})"
+        rows = self.view.rows(
+            "SELECT end_, COUNT(*) FROM ("
+            f" SELECT subject AS end_ FROM fact WHERE {live}"
+            " UNION ALL"
+            f" SELECT object AS end_ FROM fact WHERE {live}"
+            ") WHERE substr(end_, 1, ?) = ? GROUP BY end_",
+            kinds + kinds + (len(str(prefix)), str(prefix)))
+        return {str(end): int(count) for end, count in rows}
+
     def attributed_like(self, prefix: str) -> list:
         """Every live (subject, attr) whose attribute starts with `prefix`.
 

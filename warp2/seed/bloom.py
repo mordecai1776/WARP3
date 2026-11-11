@@ -25,6 +25,11 @@
 #    hardware space becomes reality data... Signed seeds, verified provenance,
 #    quarantine on boot... The phone is the lightest warp; the home computer
 #    is its Nexus."
+#    2026-11-10 00:37, on his own phone ("It's an S21 Ultra", 12-16 GB): a
+#    phone is a golem however strong it is. The fit read hardware alone, so a
+#    phone with a home computer's memory was set up as a nexus (full KG, full
+#    Eye). The probe now says when the machine is a phone, and a phone is
+#    fitted as a light warp at most. (BUILD_LOG 1492.)
 # ============================================================================
 from __future__ import annotations
 
@@ -131,6 +136,16 @@ def _gpu_info() -> dict:
     return {"available": False, "name": "none", "vram_mb": 0}
 
 
+def is_phone(environ=None, has_android_level=None) -> bool:
+    """Intention (BUILD_LOG 1492): whether this machine is a phone - Android says so itself (its own root in the
+    environment, Termux's mark, or Python's own Android level). Read, never guessed from how strong the machine is."""
+    environ = os.environ if environ is None else environ
+    if has_android_level is None:
+        import sys
+        has_android_level = hasattr(sys, "getandroidapilevel")
+    return bool(has_android_level or environ.get("ANDROID_ROOT") or environ.get("TERMUX_VERSION"))
+
+
 def probe_hardware(target_dir: Path | str = ".") -> dict:
     """Inspect local CPU, RAM, free disk, OS, and GPU to form a deterministic hardware profile.
 
@@ -166,6 +181,7 @@ def probe_hardware(target_dir: Path | str = ".") -> dict:
         "disk_free_gb": disk_free_gb,
         "disk_total_gb": disk_total_gb,
         "gpu": gpu,
+        "phone": is_phone(),
         "probed_at": now_iso(),
     }
 
@@ -190,7 +206,11 @@ def fit_hardware(profile: dict, variation_salt: str = "") -> dict:
     jitter_seed = int(sha256_hex(f"{machine_id}|{variation_salt}".encode("utf-8"))[:8], 16)
     explore_jitter = round(0.05 + (jitter_seed % 11) * 0.01, 2)
 
-    if ram_mb >= 8192 and disk_gb >= 10.0 and cpu_cores >= 4:
+    # Intention (Andrew, 2026-11-10; BUILD_LOG 1492): A PHONE IS A GOLEM HOWEVER STRONG IT IS. Hardware says what a
+    # machine can carry; a phone stands below its person's nexus (warp2/nexus/levels.py), so it is never fitted
+    # as one.
+    phone = bool(profile.get("phone"))
+    if ram_mb >= 8192 and disk_gb >= 10.0 and cpu_cores >= 4 and not phone:
         tier = NEXUS_TIER
         eye_mode = "full"
         max_active_pairs = 64
@@ -216,6 +236,7 @@ def fit_hardware(profile: dict, variation_salt: str = "") -> dict:
         "machine_id": machine_id,
         "tier": tier,
         "is_nexus": tier == NEXUS_TIER,
+        "phone": phone,
         "eye_mode": eye_mode,
         "device": device,
         "memory_budget_mb": memory_budget_mb,
@@ -306,6 +327,7 @@ def export_light_eye_slice(eye_source_path: Path | str, out_path: Path | str) ->
     if not src.is_file():
         return {"exported": False, "why": f"{src} does not exist"}
 
+    torch_why = ""
     try:
         import torch
 
@@ -321,8 +343,10 @@ def export_light_eye_slice(eye_source_path: Path | str, out_path: Path | str) ->
                 "removed_keys": sorted(removed),
                 "size_bytes": dst.stat().st_size,
             }
-    except Exception:
-        pass
+    except Exception as exc:
+        # Intention (BUILD_LOG 1468): why torch could not read the Eye is kept - only the JSON try's reason was said,
+        # which named the wrong cause.
+        torch_why = f"{type(exc).__name__}: {exc}"
 
     try:
         raw = json.loads(src.read_text(encoding="utf-8"))
@@ -338,7 +362,8 @@ def export_light_eye_slice(eye_source_path: Path | str, out_path: Path | str) ->
                 "size_bytes": dst.stat().st_size,
             }
     except Exception as exc:
-        return {"exported": False, "why": str(exc)}
+        return {"exported": False, "why": f"torch could not read it ({torch_why or 'not a dict'}); "
+                                          f"nor could JSON ({type(exc).__name__}: {exc})"}
     return {"exported": False, "why": "unsupported eye checkpoint format"}
 
 

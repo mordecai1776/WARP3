@@ -82,14 +82,6 @@ def test_nothing_said_is_no_parts():
     assert Parts().missing({"readers": [{"difference": ""}]}) == []
 
 
-def test_only_so_many_parts_are_chased():
-    """Intention: every part is another search and another batch of training,
-    and a reader listing nine differences is a reader that did not recognise
-    the picture at all — chasing all nine is chasing none."""
-    got = Parts().missing(said("missing ['a wheel', 'a frame', 'a seat', 'a chain', 'a pedal']"))
-    assert len(got) == 3
-
-
 def test_the_subject_always_stays_in_the_query():
     """Intention: "wheel" on its own fetches a wheel, and a wheel is not a
     reference for a bicycle — it is a new subject the model would learn

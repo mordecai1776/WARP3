@@ -1,0 +1,68 @@
+# WARP2/warp2/room/inline.py
+#
+# ============================================================================
+#  Pathway   : WARP2/warp2/room/inline.py
+#  Used by   : warp2/record/supervisor.py (every step run inside the runner).
+#  Uses      : psutil; warp2/room/{peaks,mine}.py (the room left); warp2/models/free_card.py
+#              (_put_down_the_eye: the Eye saved and let go, only when it is
+#              open in this process).
+#  Description:
+#    WHAT A STEP RUN INSIDE THE RUNNER COST IT. The runner's working set is
+#    read before and after the step; the growth is kept as that step's need
+#    ("inline:<verb>"), so a step that grows the runner more than a bare child
+#    costs is run in a child next time (warp2/record/supervisor.py). When the
+#    room left is smaller than what the step just took, the runner gives
+#    memory back at once: the garbage collector, and the Eye (saved first)
+#    let go if it is open here. What it grew and gave back is said beside
+#    the step's outcome.
+#  User intention (Andrew, 2026-11-09 18:37): "it needs to do checks, and if
+#    it doesn't have enough, it needs to adjust. If it has more, it needs to
+#    adjust to that." (BUILD_LOG 1482.)
+# ============================================================================
+"""What a step run inside the runner grew it by, kept; memory given back when the room is short."""
+from __future__ import annotations
+
+
+def _own() -> int:
+    """Intention: this process's working set now; nought when it cannot be read."""
+    try:
+        import psutil
+        return int(psutil.Process().memory_info().rss)
+    except Exception:  # fault: ok - an unread size measures nothing, and nothing is decided by it
+        return 0
+
+
+class InlineGrowth:
+    """One inline step's growth of the runner, measured from its start to its end."""
+
+    def __init__(self, peaks, verb: str, budget=None, give_back=None, own=None) -> None:
+        """Intention: the size before the step; where its growth is kept; how the room is read, memory given back
+        and this process's size read."""
+        self.peaks = peaks
+        self.verb = "inline:" + str(verb)
+        self.budget = budget
+        self.give_back = give_back or _give_back
+        self.own = own or _own
+        self.before = self.own()
+
+    def ended(self) -> dict:
+        """Intention: the growth kept as the step's need; memory given back when the room left is less than it took."""
+        after = self.own()
+        grew = max(0, after - self.before) if self.before and after else 0
+        self.peaks.record(self.verb, grew)
+        gave = 0
+        if grew:
+            from warp2.room.mine import my_room
+            room = self.budget.reading(held=False)["new"] if self.budget else my_room()
+            if room < grew:
+                self.give_back()
+                gave = max(0, after - self.own())
+        return {"grew_mb": round(grew / 2**20), "gave_back_mb": round(gave / 2**20)}
+
+
+def _give_back() -> None:
+    """Intention: what this process can let go of without losing work - the Eye (saved first), then the collector."""
+    from warp2.models.free_card import _put_down_the_eye
+    _put_down_the_eye(save=True)
+    import gc
+    gc.collect()

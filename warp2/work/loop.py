@@ -4,6 +4,7 @@
 #  Pathway   : WARP2/warp2/work/loop.py
 #  Used by   : the launcher (piece 8); the tests, which run real passes.
 #  Uses      : warp2/record/pathway.py (every step goes through the one door),
+#              warp2/store/dashboard.py (the board a work item's model is placed on),
 #              warp2/train/outputs.py (a write's verdict grades the answers
 #              that made it, through the fleet's `outputs`),
 #              warp2/improve/ (the models improving the warp itself: proven in a
@@ -25,6 +26,9 @@
 #    build its context, do it, and settle it against its own check. Every one
 #    of those steps is an action through the pathway, so a pass leaves a
 #    complete record of itself whether it worked or not.
+#    (2026-11-03, BUILD_LOG 1119) A build the make cycle has started is
+#    carried on while it can move (carried_on), and the cycle takes a
+#    node's whole stage a turn, so builds can finish.
 #  User intention (Andrew):
 #    NO DAEMONS, as amended: nothing runs outside the one guarded pathway, and
 #    an action's body runs supervised with a deadline the caller did not have
@@ -704,7 +708,8 @@ class Loop:
                 "why": closed_ready.reason,
             }
 
-        item = self.queue.next(can_do=self.can_do)
+        # Intention (BUILD_LOG 1119): a build the make cycle has started goes on while it can, before anything new.
+        item = self.carried_on() or self.queue.next(can_do=self.can_do)
         if item is None:
             # Intention: TWO ENDINGS, NOT ONE. "Nothing left" and "nothing I
             # can do" call for opposite responses — the first means the work is
@@ -764,17 +769,22 @@ class Loop:
         # reaches it, so nothing is lost by looking at the subject instead.
         focus = str(item.get("target") or "") or item["item"]
         report["focus"] = focus
+        # Intention (Andrew 2026-07-12 / 2026-11-11, BUILD_LOG 1516): THE MODEL IS PLACED ON ITS DASHBOARD - the
+        # slice decides what it sees, the web each fact is in decides the role it plays (warp2/store/dashboard.py).
+        # The board keeps every key the slice had, so everything after this reads it as before.
+        from warp2.store.dashboard import Dashboard
+        board = Dashboard(self.context)
         seen_context = self.pathway.act(
-            "build_context", self.context.slice, target=focus,
-            args=(focus,), kwargs={"config": reading, "action_kind": item.get("kind"),
+            "build_context", board.compose, target=focus,
+            args=(focus,), kwargs={"reading": reading, "kind": str(item.get("kind") or ""),
                                    "work_id": item["item"]},
             isolate=self.OWN_STEP, consumed=("store:facts", "store:terms"))
         sliced = seen_context.get("value") or {}
         if isinstance(sliced, dict) and sliced.get("items") is not None:
-            # Intention: the worker is handed the slice as LINES, because that
+            # Intention: the worker is handed the board as LINES, because that
             # is the form it is actually read in. Rendering here means the shape
             # is one decision rather than one per worker.
-            sliced["text"] = self.context.render(sliced)
+            sliced["text"] = board.render(sliced)
             from warp2.models.exchange import guidance_for
             advice = guidance_for(self.store, focus)
             if advice:
@@ -920,6 +930,11 @@ class Loop:
         finally:
             if lease is not None:
                 self.leases.release("model_work", self.pathway.run_id)
+        # Intention (BUILD_LOG 1119): the job the make cycle is part way through is the one carried on next pass;
+        # a job that handed its file over, or any other doer, carries nothing on.
+        if make is not None and doer is make:
+            value = done.get("value") if isinstance(done.get("value"), dict) else {}
+            self._making = "" if value.get("files") else str(item["item"])
         done, lookup_record = lookups.record(self.pathway, done, item, occurrence, int(SCORE_DERIVE))
         if lookup_record is not None:
             report["lookups"] = {"outcome": lookup_record["outcome"], "seq": lookup_record["seq"]}
@@ -1481,7 +1496,7 @@ class Loop:
         self.repair.cleared(str(item.get("item") or ""))
         return {**value, "mended": mended["by"]}
 
-    def prove_model(self, name: str, adapter: str = "", against=None) -> dict:
+    def prove_model(self, name: str, adapter: str = "", against=None, rival: str = "") -> dict:
         """Put three real jobs through this model and say how many the gate took.
 
         Intention: Andrew, 2026-09-12 — "It should only graduate when it can do
@@ -1498,8 +1513,10 @@ class Loop:
         # name up in the fleet, which reached the wrong model every time.
         if adapter:
             from warp2.train.candidate_check import CandidateCheck
+            # Intention (BUILD_LOG 1488): `rival` is the adapter this round would replace, so the two are compared job
+            # by job (warp2/train/paired.py).
             return CandidateCheck(self.pathway.journal.path.parent.parent)(
-                str(name), str(adapter), against=against)
+                str(name), str(adapter), against=against, rival=str(rival or ""))
         from warp2.train.evaluator import BenchmarkEvaluator
         card = BenchmarkEvaluator(fleet=self.fleet, gate=self.gate,
                                   state_dir=self.pathway.journal.path.parent.parent
@@ -2130,6 +2147,13 @@ class Loop:
             webs = use_links.record(self.state, str(item.get("kind") or ""), shares, passed)
         except Exception as exc:
             webs = {"error": f"{type(exc).__name__}: {exc}"}
+        # Intention (Andrew, 2026-11-02: the best practice for a code part made obvious to models; BUILD_LOG 1076):
+        # the same outcome is shared over the practices that were in this slice, so each keeps its own record.
+        from warp2.webs.practice import PracticeUse
+        try:
+            webs["practices"] = PracticeUse(self.state).credit(items, passed)
+        except Exception as exc:
+            webs["practices"] = {"error": f"{type(exc).__name__}: {exc}"}
         # Intention: THE USE AND CHECK FAMILIES APPLY to what the work was
         # about, by code, now that it has settled.
         applier = getattr(self.store, "applier", None)
@@ -2251,7 +2275,38 @@ class Loop:
             from warp2.make.cycle import MakeCycle
             held = self._make_held = MakeCycle(self.root, self.state, self.store, self.fleet,
                                                self.worker, self.needs)
+            # Intention (BUILD_LOG 1119): the loop's cycle takes a node's whole stage a turn, and stops on the stop.
+            held.whole_stage, held.stop = True, self.pathway.stop
         return held
+
+    def carried_on(self) -> dict | None:
+        """The open unit whose build the make cycle is part way through, when it can go on now; else None.
+
+        Intention (BUILD_LOG 1119): FINISH WHAT WAS STARTED. The queue hands
+        each turn to a unit that did not have the last one, which keeps any
+        kind from starving — and, with ~60 builds and tests open and a turn
+        about every two hours, it meant no build ever got far enough to
+        finish (measured 2026-11-03: q_bert's job still on its first node
+        after a week; no skill module written since September). A job that
+        can move goes on until it must wait for research or training, ends,
+        or hands its file over; then the queue chooses as it always has.
+        """
+        last = str(getattr(self, "_making", "") or "")
+        if not last:
+            return None
+        try:
+            item = next((row for row in self.queue.open_items() if row.get("item") == last), None)
+            make = self.make_cycle()
+            job = make.book.get(last) if make is not None else None
+            if (item is None or job is None or job.row.get("state") != "making" or job.movable() is None
+                    or not self.can_do(item)):
+                self._making = ""
+                return None
+            return item
+        except Exception as exc:  # noqa: BLE001 — carrying on is a preference; the queue still chooses
+            noted("warp2/work/loop.py:Loop.carried_on", exc)
+            self._making = ""
+            return None
 
     # Intention: was a doer actually reached. Only the worker can fail this
     # way — a hand is code and always runs — and the signal is the worker's
@@ -3102,6 +3157,19 @@ class Loop:
             # is ten minutes, so one ran far too rarely and the other took half
             # the machine and finished nothing. A pass is not a unit of time,
             # and time is what was being shared out. See warp2/work/cadence.py.
+            # Intention (Andrew, 2026-11-10 21:27: "The first for now" - the warp runs with every other step paused, so
+            # only the steps that build the knowledge graph run; BUILD_LOG 1505): while the focus file says
+            # "only_side_steps" (warp2/train/focus.py), a pass is one side turn and nothing else.
+            from warp2.train.focus import only_side_steps
+            if only_side_steps(self.state):
+                result = {"only_side_steps": True, "side": side.take(cadence, occurrence=self.this_pass())}
+                taken += 1
+                passes_report.append(result)
+                if len(passes_report) > int(MAX_PASSES):
+                    del passes_report[0]
+                if not result["side"]:
+                    _time.sleep(1.0)
+                continue
             phase = phases.next(share_of_time()) if phases is not None else WORK
             if phase != WORK:
                 result = self.take_a_phase(phase, side, cadence, training, competence)

@@ -120,11 +120,10 @@ class Hierarchy:
             return []
         others = [m for m in group.members if m not in names]
         if book is not None:
-            def strength(m: str) -> float:
-                """Intention: how strongly m is tied to these names — its strongest relation to any of them."""
-                values = [abs(book.relation(n, m).get("value", 0.0)) for n in names]
-                return max(values or [0.0])
-            others.sort(key=lambda m: -strength(m))
+            # Intention (2026-11-08, BUILD_LOG 1465): how strongly each is tied to these names - its strongest
+            # relation to any of them - read once for all (RelationBook.strongest), not pair by pair.
+            strength = book.strongest(names, others)
+            others.sort(key=lambda m: -strength[m])
         inside = [n.pair for n in group.walk() if n.pair and n.pair not in names]
         return list(dict.fromkeys(inside + others))
 

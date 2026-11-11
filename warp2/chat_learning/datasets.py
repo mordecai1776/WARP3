@@ -3,7 +3,7 @@
 # ============================================================================
 #  Pathway   : WARP2/warp2/chat_learning/datasets.py
 #  Used by   : warp2/chat_learning/learning.py; tests.
-#  Uses      : (stdlib) json, pathlib, re, urllib. Web research's fetcher
+#  Uses      : (stdlib) json, pathlib, re, time, urllib. Web research's fetcher
 #              (warp2/research/look.py web_fetcher) is given by the caller.
 #  Description:
 #    Finding datasets and reading their conversations, from three places:
@@ -19,6 +19,10 @@
 #    none of these is left alone.
 #    How pages are fetched (`get`) and how the web is searched (`look`) are
 #    given by the caller, so all of it runs without a network in tests.
+#    A row that asks about a picture is marked (about_a_picture, BUILD_LOG
+#    1118): the chat's models never see the picture.
+#    A page has a whole-call time and size (WHOLE_SECONDS, MOST_BYTES), not
+#    only a per-read timeout, so one slow page cannot hold the loop.
 #  User intention (Andrew, 2026-09-20): "at this point we need to start
 #    looking up datasets" — the Hugging Face hub, web research and local
 #    files.
@@ -28,6 +32,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -37,13 +42,58 @@ VIEWER = "https://datasets-server.huggingface.co"
 NAMED = re.compile(r"huggingface\.co/datasets/([\w.-]+/[\w.-]+)")
 
 
-def get_json(url: str, timeout: float = 20.0):
-    """Intention: one page as JSON, or None when it cannot be had."""
+# Intention: A WHOLE PAGE HAS A WHOLE-CALL TIME AND SIZE. urlopen's timeout is per
+# socket read, so a slow page that trickles in (a hub viewer page of a dataset
+# whose rows are huge lists) never trips it: on 2026-11-02 one try_eye_on_tasks
+# sat 1412 s inside these reads (3.7x its usual), holding the whole loop. A page
+# not had within WHOLE_SECONDS, or bigger than MOST_BYTES, is a page that cannot
+# be had (None), the same answer as any other failed read.
+WHOLE_SECONDS = 90.0
+MOST_BYTES = 64 * 1024 * 1024
+CHUNK = 256 * 1024
+
+
+def read_whole(answer, deadline: float, most: int, clock=time.monotonic):
+    """Intention: an answer's body, chunk by chunk, or None when it runs past its deadline or its size."""
+    parts, size = [], 0
+    while True:
+        if clock() > deadline:
+            return None
+        # Intention: read1 gives what has come so far (read would wait to fill a whole CHUNK).
+        chunk = answer.read1(CHUNK) if hasattr(answer, "read1") else answer.read(CHUNK)
+        if not chunk:
+            return b"".join(parts)
+        size += len(chunk)
+        if size > most:
+            return None
+        parts.append(chunk)
+
+
+class NotReached(RuntimeError):
+    """Intention (2026-11-07): the hub was not reached at all (no network, no name, timed out) - which says nothing
+    about the dataset asked for. The hub's own "no" (an HTTP error) is still None."""
+
+    def __init__(self, url: str, why: str) -> None:
+        """Intention: the address and the reason, kept on the error for the caller to say."""
+        super().__init__(f"{url}: not reached ({why})")
+        self.url, self.why = url, why
+
+
+def get_json(url: str, timeout: float = 20.0, whole: float = WHOLE_SECONDS, most: int = MOST_BYTES):
+    """Intention: one page as JSON; None when the hub answered no (an HTTP error), or the body took longer than
+    `whole` seconds in all, was bigger than `most` bytes, or was not JSON. NotReached when the hub was not reached."""
+    deadline = time.monotonic() + float(whole)
+    req = urllib.request.Request(url, headers={"User-Agent": "WARP2/2.0 (compatible; research-agent)"})
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "WARP2/2.0 (compatible; research-agent)"})
         with urllib.request.urlopen(req, timeout=timeout) as answer:
-            return json.loads(answer.read().decode("utf-8"))
-    except Exception:
+            body = read_whole(answer, deadline, int(most))
+    except urllib.error.HTTPError:
+        return None
+    except (urllib.error.URLError, OSError, TimeoutError) as exc:
+        raise NotReached(url, f"{type(exc).__name__}: {exc}") from exc
+    try:
+        return None if body is None else json.loads(body.decode("utf-8"))
+    except ValueError:
         return None
 
 
@@ -99,6 +149,20 @@ def _turn(item) -> dict | None:
         return None
     role = "assistant" if role in ("assistant", "gpt", "bot", "model", "system_reply") else "user"
     return {"role": role, "content": str(text)}
+
+
+PICTURE_KEYS = ("image", "images", "picture", "img", "photo")
+
+
+def about_a_picture(row) -> bool:
+    """Whether a row asks about a picture — a picture field that holds something.
+
+    Intention (BUILD_LOG 1118): measured 2026-11-02, 1,327 of the chat's
+    1,356 rows were the Blender steps' "what is in this picture" rows from
+    state/datasets/local, with the picture left behind; a model asked them
+    sees only the words, so they are no conversation the chat can learn.
+    """
+    return isinstance(row, dict) and any(row.get(key) not in (None, "", [], {}) for key in PICTURE_KEYS)
 
 
 def conversation_of(row) -> list:

@@ -89,7 +89,7 @@ def test_the_step_teaches_draws_and_shows_the_depth_in_the_pictures_tab(tmp_path
     monkeypatch.setattr(depth_frames.HypersimFrames, "__init__",
                         lambda self, state, get=None, fetch=None: HypersimFrames.__init__.__wrapped__(self, state, hub.get, hub.fetch)
                         if hasattr(HypersimFrames.__init__, "__wrapped__") else _init(self, state, hub))
-    monkeypatch.setattr(depth_lessons, "TURN_SECONDS", 0.0)
+    # (2026-11-04: no set turn time any more; with no turn clock open, one new frame is taught.)
     model = EyePictures(tmp_path / "state", device="cpu")
     saved = []
 

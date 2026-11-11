@@ -22,7 +22,15 @@
 #    names with weights ({hot: 1, warm: 0.5}, or a whole group), read as one
 #    weighted signal (`combined_corr`); and any two combinations can be
 #    compared (`between`) — synonym above 0, opposite below — all from the
-#    same sums.
+#    same sums. Every two single names at once: `between_each` (one read of
+#    the sums, for callers that ask about many pairs).
+#    EVERY NAME'S MIX AT ONCE: `mix_each` reads both sets of sums once
+#    (`Readings`) and finds every name's mix from that one read, on the
+#    common names only (2026-11-09, Claude: the window's hierarchy summary
+#    asked `mix` once per name, and each ask read the whole covariance three
+#    times and copied the whole correlation table on every step; with the
+#    Eye's names grown, one teach_eye_what_was_made save sat in it for
+#    over two hours, 5.6 times its usual, with every other step held).
 #  User intention (Andrew, 2026-09-25): "we need to be able to do combined
 #    opposites and weighted opposites as well along with synonyms and other
 #    differentiations in all sorts of combinations." (2026-09-25) "it should
@@ -65,7 +73,7 @@ def as_combination(target) -> dict:
     return {str(target): 1.0}
 
 
-def combined_corr(gram, target) -> torch.Tensor:
+def combined_corr(gram, target, cov: torch.Tensor = None) -> torch.Tensor:
     """How every name goes with a combination of names — the combination read as one weighted signal.
 
     Intention: COMBINATIONS OF MODELS. A combination (hot + ½ warm, or a
@@ -73,9 +81,11 @@ def combined_corr(gram, target) -> torch.Tensor:
     correlation with every name comes from the same sums, so any
     combination can be compared with anything without seeing a look again.
     A name the gram never saw counts as nothing. Zeros when the combination
-    never moved.
+    never moved. `cov`: the gram's signed covariance when the caller has
+    already read it (Readings), so it is not read again.
     """
-    cov, _ = signed_cov(gram)
+    if cov is None:
+        cov, _ = signed_cov(gram)
     combo = as_combination(target)
     w = torch.zeros(len(gram.names), dtype=torch.float64, device=cov.device)
     for name, weight in combo.items():
@@ -106,7 +116,27 @@ def between(gram, a, b) -> float:
     return max(-1.0, min(1.0, float(wa @ cov @ wb) / (va * vb) ** 0.5))
 
 
-def _weights(r: torch.Tensor, parts: list, t: torch.Tensor, noise: float) -> torch.Tensor:
+def between_each(gram) -> torch.Tensor:
+    """How every name goes with every other name, -1 .. 1 (n × n): `between` for every two single names, from one read of the sums.
+
+    Intention (2026-11-06, Claude): READ THE SUMS ONCE. `between` reads the
+    whole covariance again for every two names it is asked about; the gap
+    finder asked it about every two pairs, so one train_eye turn spent about
+    8 minutes rebuilding the same matrix (state/diagnostics/late_train_eye_
+    1793942998.txt, four snapshots in signed_cov). This gives the same
+    numbers as `between(gram, {a: 1}, {b: 1})` for every a and b at once:
+    the shared spread over the root of both spreads, 0 when either never
+    moved.
+    """
+    cov, _ = signed_cov(gram)
+    var = cov.diagonal()
+    moved = var > 1e-12
+    spread = torch.outer(var.clamp(min=0.0), var.clamp(min=0.0)).sqrt()
+    out = torch.where(moved.unsqueeze(1) & moved.unsqueeze(0), cov / spread.clamp(min=1e-300), torch.zeros_like(cov))
+    return out.clamp(-1.0, 1.0)
+
+
+def _weights(r, parts: list, t: torch.Tensor, noise: float) -> torch.Tensor:
     """The mix weights that best explain the target from these parts (least squares on correlations).
 
     Intention: ONLY WHAT THE LOOKS CAN TELL APART. A correlation read from n
@@ -115,7 +145,7 @@ def _weights(r: torch.Tensor, parts: list, t: torch.Tensor, noise: float) -> tor
     end (measured on the real Eye, 2026-09-26). So the solve drops every
     direction below `noise` — the looks' own error, not a set number.
     """
-    a = r[parts][:, parts].double()
+    a = _square(r, parts).double()
     b = t[parts].double()
     values, vectors = torch.linalg.eigh(a)
     keep = values > noise * float(values.abs().max().clamp(min=1e-300))
@@ -123,59 +153,147 @@ def _weights(r: torch.Tensor, parts: list, t: torch.Tensor, noise: float) -> tor
     return inverse @ b
 
 
-def _explained(r: torch.Tensor, parts: list, t: torch.Tensor, w: torch.Tensor) -> float:
+def _explained(r, parts: list, t: torch.Tensor, w: torch.Tensor) -> float:
     """Intention: the share of the target's spread the mix explains on these correlations."""
-    a = r[parts][:, parts].double()
+    a = _square(r, parts).double()
     b = t[parts].double()
     return float(2.0 * (w @ b) - w @ a @ w)
 
 
-def mix(train, held, target) -> dict:
+class Readings:
+    """One read of a gram's sums: its signed covariance and correlation, for many asks.
+
+    Intention: READ THE SUMS ONCE. Every mix needs the same covariance and
+    correlation of the same sums; reading them again per name made the
+    window's summary cost grow with the cube of the names.
+    """
+
+    def __init__(self, gram) -> None:
+        """Intention: the gram, its signed covariance and its correlation, read now."""
+        self.gram = gram
+        self.cov, _ = signed_cov(gram)
+        d = self.cov.diagonal().clamp(min=0.0).sqrt()
+        spread = torch.outer(d, d)
+        r = torch.where(spread > 1e-12, self.cov / spread.clamp(min=1e-12),
+                        torch.zeros_like(self.cov)).clamp(-1.0, 1.0)
+        r.fill_diagonal_(1.0)
+        # Intention: the same numbers `signed_corr(gram).double()` gives (read as float, then double).
+        self.corr = r.float().double()
+
+    def combined(self, combo) -> torch.Tensor:
+        """Intention: every name against a combination, from this one read."""
+        return combined_corr(self.gram, combo, cov=self.cov)
+
+
+def mix(train, held, target, read: tuple = None) -> dict:
     """The target — a name, or a combination {name: weight} — as a proven weighted mix of other names: {"parts", "explained", "held"}; {} when nothing proves.
 
     Intention: a part joins while the held-back looks say the mix is better
     with it; the first name that does not help ends it. The target's own
-    members are never parts of it.
+    members are never parts of it. `read`: (Readings of train, Readings of
+    held) when the caller asks about many targets, so the sums are read once.
     """
     combo = as_combination(target)
     if not any(n in train.index for n in combo) or not any(n in held.index for n in combo):
         return {}
-    rt, rh = signed_corr(train).double(), signed_corr(held).double()
+    rtrain, rheld = read if read is not None else (Readings(train), Readings(held))
     # Intention: how well a correlation is known here — one over the root of
     # the fewest looks any of the target's members had (held-back ones: fewer).
     looks = [float(held.single["n"][held.index[n]]) for n in combo if n in held.index]
     noise = 1.0 / max(min(looks), 1.0) ** 0.5 if looks else 1.0
-    tt, th = combined_corr(train, combo), combined_corr(held, combo)
+    tt, th = rtrain.combined(combo), rheld.combined(combo)
     common = [n for n in train.names if n not in combo and n in held.index]
-    ti = [train.index[n] for n in common]
-    hi = [held.index[n] for n in common]
+    ti = torch.tensor([train.index[n] for n in common], dtype=torch.long)
+    hi = torch.tensor([held.index[n] for n in common], dtype=torch.long)
+    # Intention: every step reads only the rows and columns it needs from
+    # the read tables (`_Block`) — never a copy of the whole table per name.
+    rt, rh = _Block(rtrain.corr, ti), _Block(rheld.corr, hi)
+    tt, th = tt[ti], th[hi]
+    found = _grow(rt, rh, tt, th, noise)
+    if found is None:
+        return {}
+    chosen, weights, best_held = found
+    return {"target": combo if isinstance(target, dict) else str(target),
+            "parts": {common[k]: float(w) for k, w in zip(chosen, weights)},
+            "explained": _explained(rt, chosen, tt, weights),
+            "held": best_held}
+
+
+class _Block:
+    """The common names' block of a read correlation table, cut only where a step looks.
+
+    Intention: `block[parts][:, parts]` and `block.columns(parts)` give the
+    same numbers as cutting the common block out first, without copying
+    the whole table for every name asked about.
+    """
+
+    def __init__(self, table: torch.Tensor, at: torch.Tensor) -> None:
+        """Intention: the whole read table and where the common names sit in it."""
+        self.table, self.at = table, at
+
+    def columns(self, parts: list) -> torch.Tensor:
+        """Intention: every common name's correlation with these parts (common × parts)."""
+        return self.table.index_select(1, self.at[parts]).index_select(0, self.at)
+
+    def square(self, parts: list) -> torch.Tensor:
+        """Intention: the parts' own small block (parts × parts), the same numbers as `block[parts][:, parts]`."""
+        at = self.at[parts]
+        return self.table.index_select(0, at).index_select(1, at)
+
+
+def _square(r, parts: list) -> torch.Tensor:
+    """Intention: the parts' own block of a table — a whole tensor, or a common names' block (`_Block`)."""
+    return r.square(parts) if isinstance(r, _Block) else r[parts][:, parts]
+
+
+def _grow(rt, rh, tt: torch.Tensor, th: torch.Tensor, noise: float):
+    """The parts, their weights and the held-back share, adding one name at a time while the held-back looks say it helps; None when none does.
+
+    Intention: PROVEN, NOT CAPPED — the same steps as always, on the common
+    names' own block of the tables.
+    """
     chosen: list = []
     best_held = 0.0
     weights = None
-    while len(chosen) < len(common):
-        residual = tt[ti].clone()
+    while len(chosen) < len(tt):
+        residual = tt.clone()
         if chosen:
-            w = _weights(rt, [ti[k] for k in chosen], tt, noise)
-            residual -= rt[ti][:, [ti[k] for k in chosen]] @ w
+            # Reuse the weights accepted for this set on the previous iteration.
+            residual -= rt.columns(chosen) @ weights
         for k in chosen:
             residual[k] = 0.0
         pick = int(residual.abs().argmax())
         if float(residual[pick].abs()) <= 0.0:
             break
         trying = chosen + [pick]
-        w = _weights(rt, [ti[k] for k in trying], tt, noise)
-        now_held = _explained(rh, [hi[k] for k in trying], th, w)
+        w = _weights(rt, trying, tt, noise)
+        now_held = _explained(rh, trying, th, w)
         # Intention: a mix can explain at most all of the target; one that
         # claims more has gone past what the looks can tell, and ends here.
-        if now_held <= best_held or now_held > 1.0:
+        # Intention (2026-11-09): written so a not-a-number share never
+        # "helps" — before, NaN passed both checks and the mix took in every
+        # name, one eigen-solve larger each time.
+        if not now_held > best_held or now_held > 1.0:
             break
         chosen, best_held, weights = trying, now_held, w
     if not chosen:
-        return {}
-    return {"target": combo if isinstance(target, dict) else str(target),
-            "parts": {common[k]: float(w) for k, w in zip(chosen, weights)},
-            "explained": _explained(rt, [ti[k] for k in chosen], tt, weights),
-            "held": best_held}
+        return None
+    return chosen, weights, best_held
+
+
+def mix_each(train, held, names=None) -> dict:
+    """Every name's proven mix, {name: mix(...)} for the names that have one, from one read of the sums.
+
+    Intention: the same answer as asking `mix` once per name, without
+    reading both sets of sums again for every name.
+    """
+    read = (Readings(train), Readings(held))
+    out = {}
+    for name in (train.names if names is None else names):
+        found = mix(train, held, name, read=read)
+        if found:
+            out[name] = found
+    return out
 
 
 def opposite_of(found: dict) -> dict:

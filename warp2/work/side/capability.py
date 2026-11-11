@@ -17,6 +17,10 @@
 #    a try that taught nothing, the same one with twice the examples after a
 #    try that did. The try and its result go in the notes, the result goes in
 #    the KG, and a task the Eye cannot do gets a project of its own.
+#    BUILD_LOG (2026-11-05): the try's check against the standard learners
+#    (warp2/capability/rate_check.py) goes to the KG too — the smallest
+#    standard that does the task, whether the Eye reaches it, how far behind,
+#    and what the Eye cost against it.
 #  User intention (Andrew):
 #    2026-09-24: "it should look for anything a model has been trained to do
 #    and try to get the eye to do it and take notes on how it does" — and
@@ -89,13 +93,27 @@ class CapabilityStep(Step):
         tasks = ModelTasks(state).all()
         if not tasks:
             return {"said": "the hub's list of tasks could not be had, and none was kept"}
-        task = self._task(tasks, notes)
-        dataset, wanted = self._what_next(task, notes)
-        if not dataset:
-            note = notes.add({"task": task["id"], "dataset": "", "said": "the hub has no dataset for this task",
-                              "shape": "no data"})
+        # Intention (2026-11-06; measured: 93 of 99 tries since 09-24 found no data): the first task with a dataset the
+        # Eye can be shown (warp2/capability/readable.py); what was passed over is said once, not tried.
+        from warp2.capability.readable import Pick
+        pick = Pick(self, notes).choose(tasks)
+        skipped = pick.get("skipped", [])
+        if "task" not in pick:
+            note = notes.add({"task": skipped[0][0] if skipped else "", "dataset": "", "shape": pick.get("shape", "no data"),
+                              "said": pick.get("why", "") + "; passed over: " + "; ".join(
+                                  f"{t} {d} ({w})" for t, d, w in skipped)[:600]})
+            task, dataset = {"id": note["task"], "label": note["task"]}, ""
         else:
+            task, dataset, wanted = pick["task"], pick["dataset"], pick["wanted"]
             note = EyeTrial(state, notes).run(task, dataset, wanted, seed=time.time_ns() % (2 ** 31))
+            # Intention (2026-11-07): a set left because it settled is said as that, with its last score.
+            from warp2.capability.staying import Staying
+            left = [Staying(notes).why_left(t["id"]) for t in tasks if t["id"] != task["id"]]
+            left = [w for w in left if w]
+            if left:
+                note["settled"] = left
+            if skipped:
+                note["passed_over"] = [f"{t} {d} ({w})" for t, d, w in skipped][:12]
         summary = notes.summary(task["id"])
         loop = getattr(self.shared, "loop", None)
         store = getattr(loop, "store", None)
@@ -107,6 +125,15 @@ class CapabilityStep(Step):
             if summary.get("best_over_guessing") is not None:
                 store.assert_fact(subject, "has", attr="eye_best_over_guessing",
                                   value=str(summary["best_over_guessing"]))
+            # Intention (Andrew, 2026-11-05: "test the minimum and second to test efficiency").
+            rate = note.get("rate") or {}
+            for attr in ("minimum", "behind_minimum", "eye_reaches_minimum", "best_standard", "behind_best"):
+                if attr in rate:
+                    store.assert_fact(subject, "has", attr=f"eye_{attr}" if not attr.startswith("eye") else attr,
+                                      value=str(rate[attr]))
+            if rate.get("cost_against_minimum"):
+                store.assert_fact(subject, "has", attr="eye_cost_against_minimum",
+                                  value=str(rate["cost_against_minimum"]))
         made = {}
         why = needs_project(summary, notes.of(task["id"]))
         projects = getattr(loop, "projects", None)

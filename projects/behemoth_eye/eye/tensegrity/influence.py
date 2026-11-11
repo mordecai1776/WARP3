@@ -3,7 +3,8 @@
 # ============================================================================
 #  Pathway   : WARP2/projects/behemoth_eye/eye/tensegrity/influence.py
 #  Used by   : tensegrity/trainer.py.
-#  Uses      : torch.
+#  Uses      : torch, tensegrity/simulated.py (the tables worked out on
+#              copies of the weights, checked against one real unit).
 #  Description:
 #    How much everything changes everything. For each unit (one example, or
 #    a group of examples trained together), from the checkpoint: train it a
@@ -24,6 +25,8 @@ from __future__ import annotations
 
 import torch
 
+from .trainable import TrainingBudgetExpired
+
 
 def measure(trainable, base, units: list, count: int) -> tuple:
     """The change from training each unit `count` times, each from the checkpoint.
@@ -34,6 +37,9 @@ def measure(trainable, base, units: list, count: int) -> tuple:
     """
     trainable.restore(base)
     start, watched_start = trainable.losses(), trainable.watched_losses()
+    worked = _worked_out(trainable, base, units, count, start, watched_start)
+    if worked is not None:
+        return worked
     rows, watched = [], []
     for unit in units:
         trainable.restore(base)
@@ -42,6 +48,38 @@ def measure(trainable, base, units: list, count: int) -> tuple:
         watched.append(trainable.watched_losses() - watched_start)
     trainable.restore(base)
     return torch.stack(rows), torch.stack(watched)
+
+
+def _worked_out(trainable, base, units: list, count: int, start: torch.Tensor, watched_start: torch.Tensor):
+    """The tables worked out on copies of the weights, when one unit trained for real agrees; else None.
+
+    Intention (Andrew, 2026-11-08: "use the best of everything"; tensegrity/simulated.py): the same
+    numbers without restoring the pair for every unit. Each call checks a different unit for real,
+    so over a round every kind of unit is checked; one that does not agree sends the whole table
+    the real way.
+    """
+    from .simulated import agree, simulated
+    if not units or not hasattr(trainable, "inputs"):
+        return None
+    try:
+        rows, watched = simulated(trainable, units, count, start, watched_start)
+    except TrainingBudgetExpired:
+        raise
+    except Exception:  # fault: ok - a pair the copy cannot step is measured the real way
+        return None
+    turn = int(getattr(trainable, "checked", 0))
+    trainable.checked = turn + 1
+    u = turn % len(units)
+    trainable.restore(base)
+    trainable.train(units[u], [float(count)] * len(units[u]))
+    real, real_watched = trainable.losses() - start, trainable.watched_losses() - watched_start
+    trainable.restore(base)
+    if not (agree(rows[u], real) and agree(watched[u], real_watched)):
+        trainable.worked_out_missed = int(getattr(trainable, "worked_out_missed", 0)) + 1
+        return None
+    rows[u], watched[u] = real, real_watched
+    trainable.worked_out = int(getattr(trainable, "worked_out", 0)) + 1
+    return rows, watched
 
 
 def alike(a: torch.Tensor, b: torch.Tensor) -> float:

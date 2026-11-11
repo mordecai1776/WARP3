@@ -260,10 +260,10 @@ class ModelLearning:
             }
             self._save_ledger()
         else:
-            try:
-                self.data = json.loads(self.ledger_path.read_text(encoding="utf-8"))
-            except Exception:
-                self.data = {"models": {}, "total_evaluations": 0, "last_model_index": 0}
+            # Intention (2026-11-07): a ledger that cannot be read stops here (warp2/record/kept_file.py) - it used to
+            # be read as empty and the next save wrote the empty one over the whole learning history.
+            from warp2.record.kept_file import read_kept
+            self.data = read_kept(self.ledger_path, {"models": {}, "total_evaluations": 0, "last_model_index": 0})
         return self.data
 
     def _save_ledger(self) -> None:

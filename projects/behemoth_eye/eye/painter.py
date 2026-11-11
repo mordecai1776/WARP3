@@ -147,7 +147,7 @@ class Painter:
                 said = self.pair.learn_values(rows, wanted, rate,
                                              value_shape=(self.channels, *PICTURE.retina))
             done += 1
-            if p >= 2 and said.get("normal", {}).get("loss", 1.0) < 0.02:
+            if p >= 2 and said["normal"]["loss"] < 0.02:  # a result without a loss says so, never 1.0 (2026-11-07)
                 break
         said = dict(said)
         said.pop("each", None)

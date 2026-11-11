@@ -61,8 +61,11 @@ def turn(root, state, seconds: float, slug: str = "", seed: int | None = None) -
         chosen = rng.choices(list(weights), weights=list(weights.values()))[0]
     learner = Learner(home, chosen)
     began, played, wins = time.perf_counter(), [], 0
+    # Intention (BUILD_LOG 1118): every move is looked ahead for, and one game fits the turn (planner.py).
+    per_move = learner.move_seconds(seconds)
     while not played or time.perf_counter() - began < seconds:
-        got = learner.episode(playable[chosen], seed=rng.randrange(1 << 30), weigh=not played)
+        got = learner.episode(playable[chosen], seed=rng.randrange(1 << 30), weigh=not played,
+                              plan_seconds=per_move)
         played.append(got)
         wins += 1 if got["won"] else 0
     learner.save()

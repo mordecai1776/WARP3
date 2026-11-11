@@ -34,7 +34,7 @@ from .node_reading import active, node_outputs
 
 def gradient_map(model, entries: list, level: int):
     """Intention: Σ over recent batches of (dLoss/dAnswer)ᵀ x (what a node on `level` would read) — outputs x inputs; None without batches."""
-    total = None
+    pieces = []
     was = model.training
     model.train(False)
     try:
@@ -47,11 +47,28 @@ def gradient_map(model, entries: list, level: int):
             except (RuntimeError, ValueError):
                 continue
             reads = features if level == 0 else levels[level - 1]
-            piece = error.detach().T @ reads.detach()
-            total = piece if total is None or total.shape != piece.shape else total + piece
+            pieces.append(error.detach().T @ reads.detach())
     finally:
         model.train(was)
+    total, left_out = summed(pieces)
+    if left_out:
+        import logging
+        logging.getLogger(__name__).warning("gradient_map: " + str(left_out) + " of " + str(len(pieces)) + " probe batches were of another shape and left out")
     return total
+
+
+def summed(pieces: list) -> tuple:
+    """Intention (2026-11-07): the sum of the pieces of the first piece's shape, and how many of another shape were
+    left out - a piece of another shape used to be put IN PLACE of the sum so far."""
+    total, left_out = None, 0
+    for piece in pieces:
+        if total is None:
+            total = piece.clone()
+        elif piece.shape == total.shape:
+            total = total + piece
+        else:
+            left_out += 1
+    return total, left_out
 
 
 def pull(matrix) -> tuple:

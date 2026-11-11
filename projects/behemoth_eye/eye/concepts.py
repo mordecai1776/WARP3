@@ -161,8 +161,13 @@ class ConceptBook:
     """Every concept and hidden pair, by name."""
 
     def __init__(self, device: str = "") -> None:
-        """Intention: none at first; concepts are defined by people or found in the data."""
-        self.device = str(device)
+        """Intention: none at first; concepts are defined by people or found in the data.
+
+        Intention (BUILD_LOG 1431): the concept pairs live where this machine measures them faster (small_device.py) -
+        on this PC the processor, 3-4 times faster than the card for networks this small.
+        """
+        from .small_device import small_device
+        self.device = small_device(device)
         self.pairs: dict = {}
         self.hidden_made = 0
         self.synthetic_made = 0

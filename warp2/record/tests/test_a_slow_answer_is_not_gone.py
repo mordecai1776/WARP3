@@ -73,7 +73,7 @@ def test_a_clear_no_from_the_machine_is_still_gone(tmp_path, monkeypatch):
     monkeypatch.setenv("WARP2_RUNTIME_DIR", str(tmp_path / "runtime"))
     monkeypatch.setattr(procs, "WINDOWS", True)
     monkeypatch.setattr(procs.subprocess, "run",
-                        lambda *a, **k: subprocess.CompletedProcess(a, 1, stdout="", stderr="no such process"))
+                        lambda *a, **k: subprocess.CompletedProcess(a, 0, stdout=f"{GHOST_PID} -\n"))
     board = procs.Processes(tmp_path / "reg.json")
     _write_runner_row(board.path)
     assert [row["state"] for row in board.snapshot()] == ["gone"]

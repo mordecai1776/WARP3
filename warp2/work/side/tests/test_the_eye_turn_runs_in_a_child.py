@@ -25,10 +25,13 @@ from types import SimpleNamespace
 
 from warp2.work.side.eye import EyeStep
 
+_DEFAULT = object()
 
-def _step(tmp_path, share=0.5, state="state"):
+
+def _step(tmp_path, share=0.5, state=_DEFAULT):
+    resolved = "state" if state is _DEFAULT else state
     step = object.__new__(EyeStep)
-    step.shared = SimpleNamespace(root=tmp_path, state=(tmp_path / state) if state else None, loop=None)
+    step.shared = SimpleNamespace(root=tmp_path, state=(tmp_path / resolved) if resolved else None, loop=None)
     step.share = share
     step._since = time.monotonic() - 100.0
     return step

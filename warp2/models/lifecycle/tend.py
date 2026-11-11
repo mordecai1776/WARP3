@@ -16,6 +16,9 @@
 #  User intention (Andrew, 2026-09-23): "look for new models to add in the mix
 #    and try with everything along with a system to remove models that are
 #    deemed not worthy to keep."
+#    2026-11-09 18:49: "we should not use ollama we need to use only internal
+#    models" - with "internal_only" in models.json nothing is enlisted from or
+#    pulled into Ollama; retiring still runs (BUILD_LOG 1483).
 # ============================================================================
 from __future__ import annotations
 
@@ -97,8 +100,10 @@ class Tending:
         pid = int(job.get("pid") or 0)
         try:
             alive = Processes()._alive({"pid": pid, **job.get("who", {})}) if pid else False
-        except Exception:
-            alive = True
+        except Exception as exc:  # noqa: BLE001
+            # Intention (2026-11-07): a check that fails is said as such - it used to say "alive", so a dead job was
+            # never retried.
+            return {"done": True, "ended": "unknown", "said": f"could not tell whether pid {pid} is alive: {type(exc).__name__}: {exc}"}
         return {} if alive else {"done": True, "ended": "failed", "said": "the job's process ended without saying"}
 
     def _start(self, job: dict) -> dict:
@@ -132,6 +137,10 @@ class Tending:
         retired = self._retire_one()
         if retired:
             return retired
+        # Intention (BUILD_LOG 1483): with only internal models, nothing is enlisted from Ollama or pulled into it.
+        from warp2.models.internal import internal_only
+        if internal_only(self.root):
+            return {"did": "nothing", "why": "only internal models are used (models.json)"}
         enlisted = self._enlist_held()
         if enlisted:
             return enlisted

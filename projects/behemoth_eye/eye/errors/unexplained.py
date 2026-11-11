@@ -35,8 +35,6 @@ import numpy as np
 ALIKE = 0.9
 # Intention: how many lessons a group must come back in before it is a suspect.
 SEEN = 20
-# Intention: the most groups kept (the smallest, least seen go first when full).
-MOST_GROUPS = 64
 
 
 def _blurred(plane: np.ndarray, radius: int) -> np.ndarray:
@@ -96,12 +94,10 @@ class Suspects:
         group["seen"] += 1
         weight = 1.0 / group["seen"]
         group["signature"] = ((1.0 - weight) * np.asarray(group["signature"]) + weight * sign).round(6).tolist()
-        group["sizes"] = (group["sizes"] + [float(left["size"])])[-200:]
+        group["sizes"] = group["sizes"] + [float(left["size"])]
         group["kinds"] = sorted(set(group["kinds"]) | {str(kind)})
-        group["frames"] = (group["frames"] + [str(frame)])[-10:]
-        if len(self.groups) > MOST_GROUPS:
-            self.groups.sort(key=lambda g: (g["seen"], float(np.mean(g["sizes"]) if g["sizes"] else 0.0)), reverse=True)
-            self.groups = self.groups[:MOST_GROUPS]
+        group["frames"] = group["frames"] + [str(frame)]
+        # Intention (2026-11-06): every group and every size is kept - nothing left behind by a set number.
         return best
 
     def suspected(self) -> list:

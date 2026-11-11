@@ -8,6 +8,8 @@
 #  Description:
 #    The game turn puts every found game into the work to be coded, then has
 #    the player take its turn in a child process, and records what it cost.
+#    BUILD_LOG 1466: it also reads, measures and chooses games, and writes
+#    nothing in the tree.
 #  User intention (Andrew, 2026-09-18):
 #    "we need to make it actually able to code games." "It should also train
 #    on what resources said game takes."
@@ -61,13 +63,29 @@ class _Shared:
         self.told.append(said)
 
 
-def test_found_games_go_into_the_work_and_the_turn_runs_apart(tmp_path):
-    """Intention: every known game is commissioned once; the turn answers from its own process."""
+class _Step(GamesStep):
+    """Intention (BUILD_LOG 1466): found copies go to the test's own folder - a test writes nothing in the tree
+    (found 2026-11-08: this test's look for a copy left two "not found" notes in projects/game_builder/found/)."""
+
+    found_here = None
+
+    def found_folder(self):
+        return self.found_here
+
+
+def test_found_games_go_into_the_work_and_the_turn_runs_apart(tmp_path, monkeypatch):
+    """Intention: every known game is commissioned once; the turn answers from its own process; one game is measured."""
+    import warp2.work.side.games as games
+    monkeypatch.setattr(games, "TURN_SECONDS", 1)
     shared = _Shared(tmp_path / "state")
-    said = GamesStep(shared).body()
+    _Step.found_here = tmp_path / "found"
+    said = _Step(shared).body()
     assert said["commissioned"] and all(p.startswith("projects/game_builder/games/") for p in said["commissioned"])
-    assert GamesStep(shared).body()["commissioned"] == []
+    assert _Step(shared).body()["commissioned"] == []
     assert said["status"] in ("played", "no coded game can be played yet")
+    assert said["fetched"]["looked"] and (tmp_path / "found" / "sources").is_dir()
+    assert said["measured"].get("measure") is not None, said["measured"]
+    assert said["new_games"]["said"] == "no model to ask" and said["variant"]["said"] == "no model to ask"
 
 
 def test_a_played_turn_is_recorded_with_what_the_game_costs(tmp_path):

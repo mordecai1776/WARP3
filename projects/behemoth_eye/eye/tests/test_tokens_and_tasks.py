@@ -35,16 +35,22 @@ def _piece(eye, tags):
     return eye.heads.take(WEB, data, meta)
 
 
-def test_a_token_that_comes_back_becomes_a_concept_of_its_own_and_a_hub_does_not():
+def test_a_token_gets_its_own_synthetic_pair_at_once_and_coming_back_makes_no_second_one():
+    """Intention (Andrew, 2026-11-10 18:10: "Anything that is given a token gets a synthetic pair. It's a universal
+    concept"; BUILD_LOG 1508): every token has its own pair from the first sight - "the" too. The fault this guards
+    (2026-11-11 11:16, state/diagnostics/late_train_eye_1794416785.txt): when the token came back, the spawn tried to
+    make its pair a second time and train_eye died with "there is already a pair for 's5'"."""
     eye = Eye(slots=2, device="cpu")
     eye.see(_piece(eye, {"gear": 1.0, "the": 1.0}))
-    assert "gear" not in eye.concepts.pairs, "seen once: held"
+    assert eye.concepts.pairs["gear"].kind == "synthetic" and eye.concepts.pairs["the"].kind == "synthetic"
+    synthetic = lambda: {n for n, p in eye.concepts.pairs.items() if p.kind == "synthetic"}  # noqa: E731
+    pairs = synthetic()
     eye.concept_hierarchy.spread = {"gear": 0.1, "the": 0.99, "x": 0.5}
     seen = eye.see(_piece(eye, {"gear": 1.0, "the": 1.0}))
-    assert "gear" in seen.made and eye.concepts.pairs["gear"].kind == "synthetic"
-    assert "the" not in eye.concepts.pairs, "a token that fires with everything names nothing"
-    assert eye.token_concepts.spawned == 1
-    print(f"\n  [OK] gear came back and is a concept of its own; 'the' (spread 0.99) stays held")
+    again = eye.see(_piece(eye, {"gear": 1.0, "the": 1.0}))
+    assert synthetic() == pairs == {"gear", "the"}, "coming back makes no second synthetic pair"
+    assert "gear" not in seen.made and "gear" not in again.made and eye.token_concepts.spawned == 0
+    print("\n  [OK] gear and 'the' each have their own synthetic pair; coming back twice made nothing new")
 
 
 def test_each_part_is_a_task_with_a_concept_and_an_action_thing(tmp_path):

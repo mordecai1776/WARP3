@@ -44,6 +44,12 @@ class Projection:
         """
         self.path = Path(path)
         ensure_dir(self.path.parent)
+        self._connect()
+        self._create()
+
+    def _connect(self) -> None:
+        """Intention: open the connection with the settings below. Split out of __init__ (BUILD_LOG 1476) so a
+        connection that hit a disk I/O error can be opened again the same way, by ViewReopen."""
         self.db = sqlite3.connect(str(self.path))
         self.db.row_factory = sqlite3.Row
         # Intention: WAL so a reader never blocks the writer, and NORMAL sync
@@ -64,7 +70,6 @@ class Projection:
         # default is to give up at once. Waiting is what a caller wants: the
         # other writer is finishing, not stuck.
         self.db.execute(f"PRAGMA busy_timeout={int(BUSY_MS)}")
-        self._create()
 
     def _create(self) -> None:
         """Intention: make the tables, add columns an older view lacks, add text search if SQLite has it, and
@@ -305,8 +310,8 @@ class Projection:
     # -- reading -------------------------------------------------------------
 
     def query(self, sql: str, params: tuple = ()) -> list:
-        """Intention: run a read query and return every row as a dict."""
-        return [dict(row) for row in self.db.execute(sql, params).fetchall()]
+        """Intention: run a read query and return every row as a dict. A disk I/O error is met by ViewReopen."""
+        return ViewReopen(self).read(lambda: [dict(row) for row in self.db.execute(sql, params).fetchall()])
 
     def rows(self, sql: str, params: tuple = ()) -> list:
         """The selected columns as plain tuples, with no dict per row.
@@ -326,11 +331,11 @@ class Projection:
         rows — against the 1.4 s of dict-making this exists to avoid — and it
         makes the sentence above true.
         """
-        return [tuple(row) for row in self.db.execute(sql, params)]
+        return ViewReopen(self).read(lambda: [tuple(row) for row in self.db.execute(sql, params)])
 
     def one(self, sql: str, params: tuple = ()):
         """Intention: run a read query and return the first row as a dict, or None."""
-        row = self.db.execute(sql, params).fetchone()
+        row = ViewReopen(self).read(lambda: self.db.execute(sql, params).fetchone())
         return dict(row) if row else None
 
     # Intention: the store's own weight, per fact, so the number that ruined
@@ -346,3 +351,38 @@ class Projection:
     def close(self) -> None:
         """Intention: close the database connection."""
         self.db.close()
+
+
+class ViewReopen:
+    """One read of the view that survives a single disk I/O error (BUILD_LOG 1476).
+
+    Intention: the view is a rebuildable copy, so a read that fails with SQLite's
+    "disk I/O error" (seen twice in the journal: a train step, and build_context at
+    2026-11-09 18:42 UTC after 28 minutes of work) should not throw that work away.
+    The connection is closed and opened again the same way, and the read is tried
+    ONCE more. If it fails again the fault is the disk, not the connection, and the
+    error is raised plainly — never retried in a loop. Any other error is raised at
+    once, untouched.
+    """
+
+    def __init__(self, view: "Projection") -> None:
+        """Intention: hold the view whose connection may be opened again."""
+        self.view = view
+
+    def read(self, run):
+        """Intention: run the read; on a disk I/O error, reopen once and run it again."""
+        try:
+            return run()
+        except sqlite3.OperationalError as error:
+            if "disk i/o error" not in str(error).lower():
+                raise
+            self.reopen()
+            return run()
+
+    def reopen(self) -> None:
+        """Intention: close the failed connection (ignoring a second failure while closing) and open a fresh one."""
+        try:
+            self.view.db.close()
+        except sqlite3.Error:
+            pass
+        self.view._connect()

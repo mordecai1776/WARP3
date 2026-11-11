@@ -6,7 +6,7 @@
 #              run.py (`webs`), warp2/webs/tests/test_webs.py.
 #  Uses      : warp2/record/locks.py (Lock — the one writer),
 #              warp2/webs/{settings,use_links,use_webs,meaning_webs,task_trees,
-#              proof,order,oracle,research_seed,eat_old,web_tags,part_times}.py.
+#              proof,order,oracle,research_seed,eat_old,web_tags,part_times,practice}.py.
 #  Description:
 #    One turn of assembling the connection KG, code first — once the old
 #    webs have been eaten (warp2/webs/eat_old.py), and after taking in what
@@ -17,6 +17,7 @@
 #      4. some tags read and the meaning webs found again;
 #      5. the task-tree webs read, and what repeated in passed trees offered
 #         to the base through the arbiter;
+#      5b. the practice webs: each code file's practices (BUILD_LOG 1075);
 #      6. each member's proof labelled (the new ones, and as many old again);
 #      7. the webs put in order;
 #      8. one web tested by the oracle — the record first, the models only on
@@ -103,6 +104,11 @@ def turn(state_dir, store, overgraph=None, fleet=None) -> dict:
             said["tasks"] = task_trees.write(state_dir)
         with clock.part("patterns"):
             said["patterns"] = task_trees.consolidate(state_dir, store)
+        # Intention (Andrew, 2026-11-02: "the best practice for a code part in the warp to be obvious to models";
+        # BUILD_LOG 1075): each code file's practice web — his design words, builds undone or proven, the tree rule.
+        from warp2.webs import practice
+        with clock.part("practice"):
+            said["practice"] = practice.write(state_dir, store)
         if overgraph is not None:
             with clock.part("terms"):
                 said["terms"] = meaning_webs.read_terms(state_dir, overgraph, subjects(state_dir, store, pairs))

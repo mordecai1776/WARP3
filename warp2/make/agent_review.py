@@ -13,12 +13,18 @@
 #    KG agent planned — or its word that there is nothing. Each gets a score
 #    and tags from every other model (tempered by trust, as all judging is).
 #    The score goes straight into that model's record in that role. Work that
-#    does not pass is not used: its questions are not raised, its problems are
-#    not marked, its facts are not written; work that passes is used without
-#    the items most of the judges said are wrong. When no judge could answer,
-#    it is used as it is — nothing could tell against it.
+#    passes is used without the items most of the judges said are wrong. Work
+#    that does not pass: its problems are not marked and its facts are not
+#    written — a wrong one does harm. Questions and doubts are only asked, so a
+#    research or Socratic answer that falls short is used by its temperature,
+#    not dropped at a bar (BUILD_LOG 1443): the share of its questions its
+#    score earns, first ones first, never the ones called wrong. When no judge
+#    could answer, it is used as it is — nothing could tell against it.
 #  User intention (Andrew, 2026-09-24): "What were the confidence tags in the
 #    socratic agents like by the other models they should get tags to".
+#    2026-11-08: "check to make sure the warp is doing its needed research." —
+#    from Nov 4 the judges scored nearly every research answer just under the
+#    bar (0.42-0.51), so nothing was looked up; temperatures, not solid bars.
 # ============================================================================
 from __future__ import annotations
 
@@ -35,6 +41,10 @@ CHECKS = {
                         "each way to avoid it would work"],
     "kg_plan": ["each fact is true", "each fact is about this work or what was learned for it"],
 }
+
+# Intention: the roles whose work is only asked — questions and doubts to look up — so an answer that falls short is
+# used by the share its score earns instead of not at all.
+ASKED_BY_SCORE = frozenset({"research", "socratic"})
 
 # Intention: what an agent's empty answer claims, so the claim itself is judged.
 EMPTY = {
@@ -80,7 +90,22 @@ def reviewer(ctx, node: dict, role: str, target: str = ""):
         if not verdict["by"]:
             return items
         played(ctx.ledger, role, model, verdict["score"])
-        if not verdict["passed"]:
-            return None
-        return [item for at, item in enumerate(items, start=1) if at not in verdict["wrong_items"]]
+        kept = [item for at, item in enumerate(items, start=1) if at not in verdict["wrong_items"]]
+        if verdict["passed"]:
+            return kept
+        return by_temperature(role, kept, verdict["score"])
     return review
+
+
+def by_temperature(role: str, kept: list, score) -> list | None:
+    """What of an answer that fell short may still be used: for questions and doubts, the share its score earns.
+
+    Intention: the first questions first — the agent lists what matters
+    most first — as many as the score's share of them, rounded down; none
+    (None) when that share is none, and none for work that would do harm if
+    wrong (problems marked, facts written).
+    """
+    if role not in ASKED_BY_SCORE:
+        return None
+    share = int(len(kept) * max(0.0, min(1.0, float(score or 0.0))))
+    return kept[:share] or None

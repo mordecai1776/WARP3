@@ -7,7 +7,11 @@
 #  Uses      : warp2/control/files.py, warp2/control/restart.py,
 #              warp2/control/windows.py, warp2/control/status.py (memory and
 #              processes on request), warp2/control/window.py (close the
-#              window on request); stdlib faulthandler, os, subprocess, sys,
+#              window on request), warp2/control/bat_request.py (run one of
+#              the WARP2 folder's .bat files on request),
+#              warp2/control/window_keeper.py (the window kept open on a
+#              nexus), warp2/control/commands.py (the command lane — a shell
+#              by file for any model with no shell); stdlib faulthandler, os, subprocess, sys,
 #              threading, time.
 #  Description:
 #    A small process that stays up beside the warp and does one thing: when
@@ -21,6 +25,15 @@
 #              and "grace_seconds"); write state/control/status.request for
 #              memory and processes in state/control/status.json; write
 #              state/control/window.request to close the window.
+#              Write a .bat's name into state/control/bat.request to have the
+#              watcher run that .bat from the WARP2 folder (answer in
+#              state/control/bat.last.json).
+#    2026-11-02 (BUILD_LOG 1078): on a nexus it keeps the window open
+#    (warp2/control/window_keeper.py), Andrew: "I always want the window
+#    open on a nexus."
+#    2026-11-02 (BUILD_LOG 1079): it runs the command lane — a command file
+#    written into state/control/commands/inbox/ is run as its child, ended at
+#    its deadline, and answered in commands/done/ (warp2/control/commands.py).
 #      Run:    python -m warp2.control.watcher <WARP2 folder> [--once]
 #    2026-10-17: it keeps beating while a slow look runs (the process list
 #    for status, the window look, the supervisor's look). Asking for status
@@ -165,6 +178,8 @@ def watch(root: Path, once: bool = False, managed: bool = False) -> int:
     from warp2.control.supervisor import RunnerSupervisor
     supervisor = RunnerSupervisor()
     stall = StallDump(files.state / "diagnostics" / "watcher_stuck_stacks.txt")
+    # Intention (BUILD_LOG 1079): one command lane for this watcher's life, so it knows the children it started.
+    commands = None
     while True:
         stall.arm()
         files.beat_now()
@@ -186,6 +201,33 @@ def watch(root: Path, once: bool = False, managed: bool = False) -> int:
                 answer_status(files)
         except Exception as exc:
             atomic_write_bytes(files.dir / "status.json",
+                               f'{{"failed": "{type(exc).__name__}"}}'.encode())
+        # Intention (Andrew, 2026-11-02: "have the warp run that bat"; BUILD_LOG 1075): a WARP2-folder .bat
+        # named in bat.request is started on its own; the watcher does not wait for it.
+        try:
+            from warp2.control.bat_request import answer_bat
+            answer_bat(files, root)
+        except Exception as exc:
+            atomic_write_bytes(files.dir / "bat.last.json",
+                               f'{{"failed": "{type(exc).__name__}"}}'.encode())
+        # Intention (Andrew, 2026-11-02: "a file that you can run that would act as shell access ... accessible for every
+        # model"; BUILD_LOG 1079): waiting commands started, running ones finished or ended at their deadline.
+        try:
+            from warp2.control.commands import CommandLane
+            commands = commands or CommandLane(root, files.state)
+            with KeepBeating(files):
+                commands.look()
+        except Exception as exc:
+            atomic_write_bytes(files.dir / "commands.failed.json",
+                               f'{{"failed": "{type(exc).__name__}: {exc}"}}'.encode())
+        # Intention (Andrew, 2026-11-02: "I always want the window open on a nexus"; BUILD_LOG 1078): on a nexus with no
+        # window, one is started; reading the process list can take seconds, so it beats through it.
+        try:
+            from warp2.control.window_keeper import WindowKeeper
+            with KeepBeating(files):
+                WindowKeeper(root, files).look()
+        except Exception as exc:
+            atomic_write_bytes(files.dir / "window_keeper.failed.json",
                                f'{{"failed": "{type(exc).__name__}"}}'.encode())
         asked = files.take()
         if asked is None and not once:

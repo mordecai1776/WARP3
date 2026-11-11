@@ -95,7 +95,10 @@ def test_status_says_what_windows_can_still_promise(monkeypatch=None):
         status_module._powershell = old
     assert said["memory_free_mb"] == 2048
     assert said["commit_free_mb"] == 1024 and said["commit_total_mb"] == 20480
-    assert said["biggest_others"] == [{"pid": 7, "name": "big.exe", "working_mb": 1024, "private_mb": 10240}]
+    assert said["biggest_others"] == [
+        {"pid": 7, "name": "big.exe", "working_mb": 1024, "private_mb": 10240,
+         "parent": None, "command": ""}
+    ]
     assert said["python"] == []
 
 

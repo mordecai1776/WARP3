@@ -12,6 +12,8 @@
 #              pairs/useful_growth.py (new nodes start useful; growth where it helps),
 #              pairs/pop_source.py (the tested pop network, its controller and
 #              helpers), pairs/signed_model.py (its -1..1 nodes),
+#              pairs/mould.py (a saved network is cast from the last one
+#              built, not built from nothing - BUILD_LOG 1498),
 #              pairs/fronts.py, pairs/targets.py (soft_loss); torch;
 #              (stdlib) collections, copy, dataclasses, hashlib.
 #  Description:
@@ -22,6 +24,8 @@
 #  User intention (Andrew, 2026-09-19):
 #    Every network in the Eye is the pop network. It learns from what the
 #    machine sees, a batch at a time, not from a fixed dataset.
+#    2026-11-09 23:15: "fix the popup network to[o]" - a saved network is not
+#    built from nothing to be written over (BUILD_LOG 1498).
 # ============================================================================
 """One growing pop network, trained a batch at a time."""
 from __future__ import annotations
@@ -61,7 +65,16 @@ BATCHES_PER_EPOCH = 500
 # of 8,000-41,000 rows; sixteen kept whole per network held 11.8 GB on the
 # graphics card and the runner's private memory reached 25 GB in one
 # train_eye. The probe measures ability on a sample, as the painter's does.
-PROBE_ROWS = 4096
+# Intention (Claude, 2026-11-01, measured live on runner 1836 by the memory
+# card at 16:51 UTC): at 4096 rows the probes of the concept pairs again held
+# 7.9 GB on the graphics card (704 kept batches of [4096, 512] = 5.6 GB, the
+# rest [~3170, 512]), and the runner's private memory went from 3.1 GB to
+# 16.4 GB in one hour and stayed there after train_eye. The bound grew with
+# the number of pairs. 1024 rows keeps one network's probe at most 32 MB of
+# 512-wide rows (16 batches); every row still trains the step, only what
+# ability is measured on shrinks. A stand-in reads two batches, and "a couple
+# of hundred rows settle it" (`_probe_inputs`), so 1024 still settles it.
+PROBE_ROWS = 1024
 
 # Intention: how many of the controller's recent events are kept to be read.
 # It writes several every batch; kept without a bound they fill memory.
@@ -103,8 +116,11 @@ class PopNet:
     """
 
     def __init__(self, name: str, classes: int, kind: str = IMAGE, device: str = "",
-                 config=None, width: int = VECTOR_WIDTH) -> None:
+                 config=None, width: int = VECTOR_WIDTH, model=None) -> None:
         """Intention: built from the tested run's settings unless a saved config is given.
+
+        `model` (BUILD_LOG 1498) is a network already made for these settings - a restore hands in a copy of the
+        last one built, to be filled with the saved weights - so none is built from nothing here.
 
         `width` is how many numbers a vector input has; the Eye's parts each
         read their own width (a glimpse, a whole prime space), so it is theirs
@@ -119,7 +135,7 @@ class PopNet:
         self.device = device_of(device)
         self.config = config if config is not None else self._tested_config()
         self.amp = bool(self.config.train.amp) and self.device.type == "cuda"
-        self.model = self._built(self.config.graph)
+        self.model = model.to(self.device) if model is not None else self._built(self.config.graph)
         self.optimizer = pop.build_optimizer(self.model, self.config.train)
         self.scaler = torch.GradScaler(device="cuda", enabled=True) if self.amp else None
         self.controller = pop.build_adaptive_controller(self.config, self.model)
@@ -140,6 +156,16 @@ class PopNet:
         self._wrap_edits()
         self.importance = Importance()
         self.last_ability = None
+        # Intention (Claude, 2026-11-02, BUILD_LOG 1094): a network taught its
+        # WHOLE set in every step (the say pair) is not a stream of new
+        # batches, so its epoch cannot be "500 batches of a stream". It is
+        # set by whoever teaches it so (PopPair.whole_set); `epoch_from` is
+        # the batch its epoch began at. See `_epoch_due`.
+        self.whole_set = False
+        self.epoch_from = 0
+        # Intention (Andrew, 2026-11-05: "freezing while it's running its previous concept pairs"): held from
+        # growing while the parts its concept is made of are taught (warp2/capability/components.py).
+        self.growth_held = False
         # Intention (2026-10-25, BUILD_LOG 586; Andrew's one-node rule, muse-540,
         # asked for by muse-541): the birth receipt — how many active nodes
         # this network had the moment it was born, read from the network
@@ -163,17 +189,35 @@ class PopNet:
         return torch.cat(rows).to(self.device) if rows else None
 
     def _wrap_edits(self) -> None:
-        """Intention: every edit to this network — tried by the guard or applied for real — hands a removed node's work to its stand-in (pairs/compensate.py)."""
+        """Intention: every edit to this network — tried by the guard or applied for real — hands a removed node's work to its stand-in (pairs/compensate.py).
+
+        (2026-11-02, BUILD_LOG 1088): a wrap already on the model is kept only
+        when it serves THIS model and THIS network; one left from a network
+        that was let go is replaced, so an edit never finds its network gone.
+        """
         model = self.model
-        if getattr(getattr(model, "apply_edit", None), "compensating", False):
+        current = getattr(model, "apply_edit", None)
+        if getattr(current, "compensating", False) and current.serves(model, self):
             return
         model.apply_edit = compensating(type(model).apply_edit.__get__(model), model, self._probe_inputs)
 
     def _guard(self) -> None:
-        """Intention: every edit the controller proposes is tried against the task before it is applied (pairs/task_guard.py)."""
+        """Every edit the controller proposes is tried against the task before it is applied (pairs/task_guard.py) — on THIS network.
+
+        Intention (BUILD_LOG 1057, live 2026-11-01 19:26 UTC, train_eye
+        child 14040): the guard holds its network weakly, and a guard copied
+        with a checkpoint can be left pointing at a copy that was let go; the
+        next edit then read None ("'NoneType' object has no attribute
+        'probe'") and the whole train_eye step was lost. The guard is only
+        ever asked by this network's own controller, so before each of this
+        network's turns the guard is pointed at this network.
+        """
+        import weakref
         bundle = self.controller.bundle
         if not isinstance(bundle.validation, TaskEffectGuard):
             bundle.validation = TaskEffectGuard(self, bundle.validation)
+        elif bundle.validation.net is not self:
+            bundle.validation._net = weakref.ref(self)
 
     # -- building ------------------------------------------------------------
 
@@ -345,12 +389,36 @@ class PopNet:
         self._count(float(loss.item()), right, size)
         self._batch_turn()
         self.batches += 1
-        if self.batches % BATCHES_PER_EPOCH == 0:
+        if self._epoch_due():
             self._epoch_turn()
         said = {"loss": round(float(loss.item()), 4), "right": int(right), "of": size, "nodes": self.nodes()}
         if each_of is not None:
             said["each"] = each_of(logits.detach()).cpu()
         return said
+
+    def _epoch_due(self) -> bool:
+        """Whether this batch ends an epoch.
+
+        Intention: a network learning from a stream ends an epoch every
+        BATCHES_PER_EPOCH batches, as measured on 2026-09-19 (unchanged). A
+        network taught its whole set in every step ends one when its ability
+        probe has been filled with its own batches since the last epoch —
+        the probe's own size (AbilityProbe.each), not a number set by hand
+        (Muse-1070: "the probe gives the floor").
+        MEASURED 2026-11-02 on this PC (command lane, claude-hourly-1530-
+        epochdiag), the five "hello , friend !" rows taught to a fresh say
+        pair: with 500 it is 1 node and still wrong after 600 steps; with the
+        probe's size (8) it says the answer at step 130 with 4 nodes, and
+        three answers together at step 364. Ending the epoch only when the
+        loss makes no new low (Muse's second half) never ended it: on the
+        same rows the loss falls a little every step (1.62 to 1.41 in 256
+        steps) while one node cannot hold the words. Growth itself is still
+        asked for by the task: the controller and `_grow_where_it_helps`
+        judge at each turn whether a node is wanted.
+        """
+        if not self.whole_set:
+            return self.batches % BATCHES_PER_EPOCH == 0
+        return self.batches - int(self.epoch_from) >= self.probe.each
 
     def _count(self, loss: float, right: float, size: int) -> None:
         """Intention: the running loss and accuracy the controller reads, since the epoch began."""
@@ -378,6 +446,8 @@ class PopNet:
         """
         if self.epoch <= 1:
             return
+        self._guard()
+        self._wrap_edits()
         events = self.controller.end_of_batch_events(self._metrics(), self.last_val)
         pop.reset_for_edits(self.model, self.optimizer, events)
         self._start_grown(events)
@@ -413,7 +483,9 @@ class PopNet:
             self.events.append({"type": "started_from_no_nodes", "node": started})
 
     def _epoch_turn(self) -> None:
-        """Intention: check on the held-back examples, then the controller's epoch pass."""
+        """Intention: check on the held-back examples, then the controller's epoch pass (its guard and its edits first pointed at this network, BUILD_LOG 1057, 1088)."""
+        self._guard()
+        self._wrap_edits()
         self._revive()
         self.last_val = self.check()
         events = self.controller.end_of_epoch_events(self.epoch, self._metrics(), self.last_val)
@@ -424,6 +496,7 @@ class PopNet:
         self._offer_removals()
         self._grow_where_it_helps()
         self.epoch += 1
+        self.epoch_from = self.batches
         self.running = {"loss": 0.0, "accuracy": 0.0, "seen": 0}
 
     def _start_grown(self, events) -> None:
@@ -457,6 +530,8 @@ class PopNet:
         here that never comes to matter is offered for removal later by
         importance, so the network stays the smallest for the job.
         """
+        if getattr(self, "growth_held", False):
+            return
         now = self._ability()
         before, self.last_ability = self.last_ability, now
         if before is None or now < before:
@@ -497,7 +572,7 @@ class PopNet:
                                     train_accuracy=float(self.running["accuracy"]),
                                     val_accuracy=float(self.last_val.get("accuracy", 0.0)))
         guard = self.controller.bundle.validation
-        removed = []
+        removed, harms, stopped = [], [], None
         for _, level, index in self.importance.least(self.model):
             # Intention (2026-10-03): never the last node — a network with
             # none answers nought for everything and cannot learn again.
@@ -506,7 +581,16 @@ class PopNet:
             proposal = removal(self.model, level, index)
             if proposal is None:
                 continue
-            if not guard.validate(proposal, context).accepted:
+            decision = guard.validate(proposal, context)
+            if not decision.accepted:
+                stopped = {"node": "L%d_N%d" % (int(level), int(index)),
+                           "harm": _harm_of(decision), "reason": str(getattr(decision, "reason", ""))}
+                # Intention (Muse-1073, BUILD_LOG 1098): the probe loss the
+                # harm was measured against, filed beside it when the guard
+                # measured one (never made up), so the share reads off the row.
+                loss = _metric_of(decision, "probe_loss")
+                if loss is not None:
+                    stopped["probe_loss"] = loss
                 break
             result = self.model.apply_edit(proposal)
             if result is None:
@@ -515,8 +599,44 @@ class PopNet:
             # Native prune/pull effects name the removed slot in node_id;
             # merge/split effects use retired_node_id. Keep either identity.
             removed.append(str(result.get("retired_node_id") or result.get("node_id", "")))
+            harms.append(_harm_of(decision))
         if removed:
-            self.events.append({"type": "removed_as_least_needed", "count": len(removed), "nodes": removed[:20]})
+            # Intention (Muse-1071, BUILD_LOG 1096): each removal's cost on the
+            # probe ("harm", what the guard measured) is filed beside the node,
+            # with the node the pass stopped at and the count left, so a
+            # peak-to-stable claim can be checked node by node.
+            self.events.append({"type": "removed_as_least_needed", "count": len(removed), "nodes": removed[:20],
+                                "harm": harms[:20], "stopped_at": stopped, "left": int(active_count(self.model))})
+
+    def held_batch(self):
+        """Intention (2026-11-07): the held-back rows as one probe batch (inputs, loss_of) - the rows this network never
+        learned, which is what an edit is judged on; None when none are held."""
+        self._only_this_shape()
+        if not self.held_x:
+            return None
+        inputs = torch.stack(list(self.held_x)).to(self.device)
+        targets = torch.stack(list(self.held_t)).to(self.device)
+        return inputs, (lambda logits: soft_loss(logits.float(), targets))
+
+    def held_noise(self) -> float:
+        """Intention (2026-11-07): the measured spread of the held loss - the standard error of the per-row losses as a
+        share of their mean. An edit that moves the held loss by no more than this is "as able": the tolerance is
+        measured from the rows, not set. 0.0 with fewer than two held rows."""
+        held = self.held_batch()
+        if held is None:
+            return 0.0
+        inputs, _ = held
+        targets = torch.stack(list(self.held_t)).to(self.device)
+        was = self.model.training
+        self.model.train(False)
+        with torch.inference_mode():
+            each = -(targets * torch.log_softmax(self.model(inputs).float(), dim=1)).sum(dim=1)
+        self.model.train(was)
+        n = int(each.numel())
+        mean = float(each.mean()) if n else 0.0
+        if n < 2 or mean <= 0.0:
+            return 0.0
+        return float(each.std(unbiased=True)) / (n ** 0.5) / mean
 
     def check(self) -> dict:
         """Loss and accuracy on the held-back examples.
@@ -691,7 +811,8 @@ class PopNet:
                 "checkpoint_revision": self.checkpoint_revision,
                 "held_x": list(self.held_x), "held_t": list(self.held_t),
                 "controller": controller_memory(self.controller),
-                "birth": dict(self.birth)}
+                "birth": dict(self.birth), "whole_set": bool(self.whole_set),
+                "growth_held": bool(self.growth_held)}
 
     @classmethod
     def restore(cls, kept: dict, device: str = "") -> "PopNet":
@@ -706,25 +827,55 @@ class PopNet:
                         width=int(kept.get("width", VECTOR_WIDTH)))
             fresh.events.append({"type": "rebuilt_tiny_from_fixed_front", "old_batches": int(kept.get("batches", 0))})
             return fresh
+        # Intention (Andrew, 2026-11-09 23:15: "fix the popup network to[o]"; BUILD_LOG 1498): NOT BUILT FROM
+        # NOTHING TO BE WRITTEN OVER. A saved network whose tensors fill every tensor of the last one built for
+        # these settings is cast from a copy of it (pairs/mould.py); any other is built as before and becomes the
+        # mould. The saved weights go in the same way after either, so what comes back is the same.
+        from .mould import MOULD
+        cast = MOULD.cast(kept)
         net = cls(kept["name"], int(kept["classes"]), kept["kind"], device=device,
                   config=config_from_dict(_restorable_config(kept["config"])),
-                  width=int(kept.get("width", VECTOR_WIDTH)))
+                  width=int(kept.get("width", VECTOR_WIDTH)), model=cast)
+        if cast is None:
+            MOULD.keep(kept, net.model)
         net.model.load_growth_state(kept["growth"])
         net.optimizer = pop.build_optimizer(net.model, net.config.train)
         try:
             net.optimizer.load_state_dict(kept["optimizer"])
-        except (ValueError, KeyError):
-            net.events.append({"type": "optimizer_state_not_restored"})
+        except (ValueError, KeyError) as exc:
+            # Intention (2026-11-07): said where it can be seen, not only in a bounded event list - the weights are
+            # whole, the optimizer's moments start again.
+            import logging
+            logging.getLogger(__name__).warning("%s: optimizer state not restored (%s: %s); its moments start again",
+                                                kept.get("name"), type(exc).__name__, exc)
+            net.events.append({"type": "optimizer_state_not_restored", "why": f"{type(exc).__name__}: {exc}"[:200]})
         net.controller.model = net.model
         remember(net.controller, kept.get("controller"))
         net.checkpoint_revision = int(kept.get("checkpoint_revision", 0))
         net.birth = _kept_birth(kept)
         net._revive()
         net.batches, net.epoch = int(kept.get("batches", 0)), int(kept.get("epoch", 1))
+        # Intention (BUILD_LOG 1094): a whole-set network comes back as one;
+        # its probe starts empty, so its epoch starts counting again here.
+        net.whole_set = bool(kept.get("whole_set", False))
+        net.growth_held = bool(kept.get("growth_held", False))
+        net.epoch_from = net.batches
         for x, t in zip(kept.get("held_x", []), kept.get("held_t", [])):
             net.held_x.append(x)
             net.held_t.append(t)
         return net
+
+
+def _harm_of(decision) -> float | None:
+    """Intention: the probe-loss change the guard measured for one edit (task_guard "harm"), or None when it was not tried on the task."""
+    return _metric_of(decision, "harm")
+
+
+def _metric_of(decision, name: str) -> float | None:
+    """Intention: one number the guard filed on its decision (rounded to 6 places), or None when it filed none."""
+    metrics = getattr(decision, "metrics", None) or {}
+    value = metrics.get(name) if isinstance(metrics, dict) else None
+    return None if value is None else round(float(value), 6)
 
 
 def _kept_birth(kept: dict) -> dict:

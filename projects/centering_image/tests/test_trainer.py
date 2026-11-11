@@ -1,3 +1,10 @@
+# WARP2/projects/centering_image/tests/test_trainer.py
+# Pathway   : WARP2/projects/centering_image/tests/test_trainer.py
+# Used by   :
+# Uses      :
+# Description:
+# User intention:
+
 import hashlib
 import json
 import math

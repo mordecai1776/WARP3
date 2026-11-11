@@ -7,7 +7,9 @@
 #  Uses      : warp2/record/chain.py (links entries), warp2/record/bounds.py
 #              (keeps entries and their cost small), warp2/record/evidence.py
 #              (holds anything too big to inline), warp2/record/slice.py
-#              (traces artifact history), warp2/util.py.
+#              (traces artifact history), warp2/util.py,
+#              warp2/tags/dehydrated/lane_source.py (closed segments held small,
+#              BUILD_LOG 1503).
 #  Description:
 #    One lane of the record: an append-only, hash-chained JSONL file of entries,
 #    rotated by size WITHOUT breaking the chain, where any value too big to be
@@ -233,6 +235,9 @@ class Journal:
     def count(self) -> int:
         total = 0
         for path in self.files():
+            if self._from_small(path):
+                total += self._small().entries(path)
+                continue
             try:
                 with open(path, "rb") as handle:
                     while True:
@@ -374,21 +379,52 @@ class Journal:
     # Intention: the files of this lane in the order they were written, so a
     # reader sees one continuous history rather than a live file and a pile.
     def files(self) -> list[Path]:
-        archived = sorted(self.archive_dir.glob(f"{self.path.stem}-*.jsonl"))
-        return archived + ([self.path] if self.path.exists() else [])
+        archived = set(self.archive_dir.glob(f"{self.path.stem}-*.jsonl"))
+        # Intention (Andrew, 2026-11-10 20:00: "get everything ... working on the dehydrated forms"; BUILD_LOG 1503):
+        # a closed segment held small whose original is not on disk is still part of the lane, read from its
+        # small form (warp2/tags/dehydrated/lane_source.py).
+        archived |= {self.archive_dir / name for name in self._small().names(self.path.stem)}
+        return sorted(archived, key=lambda path: path.name) + ([self.path] if self.path.exists() else [])
+
+    def _small(self):
+        """Intention (BUILD_LOG 1503): this lane's closed segments held small, read once and kept."""
+        if getattr(self, "_small_source", None) is None:
+            from warp2.tags.dehydrated.lane_source import LaneSource
+            self._small_source = LaneSource(self.path.parent)
+        return self._small_source
+
+    def _from_small(self, path: Path) -> bool:
+        """Intention (BUILD_LOG 1503): whether this file is read from its small form - held small, original not on disk."""
+        return not path.exists() and self._small().holds(path)
+
+    def _lines_of(self, path: Path):
+        """Intention (BUILD_LOG 1503): one file's lines as text, from the file or, when it is held small, from there."""
+        if self._from_small(path):
+            yield from self._small().lines(path)
+            return
+        with open(path, "r", encoding="utf-8", errors="replace") as handle:
+            yield from handle
+
+    def _last_of(self, path: Path) -> str:
+        """Intention (BUILD_LOG 1503): one file's last line, read from the end, or from its small form."""
+        if self._from_small(path):
+            last = ""
+            for line in self._small().lines(path):
+                last = line
+            return last.strip()
+        return _last_line(path)
 
     def entries_after(self, seq: int):
         """Read a missing suffix, skipping archived files older than the checkpoint."""
         for path in self.files():
-            last = json.loads(_last_line(path) or "{}")
+            last = json.loads(self._last_of(path) or "{}")
             if int(last.get("seq", -1)) <= seq:
                 continue
-            with open(path, encoding="utf-8") as handle:
-                for line in handle:
-                    if line.strip():
-                        entry = json.loads(line)
-                        if int(entry.get("seq", -1)) > seq:
-                            yield entry
+            for line in self._lines_of(path):
+                if line.strip():
+                    entry = json.loads(line)
+                    if int(entry.get("seq", -1)) > seq:
+                        yield entry
 
     def entries(self):
         """Every well-formed entry, oldest first, one line in memory at a time.
@@ -399,17 +435,16 @@ class Journal:
         that failure.
         """
         for path in self.files():
-            with open(path, "r", encoding="utf-8", errors="replace") as handle:
-                for line in handle:
-                    line = line.strip()
-                    if not line:
-                        continue
-                    try:
-                        yield json.loads(line)
-                    except json.JSONDecodeError:
-                        # A torn last line is a real thing after a hard kill.
-                        # It is reported by verify(), not silently skipped here.
-                        yield {"malformed": line[:200]}
+            for line in self._lines_of(path):
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    yield json.loads(line)
+                except json.JSONDecodeError:
+                    # A torn last line is a real thing after a hard kill.
+                    # It is reported by verify(), not silently skipped here.
+                    yield {"malformed": line[:200]}
 
     def tail(self, count: int = 20) -> list:
         """The last `count` entries, without reading the whole lane.
@@ -425,7 +460,9 @@ class Journal:
             # Intention: AND IT NOW DOES WHAT IT SAYS. This called
             # `readlines()` — the whole file — under a docstring promising it
             # did not. See `last_lines` above for what that cost.
-            for line in reversed(last_lines(path, want)):
+            tail = ([line.strip() for line in self._small().lines(path) if line.strip()][-want:]
+                    if self._from_small(path) else last_lines(path, want))
+            for line in reversed(tail):
                 try:
                     found.append(json.loads(line))
                 except ValueError:
@@ -485,12 +522,11 @@ class Journal:
         """Intention: which lane file holds the entry at this position, so verify can name the broken file."""
         seen = 0
         for path in self.files():
-            with open(path, "r", encoding="utf-8", errors="replace") as handle:
-                for line in handle:
-                    if line.strip():
-                        if seen == index:
-                            return path
-                        seen += 1
+            for line in self._lines_of(path):
+                if line.strip():
+                    if seen == index:
+                        return path
+                    seen += 1
         return self.path
 
     # Intention: the last entry, read from the end rather than by walking the
@@ -511,7 +547,7 @@ class Journal:
                 except json.JSONDecodeError:
                     pass
         for path in reversed(self.files()):
-            line = _last_line(path)
+            line = self._last_of(path)
             if not line:
                 continue
             try:
@@ -526,7 +562,7 @@ class Journal:
         files = self.files()
         return {
             "files": len(files),
-            "bytes": sum(p.stat().st_size for p in files),
+            "bytes": sum(self._small().size(p) if self._from_small(p) else p.stat().st_size for p in files),
             "next_seq": self._seq,
         }
 

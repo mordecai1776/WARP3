@@ -1,0 +1,1409 @@
+{
+ "projects/behemoth_eye/eye/concept_cycle.py": {
+  "except_default": 1
+ },
+ "projects/behemoth_eye/eye/depth_painter.py": {
+  "shape_default": 1
+ },
+ "projects/behemoth_eye/eye/errors/makers.py": {
+  "kept_file": 1
+ },
+ "projects/behemoth_eye/eye/errors/new_errors.py": {
+  "set_number": 1
+ },
+ "projects/behemoth_eye/eye/errors/nothing_to_see.py": {
+  "set_number": 1
+ },
+ "projects/behemoth_eye/eye/errors/origin_step.py": {
+  "set_number": 1
+ },
+ "projects/behemoth_eye/eye/heads/camera_record.py": {
+  "except_default": 2
+ },
+ "projects/behemoth_eye/eye/heads/tag_tokens.py": {
+  "shape_default": 1
+ },
+ "projects/behemoth_eye/eye/in_flight_capture.py": {
+  "except_default": 1,
+  "kept_file": 1
+ },
+ "projects/behemoth_eye/eye/keep_if_better.py": {
+  "except_default": 1
+ },
+ "projects/behemoth_eye/eye/keeping.py": {
+  "except_default": 3
+ },
+ "projects/behemoth_eye/eye/ladder/flower_attention.py": {
+  "shape_default": 1
+ },
+ "projects/behemoth_eye/eye/ladder/values.py": {
+  "set_number": 1
+ },
+ "projects/behemoth_eye/eye/loops.py": {
+  "set_number": 1
+ },
+ "projects/behemoth_eye/eye/picture_head/routed.py": {
+  "shape_default": 1
+ },
+ "projects/behemoth_eye/eye/readings/shelf.py": {
+  "set_number": 1
+ },
+ "projects/behemoth_eye/eye/save_pace.py": {
+  "except_default": 1
+ },
+ "projects/behemoth_eye/eye/taxonomy.py": {
+  "kept_file": 1,
+  "set_number": 1,
+  "shape_default": 1
+ },
+ "projects/behemoth_eye/eye/warp_eye.py": {
+  "except_default": 4,
+  "kept_file": 5,
+  "set_number": 1,
+  "shape_default": 2
+ },
+ "projects/behemoth_eye/eye/warp_pictures.py": {
+  "kept_file": 2,
+  "shape_default": 3
+ },
+ "projects/behemoth_eye/pairs/fronts.py": {
+  "set_number": 2
+ },
+ "projects/behemoth_eye/pairs/importance.py": {
+  "set_number": 1
+ },
+ "projects/behemoth_eye/pairs/pop_net.py": {
+  "set_number": 4,
+  "shape_default": 5
+ },
+ "projects/behemoth_eye/pairs/task_guard.py": {
+  "except_default": 2
+ },
+ "warp2/app/capabilities.py": {
+  "except_default": 4,
+  "kept_file": 3,
+  "set_number": 1
+ },
+ "warp2/app/code_map.py": {
+  "except_default": 2,
+  "set_number": 1
+ },
+ "warp2/app/feed.py": {
+  "except_default": 2,
+  "kept_file": 1,
+  "set_number": 1
+ },
+ "warp2/app/one_window.py": {
+  "except_default": 2,
+  "kept_file": 1
+ },
+ "warp2/app/pages/capabilities.py": {
+  "except_default": 1,
+  "kept_file": 3,
+  "set_number": 2,
+  "shape_default": 1
+ },
+ "warp2/app/pages/capability.py": {
+  "set_number": 8
+ },
+ "warp2/app/pages/chat.py": {
+  "set_number": 1
+ },
+ "warp2/app/pages/connections.py": {
+  "except_default": 4,
+  "kept_file": 4,
+  "set_number": 10
+ },
+ "warp2/app/pages/eye_tree.py": {
+  "except_default": 2,
+  "kept_file": 1,
+  "set_number": 1
+ },
+ "warp2/app/pages/home.py": {
+  "set_number": 2
+ },
+ "warp2/app/pages/improving.py": {
+  "set_number": 3
+ },
+ "warp2/app/pages/knowledge.py": {
+  "set_number": 2
+ },
+ "warp2/app/pages/make.py": {
+  "except_default": 1,
+  "kept_file": 1
+ },
+ "warp2/app/pages/pictures.py": {
+  "set_number": 2
+ },
+ "warp2/app/pages/system.py": {
+  "set_number": 1
+ },
+ "warp2/app/pages/webs.py": {
+  "set_number": 1
+ },
+ "warp2/app/parts/eye_now.py": {
+  "except_default": 1,
+  "kept_file": 1,
+  "set_number": 1
+ },
+ "warp2/app/parts/flow.py": {
+  "set_number": 1
+ },
+ "warp2/app/parts/graph.py": {
+  "set_number": 1
+ },
+ "warp2/app/parts/now_view.py": {
+  "set_number": 2
+ },
+ "warp2/app/parts/thumbs.py": {
+  "except_default": 1,
+  "set_number": 1
+ },
+ "warp2/app/parts/tiles.py": {
+  "set_number": 1
+ },
+ "warp2/app/parts/tree_view.py": {
+  "set_number": 1
+ },
+ "warp2/app/parts/user_tasks_view.py": {
+  "except_default": 1,
+  "set_number": 1
+ },
+ "warp2/app/window.py": {
+  "set_number": 1
+ },
+ "warp2/ask/all_pictures.py": {
+  "except_default": 4,
+  "kept_file": 6
+ },
+ "warp2/ask/blender_held_apart.py": {
+  "kept_file": 2,
+  "set_number": 1
+ },
+ "warp2/ask/code_learning.py": {
+  "except_default": 1,
+  "kept_file": 1,
+  "set_number": 1
+ },
+ "warp2/ask/concept_worth.py": {
+  "except_default": 1,
+  "kept_file": 3
+ },
+ "warp2/ask/dedup.py": {
+  "except_default": 2
+ },
+ "warp2/ask/depth_frames.py": {
+  "kept_file": 2
+ },
+ "warp2/ask/doing.py": {
+  "except_default": 2
+ },
+ "warp2/ask/eye_trainer.py": {
+  "kept_file": 1,
+  "set_number": 1,
+  "shape_default": 3
+ },
+ "warp2/ask/hub_pictures.py": {
+  "shape_default": 1
+ },
+ "warp2/ask/image_asks.py": {
+  "except_default": 3,
+  "kept_file": 1
+ },
+ "warp2/ask/image_triage.py": {
+  "except_default": 1
+ },
+ "warp2/ask/inbox.py": {
+  "except_default": 1,
+  "kept_file": 1,
+  "set_number": 3
+ },
+ "warp2/ask/knowing.py": {
+  "except_default": 3,
+  "set_number": 1
+ },
+ "warp2/ask/logic_learning.py": {
+  "except_default": 1,
+  "kept_file": 1,
+  "set_number": 1
+ },
+ "warp2/ask/math_learning.py": {
+  "except_default": 2,
+  "kept_file": 1,
+  "set_number": 3
+ },
+ "warp2/ask/media.py": {
+  "except_default": 1,
+  "kept_file": 2,
+  "set_number": 3,
+  "shape_default": 1
+ },
+ "warp2/ask/model_learning.py": {
+  "except_default": 1,
+  "kept_file": 3
+ },
+ "warp2/ask/online_concepts.py": {
+  "except_default": 1
+ },
+ "warp2/ask/personality.py": {
+  "kept_file": 1
+ },
+ "warp2/ask/picture_datasets.py": {
+  "except_default": 5,
+  "kept_file": 1
+ },
+ "warp2/ask/picture_round.py": {
+  "except_default": 4,
+  "set_number": 1,
+  "shape_default": 3
+ },
+ "warp2/ask/reference.py": {
+  "except_default": 2
+ },
+ "warp2/ask/request_folder.py": {
+  "except_default": 1,
+  "kept_file": 1
+ },
+ "warp2/ask/research_said.py": {
+  "set_number": 1
+ },
+ "warp2/ask/subconcepts.py": {
+  "except_default": 3,
+  "kept_file": 2,
+  "set_number": 1
+ },
+ "warp2/ask/taking.py": {
+  "set_number": 6
+ },
+ "warp2/ask/talk.py": {
+  "kept_file": 1,
+  "set_number": 2
+ },
+ "warp2/ask/thread.py": {
+  "except_default": 1,
+  "set_number": 3
+ },
+ "warp2/ask/until.py": {
+  "except_default": 2,
+  "set_number": 4
+ },
+ "warp2/ask/visual.py": {
+  "kept_file": 4,
+  "set_number": 1,
+  "shape_default": 1
+ },
+ "warp2/ask/waiting.py": {
+  "except_default": 1,
+  "kept_file": 1,
+  "set_number": 1
+ },
+ "warp2/ask/window.py": {
+  "except_default": 8,
+  "kept_file": 4,
+  "set_number": 12,
+  "shape_default": 2
+ },
+ "warp2/builders/entries.py": {
+  "except_default": 1
+ },
+ "warp2/builders/faults.py": {
+  "kept_file": 2,
+  "set_number": 3
+ },
+ "warp2/builders/marks.py": {
+  "except_default": 2,
+  "kept_file": 1,
+  "set_number": 2
+ },
+ "warp2/builders/scores.py": {
+  "except_default": 2,
+  "kept_file": 1,
+  "set_number": 2
+ },
+ "warp2/builders/triage.py": {
+  "except_default": 2,
+  "kept_file": 2,
+  "shape_default": 1
+ },
+ "warp2/capability/components.py": {
+  "shape_default": 1
+ },
+ "warp2/capability/examples.py": {
+  "except_default": 2,
+  "set_number": 1
+ },
+ "warp2/capability/notes.py": {
+  "shape_default": 1
+ },
+ "warp2/capability/rate_check.py": {
+  "shape_default": 1
+ },
+ "warp2/capability/readable.py": {
+  "set_number": 1
+ },
+ "warp2/capability/searched_set.py": {
+  "shape_default": 1
+ },
+ "warp2/capability/tasks.py": {
+  "except_default": 1,
+  "kept_file": 2
+ },
+ "warp2/capability/trial.py": {
+  "except_default": 2,
+  "set_number": 4,
+  "shape_default": 2
+ },
+ "warp2/causal/independence.py": {
+  "set_number": 1
+ },
+ "warp2/chat_learning/asking.py": {
+  "except_default": 2
+ },
+ "warp2/chat_learning/datasets.py": {
+  "except_default": 2,
+  "kept_file": 2,
+  "set_number": 1
+ },
+ "warp2/chat_learning/files.py": {
+  "kept_file": 2
+ },
+ "warp2/chat_learning/ledger.py": {
+  "kept_file": 1
+ },
+ "warp2/chat_learning/lesson_share.py": {
+  "set_number": 1
+ },
+ "warp2/chat_learning/scenario.py": {
+  "set_number": 1
+ },
+ "warp2/chat_learning/shelf.py": {
+  "set_number": 2
+ },
+ "warp2/chat_learning/simulate.py": {
+  "except_default": 1
+ },
+ "warp2/chat_learning/speaker.py": {
+  "except_default": 1,
+  "kept_file": 1
+ },
+ "warp2/chat_learning/tagging.py": {
+  "except_default": 1,
+  "shape_default": 1
+ },
+ "warp2/chat_learning/turns.py": {
+  "except_default": 1,
+  "kept_file": 1
+ },
+ "warp2/control/bat_request.py": {
+  "except_default": 1
+ },
+ "warp2/control/commands.py": {
+  "except_default": 3,
+  "kept_file": 4,
+  "set_number": 1
+ },
+ "warp2/control/environment.py": {
+  "except_default": 1
+ },
+ "warp2/control/files.py": {
+  "except_default": 3,
+  "set_number": 2
+ },
+ "warp2/control/inside.py": {
+  "except_default": 5,
+  "set_number": 6
+ },
+ "warp2/control/interpreter.py": {
+  "except_default": 2
+ },
+ "warp2/control/memory_samples.py": {
+  "except_default": 1,
+  "set_number": 1
+ },
+ "warp2/control/overdue.py": {
+  "except_default": 1,
+  "kept_file": 1
+ },
+ "warp2/control/person_ended.py": {
+  "except_default": 2
+ },
+ "warp2/control/preflight.py": {
+  "except_default": 1
+ },
+ "warp2/control/restart.py": {
+  "except_default": 4
+ },
+ "warp2/control/status.py": {
+  "except_default": 4,
+  "set_number": 2,
+  "shape_default": 1
+ },
+ "warp2/control/supervisor.py": {
+  "except_default": 2,
+  "kept_file": 1,
+  "set_number": 3
+ },
+ "warp2/control/watcher.py": {
+  "except_default": 1
+ },
+ "warp2/control/watcher_alive.py": {
+  "except_default": 1,
+  "set_number": 1
+ },
+ "warp2/control/watcher_service.py": {
+  "except_default": 1,
+  "set_number": 2
+ },
+ "warp2/control/window.py": {
+  "except_default": 2,
+  "kept_file": 1
+ },
+ "warp2/control/window_keeper.py": {
+  "except_default": 1,
+  "kept_file": 2
+ },
+ "warp2/control/windows.py": {
+  "except_default": 2,
+  "set_number": 1,
+  "shape_default": 1
+ },
+ "warp2/decide/ladder.py": {
+  "shape_default": 1
+ },
+ "warp2/decide/model.py": {
+  "except_default": 3
+ },
+ "warp2/external.py": {
+  "kept_file": 1
+ },
+ "warp2/gate/calls_exist.py": {
+  "except_default": 3,
+  "kept_file": 1
+ },
+ "warp2/gate/candles.py": {
+  "except_default": 3,
+  "kept_file": 2
+ },
+ "warp2/gate/checks.py": {
+  "except_default": 2
+ },
+ "warp2/gate/header_mend.py": {
+  "except_default": 1
+ },
+ "warp2/gate/import_table.py": {
+  "except_default": 2,
+  "kept_file": 2
+ },
+ "warp2/gate/mend.py": {
+  "except_default": 2
+ },
+ "warp2/gate/owed.py": {
+  "except_default": 1
+ },
+ "warp2/gate/placeholder_notes.py": {
+  "except_default": 2
+ },
+ "warp2/gate/proof.py": {
+  "except_default": 2,
+  "set_number": 3
+ },
+ "warp2/gate/scoreboard.py": {
+  "except_default": 1
+ },
+ "warp2/gate/self_import.py": {
+  "except_default": 2
+ },
+ "warp2/gate/self_reads.py": {
+  "shape_default": 1
+ },
+ "warp2/gate/watches.py": {
+  "except_default": 1
+ },
+ "warp2/golem/surface.py": {
+  "kept_file": 1,
+  "set_number": 9
+ },
+ "warp2/graph_play/play.py": {
+  "set_number": 1
+ },
+ "warp2/graph_play/shapes.py": {
+  "set_number": 3
+ },
+ "warp2/improve/home.py": {
+  "set_number": 1
+ },
+ "warp2/improve/proof.py": {
+  "set_number": 1
+ },
+ "warp2/integrity/agree.py": {
+  "except_default": 1,
+  "set_number": 3
+ },
+ "warp2/integrity/deepen.py": {
+  "except_default": 1,
+  "set_number": 1
+ },
+ "warp2/integrity/project_debt.py": {
+  "except_default": 1,
+  "kept_file": 1
+ },
+ "warp2/integrity/silence.py": {
+  "except_default": 1
+ },
+ "warp2/integrity/source_watch.py": {
+  "except_default": 1,
+  "kept_file": 1,
+  "set_number": 2
+ },
+ "warp2/make/agents/common_problems.py": {
+  "set_number": 1
+ },
+ "warp2/make/agents/questions.py": {
+  "set_number": 1
+ },
+ "warp2/make/assemble.py": {
+  "set_number": 1
+ },
+ "warp2/make/book.py": {
+  "except_default": 1,
+  "kept_file": 2
+ },
+ "warp2/make/cycle.py": {
+  "except_default": 1
+ },
+ "warp2/make/eye_lessons.py": {
+  "except_default": 1
+ },
+ "warp2/make/final_eval.py": {
+  "shape_default": 1
+ },
+ "warp2/make/home.py": {
+  "set_number": 1
+ },
+ "warp2/make/judges.py": {
+  "except_default": 1,
+  "set_number": 1
+ },
+ "warp2/make/kg_wiring.py": {
+  "except_default": 1
+ },
+ "warp2/make/lessons.py": {
+  "except_default": 3,
+  "kept_file": 4
+ },
+ "warp2/make/library.py": {
+  "except_default": 1,
+  "kept_file": 1
+ },
+ "warp2/make/outcomes.py": {
+  "except_default": 1
+ },
+ "warp2/make/practice.py": {
+  "set_number": 1
+ },
+ "warp2/make/scoring.py": {
+  "except_default": 2,
+  "shape_default": 1
+ },
+ "warp2/make/stage.py": {
+  "except_default": 1,
+  "set_number": 3,
+  "shape_default": 1
+ },
+ "warp2/make/tag_catchup.py": {
+  "except_default": 1,
+  "kept_file": 1,
+  "shape_default": 1
+ },
+ "warp2/make/training_needs.py": {
+  "kept_file": 1,
+  "set_number": 1
+ },
+ "warp2/make/training_rows.py": {
+  "except_default": 1,
+  "shape_default": 1
+ },
+ "warp2/models/airllm.py": {
+  "except_default": 1
+ },
+ "warp2/models/analysis.py": {
+  "except_default": 1
+ },
+ "warp2/models/backends.py": {
+  "except_default": 2
+ },
+ "warp2/models/backup.py": {
+  "kept_file": 2
+ },
+ "warp2/models/exchange.py": {
+  "except_default": 1,
+  "set_number": 3
+ },
+ "warp2/models/free_card.py": {
+  "except_default": 1
+ },
+ "warp2/models/leases.py": {
+  "except_default": 1,
+  "set_number": 2
+ },
+ "warp2/models/lifecycle/cold.py": {
+  "except_default": 1,
+  "kept_file": 2,
+  "shape_default": 1
+ },
+ "warp2/models/lifecycle/roster_edit.py": {
+  "kept_file": 2,
+  "set_number": 2
+ },
+ "warp2/models/lifecycle/tend.py": {
+  "except_default": 3,
+  "kept_file": 2,
+  "set_number": 1
+ },
+ "warp2/models/lifecycle/worth.py": {
+  "set_number": 1
+ },
+ "warp2/models/patience.py": {
+  "except_default": 1,
+  "kept_file": 1
+ },
+ "warp2/models/roster.py": {
+  "except_default": 2,
+  "kept_file": 1
+ },
+ "warp2/models/sizing.py": {
+  "except_default": 4,
+  "kept_file": 2,
+  "set_number": 1
+ },
+ "warp2/models/still_here.py": {
+  "except_default": 1
+ },
+ "warp2/models/wheel.py": {
+  "except_default": 1,
+  "kept_file": 2
+ },
+ "warp2/models/worker.py": {
+  "except_default": 3,
+  "set_number": 1
+ },
+ "warp2/models/yes_no.py": {
+  "except_default": 1
+ },
+ "warp2/nexus/coins.py": {
+  "except_default": 1,
+  "kept_file": 1
+ },
+ "warp2/nexus/family.py": {
+  "except_default": 3,
+  "kept_file": 1
+ },
+ "warp2/nexus/here.py": {
+  "except_default": 1,
+  "kept_file": 5,
+  "set_number": 2
+ },
+ "warp2/observer.py": {
+  "except_default": 2,
+  "set_number": 10
+ },
+ "warp2/overview.py": {
+  "except_default": 1,
+  "set_number": 2
+ },
+ "warp2/parts/atoms.py": {
+  "except_default": 1
+ },
+ "warp2/parts/blame.py": {
+  "except_default": 2,
+  "kept_file": 3
+ },
+ "warp2/parts/fold.py": {
+  "except_default": 1
+ },
+ "warp2/parts/from_siblings.py": {
+  "except_default": 1
+ },
+ "warp2/parts/outline_of_a_test.py": {
+  "except_default": 1
+ },
+ "warp2/parts/part_check.py": {
+  "except_default": 1
+ },
+ "warp2/parts/patterns.py": {
+  "except_default": 1,
+  "kept_file": 2
+ },
+ "warp2/parts/reach.py": {
+  "except_default": 2,
+  "kept_file": 2
+ },
+ "warp2/parts/reliable_size.py": {
+  "kept_file": 2
+ },
+ "warp2/parts/skeleton.py": {
+  "except_default": 1
+ },
+ "warp2/progress/disagreement.py": {
+  "set_number": 3
+ },
+ "warp2/progress/files.py": {
+  "except_default": 4,
+  "kept_file": 1,
+  "shape_default": 1
+ },
+ "warp2/progress/gather.py": {
+  "set_number": 1
+ },
+ "warp2/progress/graded.py": {
+  "set_number": 2
+ },
+ "warp2/progress/session.py": {
+  "except_default": 1,
+  "set_number": 3
+ },
+ "warp2/progress/training.py": {
+  "set_number": 2
+ },
+ "warp2/projects/adopt.py": {
+  "set_number": 1
+ },
+ "warp2/projects/ingest.py": {
+  "except_default": 2,
+  "set_number": 2
+ },
+ "warp2/projects/retired.py": {
+  "kept_file": 1
+ },
+ "warp2/record/activity.py": {
+  "except_default": 2,
+  "set_number": 1
+ },
+ "warp2/record/bytecode.py": {
+  "except_default": 1
+ },
+ "warp2/record/children.py": {
+  "except_default": 3
+ },
+ "warp2/record/components.py": {
+  "kept_file": 2,
+  "set_number": 3
+ },
+ "warp2/record/deadline.py": {
+  "except_default": 1,
+  "kept_file": 1
+ },
+ "warp2/record/heartbeat.py": {
+  "set_number": 1
+ },
+ "warp2/record/journal.py": {
+  "except_default": 3,
+  "set_number": 1
+ },
+ "warp2/record/kept_file.py": {
+  "kept_file": 1
+ },
+ "warp2/record/locks.py": {
+  "except_default": 2,
+  "set_number": 1
+ },
+ "warp2/record/pathway.py": {
+  "set_number": 2
+ },
+ "warp2/record/processes.py": {
+  "except_default": 2,
+  "kept_file": 1,
+  "set_number": 2
+ },
+ "warp2/record/receipts.py": {
+  "set_number": 1
+ },
+ "warp2/record/reset.py": {
+  "except_default": 1
+ },
+ "warp2/record/sandbox.py": {
+  "set_number": 1
+ },
+ "warp2/record/stamp.py": {
+  "set_number": 1
+ },
+ "warp2/record/stop.py": {
+  "kept_file": 1
+ },
+ "warp2/record/supervisor.py": {
+  "except_default": 2
+ },
+ "warp2/record/swallowed.py": {
+  "except_default": 1,
+  "set_number": 1
+ },
+ "warp2/record/writes.py": {
+  "except_default": 2,
+  "set_number": 1
+ },
+ "warp2/refine/block.py": {
+  "except_default": 3,
+  "kept_file": 3
+ },
+ "warp2/refine/built.py": {
+  "except_default": 1,
+  "kept_file": 1
+ },
+ "warp2/refine/combine.py": {
+  "except_default": 2,
+  "kept_file": 2,
+  "shape_default": 6
+ },
+ "warp2/refine/ledger.py": {
+  "except_default": 1,
+  "kept_file": 1
+ },
+ "warp2/refine/recipe.py": {
+  "except_default": 1,
+  "kept_file": 1
+ },
+ "warp2/refine/wants.py": {
+  "except_default": 4,
+  "kept_file": 4
+ },
+ "warp2/research/carried.py": {
+  "kept_file": 1,
+  "set_number": 3
+ },
+ "warp2/research/governor.py": {
+  "except_default": 1,
+  "set_number": 1
+ },
+ "warp2/research/look.py": {
+  "except_default": 2,
+  "set_number": 4
+ },
+ "warp2/research/need.py": {
+  "except_default": 1,
+  "set_number": 1
+ },
+ "warp2/research/papers.py": {
+  "set_number": 1
+ },
+ "warp2/research/sources.py": {
+  "except_default": 1,
+  "set_number": 2,
+  "shape_default": 1
+ },
+ "warp2/research/weak_spots.py": {
+  "except_default": 1
+ },
+ "warp2/research/wonder.py": {
+  "except_default": 1
+ },
+ "warp2/run.py": {
+  "except_default": 5,
+  "kept_file": 2,
+  "set_number": 33,
+  "shape_default": 2
+ },
+ "warp2/seed/bloom.py": {
+  "except_default": 1,
+  "kept_file": 2,
+  "set_number": 1
+ },
+ "warp2/seed/grow.py": {
+  "except_default": 1,
+  "kept_file": 1
+ },
+ "warp2/share/feed.py": {
+  "except_default": 2,
+  "kept_file": 2,
+  "set_number": 1
+ },
+ "warp2/share/held.py": {
+  "except_default": 1
+ },
+ "warp2/share/home.py": {
+  "except_default": 1,
+  "kept_file": 2
+ },
+ "warp2/share/trust.py": {
+  "except_default": 3,
+  "kept_file": 1,
+  "set_number": 1
+ },
+ "warp2/store/action/motifs.py": {
+  "set_number": 1
+ },
+ "warp2/store/action/persist.py": {
+  "except_default": 1,
+  "set_number": 1
+ },
+ "warp2/store/action/tags.py": {
+  "except_default": 2
+ },
+ "warp2/store/carry.py": {
+  "except_default": 1
+ },
+ "warp2/store/cookbook.py": {
+  "except_default": 2,
+  "set_number": 5
+ },
+ "warp2/store/formed.py": {
+  "shape_default": 1
+ },
+ "warp2/store/helped.py": {
+  "except_default": 1
+ },
+ "warp2/store/index.py": {
+  "except_default": 1
+ },
+ "warp2/store/inherit.py": {
+  "kept_file": 1,
+  "set_number": 3
+ },
+ "warp2/store/learned.py": {
+  "except_default": 2
+ },
+ "warp2/store/logic.py": {
+  "except_default": 1
+ },
+ "warp2/store/problem_taxonomy.py": {
+  "set_number": 2
+ },
+ "warp2/store/problem_web.py": {
+  "except_default": 1,
+  "kept_file": 1,
+  "set_number": 2
+ },
+ "warp2/store/projection.py": {
+  "except_default": 2
+ },
+ "warp2/store/questions.py": {
+  "set_number": 1
+ },
+ "warp2/store/raw_captures.py": {
+  "except_default": 1,
+  "kept_file": 2
+ },
+ "warp2/store/reader.py": {
+  "set_number": 2
+ },
+ "warp2/store/schema.py": {
+  "set_number": 1
+ },
+ "warp2/store/store.py": {
+  "set_number": 2
+ },
+ "warp2/store/tagnet.py": {
+  "except_default": 1
+ },
+ "warp2/store/web_fill.py": {
+  "set_number": 3
+ },
+ "warp2/store/web_joins.py": {
+  "set_number": 1
+ },
+ "warp2/store/web_keeper.py": {
+  "except_default": 4,
+  "kept_file": 1
+ },
+ "warp2/sweep/archive.py": {
+  "set_number": 1
+ },
+ "warp2/sweep/seen.py": {
+  "except_default": 1,
+  "kept_file": 1,
+  "set_number": 1
+ },
+ "warp2/tags/convert.py": {
+  "kept_file": 1,
+  "set_number": 3
+ },
+ "warp2/tags/dehydrate.py": {
+  "shape_default": 1
+ },
+ "warp2/tags/proposals.py": {
+  "except_default": 1
+ },
+ "warp2/train/arm.py": {
+  "set_number": 1
+ },
+ "warp2/train/attempt.py": {
+  "kept_file": 1,
+  "set_number": 3
+ },
+ "warp2/train/block_analyzer.py": {
+  "except_default": 1,
+  "set_number": 3,
+  "shape_default": 1
+ },
+ "warp2/train/block_pairs.py": {
+  "except_default": 2,
+  "kept_file": 1,
+  "set_number": 2,
+  "shape_default": 1
+ },
+ "warp2/train/block_sides.py": {
+  "except_default": 1
+ },
+ "warp2/train/candidate_check.py": {
+  "except_default": 1,
+  "kept_file": 4
+ },
+ "warp2/train/centroid_cluster_training.py": {
+  "except_default": 2,
+  "kept_file": 1,
+  "set_number": 3
+ },
+ "warp2/train/concept_space.py": {
+  "set_number": 3
+ },
+ "warp2/train/cycle.py": {
+  "except_default": 2
+ },
+ "warp2/train/dataset.py": {
+  "except_default": 1,
+  "set_number": 1,
+  "shape_default": 4
+ },
+ "warp2/train/dataset_curator.py": {
+  "except_default": 1,
+  "kept_file": 1,
+  "set_number": 3,
+  "shape_default": 1
+ },
+ "warp2/train/discovery.py": {
+  "except_default": 1,
+  "set_number": 3
+ },
+ "warp2/train/evaluator.py": {
+  "except_default": 1
+ },
+ "warp2/train/example_features.py": {
+  "except_default": 2
+ },
+ "warp2/train/finetune.py": {
+  "except_default": 3,
+  "shape_default": 1
+ },
+ "warp2/train/focus.py": {
+  "except_default": 1,
+  "kept_file": 1
+ },
+ "warp2/train/held_out.py": {
+  "set_number": 4
+ },
+ "warp2/train/learned_weight.py": {
+  "set_number": 1
+ },
+ "warp2/train/lost_rounds.py": {
+  "except_default": 2
+ },
+ "warp2/train/mistakes.py": {
+  "except_default": 1,
+  "set_number": 1
+ },
+ "warp2/train/outputs.py": {
+  "except_default": 3
+ },
+ "warp2/train/outputs_rows.py": {
+  "except_default": 1
+ },
+ "warp2/train/outputs_web.py": {
+  "except_default": 1,
+  "kept_file": 1
+ },
+ "warp2/train/part_examples.py": {
+  "except_default": 1
+ },
+ "warp2/train/proving.py": {
+  "except_default": 2,
+  "set_number": 1
+ },
+ "warp2/train/reasoning_jobs.py": {
+  "set_number": 2
+ },
+ "warp2/train/refined_sampling.py": {
+  "set_number": 1,
+  "shape_default": 1
+ },
+ "warp2/train/repair.py": {
+  "except_default": 1,
+  "set_number": 1
+ },
+ "warp2/train/round_ledger.py": {
+  "except_default": 1
+ },
+ "warp2/train/runner.py": {
+  "except_default": 2,
+  "set_number": 1
+ },
+ "warp2/train/synthetic_inflator.py": {
+  "set_number": 4
+ },
+ "warp2/train/teach_order.py": {
+  "except_default": 1
+ },
+ "warp2/train/training_blocks.py": {
+  "except_default": 2,
+  "set_number": 24,
+  "shape_default": 2
+ },
+ "warp2/train/weigher.py": {
+  "except_default": 1,
+  "set_number": 1
+ },
+ "warp2/train/weights.py": {
+  "except_default": 2
+ },
+ "warp2/train/worst_first.py": {
+  "except_default": 1
+ },
+ "warp2/ui/environment.py": {
+  "kept_file": 2,
+  "set_number": 1
+ },
+ "warp2/ui/make_tab.py": {
+  "kept_file": 1
+ },
+ "warp2/ui/observer.py": {
+  "except_default": 1,
+  "set_number": 17
+ },
+ "warp2/ui/restarts.py": {
+  "set_number": 1
+ },
+ "warp2/ui/runner.py": {
+  "except_default": 1
+ },
+ "warp2/ui/snapshot.py": {
+  "except_default": 3,
+  "kept_file": 4,
+  "set_number": 17,
+  "shape_default": 3
+ },
+ "warp2/ui/webs_tab.py": {
+  "set_number": 3
+ },
+ "warp2/vault/capture.py": {
+  "except_default": 1,
+  "set_number": 1
+ },
+ "warp2/vault/check.py": {
+  "kept_file": 1,
+  "set_number": 1
+ },
+ "warp2/vault/legacy_ledger.py": {
+  "except_default": 2
+ },
+ "warp2/vault/manifest.py": {
+  "set_number": 2
+ },
+ "warp2/vault/recover.py": {
+  "set_number": 2
+ },
+ "warp2/vault/verify.py": {
+  "set_number": 1
+ },
+ "warp2/webs/arbiter.py": {
+  "except_default": 1
+ },
+ "warp2/webs/eat_old.py": {
+  "kept_file": 2
+ },
+ "warp2/webs/part_times.py": {
+  "except_default": 1,
+  "kept_file": 2
+ },
+ "warp2/webs/practice.py": {
+  "except_default": 1
+ },
+ "warp2/webs/practice_sources.py": {
+  "except_default": 2
+ },
+ "warp2/webs/reader.py": {
+  "except_default": 1
+ },
+ "warp2/webs/settings.py": {
+  "kept_file": 1
+ },
+ "warp2/webs/task_trees.py": {
+  "kept_file": 1,
+  "shape_default": 1
+ },
+ "warp2/webs/use_links.py": {
+  "shape_default": 1
+ },
+ "warp2/webs/use_webs.py": {
+  "except_default": 1
+ },
+ "warp2/webs/web_tags.py": {
+  "set_number": 1
+ },
+ "warp2/wise_men/ballot.py": {
+  "except_default": 1
+ },
+ "warp2/wise_men/blocks.py": {
+  "set_number": 1
+ },
+ "warp2/wise_men/book.py": {
+  "set_number": 1
+ },
+ "warp2/work/cadence.py": {
+  "except_default": 2
+ },
+ "warp2/work/card_beat.py": {
+  "except_default": 2
+ },
+ "warp2/work/lane_progress.py": {
+  "except_default": 1,
+  "kept_file": 1
+ },
+ "warp2/work/loop.py": {
+  "except_default": 1,
+  "set_number": 10,
+  "shape_default": 3
+ },
+ "warp2/work/participants.py": {
+  "except_default": 1,
+  "set_number": 3
+ },
+ "warp2/work/patch.py": {
+  "except_default": 3,
+  "set_number": 1
+ },
+ "warp2/work/phases.py": {
+  "except_default": 1,
+  "kept_file": 1
+ },
+ "warp2/work/policy_snapshot.py": {
+  "except_default": 1,
+  "kept_file": 1
+ },
+ "warp2/work/queue.py": {
+  "except_default": 4
+ },
+ "warp2/work/reopen.py": {
+  "set_number": 1
+ },
+ "warp2/work/session.py": {
+  "except_default": 2,
+  "shape_default": 1
+ },
+ "warp2/work/side/asked.py": {
+  "set_number": 1,
+  "shape_default": 2
+ },
+ "warp2/work/side/blender.py": {
+  "except_default": 1,
+  "kept_file": 1
+ },
+ "warp2/work/side/builds.py": {
+  "except_default": 1,
+  "set_number": 1
+ },
+ "warp2/work/side/capability.py": {
+  "set_number": 3
+ },
+ "warp2/work/side/chat.py": {
+  "except_default": 1
+ },
+ "warp2/work/side/components.py": {
+  "except_default": 1,
+  "kept_file": 1,
+  "set_number": 2,
+  "shape_default": 1
+ },
+ "warp2/work/side/concept_datasets.py": {
+  "except_default": 1,
+  "kept_file": 1
+ },
+ "warp2/work/side/depth_lessons.py": {
+  "except_default": 1,
+  "set_number": 2,
+  "shape_default": 1
+ },
+ "warp2/work/side/doctor.py": {
+  "except_default": 1,
+  "kept_file": 2
+ },
+ "warp2/work/side/eye.py": {
+  "except_default": 4,
+  "kept_file": 4,
+  "shape_default": 6
+ },
+ "warp2/work/side/eye_facts.py": {
+  "except_default": 1
+ },
+ "warp2/work/side/eye_names.py": {
+  "kept_file": 2,
+  "set_number": 1
+ },
+ "warp2/work/side/eye_needs.py": {
+  "kept_file": 2
+ },
+ "warp2/work/side/failures.py": {
+  "except_default": 1,
+  "set_number": 1
+ },
+ "warp2/work/side/games.py": {
+  "set_number": 3
+ },
+ "warp2/work/side/images.py": {
+  "set_number": 1,
+  "shape_default": 2
+ },
+ "warp2/work/side/picture_device.py": {
+  "except_default": 6
+ },
+ "warp2/work/side/picture_pull.py": {
+  "except_default": 2
+ },
+ "warp2/work/side/progress.py": {
+  "shape_default": 1
+ },
+ "warp2/work/side/proofs.py": {
+  "set_number": 4
+ },
+ "warp2/work/side/refine.py": {
+  "shape_default": 1
+ },
+ "warp2/work/side/repair_temperature.py": {
+  "except_default": 1
+ },
+ "warp2/work/side/self_repair.py": {
+  "set_number": 2,
+  "shape_default": 1
+ },
+ "warp2/work/side/step.py": {
+  "except_default": 1
+ },
+ "warp2/work/side/true_image_lessons.py": {
+  "except_default": 2,
+  "kept_file": 4,
+  "set_number": 3
+ },
+ "warp2/work/side/turn_book.py": {
+  "except_default": 1,
+  "kept_file": 1
+ },
+ "warp2/work/side/turns.py": {
+  "except_default": 1
+ },
+ "warp2/work/sources.py": {
+  "shape_default": 2
+ },
+ "warp2/work/truth.py": {
+  "except_default": 1,
+  "set_number": 1
+ },
+ "warp2/work/usefulness.py": {
+  "except_default": 1,
+  "kept_file": 2
+ },
+ "warp2/work/user_tasks.py": {
+  "except_default": 1,
+  "kept_file": 1,
+  "shape_default": 2
+ },
+ "warp2/work/warp_tasks.py": {
+  "except_default": 1
+ }
+}

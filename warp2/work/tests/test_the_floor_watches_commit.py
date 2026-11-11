@@ -79,7 +79,8 @@ def test_commit_is_not_read_off_windows():
 def test_between_passes_waits_for_commit_and_keeps_boundaries_live(monkeypatch, capsys):
     """Intention: ample RAM must not start a new pass while commit is exhausted."""
     from types import SimpleNamespace
-    values = iter([533 * MB, 2000 * MB])
+    # Intention (BUILD_LOG 1493): three looks - short, still short once its own was given back, then room.
+    values = iter([533 * MB, 533 * MB, 2000 * MB])
     monkeypatch.setattr(memory_gate, "free_physical_bytes", lambda: 4000 * MB)
     monkeypatch.setattr(memory_gate, "free_commit_bytes", lambda: next(values))
     monkeypatch.setattr(memory_gate, "MIN_FREE_MB", 1536)

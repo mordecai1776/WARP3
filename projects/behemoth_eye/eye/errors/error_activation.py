@@ -49,8 +49,6 @@ from .unexplained import _blurred
 RINGS = ((0.0, 0.4), (0.4, 0.75), (0.75, 9.0))
 # Intention: how many numbers PictureState gives (the layer's width).
 WIDTH = 21
-# Intention: the most times a cascade looks again (each pair fires once, so it settles before this).
-MOST_LOOKS = 8
 # Intention: the most times one lesson is taught again while still wrong (it stops sooner once right or not moving).
 SETTLE_MOST = 8
 # Intention (BUILD_LOG 891): the change of a picture (a share of it) at which a pass counts half for a re-run.
@@ -139,7 +137,12 @@ class ErrorActivation:
                 break
             before = now
         self.lessons += 1
-        said.update(loss=float(taught.get("loss", 0.0)) if isinstance(taught, dict) else 0.0, lessons=self.lessons,
+        # Intention (2026-11-07): the pair's learn answers {"normal": {"loss": ..}, "inverse": ..} when it taught, {} when
+        # every row was held back for the probe, {"frozen": True} when frozen. "loss 0.0" used to stand in for all three.
+        learned = isinstance(taught, dict) and "normal" in taught
+        said.update(loss=float(taught["normal"]["loss"]) if learned else None, learned=learned,
+                    held=bool(isinstance(taught, dict) and not taught), frozen=bool(isinstance(taught, dict) and taught.get("frozen")),
+                    lessons=self.lessons,
                     steps=steps)
         return said
 
@@ -165,20 +168,23 @@ class ErrorActivation:
         # Intention (Andrew, 2026-10-28: "rerunning if needed ... check, then run a different one, then run it again";
         # BUILD_LOG 891): once it settles, it looks again with every pair free to run once more, while the pass
         # changed the picture enough (eye/loops.py: a share of the picture, PICTURE_CUT).
-        rerun, pass_start, this_pass = Rerun({"rerun_cut": PICTURE_CUT}), now, []
-        while rounds < MOST_LOOKS:
+        # Intention (2026-11-06): no count of looks - it looks until nothing more is activated (settled) or the turn ends.
+        from ..turn_clock import over
+        rerun, pass_start, this_pass, settled = Rerun({"rerun_cut": PICTURE_CUT}), now, [], False
+        while not over(None):
             chosen = [kind for kind in self.activates(now, this_pass) if kind in concepts]
             if not chosen:
                 if this_pass and rerun.again(pass_start, now):
                     pass_start, this_pass = now, []
                     continue
+                settled = True
                 break
             for kind in chosen:
                 now = concepts[kind].correct(now, high, wide)
                 fired.append(kind)
                 this_pass.append(kind)
             rounds += 1
-        return {"picture": now, "fired": fired, "settled": rounds < MOST_LOOKS, "rounds": rounds, "passes": rerun.said()}
+        return {"picture": now, "fired": fired, "settled": settled, "rounds": rounds, "passes": rerun.said()}
 
     def kept(self) -> dict:
         """Intention: the layer's pair, what it retired and its lesson count — kept, never thrown away."""

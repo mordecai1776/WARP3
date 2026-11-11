@@ -95,8 +95,13 @@ def test_logic_prover_dispatch():
 
     # Intention: a topic with no proof of its own gets none. It was
     # "proven" by a test of the tag registry, 350 times for one topic.
-    for topic in ("Contraposition", "Modus tollens", "Inference rule", "anything else"):
+    for topic in ("Horn clause", "First-order logic", "anything else"):
         assert LogicProver.prove_logic_for(topic) is None
+    # Intention (BUILD_LOG 1118): a rule topic now has a proof of its own — its
+    # truth table against its fallacy (logic_rules.py) — named for it alone.
+    for topic in ("Contraposition", "Modus tollens", "Inference rule"):
+        ok, name, msg, ms = LogicProver.prove_logic_for(topic)
+        assert ok is True and name == f"Truth table proof of {topic}"
 
 
 def test_every_logic_topic_is_looked_at_once_before_any_twice(tmp_path: Path):

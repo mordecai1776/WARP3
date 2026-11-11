@@ -16,6 +16,9 @@
 #    part has passed, the file is put together and evaluated whole; if it
 #    passes it is handed to the loop to write. After the loop has settled it,
 #    how it turned out goes back to every model and role that took part.
+#    (2026-11-03, BUILD_LOG 1119) With `whole_stage` set (the loop sets it),
+#    a turn takes the rest of the node's stage while the node can go on, so
+#    a job moves a stage a turn instead of a step.
 #  User intention (Andrew, 2026-09-24): "When something is made it should go
 #    like this ..." — and "It is fine if it is really slow we are reaching for
 #    quality not speed".
@@ -87,10 +90,49 @@ class MakeCycle:
         ctx = self._ctx(item, sliced)
         job = self.book.get(str(item["item"])) or Job.start(item, self._path(item, sliced))
         try:
-            return self._advance(ctx, job)
+            said = self._advance(ctx, job)
+            return self._rest_of_stage(ctx, job, said) if self.whole_stage else said
         finally:
             self.book.put(job)
             self.ledger.save()
+
+    # Intention (BUILD_LOG 1119): set by the loop — a turn takes the node's whole stage, not one step. A cycle made
+    # without it (the tests, make_eye) still takes one step a call.
+    whole_stage = False
+    # Intention (BUILD_LOG 1119): the loop's stop, so the rest of a stage is not taken once the stop is raised.
+    stop = None
+
+    def _rest_of_stage(self, ctx, job, said: dict) -> dict:
+        """The rest of the node's stage in this turn, until the node waits, ends, or another node is next.
+
+        Intention (BUILD_LOG 1119): A BUILD MUST BE ABLE TO FINISH. Measured
+        2026-11-03: a unit of work is taken about once in two hours, the queue
+        hands each turn to a different unit, and the cycle took one step a
+        turn — so each of the ~60 open jobs moved one step every few days, and
+        q_bert's job was still on its first node after a week. A stage is the
+        cycle's own piece (research, Socratic, wait, problems, make, judge,
+        record): it runs on in the same turn while its node can, and no
+        further than its own seven steps, so control still comes back.
+        """
+        first = said.get("node")
+        lines, steps = [said.get("said", "")], 1
+        while first and not said.get("files") and steps < len(stage.STEPS) and not self._stopped():
+            node = job.movable()
+            if node is None or node["id"] != first or job.row["state"] != MAKING:
+                break
+            said = self._advance(ctx, job)
+            lines.append(said.get("said", ""))
+            steps += 1
+        if steps > 1 and not said.get("files"):
+            said = {**said, "said": " | ".join(line for line in lines if line), "steps": steps}
+        return said
+
+    def _stopped(self) -> bool:
+        """Intention: whether the loop's stop is raised (False with no stop given)."""
+        try:
+            return bool(self.stop is not None and self.stop.raised())
+        except Exception:  # noqa: BLE001 — a stop that cannot be read is no stop, as before
+            return False
 
     def _advance(self, ctx, job) -> dict:
         """Intention: wake, then one step, or put the whole together, or hand it over."""

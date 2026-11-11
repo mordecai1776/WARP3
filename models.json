@@ -1,21 +1,44 @@
 {
+  "internal_only": true,
+  "internal_only_why": "Andrew, 2026-11-09 18:49: \"we should not use ollama we need to use only internal models from this point that way we have better control of the ram use of the program\" (BUILD_LOG 1483). Ollama entries are kept, skipped while this is true.",
   "models": [
     {
+      "name": "qwen3-1.7b",
+      "how": "house",
+      "path": "C:\\Users\\morde\\AppData\\Local\\hf_dl\\qwen3-1.7b",
+      "role": "fast_coder_and_syntax_worker",
+      "kinds": [
+        "build",
+        "test",
+        "revise",
+        "connect",
+        "practice"
+      ],
+      "context_budget": 8192,
+      "max_tokens": 2048,
+      "trainable": false,
+      "enabled": true,
+      "enabled_why": "2026-11-09: the internal copy of qwen3:1.7b, in place of Ollama's (BUILD_LOG 1483)",
+      "house_why": "2026-11-09 19:05: held by the WARP's own model house (BUILD_LOG 1484)"
+    },
+    {
       "name": "qwen2.5-coder-1.5b-instruct",
-      "how": "direct",
+      "how": "house",
       "path": "C:\\Users\\morde\\AppData\\Local\\hf_dl\\qwen2.5-coder-1.5b-instruct",
       "role": "emergency_fallback",
       "kinds": [
         "build",
         "test",
         "revise",
-        "connect"
+        "connect",
+        "practice"
       ],
       "context_budget": 32768,
       "trainable": false,
-      "enabled": false,
-      "disabled_reason": "Second learner (2026-10-08): trains in turn with qwen3-1.7b; enabled when a round of it graduates",
-      "learner": true
+      "enabled": true,
+      "learner": true,
+      "enabled_why": "2026-11-09: only internal models (BUILD_LOG 1483)",
+      "house_why": "2026-11-09 19:05: held by the WARP's own model house (BUILD_LOG 1484)"
     },
     {
       "name": "qwen3:1.7b",
@@ -34,6 +57,30 @@
       "context_budget": 8192,
       "trainable": false,
       "enabled": true
+    },
+    {
+      "name": "stable-diffusion-1.5",
+      "how": "house",
+      "path": "C:\\Users\\morde\\AppData\\Local\\hf_dl\\stable-diffusion-v1-5",
+      "role": "picture_maker",
+      "kinds": [
+        "draw"
+      ],
+      "trainable": false,
+      "enabled": true,
+      "enabled_why": "Andrew, 2026-11-09 19:05: the house's picture model, like ComfyUI - chosen SD 1.5 (BUILD_LOG 1484). Fetched by GET_PICTURE_MODEL.bat."
+    },
+    {
+      "name": "clip-vit-b-32",
+      "how": "house",
+      "path": "C:\\Users\\morde\\AppData\\Local\\hf_dl\\CLIP-ViT-B-32-laion2B-s34B-b79K",
+      "role": "picture_reader",
+      "kinds": [
+        "visual_reader"
+      ],
+      "trainable": false,
+      "enabled": true,
+      "enabled_why": "2026-11-09: the house's own picture reader, in place of Ollama's vision models (BUILD_LOG 1485). laion/CLIP-ViT-B-32-laion2B-s34B-b79K, MIT. Fetched by GET_PICTURE_READER.bat."
     },
     {
       "name": "llama3.2:3b",
@@ -110,19 +157,21 @@
     },
     {
       "name": "granite-4.1-3b",
-      "how": "direct",
+      "how": "house",
       "path": "C:\\Users\\morde\\AppData\\Local\\hf_dl\\granite-4.1-3b",
       "role": "deep_verifier_airllm",
       "kinds": [
         "build",
         "test",
         "revise",
-        "connect"
+        "connect",
+        "practice"
       ],
       "context_budget": 8192,
       "trainable": false,
-      "enabled": false,
-      "disabled_reason": "Preserved for backend validation; active work uses tested local Ollama endpoints"
+      "enabled": true,
+      "enabled_why": "2026-11-09: only internal models (BUILD_LOG 1483)",
+      "house_why": "2026-11-09 19:05: held by the WARP's own model house (BUILD_LOG 1484)"
     },
     {
       "name": "qwen2.5-coder-7b-gguf",
@@ -313,6 +362,25 @@
       "trainable": false,
       "enabled": true,
       "note": "found by the scout 2026-10-09: already on this machine search, None downloads, 6603314838 bytes"
+    },
+    {
+      "name": "qwen3-vl:4b",
+      "how": "ollama",
+      "path": "http://127.0.0.1:11434/api/chat",
+      "role": "candidate",
+      "kinds": [
+        "build",
+        "test",
+        "revise",
+        "connect",
+        "practice"
+      ],
+      "seconds": 60,
+      "max_tokens": 2048,
+      "context_budget": 8192,
+      "trainable": false,
+      "enabled": true,
+      "note": "found by the scout 2026-11-05: already on this machine search, None downloads, 3336619180 bytes"
     }
   ]
 }

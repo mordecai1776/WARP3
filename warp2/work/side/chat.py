@@ -7,7 +7,9 @@
 #  Uses      : warp2/chat_learning/learning.py (ChatLearning),
 #              projects/behemoth_eye/eye/warp_eye.py (WarpEye — the WARP's
 #              one Eye), warp2/research/look.py (web_fetcher),
-#              warp2/work/side/step.py, warp2/work/side/shared.py.
+#              warp2/work/side/step.py, warp2/work/side/shared.py,
+#              warp2/work/side/chat_child.py (ChatInChild — the turn in a child),
+#              warp2/work/side/asked_child.py (put_down_picture_work).
 #  Description:
 #    One turn of the chat's learning (warp2/chat_learning): the real chat
 #    turns waiting are acted out again, one scenario is acted out by the
@@ -15,6 +17,9 @@
 #    other model, the Eye learns from it, and the Eye is saved. It is
 #    practice, so its share of the machine follows competence. The web is
 #    only reached from a running loop; a step run on its own does not.
+#    (2026-11-02, BUILD_LOG 1078) The turn runs in a child process
+#    (warp2/work/side/chat_child.py), as train_eye does, on the seconds the
+#    runner measured; WARP2_CHAT_INLINE=1 runs it here.
 #  User intention (Andrew, 2026-09-20): "Lets make the learning system for
 #    the chat. We need to make a simulation with the other models for it."
 # ============================================================================
@@ -37,6 +42,8 @@ class ChatStep(Step):
         """Intention: from here, the machine's own clock — what it spends between this step's turns."""
         super().__init__(shared)
         self._since = time.monotonic()
+        # Intention (BUILD_LOG 1078): the seconds the runner measured, when this turn runs in a child; None here.
+        self.given = None
 
     def _earned(self) -> float:
         """How long this turn may teach: its share of the time the machine has run since the last one.
@@ -47,6 +54,9 @@ class ChatStep(Step):
         The share is handed over by the turns (warp2/work/side/turns.py _run);
         a step run on its own has the whole time.
         """
+        # Intention (BUILD_LOG 1078): in a child, the seconds the runner measured are the turn (as eye.py `_earned`).
+        if self.given is not None:
+            return max(0.0, float(self.given))
         # Intention (BUILD_LOG 929): and no more than one turn (eye.py `_earned` — the gap has no top).
         from warp2.work.side.true_image_lessons import UNTRAINED_TURN_SECONDS
         return min(float(UNTRAINED_TURN_SECONDS),
@@ -84,6 +94,31 @@ class ChatStep(Step):
                          f"{said['active_rows']} dataset row(s) in use, {said['dehydrated_rows']} dehydrated"
                          + held, acted=len(said["acted"]), taught=taught)
         return said
+
+    def child(self):
+        """The turn as a child process can run it: the root, the state and the seconds this turn earned.
+
+        Intention (Andrew, 2026-11-02: "do the fix"; BUILD_LOG 1078): the seconds are measured here, from the
+        runner's own clock, so moving the turn changes where it runs, not how long it has. A stand-in with no state,
+        or WARP2_CHAT_INLINE=1, runs it here instead.
+        """
+        import os
+        if os.environ.get("WARP2_CHAT_INLINE") == "1" or getattr(self.shared, "state", None) is None:
+            return None
+        from warp2.work.side.chat_child import ChatInChild
+        return ChatInChild(self.shared.root, self.shared.state, self._earned())
+
+    def before_child(self) -> None:
+        """Intention: the runner's Eye saved and let go, so the child's Eye has the card and reads the latest work."""
+        from warp2.work.side.asked_child import put_down_picture_work
+        put_down_picture_work()
+
+    def after_child(self, value) -> None:
+        """Intention: the runner's clock reset however the turn ended, and its old copy of the Eye dropped, not saved —
+        the child's save is the newer one. The child said its own line in the thread."""
+        self._since = time.monotonic()
+        from warp2.work.side.asked_child import put_down_picture_work
+        put_down_picture_work(save=False)
 
     def level(self, value) -> float | None:
         """The Eye's mean judged score on held-back scenarios, or None before any is judged.

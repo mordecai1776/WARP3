@@ -3,7 +3,8 @@
 # ============================================================================
 #  Pathway   : WARP2/projects/behemoth_eye/eye/growth/gaps.py
 #  Used by   : eye/eye.py (Eye.grow), growth/__init__.py.
-#  Uses      : the Eye's records; growth/close.py (close_gaps).
+#  Uses      : the Eye's records; growth/close.py (close_gaps);
+#              relations/mixes.py (between_each, read once per search).
 #  Description:
 #    Where growth is needed, read from what the Eye has recorded about its
 #    own pairs:
@@ -64,6 +65,18 @@ def find_gaps(eye) -> list:
     # All found/hidden/synthetic networks continuously seek to merge into one (preferring concept
     # networks or aligned hidden networks), while strictly preserving dedicated networks for every concept.
     merged_sources = {g["names"][0] for g in gaps if g.get("names")}
+    # Intention (2026-11-06, Claude): the relation sums are read once for the
+    # whole search, not once for every two pairs (relations/mixes.py
+    # between_each); nothing changes them while the gaps are read. Read only
+    # when there is a found pair to place.
+    gram, relation = None, None
+    if any(p.kind in FOUND_KINDS for p in eye.concepts.pairs.values()):
+        try:
+            from ..relations.mixes import between_each
+            gram = eye.concept_relations.own if eye.concept_relations.own.names else eye.concept_relations.train
+            relation = between_each(gram)
+        except Exception:  # Intention: the relation reading is an extra on each pair's score; without it the pairs still rank on kind and how often the two fire together.
+            gram, relation = None, None
     for name, pair in eye.concepts.pairs.items():
         if pair.kind in FOUND_KINDS and name not in merged_sources:
             best_target = None
@@ -76,14 +89,8 @@ def find_gaps(eye) -> list:
                     score += 10.0  # Strongly favor merging towards a real concept network
                 pair_key = (name, other_name) if (name, other_name) in eye.together else (other_name, name)
                 score += float(eye.together.get(pair_key, 0))
-                gram = eye.concept_relations.own if eye.concept_relations.own.names else eye.concept_relations.train
-                if name in gram.index and other_name in gram.index:
-                    try:
-                        from ..relations.mixes import between
-                        r = between(gram, {name: 1.0}, {other_name: 1.0})
-                        score += float(r) * 5.0
-                    except Exception:  # Intention: the relation reading is an extra on this pair's score; without it the pair still ranks on kind and how often the two fire together.
-                        pass
+                if relation is not None and name in gram.index and other_name in gram.index:
+                    score += float(relation[gram.index[name], gram.index[other_name]]) * 5.0
                 if score > best_score:
                     best_score = score
                     best_target = other_name

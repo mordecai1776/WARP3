@@ -62,6 +62,24 @@ def _run(shadow_root: Path, tests: list, stop=None) -> dict:
             "code": done.get("code"), "said": str(done.get("said") or "")[-4000:]}
 
 
+def faults_added(root: Path, files: dict) -> list:
+    """Intention: for each candidate .py, the kinds it has more of than the live file, with the lines - [] when none."""
+    from warp2.builders import faults
+    out = []
+    for path, content in files.items():
+        if not str(path).endswith(".py"):
+            continue
+        live = root / path
+        before = faults.counted({path: faults.faults_in(live)}).get(path, {}) if live.is_file() else {}
+        now_rows = faults.faults_in_text(str(content).splitlines())
+        now = faults.counted({path: now_rows}).get(path, {})
+        for kind, count in now.items():
+            if count > int(before.get(kind, 0)):
+                lines = [f"{line}: {text}" for k, line, text in now_rows if k == kind][:4]
+                out.append(f"{path} {kind} {count} (live {before.get(kind, 0)}): " + " | ".join(lines))
+    return out
+
+
 def prove(root, files: dict, stop=None, cell: str = "") -> dict:
     """Prove candidate warp files in a copy of the warp. The verdict.
 
@@ -72,6 +90,13 @@ def prove(root, files: dict, stop=None, cell: str = "") -> dict:
     from warp2.record.sandbox import Sandbox
     root = Path(root)
     files = {str(path): content for path, content in (files or {}).items()}
+    # Intention (Andrew, 2026-11-07 04:01: "make sure that all of the automations follow that"): a candidate with
+    # more faults of the known kinds than the live file (warp2/builders/faults.py) is not proven, whatever its tests
+    # say - the repair lane is the one automation that patched live errors at the crash site.
+    added = faults_added(root, files)
+    if added:
+        return {"attempted": True, "passed": False, "tests": [],
+                "why": "the candidate adds a fault of a known kind (design/RULES_FOR_EVERY_WORKER.md): " + "; ".join(added)}
     tests = proving_tests(root, files)
     if not tests:
         parts = ", ".join(sorted(files)) or "nothing"

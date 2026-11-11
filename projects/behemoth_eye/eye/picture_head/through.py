@@ -5,7 +5,8 @@
 #  Used by   : picture_head/head.py (PictureHead.through), eye/eye.py (see,
 #              lesson).
 #  Uses      : picture_head/firing.py, picture_head/metadata_numbers.py,
-#              heads (Origin); numpy.
+#              picture_head/size_scope.py (a pooled pass fixes only at the
+#              sizes it earned — BUILD_LOG 1070), heads (Origin); numpy.
 #  Description:
 #    A picture through the head, in a loop: each round the head's activation
 #    layer chooses kinds (of those that have passed their lessons), each is
@@ -32,9 +33,8 @@ import numpy as np
 
 from ..heads import Origin
 from .firing import HeadFiring
+from .size_scope import SizeScope
 
-# Intention: the most rounds a picture goes through (each concept fires once at most, so no more than there are kinds).
-MOST_ROUNDS = 8
 # Intention (BUILD_LOG 891): a kind run again must bring the picture nearer by this share of how far it still is.
 RERUN_CUT = 0.02
 # Intention (BUILD_LOG 891): the fewest pixels a side a picture needs for the head to read it.
@@ -59,7 +59,10 @@ class HeadThrough:
         """Intention: the piece itself when it is not a picture, or nothing fires and nothing is read; else a new piece —
         the true picture, its record saying what fixed it and (with `reality`) what the head read of it, known or not.
         Unless `quiet`, what it could not tell is kept to learn from (head.unknowns)."""
-        kinds = [k for k in head.passed if k in head.parts and k in head.book.pairs]
+        # Intention (Muse-1052; BUILD_LOG 1070): a kind passed on pooled lessons fixes only at the sizes it earned.
+        scope = SizeScope()
+        kinds = scope.runs([k for k in head.passed if k in head.parts and k in head.book.pairs],
+                           getattr(head, "sizes", {}), scope.size_of(getattr(taken, "metadata", None)))
         gated = head.real and head.gate.taught()
         if getattr(taken, "modality", "") != "picture" or not (kinds or reality or gated):
             return taken
@@ -85,10 +88,13 @@ class HeadThrough:
         away = self.away(head, kinds, picture, told)
         # Intention (Andrew, 2026-10-28: "rerunning if needed ... check, then run a different one, then run it again";
         # BUILD_LOG 891): a kind already run may run again once another kind has run after it (at most MOST_PASSES
-        # times), and a re-run counts only when it brings the picture nearer by more than the soft cut (eye/loops.py).
+        # times - held by design/tests/test_andrews_design.py line 505, Andrew's call), and a re-run counts only when
+        # it brings the picture nearer by more than the soft cut (eye/loops.py). There is no round count
+        # (2026-11-06): the loop stops when no try is nearer, or when the turn ends.
         from ..loops import MOST_PASSES, soft
+        from ..turn_clock import over
         last, runs = {}, {}
-        for _ in range(MOST_ROUNDS if kinds else 0):
+        while kinds and not over(None):
             done = {k for k in last if last[k] == len(steps) - 1 or runs[k] >= MOST_PASSES}
             chosen = [k for k in head.activation.activates(picture, done) if k in kinds] if head.activation else kinds
             tries = {}

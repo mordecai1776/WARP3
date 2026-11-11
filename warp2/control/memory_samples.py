@@ -15,6 +15,8 @@
 #    this keeps the samples, so a picture practice step's memory can be
 #    compared with the next one like for like (same step, same workload, how
 #    long it had run when sampled).
+#    The already collected top-other-process rows are kept with it, so a
+#    later status.json overwrite does not erase their PIDs and memory sizes.
 #  User intention (Andrew, 2026-10-16): get everything in working order; keep
 #    everything. (Muse-816, 2026-10-29, asked for the census to carry PID,
 #    start time, sample time, private bytes and the workload label per
@@ -82,7 +84,8 @@ class MemorySamples:
         workload = found.get("workload") or {}
         return {"sampled": round(now, 3), "when": found.get("when"),
                 "memory_free_mb": found.get("memory_free_mb"), "commit_free_mb": found.get("commit_free_mb"),
-                "runner_pid": (workload.get("runner") or {}).get("pid"), "step": step, "python": processes}
+                "runner_pid": (workload.get("runner") or {}).get("pid"), "step": step, "python": processes,
+                "biggest_others": [dict(p) for p in found.get("biggest_others") or []]}
 
     def keep(self, found: dict) -> bool:
         """Intention: write the sample line; False (and noted) if the disk refused."""

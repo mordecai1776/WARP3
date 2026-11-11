@@ -50,6 +50,7 @@ from .heads.registry import Taken
 from .cascade_timing import CascadeTiming
 from .ladder.glimpse import glimpse, glimpse_many, glimpse_width, place
 from .ladder.levels import Levels
+from .ladder.two_reads import read_many, read_one
 from .ladder.looks import children, first_look
 from .ladder.values import ValueLadder
 from .loops import OrderBook, Rerun
@@ -299,8 +300,9 @@ def first_looks(sides: dict) -> list:
 def line_of(side: Side, look) -> np.ndarray:
     """Intention: what one look sees and where it is — the row its side's adapter reads."""
     # Intention (Andrew, muse-477; BUILD_LOG 592): picture data is seen through the flower of life.
-    seen = glimpse(side.levels, side.ladder.rung, look, side.shape, flower=side.modality == "picture")
-    return np.concatenate([seen, place(look, side.shape, side.size, side.channels)])
+    # Intention (Andrew, 2026-11-08; BUILD_LOG 1373): a picture look is read two ways - the flower and the
+    # square of the same place (ladder/two_reads.py) - and its adapter gets both.
+    return read_one(side, look, flower=side.modality == "picture")
 
 
 def lines_of(side: Side, looks: list) -> list:
@@ -311,9 +313,7 @@ def lines_of(side: Side, looks: list) -> list:
     the longest part of a picture step. The retina is read in batches
     (`glimpse_many`); the numbers and their order are unchanged.
     """
-    seen = glimpse_many(side.levels, side.ladder.rung, looks, side.shape, flower=side.modality == "picture")
-    return [np.concatenate([seen[k], place(look, side.shape, side.size, side.channels)])
-            for k, look in enumerate(looks)]
+    return read_many(side, looks, flower=side.modality == "picture")
 
 
 class ConceptCycle:

@@ -5,7 +5,7 @@
 #  Used by   : warp2/control/restart.py (the real hands of a restart).
 #  Uses      : warp2/record/processes.py (who is registered, and alive),
 #              warp2/control/preflight.py (what an automatic restart starts);
-#              stdlib json, os, subprocess, time.
+#              stdlib ctypes, json, os, subprocess.
 #  Description:
 #    What a restart needs from Windows, and nothing more: which of the warp's
 #    own processes are running (from the registry, verified by start time, not
@@ -19,6 +19,7 @@
 """Windows process work for a remote restart."""
 from __future__ import annotations
 
+import ctypes
 import json
 import os
 import subprocess
@@ -39,9 +40,29 @@ LANE_COMMANDS = ("-m warp2.run web",)
 NOT_HANDED_DOWN = ("PYTHONPATH", "PYTHONPYCACHEPREFIX", "PYTHONDONTWRITEBYTECODE", "PYTHONHOME")
 
 # Intention: the watcher has no window, and the small tools it asks
-# (tasklist, taskkill, powershell) must not flash one open each time.
+# (taskkill, powershell) must not flash one open each time.
 QUIET = 0x08000000 if os.name == "nt" else 0
 NEW_GROUP = 0x00000200
+
+# Intention (Codex, 2026-11-01): tasklist timed out during a real restart.
+# A zero-time handle wait reads liveness without a shell or a terminating right.
+SYNCHRONIZE = 0x00100000
+WAIT_OBJECT_0 = 0
+WAIT_TIMEOUT = 0x102
+ERROR_INVALID_PARAMETER = 87
+
+
+def _process_api():
+    """Intention: declare pointer-sized Windows handles before asking about a PID."""
+    from ctypes import wintypes
+    api = ctypes.WinDLL("kernel32", use_last_error=True)
+    api.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+    api.OpenProcess.restype = wintypes.HANDLE
+    api.WaitForSingleObject.argtypes = (wintypes.HANDLE, wintypes.DWORD)
+    api.WaitForSingleObject.restype = wintypes.DWORD
+    api.CloseHandle.argtypes = (wintypes.HANDLE,)
+    api.CloseHandle.restype = wintypes.BOOL
+    return api
 
 
 class WindowsHands:
@@ -59,10 +80,26 @@ class WindowsHands:
                 for r in Processes().snapshot() if r.get("state") in (RUNNING, UNSURE)]
 
     def alive(self, pid: int) -> bool:
-        """Intention: ask tasklist whether a process with this pid is still running."""
-        done = subprocess.run(["tasklist", "/FI", f"PID eq {int(pid)}", "/NH", "/FO", "CSV"],
-                              capture_output=True, text=True, timeout=20, creationflags=QUIET)
-        return f'"{int(pid)}"' in (done.stdout or "")
+        """Intention: read process state immediately; an uncertain answer is never an exit."""
+        pid = int(pid)
+        if pid <= 0:
+            return False
+        api = _process_api()
+        handle = api.OpenProcess(SYNCHRONIZE, False, pid)
+        if not handle:
+            error = ctypes.get_last_error()
+            if error == ERROR_INVALID_PARAMETER:
+                return False
+            raise ctypes.WinError(error)
+        try:
+            waited = api.WaitForSingleObject(handle, 0)
+            if waited == WAIT_TIMEOUT:
+                return True
+            if waited == WAIT_OBJECT_0:
+                return False
+            raise ctypes.WinError()
+        finally:
+            api.CloseHandle(handle)
 
     def _process(self, pid: int) -> dict | None:
         """Intention: one process's pid, parent, name and command line from PowerShell, or None if not found."""

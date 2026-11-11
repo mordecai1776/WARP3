@@ -23,8 +23,6 @@ from __future__ import annotations
 # even spread of this many across the picture.
 PER_LEVEL = 64
 
-# Intention: how many levels at most (a 4096-pixel side is 9 halvings).
-MOST_LEVELS = 12
 
 
 def spread(looks: list, count: int) -> list:
@@ -76,7 +74,10 @@ def levels_down(first: list, shape, per_level: int = PER_LEVEL) -> list:
     out = []
     for look in first:
         seen = 1
-        for depth in range(1, MOST_LEVELS + 1):
+        depth = 0
+        while True:
+            # Intention (2026-11-06): down to single points, however many levels that is - no count.
+            depth += 1
             level = _level(look, shape, depth, per_level)
             total = 1
             for c, st, r in zip(look.center, look.step, shape.retina):

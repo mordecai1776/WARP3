@@ -4,7 +4,7 @@
 
 - **What it is for:** Code and logic skills the machine can prove: each area is one topic, written as a small module and proven by its own test.
 - **State:** open
-- **Areas:** 42 (5 files present, 12%)
+- **Areas:** 49 (5 files present, 10%)
 - File presence does not establish passing tests, integration, or project acceptance.
 
 | Area | What it is for | Artifact | File present |
@@ -175,9 +175,39 @@ Name the main function or class after the topic, so a test can call it on its ow
 What it is: A truth table is a mathematical table used in logic—specifically in connection with Boolean algebra, Boolean functions, and propositional calculus—which sets out the functional values of logical expressions on each of their functional arguments, that...
 Use the standard library only; no input, files or network.
 Name the main function or class after the topic, so a test can call it on its own cases. | `projects/skills/logic/truth_table.py` | no |
+| math skill Derivative | Implement the mathematical method or theorem 'Derivative' as a small Python module.
+What it is: In mathematics, the derivative is a fundamental tool that quantifies the sensitivity to change of a function's output with respect to its input. The derivative of a function of a single variable at a chosen input value, when it exists, is the slope o...
+Use the standard library only; no input, files or network.
+Name the main function or class after the topic, so a test can call it on its own cases. | `projects/skills/math/derivative.py` | no |
+| math skill Dot product | Implement the mathematical method or theorem 'Dot product' as a small Python module.
+What it is: In mathematics, the dot product is an algebraic operation that takes two equal-length sequences of numbers, and returns a single number. In Euclidean geometry, the scalar product of two vectors is the dot product of their Cartesian coordinates, and i...
+Use the standard library only; no input, files or network.
+Name the main function or class after the topic, so a test can call it on its own cases. | `projects/skills/math/dot_product.py` | no |
+| math skill Eigenvalues and eigenvectors | Implement the mathematical method or theorem 'Eigenvalues and eigenvectors' as a small Python module.
+What it is: In linear algebra, an eigenvector or characteristic vector is a (nonzero) vector that has its direction unchanged by a given linear transformation. More precisely, an eigenvector  of a linear transformation  is scaled by a constant factor  when the l...
+Use the standard library only; no input, files or network.
+Name the main function or class after the topic, so a test can call it on its own cases. | `projects/skills/math/eigenvalues_and_eigenvectors.py` | no |
+| math skill Inclusion–exclusion principle | Implement the mathematical method or theorem 'Inclusion–exclusion principle' as a small Python module.
+What it is: In combinatorics, the inclusion–exclusion principle is a counting technique which generalizes the familiar method of obtaining the number of elements in the union of two finite sets; symbolically expressed as
+
+where A and B are two finite sets and |S...
+Use the standard library only; no input, files or network.
+Name the main function or class after the topic, so a test can call it on its own cases. | `projects/skills/math/inclusion_exclusion_principle.py` | no |
+| math skill Limit of a function | Implement the mathematical method or theorem 'Limit of a function' as a small Python module.
+What it is: In mathematics, the limit of a function is a fundamental concept in calculus and analysis concerning the behavior of that function near a particular input which may or may not be in the domain of the function....
+Use the standard library only; no input, files or network.
+Name the main function or class after the topic, so a test can call it on its own cases. | `projects/skills/math/limit_of_a_function.py` | no |
+| math skill Permutation | Implement the mathematical method or theorem 'Permutation' as a small Python module.
+What it is: In mathematics, a permutation is a bijective function of a finite set onto itself. When the set is represented as an ordered sequence of its members, a permutation amounts to change the place of the members of the set: if f is a permutation, ⁠⁠ is th...
+Use the standard library only; no input, files or network.
+Name the main function or class after the topic, so a test can call it on its own cases. | `projects/skills/math/permutation.py` | no |
 | math skill Polynomial long division | Implement the mathematical method or theorem 'Polynomial long division' as a small Python module.
 What it is: In algebra, polynomial long division is an algorithm for dividing a polynomial by another polynomial of the same or lower degree, a generalized version of the familiar arithmetic technique called long division. It can be done easily by hand, because ...
 Use the standard library only; no input, files or network.
 Name the main function or class after the topic, so a test can call it on its own cases. | `projects/skills/math/polynomial_long_division.py` | no |
+| math skill Taylor series | Implement the mathematical method or theorem 'Taylor series' as a small Python module.
+What it is: In mathematical analysis, the Taylor series or Taylor expansion of a function is an infinite sum of terms that are expressed in terms of the function's derivatives at a single point. For most common functions, the function and the sum of its Taylor s...
+Use the standard library only; no input, files or network.
+Name the main function or class after the topic, so a test can call it on its own cases. | `projects/skills/math/taylor_series.py` | no |
 
 This card is written from the store every time it changes, so it cannot say something the store does not.

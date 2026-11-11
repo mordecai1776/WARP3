@@ -7,7 +7,8 @@
 #              random_materials.py, Behemoth Eye training loop, centering_image curriculum.
 #  Uses      : random_scene.py (batch_script), bounded_run.py (run_bounded —
 #              Blender held to its time, its whole tree ended); json, math, os, pathlib,
-#              subprocess, sys, typing; environment_and_compute_probe.py
+#              subprocess, sys, typing; PIL (whether a picture came out whole);
+#              environment_and_compute_probe.py
 #              (loaded on bridge construction, not topic metadata reads).
 #  Description:
 #    Bridge Blender 3D rendering and synthetic photogrammetry outputs directly
@@ -98,10 +99,33 @@ class BlenderTrainingBridge:
             said, timed_out = f"Blender could not start: {exc}", False
         finally:
             script.unlink(missing_ok=True)
-        rendered = [s for s in scenes if Path(s.path).is_file()]
+        rendered = [s for s in scenes if self._drew(Path(s.path))]
         tail = [line for line in said.splitlines() if line.strip()][-3:]
         return {"rendered": rendered, "timed_out": timed_out,
                 "why": "" if rendered else ("Blender wrote no picture: " + " | ".join(tail))}
+
+    @staticmethod
+    def _drew(path: Path) -> bool:
+        """Whether Blender left a whole picture at this path.
+
+        Intention (BUILD_LOG 1054): A HALF-WRITTEN PICTURE IS NOT A PICTURE.
+        On 2026-11-01 16:55 UTC a turn died on random_000_cone_red_glossy.png,
+        a 0-byte file left when Blender was cut off mid-write: the file
+        existed, so it was counted as drawn, and the Eye's reader could not
+        open it, so the whole turn was lost. Now a file counts only if it
+        opens as a picture; a broken one is removed, so nothing later trips
+        on it either.
+        """
+        if not path.is_file():
+            return False
+        try:
+            from PIL import Image
+            with Image.open(path) as picture:
+                picture.verify()
+            return True
+        except Exception:
+            path.unlink(missing_ok=True)
+            return False
 
     def generate_synthetic_3d_render(
         self,

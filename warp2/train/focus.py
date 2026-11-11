@@ -43,6 +43,14 @@ def external_paused(state) -> bool:
     return bool(current.get("pause_external_training") or current.get("pause_specialization"))
 
 
+def only_side_steps(state) -> bool:
+    """Intention (Andrew, 2026-11-10 21:27, asked whether the warp should run with every other step paused so only the
+    steps that build the knowledge graph run: "The first for now"; BUILD_LOG 1505): while the focus file says
+    "only_side_steps", a pass of the loop is one side turn and nothing else - no queued work, no phase of the cycle.
+    Which side steps run is still the focus file's "paused_steps"."""
+    return bool(policy(state).get("only_side_steps"))
+
+
 def step_paused(state, verb: str) -> bool:
     """Intention: keep image learning and maintenance, pause other training projects.
 

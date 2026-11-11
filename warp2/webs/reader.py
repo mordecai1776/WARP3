@@ -4,7 +4,8 @@
 #  Pathway   : WARP2/warp2/webs/reader.py
 #  Used by   : warp2/store/context.py (the slice's "what its webs hold"),
 #              warp2/work/loop.py (made once and handed to the Context).
-#  Uses      : warp2/webs/home.py, warp2/webs/order.py (lift).
+#  Uses      : warp2/webs/home.py, warp2/webs/order.py (lift); the practice webs
+#              (warp2/webs/practice.py) are read like any other.
 #  Description:
 #    What the webs offer one focus: the other members of every web the focus
 #    is in, best web for this kind of work first, each weighted by how much
@@ -39,12 +40,18 @@ class WebReader:
             return []
         try:
             out: dict = {}
-            webs = con.execute("SELECT web, strength FROM member WHERE subject = ?", (focus,)).fetchall()
+            # Intention (Andrew, 2026-11-02: "the best practice for a code part ... obvious to models"; BUILD_LOG
+            # 1075): A PART OF A FILE BRINGS ITS FILE'S WEBS. A focus "a.py::render" is in no web itself; the file
+            # "a.py" is, and its practice web holds what to do and not do there. Both are read; neither is offered.
+            mine_too = [focus] + ([str(focus).split("::", 1)[0]] if "::" in str(focus) else [])
+            marks = ",".join("?" * len(mine_too))
+            webs = con.execute(f"SELECT web, MAX(strength) FROM member WHERE subject IN ({marks}) GROUP BY web",
+                               mine_too).fetchall()
             for web, mine in webs:
                 helps = lift(self.state_dir, con, web, kind)
-                query = ("SELECT subject, strength FROM member WHERE web = ? AND subject != ? "
+                query = (f"SELECT subject, strength FROM member WHERE web = ? AND subject NOT IN ({marks}) "
                          "ORDER BY strength DESC, subject" + (" LIMIT ?" if most else ""))
-                for subject, theirs in con.execute(query, (web, focus, most) if most else (web, focus)):
+                for subject, theirs in con.execute(query, (web, *mine_too, most) if most else (web, *mine_too)):
                     weight = helps * float(mine) * float(theirs)
                     if weight > out.get(subject, (0.0, ""))[0]:
                         out[subject] = (weight, web)

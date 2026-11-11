@@ -3,8 +3,9 @@
 # ============================================================================
 #  Pathway   : WARP2/warp2/capability/examples.py
 #  Used by   : warp2/capability/trial.py, warp2/capability/tests.
-#  Uses      : warp2/chat_learning/datasets.py (VIEWER, get_json — the hub's
-#              dataset viewer); stdlib random, urllib.
+#  Uses      : warp2/chat_learning/datasets.py (HUB, VIEWER, get_json — the
+#              hub's facts about a dataset and its dataset viewer); stdlib
+#              json, random, urllib.
 #  Description:
 #    A task's examples from one hub dataset: rows read from spread-out places
 #    in its first readable split (a split is often sorted by answer, so the
@@ -12,14 +13,27 @@
 #    column that is the input (a picture or a text) and the column that is
 #    the answer (a named class). When a dataset is not shaped as input-and-
 #    answer, it says so in words instead.
+#    BUILD_LOG (2026-11-04): before reading, the hub is asked about the
+#    dataset. A renamed dataset is read under its new name (the hub sends
+#    the old name on to it); a gated one is not read, and says it needs a
+#    login; when the viewer cannot read one, its own reason is said (most
+#    "gated, private or too big" notes were renamed or code-run datasets).
+#    The hub's facts (its card) go back with the answer, so a try can make
+#    its own pictures for the classes the card names.
 #  User intention (Andrew):
 #    2026-09-24: "it should look for anything a model has been trained to do
 #    and try to get the eye to do it and take notes on how it does."
+#    2026-11-04: "how to get around that gate or why it is not making its own
+#    dataset from search"; "Let's do all 3".
 # ============================================================================
 from __future__ import annotations
 
+import json
 import random
+import time
+import urllib.error
 import urllib.parse
+import urllib.request
 
 # Intention: rows per read from the viewer — the most it gives at once.
 PAGE = 100
@@ -31,19 +45,60 @@ def _kind(feature: dict) -> str:
     return str(kind.get("_type") or "") if isinstance(kind, dict) else ""
 
 
+def viewer_error(url: str, timeout: float = 20.0) -> str:
+    """Intention: the hub viewer's own reason a page cannot be had ("" when it gives none, or the page is fine).
+
+    Intention (2026-11-04): get_json says only None for a refused page, so
+    every unread dataset was noted "gated, private or too big". Asked on
+    this PC's behalf the same night: fashion_mnist and VideoChatGPT were
+    renamed, facebook/textvqa runs its own code (not gated at all), and only
+    some were really gated.
+    """
+    from warp2.chat_learning import datasets
+    try:
+        request = urllib.request.Request(url, headers={"User-Agent": "WARP2/2.0 (compatible; research-agent)"})
+        with urllib.request.urlopen(request, timeout=timeout):
+            return ""
+    except urllib.error.HTTPError as refused:
+        try:
+            body = datasets.read_whole(refused, time.monotonic() + timeout, 65536)
+            return str(json.loads((body or b"{}").decode("utf-8")).get("error") or "")[:300]
+        except Exception:
+            return ""
+    except Exception:
+        return ""
+
+
 class HubRows:
     """Rows of one hub dataset, from spread-out places, with its column types."""
 
-    def __init__(self, get=None) -> None:
-        """Intention: keep the hub JSON getter (the real one unless a test passes its own) and the dataset viewer
-        address.
+    def __init__(self, get=None, why=None) -> None:
+        """Intention: keep the hub JSON getter (the real one unless a test passes its own), the viewer's reason-teller
+        (the real one only with the real getter, so a test never reaches the hub), and the hub's addresses.
         """
         from warp2.chat_learning import datasets
         self.get = get or datasets.get_json
+        self.why = why or (viewer_error if get is None else (lambda url: ""))
+        self.hub = datasets.HUB
         self.viewer = datasets.VIEWER
 
+    def facts(self, dataset: str) -> dict:
+        """Intention: what the hub says about a dataset — its current name (a renamed one is sent on to it), whether
+        it is gated, its card — or {} when the hub says nothing (gone, private, or not reached)."""
+        found = self.get(f"{self.hub}/{urllib.parse.quote(str(dataset), safe='/')}")
+        return found if isinstance(found, dict) else {}
+
     def read(self, dataset: str, wanted: int, seed: int) -> dict:
-        """{features, rows, split} of about `wanted` rows, or {"why": …} when it cannot be read."""
+        """{features, rows, split, dataset, card} of about `wanted` rows, or {"why": …, "dataset", "card"} when it
+        cannot be read; "renamed_from" when the hub sent its old name on."""
+        card = self.facts(dataset)
+        named = str(card.get("id") or dataset)
+        said = {"dataset": named, "card": card}
+        if named != str(dataset):
+            said["renamed_from"] = str(dataset)
+        if card.get("gated"):
+            return dict(said, why=f"{named}: gated - it needs a Hugging Face login with its terms accepted")
+        dataset = named
         splits = self.get(f"{self.viewer}/splits?" + urllib.parse.urlencode({"dataset": dataset})) or {}
         for split in splits.get("splits", []) if isinstance(splits, dict) else []:
             ask = {"dataset": dataset, "config": split["config"], "split": split["split"]}
@@ -63,9 +118,11 @@ class HubRows:
                 if isinstance(page, dict) and page.get("rows"):
                     rows += [r["row"] for r in page["rows"]]
             rng.shuffle(rows)
-            return {"features": first.get("features") or [], "rows": rows[:int(wanted)],
-                    "split": f"{split['config']}/{split['split']}", "total": total}
-        return {"why": f"{dataset}: the hub's viewer could not read any split (gated, private or too big)"}
+            return dict(said, features=first.get("features") or [], rows=rows[:int(wanted)],
+                        split=f"{split['config']}/{split['split']}", total=total)
+        reason = self.why(f"{self.viewer}/splits?" + urllib.parse.urlencode({"dataset": dataset}))
+        return dict(said, why=f"{dataset}: the hub's viewer could not read any split ("
+                              + (reason or "gated, private or too big") + ")")
 
 
 def shaped(features: list, rows: list) -> dict:

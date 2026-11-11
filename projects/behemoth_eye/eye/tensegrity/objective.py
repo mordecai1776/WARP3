@@ -34,9 +34,29 @@ def undecided(classes: int) -> float:
     return math.log(max(int(classes), 2))
 
 
+_MASKS: dict = {}
+
+
+def _masks(kinds: torch.Tensor) -> list:
+    """Each kind's places in `kinds`, worked out once per kinds tensor.
+
+    Intention (BUILD_LOG 1431, measured: 1.2 s of a 10 s round was finding the kinds again for every score): the
+    same kinds tensor is scored thousands of times in a round. Keyed by the tensor itself and its contents, so a
+    changed or new tensor is worked out afresh; only the last few are kept.
+    """
+    key = (id(kinds), kinds.data_ptr(), int(kinds.numel()), int(kinds.sum()) if kinds.numel() else 0)
+    found = _MASKS.get(key)
+    if found is None or found[0] is not kinds:
+        if len(_MASKS) > 8:  # fault: ok a handful of kinds tensors are live in one round; older ones are let go
+            _MASKS.clear()
+        found = (kinds, [kinds == k for k in torch.unique(kinds)])
+        _MASKS[key] = found
+    return found[1]
+
+
 def _by_kind(values: torch.Tensor, kinds: torch.Tensor) -> float:
     """Intention: each kind's mean, averaged over the kinds."""
-    return float(torch.stack([values[kinds == k].mean() for k in torch.unique(kinds)]).mean())
+    return float(torch.stack([values[m].mean() for m in _masks(kinds)]).mean())
 
 
 def goal(losses: torch.Tensor, kinds: torch.Tensor) -> float:

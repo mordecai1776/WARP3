@@ -8,6 +8,8 @@
 #    A practice turn stopped by the memory floor says so in its answer:
 #    centering practice stood at round 5 for days with no picture and no
 #    reason in its receipt (found 2026-11-01).
+#  User intention (see warp2/ask/until.py): keep the asked image's place
+#    when memory prevents work, so the unfinished request can be continued.
 # ============================================================================
 from __future__ import annotations
 

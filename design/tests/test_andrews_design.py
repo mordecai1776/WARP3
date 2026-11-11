@@ -565,3 +565,91 @@ def test_the_builders_are_scored_by_the_record_and_the_gate_sets_aside_the_lowes
     assert "Triage(root" in gate and "_gate_once(root)" in gate, "a failed gate is tried again with changes set aside by score"
     watch = _text(ROOT / "warp2" / "integrity" / "source_watch.py")
     assert "LastGood(self.root, self.state).keep(" in watch and "Scores(self.root, self.state).refresh()" in watch
+
+
+def test_the_eye_uses_its_parts_one_look_at_a_time():
+    """Andrew (2026-11-03 22:17): "Also the eye should be using all of its parts one at a time to keep down on
+    memory." BUILD_LOG 1154."""
+    design = _text(ROOT / "design" / "ANDREW_DESIGN.md")
+    assert "the eye should be using all of its parts one at a time to keep down on memory" in design
+    keeping = _text(EYE / "keeping.py")
+    assert "def put_away_unused(eye, folder: Path, device: str)" in keeping, "parts not in this look are put away"
+    assert "put_away_unused(eye, folder, device)" in keeping, "put away before another part is read"
+    assert "self.look_began = next(_USE)" in _text(EYE / "eye.py"), "each look marks when it began"
+
+
+def test_the_public_kg_and_eye_are_shared_and_the_share_trusts_nothing_unproven():
+    """Andrew (2026-11-03 22:17): "The kg should have been separated out into public and private parts and the seed
+    should get all the public and all of the ones connected should have the same updating public kg and the same goes
+    for the eye." (23:33): "We also need to have it work in a zero trust way." BUILD_LOG 1155, 1156."""
+    design = _text(ROOT / "design" / "ANDREW_DESIGN.md")
+    assert "separated out into public and private parts" in design
+    assert "We also need to have it work in a zero trust way." in design
+    from warp2.graph_play.sides import side_by_kind
+    assert side_by_kind("concept:dog") == "public", "knowledge kinds are public"
+    assert side_by_kind("eye:paw") == "public", "the Eye's knowledge is shared"
+    assert side_by_kind("projects/behemoth_eye/x.py").startswith("private:"), "his projects stay his"
+    assert side_by_kind("state/asked/x.json").startswith("private:"), "his state stays his"
+    assert 'verb = "share_public_kg"' in _text(ROOT / "warp2" / "work" / "side" / "share.py"), "the share is a step"
+    trust = _text(ROOT / "warp2" / "share" / "trust.py")
+    assert "Ed25519PrivateKey" in trust and "def signed_by(" in trust and "def trust(self, machine" in trust, \
+        "every chunk signed; only a machine he trusted by its key's fingerprint is read"
+    feed = _text(ROOT / "warp2" / "share" / "feed.py")
+    assert "def _quarantine(" in feed and '"refused"' in feed and '"kept"' in feed, \
+        "a bad chunk is quarantined; a peer cannot make private public or end this machine's own facts"
+
+
+def test_levels_of_control_and_a_family_never_pays_itself():
+    """Andrew (2026-11-04 00:01): "First we need to make sure the system recognizes levels of control. The nexuses
+    should be able to layer in levels. ... all within the same family it dose not produce coins and just dose so
+    between nexus families." (00:03): "Basically we need internal coins and external coins". BUILD_LOG 1159/1160."""
+    design = _text(ROOT / "design" / "ANDREW_DESIGN.md")
+    assert "the system recognizes levels of control. The nexuses should be able to layer in levels." in design
+    assert "Basically we need internal coins and external coins" in design
+    from warp2.nexus.levels import GOLEM, PERSONAL, EXTENSION, HIGHER, Standing, level_named
+    assert GOLEM < PERSONAL < EXTENSION < HIGHER and level_named("5") == 5 and level_named("extension") == EXTENSION, \
+        "the nexuses layer in levels, as deep as they come"
+    from warp2.nexus.control import may_direct
+    home = Standing("pc", "k1", "fam-a", PERSONAL)
+    server = Standing("server", "k2", "fam-a", EXTENSION)
+    phone = Standing("phone", "k3", "fam-a", GOLEM)
+    stranger = Standing("other", "k4", "fam-b", HIGHER)
+    assert may_direct(home, server) and may_direct(home, phone), "his own nexus directs its whole family"
+    assert not may_direct(server, home), "a higher nexus never directs the personal nexus"
+    assert not may_direct(phone, home) and not may_direct(phone, server), "a golem directs nothing"
+    assert not may_direct(stranger, phone) and not may_direct(home, stranger), "no family directs another"
+    coins = _text(ROOT / "warp2" / "nexus" / "coins.py")
+    assert "kind = INTERNAL if same else EXTERNAL" in coins, "work inside a family is internal, between families external"
+    assert "def internal(self, family: str, machine: str)" in coins and "def between(self, family: str, other: str)" in coins, \
+        "the two kinds are read apart, never added together"
+
+
+def test_a_concepts_parts_are_a_true_tree_with_no_hard_cap_anywhere():
+    """Andrew (2026-11-05 18:57-19:11, BUILD_LOG 1277): "make the growth signal a bigger than average signal"; "no
+    limits on how many subnetworks a concept can have going into it"; "The subconcept pairs should have subconcept
+    pairs of their own, making a true tree. The activation system should be what determines whether it fires or
+    not."; "There should never be a hard cap anywhere ever". Intention: his words kept, and the code checked for
+    each one. BUILD_LOG 1280."""
+    import importlib.util
+    design = _text(ROOT / "design" / "ANDREW_DESIGN.md")
+    for said in ("let's make the growth signal a bigger than average signal",
+                 "There should also be no limits on how many subnetworks a concept can have going into it.",
+                 "The subconcept pairs should have subconcept pairs of their own, making a true tree.",
+                 "There should never be a hard cap anywhere ever"):
+        assert said in design, said
+    spec = importlib.util.spec_from_file_location("_prerequisites_for_design", EYE / "prerequisites.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    book = module.PrerequisiteBook()
+    parts = ["part%d" % n for n in range(40)]
+    assert book.link("dog", parts) == parts, "no limit on how many parts a concept has"
+    book.link("part0", ["toe", "dog"])
+    tree = book.tree("dog")
+    assert tree.index("toe") < tree.index("part0") and "dog" not in tree and len(tree) == 41, \
+        "parts have parts of their own: a true tree, deepest first, a loop never followed"
+    pick = _between(_text(EYE / "activation.py"), "    def pick(", "    def signed(")
+    assert "MAX_ACTIVATED" not in pick and "[:" not in pick, "the activation rule alone says what fires, no cap"
+    assert "def fires(" in _text(EYE / "activation.py"), "each part fires by the activation layer's own rule"
+    assert "MOST_NAMES" not in _text(ROOT / "warp2" / "ask" / "subconcepts.py"), "no cap on names per answer"
+    grown = _text(EYE / "grown.py")
+    assert "def average(" in grown and "def since(" in grown, "the growth signal is a pair bigger than the Eye's average"

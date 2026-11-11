@@ -74,10 +74,12 @@ def test_reading_a_pair_back_on_the_processor_makes_room_first():
 
 
 def test_the_real_machine_is_measured_off_the_card_only():
-    """Intention: off the card the real measure gives what this process holds and the machine's size; on a card it says nothing."""
+    """Intention: off the card the real measure gives what the machine uses plus the room kept for the rest of it
+    (warp2/work/background_room.py; this process alone when the WARP is not there), and the machine's size; on a card
+    it says nothing. The first may pass the size: that is a full machine, which make_room answers."""
     held = keeping.machine("cpu")
     assert held is not None
-    assert 0 < held[0] < held[1]
+    assert 0 <= held[0] and 0 < held[1]
     assert keeping.machine("cuda:0") is None
     assert keeping.room("cpu") == keeping.machine("cpu") or keeping.room("cpu")[1] == held[1]
 

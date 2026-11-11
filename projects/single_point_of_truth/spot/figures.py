@@ -106,113 +106,113 @@ class Plate:
     """One SVG figure. Linear or log x, linear y, hand-drawn axes."""
 
     def __init__(self, title, xlabel, ylabel, xs, ys, logx=False):
-        self.parts = []
-        self.title, self.xlabel, self.ylabel = title, xlabel, ylabel
-        self.logx = logx
-        fx = [math.log10(x) for x in xs if x > 0] if logx else list(xs)
-        self.x0, self.x1, self.xt = _nice(min(fx), max(fx)) if fx else (0, 1, [0, 1])
-        self.y0, self.y1, self.yt = _nice(min(ys), max(ys)) if ys else (0, 1, [0, 1])
+            self.parts = []
+            self.title, self.xlabel, self.ylabel = title, xlabel, ylabel
+            self.logx = logx
+            fx = [math.log10(x) for x in xs if x > 0] if logx else list(xs)
+            self.x0, self.x1, self.xt = _nice(min(fx), max(fx)) if fx else (0, 1, [0, 1])
+            self.y0, self.y1, self.yt = _nice(min(ys), max(ys)) if ys else (0, 1, [0, 1])
 
     def _px(self, x):
-        v = math.log10(x) if self.logx and x > 0 else x
-        span = self.x1 - self.x0 or 1.0
-        return L + (v - self.x0) / span * (W - L - R)
+            v = math.log10(x) if self.logx and x > 0 else x
+            span = self.x1 - self.x0 or 1.0
+            return L + (v - self.x0) / span * (W - L - R)
 
     def _py(self, y):
-        span = self.y1 - self.y0 or 1.0
-        return H - B - (y - self.y0) / span * (H - T - B)
+            span = self.y1 - self.y0 or 1.0
+            return H - B - (y - self.y0) / span * (H - T - B)
 
     def axes(self):
-        p = self.parts
-        for t in self.yt:
-            y = self._py(t)
-            p.append(f'<line x1="{L}" y1="{y:.1f}" x2="{W - R}" y2="{y:.1f}" '
-                     f'stroke="{GRID}" stroke-width="0.5"/>')
-            p.append(f'<text x="{L - 8}" y="{y + 3.5:.1f}" text-anchor="end" '
-                     f'font-family="Helvetica,Arial" font-size="10" '
-                     f'fill="{INK}">{_fmt(t)}</text>')
-        for t in self.xt:
-            x = L + (t - self.x0) / ((self.x1 - self.x0) or 1) * (W - L - R)
-            lab = _fmt(10 ** t) if self.logx else _fmt(t)
-            p.append(f'<line x1="{x:.1f}" y1="{T}" x2="{x:.1f}" y2="{H - B}" '
-                     f'stroke="{GRID}" stroke-width="0.5"/>')
-            p.append(f'<text x="{x:.1f}" y="{H - B + 16}" text-anchor="middle" '
-                     f'font-family="Helvetica,Arial" font-size="10" '
-                     f'fill="{INK}">{_esc(lab)}</text>')
-        # ZERO IS DRAWN WHENEVER IT IS IN RANGE. Half these measures are signed
-        # and an inversion is the finding; a plate that does not show where zero
-        # is hides the difference between "weak" and "backwards".
-        if self.y0 < 0 < self.y1:
-            y = self._py(0.0)
-            p.append(f'<line x1="{L}" y1="{y:.1f}" x2="{W - R}" y2="{y:.1f}" '
-                     f'stroke="{ZERO}" stroke-width="1" stroke-dasharray="4,3"/>')
-        p.append(f'<rect x="{L}" y="{T}" width="{W - L - R}" '
-                 f'height="{H - T - B}" fill="none" stroke="{INK}" '
-                 f'stroke-width="1"/>')
-        p.append(f'<text x="{L}" y="{T - 12}" font-family="Helvetica,Arial" '
-                 f'font-size="13" font-weight="bold" fill="{INK}">'
-                 f'{_esc(self.title)}</text>')
-        p.append(f'<text x="{(L + W - R) / 2:.0f}" y="{H - 14}" '
-                 f'text-anchor="middle" font-family="Helvetica,Arial" '
-                 f'font-size="11" fill="{INK}">{_esc(self.xlabel)}</text>')
-        p.append(f'<text x="16" y="{(T + H - B) / 2:.0f}" '
-                 f'transform="rotate(-90 16 {(T + H - B) / 2:.0f})" '
-                 f'text-anchor="middle" font-family="Helvetica,Arial" '
-                 f'font-size="11" fill="{INK}">{_esc(self.ylabel)}</text>')
-        return self
+            p = self.parts
+            for t in self.yt:
+                y = self._py(t)
+                p.append(f'<line x1="{L}" y1="{y:.1f}" x2="{W - R}" y2="{y:.1f}" '
+                         f'stroke="{GRID}" stroke-width="0.5"/>')
+                p.append(f'<text x="{L - 8}" y="{y + 3.5:.1f}" text-anchor="end" '
+                         f'font-family="Helvetica,Arial" font-size="10" '
+                         f'fill="{INK}">{_fmt(t)}</text>')
+            for t in self.xt:
+                x = L + (t - self.x0) / ((self.x1 - self.x0) or 1) * (W - L - R)
+                lab = _fmt(10 ** t) if self.logx else _fmt(t)
+                p.append(f'<line x1="{x:.1f}" y1="{T}" x2="{x:.1f}" y2="{H - B}" '
+                         f'stroke="{GRID}" stroke-width="0.5"/>')
+                p.append(f'<text x="{x:.1f}" y="{H - B + 16}" text-anchor="middle" '
+                         f'font-family="Helvetica,Arial" font-size="10" '
+                         f'fill="{INK}">{_esc(lab)}</text>')
+            # ZERO IS DRAWN WHENEVER IT IS IN RANGE. Half these measures are signed
+            # and an inversion is the finding; a plate that does not show where zero
+            # is hides the difference between "weak" and "backwards".
+            if self.y0 < 0 < self.y1:
+                y = self._py(0.0)
+                p.append(f'<line x1="{L}" y1="{y:.1f}" x2="{W - R}" y2="{y:.1f}" '
+                         f'stroke="{ZERO}" stroke-width="1" stroke-dasharray="4,3"/>')
+            p.append(f'<rect x="{L}" y="{T}" width="{W - L - R}" '
+                     f'height="{H - T - B}" fill="none" stroke="{INK}" '
+                     f'stroke-width="1"/>')
+            p.append(f'<text x="{L}" y="{T - 12}" font-family="Helvetica,Arial" '
+                     f'font-size="13" font-weight="bold" fill="{INK}">'
+                     f'{_esc(self.title)}</text>')
+            p.append(f'<text x="{(L + W - R) / 2:.0f}" y="{H - 14}" '
+                     f'text-anchor="middle" font-family="Helvetica,Arial" '
+                     f'font-size="11" fill="{INK}">{_esc(self.xlabel)}</text>')
+            p.append(f'<text x="16" y="{(T + H - B) / 2:.0f}" '
+                     f'transform="rotate(-90 16 {(T + H - B) / 2:.0f})" '
+                     f'text-anchor="middle" font-family="Helvetica,Arial" '
+                     f'font-size="11" fill="{INK}">{_esc(self.ylabel)}</text>')
+            return self
 
     def series(self, xs, ys, colour, label, sd=None, dashed=False):
-        pts = [(self._px(x), self._py(y)) for x, y in zip(xs, ys)
-               if y is not None]
-        if not pts:
+            pts = [(self._px(x), self._py(y)) for x, y in zip(xs, ys)
+                   if y is not None]
+            if not pts:
+                return self
+            d = " ".join(("M" if i == 0 else "L") + f"{x:.1f},{y:.1f}"
+                         for i, (x, y) in enumerate(pts))
+            dash = ' stroke-dasharray="5,3"' if dashed else ""
+            self.parts.append(f'<path d="{d}" fill="none" stroke="{colour}" '
+                              f'stroke-width="1.8"{dash}/>')
+            if sd:
+                # ERROR BARS ARE ACROSS SEEDS. See the header: rungs are not
+                # replicates and drawing them as one would shrink these bars by
+                # claiming replication that does not exist.
+                for x, y, e in zip(xs, ys, sd):
+                    if y is None or e is None:
+                        continue
+                    px, a, b = self._px(x), self._py(y - e), self._py(y + e)
+                    self.parts.append(
+                        f'<line x1="{px:.1f}" y1="{a:.1f}" x2="{px:.1f}" '
+                        f'y2="{b:.1f}" stroke="{colour}" stroke-width="1"/>'
+                        f'<line x1="{px - 3:.1f}" y1="{a:.1f}" x2="{px + 3:.1f}" '
+                        f'y2="{a:.1f}" stroke="{colour}" stroke-width="1"/>'
+                        f'<line x1="{px - 3:.1f}" y1="{b:.1f}" x2="{px + 3:.1f}" '
+                        f'y2="{b:.1f}" stroke="{colour}" stroke-width="1"/>')
+            for x, y in pts:
+                self.parts.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="2.6" '
+                                  f'fill="{colour}"/>')
+            self._legend(colour, label)
             return self
-        d = " ".join(("M" if i == 0 else "L") + f"{x:.1f},{y:.1f}"
-                     for i, (x, y) in enumerate(pts))
-        dash = ' stroke-dasharray="5,3"' if dashed else ""
-        self.parts.append(f'<path d="{d}" fill="none" stroke="{colour}" '
-                          f'stroke-width="1.8"{dash}/>')
-        if sd:
-            # ERROR BARS ARE ACROSS SEEDS. See the header: rungs are not
-            # replicates and drawing them as one would shrink these bars by
-            # claiming replication that does not exist.
-            for x, y, e in zip(xs, ys, sd):
-                if y is None or e is None:
-                    continue
-                px, a, b = self._px(x), self._py(y - e), self._py(y + e)
-                self.parts.append(
-                    f'<line x1="{px:.1f}" y1="{a:.1f}" x2="{px:.1f}" '
-                    f'y2="{b:.1f}" stroke="{colour}" stroke-width="1"/>'
-                    f'<line x1="{px - 3:.1f}" y1="{a:.1f}" x2="{px + 3:.1f}" '
-                    f'y2="{a:.1f}" stroke="{colour}" stroke-width="1"/>'
-                    f'<line x1="{px - 3:.1f}" y1="{b:.1f}" x2="{px + 3:.1f}" '
-                    f'y2="{b:.1f}" stroke="{colour}" stroke-width="1"/>')
-        for x, y in pts:
-            self.parts.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="2.6" '
-                              f'fill="{colour}"/>')
-        self._legend(colour, label)
-        return self
 
     def _legend(self, colour, label):
-        i = getattr(self, "_ln", 0)
-        self._ln = i + 1
-        x, y = W - R - 150, T + 14 + i * 15
-        self.parts.append(
-            f'<line x1="{x}" y1="{y - 4}" x2="{x + 18}" y2="{y - 4}" '
-            f'stroke="{colour}" stroke-width="1.8"/>'
-            f'<text x="{x + 24}" y="{y}" font-family="Helvetica,Arial" '
-            f'font-size="10" fill="{INK}">{_esc(label)}</text>')
+            i = getattr(self, "_ln", 0)
+            self._ln = i + 1
+            x, y = W - R - 150, T + 14 + i * 15
+            self.parts.append(
+                f'<line x1="{x}" y1="{y - 4}" x2="{x + 18}" y2="{y - 4}" '
+                f'stroke="{colour}" stroke-width="1.8"/>'
+                f'<text x="{x + 24}" y="{y}" font-family="Helvetica,Arial" '
+                f'font-size="10" fill="{INK}">{_esc(label)}</text>')
 
     def note(self, text):
-        self.parts.append(
-            f'<text x="{L}" y="{H - 34}" font-family="Helvetica,Arial" '
-            f'font-size="9" fill="{ZERO}">{_esc(text)}</text>')
-        return self
+            self.parts.append(
+                f'<text x="{L}" y="{H - 34}" font-family="Helvetica,Arial" '
+                f'font-size="9" fill="{ZERO}">{_esc(text)}</text>')
+            return self
 
     def svg(self) -> str:
-        return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" '
-                f'height="{H}" viewBox="0 0 {W} {H}">'
-                f'<rect width="{W}" height="{H}" fill="white"/>'
-                + "".join(self.parts) + "</svg>\n")
+            return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" '
+                    f'height="{H}" viewBox="0 0 {W} {H}">'
+                    f'<rect width="{W}" height="{H}" fill="white"/>'
+                    + "".join(self.parts) + "</svg>\n")
 
 
 # ---------------------------------------------------------------------------

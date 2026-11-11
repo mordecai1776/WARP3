@@ -46,9 +46,6 @@ SPLIT_FROM = 20_000
 # Intention: past this many joint half-widths on any one axis, exp(-0.5*d*d)
 # is exactly 0.0 in float64: 40*40/2 = 800 > 745.2, where exp underflows to 0.
 ZERO_FROM = 40.0
-# Intention: with more distinct tag sizes than this, the per-look group loop
-# would cost more than it saves, so the full read is used instead.
-MAX_SPAN_GROUPS = 256
 # Intention: at most this many bytes of saved reaches per batch, so a side
 # with millions of tags does not hold a copy of its spans for every look size.
 REACH_BYTES = 256 * 1024 * 1024
@@ -293,7 +290,9 @@ class SideOverlap:
             if ok:
                 sizes, which = np.unique(self.spans, axis=0, return_inverse=True)
                 which = np.asarray(which).reshape(-1)
-                if len(sizes) <= MAX_SPAN_GROUPS:
+                # Intention (2026-11-06): grouping by size is worth it whenever it saves tags - fewer sizes than tags;
+                # a tag a size saves nothing, so the full read is used. No number.
+                if len(sizes) < len(self.centers):
                     groups = [SpanGroup(sizes[g], np.flatnonzero(which == g), self.centers)
                               for g in range(len(sizes))]
                 else:

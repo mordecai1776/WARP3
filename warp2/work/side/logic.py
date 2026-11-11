@@ -9,9 +9,15 @@
 #              proof; taking back unbacked claims),
 #              warp2/work/side/maths.py (MathStep.owns — maths claims are
 #              left to the maths step), warp2/work/side/step.py,
-#              warp2/work/side/shared.py.
+#              warp2/work/side/shared.py, warp2/ask/logic_problems.py
+#              (LogicProblems, block_of — the checked problems),
+#              warp2/train/block_pairs.py (BLOCKS_PER_TURN),
+#              warp2/ask/logic_rules.py (RuleProofs.covers).
 #  Description:
 #    Learn one logic rule, prove it, and write it as a training block.
+#    (2026-11-02, BUILD_LOG 1118) Each turn also writes fresh logic problems
+#    a truth table checked — valid and invalid arguments worded alike — as
+#    the Eye's logic blocks.
 #  User intention (Andrew, 2026-09-15):
 #    Code and logic learning were added so the machine learns skills it can
 #    prove, not only ones it is told.
@@ -39,7 +45,8 @@ class LogicStep(Step):
         """Intention: learn, then record, then tell — in that order."""
         from warp2.ask.logic_learning import LogicLearning
         from warp2.work.side.skill_work import SkillWork
-        got = LogicLearning(self.shared.root, self.shared.state).learn_pass()
+        learning = LogicLearning(self.shared.root, self.shared.state)
+        got = learning.learn_pass()
         status = str(got.get("status") or "")
         proof, text = got.get("proof_name", ""), got.get("proof_text", "")
         work = SkillWork(self.shared.loop, "logic")
@@ -60,11 +67,29 @@ class LogicStep(Step):
                 proven=proven, time_ms=float(got.get("execution_time_ms", 0.0)))
         tags = self._tag(got["topic"], got.get("domain", ""), proof, proven)
         taken_back = work.retract_unbacked(lambda name, concept: self._backed(work, name, concept))
+        problems = self._problems(int(learning.data.get("total_passes", 0)))
         self.shared.tell(
-            f"Logic Skill: {proof} [{got['topic']}] — {status.upper()}",
-            concept=got["topic"], proof=proof, status=status)
+            f"Logic Skill: {proof} [{got['topic']}] — {status.upper()}; "
+            f"{problems} checked problem(s) for the Eye",
+            concept=got["topic"], proof=proof, status=status, problems=problems)
         return {"concept": got["topic"], "proof": proof, "status": status,
-                "logic_tags": tags, "taken_back": taken_back}
+                "logic_tags": tags, "taken_back": taken_back, "problems": problems}
+
+    def _problems(self, seed: int) -> int:
+        """Fresh truth-table-checked problems written as logic blocks; how many.
+
+        Intention (BUILD_LOG 1118): THE LOGIC DATASET. The Eye's logic part
+        sat at a coin flip on the same 8 proofs; each turn now gives it as
+        many new checked pairs (valid right, invalid wrong, worded alike) as
+        one turn of its block teaching takes (block_pairs.BLOCKS_PER_TURN).
+        The seed is the pass, so the problems are new each turn.
+        """
+        from warp2.ask.logic_problems import LogicProblems, block_of
+        from warp2.train.block_pairs import BLOCKS_PER_TURN
+        made = LogicProblems(seed).some(int(BLOCKS_PER_TURN))
+        for problem in made:
+            self.shared.ingestor.record_block(block_of(problem))
+        return len(made)
 
     @staticmethod
     def _backed(work, proof: str, concept: str) -> bool:
@@ -81,6 +106,10 @@ class LogicStep(Step):
         if MathStep.owns(proof):
             return True
         if TOPIC_PROOFS.get(concept) == proof:
+            return True
+        # Intention (BUILD_LOG 1118): a rule's own truth-table proof backs its own topic (logic_rules.py).
+        from warp2.ask.logic_rules import RuleProofs
+        if RuleProofs.covers(concept, proof):
             return True
         return (proof == artifact_of("logic", concept)
                 and bool(work.loop.store.current(subject=proof, attr="verified_by")))

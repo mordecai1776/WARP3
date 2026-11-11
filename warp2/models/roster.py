@@ -3,7 +3,8 @@
 # ============================================================================
 #  Pathway   : WARP2/warp2/models/roster.py
 #  Used by   : the loop, which asks for a worker at boot and gets one if this
-#              machine has models; Andrew, who writes the roster file.
+#              machine has models; Andrew, who writes the roster file;
+#              warp2/work/side/chat_child.py (the chat turn's child: models only).
 #  Uses      : warp2/models/patience.py, warp2/record/heartbeat.py,
 #              warp2/models/{fleet,worker,backends,legacy}.py, warp2/util.py,
 #              warp2/parts/ (the worker builds new files in parts;
@@ -18,6 +19,12 @@
 #    The models are on his machine and nowhere else. Which ones exist is a fact
 #    about the machine, not about the system, so it lives in a file he edits
 #    rather than in code somebody has to change.
+#    2026-11-09 18:49: "we should not use ollama we need to use only internal
+#    models" - with "internal_only" in models.json, an Ollama entry is skipped
+#    with its reason (warp2/models/internal.py; BUILD_LOG 1483).
+#    19:05: "a system that holds models like ollama and comfy could inside the
+#    warp" - an entry with "how": "house" is asked through the WARP's own
+#    model house (warp2/house/; BUILD_LOG 1484).
 # ============================================================================
 from __future__ import annotations
 
@@ -98,8 +105,17 @@ def legacy_seats(root, bases=()) -> list:
 # shape in one was invisible to the other — the boundary rule this tree already
 # holds for the store, applied to the other file everything depends on.
 def write_roster(path, models) -> Path:
-    """Write the roster, whole or not at all."""
-    body = json.dumps({"models": list(models)}, indent=2) + "\n"
+    """Write the roster, whole or not at all.
+
+    Intention (BUILD_LOG 1483): the roster's other settings ("internal_only") are kept; only the models are written.
+    """
+    from warp2.record.kept_file import UnreadableKept, read_kept
+    try:
+        written = read_kept(path, {})
+    except UnreadableKept:  # fault: ok - a torn roster is being replaced whole; only its models were ever readable
+        written = {}
+    kept = {k: v for k, v in written.items() if k != "models"} if isinstance(written, dict) else {}
+    body = json.dumps({**kept, "models": list(models)}, indent=2) + "\n"
     return atomic_write_bytes(Path(path), body.encode("utf-8"))
 
 
@@ -122,7 +138,7 @@ def read(root) -> list:
 
 
 def assemble(root, tagnet, deadlines=None, gate=None, stop=None, proving=None,
-             state=None, entries=None):
+             state=None, entries=None, with_worker=True):
     """Build the fleet and the worker this machine can actually run.
 
     Intention: every model in the roster is enlisted, and one that cannot be
@@ -142,9 +158,15 @@ def assemble(root, tagnet, deadlines=None, gate=None, stop=None, proving=None,
     # each time everything fails).
     from warp2.models.patience import Patience
     patience = Patience(Path(state) / "models" / "patience.json" if state is not None else None)
+    from warp2.models.internal import internal_only, outside
+    inside_only = internal_only(root)
     for entry in (read(root) if entries is None else entries):
         if entry.get("enabled") is False:
             skipped.append({"entry": entry.get("name"), "why": entry.get("disabled_reason", "disabled")})
+            continue
+        # Intention (BUILD_LOG 1483): only the WARP's own models, when the roster says so.
+        if inside_only and outside(entry):
+            skipped.append({"entry": entry.get("name"), "why": "only internal models are used (models.json)"})
             continue
         name = str(entry.get("name") or "").strip()
         how = str(entry.get("how") or "").strip().lower()
@@ -167,6 +189,14 @@ def assemble(root, tagnet, deadlines=None, gate=None, stop=None, proving=None,
             ask = _external_backend(exchange, float(entry.get("seconds") or 180), stop)
         elif how in ("direct", "transformers", "local") and entry.get("path"):
             ask = _isolated(entry, name, stop, patience)
+        elif how == "house" and entry.get("path"):
+            # Intention (BUILD_LOG 1484): held by the WARP's own model house (warp2/house/).
+            # (BUILD_LOG 1485) Only its language models answer prompts; a picture maker or reader is not enlisted.
+            from warp2.house.shelf import Shelf
+            if Shelf.kind(entry["path"]) != "text":
+                skipped.append({"entry": name, "why": "held by the house to draw or read pictures, not to answer"})
+                continue
+            ask = _house(root, state, name, entry)
         elif how in ("airllm", "ollama") and entry.get("path"):
             ask = _isolated(entry, name, stop, patience)
             # Intention (item f, 2026-10-17): an Ollama model can also answer a
@@ -187,7 +217,9 @@ def assemble(root, tagnet, deadlines=None, gate=None, stop=None, proving=None,
         fleet.enlist(name, ask, kinds=kinds, note=str(entry.get("note") or ""),
                      context_budget=int(entry.get("context_budget") or 0),
                      answer_tokens=int(entry.get("max_tokens") or 0), chance=chance)
-    worker = Worker(fleet, gate=gate) if fleet.names() else None
+    # Intention (BUILD_LOG 1078): a child that only asks models (warp2/work/side/chat_child.py) builds no coding worker —
+    # the worker reads the tree and the store, and a child never opens a second store.
+    worker = Worker(fleet, gate=gate) if with_worker and fleet.names() else None
     if worker is not None:
         # Intention: new files are built in parts first (Andrew, 2026-09-18),
         # with the imports accepted files have taught, when there is a state.
@@ -281,6 +313,22 @@ def _isolated(entry, name, stop, patience=None, chance=False):
             if line.startswith("WARP2_ANSWER="):
                 return json.loads(line.split("=", 1)[1])
         raise RuntimeError(f"{name} returned no inference envelope")
+    return answer
+
+
+def _house(root, state, name, entry):
+    """Intention (BUILD_LOG 1484): an answer from the WARP's own model house; the house unreachable is Unreachable."""
+    from warp2.house.client import HouseClient, HouseUnreachable
+    from warp2.models.backends import Unreachable
+    client = HouseClient(root, state if state is not None else Path(root) / "state")
+    tokens = int(entry.get("max_tokens") or 0)
+
+    def answer(prompt):
+        """Intention: one prompt to the house's model."""
+        try:
+            return client.chat(name, prompt, tokens)
+        except (HouseUnreachable, OSError) as exc:
+            raise Unreachable(f"{name}: {exc}") from exc
     return answer
 
 

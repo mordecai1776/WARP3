@@ -29,7 +29,7 @@ class WebsTab:
         """Intention: the webs on the left, the picked web and the settings on the right."""
         self.state_dir = state_dir
         self._seen = None
-        tk.Label(parent, text="WEBS — the connection KG above the base: use, meaning and task trees",
+        tk.Label(parent, text="WEBS — the connection KG above the base: use, meaning, task trees and practice",
                  font=("Segoe UI", 10, "bold"), fg=ACCENT_BLUE, bg=BG_CARD).pack(fill=tk.X, anchor=tk.W)
         paned = ttk.PanedWindow(parent, orient=tk.HORIZONTAL)
         paned.pack(fill=tk.BOTH, expand=True, pady=4)
@@ -69,7 +69,7 @@ class WebsTab:
         self.webs.delete(*self.webs.get_children())
         con = db(self.state_dir)
         try:
-            for kind in ("old", "use", "meaning", "task"):
+            for kind in ("old", "use", "meaning", "task", "practice"):
                 rows = con.execute("SELECT id, name, size, score, given, done FROM web WHERE kind = ? "
                                    "ORDER BY score DESC, size DESC", (kind,)).fetchall()
                 top = self.webs.insert("", tk.END, iid=f"kind:{kind}", text=f"{kind} ({len(rows)})", open=True)

@@ -7,7 +7,9 @@
 #              (ObserverSnapshot — the same read-only gather the old cockpit
 #              used), warp2/ask/doing.py (what the warp is on now),
 #              warp2/record/stop.py (Halt), warp2/record/processes.py (is the runner up),
-#              warp2/control/inside.py (what the window holds, when asked).
+#              warp2/control/inside.py (what the window holds, when asked),
+#              warp2/control/overdue.py (step_in_flight - the main runner's step now),
+#              warp2/work/memory_gate.py (floor_bytes - the memory the runner waits for).
 #  Description:
 #    What the window knows about the machine, read away from the window so
 #    it never freezes: a full reading (the snapshot) and a quick one (stopped
@@ -15,6 +17,13 @@
 #    a pause that grows with how long it took — a slow store is read less
 #    often — and every reading keeps a short history, so the charts show how
 #    things moved, not only where they are.
+#    2026-11-08 (BUILD_LOG 1455): the quick reading also carries the main
+#    runner's step in flight (the journals only get a line when a step ends,
+#    so a two-hour step was never shown) and the memory floor the runner
+#    really waits on; each part is read on its own, so one that fails says
+#    "can't tell" instead of "not running" or freezing the rest.
+#    2026-11-09 (BUILD_LOG 1479): the floor is read paced by its own cost
+#    (parts/paced.py) - it walks every process on the machine.
 #  User intention (Andrew): "a check to make sure it is still running", runs
 #    "show visual cues", and the old lesson: a window that reads on a fast
 #    timer freezes the thing it is watching.
@@ -57,24 +66,67 @@ class Reader(QThread):
         self.asked = True
 
     def _quick(self) -> dict:
-        """Intention: stopped or not, and what it is on — cheap, read every second."""
-        from warp2.record.stop import Halt
-        halt = Halt(self.state)
+        """Stopped or not, and what it is on - cheap, read every second.
+
+        Intention (2026-11-08, BUILD_LOG 1455): every part read on its own. A part that cannot be read is None or
+        {} - "can't tell" - never a guess: a failed process read used to say "not running" and offer Start beside
+        a live runner, and a failed health read froze every other reading with it.
+        """
+        stopped, why = None, ""
+        try:
+            from warp2.record.stop import Halt
+            halt = Halt(self.state)
+            stopped = halt.raised()
+            why = str(halt.record().get("reason", "")) if stopped else ""
+        except Exception as exc:
+            noted("warp2/app/feed.py:Reader._quick:stop", exc)
         try:
             from warp2.ask.doing import Doing
             doing = Doing(self.state).says()
         except Exception:
             doing = "Warp: cannot tell just now"
-        stopped = halt.raised()
         try:
             from warp2.record.processes import Processes
             running = any(p.get("role") == "run" and p.get("state") == "running" for p in Processes().snapshot())
-        except Exception:
-            running = False
+        except Exception as exc:
+            noted("warp2/app/feed.py:Reader._quick:processes", exc)
+            running = None
+        return {"stopped": stopped, "why": why, "running": running, "doing": doing, "at": time.time(),
+                "health": self._part("health", self._health), "step": self._part("step", self._step),
+                "floor_mb": self._part("floor", self._floor_mb)}
+
+    def _part(self, name: str, read):
+        """Intention: one part of the quick reading; what could not be read is noted and left empty."""
+        try:
+            return read()
+        except Exception as exc:
+            noted(f"warp2/app/feed.py:Reader._quick:{name}", exc)
+            return None
+
+    def _health(self) -> dict:
+        """Intention: the runner's beat, memory and restarts (warp2/progress/health.py)."""
         from warp2.progress.health import Health
-        return {"stopped": stopped, "why": str(halt.record().get("reason", "")) if stopped else "",
-                "running": running, "doing": doing, "at": time.time(),
-                "health": Health(self.state).read()}
+        return Health(self.state).read()
+
+    def _step(self) -> dict:
+        """Intention: the main runner's step in flight, how long it has run and its usual time (warp2/control/overdue.py)."""
+        from warp2.control.overdue import step_in_flight
+        return step_in_flight(self.state)
+
+    def _floor_mb(self):
+        """The free memory the runner waits for, as it measures it (warp2/work/memory_gate.py), paced by its own cost.
+
+        Intention (BUILD_LOG 1479, measured 2026-11-09 14:35 with py-spy): reading the floor walks every process on
+        the machine, and it was a quarter of the window's busy time when read every second. It is read again only
+        after its own cost times COST_TIMES (parts/paced.py); between, the last reading stands.
+        """
+        from warp2.app.parts.paced import Paced
+        pace = self.__dict__.setdefault("floor_pace", Paced())
+        if pace.due():
+            from warp2.work.memory_gate import floor_bytes
+            with pace.reading():
+                self.floor_last = round(floor_bytes() / 2 ** 20)
+        return self.__dict__.get("floor_last")
 
     def run(self) -> None:
         """Intention: full readings with a cost-based pause; live readings run independently."""
@@ -154,6 +206,10 @@ class Feed(QObject):
             try:
                 import json
                 self.last = json.loads(self.cache_file.read_text(encoding="utf-8"))
+                # Intention (BUILD_LOG 1455): a reading from the last session is said to be one, and its health is
+                # not shown as today's.
+                self.last["cached"] = True
+                (self.last.get("progress") or {}).pop("health", None)
             except Exception:
                 self.last = {}
         self.reader = Reader(self.root, self.state)

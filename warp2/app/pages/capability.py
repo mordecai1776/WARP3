@@ -34,7 +34,11 @@ from warp2.app.parts.worker import later
 # Intention: the colour of each way a run can end.
 ENDED = {"ok": theme.GOOD, "noted": theme.QUIET, "opened": theme.QUIET, "sealed": theme.QUIET,
          "failed": theme.BAD, "error": theme.BAD, "refused": theme.WARN, "cancelled": theme.WARN,
-         "halted": theme.WARN, "already_done": theme.QUIET}
+         "halted": theme.WARN, "already_done": theme.QUIET,
+         # Intention (2026-11-08, BUILD_LOG 1455): outcomes the journals really write, which drew grey here while
+         # the home page drew "passed" green.
+         "passed": theme.GOOD, "done": theme.GOOD, "written": theme.GOOD, "unchanged": theme.QUIET,
+         "broken_test": theme.BAD, "invalid_test": theme.BAD}
 
 
 def ago(seconds) -> str:

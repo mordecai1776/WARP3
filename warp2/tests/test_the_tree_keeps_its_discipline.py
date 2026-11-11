@@ -50,6 +50,8 @@ DECLARED_DOORS = {
             "through SEEDERS in warp2/decide/registry.py",
     "remove": "taking a file away, keeping its bytes — the `connect` answer that "
               "deletes an unused part, and a human verb",
+    "Commands": "the command lane's sender side (warp2/control/commands.py, BUILD_LOG 1079) — called by any "
+                "model or builder with no shell, from outside the warp's own code",
     # Carry doors reopened by Andrew's all-functions directive:
     "weighted": "aggregator method for weighted regime pooling",
     "AirLLMEngine": "low-VRAM layer-by-layer execution engine class",
@@ -130,6 +132,20 @@ DECLARED_DOORS = {
     # crash is checked (handoffs, relay answers). The coming caller is the cockpit's
     # history view of a picture step; when that is built this entry goes.
     "run_of_receipt": "audit join from a journal receipt to its picture child's run, called by hand for now",
+    # The model house's request handler (warp2/house/server.py, BUILD_LOG 1484): Python's http.server calls these by
+    # name for every request; nothing in the tree calls them directly.
+    "do_GET": "http.server's GET door of the model house (warp2/house/server.py)",
+    "do_POST": "http.server's POST door of the model house (warp2/house/server.py)",
+    "log_message": "http.server's logging door, kept quiet in the model house (warp2/house/server.py)",
+    # Coins between machines (warp2/nexus/coins.py, BUILD_LOG 1159): a work receipt's words and its two signatures.
+    # The coming caller is the work lane between machines (one machine asking another to do work); when that is
+    # built these entries go.
+    "receipt": "the words of one piece of work done for another machine — the coming work lane writes them",
+    "sign_as": "the doer's and the asker's signatures on a work receipt — the coming work lane signs with them",
+    "internal": "a machine's internal coins inside its family — read by the coming work lane and the window",
+    "external": "a family's external coins with other families — read by the coming work lane and the window",
+    "between": "what two families owe each other, the only place external coins are paid back — read by the coming "
+               "work lane before it serves a family, and by the window",
 }
 
 

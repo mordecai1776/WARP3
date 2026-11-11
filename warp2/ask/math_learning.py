@@ -552,10 +552,9 @@ class MathLearning:
             self.data: dict[str, Any] = dict(empty)
             self._save_ledger()
             return self.data
-        try:
-            self.data = json.loads(self.ledger_path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            self.data = dict(empty)
+        # Intention (2026-11-07): a ledger that cannot be read stops here (warp2/record/kept_file.py), never read as empty.
+        from warp2.record.kept_file import read_kept
+        self.data = read_kept(self.ledger_path, dict(empty))
         return self.data
 
     def _save_ledger(self) -> None:

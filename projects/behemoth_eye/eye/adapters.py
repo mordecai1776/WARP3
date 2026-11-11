@@ -29,6 +29,7 @@ import torch
 
 from .heads.shapes import Shape
 from .ladder.glimpse import glimpse_width, place_width
+from .ladder.two_reads import reads_width, split_reads, two_ways
 from .space import SPACE_WIDTH
 from .space_pair import SpacePair
 
@@ -63,26 +64,85 @@ class Adapters:
         self.device = str(device)
         self.pairs: dict = {}
         self.maps: dict = {}
+        # Intention (BUILD_LOG 1373): adapters kept at a width their side no longer has (a picture side is read two
+        # ways now) - set aside, saved, never read with the wrong width.
+        self.retired: dict = {}
 
-    def pair_for(self, modality: str, side: str, shape: Shape) -> SpacePair:
-        """Intention: the side's adapter, made for its shape's width the first time it is needed."""
-        key = f"{modality}:{side}"
+    def _made(self, key: str, width: int) -> SpacePair:
+        """Intention: the adapter under `key` at `width`; one kept at another width is retired, never read wrong."""
+        have = self.pairs.get(key)
+        if have is not None and have.width != width:
+            self.retired[key] = have
+            del self.pairs[key]
+            self.maps.pop(key, None)
         if key not in self.pairs:
-            width = glimpse_width(shape) + place_width(shape)
             self.pairs[key] = SpacePair(f"adapter:{key}", width, self.device)
         return self.pairs[key]
 
-    def align(self, modality: str, side: str, shape: Shape, rows: list, where: torch.Tensor) -> dict:
-        """Intention: teach a side's adapter to land these looks at this place in the shared space — where their concept is."""
-        pair = self.pair_for(modality, side, shape)
-        wanted = where.float().reshape(1, -1).expand(len(rows), -1)
-        return pair.learn(torch.from_numpy(np.stack(rows)).float(), wanted)
+    def keys_for(self, modality: str, side: str, shape: Shape) -> list:
+        """The adapter keys of a side: one, or for a picture look read two ways, one per read.
 
-    def read(self, modality: str, side: str, shape: Shape, rows: list) -> torch.Tensor:
-        """Intention: each look's row in the shared space — the fixed keeping map plus the adapter pair's learned leaning."""
-        pair = self.pair_for(modality, side, shape)
-        inputs = torch.from_numpy(np.stack(rows)).float()
+        Intention (Andrew, 2026-11-08 08:05; BUILD_LOG 1374): each read answers on its own -
+        the flower and the square each have their own adapter and their own lesson.
+        """
         key = f"{modality}:{side}"
+        if two_ways(modality, shape):
+            return [f"{key}:flower", f"{key}:square"]
+        return [key]
+
+    def pair_for(self, modality: str, side: str, shape: Shape) -> SpacePair:
+        """Intention: the side's adapter (for a picture side read two ways, the flower read's), made the first time it is needed."""
+        return self.pairs_for(modality, side, shape)[0]
+
+    def pairs_for(self, modality: str, side: str, shape: Shape) -> list:
+        """Intention: every adapter of a side, each made for its read's width; a picture side's one-adapter pair is retired."""
+        keys = self.keys_for(modality, side, shape)
+        if len(keys) == 1:
+            return [self._made(keys[0], reads_width(shape, modality) + place_width(shape))]
+        whole = f"{modality}:{side}"
+        if whole in self.pairs:
+            self.retired[whole] = self.pairs.pop(whole)
+            self.maps.pop(whole, None)
+        return [self._made(k, glimpse_width(shape) + place_width(shape)) for k in keys]
+
+    def _parts(self, modality: str, shape: Shape, rows: list) -> list:
+        """Intention: the rows as each adapter of the side reads them - whole, or split into the flower and the square."""
+        inputs = np.stack(rows)
+        if two_ways(modality, shape):
+            return [torch.from_numpy(part).float() for part in split_reads(inputs, shape)]
+        return [torch.from_numpy(inputs).float()]
+
+    def align(self, modality: str, side: str, shape: Shape, rows: list, where: torch.Tensor) -> dict:
+        """Teach a side's adapters to land these looks at this place in the shared space - where their concept is.
+
+        Intention: for a picture side read two ways, each read is taught on its own,
+        toward the same place, so each must find the concept by itself.
+        """
+        said = {}
+        wanted = where.float().reshape(1, -1).expand(len(rows), -1)
+        for key, pair, inputs in zip(self.keys_for(modality, side, shape), self.pairs_for(modality, side, shape),
+                                     self._parts(modality, shape, rows)):
+            said[key] = pair.learn(inputs, wanted.to(inputs.device) if wanted.device != inputs.device else wanted)
+        return said
+
+    def _landing(self, key: str, pair: SpacePair, inputs: torch.Tensor) -> torch.Tensor:
+        """Intention: one adapter's answer - the fixed keeping map plus its pair's learned leaning, in -1..1."""
         if key not in self.maps:
             self.maps[key] = keeping_map(key, inputs.size(1))
         return torch.tanh(_scaled(inputs @ self.maps[key]) + pair.leaning(inputs))
+
+    def read_each(self, modality: str, side: str, shape: Shape, rows: list) -> list:
+        """Intention: each adapter's own answer for the looks - for a picture side, the flower's and the square's apart."""
+        return [self._landing(k, p, x) for k, p, x in zip(self.keys_for(modality, side, shape),
+                                                          self.pairs_for(modality, side, shape),
+                                                          self._parts(modality, shape, rows))]
+
+    def read(self, modality: str, side: str, shape: Shape, rows: list) -> torch.Tensor:
+        """Each look's row in the shared space.
+
+        Intention: one adapter's answer, or for a picture side the flower's and the
+        square's answers averaged - each has learned to land the concept on its own,
+        so where they agree the row is sure and where one is lost the other carries it.
+        """
+        each = self.read_each(modality, side, shape, rows)
+        return each[0] if len(each) == 1 else torch.stack(each).mean(0)

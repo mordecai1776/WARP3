@@ -6,20 +6,29 @@
 #  Uses      : warp2/app/capabilities.py (what each lane is doing and whose
 #              capability it is), warp2/app/pages/capability.py (ago,
 #              said_of, ENDED), warp2/app/parts/worker.py,
-#              warp2/app/parts/health_card.py (the machine's health), PySide6,
-#              qfluentwidgets.
+#              warp2/app/parts/health_card.py (the machine's health),
+#              warp2/app/parts/standing_words.py (the step in flight),
+#              warp2/app/parts/paced.py (the lanes read paced by their cost),
+#              PySide6, qfluentwidgets.
 #  Description:
 #    What the warp is doing right now, always in view beside whatever page is
 #    open: for each lane (the card lane and the web lane), the capability
 #    that is running, the step, what it is on, how long ago, how it ended,
 #    what it said, and that capability's last few runs. Click the
 #    capability's name to open its tab. Read again on every quick reading
-#    (about a second), from the ends of the journals only. A tab can add its
-#    own part under the lanes (`carry`) — the Eye tab adds what the Eye uses
-#    now — so what the warp does and what that tab shows are one view.
+#    (about a second), from the ends of the journals only.
 #  User intention (Andrew, 2026-09-25): "lets have a dual thing where insted
 #    of idol we have the current active thing pop up to the right of the
 #    window" — "like added on as a new constant view".
+#    2026-11-08 (BUILD_LOG 1455): the card lane shows the main runner's step
+#    in flight with how long it has run against its usual time, coloured
+#    warmer the further past (the journals only get a line when a step ends,
+#    so a two-hour step showed as the last finished one); the runner pill
+#    says "can't tell" when the process list could not be read.
+#    2026-11-09 (BUILD_LOG 1480): the Eye's in-use panel is no longer carried
+#    here ("lets get rid of the eye in use now").
+#    2026-11-09 (BUILD_LOG 1479): the lanes are read again only after their
+#    own cost times COST_TIMES (parts/paced.py), not every second.
 # ============================================================================
 from __future__ import annotations
 
@@ -193,8 +202,10 @@ class RunningEngineCard(CardWidget):
             _badge(self.card_badge, c_now.get("ago"), c_now)
         else:
             self.card_verb.setText("—")
-            self.card_detail.setText("nothing written yet")
+            self.card_detail.setText("alive, between steps" if (c_now or {}).get("heartbeat_age") is not None
+                                     else "nothing written yet")
             _badge(self.card_badge, None, c_now)
+        self._step_in_flight()
 
         # Web Lane
         w_now = now_map.get("web")
@@ -219,19 +230,37 @@ class RunningEngineCard(CardWidget):
             _badge(self.web_badge, w_now.get("ago"), w_now)
         else:
             self.web_verb.setText("—")
-            self.web_detail.setText("nothing written yet")
+            self.web_detail.setText("alive, between steps" if (w_now or {}).get("heartbeat_age") is not None
+                                    else "nothing written yet")
             _badge(self.web_badge, None, w_now)
+
+    def _step_in_flight(self) -> None:
+        """Intention: the main runner's step now, over the last finished one - how long it has run against its
+        usual time, warmer the further past (BUILD_LOG 1455)."""
+        from warp2.app.parts.standing_words import blend, step_heat, step_words
+        step = getattr(self, "in_flight", None) or {}
+        if not step.get("verb"):
+            return
+        self.card_verb.setText(str(step["verb"]).replace("_", " ").capitalize())
+        self.card_detail.setText(f"running now: {step_words(step)}")
+        heat = step_heat(step)
+        self.card_badge.setText("running long" if step.get("overdue") else "running")
+        self.card_badge.setStyleSheet(f"color: {blend(theme.GOOD, theme.BAD, heat) if heat is not None else theme.GOOD}; font-size: 10px;")
 
     def show_state(self, stand: dict) -> None:
         """Intention: the pill says what is true of the runner — ALL_STOP raised, running, or not running."""
         if not isinstance(stand, dict) or not ("running" in stand or "stopped" in stand):
             return
+        self.in_flight = stand.get("step") or {}
         if stand.get("stopped"):
             self.status_pill.set("ALL_STOP raised", theme.BAD)
+        elif stand.get("running") is None:
+            self.status_pill.set("Runner: can't tell", theme.QUIET)
         elif stand.get("running"):
             self.status_pill.set("Runner up", theme.GOOD)
         else:
             self.status_pill.set("Runner not running", theme.WARN)
+        self._step_in_flight()
 
 
 class LaneView(QFrame):
@@ -353,10 +382,11 @@ class NowView(QFrame):
             lv.setVisible(False)
             self.lanes[key] = lv
             lv.cap.clicked.connect(lambda k=key: self._open(self.lanes[k].key))
-        self.carried = None
         self.extra = QVBoxLayout()
         self.open_cap = None
         self._asked = False
+        from warp2.app.parts.paced import Paced
+        self._pace = Paced()
 
         from warp2.app.parts.user_tasks_view import UserTasksView
         self.user_tasks = UserTasksView(feed)
@@ -382,13 +412,20 @@ class NowView(QFrame):
             self.doing.setText(str(stand["doing"]))
         if isinstance(stand, dict):
             self.running_card.show_state(stand)
-        if self._asked:
+        if self._asked or not self._pace.due():
             return
         self._asked = True
         later(self._read_now, self._fill, lambda _w: setattr(self, "_asked", False))
 
     def _read_now(self) -> dict:
-        """Intention: off-thread read of what each lane is on now, its capability, and that capability's runs."""
+        """Intention: off-thread read of what each lane is on now, its capability, and that capability's runs - paced
+        by its own cost (BUILD_LOG 1479, measured 2026-11-09: it read and decoded the journals every second, nearly a
+        third of the window's busy time)."""
+        with self._pace.reading():
+            return self._read_now_once()
+
+    def _read_now_once(self) -> dict:
+        """Intention: what each lane is on now, its capability, and that capability's runs."""
         entries = self.caps.entries()
         caps = self.caps.all(entries)
         now = self.caps.now(entries, caps)
@@ -412,19 +449,6 @@ class NowView(QFrame):
                 lv.show_now(now_map[key], caps_map.get(now_map[key]["owner"]), runs_map.get(now_map[key]["owner"], []))
             else:
                 lv.show_now(None, None, [])
-
-    def carry(self, widget) -> None:
-        """Compatibility: right sidebar holds user-tasked work; carried widget preserved and made visible."""
-        if self.carried is not None and self.carried is not widget:
-            try:
-                self.extra.removeWidget(self.carried)
-            except Exception:  # Intention: the old widget may already be gone from the sidebar; the new one is carried either way.
-                pass
-        self.carried = widget
-        if widget is not None:
-            self.extra.addWidget(widget)
-            widget.setVisible(True)
-            widget.show()
 
     def _open(self, key: str) -> None:
         """Intention: open a capability's page when its lane is clicked, if the window gave a way to open one."""

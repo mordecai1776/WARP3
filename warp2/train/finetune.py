@@ -6,12 +6,17 @@
 #  Uses      : warp2.train.lora, warp2.util, warp2/tags/dehydrate.py (convert_text),
 #              warp2/train/teach_order.py (every row, ordered by weight),
 #              warp2/train/answer_loss.py (chat_parts — prompt and answer apart),
-#              warp2/train/teach_example.py (one example, answer-weighted, in pieces).
+#              warp2/train/teach_example.py (one example, answer-weighted, in pieces),
+#              warp2/train/validation.py (rows held back, read as the round goes; the
+#              best adapter kept and the round ended when they stop improving - BUILD_LOG 1488).
 #  Description:
 #    PyTorch LoRA fine-tuning runner for local models. Trains parameter-efficient
 #    adapter layers on local models using supervised ground-truth datasets.
 #  User intention (Andrew):
 #    "Get the models to where they should be for a task."
+#    2026-11-09 21:46 (BUILD_LOG 1488): "let's get all that in there" - a
+#    round is read on rows held back from it, keeps its best adapter, and ends
+#    when they stop improving.
 # ============================================================================
 from __future__ import annotations
 
@@ -222,6 +227,12 @@ class LoRATrainer:
         # Intention: the examples this round teaches — all of them, unless the
         # person set a cap.
         active_samples = samples if max_steps is None else samples[:int(max_steps)]
+        # Intention (BUILD_LOG 1488): some rows are held back and never taught; the round is read on them
+        # (warp2/train/validation.py).
+        from warp2.train.validation import BestSoFar, check_every, held_back, loss_on
+        active_samples, validation = held_back(active_samples)
+        watch = BestSoFar()
+        best_dir = None
         started = time.monotonic()
         epoch_history = []
         told = Progress(self.state_dir)
@@ -348,11 +359,35 @@ class LoRATrainer:
                     optimizer.step()
                     optimizer.zero_grad()
 
+                def parts_of(row):
+                    """Intention: a row's prompt and answer, exactly as it is taught."""
+                    return chat_parts(convert_text(row.get("instruction", "")), row.get("response", ""))
+
+                def read_held_back(ep, step):
+                    """Intention (BUILD_LOG 1488): the loss on the rows held back; the adapter kept when it is the
+                    lowest so far; "stop" the first time it rises above the lowest."""
+                    nonlocal best_dir
+                    if not validation:
+                        return ""
+                    loss = loss_on(peft_model, tokenize, validation, int(max_length), device, amp_dtype, use_cuda,
+                                   parts_of)
+                    said = watch.read(loss)
+                    told.say("held_back", epoch=ep, step=step, loss=None if loss is None else round(loss, 4),
+                             rows=len(validation), said=said, seconds=round(time.monotonic() - started, 1))
+                    if said == "keep":
+                        best_dir = self.ckpt_dir / "adapter-best"
+                        peft_model.save_pretrained(str(best_dir))
+                    return said
+
+                every = check_every(len(validation)) if validation else 0
+                stopped_early = False
                 # Intention (2026-10-09, check A12): every example actually
                 # taught, over all epochs. A round that taught none is not a
                 # completed round, whatever else happened.
                 taught_steps = 0
                 for ep in range(1, epochs + 1):
+                    if stopped_early:
+                        break
                     peft_model.train()
                     total_loss = 0.0
                     step_count = 0
@@ -411,6 +446,16 @@ class LoRATrainer:
                                  weight=round(weight, 4),
                                  seconds=round(time.monotonic() - started, 1))
 
+                        # Intention (BUILD_LOG 1488): read on the held-back rows as the round goes; the first rise
+                        # above the lowest ends the round where it stands.
+                        if every and step_count % every == 0:
+                            if pending:
+                                step_now()
+                                pending = 0
+                            if read_held_back(ep, step_count) == "stop":
+                                stopped_early = True
+                                break
+
                         # User intention (Andrew, 2026-09-27):
                         # "and if it is training and it hits this it trains like this on all of its data in that thing like this."
                         if unweighted_loss <= 0.05 and not cluster_expanded:
@@ -442,10 +487,12 @@ class LoRATrainer:
                         pending = 0
                     taught_steps += step_count
                     avg_train_loss = total_loss / max(1, step_count)
+                    if not stopped_early and read_held_back(ep, step_count) == "stop":
+                        stopped_early = True
                     epoch_history.append({
                         "epoch": ep,
                         "train_loss": round(avg_train_loss, 4),
-                        "eval_loss": None,
+                        "eval_loss": watch.readings[-1] if watch.readings else None,
                     })
 
                 if taught_steps == 0:
@@ -457,7 +504,15 @@ class LoRATrainer:
 
                 # Persist actual adapter tensors, not checkpoint metadata alone.
                 adapter_dir = self.ckpt_dir / ("adapter-" + str(time.time_ns()))
-                peft_model.save_pretrained(str(adapter_dir))
+                # Intention (BUILD_LOG 1488): the round's adapter is the one kept where the held-back loss was lowest,
+                # when one was kept; a round with nothing held back keeps its last, as before.
+                if best_dir is not None and (best_dir / "adapter_config.json").is_file():
+                    import shutil
+                    shutil.move(str(best_dir), str(adapter_dir))
+                    told.say("kept_best", held_back_loss=round(watch.best, 4), readings=len(watch.readings),
+                             stopped_early=stopped_early)
+                else:
+                    peft_model.save_pretrained(str(adapter_dir))
                 tokenizer.save_pretrained(str(adapter_dir))
                 if not (adapter_dir / "adapter_config.json").is_file() or not any(
                     (adapter_dir / name).is_file()
@@ -486,6 +541,9 @@ class LoRATrainer:
             "learning_rate": learning_rate,
             "final_train_loss": epoch_history[-1]["train_loss"],
             "final_eval_loss": epoch_history[-1]["eval_loss"],
+            "best_eval_loss": None if watch.best is None else round(watch.best, 4),
+            "eval_readings": list(watch.readings),
+            "held_back_rows": len(validation),
             "history": epoch_history,
             "seconds": duration,
             "trained_at": now_iso(),

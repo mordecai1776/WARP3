@@ -3,8 +3,8 @@
 # ============================================================================
 #  Pathway   : WARP2/warp2/work/side/turns.py
 #  Used by   : warp2/work/loop.py (Loop.run, once per pass).
-#  Uses      : warp2/work/side/{shared,asked,depth_lessons,true_image_lessons,images,triage,games,code,logic,maths,fleet,
-#              proofs,pairs,eye,chat,wise_men,inflate,builds,models_life,gate_candles,break_down,refine,turn_book,blender,capability,make_eye,tag_catchup,practice,doctor,assemble_webs,tag_types,keep_outputs,raw_capture_backlog,picture_concepts,picture_pull}.py, warp2/work/cadence.py (via the
+#  Uses      : warp2/work/side/{shared,asked,depth_lessons,true_image_lessons,images,triage,games,code,make_code,house_steps,logic,maths,fleet,
+#              proofs,pairs,eye,chat,wise_men,inflate,builds,models_life,gate_candles,break_down,refine,turn_book,blender,capability,make_eye,tag_catchup,practice,doctor,assemble_webs,tag_types,keep_outputs,raw_capture_backlog,seed,share,picture_concepts,picture_pull}.py, warp2/work/cadence.py (via the
 #              loop), warp2/ask/waiting.py, warp2/record/pathway.py (act),
 #              warp2/work/lanes.py (which steps this process's lane owns),
 #              warp2/work/side/failures.py (StepFailures — spacing a step that
@@ -21,6 +21,7 @@
 #  User intention (Andrew, 2026-09-18):
 #    "First we need to make sure all of the parts are hooked up inside of it."
 #    Chose: hook them into Loop.run, not keep the hand-made loop.
+#    2026-11-09 19:05 (BUILD_LOG 1484): the model house's two turns.
 # ============================================================================
 from __future__ import annotations
 
@@ -34,8 +35,10 @@ from warp2.work.side.break_down import BreakDownStep
 from warp2.work.side.picture_concepts import PictureConceptsStep
 from warp2.work.side.concept_datasets_step import ConceptDatasetsStep
 from warp2.work.side.graph_play import EvolveOnGraphStep
+from warp2.work.side.house_steps import HouseDrawStep, TagLoraStep
 from warp2.work.side.picture_pull import PicturePullStep
 from warp2.work.side.capability import CapabilityStep
+from warp2.work.side.components import ComponentsStep
 from warp2.work.side.builds import BuildRecord
 from warp2.work.side.chat import ChatStep
 from warp2.work.side.code import CodeStep
@@ -53,6 +56,7 @@ from warp2.work.side.keep_outputs import KeepOutputsStep
 from warp2.work.side.raw_capture_backlog import RawCaptureBacklogStep
 from warp2.work.side.logic import LogicStep
 from warp2.work.side.make_eye import MakeEyeStep
+from warp2.work.side.make_code import MakeCodeStep
 from warp2.work.side.maths import MathStep
 from warp2.work.side.practice import PracticeStep
 from warp2.work.side.tag_catchup import TagCatchUpStep
@@ -61,6 +65,10 @@ from warp2.work.side.models_life import ModelLifeStep
 from warp2.work.side.pairs import PairsStep
 from warp2.work.side.proofs import ProofStep
 from warp2.work.side.refine import RefineStep
+from warp2.work.side.publish import PublishStep
+from warp2.work.side.keep_kg_small import KeepKgSmallStep
+from warp2.work.side.seed import SeedStep
+from warp2.work.side.share import ShareStep
 from warp2.work.side.self_repair import SelfRepair
 from warp2.work.side.shared import Shared
 from warp2.work.side.webs import WebsStep
@@ -104,8 +112,16 @@ class _AdaptiveShare(float):
 # Intention: the dataset step first among equals (Andrew, 2026-09-24: "lets
 # do that just to test it to see what it looks for") — a step never run goes
 # first in list order (turn_book.py), so first here means it runs next.
-ORDER = (RefineStep, DoctorSweepStep, MakeEyeStep, TagCatchUpStep, PracticeStep, CapabilityStep, ImageFeedbackStep, AskedImageStep, DepthLessonsStep, TrueImageLessonsStep, ImagesStep, TriageStep, GamesStep,
-         CodeStep, LogicStep, MathStep, FleetStep, ProofStep, PairsStep, BlenderStep, EyeStep, ChatStep, WiseMenStep, InflateStep, KeepOutputsStep,
+ORDER = (RefineStep, DoctorSweepStep, MakeEyeStep, TagCatchUpStep, PracticeStep, CapabilityStep, ComponentsStep, ImageFeedbackStep, AskedImageStep, DepthLessonsStep, TrueImageLessonsStep, ImagesStep, TriageStep, GamesStep,
+         # Intention (Andrew, 2026-11-08 20:44: code "should be looking for new types of code ... different ways to
+         # write different types of codes ... looking for examples as well"; BUILD_LOG 1466): tasks with tests and
+         # examples found, written, fixed and written other ways (warp2/work/side/make_code.py).
+         CodeStep, MakeCodeStep,
+         # Intention (Andrew, 2026-11-09 19:05: "holds models like ollama and comfy could inside the warp ... add back
+         # in loras ... keep the bulk on the eye still"; BUILD_LOG 1484): the house draws a person's ask once beside the
+         # Eye's own work, and one house model learns a little of the Eye's tags (warp2/work/side/house_steps.py).
+         HouseDrawStep, TagLoraStep,
+         LogicStep, MathStep, FleetStep, ProofStep, PairsStep, BlenderStep, EyeStep, ChatStep, WiseMenStep, InflateStep, KeepOutputsStep,
          WebsStep, AssembleWebsStep, TagTypesStep, ModelLifeStep, GateCandlesStep, BreakDownStep,
          PictureConceptsStep, PicturePullStep,
          # Intention (Andrew, 2026-10-28: "Evolve on graph ... try to add that in too"; BUILD_LOG 894): the graph plays
@@ -114,6 +130,21 @@ ORDER = (RefineStep, DoctorSweepStep, MakeEyeStep, TagCatchUpStep, PracticeStep,
          # Intention (Andrew, 2026-11-01: "Wait have the warp itself do it"): the Eye's raw captures written before
          # they were dehydrated when made, a bounded batch a turn, into the KG (warp2/work/side/raw_capture_backlog.py).
          RawCaptureBacklogStep,
+         # Intention (Andrew, 2026-11-10 21:17: "Build it all in and have it active as needed in it building itself";
+         # BUILD_LOG 1504): the warp keeps its own knowledge graph dehydrated with web tags, each closed segment read
+         # back before it counts (warp2/work/side/keep_kg_small.py).
+         KeepKgSmallStep,
+         # Intention (Andrew, 2026-11-02: "we need to get it building the warp seed"; BUILD_LOG 1073): the warp grows
+         # its own seed from the tree when the tree moved (warp2/work/side/seed.py).
+         SeedStep,
+         # Intention (Andrew, 2026-11-03: "all of the ones connected should have the same updating public kg"; BUILD_LOG
+         # 1155): the public side out to this machine's feed, and every other machine's in (warp2/work/side/share.py).
+         ShareStep,
+         # Intention (Andrew, 2026-11-10 02:13: "we need an automatic"; BUILD_LOG 1492): what is public - the seed
+         # when it moved, every new chunk of the public feed - checked for anything that could help someone into a
+         # machine, and sent to the public place (warp2/work/side/publish.py). After the seed and the share, so it
+         # sends what they just made.
+         PublishStep,
          # Intention (Andrew, 2026-10-28; BUILD_LOG 868): the concept pairs fed by the dataset generation system.
          # (BUILD_LOG 895: kept last, where Andrew's design test reads it.)
          ConceptDatasetsStep)
@@ -188,12 +219,12 @@ class SideTurns:
         entry (score, rate, last level, seconds, observations), so a restart
         goes on from the record, not from nothing.
         """
-        try:
-            data = json.loads(self._gain_path.read_text(encoding="utf-8"))
-        except (OSError, ValueError, TypeError):
-            return self._gains
+        # Intention (2026-11-07): a torn gains file stops the lane rather than losing the other lane's records.
+        from warp2.record.kept_file import read_kept
+        data = read_kept(self._gain_path, dict)
         if not isinstance(data, dict):
-            return self._gains
+            from warp2.record.kept_file import UnreadableKept
+            raise UnreadableKept(f"{self._gain_path} holds a {type(data).__name__}, not the gains dict")
         for name, row in data.items():
             if isinstance(row, dict):
                 self._take_row(str(name), row)
@@ -559,6 +590,13 @@ class SideTurns:
         body = step.child()
         if body is not None:
             step.before_child()
+            # Intention (Andrew, 2026-11-10 17:10: "Put it in everywhere"; BUILD_LOG 1499): EVERY CHILD BODY RUNS
+            # INSIDE ITS STEP'S TURN. A step run here already does (`_turn_of`); a child body did only when it opened
+            # a clock itself, and train_pairs' did not (it ran 6 hours). A step that opens its own turn once what it
+            # works on is loaded keeps doing so (`opens_its_turn`).
+            if getattr(step, "opens_its_turn", False) is not True:
+                from warp2.work.side.clocked_child import ClockedChild
+                body = ClockedChild(body, self._turn_seconds(step))
         # Intention (BUILD_LOG 1008): a step run here runs inside its own turn — every look the Eye takes for it ends
         # with the turn (eye/turn_clock.py). The turn is the step's own measure when it has one (`turn_seconds` or
         # `_earned`), else the one-turn cap the trainers share, by this step's share of the machine. A child body
@@ -589,20 +627,30 @@ class SideTurns:
         # what it works on is loaded is not clocked here as well — the sooner clock would count its loading.
         if getattr(step, "opens_its_turn", False) is True:
             return nullcontext()
+        from projects.behemoth_eye.eye.turn_clock import turn
+        return turn(SideTurns._turn_seconds(step))
+
+    @staticmethod
+    def _turn_seconds(step) -> float:
+        """Intention (BUILD_LOG 1008; 1499: one measure for a step run here and for one run in a child): the seconds
+        a step's turn is given - its own measure when it has one (`turn_seconds` or `_earned`), else the one-turn cap
+        the trainers share, by this step's share of the machine."""
         seconds = None
         for name in ("turn_seconds", "_earned"):
             own = getattr(step, name, None)
             if callable(own):
                 try:
                     seconds = float(own())
-                except Exception:  # noqa: BLE001 — a step's own measure failing is no reason to run it unclocked
-                    seconds = None
+                except Exception as exc:  # noqa: BLE001
+                    # Intention (2026-11-07): a step whose own measure fails is not run on a substituted number; the
+                    # turn is refused with the reason, and the journal says so.
+                    raise RuntimeError(f"{getattr(step, 'verb', step)}: its own turn measure ({name}) failed: "
+                                       f"{type(exc).__name__}: {exc}") from exc
                 break
         if seconds is None:
             from warp2.work.side.true_image_lessons import UNTRAINED_TURN_SECONDS
             seconds = float(UNTRAINED_TURN_SECONDS) * float(getattr(step, "share", 1.0) or 1.0)
-        from projects.behemoth_eye.eye.turn_clock import turn
-        return turn(max(float(seconds), 1e-6))
+        return max(float(seconds), 1e-6)
 
     def _learn_from(self, step, done: dict, spent: float) -> None:
         """Keep the streak, and turn a failure into work to fix it.

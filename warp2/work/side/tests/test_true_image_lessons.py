@@ -880,6 +880,15 @@ def test_a_cut_turn_keeps_its_saved_lessons_and_is_filed_as_its_own_marker_row(t
     assert "after_cut" not in step.body(), "a turn after a turn that ended is not a turn after a cut"
 
 
+
+def _kind_keeps(progress: dict, **kept) -> None:
+    """Intention (BUILD_LOG 1072, 1080): each kind keeps its own rung and streak in its place row (progress.json
+    places[kind]) and the turn takes them back from there, so a test that sets the turn's rung or streak sets them in
+    every kept kind's row too - else the kind's own row (filed by the turn before) puts its own back."""
+    for row in (progress.get("places") or {}).values():
+        if isinstance(row, dict):
+            row.update(kept)
+
 def test_a_lesson_whose_error_barely_showed_neither_adds_to_nor_breaks_the_streak(tmp_path, monkeypatch):
     """Intention (Andrew, 2026-10-28 03:16, plan step 2; BUILD_LOG 845): a lesson whose error changed its picture
     less than the step's own lowest quarter is taught and kept, marked `nothing_to_see`, and leaves the streak as it
@@ -895,6 +904,7 @@ def test_a_lesson_whose_error_barely_showed_neither_adds_to_nor_breaks_the_strea
     # set-aside — this test is about the streak, which the verdict leaves alone when the evidence is still going.
     progress["results"] = [dict(first, off_shown=1.0, off_corrected=0.9 if i % 2 else 1.1) for i in range(30)]
     progress["streak"] = 3
+    _kind_keeps(progress, streak=3)
     kept.write(progress)
     real = error_concept.ErrorConcept.teach
 
@@ -1168,6 +1178,7 @@ def test_the_turn_works_at_the_biggest_size_this_machine_can_train_at(tmp_path, 
     progress["results"] = ([dict(first, rung=3, seconds={"pair": 4000.0}, at=float(i)) for i in range(4)]
                            + [dict(first, rung=2, seconds={"pair": 0.01}, at=10.0 + i) for i in range(4)])
     progress["rung"] = 3
+    _kind_keeps(progress, rung=3)
     kept.write(progress)
     monkeypatch.setattr(module, "TURN_SECONDS", 20.0)
     monkeypatch.setattr(module, "UNTRAINED_TURN_SECONDS", 20.0)

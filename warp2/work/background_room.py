@@ -1,0 +1,212 @@
+# WARP2/warp2/work/background_room.py
+#
+# ============================================================================
+#  Pathway   : WARP2/warp2/work/background_room.py
+#  Used by   : projects/behemoth_eye/eye/keeping.py (machine: the line
+#              make_room keeps the machine within), warp2/work/memory_gate.py
+#              (floor_bytes: the one floor the runner and the picture work
+#              keep), and anything else that asks how much room the rest of
+#              the machine needs. Kept in warp2 so every process and both
+#              import names of the Eye share one room.
+#  Uses      : psutil, projects/behemoth_eye/eye/save_pace.py (SavePace:
+#              how often to look).
+#  Description:
+#    The room the rest of the machine needs. The WARP may run full tilt, but
+#    the machine always has something else running beside it, and the WARP
+#    must leave room for it. The room is measured, never set: the largest
+#    program outside the WARP seen on this machine (its working set, the
+#    memory it really uses), kept as the most seen so far. While the
+#    machine's free memory is less than that, the WARP gives memory back.
+#    The largest is found by size first; only the biggest few command lines are
+#    read (BUILD_LOG 1480).
+#    The model servers the WARP asks (Ollama's) are the WARP's own, not a
+#    program beside it (BUILD_LOG 1481).
+#  User intention (Andrew, 2026-11-08 15:39): "we can't have the program
+#    taking up the entire RAM of the device ... it needs to be an adaptive
+#    system to where it can run full tilt, but it needs to ... at least leave
+#    enough for a simple game like Oxygen Not Included to run in the
+#    background." Measured that day: the runner held 10 GB private on a
+#    16.8 GB machine, 8 GB of it pushed to the page file, and one step ran
+#    five hours.
+#    2026-11-08 17:10, Andrew: "It says its still not running fix it" - the
+#    runner waited with Oxygen Not Included open: the room was asked for
+#    again on top of the game already holding it (4 GB more free while the
+#    game used 4 GB), which a machine with the game open never has. The room
+#    still to keep is the most the program needed less what it holds now
+#    (BUILD_LOG 1444).
+# ============================================================================
+"""How much memory the WARP leaves free for the rest of the machine."""
+from __future__ import annotations
+
+import os
+import time
+from pathlib import Path
+
+from projects.behemoth_eye.eye.save_pace import SavePace
+
+# Intention: memory the system itself keeps for its own book-keeping, shown as processes; they
+# are not a program the person runs beside the WARP. Names, not sizes.
+NOT_A_PROGRAM = frozenset({"system", "registry", "memcompression", "system idle process", "idle", "secure system"})
+
+# Intention (BUILD_LOG 1481): the model servers the WARP asks (models.json) are its own, not a program the person
+# runs beside it. Counted as outside (measured 2026-10-29 to 11-09: up to 12 GB of llama-server), the WARP kept room
+# free for its own models on top of the models themselves. Names, not sizes.
+WARP_SERVERS = frozenset({"ollama.exe", "ollama", "ollama app.exe", "llama-server.exe", "llama-server",
+                          "ollama_llama_server.exe", "ollama_llama_server"})
+
+
+def _warp_root() -> str:
+    """Intention: the WARP2 folder, so its own processes (runner, children, tests, the window) are not counted as outside."""
+    return str(Path(__file__).resolve().parents[2]).lower()
+
+
+class OutsideLook:
+    """One look at the machine: the largest program outside the WARP, and what is free now.
+
+    Intention: the smallest thing that reads the processes once; a process that cannot be read
+    is passed over, as it is not this look's to explain.
+    """
+
+    def __init__(self, root: str = "") -> None:
+        """Intention: the WARP2 folder to tell the WARP's own processes by; the running WARP's own when not given."""
+        self.root = (root or _warp_root()).lower()
+
+    def _ours(self, proc) -> bool:
+        """Intention: a process of the WARP itself - any whose command line names the WARP2 folder, or one of the model
+        servers it asks."""
+        name = str((getattr(proc, "info", None) or {}).get("name") or "").lower()
+        if name in WARP_SERVERS:
+            return True
+        try:
+            line = " ".join(proc.cmdline() or []).lower()
+        except Exception:  # fault: ok - a process that will not show its command line is not ours to count
+            return False
+        return self.root in line
+
+    def largest(self) -> tuple:
+        """(working-set bytes, name) of the largest program outside the WARP right now.
+
+        Intention (BUILD_LOG 1480, measured 2026-11-09: one look took 8 s in the window and stalled its health card):
+        the sizes are read for every process, which is cheap, and the command line - the costly part - only for the
+        largest, going down until one is not the WARP's own. Most looks read one command line, not dozens.
+        """
+        import psutil
+        sized = []
+        for proc in psutil.process_iter(["name", "memory_info"]):
+            try:
+                name = str(proc.info.get("name") or "")
+                rss = int(getattr(proc.info.get("memory_info"), "rss", 0) or 0)
+            except Exception:  # fault: ok - a process gone mid-look is skipped
+                continue
+            if rss > 0 and name.lower() not in NOT_A_PROGRAM and proc.pid != os.getpid():
+                sized.append((rss, name, proc))
+        sized.sort(key=lambda item: -item[0])
+        for rss, name, proc in sized:
+            if not self._ours(proc):
+                return rss, name
+        return 0, ""
+
+    @staticmethod
+    def free() -> tuple:
+        """(free bytes, total bytes) of the machine's memory now."""
+        import psutil
+        vm = psutil.virtual_memory()
+        return int(vm.available), int(vm.total)
+
+
+class BackgroundRoom:
+    """The room kept free for the rest of the machine: the largest outside program seen so far.
+
+    Intention: kept in a small file beside the Eye, so the most ever needed is remembered across
+    restarts - a game closed now will be opened again. The processes are looked at only as often
+    as the look is worth its own measured cost (SavePace), so asking is cheap.
+    """
+
+    def __init__(self, path: Path | None = None, look: OutsideLook | None = None) -> None:
+        """Intention: the room remembered from its file (none kept when no file), and how the machine is looked at."""
+        self.path = Path(path) if path is not None else None
+        self.look = look or OutsideLook()
+        self.pace = SavePace()
+        self.most, self.by = self._read()
+        self.now = (0, "")
+
+    def _read(self) -> tuple:
+        """Intention: the most seen and by which program, from the record beside the Eye; nothing kept is a fresh start."""
+        if self.path is None:
+            return 0, ""
+        from warp2.record.kept_file import UnreadableKept, read_kept
+        try:
+            kept = read_kept(self.path, {})
+        except UnreadableKept:  # fault: ok - an unreadable record is left as it is; the room is measured again
+            return 0, ""
+        by = str(kept.get("by", ""))
+        # Intention (BUILD_LOG 1481): a most kept for one of the WARP's own model servers was never room for the rest
+        # of the machine; it is measured again.
+        if by.lower() in WARP_SERVERS:
+            return 0, ""
+        return int(kept.get("most", 0)), by
+
+    def _write(self) -> None:
+        """Intention: the most seen kept whole beside the Eye, so a restart remembers it."""
+        if self.path is None:
+            return
+        from warp2.record.kept_file import write_kept
+        try:
+            write_kept(self.path, {"most": self.most, "by": self.by, "when": time.strftime("%Y-%m-%d %H:%M:%S")})
+        except OSError:  # fault: ok - the room is still kept in memory; the file is only its memory across restarts
+            pass
+
+    def needed(self) -> int:
+        """The bytes still to keep free for the rest of the machine, looking again when a look is due."""
+        self._look_when_due()
+        return self.owed()
+
+    def owed(self) -> int:
+        """The room not yet taken: the most the program needed, less what that program holds now.
+
+        Intention (2026-11-08 17:10, BUILD_LOG 1444): while the game runs it already holds its memory, and that is
+        counted in what the machine uses; asking for its whole room again on top of it is counting it twice, and the
+        WARP waited for memory it could never have. Room for it to grow back to its most is still kept; when it is
+        closed, all of its room is kept so it can open again.
+        """
+        size, name = self.now
+        if name and name == self.by:
+            return max(0, self.most - size)
+        return self.most
+
+    def _look_when_due(self) -> None:
+        """Intention: one look at the machine, only as often as it is worth its cost; the largest kept as the most."""
+        if self.pace.due():
+            started = self.pace.began()
+            try:
+                size, name = self.look.largest()
+            except Exception:  # fault: ok - without a look the last room stands
+                size, name = 0, ""
+            self.pace.ended(started)
+            self.now = (size, name)
+            if size > self.most:
+                self.most, self.by = size, name
+                self._write()
+
+    def line(self) -> tuple:
+        """(in use plus the room kept, the machine's size) in bytes - over the size means give memory back.
+
+        Intention: the same shape keeping.room gives make_room (held, size), so the one rule lets a
+        pair go: what the machine uses, plus what the rest of it needs kept free, must fit the machine.
+        """
+        free, total = self.look.free()
+        return (total - free) + self.needed(), total
+
+
+_ROOM: dict = {}
+
+
+def background_room(folder: Path | None = None) -> BackgroundRoom:
+    """Intention: one room per process (and per record file), so its look's pace and most-seen are shared; asked
+    without a folder, the room already kept beside the Eye, when there is one."""
+    if folder is None and _ROOM:
+        return next(iter(_ROOM.values()))
+    key = str(folder) if folder is not None else ""
+    if key not in _ROOM:
+        _ROOM[key] = BackgroundRoom(Path(folder) / "background_room.json" if folder is not None else None)
+    return _ROOM[key]

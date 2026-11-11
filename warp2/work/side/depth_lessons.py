@@ -9,7 +9,9 @@
 #              warp2/ask/thread.py (image_feed — what the Pictures tab shows),
 #              projects/behemoth_eye/eye/depth_painter.py (through the warp's
 #              `depth`), projects/behemoth_eye/pairs/pop_net.py (its growth turns,
-#              read by GrowthTurns); numpy, PIL; (stdlib) json, time, pathlib, sys.
+#              read by GrowthTurns), projects/behemoth_eye/eye/turn_clock.py (current — the
+#              turn this process is inside), warp2/work/side/true_image_lessons.py (BESIDE_FRAMES);
+#              numpy, PIL; (stdlib) json, random, time, pathlib, sys.
 #  Description:
 #    The Eye learning depth, on every turn this step is given: the next
 #    exact Hypersim frames, each seen by the Eye at full size in full colour;
@@ -21,16 +23,26 @@
 #    tab: the photo, the exact depth and the Eye's depth side by side, with
 #    how far off it is in metres and how far a flat guess would be. What
 #    was measured is kept in progress.json beside the frames.
+#  BUILD_LOG (2026-11-04): the set is still gone through in order (his word,
+#    2026-10-25); every frame taught joins a pool and is taught again, picked
+#    by how wrong it last was (ReplayPool), between new ones; a turn goes on for as long as its own clock leaves time
+#    for one more frame at the measured time a frame takes (FrameTime), not a
+#    set 150 s; and the drawing is measured on the named frame and the
+#    BESIDE_FRAMES other never-taught frames, averaged.
 #  User intention (Andrew, 2026-10-25): "just get it training on the
 #    simplest things and making pictures I can see in the picture tab"; "have
 #    the depth map as a action network pair"; "it should be just a matter of
 #    matching values". BUILD_LOG 659.
+#    2026-09-11: a mistake "goes into the training weighted to where it needs
+#    to be". 2026-10-26: no set numbers — "any number must come from a
+#    calculable source". 2026-11-04: "Let's do all 3 and work from there."
 # ============================================================================
 """The Eye learning depth from exact depth maps, its drawings shown in the Pictures tab."""
 from __future__ import annotations
 
 import hashlib
 import json
+import random
 import time
 from pathlib import Path
 
@@ -38,8 +50,8 @@ import numpy as np
 
 from warp2.work.side.step import Step
 
-# Intention: how long one turn teaches (frames are about 40 s each on the VM), and how often a drawing is shown.
-TURN_SECONDS = 150.0
+# Intention: how often a drawing is shown (new frames taught between drawings). How long a turn teaches is no longer
+# a number here: it is the turn's own clock and the measured time a frame takes (FrameTime).
 PREVIEW_EVERY = 10
 # Intention (BUILD_LOG 675): untrained until its drawing is off by less than this share of a flat guess's error.
 UNTRAINED_SHARE = 0.5
@@ -157,6 +169,106 @@ class GrowthTurns:
                 "grown_since_loaded": self.grown(network)}
 
 
+class HeldApartAverage:
+    """Intention: the depth drawing measured on the named never-taught frame AND the never-taught frames beside it.
+
+    Intention (2026-11-04): the gap to a flat guess was read off one frame
+    and jumped about. The frames beside it are the same fixed set the
+    true-image lessons measure (HypersimFrames.held_apart_beside,
+    BESIDE_FRAMES, BUILD_LOG 746), each the first frame of another
+    validation scene, so the average covers several rooms. A frame that could
+    not be had is said, not counted.
+    """
+
+    def measured(self, warp, frames, named_off: float, named_flat: float) -> dict:
+        """Intention: each frame beside, and the average off and flat over the named one and those had."""
+        from warp2.work.side.true_image_lessons import BESIDE_FRAMES
+        offs, flats, beside = [float(named_off)], [float(named_flat)], []
+        for photo, depth, name in frames.held_apart_beside(BESIDE_FRAMES):
+            if photo is None:
+                beside.append({"frame": str(name), "had": False})
+                continue
+            taken = warp.eye.heads.take("picture", *warp.eye.heads.readers["picture"].read(str(photo)))
+            exact = depth_in_metres(depth)
+            drawn = warp.depth.draw_depth(warp.eye, taken)
+            off = round(float(np.abs(drawn - exact).mean()), 3)
+            flat = round(float(np.abs(exact - exact.mean()).mean()), 3)
+            offs.append(off)
+            flats.append(flat)
+            beside.append({"frame": str(name), "had": True, "off_m": off, "flat_guess_m": flat})
+        off_all, flat_all = round(float(np.mean(offs)), 3), round(float(np.mean(flats)), 3)
+        return {"beside": beside, "frames_measured": len(offs), "off_m_all": off_all,
+                "flat_guess_m_all": flat_all, "gap_m_all": round(off_all - flat_all, 3)}
+
+
+class ReplayPool:
+    """Intention: every frame taught, kept with how wrong the Eye last drew it, and taught again picked by that.
+
+    Intention (Andrew, 2026-09-11: a mistake "goes into the training weighted
+    to where it needs to be"): each frame was taught once and never again. A
+    frame comes back with a chance in proportion to its last error in metres
+    (the painter's own "off_m", measured before each lesson), so the frames it
+    is most wrong on come back most, and one it now draws right almost never.
+    The pool lives in progress.json ("pool": name -> photo, depth, off_m, times).
+    """
+
+    def __init__(self, progress: dict) -> None:
+        """Intention: the pool inside the kept progress (made empty the first time)."""
+        self.pool = progress.setdefault("pool", {})
+
+    def add(self, name: str, photo, depth, off_m: float) -> None:
+        """Intention: a frame just taught, with how wrong it was before that lesson."""
+        self.pool[str(name)] = {"photo": str(photo), "depth": str(depth), "off_m": float(off_m), "times": 1}
+
+    def taught_again(self, name: str, off_m: float) -> None:
+        """Intention: a frame taught again — its error now is the one the next pick weighs."""
+        kept = self.pool[str(name)]
+        kept["off_m"], kept["times"] = float(off_m), int(kept.get("times", 1)) + 1
+
+    def pick(self, rng: random.Random):
+        """Intention: (name, photo path, depth path) drawn with a chance in proportion to each frame's last error, or
+        None when the pool is empty or every frame is drawn exactly right."""
+        names = [n for n, kept in self.pool.items()
+                 if float(kept.get("off_m", 0.0)) > 0.0 and Path(kept["photo"]).is_file() and Path(kept["depth"]).is_file()]
+        if not names:
+            return None
+        name = rng.choices(names, weights=[float(self.pool[n]["off_m"]) for n in names], k=1)[0]
+        return name, Path(self.pool[name]["photo"]), Path(self.pool[name]["depth"])
+
+
+class FrameTime:
+    """Intention: whether this turn has time for one more frame, from its own clock and the measured time a frame takes.
+
+    Intention (Andrew, 2026-10-26: no set numbers): a turn taught for a set
+    150 s, while a frame takes 2-3 minutes, so a turn of 4-7 minutes taught
+    two. Now the turn's own clock (the one the step's door or its child
+    opened) is read, and one more frame is started while the time left is at
+    least the average a frame has taken (kept in progress.json as
+    "seconds_per_frame"). With no clock open there is no measure of the turn,
+    so only the first frame is taught, as before.
+    """
+
+    def __init__(self, progress: dict) -> None:
+        """Intention: the measured average, kept in progress (none yet the first time)."""
+        self.progress = progress
+
+    def measured(self, seconds: float) -> None:
+        """Intention: one frame's time folded into the running average."""
+        kept = self.progress.setdefault("seconds_per_frame", {"mean": 0.0, "count": 0})
+        count = int(kept["count"]) + 1
+        kept["mean"] = float(kept["mean"]) + (float(seconds) - float(kept["mean"])) / count
+        kept["count"] = count
+
+    def one_more(self) -> bool:
+        """Intention: True while the turn's time left covers one more frame at the average a frame has taken."""
+        from projects.behemoth_eye.eye.turn_clock import current
+        clock = current()
+        left = clock.left() if clock is not None else None
+        if left is None or clock.over():
+            return False
+        return left >= float((self.progress.get("seconds_per_frame") or {}).get("mean", 0.0))
+
+
 class DepthLessonsStep(Step):
     """Intention: teach the Eye's depth action pair exact frames; now and then show what it draws."""
 
@@ -170,11 +282,10 @@ class DepthLessonsStep(Step):
         return Path(self.shared.state) / "visual_learning" / "real_world" / "hypersim" / "progress.json"
 
     def _progress(self) -> dict:
-        """Intention: the kept count and errors; a fresh start (nothing taught, nothing shown) when none is kept."""
-        try:
-            return json.loads(self._progress_file().read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            return {"taught": 0, "shown_at": -1, "errors": []}
+        """Intention: the kept count and errors; a fresh start (nothing taught, nothing shown) only when there is no
+        file - an unreadable one stops the step (warp2/record/kept_file.py)."""
+        from warp2.record.kept_file import read_kept
+        return read_kept(self._progress_file(), lambda: {"taught": 0, "shown_at": -1, "errors": []})
 
     def untrained(self) -> bool:
         """Intention: still untrained while its last drawing of the frame kept apart is off by half a flat guess's error or more (or it has none yet).
@@ -189,7 +300,10 @@ class DepthLessonsStep(Step):
         last = shown[-1]
         # Intention (Andrew, 2026-10-26, "Yeah, that sounds good"; BUILD_LOG 675):
         # untrained until it is well past a flat guess — off by less than half of it.
-        return float(last.get("off_m", 1e9)) >= UNTRAINED_SHARE * float(last.get("flat_guess_m", 0.0))
+        # Intention (2026-11-04): read on the average over every never-taught frame drawn, when there is one.
+        off = last.get("off_m_all", last.get("off_m", 1e9))
+        flat = last.get("flat_guess_m_all", last.get("flat_guess_m", 0.0))
+        return float(off) >= UNTRAINED_SHARE * float(flat)
 
     def child(self):
         """The turn as a child process can run it: the root, the state and the time it has.
@@ -219,8 +333,22 @@ class DepthLessonsStep(Step):
         from warp2.work.side.asked_child import put_down_picture_work
         put_down_picture_work(save=False)
 
+    def _lesson(self, warp, photo, depth) -> tuple:
+        """Intention: one frame drawn, then every pixel corrected by its error; (how far off the drawing was, seconds).
+
+        Intention (Andrew, 2026-10-25: "per pixel correction weighted to
+        error"; BUILD_LOG 666): the drawing comes before the lesson, so its
+        error is how wrong the Eye was on this frame before being taught it.
+        """
+        began = time.monotonic()
+        taken = warp.eye.heads.take("picture", *warp.eye.heads.readers["picture"].read(str(photo)))
+        done = warp.depth.correct_depth(warp.eye, taken, depth_in_metres(depth), most=MOST_LOOKS)
+        return float(done["off_m"]), time.monotonic() - began
+
     def body(self) -> dict:
-        """Intention: frames taught for this turn's time (at least one); a drawing shown when one is due; the depth pair saved."""
+        """Intention: new frames, the set gone through in order, with frames already taught taught again between them
+        (picked by how wrong they were), for as long as the turn's clock leaves time for a frame (at least one new
+        one); a drawing shown when one is due; the depth pair saved."""
         from warp2.ask.depth_frames import HypersimFrames
         from warp2.ask.visual import VisualLearning
         learning = VisualLearning(self.shared.root, self.shared.state)
@@ -229,27 +357,48 @@ class DepthLessonsStep(Step):
         if warp is None or getattr(warp, "depth", None) is None:
             return {"taught": 0, "why": "the picture model has no Eye with a depth action pair"}
         frames, progress = HypersimFrames(self.shared.state), self._progress()
-        started, taught = time.monotonic(), []
-        while not taught or time.monotonic() - started < TURN_SECONDS:
-            photo, depth, name = frames.next()
-            taken = warp.eye.heads.take("picture", *warp.eye.heads.readers["picture"].read(str(photo)))
-            # Intention (Andrew, 2026-10-25: "per pixel correction weighted to
-            # error ... continue to go through the set normally"; BUILD_LOG 666):
-            # drawn first, then every pixel corrected by its error, once per frame.
-            done = warp.depth.correct_depth(warp.eye, taken, depth_in_metres(depth), most=MOST_LOOKS)
-            taught.append(name)
-            progress["taught"] += 1
-            # Intention: the drawing came before the lesson, so this is a frame it had not learned yet.
-            progress.setdefault("before_lesson", []).append({"taught": progress["taught"], "off_m": done["off_m"]})
-            progress["before_lesson"] = progress["before_lesson"][-500:]
-        said = {"taught": len(taught), "frames": taught, "taught_in_all": progress["taught"]}
+        pool, timing = ReplayPool(progress), FrameTime(progress)
+        rng = random.Random(int(progress["taught"]) + int(progress.get("replayed", 0)))
+        taught, again, new_turn, ran_out = [], [], True, False
+        while not (taught or again) or timing.one_more():
+            # Intention: new and taught-again frames take turns; when no new frame is left, every turn is a replay.
+            picked = None if (new_turn and not ran_out) else pool.pick(rng)
+            if picked is None and not ran_out:
+                try:
+                    # Intention (Andrew, 2026-10-25: "continue to go through the set normally"): new frames in order.
+                    photo, depth, name = frames.next()
+                except LookupError:
+                    ran_out = True
+                    if taught or again:
+                        continue
+                    raise
+                off_m, seconds = self._lesson(warp, photo, depth)
+                taught.append(name)
+                progress["taught"] += 1
+                pool.add(name, photo, depth, off_m)
+                # Intention: the drawing came before the lesson, so this is a frame it had not learned yet.
+                progress.setdefault("before_lesson", []).append({"taught": progress["taught"], "off_m": off_m,
+                                                                 "frame": name})
+                progress["before_lesson"] = progress["before_lesson"][-500:]
+            elif picked is not None:
+                name, photo, depth = picked
+                off_m, seconds = self._lesson(warp, photo, depth)
+                pool.taught_again(name, off_m)
+                again.append(name)
+                progress["replayed"] = int(progress.get("replayed", 0)) + 1
+            else:
+                break
+            timing.measured(seconds)
+            new_turn = not new_turn
+        said = {"taught": len(taught), "frames": taught, "taught_in_all": progress["taught"],
+                "taught_again": len(again), "again": again,
+                "seconds_per_frame": round(float(progress["seconds_per_frame"]["mean"]), 1)}
         # Intention: only the depth pair changed; it is written at once (warp_eye.py save_depth).
         warp.save_depth()
         if progress["shown_at"] < 0 or progress["taught"] - progress["shown_at"] >= PREVIEW_EVERY:
             said["shown"] = self._show(warp, frames, progress)
-        file = self._progress_file()
-        file.parent.mkdir(parents=True, exist_ok=True)
-        file.write_text(json.dumps(progress), encoding="utf-8")
+        from warp2.record.kept_file import write_kept
+        write_kept(self._progress_file(), progress)
         return said
 
     def _show(self, warp, frames, progress: dict) -> dict:
@@ -269,6 +418,9 @@ class DepthLessonsStep(Step):
         measured = {"taught": progress["taught"], "off_m": off, "flat_guess_m": flat,
                     "gap_m": round(off - flat, 3), "frame": str(name),
                     "nodes": int(warp.depth.pair.normal.nodes()), "image": str(where)}
+        # Intention (2026-11-04): one frame made the number jump about (1.3 m, 0.5 m, 1.2 m apart in a row), so the
+        # same never-taught frames the true-image lessons measure beside it are drawn too, and the average is kept.
+        measured.update(HeldApartAverage().measured(warp, frames, off, flat))
         # Intention (Muse-608, BUILD_LOG 673): node count and whether the weights moved, in the same record as the gap.
         measured.update(WeightsSince(self._progress_file().parent).measured(warp.depth.pair.normal))
         # Intention (Muse-609, BUILD_LOG 677): whether growth could have fired yet, and whether it did, in the same record.
@@ -304,6 +456,8 @@ class DepthLessonsStep(Step):
             "taught": progress["taught"], "off_m": off, "flat_guess_m": flat, "time": time.time()})
         image_feed(self.shared.state).add(
             WARP, f"Depth after {progress['taught']} exact frames: photo | exact depth | the Eye's depth "
-                  f"(near light, far dark). Off by {off} m on average; a flat guess is off by {flat} m.",
+                  f"(near light, far dark). Off by {off} m on average; a flat guess is off by {flat} m. "
+                  f"Over {measured['frames_measured']} never-taught frames: off by {measured['off_m_all']} m, "
+                  f"a flat guess {measured['flat_guess_m_all']} m.",
             image=str(where), subject="depth")
         return measured

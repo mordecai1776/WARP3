@@ -11,6 +11,7 @@
 #    private MB and a short label, and the warp step in flight (the last
 #    journal entry's seq and verb, and how long since it was written). Two
 #    answers keep two lines; an unreadable journal still keeps the sample.
+#    Other-process PID and memory rows survive the next status overwrite.
 #    Fails on the code before BUILD_LOG 925 (no memory_samples module; the
 #    answer kept nothing but the overwritten status.json).
 #  User intention (Andrew, 2026-10-16): get everything in working order; keep
@@ -69,6 +70,31 @@ def test_a_missing_journal_still_keeps_the_sample(tmp_path):
     assert MemorySamples(files.state).keep(_found(time.time()))
     row = json.loads((files.state / "diagnostics" / "memory_samples.jsonl").read_text())
     assert row["step"] == {} and len(row["python"]) == 2
+    assert row["biggest_others"] == []
+
+
+def test_other_process_rows_survive_the_next_status_answer(tmp_path, monkeypatch):
+    """Intention: retain the old dip's other-process identities and memory after status.json changes."""
+    import warp2.control.status as status
+    first = _found(time.time())
+    first["biggest_others"] = [{"pid": 101, "name": "llama-server.exe", "private_mb": 4792,
+                                "working_mb": 512},
+                               {"pid": 102, "name": "llama-server.exe", "private_mb": 3329,
+                                "working_mb": 256}]
+    second = _found(time.time())
+    second["biggest_others"] = [{"pid": 103, "name": "vmmem", "private_mb": 4104,
+                                 "working_mb": 121}]
+    answers = iter([first, second])
+    monkeypatch.setattr(status, "status", lambda state=None: next(answers))
+    files = _files(tmp_path)
+    for _ in range(2):
+        (files.dir / "status.request").write_text("{}")
+        assert status.answer_status(files)
+    rows = [json.loads(line) for line in
+            (files.state / "diagnostics" / "memory_samples.jsonl").read_text().splitlines()]
+    assert rows[0]["biggest_others"] == first["biggest_others"]
+    assert rows[1]["biggest_others"] == second["biggest_others"]
+    assert json.loads((files.dir / "status.json").read_text())["biggest_others"] == second["biggest_others"]
 
 
 def test_start_times_are_read_apart_from_the_memory_rows(monkeypatch):

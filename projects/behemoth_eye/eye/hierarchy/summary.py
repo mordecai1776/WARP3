@@ -25,6 +25,12 @@
 #    concept and action things have done, and what it uses (tasks.py).
 #    Mixes are worked out again only when the relations have taken in new
 #    looks since the last time — the rest is carried over.
+#    A FEW AT A TIME (2026-11-08, BUILD_LOG 1451): working out every name's
+#    mix at once took hours inside the Eye's save (1,840 names; the main
+#    runner held in teach_eye_what_was_made and train_pairs for 2-5 hours).
+#    Each write now works out mixes, oldest first, for no longer than the
+#    time since the last write's mixes ended, so mixes never take more than
+#    half the time; the rest wait their turn and the last ones found are shown.
 #  User intention (Andrew, 2026-09-25): "Add an Eye tree tab" — "The shown
 #    data needs to be pruned out to what is needed to understand with more
 #    of a visuals centered concept".
@@ -46,25 +52,50 @@ def standing(book) -> list:
             for i, j in upper]
 
 
-def mixes(book, before: dict = None) -> dict:
-    """Intention: each name's proven mix, {name: {part: weight}} with how much of the held-back looks it explains — carried over while the relations are unchanged."""
+def mixes(book, before: dict = None, clock=time.time) -> dict:
+    """Each name's proven mix, {name: {part: weight}} with how much of the held-back looks it explains, and which names wait their turn.
+
+    Returns {"mixes", "mixes_sets", "mixes_left", "mixes_ended"}. Intention
+    (Andrew, 2026-11-08: "It says its still not running fix it"; BUILD_LOG
+    1445): carried over while the relations are unchanged. When they have
+    moved, every name is due again: names still waiting keep their place at
+    the front, the ones just worked out go to the back, so every name comes
+    round. One write works on them only as long as the time since the last
+    write's mixes ended (at least one name) — a calculable share, never a
+    set number — so the Eye's save hands control back instead of holding the
+    runner for hours. `clock` is how time is read, so a test can say it.
+    """
     before = before or {}
-    if before.get("sets") == book.sets:
-        return before.get("mixes", {})
-    out = {}
-    for name in book.train.names:
+    names = list(book.train.names)
+    here = set(names)
+    out = {n: v for n, v in (before.get("mixes") or {}).items() if n in here}
+    left = [n for n in before.get("mixes_left", []) if n in here]
+    if before.get("mixes_sets", before.get("sets")) != book.sets:
+        waiting = set(left)
+        left = left + [n for n in names if n not in waiting]
+    ended = before.get("mixes_ended")
+    if not left:
+        return {"mixes": out, "mixes_sets": book.sets, "mixes_left": [], "mixes_ended": ended}
+    started = clock()
+    allowance = started - float(ended) if ended else 0.0
+    while left:
+        name = left.pop(0)
         found = book.mix(name)
         if found:
             out[name] = {"parts": {p: round(w, 4) for p, w in found["parts"].items()},
                          "held": round(found["held"], 4)}
-    return out
+        else:
+            out.pop(name, None)
+        if clock() - started >= allowance:
+            break
+    return {"mixes": out, "mixes_sets": book.sets, "mixes_left": left, "mixes_ended": clock()}
 
 
 def side(book, hierarchy, before: dict = None) -> dict:
     """Intention: one side's tree, relations, mixes and steadiness."""
     return {"tree": hierarchy.tree.as_dict() if hierarchy.tree is not None else None,
             "relations": standing(book),
-            "mixes": mixes(book, before),
+            **mixes(book, before),
             "sets": book.sets, "gap": book.gaps.get("mean", 0.0),
             "builds": hierarchy.rebuild.builds, "moved": hierarchy.rebuild.moved,
             "pairs_made": sum(1 for n in hierarchy.tree.walk() if n.pair) if hierarchy.tree is not None else 0}

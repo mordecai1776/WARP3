@@ -4,7 +4,8 @@
 #  Pathway   : WARP2/warp2/make/practice.py
 #  Used by   : warp2/work/side/practice.py (the general training phase).
 #  Uses      : warp2/make/{training_needs,lessons,library,eye_makers,judges,
-#              ladder,ledger,scoring}.py, projects/behemoth_eye/eye/warp_eye.py.
+#              ladder,ledger,scoring}.py, projects/behemoth_eye/eye/warp_eye.py,
+#              warp2/makers/practise_skill.py.
 #  Description:
 #    Practice on what needs it most (training_needs.py), one turn at a time:
 #      - the Eye at a level: it answers every passed piece of work at that
@@ -16,6 +17,12 @@
 #        passed one beside it; a pass is a lesson like any other;
 #      - a gate rule: the open updates that pay that rule go to the front of
 #        the queue, so the models practise exactly that fix.
+#    BUILD_LOG (2026-11-05): turn() can leave out kinds of need already tried
+#    this turn elsewhere (the Eye's, in a child process).
+#    BUILD_LOG 1466 (Andrew, 2026-11-08 20:44: "general practice"): a skill
+#    from the skills table - a game played, a game made, a coding task - is
+#    practised by its kind (warp2/makers/practise_skill.py); the Eye's
+#    judgement part is practised in a child process (practice_child.py).
 #  User intention (Andrew, 2026-09-24): "have a system to what needs the most
 #    training it should also look for what it needs to pratice on."
 # ============================================================================
@@ -24,6 +31,7 @@ from __future__ import annotations
 from warp2.make.ledger import MADE, RUNG
 from warp2.make.lessons import Lessons
 from warp2.make.library import Library
+from warp2.makers.practise_skill import HERE, practise
 
 # Intention: the ledger kind practice scores are kept under.
 PRACTICED = "practiced"
@@ -114,16 +122,25 @@ def gate(queue, store, about: str) -> dict:
             "moved_to_the_front": moved}
 
 
-def turn(state_dir, store, fleet, queue, ledger) -> dict:
-    """Intention: practise the biggest need that has something to practise on."""
+def turn(state_dir, store, fleet, queue, ledger, skip_kinds=(), root=None, loop=None) -> dict:
+    """Intention: practise the biggest need that has something to practise on.
+
+    Intention (2026-11-05): `skip_kinds` leaves out needs already tried this turn elsewhere — the Eye's, tried in a
+    child process (warp2/work/side/practice_child.py), so the runner goes on to the models and the gate rules.
+    Intention (BUILD_LOG 1466): `root` and `loop` reach the game player, the project board and the fleet for a skill.
+    """
     from warp2.make.training_needs import needs
     for row in needs(state_dir, store, fleet, ledger):
+        if row["kind"] in skip_kinds:
+            continue
         if row["kind"] == "eye" and row["maker"] == "eye:parts":
             said = eye(state_dir, ledger, row["level"])
         elif row["kind"] == "models":
             said = models(state_dir, fleet, ledger, row["level"])
         elif row["kind"] == "gate":
             said = gate(queue, store, row["about"])
+        elif row["kind"].startswith("skill:") and row["skill_kind"] in HERE:
+            said = practise(row, root, state_dir, loop)
         else:
             continue
         if said.get("did") == "practised":

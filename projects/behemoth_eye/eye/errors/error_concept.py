@@ -247,12 +247,17 @@ class ErrorConcept:
     def answer(self, big: np.ndarray, where: np.ndarray) -> tuple:
         """Intention: for pixels, (what was read at the origin, the positive's colour, the negative's colour), each (n, 3).
         Intention (BUILD_LOG 1003): each colour read at its own origin; the flower is read round the shared one."""
+        read, shared = self._read_at_origins(big, where)
+        rows_of = lambda w: self.reader.rows(big, w)  # noqa: E731
+        return read, self._said(self.pair.normal, rows_of, shared), self._said(self.pair.inverse, rows_of, shared)
+
+    def _read_at_origins(self, big: np.ndarray, where: np.ndarray) -> tuple:
+        """Intention (BUILD_LOG 1173): for pixels, (what was read at each colour's own origin (n, 3), the shared origin
+        (n, 2)) — the part of `answer` both the whole answer and the positive alone need, worked out the same way."""
         numbers = self.read_numbers(big)
         shared = where + self.moved(big, where, numbers=numbers)
         each = where[None] + self.moved_by_channel(big, where, numbers=numbers)
-        read = _read_each_at_its_own(big, each)
-        rows_of = lambda w: self.reader.rows(big, w)  # noqa: E731
-        return read, self._said(self.pair.normal, rows_of, shared), self._said(self.pair.inverse, rows_of, shared)
+        return _read_each_at_its_own(big, each), shared
 
     def _pictures(self, big: np.ndarray, where: np.ndarray | None = None, grid: tuple | None = None) -> tuple:
         """Intention: (3, high, wide) pictures — the corrected one (positive) and the negative's own error picture.
@@ -267,8 +272,17 @@ class ErrorConcept:
         return corrected, shown - np.clip(shape(read - negative), 0.0, 1.0), shape(positive + negative)
 
     def positive(self, big: np.ndarray) -> np.ndarray:
-        """Intention: the true picture the pairs see in what was shown — read at each pixel's origin, plus the true colour (0..1)."""
-        return self._pictures(big)[0]
+        """Intention: the true picture the pairs see in what was shown — read at each pixel's origin, plus the true colour (0..1).
+
+        Intention (BUILD_LOG 1173): only the positive side is asked. This went through `_pictures`, which also ran the
+        negative over every pixel — its flower rows made a second time and its network run — and then threw that
+        half away. Measured on the warp (stack samples of lesson 25740, size 1/1): half the samples were in the colour
+        pair's rows. The picture given back is exactly what `_pictures(big)[0]` gave."""
+        _, high, wide = big.shape
+        where = _every_pixel(high, wide)
+        read, shared = self._read_at_origins(big, where)
+        positive = self._said(self.pair.normal, lambda w: self.reader.rows(big, w), shared)
+        return np.clip((read + positive).T.reshape(CHANNELS, high, wide), 0.0, 1.0)
 
     def negative(self, big: np.ndarray) -> np.ndarray:
         """Intention: the error the negative sees in what was shown (shown minus its own true picture, -1..1)."""
@@ -380,11 +394,12 @@ class ErrorConcept:
         taught_true = self.pair.normal.learn_values(rows, colour, weights=_plain_weights(self.pair.normal, rows, colour))
         taught_error = self.pair.inverse.learn_values(rows, -colour, weights=_plain_weights(self.pair.inverse, rows, -colour))
         self.lessons += 1
-        said.update(taught=int(len(where)), loss=float(taught_true.get("loss", 0.0)),
-                    loss_error=float(taught_error.get("loss", 0.0)), loss_origin=float(taught_origin.get("loss", 0.0)),
-                    loss_split=float(taught_split.get("loss", 0.0)),
+        # Intention (2026-11-07): a learn result has a loss; one without is a wrong shape and says so (KeyError), never 0.0.
+        said.update(taught=int(len(where)), loss=float(taught_true["loss"]),
+                    loss_error=float(taught_error["loss"]), loss_origin=float(taught_origin["loss"]),
+                    loss_split=float(taught_split["loss"]),
                     split_px=round(float(np.abs(differences).mean()), 4),
-                    loss_still=float(taught_still.get("loss", 0.0)), loss_reading=float(taught_reading.get("loss", 0.0)),
+                    loss_still=float(taught_still["loss"]), loss_reading=float(taught_reading["loss"]),
                     moved=round(float(np.abs(now).mean()), 4), lessons=self.lessons,
                     strength=float(lesson.strength), smaller_by=int(lesson.smaller_by))
         return said

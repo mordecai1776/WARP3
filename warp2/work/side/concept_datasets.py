@@ -134,14 +134,11 @@ class ConceptDatasets:
             kept[name] = {"times": times + 1, "at": now, "got": int(kept.get(name, {}).get("got", 0)) + got}
             said.append({"concept": name, "pictures": got, **({"error": error} if error else {})})
         if said:
-            path = self.state / KEPT
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(json.dumps(kept, indent=1, sort_keys=True), encoding="utf-8")
+            from warp2.record.kept_file import write_kept
+            write_kept(self.state / KEPT, kept, indent=1, sort_keys=True)
         return said
 
     def _kept(self) -> dict:
-        """Intention: what was asked for each concept before (none: nothing)."""
-        try:
-            return json.loads((self.state / KEPT).read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            return {}
+        """Intention: what was asked for each concept before (no file: nothing; an unreadable file stops the step)."""
+        from warp2.record.kept_file import read_kept
+        return read_kept(self.state / KEPT, dict)
