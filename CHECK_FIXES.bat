@@ -405,7 +405,8 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/house/tests/test_a_tag_turn_says_why_it_stopped.py ^
   warp2/house/tests/test_a_tag_turn_leaves_room_to_save.py ^
   projects/behemoth_eye/eye/tests/test_a_token_that_already_has_a_pair_is_taught_not_made_again.py ^
-  projects/behemoth_eye/eye/tests/test_two_pairs_claiming_one_token.py
+  projects/behemoth_eye/eye/tests/test_two_pairs_claiming_one_token.py ^
+  projects/behemoth_eye/eye/held_small/tests/test_a_pair_held_small_reads_back_the_same.py
 echo.
 echo ALL DONE. If everything says PASSED, run WARP2.bat. You can close this window now.
 pause
