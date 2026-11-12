@@ -135,3 +135,17 @@ def test_a_tensor_of_no_dimensions_reads_back_with_none(tmp_path):
     back = form.back(form.small(pair))
     assert back["step"].shape == torch.Size([]) and parts(pair, back) == ""
     book.close()
+
+
+def test_reading_a_pair_back_does_not_go_to_the_index_on_disk_for_each_tensor(tmp_path):
+    """BUILD_LOG 1539: one look-up on disk per tensor was most of the load time; the index is read once."""
+    book = TensorBook(tmp_path / "book")
+    form = PairForm(book)
+    kept = form.small({"many": [torch.randn(3) for _ in range(50)]})
+    book.close()
+    again = TensorBook(tmp_path / "book")
+    asked = []
+    again.index.set_trace_callback(asked.append)
+    back = PairForm(again).back(kept)
+    assert len(back["many"]) == 50 and len([q for q in asked if q.lstrip().upper().startswith("SELECT")]) == 1
+    again.close()

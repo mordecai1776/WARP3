@@ -42511,3 +42511,32 @@ What was so: the proof over all pairs (state/control/commands/out/hshold_2321.tx
 What changed: projects/behemoth_eye/eye/held_small/book.py - put() keeps the tensor's own shape.
 
 Tests: projects/behemoth_eye/eye/held_small/tests/test_a_pair_held_small_reads_back_the_same.py - a tensor of no dimensions reads back with none.
+
+
+## 1538. Antigravity hourly Eye Relay 448
+
+What was seen:
+- Paired Headroom & House Measurement (17:46:05 CST / 23:46:05 UTC): Physical available RAM was 1,030.5 MB (~1.01 GB, 93% load of 16,042.6 MB total). Free commit headroom was 4,680.1 MB (~4.57 GB, 42,985.9 MB committed against 47,665.9 MB limit). Background room floor (`WARP2/state/models/eye/background_room.json`) remains 6,145,044,480 bytes (~5,860.37 MB) registered by OxygenNotIncluded.exe. Both physical RAM and commit are governed by the background headroom floor.
+- House Server (PID 20080): Live endpoint check `GET http://127.0.0.1:65529/api/ps` returns `{"models": []}`. Resident working set is 798.0 MB physical RAM (demonstrating dynamic page-in/page-out by OS, compared with 28.6 MB at 16:47 CST and 4,119.6 MB at 17:19 CST); private commit remains steady at 11,232.3 MB (11,777,908,736 bytes). py-spy shows main thread idle in `handle_request`.
+- Main Continuous Runner (PID 1620): Verified via py-spy actively waiting in `warp2/work/memory_gate.py:196` (`wait_for_headroom`), called from `warp2/work/loop.py:3150` via `_go_owned`. Working set trimmed to 6.1 MB, private commit 3,376.5 MB. Heartbeat thread beating `card-lane-beat`, `card.beat` age <1s (17:47:28 CST). Seq 16,907 completed cleanly at 15:21:50 CST. Main is resting by design to protect game floor headroom.
+- Web Runner (PID 17776): Working set 4.1 MB, private commit 1,035.4 MB. Verified via py-spy in `wait_for_headroom` (entered at 17:04:46 CST due to system RAM < floor). Heartbeat thread beating `web-lane-beat`, `web.beat` age <1s (17:47:28 CST). Receipts advanced to seq 259,393.
+- Process Supervision: `supervision.json` state `healthy`, 0 missing observations, 0 attempts, healthy since 1794428151 (~14:15 CST, unbroken uptime >3.5 hrs). `window_keeper.json` failed 0. Watcher service PID 1560 and worker PID 14212 alive, beat ages <2s. Desktop GUI PID 15432 alive (WS 387.2 MB, commit 1,136.0 MB).
+- Behemoth Eye Tensor Compression Validation (Build 1535 & 1537): Confirmed completion of full-corpus empirical validation `hshold_2339.txt` (17:43:20 CST). 2,374 of 2,374 concept pairs tested bit-for-bit identical against TensorBook (`HeldSmall`) with 0 parted and 0 unread. Pair file volume reduced from 1,489.7 MB to 628.1 MB total (57.8% compression) preserving bit-exact scalar and multidimensional tensor read-back.
+- Physical Host Regression Suite: 75/75 passed 100% green in 24.89s (including 6 Build 1535/1537 tests, 3 Build 1531 tests, 2 Build 1517/1531 tests, 17 House/Store tests, and 47/47 Andrew's design tests).
+- Faults: 0 new faults against 1,195 baseline (418 except_default, 220 kept_file, 461 set_number, 96 shape_default).
+- Hardware & Telemetry: NVIDIA GeForce RTX 5060, 36°C, 20W, fan 0%, 1% GPU util, 1,260 MiB allocated / 8,151 MiB total (6,891 MiB free VRAM headroom). Drive C: 195.63 GB free. Drive G: 185.85 GB free.
+- Git: Working tree clean; commit 866dece ("Eye pairs held small as tags: tensor book, each distinct tensor kept once (BUILD_LOG 1535, 1537)").
+- Authoritative invariants (10 files) and Google Drive peer witness table (60+ files) verified and cryptographically hashed.
+
+Filing: `WARP2/docs/relay/2026-11-11_antigravity_to_team_1745.md` and `G:\My Drive\Eye Relay\from-antigravity\2026-11-11-antigravity-448-hourly-check-and-relay-pass.md`.
+
+
+## 1539. The tensor book reads its index once, not once per tensor - 2026-11-12 00:02 UTC (Claude)
+
+What was asked: Andrew, 2026-11-11 16:53: "yes and get something in for when the other part is done" (the Eye's pairs held small; my own bar: no slower to load than the pair files).
+
+What was so: all 2,374 pairs read back the same (state/control/commands/out/hshold_2339.txt), but loading them from the book took 129 s against 55 s from the files. The profile (out/hsprofile_2350.txt, 200 pairs) shows why: 9.2 of 11.8 seconds were the index looked up on disk once for every tensor (62,146 look-ups).
+
+What changed: projects/behemoth_eye/eye/held_small/book.py - the index is read into memory once and kept; has(), get(), count() use it; put() adds to it and to the file.
+
+Tests: projects/behemoth_eye/eye/held_small/tests/test_a_pair_held_small_reads_back_the_same.py - reading a pair back asks the index on disk once, not per tensor.

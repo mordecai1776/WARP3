@@ -54,6 +54,15 @@ class TensorBook:
         self.kept_again = 0
         self.kept_new = 0
         self.open_pages = {}
+        self.where = None
+
+    def _where(self) -> dict:
+        """Intention: the whole index in memory, read once - looking a tag up on disk each time was most of the load
+        time (BUILD_LOG 1539: 9.2 of 11.8 seconds for 200 pairs)."""
+        if self.where is None:
+            self.where = {row[0]: row[1:] for row in self.index.execute(
+                "SELECT tag, page, place, bytes, dtype, shape, form, needs FROM tensor")}
+        return self.where
 
     def _page(self, name: str):
         """Intention: a page, opened once and kept open while the book is."""
@@ -64,7 +73,7 @@ class TensorBook:
 
     def has(self, tag: bytes) -> bool:
         """Intention: whether this tensor is already kept."""
-        return self.index.execute("SELECT 1 FROM tensor WHERE tag = ?", (tag,)).fetchone() is not None
+        return tag in self._where()
 
     def put(self, values: np.ndarray, form: int = 0, needs: tuple = ()) -> bytes:
         """Intention: the tensor's tag; its values are written only if no tensor with this tag is kept yet."""
@@ -78,16 +87,15 @@ class TensorBook:
         out = self._page(name)
         place = out.seek(0, 2)
         out.write(kept)
-        self.index.execute("INSERT INTO tensor VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                           (tag, name, place, len(kept), values.dtype.str,
-                            ",".join(map(str, values.shape)), int(form), b"".join(needs)))
+        row = (name, place, len(kept), values.dtype.str, ",".join(map(str, values.shape)), int(form), b"".join(needs))
+        self.index.execute("INSERT INTO tensor VALUES (?, ?, ?, ?, ?, ?, ?, ?)", (tag,) + row)
+        self._where()[tag] = row
         self.kept_new += 1
         return tag
 
     def get(self, tag: bytes) -> np.ndarray:
         """Intention: the tensor for a tag, exactly as it was put; a tag the book does not hold is said."""
-        row = self.index.execute("SELECT page, place, bytes, dtype, shape, form, needs FROM tensor WHERE tag = ?",
-                                 (tag,)).fetchone()
+        row = self._where().get(tag)
         if row is None:
             raise KeyError(f"the tensor book holds no tensor {tag.hex()}")
         page, place, size, dtype, shape, form, needs = row
@@ -111,7 +119,7 @@ class TensorBook:
 
     def count(self) -> int:
         """Intention: how many distinct tensors are kept."""
-        return int(self.index.execute("SELECT COUNT(*) FROM tensor").fetchone()[0])
+        return len(self._where())
 
     def close(self) -> None:
         """Intention: saved and let go."""
@@ -119,4 +127,13 @@ class TensorBook:
         for page in self.open_pages.values():
             page.close()
         self.open_pages = {}
+        self.where = None
+
+    def _where(self) -> dict:
+        """Intention: the whole index in memory, read once - looking a tag up on disk each time was most of the load
+        time (BUILD_LOG 1539: 9.2 of 11.8 seconds for 200 pairs)."""
+        if self.where is None:
+            self.where = {row[0]: row[1:] for row in self.index.execute(
+                "SELECT tag, page, place, bytes, dtype, shape, form, needs FROM tensor")}
+        return self.where
         self.index.close()
