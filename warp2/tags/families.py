@@ -21,6 +21,8 @@ FAMILIES = {
     "research": "when a source is read and a finding kept",
     "make": "when a make-cycle stage is judged",
     "stated": "when Andrew says what something is for",
+    "touch": "when anything touches a file (written, removed, restored, or indexed change)",
+    "time": "when a time-bounded or scheduled tag is checked",
 }
 
 

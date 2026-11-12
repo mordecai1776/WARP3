@@ -96,7 +96,10 @@ def test_the_pairs_step_teaches_from_the_words_and_skips_the_ungraded(tmp_path, 
 def test_dehydrated_kg_entries_and_web_tags_on_a_block_stay_dehydrated_in_side_tags():
     """Intention (Andrew, 2026-11-12): blocks carrying dehydrated web tags or dehydrated KG tag trees keep their
     dehydrated tag structure in side_tags for the Eye's web head."""
-    from behemoth_eye.eye.heads.web import WebReader
+    try:
+        from projects.behemoth_eye.eye.heads.web import WebReader
+    except ImportError:
+        from behemoth_eye.eye.heads.web import WebReader
     wt = {"web_tag": "<wt:12>", "fixed": [(0, "status")], "alterations": [(1, "built"), (2, "hold.py")]}
     records = [["s", "hold.py"], ["t", "thing", 0], ["s", "ok"], ["t", "attribute", 2], ["t", 3, 1]]
     block = TrainingBlock(

@@ -42,11 +42,14 @@ class KeepKgSmallStep(Step):
     def body(self) -> dict:
         """Intention: as many segments as the turn has room for; what was done and what is left, said in the thread."""
         from projects.behemoth_eye.eye.turn_clock import current
+        from warp2.tags.dehydrated.design_search import WebTagDesignSearch
         from warp2.tags.dehydrated.whole_lane import WholeLane
         from warp2.store.store import store_home
         clock = current()
         left = clock.left() if clock is not None else None
-        lane = WholeLane(store_home(self.shared.state) / "tags", say=lambda text: None, form=2)
+        tags_dir = store_home(self.shared.state) / "tags"
+        design_report = WebTagDesignSearch(tags_dir).run(max_lines=256)
+        lane = WholeLane(tags_dir, say=lambda text: None, form=2)
         said = lane.run(seconds=float(left or 0.0))
         if said["stopped"]:
             self.shared.tell(f"Knowledge graph: {said['stopped']} did not read back the same when written small; "
@@ -57,7 +60,7 @@ class KeepKgSmallStep(Step):
         # Intention (Andrew 2026-11-12 09:38, BUILD_LOG 1569): "The small form of the kg should be the only thing there"
         # - the original text of every segment now held small goes to deep storage, checked there before it leaves.
         from warp2.tags.dehydrated.deep_storage import DeepStorage
-        deep = DeepStorage(store_home(self.shared.state) / "tags")
+        deep = DeepStorage(tags_dir)
         sent = deep.send()
         if sent["why"] and deep.folder() is not None:   # with no deep storage said the originals simply stay; the result says so
             self.shared.tell(f"Knowledge graph: {sent['left']} original segment(s) not sent to deep storage - {sent['why']}.")
@@ -65,4 +68,6 @@ class KeepKgSmallStep(Step):
             self.shared.tell(f"Knowledge graph: {sent['sent']} original segment(s) sent to deep storage; "
                              f"the small form is what is there.")
         return {"did": "kept small" if not said["stopped"] else "stopped", **said,
+                "web_tag_design": design_report["chosen"]["name"],
+                "design_gain_bytes": design_report["gain_bytes"],
                 "sent_to_deep_storage": sent["sent"], "not_sent": sent["left"], "not_sent_why": sent["why"]}

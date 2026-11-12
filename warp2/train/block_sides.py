@@ -88,8 +88,12 @@ def _words(evidence, digest: str) -> str:
 
 def _dehydrated_tokens(item) -> list:
     """Intention: a dehydrated web-tag entry, lane entry, or Tree record list as formed TagToken dicts."""
-    from behemoth_eye.eye.heads.tag_tokens import (is_dehydrated_entry, is_dehydrated_records,
-                                                   is_web_tag_entry, tokens_of)
+    try:
+        from projects.behemoth_eye.eye.heads.tag_tokens import (is_dehydrated_entry, is_dehydrated_records,
+                                                                is_web_tag_entry, tokens_of)
+    except ImportError:
+        from behemoth_eye.eye.heads.tag_tokens import (is_dehydrated_entry, is_dehydrated_records,
+                                                       is_web_tag_entry, tokens_of)
     if is_web_tag_entry(item) or is_dehydrated_entry(item) or is_dehydrated_records(item):
         tokens, _form = tokens_of(item)
         return [t.formed() for t in tokens]
@@ -104,7 +108,7 @@ def _dehydrated_tokens(item) -> list:
     return []
 
 
-def side_tags(block, which: str, evidence=None) -> list:
+def side_tags(block, which: str, evidence=None, context_tags: list | None = None) -> list:
     """One side of a block as tags for the Eye's web; [] when the side is empty.
 
     Intention: the block's own features go with both sides (what the block is about); a record side becomes named
@@ -141,6 +145,9 @@ def side_tags(block, which: str, evidence=None) -> list:
     features[f"domain={getattr(block, 'domain', '') or 'general'}"] = 1.0
     tags = [{"name": name, "weight": float(value), "holds": []} for name, value in features.items()]
     tags.extend(extra_dehydrated)
+    if context_tags:
+        tags.append({"name": "known", "weight": 1.0, "says": str(getattr(block, "subject", "") or ""),
+                     "holds": list(context_tags)})
     if not isinstance(side, dict) and not direct:
         tags.append({"name": which, "weight": 1.0, "says": str(side), "holds": []})
     for field, words in says.items():
@@ -148,13 +155,13 @@ def side_tags(block, which: str, evidence=None) -> list:
     return tags
 
 
-def sides(block, evidence=None) -> list:
+def sides(block, evidence=None, context_tags: list | None = None) -> list:
     """Intention: [(tags, label, weight)] for one block — the examples it holds, none for what cannot be labelled."""
     if measurement_only(block):
         return []
     weight = max(0.0, float(getattr(block, "weight", 1.0) or 0.0))
     out = []
-    positive = side_tags(block, "positive", evidence)
+    positive = side_tags(block, "positive", evidence, context_tags=context_tags)
     if positive:
         if is_answer_block(block):
             grade = grade_of(block)
@@ -162,7 +169,7 @@ def sides(block, evidence=None) -> list:
                 out.append((positive, RIGHT if grade else WRONG, weight))
         else:
             out.append((positive, RIGHT, weight))
-    negative = side_tags(block, "negative", evidence)
+    negative = side_tags(block, "negative", evidence, context_tags=context_tags)
     if negative:
         out.append((negative, WRONG, weight))
     return out

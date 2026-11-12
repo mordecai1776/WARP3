@@ -53,4 +53,25 @@ def rows(store, count: int) -> list:
                     "kind": "tag_form", "verification": "tag_form", "weight": weight})
         out.append({"instruction": f"{KEY}\nSay in plain words what this tag means: {tag}", "response": words,
                     "kind": "tag_form", "verification": "tag_form", "weight": weight})
+    try:
+        from warp2.tags.dehydrated.whole_lane import WholeLane
+        lane = WholeLane(store.state / "tags", say=lambda _t: None, form=2)
+        done = lane.record()
+        for seg_name in sorted(done, reverse=True)[:1]:
+            for idx, entry in enumerate(lane.dehydrated_entries(seg_name)):
+                if idx >= max(1, int(count) // 2):
+                    break
+                if "web_tag" in entry and entry["web_tag"]:
+                    wt = str(entry["web_tag"])
+                    alts = ", ".join(f"{p}={v}" for p, v in (entry.get("alterations") or ())) or "none"
+                    fixed = ", ".join(f"{p}={v}" for p, v in (entry.get("fixed") or ())) or "empty"
+                    out.append({
+                        "instruction": f"{KEY}\nRead this dehydrated web tag and its alterations: {wt} [{alts}]",
+                        "response": f"web_tag {wt} fixes ({fixed}) with alterations ({alts})",
+                        "kind": "tag_form",
+                        "verification": "tag_form",
+                        "weight": 1.0,
+                    })
+    except Exception:  # noqa: BLE001 — optional web-tag rows when dehydrated segments exist
+        pass
     return out

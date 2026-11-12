@@ -250,8 +250,9 @@ class Indexer:
             if not structure["parsed"]:
                 report["unparsed"] += 1
             changed_files.append((relative, structure))
+            prev_digest = str(known[0]["value"]) if known else ""
             report["retired"] += self._retire(relative)
-            report["stated"] += self._state(relative, digest, structure)
+            report["stated"] += self._state(relative, digest, structure, prev_digest=prev_digest)
 
         report["stated"] += self._link_calls(changed_files, defined, report)
         return report
@@ -304,10 +305,11 @@ class Indexer:
         return report
 
     @grounding.spoken(grounding.PROVEN)
-    def _state(self, relative: str, digest: str, structure: dict) -> int:
-        """Intention: write one file's facts (folder, digest, definitions, imports, notes) as proven, and count
-        them.
+    def _state(self, relative: str, digest: str, structure: dict, prev_digest: str = "") -> int:
+        """Intention: write one file's facts (folder, digest, alteration log, definitions, imports, notes) as proven,
+        and count them.
         """
+        from warp2.tags.apply import note_file_alteration
         count = 0
         parent = str(Path(relative).parent.as_posix())
         if parent and parent != ".":
@@ -315,6 +317,11 @@ class Indexer:
             count += 1
         self.store.assert_fact(relative, "has", attr=DIGEST_ATTR, value=digest)
         count += 1
+        count += note_file_alteration(
+            self.store, relative,
+            "indexed_change" if prev_digest else "indexed_new",
+            before=prev_digest, after=digest, kind="index",
+        )
         for qualname in structure["defines"]:
             self.store.assert_fact(relative, "defines", symbol_id(relative, qualname))
             count += 1

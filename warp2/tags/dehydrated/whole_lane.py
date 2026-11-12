@@ -102,8 +102,11 @@ class WholeLane:
     def one(self, path: Path, book: Book) -> dict:
         """Intention: one segment written small and read back; kept only when every line is the same."""
         if self._tagger is None or self._tagger.book is not book:
+            from warp2.tags.dehydrated.design_search import chosen_design
             from warp2.tags.dehydrated.web_tagger import WebTagger
-            self._tagger = WebTagger(book)
+            design = chosen_design(self.tags)
+            self._tagger = WebTagger(book, settled=int(design["settled"] if "settled" in design else 50),
+                                     near=bool(design["near"] if "near" in design else True))
         writer, digest, was, first_prev = SegmentWriter(book, self.format, self._tagger), hashlib.sha256(), 0, ""
         with open(path, "rb") as lines:
             for line in lines:

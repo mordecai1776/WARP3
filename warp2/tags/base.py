@@ -51,6 +51,9 @@ NAMES = {
     "repeated": "a fact was said again this many times; its data is the count",
     "first": "the first time of what it is on",
     "last": "the last time of what it is on",
+    "temporary_until_proven": "a newly proposed tag type or build under limited-use safeguard until proven",
+    "use_limit": "the maximum uses allowed while a tag type is temporary_until_proven",
+    "proven_at": "when a temporary_until_proven tag type was proven",
 }
 
 

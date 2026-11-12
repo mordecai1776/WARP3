@@ -177,3 +177,27 @@ def test_a_page_written_before_nests_is_still_read(tmp_path):
     book = Book()
     book.read_page(tmp_path / "book-0001.json")
     assert book.signatures == ["a", "b c"] and book.forms == ['["whole"]']
+
+
+def test_web_tag_design_search_measures_gain_and_time_and_keeps_exact_winner(tmp_path):
+    """Intention (Andrew, 2026-11-10 & 2026-11-11): candidate web-tag designs are measured on real lane lines by
+    exact read-back, byte gain, and time, and near-commons matching beats settled-only on consecutive subject updates."""
+    from warp2.tags.dehydrated.design_search import WebTagDesignSearch, chosen_design
+    tags = tmp_path / "store" / "tags"
+    (tags / "archive").mkdir(parents=True)
+    prev, seq, raw = chain.GENESIS, 0, b""
+    for subject_idx in range(15):
+        thing = f"warp2/module_{subject_idx}.py"
+        for step in range(4):
+            when = "2026-11-10T04:%02d:%02d.%06d+00:00" % (seq // 60 % 60, seq % 60, seq)
+            line, prev = _line(seq, prev, thing, f"value_{step}", when)
+            raw += line
+            seq += 1
+    (tags / "archive" / "tags-0001.jsonl").write_bytes(raw)
+    report = WebTagDesignSearch(tags).run(max_lines=100)
+    assert report["lines"] == 60
+    assert all(d["exact"] for d in report["designs"])
+    assert report["gain_bytes"] >= 0
+    by_name = {d["name"]: d for d in report["designs"]}
+    assert by_name["near_commons"]["total_bytes"] <= by_name["settled_50"]["total_bytes"]
+    assert chosen_design(tags)["name"] == report["chosen"]["name"]

@@ -149,9 +149,29 @@ def render(items, why: bool = True) -> list:
 
 
 def as_formed(items) -> list:
-    """Intention: context items as the tags the Eye reads — the tag as its name, its thing as what it says."""
-    return [{"name": of_item(item), "says": str(item.get("subject") or ""),
-             "weight": float(item.get("weight") or 0.0), "holds": []} for item in items]
+    """Intention: context items as the tags the Eye reads — the tag as its name, its thing as what it says,
+    preserving dehydrated web-tag (`<wt:N>`) and alteration sub-tags when present."""
+    out = []
+    for item in items:
+        holds = list(item["holds"]) if "holds" in item and isinstance(item["holds"], list) else []
+        if "alterations" in item and isinstance(item["alterations"], dict):
+            for k, v in sorted(item["alterations"].items()):
+                holds.append({"name": f"alt:{k}={v}", "says": str(v), "weight": 1.0, "holds": []})
+        elif "alterations" in item and isinstance(item["alterations"], (list, tuple)):
+            for pair in item["alterations"]:
+                if isinstance(pair, (list, tuple)) and len(pair) == 2:
+                    holds.append({"name": str(pair[1]), "says": f"slot:{pair[0]}", "weight": 1.0, "holds": []})
+        name = str(item["web_tag"]) if "web_tag" in item and item["web_tag"] else of_item(item)
+        row = {
+            "name": name,
+            "says": str(item.get("subject") or ""),
+            "weight": float(item.get("weight") or 0.0),
+            "holds": holds,
+        }
+        if "web_tag" in item and item["web_tag"]:
+            row["web_tag"] = str(item["web_tag"])
+        out.append(row)
+    return out
 
 
 _OLD_ATTR = re.compile(r"^- (\S+) (\S+) = (.*?)   \[(.*)\]$")

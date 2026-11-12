@@ -50,7 +50,20 @@ BUILT_IN = (
     # Intention (Andrew, 2026-10-29; BUILD_LOG 908): repeated data is the same tag again, and the repeating itself is
     # reduced to the knowledge that it repeated.
     ("repeated", "write", "warp2/store/store.py — a fact said again: how many times, first and last"),
+    # Intention (Andrew, 2026-11-10 19:03-19:15): specialty tags for automated mechanisms in the KG:
+    # alteration logs on every touch of a file, time tags, exclusion tags, mandatory user-intention tags,
+    # connection tags, and the temporary-until-proven safeguard tag on newly proposed types/builds.
+    ("alteration", "touch", "warp2/record/writes.py, warp2/store/index.py — every time anything touches a file: when, how, before and after"),
+    ("time", "time", "warp2/tags/apply.py — a time mechanism that goes off or expires when its time is reached"),
+    ("exclusion", "write", "warp2/tags/apply.py — excludes a thing from a slice or action while the tag is in place"),
+    ("mandatory_intention", "touch", "warp2/tags/apply.py — user_intention is a mandatory tag on a file"),
+    ("connection", "write", "warp2/tags/apply.py — automates a one-way connection relation when a tag is in place"),
+    ("temporary_until_proven", "write", "warp2/tags/types.py, warp2/tags/apply.py — limited-use safeguard on a newly proposed tag type or build until proven"),
 )
+
+# Intention (Andrew, 2026-11-10 19:08): "add in some safeguards, maybe a limited use until proven system, something
+# of that nature, or maybe have a tag itself that's like, oh, this is still a temporary build until proven".
+TEMPORARY_USE_LIMIT = 16
 
 
 def book_path(store_dir) -> Path:
@@ -85,20 +98,38 @@ class TypeBook:
                         inner = entry["tags"][record[1]]
                         if inner[0] == "t" and inner[1] == "in_family":
                             family = read.value(read.data(inner[2]))
+                temp = str(signed.get("temporary_until_proven") or "").lower() in ("true", "1", "yes")
+                limit_str = str(signed.get("use_limit") or "")
+                use_limit = int(limit_str) if limit_str.isdigit() else (TEMPORARY_USE_LIMIT if temp else 0)
                 self.types[name] = {"name": name, "family": family,
                                     "rule": json.loads(signed.get("rule") or "{}"),
                                     "made_by": signed.get("made_by", ""), "why": signed.get("why", ""),
-                                    "at": signed.get("stated_at", ""), "id": read.id(place)}
+                                    "at": signed.get("stated_at", ""), "id": read.id(place),
+                                    "temporary_until_proven": temp,
+                                    "use_limit": use_limit}
+            elif kind == "proven":
+                signed = read.on(place)
+                name = read.value(read.data(read.data(place)))
+                if name in self.types:
+                    self.types[name]["temporary_until_proven"] = False
+                    self.types[name]["use_limit"] = 0
+                    self.types[name]["proven_at"] = signed.get("proven_at", "")
+                    self.types[name]["proven_why"] = signed.get("why", "")
             elif kind == "retired":
                 name = read.value(read.data(read.data(place)))
                 self.types.pop(name, None)
 
-    def _declare(self, name: str, family: str, rule: dict, made_by: str, why: str) -> dict:
+    def _declare(self, name: str, family: str, rule: dict, made_by: str, why: str,
+                 temporary: bool = False, use_limit: int = 0) -> dict:
         """Intention: one type written into the lane, in tags, and into the book."""
         from warp2.util import now_iso
         tree = Tree()
         kind = tree.tag("tag_type", tree.sig(name))
         tree.tag(tree.tag("in_family", tree.tag("family", tree.sig(family))), kind)
+        if temporary:
+            tree.tag("temporary_until_proven", kind)
+            tree.on("temporary_until_proven", "true", kind)
+            tree.on("use_limit", str(int(use_limit or TEMPORARY_USE_LIMIT)), kind)
         tree.on("rule", json.dumps(rule, sort_keys=True), kind)
         tree.on("made_by", made_by, kind)
         tree.on("why", why, kind)
@@ -112,11 +143,14 @@ class TypeBook:
         """Intention: the types made by a model or Andrew — the ones code applies by their rule."""
         return {n: t for n, t in self.types.items() if "when" in t["rule"]}
 
-    def declare(self, name: str, family: str, rule: dict, made_by: str, why: str) -> dict:
+    def declare(self, name: str, family: str, rule: dict, made_by: str, why: str,
+                temporary: bool | None = None, use_limit: int = TEMPORARY_USE_LIMIT) -> dict:
         """A new tag type, if its rule is one code can apply and keeps the rules layered.
 
         Intention: the one door for making a type. Called for a model's
         proposal the arbiter took, or for Andrew; never by code on its own.
+        Model-proposed types carry the `temporary_until_proven` safeguard by
+        default (Andrew, 2026-11-10 19:08) until proven in work.
         """
         if name in self.types:
             return {"made": False, "why": f"there is already a tag type named {name!r}"}
@@ -126,7 +160,25 @@ class TypeBook:
         others = {n: t["rule"] for n, t in self.made().items()}
         if not rule_forms.layered(others, name, rule):
             return {"made": False, "why": "it would make the rules go round in a loop"}
-        return {"made": True, **self._declare(name, family, rule, made_by, why)}
+        is_temp = (str(made_by) not in ("Andrew", "code (built in)") if temporary is None else bool(temporary))
+        return {"made": True, **self._declare(name, family, rule, made_by, why,
+                                              temporary=is_temp,
+                                              use_limit=use_limit if is_temp else 0)}
+
+    def prove(self, name: str, why: str = "proven by passing work") -> dict:
+        """Intention (Andrew, 2026-11-10 19:08): lift the `temporary_until_proven` safeguard once the tag type is proven."""
+        from warp2.util import now_iso
+        if name not in self.types:
+            return {"proven": False, "why": "no such tag type"}
+        tree = Tree()
+        kind = tree.tag("tag_type", tree.sig(name))
+        mark = tree.tag(tree.tag("proven_at", tree.sig(now_iso())), kind)
+        tree.on("why", why, mark)
+        tree.on("proven_at", now_iso(), mark)
+        self.lane.append({"tags": tree.records, "act": ["proven", mark]})
+        self.types = {}
+        self._read()
+        return {"proven": True, **self.types[name]}
 
     def retire(self, name: str, why: str) -> dict:
         """Intention: a type retired — ended with its why, never deleted; built-in ones stay."""

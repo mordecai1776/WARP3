@@ -254,7 +254,7 @@ def test_the_eye_is_asked_first_and_the_nannies_only_when_it_cannot_answer(tmp_p
     from warp2.make.tests.test_make_cycle import ITEM, SLICED
     asked_eye = []
 
-    def eye_answers(state_dir, job_row, node, which, joined=()):
+    def eye_answers(state_dir, job_row, node, which, joined=(), sliced=None):
         asked_eye.append(which)
         return ("def hold(n):\n    return max(1, n)\n", "") if which == eye_makers.EYE_PARTS else ("", "no master")
     monkeypatch.setattr(eye_makers, "answer", eye_answers)

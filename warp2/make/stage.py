@@ -171,7 +171,7 @@ def _models_answer(ctx, job, node) -> tuple:
     # and the Eye's own second making (`_make`) keeps judging and teaching it. `node["rung"]` counts the models'
     # rungs only, so the runner's "it climbed" reading (warp2/make/runner.py) keeps its meaning.
     for rung in (r for r in every if r in ladder.EYE_RUNGS):
-        answer, why = eye_makers.answer(ctx.state, job.row, node, rung, _joined(ctx, node))
+        answer, why = eye_makers.answer(ctx.state, job.row, node, rung, _joined(ctx, node), ctx.sliced)
         if answer and not why and not repeats.is_repeat(node, answer) and not levels.usable(job, node, answer):
             return answer, rung, ""
     rungs = _model_rungs(ctx, job, node, every)
@@ -213,7 +213,7 @@ def _make(ctx, job, node) -> str:
             # Intention (BUILD_LOG 931): this Eye maker was the models' rung this step — its answer is already made.
             made[which] = {"answer": answer, "by": which, "why": why}
             continue
-        eye_answer, eye_why = eye_makers.answer(ctx.state, job.row, node, which, joined)
+        eye_answer, eye_why = eye_makers.answer(ctx.state, job.row, node, which, joined, ctx.sliced)
         made[which] = {"answer": eye_answer, "by": which, "why": eye_why}
     for maker, row in made.items():
         if not row["answer"] and not row["why"]:
@@ -234,7 +234,7 @@ def _judge(ctx, job, node) -> str:
     """Intention: every usable answer judged and tagged; the maker never judges its own."""
     judges = Judges(ctx.fleet, ctx.ledger, state_dir=ctx.state)
     # Intention: the work as the Eye reads it, so the Eye judges it too (warp2/make/eye_judge.py).
-    seen = eye_makers.tags_of(job.row, node, _joined(ctx, node))
+    seen = eye_makers.tags_of(job.row, node, _joined(ctx, node), ctx.sliced)
     node["verdicts"] = {}
     for maker, row in node["answers"].items():
         if row["answer"] and not row["why"]:

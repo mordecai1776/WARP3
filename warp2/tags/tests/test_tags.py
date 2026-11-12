@@ -215,3 +215,94 @@ def test_the_tag_skill_rows_are_checked(tmp_path):
     got = rows(store, 5)
     assert {r["response"] for r in got} >= {"[[depends_on b.py] a.py]", "a.py depends_on b.py"}
     store.close()
+
+
+def test_specialty_tag_types_and_mechanisms_apply_and_exclusion_bounds_slice(tmp_path):
+    """Intention (Andrew, 2026-11-12): specialty tag types (`alteration`, `time`, `exclusion`,
+    `mandatory_intention`, `connection`, `temporary_until_proven`) and their mechanisms run by code, and
+    `Context.slice` honours `exclusion` tags and carries each item's dehydrated tag."""
+    from warp2.store.context import Context
+    from warp2.tags.apply import Applier
+    from warp2.tags.types import TypeBook
+    store = _store(tmp_path)
+    book = TypeBook(store.state)
+    assert {"alteration", "time", "exclusion", "mandatory_intention", "connection", "temporary_until_proven"} <= set(book.types)
+    book.declare("connect_peer", "write", {
+        "when": {"attr": "peer"},
+        "gives": {"mechanism": "connection", "relation": "supports", "object": "$value"},
+    }, "Andrew", "connect peers automatically")
+    book.declare("exclude_draft", "write", {
+        "when": {"attr": "stage", "value": "draft"},
+        "gives": {"mechanism": "exclude", "attr": "excluded_from", "value": "slice"},
+    }, "Andrew", "exclude drafts from context slices")
+    book.declare("stamp_touch", "touch", {
+        "when": {"operation": "write"},
+        "gives": {"mechanism": "time", "attr": "stamped_at", "value": "$at"},
+    }, "Andrew", "record touch timestamp")
+    store.applier = Applier(store, book)
+    store.assert_fact("a.py", "has", attr="peer", value="b.py")
+    assert store.current(subject="a.py", relation="supports", obj="b.py")
+    store.assert_fact("b.py", "has", attr="intention", value="peer helper")
+    store.assert_fact("c.py", "has", attr="intention", value="draft helper")
+    store.assert_fact("a.py", "depends_on", "c.py")
+    store.assert_fact("c.py", "has", attr="stage", value="draft")
+    assert store.current(subject="c.py", attr="excluded_from")[0]["value"] == "slice"
+    sliced = Context(store).slice("a.py", budget=20)
+    subjects = {item["subject"] for item in sliced["items"]}
+    assert "c.py" not in subjects
+    assert all(item["dehydrated"].startswith("[") for item in sliced["items"])
+    store.applier.on("touch", {"subject": "a.py", "operation": "write", "before": "h1", "after": "h2", "at": "2026-11-12T12:00:00Z"})
+    assert store.current(subject="a.py", attr="altered")[0]["value"] == "write:h1->h2"
+    assert store.current(subject="a.py", attr="stamped_at")[0]["value"] == "2026-11-12T12:00:00Z"
+    store.close()
+
+
+def test_temporary_until_proven_caps_unproven_types_and_lifts_once_checked(tmp_path):
+    """Intention (Andrew, 2026-11-12): a model-proposed tag type starts `temporary_until_proven` with a bounded
+    use limit, stops firing when the limit is reached, and is automatically proven when a check passes on its subject."""
+    from warp2.tags.apply import Applier
+    from warp2.tags.types import TypeBook
+    store = _store(tmp_path)
+    book = TypeBook(store.state)
+    made = book.declare(
+        "trial_tag",
+        "write",
+        {"when": {"attr": "status"}, "gives": {"attr": "trial_tag", "value": "$value"}},
+        "model-a",
+        "candidate tag under test",
+        use_limit=2,
+    )
+    assert made["made"] and book.types["trial_tag"]["temporary_until_proven"] is True
+    store.applier = Applier(store, book)
+    store.assert_fact("f1.py", "has", attr="status", value="v1")
+    store.assert_fact("f2.py", "has", attr="status", value="v2")
+    store.assert_fact("f3.py", "has", attr="status", value="v3")
+    assert store.current(subject="f1.py", attr="trial_tag")
+    assert store.current(subject="f2.py", attr="trial_tag")
+    assert not store.current(subject="f3.py", attr="trial_tag"), "capped at use_limit while unproven"
+    store.applier.on("check", {"subject": "f1.py", "kind": "pytest", "passed": True})
+    assert book.types["trial_tag"]["temporary_until_proven"] is False
+    store.assert_fact("f3.py", "has", attr="status", value="v3_proven")
+    assert store.current(subject="f3.py", attr="trial_tag")[0]["value"] == "v3_proven"
+    store.close()
+
+
+def test_writes_and_indexer_record_file_alterations_in_the_kg(tmp_path):
+    """Intention (Andrew, 2026-11-10): every file creation, edit, removal, and indexed change is automatically
+    noted in the KG with alteration tags."""
+    from warp2.record.writes import Writes
+    from warp2.tags.apply import Applier
+    from warp2.tags.types import TypeBook
+    store = _store(tmp_path)
+    store.applier = Applier(store, TypeBook(store.state))
+    root = tmp_path / "workspace"
+    root.mkdir(parents=True, exist_ok=True)
+    writes = Writes(root, store.state / "writes", store=store)
+    writes.write("mod.py", "x = 1\n", kind="build", note="create mod")
+    assert store.current(subject="mod.py", attr="alteration_op")[0]["value"] == "create"
+    writes.write("mod.py", "x = 2\n", kind="build", note="edit mod")
+    assert store.current(subject="mod.py", attr="alteration_op")[0]["value"] == "modify"
+    assert "->" in store.current(subject="mod.py", attr="altered")[0]["value"]
+    writes.remove("mod.py", kind="cleanup", note="remove mod")
+    assert store.current(subject="mod.py", attr="alteration_op")[0]["value"] == "remove"
+    store.close()

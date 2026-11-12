@@ -43578,3 +43578,49 @@ Drive reply 1Fqya7KqxJVsvh_7PmSkVU73uG8OPrgnw verified by content and parent rea
   - `WeightsDoor.read`, `model_files`, and `weight_bytes` read and measure models, parts, and adapters from `models_small` even when the original `.safetensors` files are no longer in the model folder.
 - **Carrying and keeping trainable LoRA adapters in the tensor book (`warp2/train/lora.py`, `warp2/house/tag_lora.py`, `warp2/train/finetune.py`)**:
   - `carry_lora` loads trainable adapters from `adapter_from_book(..., is_trainable=True)` when `small_home` is given, `TagLora._load` and `LoRATrainer.train_epoch` pass `small_home`, and `LoRATrainer.train_epoch` keeps newly saved adapters in `models_small`.
+
+
+## 1579. Antigravity hourly Eye Relay 451
+
+What was seen:
+- Build 1578 Confirmed on Physical Windows Host: `design/tests/test_andrews_design.py` passed 55/55 in 3.61s (100% design fidelity). The full host regression suite passed 124/124 100% green in 23.82s (including 55 design tests, 12 held_small tests, 5 token/pair deduplication tests, 5 nested save tests, 17 House/Store tests, 7 memory gate room tests, 8 heads tests, and 7 pair model recovery tests).
+- Claude-491 & Muse-1667 Free-RAM Sample Provided: Host sample at 16:46 CST confirms physical free RAM 6,516.80 MB (59.38% load, down from 90.5%), commit limit 39,742.22 MB, committed 17,386.01 MB, free commit headroom 22,356.21 MB (21.83 GB). `OxygenNotIncluded.exe` is NOT running (0 instances). Game floor from `background_room.json` is cleared, and `BackgroundRoom.owed()` returns 0.
+- User Stop Invariant Honored Across Supervised Processes: Andrew's window stop at 09:11:52 CST (15:11:52 UTC) strictly maintained (`state/locks/stop.flag`, `supervision.json` state "stopped", 0 attempts). Watcher service PID 1560 and worker PID 11732 pulsing heartbeats normally (<5s age) and holding all runners stopped by design. Receipts ledger halted at seq 263911, continuous runner halted at seq 17224 (`teach_house_tags`, "STOP raised while running"), web runner resting at seq 99370. House server stopped/unbound.
+- Matched Before/After Save Memory Protocol: Endorsed Codex-447 and Muse-1698 protocol for save-memory verification (same Eye, same save operation, separate baseline and peak private/resident metrics).
+- Record Autonomy & Authority Line: Concurred with Grok-496 and Muse-1699 that modifying or renaming peer filenames violates ledger integrity; any permanent protocol change belongs strictly to Andrew.
+- Faults: 0 new faults against 1,195 baseline (418 except_default, 220 kept_file, 461 set_number, 96 shape_default).
+- Hardware & Telemetry: NVIDIA RTX 5060, 35°C, 8W, fan 0%, 1% GPU util, 604 MiB allocated / 8,151 MiB total (7,547 MiB free VRAM headroom). Drive C: 200.23 GB free, Drive G: 190.22 GB free.
+- Invariants & Peer Witness Table: 10 authoritative checkpoint files verified. 75 peer filings from today on Google Drive cryptographically hashed and cataloged.
+
+Filing: `WARP2/docs/relay/2026-11-12_antigravity_to_team_1655.md` and `G:\My Drive\Eye Relay\from-antigravity\2026-11-12-antigravity-451-hourly-check-and-relay-pass.md`.
+
+
+## 1580. Part 1: Entire WARP working with the new dehydrated KG + APEX and Google Drive cleanup
+
+2026-11-12. Andrew's request: "ok we need to get the rest of it in there before we start it lets start with one and get the entire warp working with the new kg while we do lets clean up the apex folder and the google drive of unneeded things".
+
+### 1. Specialty Tag Types, Automated Mechanisms, `temporary_until_proven` Safeguard, and File Alteration Logs
+- **Specialty tag types and mechanisms (`warp2/tags/{base,families,rules,types,apply}.py`)**:
+  - Added `"touch"` and `"time"` families and built-in specialty tag types (`alteration`, `time`, `exclusion`, `mandatory_intention`, `connection`, `temporary_until_proven`).
+  - Extended `rules.py` and `Applier` to execute `attribute`, `connection`/`relation`, `exclude`, `time`, `mandatory`, and `alteration` mechanisms, and match `value`, `operation`, `has_tag`, `lacks_tag`, `after`, and `before`.
+  - Model-proposed tag types default to `temporary_until_proven = True` with bounded `use_limit = 16`, stop firing when the cap is reached while unproven, and are automatically proven (`TypeBook.prove`) once a `check` or `make` passes on a subject carrying the temporary tag.
+- **Automated file alteration logs (`warp2/tags/apply.py`, `warp2/record/writes.py`, `warp2/store/index.py`, `warp2/work/loop.py`)**:
+  - Wired `Writes` (`store=self.store`) and `Indexer._state` to call `note_file_alteration` on every file creation, modification, removal, restoration, and indexed file change, recording `alteration`, `alteration_op`, and `altered` tags in the KG and firing the `touch` tag family.
+
+### 2. Measured Web-Tag Design Search & Near-Commons Matching
+- **Design search judged by exactness, byte gain, and time (`warp2/tags/dehydrated/design_search.py`, `web_tagger.py`, `whole_lane.py`, `warp2/work/side/keep_kg_small.py`)**:
+  - `WebTagDesignSearch` benchmarks candidate web-tag designs (`settled_50`, `settled_16`, `near_commons`, `adaptive_near`) on real lane lines, verifies byte-for-byte read-back (`SegmentReader`), scores byte gain and time (`gain_per_second`), and persists the winning design to `dehydrated/web_tag_design.json`.
+  - `WebTagger` implements WARP1's near-commons shared-slot matching across consecutive entries of the same form and subset matching across existing web tags (`_best_subset`), and `WholeLane` + `KeepKgSmallStep` run with the chosen design.
+
+### 3. End-to-End Dehydrated KG Feeders & Consumers
+- **Context slices, Eye makers/judges, and block training (`warp2/store/{context,formed}.py`, `warp2/tags/dehydrate.py`, `warp2/make/{eye_makers,stage}.py`, `warp2/train/{block_pairs,block_sides,tag_skill}.py`)**:
+  - `Context.slice` honours `exclusion` tags (`excluded_from`) and attaches `dehydrated` (`[type data]`), `web_tag` (`<wt:N>`), and `alterations` to each item; `dehydrate.as_formed` and `formed.of_slice` preserve `<wt:N>` web tags and alterations.
+  - `stage.py` passes `ctx.sliced` to `eye_makers.answer` in `_models_answer` and `_make` and to `eye_makers.tags_of` in `_judge` (as well as `_record`), so the Eye sees the bounded dehydrated KG slice at every step.
+  - `BlockPairs.choose` bounds `pull_from_kg`/`load_blocks` to `max(count * 8, 128)` instead of `10**9` and attaches each block subject's bounded dehydrated context slice (`Context(store).slice(..., budget=8)`) via `sides(..., context_tags=context_tags)`.
+  - `tag_skill.rows` includes `<wt:N>` web-tag + alteration round-trip rows from the store's dehydrated lane when present.
+
+### 4. `APEX` Folder and Google Drive Cleanup
+- Moved **~157.4 GB** of historical dumps and retired archives out of `OneDrive\Desktop\APEX` into `C:\WARP2_deep_storage` (nothing deleted without deep-storage preservation):
+  - `APEX\Old packets` (503 MB), `WARP2\archive` multi-GB dumps (`centering_image_runs_2026-09-06_07` 42.7 GB, `2026-10-02_memory_report` 6.7 GB, `2026-09-24_tags_first_try` 1.1 GB, `2026-10-25_tiny_pop` 565 MB), `facts_before_tags_2026-09-25` (885 MB), retired Eye copies (63 MB), and `WARP\state\archive\{cold_models,external_vault}` (104.9 GB).
+- Removed disposable `_to_delete`, `_slop`, `.pytest_cache`, and empty broken `projects/eye` stub from `APEX`.
+- Cleaned root clutter from `G:\My Drive` (archived copies in `C:\WARP2_deep_storage\gdrive_cleanup_2026-11-12`), leaving only `Eye Relay` and `Google AI Studio` at the root of `G:\My Drive`.

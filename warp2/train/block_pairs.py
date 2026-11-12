@@ -153,11 +153,12 @@ class BlockPairs:
         is chosen in the runner, which holds the blocks and the store; the rows are plain values, so the teaching can
         go to a child process whose memory ends with it.
         """
-        if hasattr(self.ingestor, "pull_from_kg"):
-            blocks = self.ingestor.pull_from_kg(limit=10**9)
-        else:
-            blocks = self.ingestor.load_blocks(limit=10**9)
         count = int(limit or BLOCKS_PER_TURN)
+        window = max(count * 8, 128)
+        if hasattr(self.ingestor, "pull_from_kg"):
+            blocks = self.ingestor.pull_from_kg(limit=window)
+        else:
+            blocks = self.ingestor.load_blocks(limit=window)
         at = self._place() % max(1, len(blocks)) if blocks else 0
         if blocks:
             chosen = self.sampler.sample_swath(blocks, count=count)
@@ -167,9 +168,19 @@ class BlockPairs:
         # Intention (BUILD_LOG 931): the real words and the grade as the label (warp2/train/block_sides.py).
         from warp2.train.block_sides import sides
         evidence = self._evidence()
+        store = getattr(self.ingestor, "store", None)
+        ctx = None
+        if store is not None:
+            from warp2.store.context import Context
+            ctx = Context(store)
         for block in chosen:
             rows = by_domain.setdefault(str(block.domain or "general"), ([], [], []))
-            for tags, label, weight in sides(block, evidence):
+            context_tags = []
+            if ctx is not None and getattr(block, "subject", None):
+                from warp2.tags.dehydrate import as_formed
+                sliced = ctx.slice(str(block.subject), budget=8, config={"terms": 0})
+                context_tags = as_formed(sliced["items"])
+            for tags, label, weight in sides(block, evidence, context_tags=context_tags):
                 rows[0].append(tags)
                 rows[1].append(label)
                 rows[2].append(weight)

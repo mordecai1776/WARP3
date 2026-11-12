@@ -78,7 +78,8 @@ def _best(reading: dict, allowed: list, prefix: str = "") -> str:
     return max(chosen, key=chosen.get) if chosen else ""
 
 
-def answer(state_dir, job_row: dict, node: dict, which: str, joined: list = ()) -> tuple:
+def answer(state_dir, job_row: dict, node: dict, which: str, joined: list = (),
+           sliced: dict | None = None) -> tuple:
     """(the answer, why none) from one of the Eye's two makers.
 
     Intention: the part reads its own classes; the master reads every
@@ -94,7 +95,7 @@ def answer(state_dir, job_row: dict, node: dict, which: str, joined: list = ()) 
         if task not in book.tasks():
             return "", "the Eye has no part for this level yet"
         from projects.behemoth_eye.pairs.fronts import VECTOR
-        seen = tags_of(job_row, node, joined)
+        seen = tags_of(job_row, node, joined, sliced)
         from_part = book.read(task, [seen])[0]
         if which == EYE_PARTS:
             key = _best(from_part, allowed)

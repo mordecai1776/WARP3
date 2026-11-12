@@ -71,8 +71,9 @@ class Writes:
     """
 
     def __init__(self, root, state, evidence: Evidence | None = None,
-                 permits=None, protect: str = "warp2") -> None:
-        """Intention: set up the writes lane: root, state, evidence, the permits passed in, and which source is protected."""
+                 permits=None, protect: str = "warp2", store=None) -> None:
+        """Intention: set up the writes lane: root, state, evidence, the permits passed in, which source is protected,
+        and the store where file alteration log tags are recorded."""
         self.root = Path(root).resolve()
         self.state = ensure_dir(Path(state))
         self.evidence = evidence or Evidence(self.state / "evidence")
@@ -87,6 +88,7 @@ class Writes:
         # wrong, and that distinction is what keeps this from refusing the
         # thing the system exists to do.
         self.protect = str(protect)
+        self.store = store
 
     # -- the door ------------------------------------------------------------
 
@@ -170,8 +172,9 @@ class Writes:
         self._record("intend", transaction, "remove", relative, kind, note,
                      before_digest, "")
         target.unlink()
-        self._record("receipt", transaction, "remove", relative, kind, note,
-                     before_digest, "", outcome=REMOVED)
+        entry = self._record("receipt", transaction, "remove", relative, kind, note,
+                             before_digest, "", outcome=REMOVED)
+        self._note_alteration("remove", relative, before_digest, "", kind, note, entry.get("at", ""))
         return {"outcome": REMOVED, "path": relative, "kind": kind,
                 "sha256": before_digest, "transaction": transaction}
 
@@ -352,10 +355,21 @@ class Writes:
             return {"outcome": REFUSED, "path": relative, "kind": kind,
                     "said": "the bytes on disk are not the bytes that were written",
                     "transaction": transaction}
-        self._record("receipt", transaction, operation, relative, kind, note,
-                     before, after, outcome=WRITTEN)
+        entry = self._record("receipt", transaction, operation, relative, kind, note,
+                             before, after, outcome=WRITTEN)
+        self._note_alteration(operation, relative, before, after, kind, note, entry.get("at", ""))
         return {"outcome": WRITTEN, "path": relative, "kind": kind,
                 "sha256": after, "before": before, "transaction": transaction}
+
+    def _note_alteration(self, operation: str, relative: str, before: str, after: str,
+                         kind: str, note: str, at: str) -> None:
+        """Intention (Andrew, 2026-11-10 19:15): automate an alteration log tag in the KG every time a file is touched."""
+        if self.store is None:
+            return
+        from warp2.tags.apply import note_file_alteration
+        op = ("create" if not before else "modify") if operation == "write" else operation
+        note_file_alteration(self.store, relative, op, before=before, after=after,
+                             kind=kind, note=note, at=at)
 
     def _refuse(self, kind: str, relative: str, said: str) -> dict:
         """Intention: record a refused write in the lane and return the refusal."""

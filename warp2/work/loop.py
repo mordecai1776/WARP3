@@ -290,7 +290,8 @@ class Loop:
         # from the gate, passed in rather than imported.
         self.writes = Writes(self.root, Path(state) / "writes",
                              evidence=self.pathway.evidence,
-                             permits=self.gate.permits if self.gate else None)
+                             permits=self.gate.permits if self.gate else None,
+                             store=self.store)
         # Intention: CELLULAR SELF-HEALING RECONSTITUTION.
         # Tracks the Last Known Good (LKG) proven state of every artifact and test.
         # If an experiment or modification fails, restores the component to its LKG

@@ -130,6 +130,19 @@ class Context:
         # workers know what to do, how to do it, and what failure modes to avoid.
         self.procedural = procedural
 
+    def _excluded(self, subject: str, action_kind: str | None = None) -> bool:
+        """Intention: whether a subject carries a live exclusion tag (`excluded_from`) for this slice or action."""
+        if not subject:
+            return False
+        targets = {"all", "slice"}
+        if action_kind:
+            targets.add(str(action_kind))
+        for row in self.store.current(subject=subject, attr="excluded_from"):
+            val = str(row.get("value") or "all")
+            if val in targets:
+                return True
+        return False
+
     def slice(self, focus: str, budget: int = 0, config=None,
               action_kind: str | None = None, work_id: str = "") -> dict:
         """The bounded, ranked set of facts a worker needs about one thing.
@@ -145,6 +158,26 @@ class Context:
             knobs.update(getattr(config, "knobs", config))
         limit = int(budget or BUDGET)
         found: dict[tuple, dict] = {}
+        excluded_cache: dict[str, bool] = {}
+
+        def is_excluded(subj: str) -> bool:
+            """Intention: cached check whether a subject has an active exclusion tag for this slice."""
+            if not subj:
+                return False
+            if subj not in excluded_cache:
+                excluded_cache[subj] = self._excluded(subj, action_kind)
+            return excluded_cache[subj]
+
+        def offer(fact: dict, weight: float, why: str, via: str = "") -> None:
+            """Intention: offer one fact into the slice unless its subject or object is excluded."""
+            subj = str(fact.get("subject") or "")
+            obj = str(fact.get("object") or "")
+            if fact.get("attr") == "excluded_from" and subj != focus:
+                return
+            if fact.get("attr") != "excluded_from" and (is_excluded(subj) or (obj and is_excluded(obj))):
+                return
+            self._offer(found, fact, weight, why, via=via)
+
         # Intention (BUILD_LOG 915): each part of the slice timed, a reading on the slice — build_context took ~80 s
         # a unit on the live machine (19 a day) and nothing said which part.
         import time
@@ -160,7 +193,7 @@ class Context:
 
         # 1. What is true of the thing itself. Nothing outranks this.
         for fact in self.store.current(subject=focus):
-            self._offer(found, fact, 1.0, "the thing itself")
+            offer(fact, 1.0, "the thing itself")
 
         # 1b. A PART OF A FILE BRINGS ITS FILE (2026-09-25). A focus such as
         #     "a.py::render" holds one fact of its own ("a.py defines it"), so
@@ -171,7 +204,7 @@ class Context:
         if "::" in str(focus):
             for fact in self.store.current(subject=str(focus).split("::", 1)[0]):
                 if not _is_machinery(fact):
-                    self._offer(found, fact, DECAY, "its file")
+                    offer(fact, DECAY, "its file")
 
         took("itself")
         # 2. What it is structurally tied to, out and back, fading by distance.
@@ -182,7 +215,7 @@ class Context:
                 if _is_machinery(fact):
                     continue
                 distance = 1 if focus in (fact["subject"], fact["object"]) else 2
-                self._offer(found, fact, weight * (DECAY ** distance), why)
+                offer(fact, weight * (DECAY ** distance), why)
 
         # 2b. Research records its relevance as finding -> supports -> task.
         # That edge is distinct from file structure and must not depend on
@@ -192,17 +225,17 @@ class Context:
                 finding = str(link.get("subject") or "")
                 if not finding.startswith("finding:") or _is_machinery(link):
                     continue
-                self._offer(found, link, weight * DECAY, "research supports this task")
+                offer(link, weight * DECAY, "research supports this task")
                 for fact in self.store.current(subject=finding):
                     if not _is_machinery(fact):
-                        self._offer(found, fact, weight * DECAY, "research supports this task")
+                        offer(fact, weight * DECAY, "research supports this task")
 
         # 3. What the tag network says it is about — the things that share its
         #    terms. Weighted by how rare the shared term is, so being described
         #    by "shrink guard" counts and being described by "the" does not.
         took("structure")
         if self.overgraph is not None and float(knobs["terms"]) > 0:
-            self._by_terms(found, focus, float(knobs["terms"]), limit, str(action_kind or ""))
+            self._by_terms(found, focus, float(knobs["terms"]), limit, str(action_kind or ""), is_excluded=is_excluded)
         took("terms")
 
         # 3b. What its webs hold — the things it has been used with, or shares
@@ -211,7 +244,7 @@ class Context:
         #     credited to the web that brought it. Members are taken until the
         #     slice has as many facts as it can hold; the budget is the bound.
         if self.webs is not None:
-            self._by_webs(found, focus, limit, str(action_kind or ""))
+            self._by_webs(found, focus, limit, str(action_kind or ""), is_excluded=is_excluded)
         took("webs")
 
         # 4. What it used to be true of, when a caller asks for it. Off by
@@ -219,7 +252,7 @@ class Context:
         if int(knobs["history"]):
             for fact in self.store.history(focus):
                 if fact["valid_to"]:
-                    self._offer(found, fact, DECAY ** 2, "no longer true")
+                    offer(fact, DECAY ** 2, "no longer true")
 
         items = sorted(found.values(), key=lambda i: (-i["weight"], i["subject"], i["key"]))
         took("rank")
@@ -274,7 +307,7 @@ class Context:
     # one part that can run away — a common word reaches half the store. It is
     # bounded by the slice's own budget before anything is weighed.
     def _by_terms(self, found: dict, focus: str, weight: float, limit: int,
-                  kind: str = "") -> None:
+                  kind: str = "", is_excluded=None) -> None:
         for term in self.overgraph.terms_of(focus):
             covered = self.overgraph.things_of(term)
             if len(covered) < 2 or len(covered) > max(limit, 10) * 3:
@@ -285,15 +318,18 @@ class Context:
             rarity = (1.0 / float(len(covered))) * (
                 self.helped.factor(term, kind) if self.helped is not None and kind else 1.0)
             for other in covered:
-                if other == focus:
+                if other == focus or (is_excluded is not None and is_excluded(other)):
                     continue
                 for fact in self.store.current(subject=other):
-                    if _is_machinery(fact):
+                    if _is_machinery(fact) or fact.get("attr") == "excluded_from":
+                        continue
+                    obj = str(fact.get("object") or "")
+                    if obj and is_excluded is not None and is_excluded(obj):
                         continue
                     self._offer(found, fact, weight * rarity * DECAY,
                                 f"shares {term.split(':', 1)[-1]}", via=term)
 
-    def _by_webs(self, found: dict, focus: str, limit: int, kind: str) -> None:
+    def _by_webs(self, found: dict, focus: str, limit: int, kind: str, is_excluded=None) -> None:
         """Intention: the focus's web-mates' facts, offered below its own and faded once."""
         try:
             mates = self.webs.offer(focus, kind, most=limit)
@@ -303,7 +339,10 @@ class Context:
         for subject, weight, web in mates:
             if len(found) - start >= limit:
                 return
-            facts = [fact for fact in self.store.current(subject=subject) if not _is_machinery(fact)]
+            if is_excluded is not None and is_excluded(subject):
+                continue
+            facts = [fact for fact in self.store.current(subject=subject)
+                     if not _is_machinery(fact) and fact.get("attr") != "excluded_from"]
             # Intention (2026-09-25): A WEB-MATE'S WEIGHT IS SHARED OVER WHAT
             # IT BRINGS, the way a term's is shared over what it covers
             # (_by_terms). Measured on the first run with webs: one old motif
@@ -311,6 +350,9 @@ class Context:
             # skill:syntax, leaving none of the skill's own facts.
             share = weight * DECAY / max(1, len(facts))
             for fact in facts:
+                obj = str(fact.get("object") or "")
+                if obj and is_excluded is not None and is_excluded(obj):
+                    continue
                 self._offer(found, fact, share, f"in a web with it ({web.split(':', 1)[0]})", via=web)
 
     # Intention: one place a fact enters a slice, so a fact reached twice keeps
@@ -331,13 +373,14 @@ class Context:
         # below proven facts from a loose web neighbour, and the slice held
         # none of the task's own facts.
         from warp2.tags import grounding
+        from warp2.tags.dehydrate import of_item
         level = grounding.of(fact)
         weight = weight * (DECAY + (1.0 - DECAY) * grounding.weight(level))
         key = (fact.get("key"), fact.get("valid_to") or "")
         current = found.get(key)
         if current and current["weight"] >= weight:
             return
-        found[key] = {
+        row = {
             "key": fact.get("key"),
             "subject": fact.get("subject"),
             "relation": fact.get("relation"),
@@ -352,7 +395,13 @@ class Context:
             "via": via,
             # Intention: how it is known (warp2/tags/grounding.py).
             "proof": level,
+            "dehydrated": of_item(fact),
         }
+        if "web_tag" in fact and fact["web_tag"]:
+            row["web_tag"] = str(fact["web_tag"])
+        if "alterations" in fact and fact["alterations"]:
+            row["alterations"] = fact["alterations"]
+        found[key] = row
 
     # Intention: the slice as lines a model can read, which is the form it is
     # actually consumed in. Kept here so the shape of the rendering is one

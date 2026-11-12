@@ -149,10 +149,20 @@ def of_slice(sliced: dict, budget: int = 0) -> dict:
     # Intention: each fact says itself as its dehydrated tag — the form the
     # KG is kept in and every model is trained on (warp2/tags/dehydrate.py).
     from warp2.tags.dehydrate import of_item
-    tags = [tag(str(item.get("subject") or "?"), of_item(item),
-                why=str(item.get("why") or ""),
-                weight=float(item.get("weight") or 0.0))
-            for item in sliced.get("items") or []]
+    tags = []
+    for item in sliced.get("items") or []:
+        holds = []
+        if "web_tag" in item and item["web_tag"]:
+            holds.append({"name": str(item["web_tag"]), "says": "web_tag", "why": "dehydrated web tag",
+                          "weight": float(item.get("weight") or 0.0), "holds": []})
+        if "alterations" in item and isinstance(item["alterations"], dict):
+            for k, v in sorted(item["alterations"].items()):
+                holds.append({"name": f"alt:{k}", "says": str(v), "why": "alteration",
+                              "weight": float(item.get("weight") or 0.0), "holds": []})
+        tags.append(tag(str(item.get("subject") or "?"), of_item(item),
+                        why=str(item.get("why") or ""),
+                        weight=float(item.get("weight") or 0.0),
+                        holds=holds))
     for recipe in sliced.get("recipes") or []:
         # A recipe outweighs a fact on purpose: proven code that covers the
         # work is the one thing in a slice that has already been checked.
