@@ -43487,3 +43487,26 @@ State: evidence runs 1 and 2 were built round one example ("one set aside and th
 
 ### The order from here (Andrew, 2026-11-12 15:19)
 "fix the ram thing and we will start the warp again and we will do the rest one at a time and do not stop on anything until you are done with it". Each thing above that says "not built" is done one at a time, each with its own entry.
+
+## 1576. Restoring the full dehydrated-tag scope from Andrew's supplied conversation - 2026-11-12 (Codex)
+
+Andrew asked this worker to continue from the conversation that ended when he corrected the omission of WARP itself using dehydrated tags and other modalities being saved as tags. This entry completes that interrupted scope correction. It changes documentation only; it does not claim the outstanding implementation is complete.
+
+Added scope, alongside all 22 items in entry 1575:
+- WARP's work and training paths must use the dehydrated tag representation; compact storage alone is not completion.
+- Feeders must deliver tag form with identity, alterations, provenance and connections intact, using the existing raw and connection layers.
+- The Eye must learn tags and web tags as tokens, with a traced path from the compact graph to input and training.
+- House-model LoRA must teach use of that representation, and its inference consumers must use the corresponding representation. Loading base weights from a tensor book is a separate result.
+- Datasets, images/video, audio, 3D and their time information remain explicit implementation work, following the previously recorded modality design and order.
+
+Source inspection in this continuation:
+- warp2/tags/dehydrated/segment_reader.py reads compact segments but resolves forms and signatures and reconstructs entries through EntryForm.linked before handing them to existing callers. This proves a compact storage reader, not universal compact-reference computation.
+- projects/behemoth_eye/eye/heads/tag_tokens.py accepts formed tags and recursively constructs TagToken objects. This is an existing tag input mechanism to extend, not replace with an unrelated format.
+- warp2/train/block_pairs.py::_side constructs expanded formed tags and can carry source words in says. Universal compact-reference feeding is not established by this path.
+- warp2/house/tag_lessons.py builds textual tag-name lessons and includes WebTagLessons; tag_lora.py teaches these with held-back scoring. This is real adaptation work, but is not evidence that each graph tag is one native language-model token or that tensor arithmetic runs on dehydrated weights.
+
+RAM evidence recovered from state/control/commands/out/ramchain_1546.txt: after 1574, the two save-only measurements took 69 and 62 seconds, with peak private memory 6,061 and 6,187 MB. The same diagnostic verifies concept_web.json's counts. The supplied conversation reports the before comparison as 9.1 GB and 97 seconds. Remaining whole hierarchy read and whole eye.pt save are still open; no new full-Eye load or benchmark was run here.
+
+Next implementation boundary: finish the remaining save/load memory work without losing carried hierarchy information, then trace and validate each feeder-to-consumer path against the full representation requirement. Advance each item only with its own evidence; storage compression, representation learning and compressed computation have separate acceptance claims. Do not restart production merely because documentation or fixture tests pass.
+
+Validation: read-only fault scan found 1,195 existing faults and zero new against baseline before this documentation edit. No runtime source, settings, model state or production processes changed. No new implementation test is claimed for this documentation correction. Prior versions archived under archive/2026-11-12_codex_full_dehydrated_scope/. Earlier unrelated working-tree changes are left alone.
