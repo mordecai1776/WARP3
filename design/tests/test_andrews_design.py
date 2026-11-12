@@ -713,3 +713,19 @@ def test_nothing_is_kept_for_what_is_not_running_and_the_eye_reads_its_pairs_fro
     mould = _text(ROOT / "projects" / "behemoth_eye" / "pairs" / "mould.py")
     assert 'key != "seed"' in mould, "two saved networks that differ only by seed share the mould"
 
+
+def test_his_words_on_gains_epochs_and_evidence_first_are_kept():
+    """Andrew, 2026-11-11 21:31-22:01: memory saved in the moment; separations "until it stops giving gains as a rule
+    instead of just set points of separation"; in epochs that "move on to the next when the current is learned";
+    learned = "Both, in that order"; and "test everything for the best way that can be by evedence before putting it
+    in". Intention: his words kept. By his last words the rule itself is not put in until the evidence is. BUILD_LOG 1550."""
+    design = _text(ROOT / "design" / "ANDREW_DESIGN.md")
+    for said in ("It works in chunks of time and not in the moment",
+                 "until it stops giving gains as a rule instead of just set points of separation",
+                 "if it works we should put this basic set rule everywhere",
+                 "the separations should happen in epochs where they move on to the next when the current is learned",
+                 "should be able to done forever",
+                 "Both, in that order",
+                 "dont go hog wild test everything for the best way that can be by evedence before putting it in"):
+        assert said in design, said
+
