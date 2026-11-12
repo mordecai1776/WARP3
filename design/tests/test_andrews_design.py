@@ -686,3 +686,30 @@ def test_the_models_are_held_small_as_dehydrated_tokens_each_tensor_kept_once():
         book.close()
         book.index.close()  # Windows will not let go of an open index file
 
+
+def test_nothing_is_kept_for_what_is_not_running_and_the_eye_reads_its_pairs_from_the_book():
+    """Andrew, 2026-11-11: "The memory used should be adaptive not set"; "it should not hold water for things not
+    running to be adaptive it should adapt to the current state to adapt to a future event isnt adaptive its cautious
+    that is not the rule"; and, on the Eye loading its pairs from the tensor book, "lets go with you recommendation".
+    Intention: his words kept, and the code checked for each one. BUILD_LOG 1548."""
+    design = _text(ROOT / "design" / "ANDREW_DESIGN.md")
+    for said in ("The memory used should be adaptive not set",
+                 "it should not hold water for things not running to be adaptive it should adapt to the current state",
+                 "and differ from the norm was differ from the set group",
+                 "The size and the shape of the clusters should have no limit.",
+                 "it should also count ones that are close enough to the known chunk",
+                 "the important thing is that ours are faster than normal files",
+                 "lets go with you recommendation"):
+        assert said in design, said
+    owed = _between(_text(ROOT / "warp2" / "work" / "background_room.py"), "    def owed(", "    def _look_when_due(")
+    assert "return self.most" not in owed and owed.rstrip().endswith("return 0"), \
+        "a program that is not running now has nothing kept for it"
+    assert "max(0, self.most - size)" in owed, "while it runs, only what it may still grow by is kept"
+    keeping = _text(EYE / "keeping.py")
+    assert keeping.count("keep_beside(target, data)") == 3, "every place a pair file is written keeps it small beside it"
+    assert "saved = read_beside(path)" in keeping, "a pair is read from the tensor book while it matches its file"
+    door = _text(EYE / "held_small" / "door.py")
+    assert "!= stamp_of(target)" in door, "an older small form is never read in place of a newer pair file"
+    mould = _text(ROOT / "projects" / "behemoth_eye" / "pairs" / "mould.py")
+    assert 'key != "seed"' in mould, "two saved networks that differ only by seed share the mould"
+

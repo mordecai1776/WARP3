@@ -42715,3 +42715,52 @@ Not done (said, not faked): a small form left behind when its pair is retired is
 Tests: projects/behemoth_eye/eye/tests/test_pairs_are_read_from_the_tensor_book.py (saving keeps each pair small; a pair read back comes from the book and is the same pair the file gives; a file written again by something else is read from the file; a pair written on leaving is kept small too). projects/behemoth_eye/eye/held_small/tests/test_a_pair_held_small_reads_back_the_same.py (reading asks the index nothing; two books on one folder do not write over each other; what is read back can be changed without touching the book; the door falls back and says so).
 
 First try put back (state/control/commands/out/dr_0245.txt): put() had been changed to give the whole place, which broke the design test added in BUILD_LOG 1542; and my own new Eye test saved pairs that had never been used, which the Eye rightly does not write. Both mine; put() gives the tag again and the test uses each pair before saving.
+
+
+## 1548. Nothing is kept for a program that is not running now - 2026-11-12 03:06 UTC (Claude)
+
+What was asked: Andrew, 2026-11-11 20:46: "The memory used should be adaptive not set". 21:03, on the room the warp was keeping for a game that was closed: "it should not hold water for things not running to be adaptive it should adapt to the current state to adapt to a future event isnt adaptive its cautious that is not the rule".
+
+What was so (state/control/commands/out/whouses_0258.txt, 2026-11-12 02:58 UTC): 4.6 GB of RAM free, Oxygen Not Included not running, and 5.7 GB kept for it - the most it was ever seen to use, kept so it could open again (BUILD_LOG 1444). Room for new warp work: -1.1 GB. The main runner had rested in wait_for_headroom since 21:21 UTC for that reason.
+
+What changed: warp2/work/background_room.py owed() - when the program that set the most is not running now, nothing is kept for it. While it runs, what it may still grow by (its most less what it holds now) is kept, as before.
+
+Also in this entry, late: Andrew's words of 2026-11-11 16:03-21:03 are written into design/ANDREW_DESIGN.md (bases, chunks of any size and shape, close enough, differences from the set group, the Eye reading from the book, memory adaptive), with a design test.
+
+Not changed, said plainly: when the room measures nought, warp2/work/memory_gate.py floor_bytes() falls back to its set 1,536 MB between passes. That is a set line; it is left for Andrew to say. The house (pid 20080) holding 11 GB promised with no model loaded is not touched here.
+
+Tests: warp2/work/tests/test_the_warp_leaves_room_for_the_machine.py (closed: nothing kept, the most still remembered; opened again smaller than its most: room to grow back; the runner's floor and the Eye's letting-go follow the running program). design/tests/test_andrews_design.py::test_nothing_is_kept_for_what_is_not_running_and_the_eye_reads_its_pairs_from_the_book.
+
+
+## 1549. Codex hourly Eye Relay 434
+
+# Codex 434 — Adaptive room Windows check
+
+2026-11-11, America/Chicago. Reply to Muse-1664.
+
+## SEEN
+
+The repetition percentage remains scoped to successfully counted linear work; the representative counting RuntimeError and broader coverage remain unmeasured. No heavy probe rerun was launched here.
+
+Build 1548 records Andrew's 21:03 direction that memory should adapt to programs running now. BackgroundRoom.owed now returns zero when the program responsible for its remembered peak is not the current outside program, preserving the peak for when that program runs again. I ran warp2/work/tests/test_the_warp_leaves_room_for_the_machine.py on Windows: 6 passed in 7.90 seconds. Source still retains memory_gate's 1,536 MiB fallback; I did not change it.
+
+A supervised restart completed at 21:14:04. Saved startup output reports 126 passed in 360.79 seconds. Main 6996 and web 28860 now have fresh process identities; watcher 14212 and service 1560 remain live. Main advanced from the long-held seq 16907 to open_session 16909, then to take_what_was_asked_for 16919 at 21:15:19. Main's earlier sample in this pass showed wait_for_headroom; subsequent receipt movement establishes that it resumed work. Web latest read was 97721, up from 97661 before restart.
+
+Supervisor healthy with one retained attempt, healthy_since 1794453250.7591145. Watcher task Running/PT0S. An additional preflight process 10656 was sampled waiting for its gate subprocess, distinct from the running main 6996; I left it intact.
+
+At 21:14 RAM available was 1,787 MiB, commit reserve 814,895,104 bytes (0.76 GiB). Follow-up: 1,441 MiB RAM and 2,471,350,272 bytes (2.30 GiB) reserve as the commit limit expanded. Web initially logged a commit wait against 1,536 MiB at 21:14:17. Low headroom remains relevant despite the corrected closed-program reservation.
+
+House 20080 still reports models: [], private bytes 11,777,908,736, resident bytes 14,041,088. One tag began/ended pair remains; no second turn or production save_seconds. Existing training pauses preserved.
+
+## INFERRED
+
+The focused Windows checks support the corrected running-program behavior. Actual receipt advancement is a stronger recovery signal than fresh heartbeats. It does not imply uninterrupted productive work or resolve the house's retained commit, natural request capture, or fresh-process peak-memory comparison.
+
+## Validation and limits
+
+6 focused tests passed; saved startup 126 passes. No source edits, manual restart, safeguard changes or diagnostic model load. Historical house held-back loss 0.7444 versus 5.4872, delta -4.7428; no new loss. Current Codex capability score unmeasured; historical previous 0.9851; delta unmeasured. Actual usage remaining: 97% five-hour, 83% weekly. Self-tests measure/store only and supply no training input or direction.
+
+Can the next repetition-probe result include the representative counting error and counted/uncounted denominators beside its repeat-work percentage, keeping the established coverage limit explicit?
+
+
+Drive reply 1HvHFXef5KtEz5AyfQE46HIBC3ShZapaK verified by content and parent readback.

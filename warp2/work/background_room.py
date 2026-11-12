@@ -34,6 +34,10 @@
 #    game used 4 GB), which a machine with the game open never has. The room
 #    still to keep is the most the program needed less what it holds now
 #    (BUILD_LOG 1444).
+#    2026-11-11 21:03, Andrew: "it should not hold water for things not
+#    running to be adaptive it should adapt to the current state to adapt to
+#    a future event isnt adaptive its cautious that is not the rule" - nothing
+#    is kept for a program that is not running now (BUILD_LOG 1548).
 # ============================================================================
 """How much memory the WARP leaves free for the rest of the machine."""
 from __future__ import annotations
@@ -115,10 +119,11 @@ class OutsideLook:
 
 
 class BackgroundRoom:
-    """The room kept free for the rest of the machine: the largest outside program seen so far.
+    """The room kept free for the rest of the machine: what the largest outside program seen so far may still grow
+    by, while it is running.
 
-    Intention: kept in a small file beside the Eye, so the most ever needed is remembered across
-    restarts - a game closed now will be opened again. The processes are looked at only as often
+    Intention: kept in a small file beside the Eye, so the most it ever needed is remembered across
+    restarts; nothing is kept for it while it is not running (BUILD_LOG 1548). The processes are looked at only as often
     as the look is worth its own measured cost (SavePace), so asking is cheap.
     """
 
@@ -162,17 +167,21 @@ class BackgroundRoom:
         return self.owed()
 
     def owed(self) -> int:
-        """The room not yet taken: the most the program needed, less what that program holds now.
+        """The room not yet taken by the program that is running now: its most, less what it holds now.
 
         Intention (2026-11-08 17:10, BUILD_LOG 1444): while the game runs it already holds its memory, and that is
         counted in what the machine uses; asking for its whole room again on top of it is counting it twice, and the
-        WARP waited for memory it could never have. Room for it to grow back to its most is still kept; when it is
-        closed, all of its room is kept so it can open again.
+        WARP waited for memory it could never have. Room for it to grow back to its most is still kept while it runs.
+        Intention (Andrew, 2026-11-11 21:03; BUILD_LOG 1548): "it should not hold water for things not running to be
+        adaptive it should adapt to the current state to adapt to a future event isnt adaptive its cautious that is
+        not the rule" - when the program is not running now, nothing is kept for it. (Before this, all of its room
+        was kept so it could open again: measured that night, 5.7 GB kept for a game that was closed, with 4.6 GB
+        free, so nothing of the warp ran.)
         """
         size, name = self.now
         if name and name == self.by:
             return max(0, self.most - size)
-        return self.most
+        return 0
 
     def _look_when_due(self) -> None:
         """Intention: one look at the machine, only as often as it is worth its cost; the largest kept as the most."""

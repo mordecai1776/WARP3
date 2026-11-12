@@ -1,5 +1,4 @@
 {
- "projects/adaptive_layers_by_attention/check_status.py": 2,
  "projects/adaptive_layers_by_attention/src/adaptive_layers/__init__.py": 1,
  "projects/adaptive_layers_by_attention/src/adaptive_layers/adaptive.py": 34,
  "projects/adaptive_layers_by_attention/src/adaptive_layers/analysis.py": 57,
@@ -68,7 +67,6 @@
  "projects/centering_image/tests/test_research_source.py": 3,
  "projects/centering_image/tests/test_retry.py": 1,
  "projects/centering_image/tests/test_spaces.py": 3,
- "projects/centering_image/tests/test_trainer.py": 1,
  "projects/centering_image/tests/test_training.py": 3,
  "projects/centering_image/tests/test_visual_operations.py": 1,
  "projects/centering_image/trainer.py": 6,
@@ -118,7 +116,6 @@
  "projects/holographic_input/src/holographic_input/trainer.py": 23,
  "projects/holographic_input/src/holographic_input/utils.py": 10,
  "projects/image_video_to_blender/approval_and_human_review.py": 7,
- "projects/image_video_to_blender/blender_asset_build.py": 1,
  "projects/image_video_to_blender/blender_material_pipeline.py": 6,
  "projects/image_video_to_blender/environment_and_compute_probe.py": 1,
  "projects/image_video_to_blender/export_and_delivery.py": 7,

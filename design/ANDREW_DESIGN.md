@@ -439,3 +439,28 @@ Build note (Claude, 2026-11-10): by his words of 21:51 every step runs again and
 - (16:51) "Do you see enough data to say weather we should start putting it in?"
 - (16:53) "yes and get something in for when the other part is done"
 Build note (Claude, 2026-11-12): his words as BUILD_LOG 1535 kept them, added here late (they were built in 1535, 1537, 1539 but not written into this file). Built: projects/behemoth_eye/eye/held_small/ - the TensorBook keeps each distinct tensor once, found by its tag; 2,374/2,374 Eye pairs read back bit for bit. NOT BUILT yet: the Eye loading its pairs from the book; the other forms (base + difference, average bases, shared chunks); the house models (Qwen, Granite).
+
+## 2026-11-11 16:03-21:03 (the models held small: bases, chunks, speed; the Eye reads from the book; memory adapts to what is running now)
+- (16:03) "while we wait we can also try connected web tags with differences as well on the thought of storeing the models as dehydrated tags. So we might be able to store large parts of each one as those with a small add on which might give some space as well and give a window on when models match and why which might be helpful later."
+- (16:06) "There should be a system that looks for common average bases down to a point of resolution that way it can create its own and have ones for outliers."
+- (16:11) "we also need to account for chunks of nodes and weights that are the same within models and possibly in other models as well that match or match like the eye stuff. We should look for those kind of connections as well. We should also try to think of other ways of separating them out that might help with storage in this same vein or with later understanding."
+- (16:14) "not just rows or things like that random like chunks like just a few matching with a few matching weights in weird shaped chunks of them"
+- (16:15) "it should also count ones that are close enough to the known chunk"
+- (16:43) "The size and the shape of the clusters should have no limit."
+- (17:05) "We should probably also take into account of things that match how much they differ from the norm and look to see if we can further dehydrate in that way."
+- (17:09) "I want to go as far as the node chunks do and in the same way. I want to cover things of all kinds like this look for more as well and the best way to get all of this together"
+- (17:10) "and differ from the norm was differ from the set group"
+- (17:22) "there should no longer be any models ran through ollama make sure that is the case"
+- (17:55) "I think even if we cant speed it up it would be worth it what sort of models could we run slow if we ran one part at a time and had this as well. We can also use a floating storage that buffers if we cant get it faster and we would almost not notice it."
+- (17:59) "The machinery for tensors is not made for these compressed forms. Do you think it would be worth looking into making our own to try to take advantage of its dehydrated form?"
+- (18:04) "Yes we can still that part for use and not training in the worst case if it is viable but with that speed that you just gave we might be putting a hat on a hat there but that is the direction we need to go anyway"
+- (18:15) "What we are budling might be able to reduce the size of the models as well by replacing bigger parts for smaller ones that do the same thing look into that."
+- (18:20) "for that lets leave what the eye has if it is working."
+- (18:40) "its ok if the wright is slow anyway the important thing is that ours are faster than normal files and I don't think any of the other forms of storage are so we problay have close to the best we can get."
+- (18:42) "go on and have it in there and lets look at more we can do to speed things up"
+- (20:24, on the Eye loading its pairs from the tensor book with the pair files kept as the fallback, and skipping the unused random fill when a saved pair is put back) "lets go with you recommendation"
+- (20:32) "what about difrences form saved clusters as groups"
+- (20:35) "also make sure you take advice form the other models working on this."
+- (20:46) "The memory used should be adaptive not set"
+- (21:03) "it should not hold water for things not running to be adaptive it should adapt to the current state to adapt to a future event isnt adaptive its cautious that is not the rule"
+Build note (Claude, 2026-11-12): his words of that evening, written in late by the same session that built on them. Built: BUILD_LOG 1546 (the mould is used at all: a saved network is cast, not built from nothing with random weights that are then replaced), BUILD_LOG 1547 (projects/behemoth_eye/eye/held_small/door.py: each pair kept small beside its file and read from the tensor book while it matches the file), BUILD_LOG 1548 (warp2/work/background_room.py: nothing is kept for a program that is not running now). Measured, not built: chunks (state/control/commands/out/modelpass4_0031.txt: of 253 MB looked at, about 214 MB need not be stored again as exact chunks, before the cost of pointing; close enough did not pay except for scaled copies). Not done (said, not faked): bases by set group and the differences from them (the first run was void - my code could not handle values that are not numbers; a rerun is queued), smaller parts that do the same thing (measured only when there is room; the Eye's own removals are left as they are, by his 18:20 words), our own machinery for the dehydrated form (the first count of repeated arithmetic was void - it missed over 99% of the calls), the floating storage that buffers, the house models. Still set, said plainly: the 1,536 MB floor in warp2/work/memory_gate.py that stands when the room measures nought.
