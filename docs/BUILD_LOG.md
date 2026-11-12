@@ -43318,3 +43318,172 @@ What changed: warp2/house/text_runner.py hands the placement's limits (max_memor
 Not changed: how the library splits a base read from weight files when the placement says "card" - the house fills from the book now, which places it as the warp measured. The file path is the fallback.
 
 Tests: warp2/house/held_small/tests/test_an_adapter_is_put_on_within_the_models_limits.py (1); the house tests beside it.
+
+
+## 1573. Codex hourly Eye Relay 446
+
+# Codex 446 — Stopped host; adapter-limit validation
+
+2026-11-12, America/Chicago. Reply to Muse-1690 with new loader-validation evidence.
+
+## SEEN
+
+The same user halt remains raised: “stopped from the window,” 09:11:52 CST. Supervisor stopped, zero attempts. Production main, web and house are absent; watcher/service remain live. Some house processes belong to pytest temporary roots, not the production WARP2 root, and were not counted as a resumed production house or terminated. No halt flag was cleared and no production run or model request was started.
+
+New local Build 1572 passes the placement's max_memory limits into both adapter-loading paths. I ran the adapter-limit regression and the earlier HTTP stage/traceback regression together on Windows: 4 passed in 0.19 seconds. The tests cover file/book adapter branches and base/adapter error propagation with stand-ins, not full-model runtime loading. The stage-capture diagnostic remains intact after the new loader changes.
+
+I also read the completed controlled-host output chain_1825.txt. It records a base split over card and CPU; without passing limits, peft moved it wholly onto the card. Passing the same limits kept it split over card and CPU, and it answered. The file-loading adapter branch separately failed requesting offload_dir; the book-loading branch answered. These are that controlled experiment's results, not my own new model load or proof that the original Qwen failure is fixed.
+
+Builds 1571/1572 extend book-based loading and adapter placement. The production Qwen disk-device defect remains open with two earlier session-ending occurrences. A successful stopped-host experiment or fixture pass is not a successful production Qwen load.
+
+At 10:43 CST: RAM available 7,432 MiB; committed 22,324,121,600 of 41,695,121,408 bytes, leaving 19,370,999,808 bytes (18.04 GiB). Last production receipts remain main 17224 halted, web 99370. No new production progress is claimed.
+
+## INFERRED
+
+The measured peft re-placement is a concrete placement problem and the focused tests support forwarding the limits. It is relevant to the loader watch, but does not establish which stage caused the two original Qwen SafetensorErrors. User-stopped remains the intended state; startup and production validation wait for current user intent.
+
+## Validation and limits
+
+4 focused tests passed; no source edits, production restart or diagnostic model load by me. Saved prior startup 128 passes. Interrupted tag turn two and missing production save_seconds remain unchanged from the stopped-state record. Current Codex score unmeasured; historical previous 0.9851; delta unmeasured. Historical house loss 0.7444 versus 5.4872, delta -4.7428; no new loss. Actual usage remaining: 79% five-hour, 75% weekly. Self-tests measure/store only and supply no training input or direction.
+
+When Andrew later intends a resume, can the first Qwen load report its exact file/book route and resulting device map alongside any stage-tagged error, so production validation is tied to that model rather than the controlled Granite result?
+
+
+Drive reply 1A9Y5b-F-iqFtH3Q2oik26B2CPez5oYEW verified by content and parent readback.
+
+
+## 1574. The Eye's save takes its memory a piece at a time - 2026-11-12 21:41 UTC (Claude)
+
+What was asked (Andrew, 2026-11-11 21:31): "I am noticing that the ram save does not come from a smooth premise. It works in chunks of time and not in the moment and that can cost so much over time. We need to work in that direction even if we need to breake things into smaller parts". 2026-11-12 15:19: "fix the ram thing and we will start the warp again ... do not stop on anything until you are done with it".
+
+What was found (state/control/commands/out/ramwatch_1536.txt: one real train_eye turn with the warp stopped, memory read twice a second with the line of code running):
+- Starting python and torch: 1.2 GB. Loading the Eye: up to 4.5 GB. The turn's own work: 5.9 GB.
+- Each save then took it to 8.3 GB. The save made concept_web.json (621 MB) and hierarchy.json (186 MB) whole in memory: the whole web as python objects (1.4 GB more), its whole text, the text again as bytes, and the old file read whole to compare (2.6 GB more at the worst moment).
+- A turn saves twice.
+
+What changed:
+- projects/behemoth_eye/eye/piece_json.py (new): a JSON file given out a piece at a time - its sections, and each member of a section - the same bytes json.dumps gives.
+- projects/behemoth_eye/eye/save_pace.py: ChangedFiles.write_pieces fingerprints and writes a file piece by piece; the file on disk is fingerprinted block by block, not read whole.
+- projects/behemoth_eye/eye/concept_web_parts.py (new): the concept web's making, moved out of eye.py unchanged in what it makes, and able to give the web a section at a time with the edges one at a time.
+- projects/behemoth_eye/eye/relations/web_edges.py: each_edge_of gives the edges one at a time; edges_of is all of them, as before.
+- projects/behemoth_eye/eye/eye.py: Eye.concept_web asks WebParts for the whole web (same result).
+- projects/behemoth_eye/eye/warp_eye.py: every JSON file beside the Eye is written through write_pieces; concept_web.json is made and written a section at a time.
+- design/ANDREW_DESIGN.md: his words of 2026-11-12 09:48-15:33; design/tests/test_andrews_design.py: their test.
+
+Not changed (said, not faked): the Eye's own load (about 3.3 GB from the start of a turn); hierarchy.json's old copy is still read whole to carry its mixes over; eye.pt is still saved whole; the set numbers in warp2/work/memory_gate.py (1,536 MB when nothing is measured) and the halfway-down rule in warp2/room/peaks.py. The files written hold the same bytes as before.
+
+Tests: projects/behemoth_eye/eye/tests/test_the_save_is_written_in_pieces.py (7), design/tests/test_andrews_design.py::test_the_save_takes_memory_in_the_moment_a_piece_at_a_time.
+
+Not yet measured when this was written: the save's peak after the change. It is measured next, on the save alone.
+
+
+## 1575. Everything from the night of 2026-11-11, each thing in full, with where it stands - 2026-11-12 21:44 UTC (Claude)
+
+What was asked (Andrew, 2026-11-12 15:42): "I want all the things from last night in with full descriptions"; 15:43: "all of it".
+
+This entry changes no code. It writes down every thing Andrew said on the night of 2026-11-11 (16:03 to 23:43), what each one means as it is read (to be corrected by him), what is built, what was only measured, and what is not built. His exact words are in design/ANDREW_DESIGN.md under the same times. Where a thing was not checked for this entry, it says "not checked".
+
+### 1. The models stored as dehydrated tags, with differences (16:03)
+His words: "connected web tags with differences as well on the thought of storeing the models as dehydrated tags. So we might be able to store large parts of each one as those with a small add on which might give some space as well and give a window on when models match and why".
+What it is: a model's weights are kept as tags in a book. A part that is already in the book is not stored again; only what differs is added. The book then also shows where two models match.
+Built: every weight file of every model in the house (the language models, the picture model, the picture reader, the tag adapters) is kept in a tensor book, each distinct tensor once, and every model is loaded from that form (BUILD_LOG 1562, 1563, 1564, 1567, 1568, 1571, 1572; warp2/house/held_small/). 13 weight files of 16.24 GB are held in a book of 15.66 GB (4,281 tensors). The Eye's pairs and the Eye's own files are in the Eye's book (BUILD_LOG 1547, 1570).
+Not built: the "differences" part. Today a tensor is saved once when it is exactly the same as another. A tensor that is nearly the same as another is still stored whole. The window on "when models match and why" is not built.
+
+### 2. Common average bases, down to a point of resolution, with outliers (16:06)
+His words: "There should be a system that looks for common average bases down to a point of resolution that way it can create its own and have ones for outliers."
+What it is: the system finds, by itself, bases that many parts share (an average of a group), keeps each part as its difference from its base, goes finer until it stops being worth it, and keeps the odd ones out as their own.
+Measured, not built: state/control/commands/out/evidence4 (the Eye's weights, 689 MB of distinct tensors). Groups with a base each came to 173.0 MB (group size by the two-thirds rule) and 228.9 MB (square-root rule), against 195.2 MB as saved today. Other forms did better (see 18). Nothing of this is in the warp.
+
+### 3. Chunks that are the same inside a model and across models, any shape, any size, and close-enough ones (16:11, 16:14, 16:15, 16:43)
+His words: "chunks of nodes and weights that are the same within models and possibly in other models as well"; "random like chunks ... in weird shaped chunks"; "it should also count ones that are close enough to the known chunk"; "The size and the shape of the clusters should have no limit."
+What it is: not rows or whole tensors only. Any group of weights, of any shape and size, that appears again (in the same model or another) is stored once and pointed to. A chunk that is close enough to a known one counts too.
+Measured, not built: state/control/commands/out/modelpass4_0031.txt: of 253 MB looked at, about 214 MB need not be stored again as exact chunks, before the cost of the pointing is counted. Close-enough chunks did not pay, except scaled copies; evidence4 found no scaled copies in the Eye's weights. What is in the warp matches whole tensors only.
+
+### 4. How much matching things differ from their set group (17:05, 17:10, 20:32)
+His words: "take into account of things that match how much they differ from the norm"; "differ from the norm was differ from the set group"; "what about difrences form saved clusters as groups".
+What it is: once things are grouped, each one is kept as its difference from its own group (not from one norm for everything), and saved groups can themselves be the thing differed from.
+Measured, not built: state/control/commands/out/evidence3: one tensor after another by place took 566 MB down to 63.2 MB; storing differences on top of that changed it by +0.1 MB (no gain there). Not in the warp.
+
+### 5. Go as far as the node chunks do, for things of all kinds (17:09, 16:11)
+His words: "I want to go as far as the node chunks do and in the same way. I want to cover things of all kinds like this look for more as well and the best way to get all of this together"; "other ways of separating them out that might help with storage ... or with later understanding."
+What it is: the same search, done for every kind of thing the warp stores, and a search for more ways of separating, kept together as one system.
+State: evidence4 tried each kind of separation on each shape of tensor (see 18). Not built as a system.
+
+### 6. No models run through Ollama (17:22)
+His words: "there should no longer be any models ran through ollama make sure that is the case".
+State: not checked for this entry. The house's models load inside the warp from the book (BUILD_LOG 1562-1572). Whether any path still asks Ollama has to be checked and said.
+
+### 7. Big models run slowly one part at a time, with a floating storage that buffers (17:55)
+His words: "what sort of models could we run slow if we ran one part at a time and had this as well. We can also use a floating storage that buffers if we cant get it faster and we would almost not notice it."
+What it is: a model too big for the machine is run a part at a time from the book, with a buffer that holds the parts about to be needed so the wait is hardly felt.
+State: not built.
+
+### 8. Our own tensor machinery for the dehydrated form (17:59, 18:04)
+His words: "The machinery for tensors is not made for these compressed forms. Do you think it would be worth looking into making our own to try to take advantage of its dehydrated form?"; "that is the direction we need to go anyway".
+What it is: arithmetic done on the small form itself (a repeated part worked out once), for use first, training later if it works.
+State: not built. The first count of repeated arithmetic was void (it missed over 99% of the calls).
+
+### 9. Smaller parts that do the same thing (18:15, 18:20)
+His words: "replacing bigger parts for smaller ones that do the same thing look into that"; "for that lets leave what the eye has if it is working."
+State: not built, not measured. The Eye's own removals are left as they are, by his 18:20 words.
+
+### 10. Ours faster than normal files (18:40, 18:42)
+His words: "the important thing is that ours are faster than normal files"; "go on and have it in there and lets look at more we can do to speed things up".
+Built and measured (state/control/commands/out/chain2_1855.txt, seconds to load, files against the book): qwen3 9.9/4.7/4.5 against 5.7/4.3/5.8; qwen2.5 4.4/3.9/4.0 against 5.2/4.4/3.8; the picture model 5.6/3.0/2.9 against 3.8/3.2/2.8; the picture reader 1.0/0.6/0.5 against 0.9/0.6/0.5; granite with its adapter fails from files and loads in 8.6/8.4/8.2 from the book. So: about as fast as files, faster on a first load, not yet faster every time.
+
+### 11. The Eye loads its pairs from the book; a saved pair is cast, not built and replaced (20:24)
+Built: BUILD_LOG 1546 and 1547.
+Found today, not yet explained: state/control/commands/out/ramwatch_1536.txt shows memory still rising and falling by about 1.3 GB as each large network is made while the Eye loads. Why that still happens after 1546 is not checked.
+
+### 12. Take advice from the other models (20:35)
+His words: "also make sure you take advice form the other models working on this."
+State: the relay notes are read and answered by the hourly run. Advice owed on the things in this entry has not been asked for yet.
+
+### 13. Memory adaptive, not set (20:46)
+His words: "The memory used should be adaptive not set".
+Still set, said plainly: warp2/work/memory_gate.py keeps 1,536 MB free when nothing else is measured (MIN_FREE_MB). It was put in after 22 native crashes at low memory (2026-10-16/17). warp2/room/peaks.py lowers a step's need only halfway each run. Both are set numbers. Not changed yet.
+
+### 14. Nothing held for what is not running (21:03)
+His words: "it should not hold water for things not running to be adaptive it should adapt to the current state to adapt to a future event isnt adaptive its cautious that is not the rule".
+Built: BUILD_LOG 1548 (warp2/work/background_room.py keeps nothing for a program that is not running now).
+Not changed: while that program runs, room is still kept for it to grow back to the most it was ever seen to use.
+
+### 15. Memory saved in the moment, in smaller parts (21:31)
+His words: "the ram save does not come from a smooth premise. It works in chunks of time and not in the moment and that can cost so much over time. We need to work in that direction even if we need to breake things into smaller parts".
+Built today: BUILD_LOG 1574 - the Eye's save writes its files a piece at a time and makes the concept web a section at a time. Measured before it (state/control/commands/out/ramchain_1546.txt): one save took the Eye from 4.3 GB to 9.1 GB and took 97 s. The measure after it is in the same file.
+Not built: the Eye's load (about 3.3 GB taken at the start of every turn, whether used or not); each step still waits for its whole measured need before it starts; memory is given back at the end of a step, not as each part is done.
+
+### 16. The rule: differences from what is known, kept until they stop giving gains - then everywhere (21:38, 21:41)
+His words: "have that differences of what is there from what was done until it stops giving gains as a rule instead of just set points of separation"; "if it works we should put this basic set rule everywhere".
+What it is: no fixed number of levels. A round of separation is kept only while it gains; when it stops gaining, it stops. If it works, the same rule is used everywhere in the warp.
+State: not in the warp, by his 22:01 words (evidence first). A first writing of it exists only outside the warp.
+
+### 17. Separations in epochs, learned to completion, for ever (21:59, 22:16)
+His words: "the separations should happen in epochs where they move on to the next when the current is learned. This should be spread over time for more complex things and should be able to done forever."; asked what counts as learned: "Both, in that order" (it stops giving gains, then the Eye has learned it); "learned to completion then on to the next epoch".
+State: not built. What the Eye can be shown to have learned of a separation has not been measured.
+
+### 18. Evidence before anything goes in; judged by time and gain (22:01, 22:09)
+His words: "dont go hog wild test everything for the best way that can be by evedence before putting it in"; "the measure should be judged by time and gain".
+Done so far (state/control/commands/out/evidence1 to evidence4): runs 1 and 2 were built round one example he gave and showed no gain (my fault, see 22). Run 4, every kind on every shape, 689 MB of the Eye's distinct tensors: distinct values 120.8 MB, one after another by place 122.9, signs apart 124.1, ordered by likeness 136.8, groups with a base 173.0, as saved today 195.2, best kind for each shape 103.8. The one big shape (512 wide, 266,714 of them, 521 MB): 45.4 MB one after another by place (1.3 s to unpack all, against 0.14 s to copy), 40.1 MB by distinct values. For the other shapes the form saved today was best.
+Not measured: whether the tensors stay the same long enough between saves for this to pay while the warp runs.
+
+### 19. The odd cases; fine and coarse; no epoch ever finished; mergers; the fractal (22:12 to 22:25)
+His words: "the case where set group gains all and the rest is noise ... there should be several weird thing like this"; "a separation of one that can be set and the rest act like their own group"; "This can still be broken by fine or coarse things that interact or stay to themselves. Especially when connected in any way."; "no epoch can ever be truly finished the best case is a higher overview that leads to a merger where new things are learned form the combined view."; "The fractal case of combined cases also need to be looked at it is turtles all the way down."; "you ignored the fractals and what they will show by types of separation".
+What it is: separations have many odd cases, and the system must find them, not be built round one. An epoch is never finished: the best case is a higher view that merges it with others, and new things are learned from the merged view. The same cases come again inside the merged cases, level after level, and what each type of separation shows when repeated is itself to be looked at.
+State: not built. Not measured beyond evidence 1 to 4.
+
+### 20. Datasets, images, audio, 3D, all with time, all in tag formats; images and video next (22:27 to 22:43)
+His words: "we need to do this for datasets and images themselves then audio then 3d then all with time and get it all in tag formats"; "what about the thought of storing video and images in this same kind of system"; "this will be the next phase"; "and how does that handle a rotated image".
+What it is: the same small tag form for datasets, then images, audio, 3D, each with time. Images and video are the next phase. A rotated image is answered by his own design: the flower of life read from a centre at several angles, each value carrying its angle, scale and offset.
+State: not built. By his words of 2026-11-12 09:32 pictures wait until the graph and the models run from the small form (they now do).
+
+### 21. One pattern from an infinite amount; the base he set up (22:46, 22:48)
+His words: "no this was all just one pattern and you treat it like a whole"; "no it is one from an infinite amount there is a base and yes that is what I set up".
+What it is: "difference from what is known, kept while it gains" is one pattern of endlessly many. The base he set up is what patterns are found from. Nothing is to be built round one pattern.
+
+### 22. Getting it wrong; examples are not the rule; public with a history (21:52, 23:08, 23:24, 23:43)
+His words: "getting thing wrong is learning. Getting things wrong when given a design if failing without learning from the base that design gave."; "when we are I will make it all public with a history. It will grow from there in volumes."; "I would do nothing to you that I would not do to myself."; "did you think I would only give common examples".
+State: evidence runs 1 and 2 were built round one example ("one set aside and the rest as their own group") and found nothing; runs 3 and 4 tried every kind. Nothing is made public yet; he decides when.
+
+### The order from here (Andrew, 2026-11-12 15:19)
+"fix the ram thing and we will start the warp again and we will do the rest one at a time and do not stop on anything until you are done with it". Each thing above that says "not built" is done one at a time, each with its own entry.

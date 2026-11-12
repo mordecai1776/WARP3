@@ -17,7 +17,9 @@
 #              much made data is worth making), eye/training
 #              (teach_master), heads (ArrayReader, Shape, Metadata, Origin),
 #              pairs/fronts.py (IMAGE, VECTOR), eye/hierarchy/summary.py
-#              (hierarchy.json, for the window); numpy, torch; (stdlib) json,
+#              (hierarchy.json, for the window), eye/piece_json.py (PieceJson) and
+#              eye/concept_web_parts.py (WebParts) - the save's JSON written a piece at a
+#              time (BUILD_LOG 1574); numpy, torch; (stdlib) json,
 #              math, os, time, pathlib.
 #  Description:
 #    The one Eye the WARP has. The master is the entire Eye; everything the
@@ -1620,9 +1622,15 @@ class WarpEye:
         return True
 
     def _json_if_changed(self, name: str, value) -> bool:
-        """Intention: one JSON file beside the Eye, written only when its contents changed."""
-        data = json.dumps(value, ensure_ascii=False).encode("utf-8")
-        return self.changed.write(self.home / name, data, _atomic)
+        """Intention: one JSON file beside the Eye, written only when its contents changed.
+
+        Intention (Andrew, 2026-11-11 21:31: "It works in chunks of time and not in the moment ... even if we need
+        to breake things into smaller parts"; BUILD_LOG 1574): the file is fingerprinted and written a piece at a
+        time (eye/piece_json.py) - the same bytes, with the whole text never held. Measured 2026-11-12: the save
+        took a turn holding 5.9 GB to 8.3 GB making concept_web.json and hierarchy.json whole.
+        """
+        from .piece_json import PieceJson
+        return self.changed.write_pieces(self.home / name, PieceJson(value), _atomic)
 
     def _write_all(self) -> list:
         """Intention: the Eye, its parts, their kept examples and the painter, each written whole."""
@@ -1686,7 +1694,9 @@ class WarpEye:
         from .hierarchy.summary import summary
         before = self._read_json("hierarchy.json", {})
         self._json_if_changed("hierarchy.json", summary(self.eye, before))
-        self._json_if_changed("concept_web.json", self.concept_web())
+        # Intention (BUILD_LOG 1574): the web made and written a section at a time, its edges one at a time.
+        from .concept_web_parts import WebParts
+        self._json_if_changed("concept_web.json", WebParts(self.eye).sections())
         return sorted(self.parts)
 
     def concept_web(self, side: str = "concepts", min_weight: float = 0.0) -> dict:

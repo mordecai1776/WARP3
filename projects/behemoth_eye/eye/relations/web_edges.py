@@ -2,7 +2,7 @@
 #
 # ============================================================================
 #  Pathway   : WARP2/projects/behemoth_eye/eye/relations/web_edges.py
-#  Used by   : eye/eye.py (Eye.concept_web); eye/tests.
+#  Used by   : eye/concept_web_parts.py (WebParts.edges); eye/tests.
 #  Uses      : numpy, torch.
 #  Description:
 #    The edges of the Eye's concept web, for one relation book.
@@ -12,6 +12,9 @@
 #    number of every two, one tensor index at a time, and held the runner
 #    for more than two minutes after a child (stuck_stacks 2026-11-05
 #    23:50:47, eye.py line 773). Same edges, same numbers, same order.
+#    each_edge_of gives the same edges one at a time, so a save can write
+#    each and let it go (BUILD_LOG 1574; Andrew, 2026-11-11 21:31: "It works
+#    in chunks of time and not in the moment"); edges_of is all of them.
 # ============================================================================
 """The concept web's edges, read once from a relation book's tables."""
 
@@ -32,8 +35,8 @@ def _plain(x):
     return np.asarray(x)
 
 
-def edges_of(book, side: str, min_weight: float = 0.0) -> list:
-    """Every drawn edge between two names of one book, as concept_web gives it.
+def each_edge_of(book, side: str, min_weight: float = 0.0):
+    """Every drawn edge between two names of one book, one at a time, as concept_web gives it.
 
     Intention: an edge is drawn when its value is at least `min_weight`
     away from 0, or when it stands. Rows are in the same order as the old
@@ -42,14 +45,13 @@ def edges_of(book, side: str, min_weight: float = 0.0) -> list:
     names = book.train.names
     n = len(names)
     if not n:
-        return []
+        return
     raw = book.table()
     t = {k: _plain(raw[k]) for k in _KINDS}
     order = _plain(book.order.of())
     where = book.order.index
     drawn = (np.abs(t["value"]) >= min_weight) | t["stands"].astype(bool)
     drawn = np.triu(drawn[:n, :n], k=1)
-    edges = []
     for i, j in zip(*np.nonzero(drawn)):
         i, j = int(i), int(j)
         a, b = names[i], names[j]
@@ -66,5 +68,9 @@ def edges_of(book, side: str, min_weight: float = 0.0) -> list:
         }
         if a in where and b in where:
             edge["order"] = round(float(order[where[a], where[b]]), 4)
-        edges.append(edge)
-    return edges
+        yield edge
+
+
+def edges_of(book, side: str, min_weight: float = 0.0) -> list:
+    """Intention: every drawn edge of one book, all at once (each_edge_of, gathered)."""
+    return list(each_edge_of(book, side, min_weight))

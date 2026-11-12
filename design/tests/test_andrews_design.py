@@ -800,3 +800,27 @@ def test_the_warp_works_from_the_small_form_of_its_knowledge_graph():
     held = journal[journal.index("def _from_small"):journal.index("def _lines_of")]
     assert "return self._small().holds(path)" in held and "not path.exists()" not in held
     assert "self._small().read(path)" in journal and "self._small().last(path)" in journal
+
+
+def test_the_save_takes_memory_in_the_moment_a_piece_at_a_time():
+    """Andrew, 2026-11-11 21:31: "It works in chunks of time and not in the moment ... We need to work in that
+    direction even if we need to breake things into smaller parts"; 2026-11-12 15:19: "fix the ram thing ... do not
+    stop on anything until you are done with it". Intention: his words kept, and the Eye's save writes its JSON a
+    piece at a time with the concept web made a section at a time. BUILD_LOG 1574."""
+    design = _text(ROOT / "design" / "ANDREW_DESIGN.md")
+    for said in ("It works in chunks of time and not in the moment",
+                 "ok now for the models all of them",
+                 "after that get to all of the parts we were talking about last night",
+                 "just get it all done and we will start the warp again",
+                 "do not stop on anything until you are done with it",
+                 "just get the changes in there"):
+        assert said in design, said
+    eye = ROOT / "projects" / "behemoth_eye" / "eye"
+    warp_eye = _text(eye / "warp_eye.py")
+    written = warp_eye[warp_eye.index("def _json_if_changed"):warp_eye.index("def _write_all")]
+    assert "self.changed.write_pieces(self.home / name, PieceJson(value), _atomic)" in written
+    assert "json.dumps(value" not in written
+    assert 'self._json_if_changed("concept_web.json", WebParts(self.eye).sections())' in warp_eye
+    assert "path.read_bytes()" not in _text(eye / "save_pace.py")
+    assert "yield edge" in _text(eye / "relations" / "web_edges.py")
+

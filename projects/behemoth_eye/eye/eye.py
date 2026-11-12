@@ -15,6 +15,7 @@
 #              ladder/looks.py, synthetic/ (made data, converging),
 #              continual.py, graduation.py, tensegrity/, pairs/targets.py,
 #              relations/ (RelationBook), hierarchy/ (Hierarchy);
+#              eye/concept_web_parts.py (WebParts: the concept web);
 #              numpy, torch; (stdlib) collections, dataclasses.
 #  Description:
 #    The Eye, whole:
@@ -95,7 +96,7 @@ from .prerequisites import PrerequisiteBook
 from .prime_space import PrimeSpace
 from .relations import RelationBook
 from .relations.link import Link
-from .relations.web_edges import edges_of
+from .concept_web_parts import WebParts
 from .space import SPACE_WIDTH, names_vector
 from .space_pair import SpacePair
 from .synthetic.converging import Convergence
@@ -722,120 +723,10 @@ class Eye:
         Intention: a whole picture of what the Eye has formed (nodes, edges,
         tree groups, task connections, and steadiness stats) for inspection,
         visualization, and reasoning across defined concepts, hidden concepts,
-        synthetic holders, and task parts.
+        synthetic holders, and task parts. Made by eye/concept_web_parts.py,
+        which can also give it a section at a time (BUILD_LOG 1574).
         """
-        nodes = []
-        node_ids = set()
-
-        if side in ("concepts", "both"):
-            for name, pair in self.concepts.pairs.items():
-                node = {
-                    "id": name,
-                    "side": "concepts",
-                    "kind": pair.kind,
-                }
-                if pair.kind in ("concept", "defined"):
-                    node["definition"] = pair.definition
-                    node["defined_by"] = pair.defined_by
-                elif pair.kind == "synthetic":
-                    node["defined_by"] = pair.defined_by
-                    node["holds"] = list(pair.holds.keys())
-                elif pair.kind == "hidden":
-                    node["pattern"] = list(pair.pattern)
-                    node["signature"] = pair.signature
-                if self.concept_hierarchy.tree is not None:
-                    grp = self.concept_hierarchy.group_of([name])
-                    if grp is not None:
-                        node["group"] = grp.uid
-                nodes.append(node)
-                node_ids.add(name)
-
-        if side in ("actions", "both"):
-            for name, pair in self.actions.pairs.items():
-                node = {
-                    "id": name,
-                    "side": "actions",
-                    "kind": getattr(pair, "kind", "action"),
-                }
-                if self.action_hierarchy.tree is not None:
-                    grp = self.action_hierarchy.group_of([name])
-                    if grp is not None:
-                        node["group"] = grp.uid
-                nodes.append(node)
-                node_ids.add(name)
-
-        tasks_dict = getattr(self.tasks, "tasks", {}) if hasattr(self, "tasks") else {}
-        for part, task in tasks_dict.items():
-            task_node_id = f"task: {part}"
-            if task_node_id not in node_ids:
-                nodes.append({
-                    "id": task_node_id,
-                    "side": "tasks",
-                    "kind": "task",
-                    "part": part,
-                    "uses": list(task.used),
-                    "proven": getattr(task, "proven", False),
-                })
-                node_ids.add(task_node_id)
-
-        edges = []
-        if side in ("concepts", "both") and self.concept_relations.train.names:
-            # Intention (2026-11-06): each book's readings are read once as plain
-            # numbers and only drawn twos are visited (relations/web_edges.py);
-            # the one-index-at-a-time walk held the runner for over two minutes.
-            edges.extend(edges_of(self.concept_relations, "concepts", min_weight))
-
-        if side in ("actions", "both") and self.action_relations.train.names:
-            edges.extend(edges_of(self.action_relations, "actions", min_weight))
-
-        for part, task in tasks_dict.items():
-            task_node_id = f"task: {part}"
-            for used_name in getattr(task, "used", ()):
-                edges.append({
-                    "source": task_node_id,
-                    "target": used_name,
-                    "side": "task_use",
-                    "value": 1.0,
-                    "stands": True,
-                })
-
-        groups = []
-        if side in ("concepts", "both") and self.concept_hierarchy.tree is not None:
-            for n in self.concept_hierarchy.tree.walk():
-                groups.append({
-                    "uid": n.uid,
-                    "side": "concepts",
-                    "members": list(n.members),
-                    "depth": n.depth,
-                    "pair": n.pair,
-                    "cut": getattr(n, "cut", ""),
-                    "between": round(float(n.between), 4),
-                    "gain": round(float(n.gain), 4),
-                    "combined": round(float(n.combined), 4),
-                })
-        if side in ("actions", "both") and self.action_hierarchy.tree is not None:
-            for n in self.action_hierarchy.tree.walk():
-                groups.append({
-                    "uid": n.uid,
-                    "side": "actions",
-                    "members": list(n.members),
-                    "depth": n.depth,
-                    "pair": n.pair,
-                    "cut": getattr(n, "cut", ""),
-                    "between": round(float(n.between), 4),
-                    "gain": round(float(n.gain), 4),
-                    "combined": round(float(n.combined), 4),
-                })
-
-        stats = {
-            "nodes": len(nodes),
-            "edges": len(edges),
-            "standing_edges": sum(1 for e in edges if e.get("stands")),
-            "concepts_sets": self.concept_relations.sets,
-            "concepts_mean_gap": round(float(self.concept_relations.gaps.get("mean", 0.0)), 4),
-            "groups": len(groups),
-        }
-        return {"nodes": nodes, "edges": edges, "groups": groups, "stats": stats}
+        return WebParts(self, side, min_weight).whole()
 
     def here_and_away(self, sides: dict, side_name: str, center, span) -> tuple:
         """The looks at a place (every channel), and the halves of the whole that do not hold it.
