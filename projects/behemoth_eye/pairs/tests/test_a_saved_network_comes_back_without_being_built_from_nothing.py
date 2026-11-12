@@ -155,3 +155,26 @@ def test_casting_is_quicker_than_building(monkeypatch):
     cast = timed()
     print(f"\n  [OK] a concept network brought back: {built * 1000:.1f} ms built from nothing, {cast * 1000:.1f} ms cast")
     assert cast < built
+
+
+def test_a_network_of_another_name_is_cast_from_the_mould_the_first_left(monkeypatch):
+    """Intention (BUILD_LOG 1546): every network's seed comes from its name, and the seed was counted in what two
+    networks must share - so on the PC no network was ever cast (measured 2026-11-12: 40 of 40 built from nothing).
+    Two saved networks that differ only by name share the mould, and the second comes back the same as built."""
+    first, _, _ = _taught("first_name", VECTOR)
+    second, x, _ = _taught("second_name", VECTOR)
+    kept_first, kept_second = first.kept(), second.kept()
+    assert kept_first["config"]["seed"] != kept_second["config"]["seed"]
+    monkeypatch.setattr(mould_file, "MOULD", Mould())
+    built = PopNet.restore(kept_second, device="cpu")
+    fresh = Mould()
+    monkeypatch.setattr(mould_file, "MOULD", fresh)
+    PopNet.restore(kept_first, device="cpu")
+    cast = PopNet.restore(kept_second, device="cpu")
+    assert fresh.built_count == 1 and fresh.cast_count == 1
+    _same(built, cast)
+    built.model.eval(), cast.model.eval()
+    with torch.no_grad():
+        assert torch.equal(built.model(x), cast.model(x))
+    assert _plain(built.kept()) == _plain(cast.kept())
+    assert cast.config.seed == built.config.seed

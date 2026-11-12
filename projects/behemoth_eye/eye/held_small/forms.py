@@ -18,7 +18,8 @@
 #    size, any shape, close enough counted). A form that leans on another
 #    tensor names it in `needs`, and the book hands it over when reading.
 #  User intention (Andrew, 2026-11-11 16:53): "yes and get something in for
-#    when the other part is done". BUILD_LOG 1535.
+#    when the other part is done". BUILD_LOG 1535; BUILD_LOG 1547 (one copy fewer on
+#    the way back).
 # ============================================================================
 """The forms a tensor can be kept in: exact packing and reading back, by number."""
 from __future__ import annotations
@@ -35,9 +36,11 @@ class Whole:
         """Intention: the bytes kept for this tensor."""
         return np.ascontiguousarray(values).tobytes()
 
-    def unpack(self, kept: bytes, dtype: str, shape: tuple, needs: list) -> np.ndarray:
-        """Intention: the same values back, bit for bit."""
-        return np.frombuffer(kept, dtype=np.dtype(dtype)).reshape(shape).copy()
+    def unpack(self, kept, dtype: str, shape: tuple, needs: list) -> np.ndarray:
+        """Intention: the same values back, bit for bit. Bytes that can be written on are used as they are (the book
+        reads each tensor into its own); bytes that cannot are copied, so what is handed back can always be changed."""
+        values = np.frombuffer(kept, dtype=np.dtype(dtype)).reshape(shape)
+        return values if values.flags.writeable else values.copy()
 
 
 class Forms:

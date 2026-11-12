@@ -20,6 +20,9 @@
 #    becomes the mould. The network itself is not changed.
 #  User intention (Andrew, 2026-11-09 23:15): "fix the popup network to[o]" -
 #    on the measured waste when a saved pair is loaded. (BUILD_LOG 1498.)
+#    2026-11-11 20:24, on skipping the unused random fill: "lets go with you
+#    recommendation". BUILD_LOG 1546: the seed is left out of what two
+#    networks must share, so the mould is used at all.
 # ============================================================================
 """The last network built for each kind of input, copied for a saved network that fills all of it."""
 from __future__ import annotations
@@ -30,7 +33,14 @@ from copy import deepcopy
 
 def signature(kept: dict) -> str:
     """Intention: what a network is built from - its kind, classes, width and settings - as one comparable line."""
-    return json.dumps([kept.get("kind"), int(kept.get("classes", 0)), int(kept.get("width", 0)), kept.get("config")],
+    config = kept.get("config")
+    if isinstance(config, dict):
+        # Intention (BUILD_LOG 1546): the seed only chooses the starting random weights, and a cast network has every
+        # one of its tensors written over by the saved ones - so two networks that differ only by seed share a mould.
+        # With the seed counted, every network had its own signature (its seed comes from its name) and none was
+        # ever cast: measured 2026-11-12, 40 of 40 built from nothing.
+        config = {key: value for key, value in config.items() if key != "seed"}
+    return json.dumps([kept.get("kind"), int(kept.get("classes", 0)), int(kept.get("width", 0)), config],
                       sort_keys=True, default=str)
 
 

@@ -653,3 +653,36 @@ def test_a_concepts_parts_are_a_true_tree_with_no_hard_cap_anywhere():
     assert "MOST_NAMES" not in _text(ROOT / "warp2" / "ask" / "subconcepts.py"), "no cap on names per answer"
     grown = _text(EYE / "grown.py")
     assert "def average(" in grown and "def since(" in grown, "the growth signal is a pair bigger than the Eye's average"
+
+
+def test_the_models_are_held_small_as_dehydrated_tokens_each_tensor_kept_once():
+    """Andrew, 2026-11-11: the models themselves stored "As dehydrated tokens" - "In the same way and function." -
+    and "yes and get something in for when the other part is done". The Eye's tensor book keeps each distinct
+    tensor once, by its tag, and gives it back exactly."""
+    import importlib.util
+    import tempfile
+    import numpy as np
+    design = _text(ROOT / "design" / "ANDREW_DESIGN.md")
+    for said in ("storing the actual models themselves. As dehydrated tokens.",
+                 "In the same way and function.",
+                 "yes and get something in for when the other part is done"):
+        assert said in design, said
+    home = EYE / "held_small"
+    spec = importlib.util.spec_from_file_location("_held_small_for_design", home / "__init__.py",
+                                                  submodule_search_locations=[str(home)])
+    package = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = package
+    spec.loader.exec_module(package)
+    book_module = importlib.import_module(spec.name + ".book")
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+        book = book_module.TensorBook(folder)
+        values = np.arange(12, dtype=np.float32).reshape(3, 4)
+        first = book.put(values)
+        again = book.put(values.copy())
+        assert first == again and book.count() == 1, "a tensor that repeats is kept once, by its tag"
+        back = book.get(first)
+        assert back.dtype == values.dtype and back.shape == values.shape and np.array_equal(back, values), \
+            "the tensor comes back exactly as it was put"
+        book.close()
+        book.index.close()  # Windows will not let go of an open index file
+

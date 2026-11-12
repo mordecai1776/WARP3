@@ -8,7 +8,9 @@
 #              eye/actions.py, eye/hidden_finder.py, synthetic/converging.py
 #              and eye/graduation.py (through the Eye), eye/relations/
 #              (RelationBook), eye/hierarchy/ (Hierarchy), heads (Taken, Shape,
-#              Metadata), pairs/pop_pair.py; torch; psutil (when there is one);
+#              Metadata), pairs/pop_pair.py; eye/held_small/door.py (each pair
+#              kept small beside its file, and read from there while it
+#              matches - BUILD_LOG 1547); torch; psutil (when there is one);
 #              (stdlib) collections, ctypes, gc, hashlib, os, pathlib, time.
 #  Description:
 #    Saving an Eye and bringing it back exactly as it was: every pair (both
@@ -86,6 +88,7 @@ from .relations.link import Link
 from .tasks import Tasks
 from .token_concepts import TokenConcepts
 from .space_pair import SpacePair
+from .held_small.door import keep_beside, read_beside
 
 # Intention: the shape of a saved Eye. A file of another shape is refused,
 # never half-read.
@@ -451,8 +454,15 @@ def _lazy(eye, folder: Path, name: str, concept, device: str):
         make_room(eye, folder, device)  # Intention: on the card or off it (build log 320: room).
         if path.is_file():
             ROOM["read_back"] += 1  # Intention: counted (build log 321).
-            return PopPair.restore(
-                torch.load(path, weights_only=False, map_location=where_to_load(device)), device)
+            # Intention (Andrew, 2026-11-11 20:24, on loading from the tensor book with the pair files kept as the
+            # fallback: "lets go with you recommendation"; BUILD_LOG 1547): the pair's small form is read while it
+            # still matches this file (eye/held_small/door.py); otherwise the file is read, as before.
+            saved = read_beside(path)
+            if saved is None:
+                saved = torch.load(path, weights_only=False, map_location=where_to_load(device))
+            else:
+                ROOM["read_from_book"] = ROOM.get("read_from_book", 0) + 1
+            return PopPair.restore(saved, device)
         return PopPair(f"{concept.kind}:{concept.name}", [IS, IS_NOT], VECTOR,
                        device, width=CONCEPT_INPUT)
     return load
@@ -637,8 +647,10 @@ def release(eye, folder: Path, name: str, device: str) -> None:
     if written.get(name) != now or not target.is_file():
         target.parent.mkdir(parents=True, exist_ok=True)
         temporary = target.with_name(target.name + ".tmp")
-        torch.save(pair.kept(), temporary)
+        data = pair.kept()
+        torch.save(data, temporary)
         replace_patiently(temporary, target)
+        keep_beside(target, data)  # Intention (BUILD_LOG 1547): the same pair kept small beside its file.
         written[name] = now
         ROOM["written_on_leaving"] += 1  # Intention: counted (build log 321).
     object.__setattr__(concept, "pair", None)
@@ -896,8 +908,10 @@ def save(eye, path) -> None:
         now = _fingerprint(pair)
         if written.get(name) != now or not target.is_file():
             temporary = target.with_name(target.name + ".tmp")
-            torch.save(pair.kept(), temporary)
+            data = pair.kept()
+            torch.save(data, temporary)
             replace_patiently(temporary, target)
+            keep_beside(target, data)  # Intention (BUILD_LOG 1547): the same pair kept small beside its file.
             written[name] = now
     # Intention: the master and the activation layers, each written only when
     # it has learned since it was last written (#128).
@@ -937,8 +951,10 @@ def save_pairs(eye, path, names) -> list:
             continue
         target = folder / pair_file(name)
         temporary = target.with_name(target.name + ".tmp")
-        torch.save(pair.kept(), temporary)
+        data = pair.kept()
+        torch.save(data, temporary)
         replace_patiently(temporary, target)
+        keep_beside(target, data)  # Intention (BUILD_LOG 1547): the same pair kept small beside its file.
         written[name] = _fingerprint(pair)
         done.append(name)
     eye.written = written

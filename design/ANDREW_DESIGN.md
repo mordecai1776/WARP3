@@ -432,3 +432,10 @@ Build note (Claude, 2026-11-10): BUILD_LOG 1506 holds the connection layer (stat
 - (21:51) "What part of put it all of it in there to fire as it needed did you not understand"
 Build note (Claude, 2026-11-10): by his words of 21:51 every step runs again and fires as it is needed (the "only the graph steps" focus taken off). BUILD_LOG 1508: one token, one synthetic pair, in the Eye; the house models' LoRA lessons include the graph's web tags as single tokens, both ways. NOT BUILT yet: the feeders through one door with only their slice, in dehydrated form; the Eye's tag head from WARP1's tag_input.
 
+
+## 2026-11-11 (the models themselves held small, as dehydrated tokens)
+- (by voice) "We need to look in the feasibility of storing the actual models themselves. As dehydrated tokens. There might be a way we can take all the models we have right now and the eye models and find a way to compress them down like we do with the tokens."
+- (by voice) "In the same way and function."
+- (16:51) "Do you see enough data to say weather we should start putting it in?"
+- (16:53) "yes and get something in for when the other part is done"
+Build note (Claude, 2026-11-12): his words as BUILD_LOG 1535 kept them, added here late (they were built in 1535, 1537, 1539 but not written into this file). Built: projects/behemoth_eye/eye/held_small/ - the TensorBook keeps each distinct tensor once, found by its tag; 2,374/2,374 Eye pairs read back bit for bit. NOT BUILT yet: the Eye loading its pairs from the book; the other forms (base + difference, average bases, shared chunks); the house models (Qwen, Granite).

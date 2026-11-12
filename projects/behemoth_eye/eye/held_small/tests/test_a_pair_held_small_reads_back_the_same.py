@@ -3,7 +3,8 @@
 # ============================================================================
 #  Pathway   : WARP2/projects/behemoth_eye/eye/held_small/tests/test_a_pair_held_small_reads_back_the_same.py
 #  Used by   : pytest (light: small tensors on the processor, no Eye loaded).
-#  Uses      : eye/held_small (TensorBook, Forms, PairForm, parts, HeldSmall).
+#  Uses      : eye/held_small (TensorBook, Forms, PairForm, PairDoor, parts,
+#              HeldSmall).
 #  Description:
 #    Proves the Eye's pairs held small: a tensor shared by two pairs is kept
 #    once; a pair reads back bit for bit (parameters stay parameters, NaN and
@@ -27,6 +28,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[5]))
 
 from behemoth_eye.eye.held_small.book import TensorBook, tag_of  # noqa: E402
+from behemoth_eye.eye.held_small.door import PairDoor  # noqa: E402
 from behemoth_eye.eye.held_small.pair_form import PairForm  # noqa: E402
 from behemoth_eye.eye.held_small.same import parts  # noqa: E402
 from behemoth_eye.eye.held_small.whole import HeldSmall  # noqa: E402
@@ -79,11 +81,12 @@ def test_a_changed_value_is_caught(tmp_path):
 def test_the_book_is_still_there_when_opened_again(tmp_path):
     book = TensorBook(tmp_path / "book")
     values = np.arange(12, dtype=np.float32).reshape(3, 4)
-    tag = book.put(values)
+    place = book.place(values)
+    assert book.put(values) == place[0]  # put() still gives the tag alone, as the design test uses it
     book.close()
     again = TensorBook(tmp_path / "book")
-    assert again.get(tag).tobytes() == values.tobytes() and again.get(tag).shape == (3, 4)
-    assert again.put(values) == tag and again.kept_new == 0
+    assert again.get(place[0]).tobytes() == values.tobytes() and again.at(place).shape == (3, 4)
+    assert again.place(values) == place and again.kept_new == 0
     again.close()
 
 
@@ -118,9 +121,10 @@ def test_the_whole_folder_is_held_beside_the_pair_files_and_they_are_not_touched
         torch.save({"name": name, "shared": shared, "own": torch.randn(3)}, pairs / f"{name}.pt")
     before = {p.name: p.read_bytes() for p in pairs.iterdir()}
     said = []
-    found = HeldSmall(pairs, tmp_path / "pairs_small", read=lambda p: torch.load(p, weights_only=False),
+    found = HeldSmall(pairs, read=lambda p: torch.load(p, weights_only=False),
                       say=lambda *a, **k: said.append(a[0])).hold()
     assert found["pairs"] == 3 and found["same"] == 3 and not found["parted"] and not found["unread"]
+    assert not found["not_kept"]
     assert found["tensors_kept"] == 4  # the shared one once, and each pair's own
     assert {p.name: p.read_bytes() for p in pairs.iterdir()} == before
     assert (tmp_path / "pairs_small" / "held.json").exists() and said
@@ -137,8 +141,9 @@ def test_a_tensor_of_no_dimensions_reads_back_with_none(tmp_path):
     book.close()
 
 
-def test_reading_a_pair_back_does_not_go_to_the_index_on_disk_for_each_tensor(tmp_path):
-    """BUILD_LOG 1539: one look-up on disk per tensor was most of the load time; the index is read once."""
+def test_reading_a_pair_back_asks_the_index_nothing(tmp_path):
+    """BUILD_LOG 1539: one look-up on disk per tensor was most of the load time. BUILD_LOG 1547: each tag carries its
+    tensor's whole place, so reading asks the index nothing and nothing of the index is held in memory."""
     book = TensorBook(tmp_path / "book")
     form = PairForm(book)
     kept = form.small({"many": [torch.randn(3) for _ in range(50)]})
@@ -147,5 +152,74 @@ def test_reading_a_pair_back_does_not_go_to_the_index_on_disk_for_each_tensor(tm
     asked = []
     again.index.set_trace_callback(asked.append)
     back = PairForm(again).back(kept)
-    assert len(back["many"]) == 50 and len([q for q in asked if q.lstrip().upper().startswith("SELECT")]) == 1
+    assert len(back["many"]) == 50 and not [q for q in asked if "SELECT" in q.upper()]
     again.close()
+
+
+def test_two_books_open_on_one_folder_do_not_write_over_each_other(tmp_path):
+    """BUILD_LOG 1547: the warp and its children each open the book. What one adds the other finds, the same tensor
+    is written once whichever adds it, and each reads what the other wrote."""
+    one, two = TensorBook(tmp_path / "book"), TensorBook(tmp_path / "book")
+    shared = np.arange(64, dtype=np.float32)
+    first = one.place(shared)
+    assert two.place(shared) == first and two.kept_new == 0
+    rows = []
+    for at in range(40):  # fault: ok - how many tensors this test writes, turn about
+        writer = one if at % 2 else two
+        values = np.full(33, at, dtype=np.float32)
+        rows.append((writer.place(values), values))
+    for place, values in rows:
+        assert one.at(place).tobytes() == values.tobytes() and two.at(place).tobytes() == values.tobytes()
+    assert one.count() == two.count() == 41
+    one.close(), two.close()
+
+
+def test_what_is_read_back_can_be_changed_without_touching_the_book(tmp_path):
+    """BUILD_LOG 1547: a pair learns in place after it is read, so what comes back is its own and can be written on."""
+    book = TensorBook(tmp_path / "book")
+    values = np.arange(6, dtype=np.float32)
+    place = book.place(values)
+    back = book.at(place)
+    back += 100
+    assert book.at(place).tobytes() == values.tobytes()
+    book.close()
+
+
+def test_the_door_reads_the_small_form_only_while_it_matches_the_pair_file(tmp_path):
+    """BUILD_LOG 1547: a pair kept through the door comes back the same; when the pair file is written again by
+    anything that did not come through the door, the older small form is not used."""
+    pairs = tmp_path / "pairs"
+    pairs.mkdir()
+    target = pairs / "one.pt"
+    saved = a_pair(torch.randn(8, 8))
+    torch.save(saved, target)
+    door = PairDoor(pairs)
+    assert door.read(target) is None and door.read_file == 1  # nothing kept small yet
+    assert door.keep(target, saved)
+    assert parts(saved, door.read(target)) == "" and door.read_small == 1
+    torch.save(a_pair(torch.randn(9, 9)), target)  # written again, not through the door
+    assert door.read(target) is None and door.read_file == 2
+    door.close()
+
+
+def test_a_door_that_cannot_keep_or_read_says_so_and_the_file_is_used(tmp_path, caplog):
+    """BUILD_LOG 1547: the pair file is the saved copy - trouble in the small form never stops the Eye."""
+    pairs = tmp_path / "pairs"
+    pairs.mkdir()
+    target = pairs / "one.pt"
+    saved = a_pair(torch.randn(4, 4))
+    torch.save(saved, target)
+    door = PairDoor(pairs)
+    assert door.keep(target, saved)
+    beside = door.small / "one.tags"
+    whole = beside.read_bytes()
+    beside.write_bytes(whole[:len(whole) // 2])  # cut short, as a write that never finished would leave it
+    with caplog.at_level("WARNING"):
+        assert door.read(target) is None
+    assert "its file is read" in caplog.text
+    door.close()
+    blocked = PairDoor(tmp_path / "nowhere" / "pairs")
+    (tmp_path / "nowhere").write_text("a file where the folder would be")
+    with caplog.at_level("WARNING"):
+        assert blocked.keep(target, saved) is False
+    assert "not kept small" in caplog.text

@@ -15,7 +15,8 @@
 #    and read only by this code (a pair file is already a pickle of the
 #    Eye's own; nothing from another machine is read).
 #  User intention (Andrew, 2026-11-11): the models "As dehydrated tokens ...
-#    In the same way and function". BUILD_LOG 1535.
+#    In the same way and function". BUILD_LOG 1535; BUILD_LOG 1547 (each tag
+#    carries its tensor's whole place, so a pair is read without the index).
 # ============================================================================
 """A saved pair as its structure with a tag in place of each tensor, and back again."""
 from __future__ import annotations
@@ -40,7 +41,7 @@ class _Out(pickle.Pickler):
             return None
         values = thing.detach().cpu().numpy()
         kind = "parameter" if isinstance(thing, torch.nn.Parameter) else "tensor"
-        return (kind, self.book.put(values), bool(thing.requires_grad))
+        return (kind, self.book.place(values), bool(thing.requires_grad))  # the whole place, so reading asks no index
 
 
 class _Back(pickle.Unpickler):
@@ -53,8 +54,8 @@ class _Back(pickle.Unpickler):
 
     def persistent_load(self, kept):
         """Intention: the same tensor - kind, whether it learns, and values."""
-        kind, tag, learns = kept
-        tensor = torch.from_numpy(self.book.get(tag))
+        kind, place, learns = kept
+        tensor = torch.from_numpy(self.book.at(place))
         if kind == "parameter":
             return torch.nn.Parameter(tensor, requires_grad=learns)
         return tensor.requires_grad_(learns) if learns else tensor
@@ -68,9 +69,10 @@ class PairForm:
         self.book = book
 
     def small(self, saved) -> bytes:
-        """Intention: the pair's structure with tags for its tensors."""
+        """Intention: the pair's structure with tags for its tensors - all of one pair written as one piece."""
         into = io.BytesIO()
-        _Out(into, self.book).dump(saved)
+        with self.book.writing():
+            _Out(into, self.book).dump(saved)
         return into.getvalue()
 
     def back(self, kept: bytes):
