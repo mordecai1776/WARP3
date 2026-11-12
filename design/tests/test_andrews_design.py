@@ -729,3 +729,25 @@ def test_his_words_on_gains_epochs_and_evidence_first_are_kept():
                  "dont go hog wild test everything for the best way that can be by evedence before putting it in"):
         assert said in design, said
 
+
+def test_his_words_on_time_and_gain_mergers_fractals_and_the_one_pattern_of_many_are_kept():
+    """Andrew, 2026-11-11 22:09-22:48: "the measure should be judged by time and gain"; "no epoch can ever be truly
+    finished the best case is a higher overview that leads to a merger"; the fractal "by types of separation";
+    datasets, images, audio, 3d, "all with time", "all in tag formats"; and "it is one from an infinite amount there
+    is a base and yes that is what I set up". Intention: his words kept. Nothing of the rule is in the warp before
+    the evidence (his 22:01 words). BUILD_LOG 1552."""
+    design = _text(ROOT / "design" / "ANDREW_DESIGN.md")
+    for said in ("the measure should be judged by time and gain",
+                 "the case where set group gains all and the rest is noise",
+                 "a separation of one that can be set and the rest act like their own group",
+                 "learned to completion then on to the next epoch",
+                 "broken by fine or coarse things that interact or stay to themselves",
+                 "no epoch can ever be truly finished the best case is a higher overview that leads to a merger",
+                 "it is turtles all the way down",
+                 "what they will show by types of separation",
+                 "datasets and images themselves then audio then 3d then all with time and get it all in tag formats",
+                 "this will be the next phase",
+                 "no this was all just one pattern and you treat it like a whole",
+                 "it is one from an infinite amount there is a base and yes that is what I set up"):
+        assert said in design, said
+

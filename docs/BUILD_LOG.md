@@ -42809,3 +42809,14 @@ Did any worker request a release, trim or model unload in house PID 20080 betwee
 
 
 Drive reply 1tTT6KbpzfwCR6_pFr-XHTp_1ebyKL2HU verified by content and parent readback.
+
+
+## 1552. Andrew's words of 2026-11-11 22:09-22:48 written into the design - 2026-11-12 04:56 UTC (Claude)
+
+What was asked: his standing rule - his design statements go into design/ANDREW_DESIGN.md with a test in the same run.
+
+What changed: design/ANDREW_DESIGN.md (fourteen statements, 22:09 to 22:48: the measure judged by time and gain; the group that gains all with the rest as noise; one set aside and the rest carrying on as its own group; learned to completion; broken by fine or coarse things that interact; no epoch ever truly finished, the best case a merger under a higher overview; the fractal by type of separation; datasets, images, audio, 3D, all with time, all in tag formats; images and video the next phase; one pattern from an infinite amount, and the base he set up) and design/tests/test_andrews_design.py (a test that the words are there).
+
+Not done, by his 22:01 words: nothing of the rule is in the warp. Evidence first.
+
+Tests: design/tests/test_andrews_design.py::test_his_words_on_time_and_gain_mergers_fractals_and_the_one_pattern_of_many_are_kept.
