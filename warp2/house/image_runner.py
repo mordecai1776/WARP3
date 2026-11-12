@@ -29,9 +29,11 @@ HALF = "fp16"
 class ImageRunner:
     """A diffusers pipeline, loaded once, drawing pictures."""
 
-    def __init__(self, path) -> None:
-        """Intention: the pipeline's folder; nothing is loaded yet."""
+    def __init__(self, path, small_home=None) -> None:
+        """Intention: the pipeline's folder, and where the house's models are held small (BUILD_LOG 1563) - with none,
+        the weight files are read; nothing is loaded yet."""
         self.path = Path(path)
+        self.small_home = Path(small_home) if small_home else None
         self.pipe = None
         self.where = ""
 
@@ -56,7 +58,11 @@ class ImageRunner:
         kwargs = {"torch_dtype": torch.float16 if card else torch.float32}
         if self.half():
             kwargs["variant"] = HALF
-        pipe = StableDiffusionPipeline.from_pretrained(str(self.path), **kwargs)
+        # Intention (Andrew 2026-11-12 09:09, BUILD_LOG 1563): the parts with weights come from their small forms and
+        # the pipeline reads none of their files; with no small form that matches, it reads the files as before.
+        from warp2.house.held_small.picture_parts import parts_from_book
+        parts = parts_from_book(self.path, kwargs.get("variant", ""), kwargs["torch_dtype"], self.small_home)
+        pipe = StableDiffusionPipeline.from_pretrained(str(self.path), **kwargs, **parts)
         if card and self.need() <= card_free():
             pipe = pipe.to("cuda")
             self.where = "card"

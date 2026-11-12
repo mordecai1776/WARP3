@@ -8,6 +8,8 @@
 #    One small segment read back into the lines the lane wrote, with the book.
 #    Each line's hash is worked out again from its content and the hash before
 #    it; the first line is given the hash the segment followed.
+#    BUILD_LOG 1565: `read` hands on each entry itself, so a reader of the
+#    lane works from the small form without a line being written and read.
 #  User intention (Andrew, 2026-11-10 18:30): "The graph itself should be all
 #    dehydrated. All of it. Every piece, every part, into both tags and web
 #    tags." (2026-09-24): web tags "form new web forms only when needed and
@@ -19,7 +21,7 @@ from __future__ import annotations
 
 import json
 
-from warp2.tags.dehydrated.entry_form import EntryForm
+from warp2.tags.dehydrated.entry_form import WHOLE, EntryForm
 from warp2.tags.dehydrated.time_value import TimeValue
 from warp2.tags.dehydrated.varint import Varint
 
@@ -40,9 +42,9 @@ class SegmentReader:
             self._forms[number] = json.loads(self.book.forms[number])
         return self._forms[number]
 
-    def lines(self):
-        """Intention: each line as the lane wrote it."""
-        at, seq, time, prev = 0, 0, 0, self.first_prev
+    def _each(self):
+        """Intention: (web form, alterations, order number) for each entry in turn."""
+        at, seq, time = 0, 0, 0
         for _ in range(self.entries):
             number, at = Varint.get(self.raw, at)
             fixed: dict = {}
@@ -62,5 +64,25 @@ class SegmentReader:
                     alterations.append(TimeValue.written(time))
                 else:
                     alterations.append(self.book.signatures[value >> 1])
+            yield form, alterations, seq
+
+    def lines(self):
+        """Intention: each line as the lane wrote it."""
+        prev = self.first_prev
+        for form, alterations, seq in self._each():
             line, prev = EntryForm.back(form, alterations, seq, prev)
             yield line
+
+    def read(self):
+        """Intention (BUILD_LOG 1565): each entry as the lane holds it - the same thing a reader gets by reading the
+        line and taking it apart, without the line being written or taken apart. An entry kept whole (not shaped
+        like the lane's entries) is handed on as its line, for the reader to take as it takes any line."""
+        prev = self.first_prev
+        for form, alterations, seq in self._each():
+            if form[0] == WHOLE:
+                line, prev = EntryForm.back(form, alterations, seq, prev)
+                yield line
+                continue
+            entry, _body = EntryForm.linked(form, alterations, seq, prev)
+            prev = entry["hash"]
+            yield entry

@@ -139,6 +139,15 @@ def _atomic(path: Path, write) -> None:
     replace_patiently(temporary, path)
 
 
+def _atomic_torch(path: Path, data) -> None:
+    """Intention (Andrew 2026-11-12 09:49: "ok now for the models all of them"; BUILD_LOG 1570): one of the Eye's own
+    torch files written whole, then kept small beside it in the Eye's tensor book (eye/held_small/door.py) - the
+    file stays the saved copy, and is what is read whenever the small form does not match it."""
+    _atomic(path, lambda p: torch.save(data, p))
+    from .held_small.door import keep_home
+    keep_home(path, data)
+
+
 def _flush_all() -> None:
     """Intention: at the end of the process, every open Eye with a save held back is written."""
     for held in list(_registry().values()):
@@ -399,8 +408,12 @@ class WarpEye:
         # Intention: onto whatever machine is here (#128) — see
         # keeping.where_to_load. A file saved on a card must open without one.
         from .keeping import where_to_load
-        return (torch.load(path, weights_only=False, map_location=where_to_load(self.device))
-                if path is not None and path.is_file() else empty)
+        if path is None or not path.is_file():
+            return empty
+        from .held_small.door import read_home
+        saved = read_home(path)   # BUILD_LOG 1570: from its small form while that matches the file
+        return saved if saved is not None else torch.load(path, weights_only=False,
+                                                          map_location=where_to_load(self.device))
 
     # -- parts ------------------------------------------------------------------
 
@@ -1310,7 +1323,7 @@ class WarpEye:
             return
         self.speaking["to_say"] = list(self.to_say)
         self.speaking["watched"] = list(self.watched)
-        _atomic(self.home / "speaker.pt", lambda p: torch.save(self.speaker.kept(), p))
+        _atomic_torch(self.home / "speaker.pt", self.speaker.kept())
         _atomic(self.home / "speaking.json",
                 lambda p: p.write_text(json.dumps(self.speaking, ensure_ascii=False), encoding="utf-8"))
 
@@ -1586,7 +1599,7 @@ class WarpEye:
         if self.home is None or head is None:
             return False
         self.home.mkdir(parents=True, exist_ok=True)
-        _atomic(self.home / HEAD_FILE, lambda p: torch.save(head.kept(), p))
+        _atomic_torch(self.home / HEAD_FILE, head.kept())
         from .keeping import save_pairs
         save_pairs(self.eye, self.home / "eye.pt", list(head.parts))
         head.changed = False
@@ -1603,7 +1616,7 @@ class WarpEye:
         if self.home is None or getattr(self, "depth", None) is None:
             return False
         self.home.mkdir(parents=True, exist_ok=True)
-        _atomic(self.home / DEPTH_FILE, lambda p: torch.save(self.depth.pair.kept(), p))
+        _atomic_torch(self.home / DEPTH_FILE, self.depth.pair.kept())
         return True
 
     def _json_if_changed(self, name: str, value) -> bool:
@@ -1626,7 +1639,7 @@ class WarpEye:
             bounded = {}
             for part, items in self._pending.items():
                 bounded[part] = [item[:4] + (None,) for item in items]
-            _atomic(self.home / "pending.pt", lambda p: torch.save(bounded, p))
+            _atomic_torch(self.home / "pending.pt", bounded)
             # Intention (2026-11-07; eye/kept_rows.py): the rows themselves, compact and stamped, in their own file.
             from .kept_rows import FILE, KeptRows
             # Intention (2026-11-08): rows on disk that this process never read are carried over, not written away.
@@ -1635,28 +1648,27 @@ class WarpEye:
             except Exception as exc:  # noqa: BLE001 - an unreadable rows file only means nothing to carry over
                 logging.getLogger(__name__).warning("kept rows not carried over: %s: %s", type(exc).__name__, exc)
                 before = {}
-            _atomic(self.home / FILE,
-                    lambda p: torch.save(KeptRows(self._example_key).pack(self._pending, self._classes_of(), before), p))
+            _atomic_torch(self.home / FILE, KeptRows(self._example_key).pack(self._pending, self._classes_of(), before))
         if getattr(self, "_replay", None) is not None:
             stored = {part: dict(held, items=[item[:4] + (None,) for item in held["items"]])
                       for part, held in self._replay.kept().items()}
-            _atomic(self.home / "replay.pt", lambda p: torch.save(stored, p))
+            _atomic_torch(self.home / "replay.pt", stored)
         for name, file in PAINTER_FILES.items():
-            _atomic(self.home / file, lambda p, name=name: torch.save(self.painters[name].pair.kept(), p))
+            _atomic_torch(self.home / file, self.painters[name].pair.kept())
         if self.best is not None:
-            _atomic(self.home / BEST_FILE, lambda p: torch.save(self.best.pair.kept(), p))
+            _atomic_torch(self.home / BEST_FILE, self.best.pair.kept())
         if getattr(self, "depth", None) is not None:
-            _atomic(self.home / DEPTH_FILE, lambda p: torch.save(self.depth.pair.kept(), p))
+            _atomic_torch(self.home / DEPTH_FILE, self.depth.pair.kept())
         # Intention (BUILD_LOG 816): the picture head only when it changed here, so a process that only read it never
         # writes an older head over the one its lessons wrote.
         head = getattr(self.eye, "picture_head", None)
         if head is not None and head.changed:
-            _atomic(self.home / HEAD_FILE, lambda p: torch.save(head.kept(), p))
+            _atomic_torch(self.home / HEAD_FILE, head.kept())
             head.changed = False
         _atomic(self.home / "painter.json",
                 lambda p: p.write_text(json.dumps({"drawing": self.drawing, "best_error": self.best_error}),
                                        encoding="utf-8"))
-        _atomic(self.home / "master_practice.pt", lambda p: torch.save(self.master_practice.kept(), p))
+        _atomic_torch(self.home / "master_practice.pt", self.master_practice.kept())
         # Intention: the maps, where the WARP and a person can read them — for
         # every concept, what its last tensegrity rounds measured each
         # training to do to the whole.

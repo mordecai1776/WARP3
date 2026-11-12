@@ -104,16 +104,22 @@ def last_lines(path, count: int = 20, window: int = TAIL_BYTES) -> list:
     return [one for one in said if one][-want:]
 
 
-def next_archive(archive_dir: Path, stem: str) -> Path:
+def next_archive(archive_dir: Path, stem: str, held=()) -> Path:
     """The archive file a lane rotates into next: one past the HIGHEST index there.
 
     Intention (2026-10-09, check G4): the next name was the COUNT of archive
     files plus one, so one missing file made the next rotation take the name
     of the newest archive — overwritten on Linux, refused for good on Windows.
+    BUILD_LOG 1565 (Andrew 2026-11-12 09:38: "The small form of the kg should
+    be the only thing there"): `held` is the names of the segments held small.
+    Once their originals are no longer in the archive folder the highest
+    number is theirs, and a new segment must never take a number one of them
+    has.
     """
     import re
-    found = [int(m.group(1)) for p in Path(archive_dir).glob(f"{stem}-*.jsonl")
-             if (m := re.fullmatch(re.escape(stem) + r"-(\d+)\.jsonl", p.name))]
+    names = [p.name for p in Path(archive_dir).glob(f"{stem}-*.jsonl")] + [str(name) for name in held]
+    found = [int(m.group(1)) for name in names
+             if (m := re.fullmatch(re.escape(stem) + r"-(\d+)\.jsonl", name))]
     return Path(archive_dir) / f"{stem}-{(max(found) if found else 0) + 1:04d}.jsonl"
 
 class Journal:
@@ -353,7 +359,8 @@ class Journal:
         if refused_at and size < refused_at + ROTATE_AFTER_BYTES * RETRY_SHARE:
             return
         try:
-            self.path.rename(next_archive(self.archive_dir, self.path.stem))
+            self.archive_dir.mkdir(parents=True, exist_ok=True)   # it may hold nothing once the small form is all there is
+            self.path.rename(next_archive(self.archive_dir, self.path.stem, self._small().names(self.path.stem)))
         except OSError as refusal:
             # Intention: HOUSEKEEPING MAY NOT END A RUN. Measured 2026-08-31:
             # the fact lane crossed 50 MB on a OneDrive-backed tree and the
@@ -394,8 +401,12 @@ class Journal:
         return self._small_source
 
     def _from_small(self, path: Path) -> bool:
-        """Intention (BUILD_LOG 1503): whether this file is read from its small form - held small, original not on disk."""
-        return not path.exists() and self._small().holds(path)
+        """Intention (BUILD_LOG 1503): whether this file is read from its small form. BUILD_LOG 1565 (Andrew
+        2026-11-12 09:35: "do the kg first and get it working"; 2026-11-10 20:00: "everything ... working on the
+        dehydrated forms"): a segment held small is read from there FIRST, whether or not its original is still on
+        disk - until now the original was read while it was there, so the warp never worked from the small form at
+        all. The originals are left where they are, unread."""
+        return self._small().holds(path)
 
     def _lines_of(self, path: Path):
         """Intention (BUILD_LOG 1503): one file's lines as text, from the file or, when it is held small, from there."""
@@ -406,13 +417,21 @@ class Journal:
             yield from handle
 
     def _last_of(self, path: Path) -> str:
-        """Intention (BUILD_LOG 1503): one file's last line, read from the end, or from its small form."""
+        """Intention (BUILD_LOG 1503): one file's last line, read from the end, or - held small - the last line its
+        small form keeps (BUILD_LOG 1565: kept once, not found by reading the whole segment)."""
         if self._from_small(path):
-            last = ""
-            for line in self._small().lines(path):
-                last = line
-            return last.strip()
+            return self._small().last(path)
         return _last_line(path)
+
+    def _entries_of(self, path: Path):
+        """Intention (BUILD_LOG 1565): one file's entries. Held small, they come as the entries themselves - no line
+        is written out and taken apart again; a line that is not one of the lane's entries, and every line of a file
+        read as it is, is handed on as text for the caller to take."""
+        if self._from_small(path):
+            yield from self._small().read(path)
+            return
+        with open(path, "r", encoding="utf-8", errors="replace") as handle:
+            yield from handle
 
     def entries_after(self, seq: int):
         """Read a missing suffix, skipping archived files older than the checkpoint."""
@@ -420,11 +439,15 @@ class Journal:
             last = json.loads(self._last_of(path) or "{}")
             if int(last.get("seq", -1)) <= seq:
                 continue
-            for line in self._lines_of(path):
-                if line.strip():
+            for line in self._entries_of(path):
+                if isinstance(line, dict):
+                    entry = line
+                elif line.strip():
                     entry = json.loads(line)
-                    if int(entry.get("seq", -1)) > seq:
-                        yield entry
+                else:
+                    continue
+                if int(entry.get("seq", -1)) > seq:
+                    yield entry
 
     def entries(self):
         """Every well-formed entry, oldest first, one line in memory at a time.
@@ -435,7 +458,10 @@ class Journal:
         that failure.
         """
         for path in self.files():
-            for line in self._lines_of(path):
+            for line in self._entries_of(path):
+                if isinstance(line, dict):
+                    yield line
+                    continue
                 line = line.strip()
                 if not line:
                     continue

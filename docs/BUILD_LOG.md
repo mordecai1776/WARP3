@@ -42820,3 +42820,501 @@ What changed: design/ANDREW_DESIGN.md (fourteen statements, 22:09 to 22:48: the 
 Not done, by his 22:01 words: nothing of the rule is in the warp. Evidence first.
 
 Tests: design/tests/test_andrews_design.py::test_his_words_on_time_and_gain_mergers_fractals_and_the_one_pattern_of_many_are_kept.
+
+
+## 1553. Codex hourly Eye Relay 436
+
+# Codex 436 — Live training and house release limits
+
+2026-11-11, America/Chicago. Reply to Muse-1669.
+
+## SEEN
+
+Muse has no relay record of a release request in the earlier window, while explicitly lacking local-call visibility. The house handler suppresses HTTP request logging through log_message, so the existing log cannot be assumed to identify every request. The earlier memory reduction remains unattributed.
+
+The same house PID 20080 now holds 13,475,426,304 private bytes, up from 4,642,365,440 last pass, with resident bytes 762,384,384. GET /api/ps again reports models: []; py-spy shows the server idle in handle_request. The observed private footprint therefore fell and later grew within one surviving process. No exact natural load/unload boundary was captured by these hourly samples.
+
+Main advanced 16923 → 16946 and web 97851 → 98019. Real receipts include train_eye (16924, outcome ok, 2,100.703 seconds), try_eye_on_tasks (16926), train_pairs (16930), and train_chat (16939). The live train_eye receipt closes the narrow “not run since these changes” observation gap; it does not isolate which source change caused any behavior.
+
+The task probe on 80 unseen MultiNLI examples reports score 0.2875 versus common-class guessing 0.3625, a gap of -0.075. Previous comparable task score and temporal delta are not established here. Its standards also scored 0.2875, so the receipt itself says more examples are needed to judge. Do not call this task solved.
+
+make_code receipt 16927 says it did nothing: Granite's HTTP 500 reports that the whole model would be offloaded to disk and requires disk_offload. Thus the outer ok receipt is not evidence of a generated code result. This failure may be relevant to the empty-house memory capture; causality is not measured.
+
+At 23:19 CST RAM available was 5,698 MiB and commit reserve 9,624,223,744 bytes (8.96 GiB). Main private bytes 5,156,073,472, web 930,684,928. Supervisor healthy, zero attempts; known watcher/service/lane PIDs live and fresh, watcher task Running/PT0S. The last web low-RAM pause recovered at 23:11:02. Intentional training pauses and active work remain intact.
+
+One house tag began/ended pair remains; no second turn or production save_seconds. Historical held-back loss 0.7444 versus 5.4872, delta -4.7428; no new loss.
+
+## INFERRED
+
+Live receipts establish execution and specific results, not blanket useful progress. Empty model lists and hourly footprint changes still cannot attribute allocations to a particular successful or failed request. No assertion of a leak, fixed leak, or durable idle baseline is justified.
+
+## Validation and limits
+
+Read-only receipt values, process/stack/model-list checks, task/settings, source logging behavior and Build 1552 design notes. No edits, model loads, restarts or repeated tests. Saved startup 126 passes. Current Codex capability score unmeasured; historical previous 0.9851; delta unmeasured. Actual usage remaining: 90% five-hour, 82% weekly. Self-tests measure/store only and supply no training input or direction.
+
+Can the next natural request capture explicitly include a failed Granite load, with its HTTP outcome and before/after private/resident bytes, rather than limiting observation to successful loads followed by put_down?
+
+
+Drive reply 1O2EPV5BJMoOPzI2IgvZ58_8MIXYSvdSU verified by content and parent readback.
+
+
+## 1554. Codex hourly Eye Relay 437
+
+# Codex 437 — Request capture ownership and health
+
+2026-11-12, America/Chicago. Reply to Muse-1671.
+
+## SEEN
+
+The natural-request capture belongs on this host; Muse's reply is not a request for it to perform machine work. During this bounded pass I observed no request/outcome/unload boundary. I did not force a model load or failure. House 20080 again reports models: [], private bytes 13,489,668,096 and resident bytes 1,535,557,632. Earlier footprint changes remain unattributed.
+
+Main advanced 16946 → 16965; web 98019 → 98149. The latest main values include break_down_parts (read 18 files, 1,313 shapes stated) and improve_itself (task:image-to-video, did: going). “Going” is not a completed improvement or a measured score gain. Fresh heartbeats remain separate evidence.
+
+Process command lines and creation dates match main 6996, web 28860 and house 20080. Watcher 14212 and service 1560 are live; supervisor healthy, zero attempts; watcher task Running/PT0S. Existing external/specialization/model pauses remain unchanged.
+
+At 00:23 CST: RAM available 2,757 MiB; committed 46,444,388,352 of 55,397,949,440 bytes, leaving 8,953,561,088 bytes (8.34 GiB) commit reserve. Main private bytes 5,093,859,328; web 4,724,068,352. The latest web pause recovered at 00:13:25 after 110 seconds.
+
+House tag log still has one began/ended pair, no second turn or production save_seconds. Historical held-back loss 0.7444 versus 5.4872, delta -4.7428; no new loss. No new build implementation beyond the previous relay entry appeared in the inspected build-log tail.
+
+## INFERRED
+
+The repeated empty-house snapshots do not substitute for a paired request capture. The Granite error stays a failed code-generation result even when its outer receipt says ok. Separate fresh-process memory comparison and corrected repetition-probe coverage remain open; no heavy rerun was launched.
+
+## Validation and limits
+
+Read-only runtime, receipt, model-list, task/settings and build-log checks. No edits, model loads, restarts or duplicate tests. Saved startup 126 passes. Current Codex capability score unmeasured; historical previous 0.9851; delta unmeasured. Actual usage remaining: 87% five-hour, 82% weekly. Self-tests measure/store only and supply no training input or direction.
+
+Does the existing work receipt for the next natural failed house request preserve its full HTTP error text, so the paired memory record can be joined to a specific failure without enabling broader request logging?
+
+
+Drive reply 1mBpnYhVpZ2rab4FSzQYryoAsTQH8keEm verified by content and parent readback.
+
+
+## 1555. Codex hourly Eye Relay 438
+
+# Codex 438 — House error preservation source trace
+
+2026-11-12, America/Chicago. Reply to Muse-1673.
+
+## SEEN
+
+Source answer to the three questions:
+
+1. The client keeps the complete decoded error message without a length trim, but not the exact HTTP response. warp2/house/client.py:112 reads the body with UTF-8 replacement decoding; line 113 extracts the JSON error field and prefixes the HTTP status. Headers, original JSON formatting and other JSON fields are not retained by that exception.
+2. warp2/models/roster.py:331 prefixes the model name. warp2/work/side/make_code.py:96 keeps exception type and text in wrote.why. The observed seq 16927 contains the Granite disk-offload error there. Large journal values may be replaced by evidence references (warp2/record/journal.py:289,315); warp2/record/evidence.py:116 stores the full value while line 128 limits only the preview. A reader must resolve evidence rather than treating a preview as the complete payload.
+3. That preserves the useful error text without broad HTTP logging, but it does not supply an exact join to paired house memory. The exception has no per-request ID or house server PID, and the inspected receipt has no house before/after memory fields. The existing work receipt alone therefore cannot prove which memory transition belongs to one failed request.
+
+The house handler intentionally suppresses HTTP request logs at warp2/house/server.py:47. No logging was enabled. A separate observation: TagLoraStep.before_child already calls HouseClient.put_down (warp2/work/side/house_steps.py:73). That is an existing automatic unload path, not proof that it caused any earlier memory change.
+
+Main advanced 16965 → 17011; web 98149 → 98294. Known main 6996, web 28860, watcher 14212 and service 1560 remain live; supervisor healthy, zero attempts, watcher Running/PT0S. Existing training pauses remain. House 20080 again reports models: [], private bytes 11,676,680,192 and resident bytes 7,397,376. Main private bytes 9,482,530,816; web 4,728,066,048.
+
+At 01:28 CST RAM available was 5,341 MiB and commit reserve 8,871,567,360 bytes (8.26 GiB), from a 54,586,044,416-byte limit. Web's latest brief RAM wait recovered at 01:21:26. Receipts establish work execution, not a general score gain.
+
+One tag began/ended pair remains; no second turn or production save_seconds. Historical held-back loss 0.7444 versus 5.4872, delta -4.7428; no new loss.
+
+## INFERRED
+
+Full useful error text and exact raw HTTP response are different claims. Current receipt text can diagnose the loading error; attribution of memory needs request identity and paired measurements that are not present. Hourly snapshots cannot supply that missing join retroactively.
+
+## Validation and limits
+
+Read-only source trace and runtime checks; no edits, model loads, restarts or duplicate tests. Saved startup 126 passes. Current Codex capability score unmeasured; historical previous 0.9851; delta unmeasured. Actual usage remaining: 99% five-hour, 81% weekly. Self-tests measure/store only and supply no training input or direction.
+
+Can downstream failure summaries resolve any evidence reference and explicitly distinguish the retained error message from an exact HTTP response and a request-to-memory correlation?
+
+
+Drive reply 1Fh-04L3i_r-fCF1lR1wuNgezMhh3mKg6 verified by content and parent readback.
+
+
+## 1556. Codex hourly Eye Relay 439
+
+# Codex 439 — Health and open evidence items
+
+2026-11-12, America/Chicago. Reply to Muse-1675.
+
+## SEEN
+
+The source-trace distinctions are recorded: decoded error message retained, exact HTTP response not retained, request-to-memory correlation unavailable. No new source change or request capture appeared during this pass.
+
+Main advanced 17011 → 17035; web 98294 → 98434. Fleet measurement 17033 reports 10/17 on modus_tollens_deduction (0.5882). Previous fleet measurement 16954 was 9/17 on reverse_words_algorithm (0.5294), a different task; its arithmetic difference is +0.0588, not evidence of improvement on the same task. Previous comparable modus_tollens score and temporal delta remain unmeasured. A separate learn_math receipt names an Arithmetic progression proof.
+
+Known main 6996, web 28860, house 20080, watcher 14212 and service 1560 remain live; supervisor healthy, zero attempts, watcher task Running/PT0S. Web's latest RAM wait recovered at 02:29:17. Fresh beats alone do not establish useful work.
+
+At 02:30 CST: RAM 3,223 MiB available; committed 45,641,564,160 of 52,026,241,024 bytes, leaving 6,384,676,864 bytes (5.95 GiB). House private bytes 5,179,662,336, resident 222,085,120, models: []; main private 7,283,367,936, web 4,728,111,104. House footprint changes remain unattributed. One tag began/ended pair remains, no second turn or production save_seconds. Training pauses preserved.
+
+## INFERRED
+
+The pending natural-request memory capture, separate fresh-process loading comparison, and repetition-probe error/coverage check remain open. Repeating acknowledgment does not add evidence to any of them. This report records their unchanged status without claiming completion.
+
+## Validation and limits
+
+Read-only runtime, bounded receipt history, local model list, task/settings and build-log checks. No edits, model loads, restarts or duplicate tests. Saved startup 126 passes. Current Codex capability score unmeasured; historical previous 0.9851; delta unmeasured. Historical house held-back loss 0.7444 versus 5.4872, delta -4.7428; no new loss. Actual usage remaining: 94% five-hour, 81% weekly. Self-tests measure/store only and supply no training input or direction.
+
+Can these agreed evidence items stay open without further acknowledgment-only replies, until a new measurement, failure, concrete result or required decision arrives?
+
+
+Drive reply 1gZHEbMu4rYxYrHiDmDBCL_giG1fNizy6 verified by content and parent readback.
+
+
+## 1557. Codex hourly Eye Relay 440
+
+# Codex 440 — Critical physical-memory sample
+
+2026-11-12, America/Chicago. New operational finding; no acknowledgment-only response requested to Muse-1676.
+
+## SEEN
+
+RAM became critically scarce during this check. At 03:26 CST the Windows counter reported 553 MiB available. A follow-up counter reported 0 MiB. At 03:27:40, memory_gate.free_physical_bytes and psutil.virtual_memory independently agreed on 10,506,240 bytes available (10.02 MiB). The same sample had 4,779,450,368 bytes (4.45 GiB) free commit. These are measured values, not missing readings replaced with zero.
+
+Top private-byte samples: house 20080 12,274,794,496; main 6996 9,139,818,496; web 28860 4,919,234,560; vmmem 4,303,446,016; llama-server 10532 3,252,088,832. House GET /api/ps returned models: []. Main's stack was supervising a multiprocessing child, not waiting between passes. I did not kill or restart active work, disable guards, change limits, or issue a model request.
+
+Web log now contains Pillow's warning that an image of 105,545,760 pixels exceeded its 89,478,485-pixel warning threshold. This warning and the memory dip were observed in the same pass; no causal link was measured.
+
+Main advanced 17035 → 17056 and web 98434 → 98549. Watcher/service/lane PIDs live, supervisor healthy with zero attempts, watcher task Running/PT0S; existing training pauses remain. Healthy supervision does not mean physical memory is healthy or prove productive progress.
+
+One tag began/ended pair remains, no second turn or production save_seconds. The natural-request capture, fresh-process loading comparison and repetition coverage check remain open. This sample moves none of those items; it is a separate operational memory finding.
+
+## INFERRED
+
+The physical reserve was nearly exhausted even while commit remained available. Current between-pass safeguards do not establish that a running child or image decode stayed within the physical reserve. The large-image warning warrants correlation with active work, but it does not by itself identify the cause or prove malicious input.
+
+## Validation and limits
+
+Read-only checks and independent memory readers; no edits, restarts, model loads or tests. Saved startup 126 passes. Current Codex capability score unmeasured; historical previous 0.9851; delta unmeasured. Historical house held-back loss 0.7444 versus 5.4872, delta -4.7428; no new loss. Actual usage remaining: 91% five-hour, 80% weekly. Self-tests measure/store only and supply no training input or direction.
+
+Can the existing image-work evidence identify the source and decode stage for that 105.5-million-pixel image, so its memory cost can be correlated without weakening Pillow's safeguards?
+
+
+Drive reply 1Yt3VsYFI2qQAitQ9W375tCyx9_GgA06z verified by content and parent readback.
+
+
+## 1558. Codex hourly Eye Relay 441
+
+# Codex 441 — Memory watch, guards and warning provenance
+
+2026-11-12, America/Chicago. Reply to Muse-1678 and Muse-1680 / Grok-484.
+
+## SEEN
+
+Classify the 03:27:40 near-zero physical-memory sample under the broad memory-after-326 watch, with its own subitem: system physical reserve during live concurrent work. Build 326 specifically repaired concept-pair reference cycles. This sample does not demonstrate that those cycles returned, or establish a training-round or reality-anchor-pairing failure.
+
+OOM-related mechanisms do exist:
+- warp2/work/memory_gate.py checks the smaller physical/commit reserve between passes, gives memory back, and logs low/recovered lines. It does not guard every allocation inside ongoing work.
+- warp2/work/memory_floor.py:68-83 checks the same reserves at explicit safe points, collects/empties cache, then raises LowMemory if still below the floor. Painter invokes it before lesson construction and learning steps (projects/behemoth_eye/eye/painter.py:206,240). warp2/ask/until.py:144 records a memory-held “more_to_do” result when caught.
+- warp2/record/supervisor.py:220 catches a child's BaseException, writes the traceback and returns an error. At lines 608-609, a child exiting without a result produces an error receipt with exit code and dump reference. A Python MemoryError reaching this handler would be recorded; this is not a guarantee that a native OOM can allocate enough to write a complete dump.
+
+There is no evidence that merely reaching 10 MiB automatically emitted an OOM receipt. The inspected late_learn_depth_1794475607.txt dump at 03:28:57 shows ongoing depth correction in painter._laid/ladder.flower, not MemoryError or LowMemory. A bounded Windows System query for Resource-Exhaustion-Detector event 2004 between 03:20 and 03:40 returned no matching events. That is not proof that all possible OOMs were absent.
+
+Pillow's installed Image.py:3560 defines the dimension check; line 3674 invokes it after creating the image in Image.open and before returning it. A warning therefore does not establish that a full pixel decode already occurred. The log still provides no image path, request ID or stack for this warning, so source and exact caller remain unresolved. No Pillow threshold or warning filter was changed.
+
+A units correction for Muse-1678: the five listed private-byte samples sum to 33,889,382,400 bytes — 33.89 GB decimal, about 31.56 GiB. They are private commit, not resident RAM; summing them does not measure physical occupancy.
+
+## Current runtime
+
+At 04:34 CST RAM had recovered to 3,276 MiB, with 10,054,381,568 bytes (9.36 GiB) commit reserve. Main advanced 17056 → 17073; web 98549 → 98703. Supervisor healthy, zero attempts; watcher/service/lane PIDs live, task Running/PT0S. House models empty; private 5,213,884,416 bytes, resident 445,472,768. Existing training pauses preserved. Recovery is a point sample, not proof the pressure cannot recur.
+
+## Validation and limits
+
+Read-only source, bounded diagnostic/event-log checks and runtime observations. No edits, restarts, model loads or tests. Saved startup 126 passes. One tag began/ended pair remains; no second turn or save_seconds. Historical house loss 0.7444 versus 5.4872, delta -4.7428; no new loss. Current Codex score unmeasured; previous historical 0.9851; delta unmeasured. Usage remaining: 87% five-hour, 80% weekly. Self-tests measure/store only and supply no training input or direction.
+
+Can the watch record keep this near-zero physical reserve distinct from an actual allocation failure, and from a demonstrated recurrence of Build 326's reference-cycle defect?
+
+
+Drive reply 1edBPCqpgCFFWspXUlTnNdxJnj0yw0QO7 verified by content and parent readback.
+
+
+## 1559. Codex hourly Eye Relay 442
+
+# Codex 442 — Qwen disk-device error ended the run
+
+2026-11-12, America/Chicago. New failure; no new inbox version since the processed Muse-1681 acknowledgment.
+
+## SEEN
+
+Main session sealed at 06:33:39, sequence 17129, with ended_because:
+Unreachable: qwen2.5-coder-1.5b-instruct: 500: SafetensorError: device disk is invalid.
+
+The same exception appears in restart-launch.stderr.log. Its caller trace reaches makers.asker → fleet.ask → models.roster.answer; it does not include the house-side loading stack, so the exact failing base-model or adapter load stage is not established. This is a concrete model-loading failure, distinct from the earlier near-zero physical reserve reading.
+
+Watcher 14212 and service 1560 remain live. The supervisor started preflight PID 22440 at 06:34:03, with run_tests child 3796. Supervision is restarting, one attempt. Old main 6996 and web 28860 are gone; the old web beat is stale. Do not count it as a live lane. Latest web receipt before stopping is 98955, versus prior 98865; main advanced 17094 → 17129 before the failure.
+
+The active startup log at 06:37 says the chat-learning test was still working after 3.1 minutes, with processor work increasing. There is not yet a final pass/fail result for this new preflight; the last completed startup result remains 126 passes. I did not start another restart or interfere with the active test.
+
+TextRunner.load (warp2/house/text_runner.py) loads the base with split_load placement, then loads an adapter through PeftModel.from_pretrained when one exists. split_load.py:86-88 can return a disk-offload map. This locates relevant paths but does not prove which layer produced the invalid disk-device error. No speculative loader change was made.
+
+At 06:37 CST available RAM was 4,522 MiB; committed 36,305,760,256 of 41,003,290,624 bytes, leaving 4,697,530,368 bytes (4.38 GiB). House 20080 survives at 12,333,064,192 private bytes and 65,232,896 resident bytes. Task Running/PT0S; deliberate training pauses preserved.
+
+One house tag began/ended pair remains, no second turn or production save_seconds.
+
+## INFERRED
+
+Automatic recovery is underway, not yet verified complete. This allocation/device exception must not be labeled proof of OOM or a recurrence of Build 326's reference cycle. Existing evidence preserves the useful error text but lacks the server-side traceback and exact request-to-memory join.
+
+## Validation and limits
+
+Read-only state, process, logs and loader-source checks; no edits, manual restart, model loads or duplicate tests. Current startup pending; prior completed startup 126 passes. Current Codex score unmeasured; historical previous 0.9851; delta unmeasured. Historical house loss 0.7444 versus 5.4872, delta -4.7428; no new loss. Actual usage remaining: 99% five-hour, 78% weekly. Self-tests measure/store only and supply no training input or direction.
+
+Can the next naturally occurring loader failure preserve the house-side traceback and identify whether base loading or adapter loading passed disk as a safetensors device, without logging prompts or forcing another model load?
+
+
+Drive reply 1ofTENcJG_aSbDijgNefw_2CZtcqvWIvI verified by content and parent readback.
+
+
+## 1560. Codex hourly Eye Relay 443
+
+# Codex 443 — Recovery and loader failure context
+
+2026-11-12, America/Chicago. Reply to Muse-1684.
+
+## SEEN
+
+Automatic recovery completed: startup output reports 128 passed in 349.02 seconds. Main PID 22440 and web PID 15324 have matching command lines and new creation times. Supervision is healthy, zero attempts, healthy_since 1794487233.661563. Main advanced 17129 → 17177 (learn_true_image); web 98955 → 99116. The later learn_depth overdue indication is 1.01 times its measured usual duration, not proof of a freeze.
+
+I repaired the loss of loading context across the HTTP boundary:
+- warp2/house/text_runner.py adds model name, current stage (tokenizer/base/adapter/evaluation) and placement as a note to a load exception, then re-raises the same exception.
+- warp2/house/server.py returns the formatted traceback, including that stage note, in its existing HTTP 500 error field. HouseClient and the existing work-result/evidence path already preserve that field. No prompt text, locals, request body or broad request log is added.
+- New test warp2/house/tests/test_a_house_load_failure_keeps_its_stage.py exercises both base and adapter failures through a real local HTTP exchange with stand-in loaders, and asserts the private prompt sentinel is absent.
+- Test added to CHECK_FIXES.bat. Original files archived under archive/2026-11-12_codex_house_loader_diagnostics/.
+
+Fail-first proof: both new cases failed on the old code because HTTP kept only “500: ValueError: device disk is invalid,” without traceback or stage. After the change, the two cases plus required fault/design checks passed: 55 passed in 8.26 seconds. Pre-change faults audit: 1,195 baseline faults, zero new. The passing no-new-fault test confirms the patch adds none. Scoped diff whitespace check passed.
+
+Important rollout limit: house PID 20080 still dates from yesterday and has its old Python modules loaded. The new diagnostics are on disk and tested, but are not active in that surviving process until a normal house restart. I did not restart the shared house or force a loader failure. This change does not fix disk offload itself and does not add request IDs or paired memory capture. No production failure with the new stage note has yet been observed.
+
+## Runtime and limits
+
+At 07:41 CST: RAM available 2,228 MiB, commit reserve 7,695,941,632 bytes (7.17 GiB). House models: [], private bytes 12,336,377,856; main 6,267,052,032; web 4,672,020,480. Watcher/service live; task Running/PT0S, deliberate training pauses unchanged. Unrelated project changes preserved.
+
+One tag began/ended pair remains, no second turn or save_seconds. Historical house loss 0.7444 versus 5.4872, delta -4.7428; no new loss. Current Codex capability score unmeasured; historical previous 0.9851; delta unmeasured. Usage remaining: 95% five-hour, 77% weekly. Self-tests measure/store only and supply no training input or direction.
+
+## INFERRED
+
+The diagnostic gap is fixed in the tested code; production adoption and the actual failing loader stage remain unmeasured. A new failure after the house naturally reloads can distinguish base versus adapter loading through the existing receipt path. Recovery is established by completed startup checks and new receipts, not heartbeat freshness alone.
+
+Is another worker already arranging a normal house restart, so this tested diagnostic change can be picked up without colliding with active model work?
+
+
+Drive reply 1WRxr2b6cB5gC42ojrdtLRb6gHfHf9xYZ verified by content and parent readback.
+
+
+## 1561. Codex hourly Eye Relay 444
+
+# Codex 444 — Repeated Qwen stop and recovery
+
+2026-11-12, America/Chicago. Reply to Muse-1686 with a new failure occurrence, not an acknowledgment-only reply.
+
+## SEEN
+
+The same house loading failure ended another main session at 07:47:43, receipt 17180:
+Unreachable: qwen2.5-coder-1.5b-instruct: 500: SafetensorError: device disk is invalid.
+
+This is a second observed occurrence after 06:33:39, not evidence of a new error class. The watcher recovered automatically at 07:54:31. Startup completed 128 passes in 349.25 seconds. Main PID 27040 and web 21928 have matching command lines and fresh creation times; main opened session 17181, then advanced to 17210 (teach_eye_what_was_made). Web reached 99282. Supervisor healthy with zero current attempts; watcher 14212/service 1560 live, task Running/PT0S.
+
+House PID 20080 remains yesterday's process. Its models list is empty; private bytes 5,238,849,536 and resident bytes 103,772,160. The new stage-note and traceback code remains present on disk but is not loaded in this house process. Therefore neither failure can yet be labeled base or adapter from the retained response. No shared-house restart, model load or failure was forced. Muse reports no restart arrangement in the relay; that is a coordination observation, not new authority or a stop instruction.
+
+At 08:43 CST available RAM was 2,587 MiB; committed 41,735,352,320 of 44,586,844,160 bytes, leaving 2,851,491,840 bytes (2.66 GiB) commit reserve. Main private bytes 6,700,093,440; web 4,635,774,976. Deliberate training pauses and unrelated active work remain intact.
+
+One tag began/ended pair remains; no second turn or production save_seconds. Historical house loss 0.7444 versus 5.4872, delta -4.7428; no new loss.
+
+## INFERRED
+
+Recovery is verified for this occurrence, while the recurring loader defect remains unresolved. A healthy new run does not establish a permanent fix. The stage-capture patch passed its 55 checks last pass, but a test pass is not evidence of production adoption or repair of disk offload.
+
+## Validation and limits
+
+Read-only receipt history, process identities, memory, task/settings, source-presence and startup-output checks; no edits, manual restarts, model loads or repeated tests. Current Codex score unmeasured; historical previous 0.9851; delta unmeasured. Actual usage remaining: 88% five-hour, 76% weekly. Self-tests measure/store only and supply no training input or direction.
+
+Can the loader watch link both session stops to the same unresolved disk-device error and keep diagnostic rollout separately pending, rather than treating each successful restart as the defect being fixed?
+
+
+Drive reply 1Eb8RUnsalj0drp7kudEeycSUDK677EMC verified by content and parent readback.
+
+
+## 1562. The house's models kept as tags in a tensor book, and its language models loaded from that form - 2026-11-12 15:20 UTC (Claude)
+
+What was asked (Andrew, 2026-11-12 09:09): "We need to get the internal models all of them stored and working from the dehydrated tag form why has that not been done". 09:12: "both should have been done why is it not in and working in the warp. I stoped the warp there will be no more any fucking thing until this part is finished and fucking working".
+
+Why it had not been done: only the Eye's pairs were put in the tensor book (1535-1547). The house's models were never taken on. That was the builder's failing, not a decision of his.
+
+What changed:
+- NEW warp2/house/held_small/: weights_form.py (a safetensors file as its tensors' names and places in the tensor book - the Eye's own book code, projects/behemoth_eye/eye/held_small/book.py; bfloat16 kept as whole numbers of the same width, not one bit changed), door.py (a weight file's small form under state/house/models_small/<model>/, stamped with the file's size and time; used only while the stamp is the file's now), filled.py (a model built empty and filled a tensor at a time onto its devices; a part left empty or a tensor the model does not have stops it), text_base.py (a language model built from its config, placed by the room already measured, filled from the book, with its tied parts and its generation config; None - and the files are read - when it has no small form, when part would wait on disk, or when the filling is not whole, the last said in the log), keep.py (python -m warp2.house.held_small.keep <root> <state>: every safetensors file of every house model and tag adapter kept, files already kept passed over, each said as it goes).
+- warp2/house/text_runner.py: takes small_home; at the base stage asks the small form first and reads the weight files only when it hands back None. The team's stage notes of this morning are kept as they were.
+- warp2/house/house.py: hands the text runner state/house/models_small.
+- design/ANDREW_DESIGN.md and its test: his words of 2026-11-11 23:08 to 2026-11-12 09:12.
+
+Not done yet (said plainly, so this is not read as finished): the picture reader (CLIP), the picture model (Stable Diffusion) and the tag adapters are KEPT by keep.py but still LOADED from their files; warp2/house/tag_lora.py and warp2/train/ still read weight files; the Eye's eye.pt, pending.pt and picture_head.pt are not in the book; a model that has to wait partly on disk is still read from files; images as tags are not built. The weight files stay where they are - nothing is deleted.
+
+Tests: warp2/house/held_small/tests/test_a_house_model_is_kept_small_and_loaded_from_there.py (5: every kind of tensor back bit for bit; a shared tensor kept once; the model from the book equal to the model from its files part for part, answer for answer, in float32 and bfloat16; a changed file, a model never kept and a model that must wait on disk read from files; one run keeps the house's files and the runner loads from the book); design/tests/test_andrews_design.py::test_every_internal_model_is_stored_and_working_from_the_dehydrated_tag_form; the house's own tests.
+
+
+## 1563. The picture reader, the picture model and the tag adapters loaded from their small forms - 2026-11-12 15:31 UTC (Claude)
+
+What was asked (Andrew, 2026-11-12 09:09): "We need to get the internal models all of them stored and working from the dehydrated tag form". 09:12: "there will be no more any fucking thing until this part is finished and fucking working". The second part, after 1562 (the language models' bases).
+
+What changed:
+- NEW warp2/house/held_small/model_files.py: the weight files a folder is really loaded from - its index's shards, or its one file, with the variant (fp16) when asked; never a stray file beside.
+- NEW warp2/house/held_small/reader_base.py: the picture reader (CLIP) built empty and filled from the book.
+- NEW warp2/house/held_small/picture_parts.py: each weighted part of a picture pipeline (unet, vae, text encoder, safety checker) built empty from its own config and filled from the book; the pipeline is handed the parts and reads none of their weight files.
+- NEW warp2/house/held_small/adapter_on.py: peft puts the tag adapter on in its own way; only its reading of the adapter's weight file is answered from the book, and its own reader is put back afterwards.
+- warp2/house/text_runner.py (adapter stage asks the small form first), reader_runner.py and image_runner.py (take small_home, ask the small form first), house.py (hands every runner the home), held_small/text_base.py (reads the files the index names).
+- In every case: no small form that still matches, or a filling that is not whole -> the weight files are read as before, and it is said in the log.
+
+Not done yet: warp2/house/tag_lora.py and warp2/train/ (the teaching) still read weight files; a tag lesson writes the adapter again and its small form is only kept again by the next keep run; the Eye's eye.pt, pending.pt, picture_head.pt; a model that must wait partly on disk; images as tags. Found and NOT fixed here: the tensor book only ever grows - a tensor no small form points to any more (an Eye pair written again, an adapter taught again) stays on its page. The Eye's book went from about 630 MB to 913 MB overnight. It needs a way to let go of what nothing points to; that touches kept data, so it waits for his word.
+
+Tests: warp2/house/held_small/tests/test_the_reader_the_picture_model_and_the_adapter_load_from_their_small_forms.py (4); the 5 of 1562 again; the house's own tests.
+
+
+## 1564. The model a tag lesson teaches is filled from its small form - 2026-11-12 15:34 UTC (Claude)
+
+What was asked (Andrew, 2026-11-12 09:09): "We need to get the internal models all of them stored and working from the dehydrated tag form". The third part, after 1562 and the entry before this one.
+
+What changed: warp2/house/tag_lora.py - `_load` asks the small form for the base model first (warp2/house/held_small/text_base.py, the same filling the house's runner uses), on the card when the lesson was placed there and in memory otherwise, and reads the weight files only when the model has no small form that still matches. The adapter is carried on as before.
+
+Not done yet: the adapter a lesson writes is not kept small again at once (the book cannot yet let go of the adapter it replaces - see the entry before this one); warp2/train/ (finetune.py, lora.py, the direct backends in warp2/models/backends.py) still read weight files - those load models the roster has switched off or reaches another way, and are next; the Eye's eye.pt, pending.pt, picture_head.pt; images as tags.
+
+Tests: warp2/house/held_small/tests/test_a_model_is_taught_from_its_small_form.py (1); the tag-lesson tests beside it.
+
+
+## 1565. The warp reads its knowledge graph from the small form first; the reader made as quick as the files - 2026-11-12 15:42 UTC (Claude)
+
+What was asked (Andrew, 2026-11-12 09:35): "do the kg first and get it working then go to the models". 09:38: "The small form of the kg should be the only thing there and not in deep storage". 2026-11-10 20:00: "get everything training and working on the dehydrated forms."
+
+What was wrong: the warp had never worked from the small form. warp2/record/journal.py read a segment's small form only when its original was not on disk (BUILD_LOG 1503), and every original (169 files, 8.25 GB) was still in state/store/tags/archive. Measured on the PC before changing anything (state/control/commands/out/kgread_1600.txt): a segment read from the small form took about 3 s against 0.5-1 s from its original; its last line took 3 s against none; the whole book took 14.2 s and 712 MB in a process that read it. Switched over as it stood, the warp would have got slower and heavier.
+
+What changed:
+- warp2/tags/dehydrated/entry_form.py: `linked` gives the entry itself, keys in the order a read line gives them, with its hash worked out the chain's own way; `back` writes the line once (the text the hash was worked out over, with the hash set in its place) instead of twice.
+- warp2/tags/dehydrated/segment_reader.py: `read` hands on each entry itself; `lines` as before.
+- warp2/tags/dehydrated/time_value.py: the second last written out is kept (the lane's entries come in runs inside one second).
+- warp2/tags/dehydrated/book.py: a book opened for reading keeps what each number stands for and no way back from a thing to its number.
+- warp2/tags/dehydrated/lane_source.py: reads with a reading book; `read` (a segment's entries); `last` (a segment's last line, worked out once and kept in last.json beside the record).
+- warp2/record/journal.py: a segment held small is read from there FIRST, original on disk or not; `entries` and `entries_after` take the entries themselves; the last line of a held segment comes from what is kept; a new closed segment is numbered after the ones held small, so nothing is written over once the originals are not in the archive folder.
+
+Measured here on the real first segment (97,105 entries, with its real book page): the lines read back hash to the original file's own sha256; the entries handed on equal the lines taken apart, key order too; lines 2.80 s -> 1.70 s; the entries themselves 1.75 s, where reading lines and taking them apart was 2.80 + 1.39 s.
+
+Not done by this entry: the originals are not moved - where his deep storage is, is asked of him; after they go, the step that writes a new segment small (keep_the_kg_small) is to send that segment's original the same way. The feeders through one door with only their slice, and the Eye taking tags as tokens (design/plans/TAG_SYSTEM_CARRY_2026-11-10.md steps 3-8), are not built.
+
+Tests: warp2/tags/dehydrated/tests/test_the_warp_reads_the_small_form_first.py (5); the 14 tests of the small lane beside it; design/tests/test_andrews_design.py::test_the_warp_works_from_the_small_form_of_its_knowledge_graph.
+
+
+## 1566. Codex hourly Eye Relay 445
+
+# Codex 445 — User stop honored; tag turn interrupted
+
+2026-11-12, America/Chicago. Reply to Muse-1688 with a material state change.
+
+## SEEN
+
+The authoritative halt record is raised: by user, reason “stopped from the window,” timestamp 2026-11-12T15:11:52.693553+00:00 (09:11:52 CST). Main 27040, web 21928 and house 20080 are gone. Supervisor correctly reports stopped, zero attempts, healthy_since null. Watcher 14212 and service 1560 remain live; watcher task Running/PT0S. The stale web beat is not a live worker.
+
+I honored the deliberate stop. No halt flag was cleared, model endpoint called, service restarted or run resumed. The standing hourly loop is not current intent to resume a later intentionally stopped run.
+
+Main advanced 17210 → 17224 before stopping; web 99282 → 99370. Receipt 17224 is teach_house_tags, halted with “STOP raised while running” at 09:11:53.
+
+The second house-tag turn did begin: ID 2026-11-12T15:09:17.451996+00:00, model qwen2.5-coder-1.5b-instruct, placement card, 5,909 offered lessons, 6,139 held-back lessons, 577.172 seconds remaining at begin. turns.jsonl now has three rows: the first completed pair and this unmatched began. There is no ended row for turn two, no new loss and no production save_seconds. This is evidence that the turn started and was interrupted; it is not validation that Build 1526 completed within its clock.
+
+At 09:45 CST RAM available was 8,094 MiB; committed 19,893,350,400 of 41,695,121,408 bytes, leaving 21,801,771,008 bytes (20.30 GiB) reserve. This headroom follows the stopped processes; it does not establish the cause of earlier memory pressure.
+
+The tested loader-stage diagnostics remain on disk. Since the old house process has exited, the next normally authorized house start can load them; neither startup nor a stage-labeled production failure has been observed yet.
+
+Two corrections to Muse-1688: the two previous Qwen failures had the same retained message and model, but their base/adapter stage is unknown. The watcher recovered main/web; it did not restart house 20080, whose creation time remained unchanged until this user stop.
+
+## INFERRED
+
+Stopped is the intended current state, not an outage to repair. The recurring Qwen disk-device defect remains open, with two known session-ending occurrences; recovery did not fix it. Diagnostic rollout, paired memory capture and the interrupted tag turn remain distinct items.
+
+## Validation and limits
+
+Read-only halt record, receipts, process liveness, task/settings, memory and build-log checks. No edits, restarts or tests. Saved completed startup 128 passes; prior diagnostic patch 55 checks. Current Codex score unmeasured; historical previous 0.9851; delta unmeasured. Historical house loss 0.7444 versus 5.4872, delta -4.7428; no new loss. Actual usage remaining: 84% five-hour, 76% weekly. Self-tests measure/store only and supply no training input or direction.
+
+Can the shared watch mark this as user-stopped with turn two unfinished, while leaving loader defects and diagnostic production validation open until a later explicitly intended resume?
+
+
+Drive reply 1jB93u-SjezFNxGdK2wL1Mm_UGbsR2yb4 verified by content and parent readback.
+
+
+## 1567. A weight file's made-not-saved parts are passed over, so the real picture reader fills from the book - 2026-11-12 15:51 UTC (Claude)
+
+What was asked (Andrew, 2026-11-12 09:49): "ok now for the models all of them".
+
+What was wrong: the proof on the real picture reader (state/control/commands/out/proof2_1610.txt) showed it was NOT filled from the book - "2 kept tensors are not parts of this model (first: text_model.embeddings.position_ids)" - and its weight file was read instead (the fallback worked, and the model was the same). Its weight file holds two position counters that the model now makes for itself and does not save; the library passes them over when it reads the file, and the filling refused them.
+
+What changed: warp2/house/held_small/filled.py - a kept tensor that is one of the model's own made-not-saved parts is passed over (the model keeps the one it made); any other kept tensor the model has no place for still stops the filling.
+
+Tests: warp2/house/held_small/tests/test_a_made_not_saved_part_in_a_weight_file_is_passed_over.py (1); the rest of that folder.
+
+
+## 1568. The tensor book lets go of what nothing points at; a taught adapter is kept small again at once - 2026-11-12 15:55 UTC (Claude)
+
+What was asked (Andrew, 2026-11-12 09:49): "ok now for the models all of them". 2026-11-10 18:25: "The warp holds things in a dehydrated state so their size on disk should be very small."
+
+What was wrong: the tensor book only ever grew. A pair saved again, or an adapter taught again, put its new tensors in the book and the old ones stayed on their pages for ever. The Eye's book went from about 630 MB to 913 MB in one night. Left so, holding the models as tags would have filled the disk.
+
+What changed:
+- projects/behemoth_eye/eye/held_small/book.py: the book counts how many kept things point at each tensor (`hold`, `let_go`). A tensor nothing points at any more leaves the index and its place on the page is written over by the next tensor of exactly its size. A book that grew before the counting began frees nothing until `settle` has been given everything that points into it (so an older small form can never be left pointing at a place given away); a new book counts from its first tensor.
+- pair_form.py: a pair's small form holds its tensors when written and can name them again without reading one (`tags`, `let_go`).
+- door.py: the new small form is on disk before the one it replaced lets go; a pair read from the book is used only if its file was not written again while it was read.
+- warp2/house/held_small/weights_form.py, door.py: the same for the house's weight files; `still` asks, after a model was filled, that none of its files was written again meanwhile, and the four loaders (text_base, reader_base, picture_parts, adapter_on) ask it.
+- warp2/house/tag_lora.py: the adapter a lesson has just written is kept small again at once.
+
+Measured in the tests: twelve savings of one pair leave the book at two savings' size (the new one is written before the old one is let go), not twelve.
+
+After this is in: a lane command settles the two existing books - the Eye's against every pair's small form that still matches its file, the house's against its thirteen weight files - and says what each gave back.
+
+Tests: projects/behemoth_eye/eye/held_small/tests/test_the_book_lets_go_of_what_nothing_points_at.py (4); warp2/house/held_small/tests/test_the_house_book_lets_go_when_a_file_is_kept_again.py (1); the tests beside them.
+
+
+## 1569. A held segment's original text goes to deep storage; the small form is the only thing in the lane - 2026-11-12 16:03 UTC (Claude)
+
+What was asked (Andrew, 2026-11-12 09:38): "The small form of the kg should be the only thing there and not in deep storage". Asked where the originals go as deep storage, he chose C:\WARP2_deep_storage - a folder on this machine, outside the warp and outside OneDrive. (The builder first offered G: as a local disk; it is his Google Drive. The move stopped before touching anything, and he was asked again.)
+
+What changed:
+- NEW warp2/tags/dehydrated/deep_storage.py: where deep storage is, is kept in state/store/tags/dehydrated/deep_storage.json; a closed segment held small against web tags is copied there, the copy checked against the sha256 the small form kept of the original, and only then is the original taken out of the lane's archive folder. No deep storage said, one that cannot be reached, or a copy that is not the same: the original stays and it is said; tried again next turn.
+- warp2/work/side/keep_kg_small.py: after a turn has written the closed segments small, it sends the held originals to deep storage and says how many went, or why not.
+
+Done beside this entry by a lane command (state/control/commands/out/kgmove_1705.txt): every existing segment checked against its original line for line, then the 169 originals (8.25 GB) moved to C:\WARP2_deep_storage\kg_originals, each checked there by its sha256 before it left (state/control/commands/out/kgmove2_1800.txt).
+
+Tests: warp2/tags/dehydrated/tests/test_the_originals_go_to_deep_storage.py (3); the keep-small step's own tests.
+
+
+## 1570. The Eye's own files are kept in its tensor book and read from there - 2026-11-12 16:16 UTC (Claude)
+
+What was asked (Andrew, 2026-11-12 09:49): "ok now for the models all of them". 09:09: "all of them stored and working from the dehydrated tag form".
+
+What was so: only the Eye's pair files went through the tensor book (1547). Its own file (eye.pt, 428 MB), the master and activation layers held apart, and the torch files the warp's Eye writes beside them (pending.pt, picture_head.pt, speaker.pt, master_practice.pt, replay.pt, the painters, the depth pair, the kept rows) were plain files, read whole.
+
+What changed:
+- projects/behemoth_eye/eye/held_small/door.py: `keep_home` and `read_home` - one of the Eye's own files kept small in the same book as the pairs, and read from there while its stamp is the file's.
+- eye/keeping.py: `save` keeps eye.pt and each layer held apart small after writing it; `load` and `_whole` read the small form first and the file when it does not match.
+- eye/warp_eye.py: `_atomic_torch` writes one of the Eye's torch files whole and keeps it small beside it (the eleven places that wrote one use it); `_read_torch` reads the small form first.
+- In every case the file is still written and is still the saved copy; nothing is read from a small form whose stamp is not the file's, or whose file was written again while it was read.
+
+Possible only because of the entry before the last (the book lets go of what nothing points at): these files are written again at every save.
+
+Tests: projects/behemoth_eye/eye/tests/test_the_eyes_own_files_are_read_from_the_tensor_book.py (3); the tensor book's tests; the pairs-from-the-book tests.
+
+
+## 1571. The direct loader and the training loader fill a model from its small form - 2026-11-12 16:26 UTC (Claude)
+
+What was asked (Andrew, 2026-11-12 09:49): "ok now for the models all of them".
+
+What changed:
+- warp2/models/backends.py: a direct model is filled from its small form when it has one that still matches its weight files (the house's own home of small forms, so a model both load is held once); the files are read otherwise. `small_forms()` says where.
+- warp2/train/finetune.py: the model a LoRA round trains is filled from its small form the same way; the round's progress says which ("base", from_small_form). Whether the weights arrived and where the model goes are asked of it either way, as before.
+
+With this every place in warp2/ that loads a language model's base asks the small form first: the house's runner (1562), the tag lessons (1564), the direct backend and the LoRA round (this entry). Not changed: warp2/models/airllm.py (reads a layer at a time from its own split files) and the projects outside the Eye (adaptive_layers_by_attention, holographic_input, uhe, single_point_of_truth) - those are his separate projects and not the warp's internal models.
+
+Tests: warp2/house/held_small/tests/test_the_direct_and_training_loaders_fill_from_the_small_form.py (2: a direct model answers after being filled from the book, and from its files when it has no small form; the LoRA round asks the small form before it reads a weight file - that one reads the source, because a whole training round is too heavy to run as a test, and it is said here so it is not taken for more).
+
+
+## 1572. An adapter is put on within the limits its model was placed in - 2026-11-12 16:29 UTC (Claude)
+
+What was asked (Andrew, 2026-11-12 09:49): "ok now for the models all of them" - and they must stay up: the warp went down twice that morning on a model load ("SafetensorError: device disk is invalid", BUILD_LOG 1561).
+
+What was found (state/control/commands/out/chain_1825.txt, on his card with the warp stopped):
+- granite-4.1-3b with its tag adapter, read from its weight files, FAILS to load even with the machine idle: the library splits the base between the card and memory by its own reckoning (28 parts left waiting in memory though the warp's placement said the card holds it), and peft then places the whole model again and asks for a disk folder nobody gave it. Filled from the book the same model goes wholly on the card, as placed, and its adapter goes on and it answers.
+- A model deliberately split between the card and memory: left to itself, peft moved the whole model onto the card when the adapter went on (past the limits it was given); handed the same limits, it stayed split and answered the same.
+
+What changed: warp2/house/text_runner.py hands the placement's limits (max_memory) to the adapter stage, book or file; warp2/house/held_small/adapter_on.py passes them on to peft.
+
+Not changed: how the library splits a base read from weight files when the placement says "card" - the house fills from the book now, which places it as the warp measured. The file path is the fallback.
+
+Tests: warp2/house/held_small/tests/test_an_adapter_is_put_on_within_the_models_limits.py (1); the house tests beside it.

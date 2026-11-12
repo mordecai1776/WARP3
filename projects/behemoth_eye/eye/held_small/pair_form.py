@@ -34,6 +34,7 @@ class _Out(pickle.Pickler):
         """Intention: where the structure is written, and the book the tensors go to."""
         super().__init__(into, protocol=pickle.HIGHEST_PROTOCOL)
         self.book = book
+        self.tags: list = []
 
     def persistent_id(self, thing):
         """Intention: a dense tensor is kept in the book; everything else stays in the structure."""
@@ -41,7 +42,9 @@ class _Out(pickle.Pickler):
             return None
         values = thing.detach().cpu().numpy()
         kind = "parameter" if isinstance(thing, torch.nn.Parameter) else "tensor"
-        return (kind, self.book.place(values), bool(thing.requires_grad))  # the whole place, so reading asks no index
+        place = self.book.place(values)
+        self.tags.append(place[0])   # BUILD_LOG 1568: every tensor this structure points at, for the book's counting
+        return (kind, place, bool(thing.requires_grad))  # the whole place, so reading asks no index
 
 
 class _Back(pickle.Unpickler):
@@ -61,6 +64,21 @@ class _Back(pickle.Unpickler):
         return tensor.requires_grad_(learns) if learns else tensor
 
 
+class _Named(pickle.Unpickler):
+    """Intention (BUILD_LOG 1568): the tags a kept structure points at, with no tensor read."""
+
+    def __init__(self, source) -> None:
+        """Intention: the kept structure."""
+        super().__init__(source)
+        self.tags: list = []
+
+    def persistent_load(self, kept):
+        """Intention: the tag is noted; nothing stands in its place."""
+        place = kept[1]
+        self.tags.append(bytes(place) if isinstance(place, (bytes, bytearray)) else bytes(place[0]))
+        return None
+
+
 class PairForm:
     """Intention: a pair's saved content, held small against a tensor book, and read back."""
 
@@ -72,8 +90,22 @@ class PairForm:
         """Intention: the pair's structure with tags for its tensors - all of one pair written as one piece."""
         into = io.BytesIO()
         with self.book.writing():
-            _Out(into, self.book).dump(saved)
+            out = _Out(into, self.book)
+            out.dump(saved)
+            self.book.hold(out.tags)   # BUILD_LOG 1568: this structure now points at them
         return into.getvalue()
+
+    @staticmethod
+    def tags(kept: bytes) -> list:
+        """Intention (BUILD_LOG 1568): every tag a kept structure points at, once for each time it does."""
+        named = _Named(io.BytesIO(kept))
+        named.load()
+        return named.tags
+
+    def let_go(self, kept: bytes) -> int:
+        """Intention (BUILD_LOG 1568): a structure that is no longer kept stops pointing at its tensors; how many
+        tensors were left with nothing pointing at them."""
+        return self.book.let_go(self.tags(kept))
 
     def back(self, kept: bytes):
         """Intention: the pair's saved content again, every tensor back in its place."""

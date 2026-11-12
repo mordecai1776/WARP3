@@ -6,7 +6,9 @@
 #              the launcher (piece 8), and Andrew by hand.
 #  Uses      : warp2/settings.py, warp2/record/children.py, warp2/models/inference.py
 #              (its ABSENT exit code only), warp2/room/split_load.py (where a
-#              direct model's layers go), a Patience (warp2/models/patience.py)
+#              direct model's layers go), warp2/house/held_small/{door,
+#              text_base}.py (a direct model filled from its small form,
+#              only when one is loaded), a Patience (warp2/models/patience.py)
 #              handed in by the roster; stdlib json, socket, urllib. NOTHING ELSE — a
 #              backend that needs a library the machine does not have is a
 #              backend that cannot be tried.
@@ -253,6 +255,13 @@ LIKELY = (
 _LOADED_DIRECT_MODELS: dict[str, tuple] = {}
 
 
+def small_forms() -> Path:
+    """Intention (BUILD_LOG 1571): where the models' small forms are kept for this tree - the house's own home of
+    them, so a model the house and a direct backend both load is held once."""
+    from warp2.house.held_small.door import small_home
+    return small_home(TREE / "state")
+
+
 def direct_model(model_path: str, name: str = "", timeout: float = 0.0, max_tokens: int = 512, adapter_path: str = "",
                  bare: bool = False, watched: bool = False):
     """Direct PyTorch / Transformers model inference running directly on this machine.
@@ -314,15 +323,21 @@ def direct_model(model_path: str, name: str = "", timeout: float = 0.0, max_toke
                 from warp2.room.split_load import placement
                 load_as = "bfloat16" if torch.cuda.is_available() else "float32"
                 placed = placement(path, load_as, _Path(path).parent / "warp2_offload")
-                model = AutoModelForCausalLM.from_pretrained(
-                    path,
-                    torch_dtype=getattr(torch, load_as),
-                    low_cpu_mem_usage=True,
-                    trust_remote_code=True,
-                    **placed["kwargs"],
-                )
-                if not placed["kwargs"]:
-                    model.to("cpu")
+                # Intention (Andrew 2026-11-12 09:09: "the internal models all of them stored and working from the
+                # dehydrated tag form"; BUILD_LOG 1571): filled from its small form when it has one that still
+                # matches its weight files (warp2/house/held_small/text_base.py); the files are read otherwise.
+                from warp2.house.held_small.text_base import base_from_book
+                model = base_from_book(path, load_as, placed, small_forms())
+                if model is None:
+                    model = AutoModelForCausalLM.from_pretrained(
+                        path,
+                        torch_dtype=getattr(torch, load_as),
+                        low_cpu_mem_usage=True,
+                        trust_remote_code=True,
+                        **placed["kwargs"],
+                    )
+                    if not placed["kwargs"]:
+                        model.to("cpu")
 
                 # Attach what this model was trained into, if anything was.
                 # Intention: an adapter that was ASKED FOR and cannot be

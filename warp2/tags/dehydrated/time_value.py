@@ -42,8 +42,16 @@ class TimeValue:
         value = (since.days * 86400 + since.seconds) * 1000000 + micro
         return value if TimeValue.written(value) == written else None
 
+    # Intention (BUILD_LOG 1565): the second last written, kept - the lane's entries come in runs inside one second,
+    # and writing the same second out again was a seventh of the time a small segment took to read (measured).
+    _second: tuple = (None, "")
+
     @staticmethod
     def written(value: int) -> str:
         """Intention: the microseconds written the lane's way."""
         seconds, micro = divmod(int(value), 1000000)
-        return (_START + timedelta(seconds=seconds)).strftime("%Y-%m-%dT%H:%M:%S") + ".%06d+00:00" % micro
+        held, text = TimeValue._second
+        if held != seconds:
+            text = (_START + timedelta(seconds=seconds)).strftime("%Y-%m-%dT%H:%M:%S")
+            TimeValue._second = (seconds, text)
+        return text + ".%06d+00:00" % micro

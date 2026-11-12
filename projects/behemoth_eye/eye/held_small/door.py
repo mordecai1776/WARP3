@@ -3,7 +3,8 @@
 # ============================================================================
 #  Pathway   : WARP2/projects/behemoth_eye/eye/held_small/door.py
 #  Used by   : eye/keeping.py (every place a pair file is written, and the
-#              place one is read back), eye/held_small/whole.py,
+#              place one is read back; the Eye's own file), eye/warp_eye.py
+#              (the Eye's other torch files), eye/held_small/whole.py,
 #              eye/held_small/tests/.
 #  Uses      : eye/held_small/book.py (TensorBook), pair_form.py (PairForm);
 #              (stdlib) struct, os, logging, pathlib.
@@ -17,6 +18,9 @@
 #    file, never from an older small form. The pair file stays the saved
 #    copy: anything that goes wrong here is said in the log and the Eye
 #    carries on from the file, exactly as before.
+#    BUILD_LOG 1568: a small form that is replaced lets go of its tensors
+#    (the book reuses their places), and a pair read from the book is used
+#    only if its file was not written again while it was read.
 #  User intention (Andrew, 2026-11-11 16:53): "yes and get something in for
 #    when the other part is done"; 18:40: "the important thing is that ours
 #    are faster than normal files"; 20:24, on the Eye loading from the book
@@ -35,6 +39,7 @@ from .book import TensorBook
 from .pair_form import PairForm
 
 SMALL = "pairs_small"
+PAIRS_FOLDER = "pairs"   # the folder the Eye keeps its pair files in, beside its own files (eye/keeping.py PAIRS)
 STAMP = struct.Struct("<QQ")
 SAID = logging.getLogger(__name__)
 
@@ -67,15 +72,23 @@ class PairDoor:
         """Intention: where a pair file's small form is kept."""
         return self.small / (Path(target).stem + ".tags")
 
-    def keep(self, target, saved) -> bool:
-        """Intention: the pair just written to `target`, kept small beside it and stamped; whether it was."""
+    def keep(self, target, saved, named=None) -> bool:
+        """Intention: the pair just written to `target`, kept small beside it and stamped; whether it was. `named`
+        (BUILD_LOG 1570) is the name the file will have once it is moved into place, when it was written under a
+        temporary one - the move keeps its size and time, so the stamp still matches afterwards."""
         target = Path(target)
         try:
+            beside = self._beside(Path(named) if named is not None else target)
+            before = beside.read_bytes()[STAMP.size:] if beside.is_file() else b""
             structure = self._form().small(saved)
-            beside = self._beside(target)
             temporary = beside.with_name(beside.name + ".tmp")
             temporary.write_bytes(stamp_of(target) + structure)
             os.replace(temporary, beside)
+            if before:
+                # Intention (BUILD_LOG 1568): only once the new small form is on disk does the one it replaced stop
+                # pointing at its tensors - so the book gives their places to the next of their size and does not
+                # grow with every save. Stopped between the two, the book only keeps a little more than it needs.
+                self._form().let_go(before)
         except Exception as err:  # fault: ok - the pair file is the saved copy; the small form is only missed, and said
             SAID.warning("%s not kept small (%s: %s); it will be read from its file", target.name, type(err).__name__, err)
             return False
@@ -96,6 +109,11 @@ class PairDoor:
                 self.read_file += 1
                 return None
             saved = self._form().back(content[STAMP.size:])
+            if stamp_of(target) != content[:STAMP.size]:
+                # Intention (BUILD_LOG 1568): the pair was written again while it was being read - a place read from
+                # may have been given to another tensor meanwhile - so what was read is not used; the file is read.
+                self.read_file += 1
+                return None
         except Exception as err:  # fault: ok - the pair file is read instead, and it is said
             SAID.warning("%s not read from its small form (%s: %s); its file is read", target.name, type(err).__name__, err)
             self.read_file += 1
@@ -129,3 +147,15 @@ def keep_beside(target, saved) -> bool:
 def read_beside(target):
     """Intention: for the place a pair file is read - its content from the small form, or None to read the file."""
     return door_of(Path(target).parent).read(target)
+
+
+def keep_home(target, saved, named=None) -> bool:
+    """Intention (BUILD_LOG 1570): for the Eye's own files beside its pairs folder (eye.pt, pending.pt, the heads and
+    painters) - kept small in the same book as the pairs, so a tensor they share is kept once. `named` is the
+    file's name once moved into place, when `target` is still its temporary one."""
+    return door_of(Path(target).parent / PAIRS_FOLDER).keep(target, saved, named)
+
+
+def read_home(target):
+    """Intention (BUILD_LOG 1570): one of the Eye's own files from its small form, or None to read the file."""
+    return door_of(Path(target).parent / PAIRS_FOLDER).read(target)

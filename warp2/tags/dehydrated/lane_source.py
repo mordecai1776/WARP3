@@ -32,6 +32,7 @@ from warp2.tags.dehydrated.segment_reader import SegmentReader
 
 FOLDER = "dehydrated"
 RECORD = "done.json"
+LAST = "last.json"
 
 
 class LaneSource:
@@ -46,6 +47,7 @@ class LaneSource:
         self._record_at = None
         self._book: Book | None = None
         self._book_pages = 0
+        self._last = None
         self._tagged = None if home is not None else LaneSource(lane_folder, self.home / "web_tagged")
 
     def _which(self, path):
@@ -90,11 +92,20 @@ class LaneSource:
         """Intention: the book with every page written so far, read in once and kept."""
         done = self.record()
         if self._book is None or self._book_pages != len(done):
-            book = Book()
+            book = Book(reading=True)   # BUILD_LOG 1565: a reader keeps no way back from a thing to its number
             for name in sorted(done):
                 book.read_page(self.home / done[name]["page"])
             self._book, self._book_pages = book, len(done)
         return self._book
+
+    def _reader(self, path) -> SegmentReader:
+        """Intention: the reader of one segment held here, with the whole book."""
+        name = Path(path).name
+        with self._lock:
+            book = self._whole_book()
+            kept = self.record()[name]
+            raw = (self.home / kept["small"]).read_bytes()
+        return SegmentReader(book, raw, kept["entries"], kept["first_prev"], kept.get("format", 1))
 
     def lines(self, path):
         """Intention: the segment's lines as text, each exactly as it was written, oldest first."""
@@ -102,10 +113,38 @@ class LaneSource:
         if source is not self:
             yield from source.lines(path)
             return
+        for line in self._reader(path).lines():
+            yield line.decode("utf-8")
+
+    def read(self, path):
+        """Intention (BUILD_LOG 1565): the segment's entries themselves, oldest first - what a reader of the lane works
+        from. An entry kept whole comes as its line of text, for the reader to take as it takes any line."""
+        source = self._which(path)
+        if source is not self:
+            yield from source.read(path)
+            return
+        for entry in self._reader(path).read():
+            yield entry if isinstance(entry, dict) else entry.decode("utf-8")
+
+    def last(self, path) -> str:
+        """Intention (BUILD_LOG 1565): the segment's last line, without reading the segment. A closed segment never
+        changes, so its last line is worked out once and kept beside the record (last.json); asking again reads
+        that. Measured before this: 3 s a segment to reach the last line through the small form, where the original
+        file gave it at once - and a reader catching up asks every segment for it."""
+        source = self._which(path)
+        if source is not self:
+            return source.last(path)
+        from warp2.record.kept_file import read_kept, write_kept
         name = Path(path).name
         with self._lock:
-            book = self._whole_book()
-            kept = self.record()[name]
-            raw = (self.home / kept["small"]).read_bytes()
-        for line in SegmentReader(book, raw, kept["entries"], kept["first_prev"], kept.get("format", 1)).lines():
-            yield line.decode("utf-8")
+            if self._last is None:
+                self._last = dict(read_kept(self.home / LAST, {}))
+            if name in self._last:
+                return self._last[name]
+        line = ""
+        for line in self.lines(path):
+            pass
+        with self._lock:
+            self._last = {**dict(read_kept(self.home / LAST, {})), name: line.strip()}
+            write_kept(self.home / LAST, self._last)
+            return self._last[name]

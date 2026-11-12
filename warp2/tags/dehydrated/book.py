@@ -32,8 +32,11 @@ from warp2.util import atomic_write_bytes
 class Book:
     """Intention: signatures and web forms by number; new ones noted until their page is written."""
 
-    def __init__(self) -> None:
-        """Intention: an empty book."""
+    def __init__(self, reading: bool = False) -> None:
+        """Intention: an empty book. A book opened only for reading (BUILD_LOG 1565) keeps what each number stands
+        for and not the way back from a thing to its number - which only a writer asks for, and which was half of
+        what the whole book held in memory (712 MB measured on the real lane)."""
+        self.reading = bool(reading)
         self.signatures: list = []
         self.forms: list = []
         self.web_tags: list = []
@@ -128,13 +131,20 @@ class Book:
             # Intention (BUILD_LOG 1505): a page that holds its signatures as nests of pieces (nests.py).
             if int(page.get("pieces_from", 0)) != len(self.nests.pieces):
                 raise ValueError(f"{Path(path).name} does not follow the pages before it")
-            for text in page.get("pieces") or []:
-                self.nests.piece(text)
+            if self.reading:
+                self.nests.pieces.extend(page.get("pieces") or [])
+            else:
+                for text in page.get("pieces") or []:
+                    self.nests.piece(text)
             signatures = self.nests.read(Path(path).with_suffix(".signatures").read_bytes(), signatures)
-        for value in signatures:
-            self.signature(value)
-        for written in page["forms"]:
-            self.form(written)
+        if self.reading:
+            self.signatures.extend(signatures)
+            self.forms.extend(page["forms"])
+        else:
+            for value in signatures:
+                self.signature(value)
+            for written in page["forms"]:
+                self.form(written)
         count = int(page.get("web_tags") or 0)
         if count:
             from warp2.tags.dehydrated.varint import Varint
@@ -147,5 +157,8 @@ class Book:
                     place, at = Varint.get(raw, at)
                     value, at = Varint.get(raw, at)
                     fixed.append((place, value))
-                self.web_tag(form, tuple(fixed))
+                if self.reading:
+                    self.web_tags.append((form, tuple(fixed)))
+                else:
+                    self.web_tag(form, tuple(fixed))
         self._new = [len(self.signatures), len(self.forms), len(self.web_tags), len(self.nests.pieces)]

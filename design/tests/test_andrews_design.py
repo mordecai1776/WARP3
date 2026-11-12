@@ -706,7 +706,13 @@ def test_nothing_is_kept_for_what_is_not_running_and_the_eye_reads_its_pairs_fro
         "a program that is not running now has nothing kept for it"
     assert "max(0, self.most - size)" in owed, "while it runs, only what it may still grow by is kept"
     keeping = _text(EYE / "keeping.py")
-    assert keeping.count("keep_beside(target, data)") == 3, "every place a pair file is written keeps it small beside it"
+    # four since BUILD_LOG 1570: the three places a pair file is written, and the master and activation layers held apart
+    assert keeping.count("keep_beside(target, data)") == 4, "every place a pair file is written keeps it small beside it"
+    assert "keep_home(path, whole" in keeping and "saved = read_home(path)" in keeping, \
+        "the Eye's own file is kept small beside it and read from the tensor book while it matches (BUILD_LOG 1570)"
+    warp_eye = _text(EYE / "warp_eye.py")
+    assert "lambda p: torch.save(" not in warp_eye.replace("_atomic(path, lambda p: torch.save(data, p))", ""), \
+        "every torch file the warp's Eye writes goes through _atomic_torch, which keeps it small (BUILD_LOG 1570)"
     assert "saved = read_beside(path)" in keeping, "a pair is read from the tensor book while it matches its file"
     door = _text(EYE / "held_small" / "door.py")
     assert "!= stamp_of(target)" in door, "an older small form is never read in place of a newer pair file"
@@ -751,3 +757,46 @@ def test_his_words_on_time_and_gain_mergers_fractals_and_the_one_pattern_of_many
                  "it is one from an infinite amount there is a base and yes that is what I set up"):
         assert said in design, said
 
+
+def test_every_internal_model_is_stored_and_working_from_the_dehydrated_tag_form():
+    """Andrew, 2026-11-12 09:09: "We need to get the internal models all of them stored and working from the
+    dehydrated tag form"; 09:12: "both should have been done why is it not in and working in the warp"; 2026-11-11
+    23:08: "when we are I will make it all public with a history". Intention: his words kept, and the first part
+    built - a house model's weight file is kept as tags in the tensor book and the house's text runner is handed the
+    home of that form and asks it for the base model before any weight file is read. BUILD_LOG 1562."""
+    design = _text(ROOT / "design" / "ANDREW_DESIGN.md")
+    for said in ("We need to get the internal models all of them stored and working from the dehydrated tag form",
+                 "both should have been done why is it not in and working in the warp",
+                 "there will be no more any fucking thing until this part is finished and fucking working",
+                 "what about the storage of models and possiably images as tags",
+                 "did you think I would only give common examples",
+                 "I would do nothing to you that I would not do to myself",
+                 "when we are I will make it all public with a history"):
+        assert said in design, said
+    runner = _text(ROOT / "warp2" / "house" / "text_runner.py")
+    house = _text(ROOT / "warp2" / "house" / "house.py")
+    assert "base_from_book(self.path, load_as, placed, self.small_home)" in runner
+    assert runner.index("base_from_book(self.path") < runner.index("AutoModelForCausalLM.from_pretrained(str(self.path)")
+    assert "home = small_home(self.state)" in house and house.count("small_home=home") == 3  # every runner (BUILD_LOG 1563)
+    for part, runner_file, asks in (("reader_base.py", "reader_runner.py", "reader_from_book(self.path, self.small_home)"),
+                                    ("picture_parts.py", "image_runner.py", "parts_from_book(self.path"),
+                                    ("adapter_on.py", "text_runner.py", "adapter_from_book(model, self.adapter, self.small_home, **limits)")):
+        assert (ROOT / "warp2" / "house" / "held_small" / part).is_file(), part
+        assert asks in _text(ROOT / "warp2" / "house" / runner_file), runner_file
+    for part in ("weights_form.py", "door.py", "filled.py", "text_base.py", "keep.py"):
+        assert (ROOT / "warp2" / "house" / "held_small" / part).is_file(), part
+
+
+def test_the_warp_works_from_the_small_form_of_its_knowledge_graph():
+    """Andrew, 2026-11-12 09:35: "do the kg first and get it working then go to the models"; 09:38: "The small form
+    of the kg should be the only thing there and not in deep storage". Intention: his words kept, and the lane reads
+    a segment held small from its small form whether or not the original is on disk. BUILD_LOG 1565."""
+    design = _text(ROOT / "design" / "ANDREW_DESIGN.md")
+    for said in ("first get the kg dehydrated and the models as well and get them running before you do anything with pictures",
+                 "do the kg first and get it working then go to the models",
+                 "The small form of the kg should be the only thing there and not in deep storage"):
+        assert said in design, said
+    journal = _text(ROOT / "warp2" / "record" / "journal.py")
+    held = journal[journal.index("def _from_small"):journal.index("def _lines_of")]
+    assert "return self._small().holds(path)" in held and "not path.exists()" not in held
+    assert "self._small().read(path)" in journal and "self._small().last(path)" in journal

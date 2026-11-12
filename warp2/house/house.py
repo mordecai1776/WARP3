@@ -4,7 +4,7 @@
 #  Pathway   : WARP2/warp2/house/house.py
 #  Used by   : warp2/house/server.py (the house's one process answers through it).
 #  Uses      : warp2/house/{shelf,keeper,text_runner,image_runner,
-#              reader_runner}.py.
+#              reader_runner}.py, warp2/house/held_small/door.py.
 #  Description:
 #    THE HOUSE ITSELF, without the network: a model asked for by name is
 #    loaded if it is not held (room made first, the oldest put down), a
@@ -44,15 +44,19 @@ class House:
             held = None
         if held is not None:
             return held
+        # Intention (Andrew 2026-11-12 09:09, BUILD_LOG 1562 and BUILD_LOG 1563): every model the house loads is handed the home of
+        # the small forms, and loads from there.
+        from warp2.house.held_small.door import small_home
+        home = small_home(self.state)
         if entry["kind"] == "image":
             from warp2.house.image_runner import ImageRunner
-            made = ImageRunner(entry["path"])
+            made = ImageRunner(entry["path"], small_home=home)
         elif entry["kind"] == "reader":
             from warp2.house.reader_runner import ReaderRunner
-            made = ReaderRunner(entry["path"])
+            made = ReaderRunner(entry["path"], small_home=home)
         else:
             from warp2.house.text_runner import TextRunner
-            made = TextRunner(entry["path"], entry["adapter"])
+            made = TextRunner(entry["path"], entry["adapter"], small_home=home)
         return self.keeper.load(name, made.need(), made.load)
 
     def chat(self, name: str, prompt: str, tokens: int = 0) -> dict:

@@ -88,7 +88,10 @@ from .relations.link import Link
 from .tasks import Tasks
 from .token_concepts import TokenConcepts
 from .space_pair import SpacePair
-from .held_small.door import keep_beside, read_beside
+from .held_small.door import keep_beside, keep_home, read_beside, read_home
+
+# Intention: the ending a file has while it is being written, before it is moved into place.
+TEMPORARY = ".tmp"
 
 # Intention: the shape of a saved Eye. A file of another shape is refused,
 # never half-read.
@@ -855,6 +858,9 @@ def _layer_kept(layer, key: str, apart: bool):
 def _whole(kept, device: str, folder):
     """Intention: a part read back — from beside eye.pt when it was held apart, or from inside it."""
     if isinstance(kept, dict) and "apart_file" in kept:
+        saved = read_beside(Path(folder) / kept["apart_file"])   # BUILD_LOG 1570: from its small form while it matches
+        if saved is not None:
+            return saved
         return torch.load(Path(folder) / kept["apart_file"], weights_only=False,
                           map_location=where_to_load(device))
     return kept
@@ -920,8 +926,10 @@ def save(eye, path) -> None:
         now = _fingerprint(pair)
         if written.get(key) != now or not target.is_file():
             temporary = target.with_name(target.name + ".tmp")
-            torch.save(as_data(), temporary)
+            data = as_data()
+            torch.save(data, temporary)
             replace_patiently(temporary, target)
+            keep_beside(target, data)  # Intention (BUILD_LOG 1570): the master and the activation layers kept small too.
             written[key] = now
     named = {pair_file(n) for n in eye.concepts.pairs} | set(APART.values())
     for leftover in folder.glob("*.pt"):
@@ -933,7 +941,13 @@ def save(eye, path) -> None:
             put_away(leftover, path.parent / RETIRED)
     eye.written = {n: f for n, f in written.items()
                    if n in eye.concepts.pairs or n in APART}
-    torch.save(kept(eye, apart=True), str(path))
+    # Intention (Andrew 2026-11-12 09:49: "ok now for the models all of them"; BUILD_LOG 1570): the Eye's own file is
+    # kept small beside it, in the same book as its pairs.
+    whole = kept(eye, apart=True)
+    torch.save(whole, str(path))
+    # the warp's Eye hands a temporary name and moves the file into place after (eye/warp_eye.py _atomic): the small
+    # form is kept under the name the file will have, stamped with what was just written
+    keep_home(path, whole, path.with_name(path.name[:-len(TEMPORARY)]) if path.name.endswith(TEMPORARY) else None)
 
 
 def save_pairs(eye, path, names) -> list:
@@ -970,8 +984,10 @@ def load(path, device: str = ""):
         background_room(path.parent)
     except ImportError:  # fault: ok - an Eye opened without the WARP (its own tests) keeps no room record
         pass
-    eye = restored(torch.load(str(path), weights_only=False, map_location=where_to_load(device)),
-                   device, path.parent / PAIRS)
+    saved = read_home(path)   # BUILD_LOG 1570: the Eye's own file from its small form while that matches the file
+    if saved is None:
+        saved = torch.load(str(path), weights_only=False, map_location=where_to_load(device))
+    eye = restored(saved, device, path.parent / PAIRS)
     # The pair files are the authoritative saved copies.  Unknown baselines
     # make a resident (and potentially trained) pair get written once; lazy
     # pairs remain untouched and need no restore merely to establish a hash.

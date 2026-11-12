@@ -4,7 +4,9 @@
 #  Pathway   : WARP2/warp2/house/tag_lora.py
 #  Used by   : warp2/work/side/house_steps.py (TagLoraStep, run in a fenced
 #              child).
-#  Uses      : warp2/house/{shelf,tag_lessons,text_runner}.py, warp2/room/split_load.py
+#  Uses      : warp2/house/{shelf,tag_lessons,text_runner}.py,
+#              warp2/house/held_small/{door,text_base}.py (the model filled
+#              from its small form), warp2/room/split_load.py
 #              (whether the model fits to be taught), warp2/train/lora.py
 #              (carry_lora: the adapter carried on, or a new one),
 #              warp2/train/finetune.py (LoRATrainer.train_epoch's learning rate,
@@ -239,6 +241,7 @@ class TagLora:
             saving = time.monotonic()
             model.save_pretrained(str(self.adapter))
             write_kept(self.adapter / "taught.json", sorted(done | {lesson["key"] for lesson in new}))
+            self._keep_small()
             cost.saved(time.monotonic() - saving)
         result = {"model": self.entry["name"], "did": "taught", "taught": len(new), "checked": len(check),
                   "left": len([lesson for lesson in learn if lesson["key"] not in done]) - len(new),
@@ -266,6 +269,23 @@ class TagLora:
                     break
         return scored, losses
 
+    def _keep_small(self) -> bool:
+        """Intention (Andrew 2026-11-12 09:49: "ok now for the models all of them"; BUILD_LOG 1568): the adapter just
+        written is kept small again at once, so the house puts it on from the book and not from its file; the book
+        lets go of the one it replaces. The adapter file is the saved copy - a keeping that fails is said and the
+        lesson stands."""
+        from warp2.house.held_small.door import WEIGHTS, door_of, small_home
+        try:
+            door = door_of(small_home(self.state))
+            for file in sorted(f for f in self.adapter.glob(WEIGHTS) if f.is_file()):
+                door.keep(self.adapter, file)
+            return True
+        except Exception as err:  # fault: ok - the adapter file is the saved copy; the small form is only missed, and said
+            import logging
+            logging.getLogger(__name__).warning("%s adapter not kept small (%s: %s); it is read from its file",
+                                                self.entry["name"], type(err).__name__, err)
+            return False
+
     @staticmethod
     def _type() -> str:
         """Intention: half precision on a card, full off it."""
@@ -280,9 +300,16 @@ class TagLora:
         tokenizer = AutoTokenizer.from_pretrained(self.entry["path"])
         if tokenizer.pad_token_id is None:
             tokenizer.pad_token = tokenizer.eos_token
-        model = AutoModelForCausalLM.from_pretrained(self.entry["path"], torch_dtype=getattr(torch, self._type()))
-        if where == "card":
-            model = model.to("cuda")
+        # Intention (Andrew 2026-11-12 09:09, BUILD_LOG 1564): "stored and working from the dehydrated tag form" - the
+        # model that is taught is filled from its small form too; its weight files only when it has none that matches.
+        from warp2.house.held_small.door import small_home
+        from warp2.house.held_small.text_base import base_from_book
+        placed = {"where": where, "kwargs": {"device_map": "auto"} if where == "card" else {}}
+        model = base_from_book(self.entry["path"], self._type(), placed, small_home(self.state))
+        if model is None:
+            model = AutoModelForCausalLM.from_pretrained(self.entry["path"], torch_dtype=getattr(torch, self._type()))
+            if where == "card":
+                model = model.to("cuda")
         carried = carry_lora(model, str(self.adapter) if (self.adapter / "adapter_config.json").is_file() else "")
         return carried["model"], tokenizer
 

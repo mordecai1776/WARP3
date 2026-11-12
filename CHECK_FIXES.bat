@@ -404,10 +404,22 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/house/tests/test_a_tag_turn_says_its_clock.py ^
   warp2/house/tests/test_a_tag_turn_says_why_it_stopped.py ^
   warp2/house/tests/test_a_tag_turn_leaves_room_to_save.py ^
+  warp2/house/tests/test_a_house_load_failure_keeps_its_stage.py ^
   projects/behemoth_eye/eye/tests/test_a_token_that_already_has_a_pair_is_taught_not_made_again.py ^
   projects/behemoth_eye/eye/tests/test_two_pairs_claiming_one_token.py ^
   projects/behemoth_eye/eye/held_small/tests/test_a_pair_held_small_reads_back_the_same.py ^
-  projects/behemoth_eye/eye/tests/test_pairs_are_read_from_the_tensor_book.py
+  projects/behemoth_eye/eye/tests/test_pairs_are_read_from_the_tensor_book.py ^
+  warp2/house/held_small/tests/test_a_house_model_is_kept_small_and_loaded_from_there.py ^
+  warp2/house/held_small/tests/test_the_reader_the_picture_model_and_the_adapter_load_from_their_small_forms.py ^
+  warp2/house/held_small/tests/test_a_model_is_taught_from_its_small_form.py ^
+  warp2/tags/dehydrated/tests/test_the_warp_reads_the_small_form_first.py ^
+  warp2/house/held_small/tests/test_a_made_not_saved_part_in_a_weight_file_is_passed_over.py ^
+  projects/behemoth_eye/eye/held_small/tests/test_the_book_lets_go_of_what_nothing_points_at.py ^
+  warp2/house/held_small/tests/test_the_house_book_lets_go_when_a_file_is_kept_again.py ^
+  warp2/tags/dehydrated/tests/test_the_originals_go_to_deep_storage.py ^
+  projects/behemoth_eye/eye/tests/test_the_eyes_own_files_are_read_from_the_tensor_book.py ^
+  warp2/house/held_small/tests/test_the_direct_and_training_loaders_fill_from_the_small_form.py ^
+  warp2/house/held_small/tests/test_an_adapter_is_put_on_within_the_models_limits.py
 echo.
 echo ALL DONE. If everything says PASSED, run WARP2.bat. You can close this window now.
 pause

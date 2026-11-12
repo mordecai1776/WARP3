@@ -4,7 +4,8 @@
 #  Pathway   : WARP2/warp2/work/side/keep_kg_small.py
 #  Used by   : warp2/work/side/turns.py (ORDER).
 #  Uses      : warp2/tags/dehydrated/whole_lane.py (WholeLane, format 2 - each
-#              entry against its web tag); projects/behemoth_eye/eye/
+#              entry against its web tag), warp2/tags/dehydrated/
+#              deep_storage.py; projects/behemoth_eye/eye/
 #              turn_clock.py (the turn it runs inside); warp2/work/side/step.py.
 #  Description:
 #    THE WARP KEEPS ITS OWN KNOWLEDGE GRAPH DEHYDRATED. Each turn, every closed
@@ -14,7 +15,9 @@
 #    that ends part way keeps every segment it finished; the next turn carries
 #    on. As the lane grows, each new closed segment is taken in this way, so
 #    nobody has to run it by hand.
-#    The original segments are not touched here.
+#    BUILD_LOG 1569: once a segment is held small its original text is sent
+#    to deep storage (warp2/tags/dehydrated/deep_storage.py), checked there
+#    before it leaves the lane - the small form is the only thing there.
 #  User intention (Andrew, 2026-11-10 21:17): "Build it all in and have it
 #    active as needed in it building itself ... that way it is all in there
 #    and the limiter is not on this side." (18:30): "when it finds things like
@@ -51,4 +54,15 @@ class KeepKgSmallStep(Step):
         elif said["done"]:
             self.shared.tell(f"Knowledge graph held small with web tags: {said['done']} segment(s), "
                              f"{said['was'] / 2**30:.2f} GB as {said['now'] / 2**30:.3f} GB; {said['left']} left.")
-        return {"did": "kept small" if not said["stopped"] else "stopped", **said}
+        # Intention (Andrew 2026-11-12 09:38, BUILD_LOG 1569): "The small form of the kg should be the only thing there"
+        # - the original text of every segment now held small goes to deep storage, checked there before it leaves.
+        from warp2.tags.dehydrated.deep_storage import DeepStorage
+        deep = DeepStorage(store_home(self.shared.state) / "tags")
+        sent = deep.send()
+        if sent["why"] and deep.folder() is not None:   # with no deep storage said the originals simply stay; the result says so
+            self.shared.tell(f"Knowledge graph: {sent['left']} original segment(s) not sent to deep storage - {sent['why']}.")
+        elif sent["sent"]:
+            self.shared.tell(f"Knowledge graph: {sent['sent']} original segment(s) sent to deep storage; "
+                             f"the small form is what is there.")
+        return {"did": "kept small" if not said["stopped"] else "stopped", **said,
+                "sent_to_deep_storage": sent["sent"], "not_sent": sent["left"], "not_sent_why": sent["why"]}

@@ -44,9 +44,11 @@ def _unit(got):
 class ReaderRunner:
     """A CLIP model and its processor, loaded once, reading pictures."""
 
-    def __init__(self, path) -> None:
-        """Intention: the model's folder; nothing is loaded yet."""
+    def __init__(self, path, small_home=None) -> None:
+        """Intention: the model's folder, and where the house's models are held small (BUILD_LOG 1563) - with none,
+        the weight file is read; nothing is loaded yet."""
         self.path = Path(path)
+        self.small_home = Path(small_home) if small_home else None
         self.model = self.processor = None
         self.where = ""
 
@@ -61,7 +63,11 @@ class ReaderRunner:
         from transformers import CLIPModel, CLIPProcessor
         from warp2.room.split_load import card_free
         self.processor = CLIPProcessor.from_pretrained(str(self.path))
-        model = CLIPModel.from_pretrained(str(self.path))
+        # Intention (Andrew 2026-11-12 09:09, BUILD_LOG 1563): from its small form; its weight file only when it has none.
+        from warp2.house.held_small.reader_base import reader_from_book
+        model = reader_from_book(self.path, self.small_home)
+        if model is None:
+            model = CLIPModel.from_pretrained(str(self.path))
         on_card = torch.cuda.is_available() and self.need() <= card_free()
         self.model = model.to("cuda" if on_card else "cpu").eval()
         self.where = "card" if on_card else "processor"

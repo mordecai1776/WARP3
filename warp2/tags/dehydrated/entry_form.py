@@ -3,7 +3,8 @@
 # ============================================================================
 #  Pathway   : WARP2/warp2/tags/dehydrated/entry_form.py
 #  Used by   : warp2/tags/dehydrated/{segment_writer,segment_reader}.py.
-#  Uses      : warp2/tags/dehydrated/{book,time_value}.py; warp2/record/chain.py; (stdlib) json.
+#  Uses      : warp2/tags/dehydrated/{book,time_value}.py; warp2/record/chain.py;
+#              warp2/util.py (canonical, sha256_hex - the chain's own digest); (stdlib) json.
 #  Description:
 #    One entry of the lane as its web form and its alterations, and back.
 #      * The web form is the entry with every signature taken out: the nest of
@@ -17,6 +18,8 @@
 #      * An entry that is not shaped like the lane's entries at all is kept
 #        whole as one signature - never dropped, never guessed at.
 #    The chain's hash and prev are not kept: `back` works them out again.
+#    BUILD_LOG 1565: `linked` gives the entry itself (no line written, none
+#    read back), and `back` writes each line once instead of twice.
 #  User intention (Andrew, 2026-11-10 18:30): "The graph itself should be all
 #    dehydrated. All of it. Every piece, every part, into both tags and web
 #    tags." (2026-09-24): web tags "form new web forms only when needed and
@@ -30,6 +33,7 @@ import json
 
 from warp2.record import chain
 from warp2.tags.dehydrated.time_value import TimeValue
+from warp2.util import canonical, sha256_hex
 
 _KEYS = {"act", "hash", "prev", "seq", "tags", "ts"}
 WHOLE = "whole"
@@ -103,6 +107,17 @@ class EntryForm:
                 return line, str(json.loads(line).get("hash") or prev)
             except (ValueError, AttributeError):
                 return line, prev
+        entry, body = EntryForm.linked(form, alterations, seq, prev)
+        # Intention (BUILD_LOG 1565): the line is the text the hash was worked out over with the hash set in its place
+        # (the keys in order are act, hash, prev ...) - written out once, not twice.
+        head = '{"act":' + canonical(entry["act"])
+        return (head + ',"hash":"' + entry["hash"] + '"' + body[len(head):] + "\n").encode("utf-8"), entry["hash"]
+
+    @staticmethod
+    def linked(form: list, alterations: list, seq: int, prev: str) -> tuple:
+        """Intention (BUILD_LOG 1565): (the entry as the lane holds it, keys in the order a read line gives them; the
+        text its hash was worked out over) from a web form that is not kept whole - with no line written and none
+        read back, for a reader that wants the entry itself."""
         shape, act, at = form
         fill = iter(alterations)
         if shape and isinstance(shape[0], list) and shape[0][0] == "j":
@@ -116,5 +131,7 @@ class EntryForm:
                     used += 1
                 else:
                     tags.append(record)
-        entry = chain.link({"act": act, "seq": seq, "tags": tags, "ts": alterations[at] if at >= 0 else alterations[used]}, prev)
-        return json.dumps(entry, sort_keys=True, separators=(",", ":")).encode("utf-8") + b"\n", entry["hash"]
+        ts = alterations[at] if at >= 0 else alterations[used]
+        body = canonical({"act": act, "prev": prev or chain.GENESIS, "seq": seq, "tags": tags, "ts": ts})
+        own = sha256_hex(body.encode("utf-8", "replace"))
+        return {"act": act, "hash": own, "prev": prev or chain.GENESIS, "seq": seq, "tags": tags, "ts": ts}, body

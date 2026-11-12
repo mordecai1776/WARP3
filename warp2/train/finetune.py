@@ -4,6 +4,7 @@
 #  Pathway   : WARP2/warp2/train/finetune.py
 #  Used by   : warp2/run.py (train finetune), warp2/train/runner.py, callers.
 #  Uses      : warp2.train.lora, warp2.util, warp2/tags/dehydrate.py (convert_text),
+#              warp2/house/held_small/{door,text_base}.py (the model filled from its small form),
 #              warp2/train/teach_order.py (every row, ordered by weight),
 #              warp2/train/answer_loss.py (chat_parts — prompt and answer apart),
 #              warp2/train/teach_example.py (one example, answer-weighted, in pieces),
@@ -257,12 +258,22 @@ class LoRATrainer:
                 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
                 weights = load_dtype(torch, device)
                 told.say("dtype", dtype=str(weights).replace("torch.", ""))
-                model = AutoModelForCausalLM.from_pretrained(
-                    str(model_path),
-                    torch_dtype=weights,
-                    low_cpu_mem_usage=False,
-                    trust_remote_code=True,
-                )
+                # Intention (Andrew 2026-11-12 09:09: "the internal models all of them stored and working from the
+                # dehydrated tag form"; BUILD_LOG 1571): the model that is trained is filled from its small form
+                # when it has one that still matches its weight files; the files are read otherwise. What follows
+                # (whether the weights arrived, where the model goes) is asked of it either way.
+                from warp2.house.held_small.door import small_home
+                from warp2.house.held_small.text_base import base_from_book
+                model = base_from_book(model_path, str(weights).replace("torch.", ""), {"where": "memory", "kwargs": {}},
+                                       small_home(self.state_dir))
+                told.say("base", from_small_form=model is not None)
+                if model is None:
+                    model = AutoModelForCausalLM.from_pretrained(
+                        str(model_path),
+                        torch_dtype=weights,
+                        low_cpu_mem_usage=False,
+                        trust_remote_code=True,
+                    )
                 # Intention: DID THE WEIGHTS ACTUALLY ARRIVE. See `on_meta`.
                 # Asking accelerate to place the model directly is the one
                 # reliable way back from meta; moving it is not, because a
