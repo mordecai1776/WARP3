@@ -283,11 +283,12 @@ class WarpEye:
         # Intention (Andrew, 2026-10-05: "it should just be the pair and the
         # master"): strictly the PopPair painter and the master — no redundant
         # plain painter network. `painter` is the PopPair drawing now.
-        self.painters = {"pop": Painter(3, device)}
+        self.painters = {}
         for name, file in PAINTER_FILES.items():
             kept = self._read_torch(file, None)
-            if kept is not None:
-                self.painters[name].pair = pair_back(kept, device)
+            self.painters[name] = Painter(3, device, pair=pair_back(kept, device) if kept is not None else None)
+        if "pop" not in self.painters:
+            self.painters["pop"] = Painter(3, device)
         drawn = self._read_json("painter.json", {})
         self.drawing = str(drawn.get("drawing", "pop"))
         if self.drawing not in self.painters:
@@ -303,18 +304,15 @@ class WarpEye:
         self.best_error = drawn.get("best_error")
         kept = self._read_torch(BEST_FILE, None)
         if kept is not None:
-            self.best = Painter(3, device)
-            self.best.pair = pair_back(kept, device)
+            self.best = Painter(3, device, pair=pair_back(kept, device))
         self.eye.actions.need("draw", ["pixels"], effect=lambda choice, strength: "draw")
         # Intention (Andrew, 2026-10-25: "have the depth map as a action
         # network pair"; BUILD_LOG 659): the depth map is drawn by its own
         # action pair, the painter's way, from what the Eye sees in the photo
         # (eye/depth_painter.py), and it is one of the Eye's actions.
         from .depth_painter import DepthPainter
-        self.depth = DepthPainter(device)
         kept = self._read_torch(DEPTH_FILE, None)
-        if kept is not None:
-            self.depth.pair = pair_back(kept, device)
+        self.depth = DepthPainter(device, pair=pair_back(kept, device) if kept is not None else None)
         self.eye.actions.need("depth", ["depth map"], effect=lambda choice, strength: "depth")
         # Intention (Andrew, 2026-10-27: "these should act as the picture head"; BUILD_LOG 816): the picture head back.
         from .picture_head import PictureHead
@@ -1692,8 +1690,16 @@ class WarpEye:
         # Intention: the hierarchy and relations, small, where the window can
         # read them without opening the Eye (hierarchy/summary.py).
         from .hierarchy.summary import summary
-        before = self._read_json("hierarchy.json", {})
-        self._json_if_changed("hierarchy.json", summary(self.eye, before))
+        from .hierarchy.carry import Carry
+        carry = Carry(self.home)
+        before = carry.read(lambda: self._read_json("hierarchy.json", {}))
+        from .piece_json import Sections
+        hierarchy = summary(self.eye, before, streamed=True)
+        del before
+        # Intention: nested relations arrive one row at a time and are consumed exactly once.
+        self._json_if_changed("hierarchy.json", Sections(
+            [(name, lambda value=value: value) for name, value in hierarchy.items()]))
+        carry.write(hierarchy, self.changed.digests[str(self.home / "hierarchy.json")])
         # Intention (BUILD_LOG 1574): the web made and written a section at a time, its edges one at a time.
         from .concept_web_parts import WebParts
         self._json_if_changed("concept_web.json", WebParts(self.eye).sections())

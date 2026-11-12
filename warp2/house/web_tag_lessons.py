@@ -52,21 +52,48 @@ class WebTagLessons:
         done = json.loads(record.read_text(encoding="utf-8"))  # fault: ok the record is written whole by whole_lane; one that cannot be read raises
         if not done:
             return []
-        book = Book()
+        book = Book(reading=True)
         for name in sorted(done):
             book.read_page(self.home / done[name]["page"])
-        first, last = 0, 0
+        first, last, newest_name = 0, 0, ""
         for name in reversed(sorted(done)):
             page = json.loads((self.home / done[name]["page"]).read_text(encoding="utf-8"))  # fault: ok a page the record names is there; one that cannot be read raises
             if int(page.get("web_tags") or 0):
                 first = int(page.get("web_tags_from", 0))
                 last = first + int(page["web_tags"])
+                newest_name = name
                 break
         out = []
         for number in range(first, last):
             held = self.held(book, number)
             for prompt, answer in ((f"web tag: {token(number)} ->holds", held), (f"web tag: {held} ->token", token(number))):
                 out.append({"key": key(prompt), "prompt": prompt, "answer": answer, "kind": "web tags"})
+        if newest_name:
+            out.extend(self._alteration_lessons(newest_name, first, last))
+        return out
+
+    def _alteration_lessons(self, newest_name: str, first: int, last: int) -> list:
+        """Intention: for each new web tag on the page, one concrete dehydrated entry (<wt:N> + alterations <-> tags)."""
+        from warp2.house.tag_lessons import key
+        from warp2.tags.dehydrated.whole_lane import WholeLane
+        from warp2.tags.lane import TagLane
+        tags_folder = self.home.parent.parent
+        entries = (WholeLane(tags_folder, say=lambda _t: None, form=2).dehydrated_entries(newest_name)
+                   if newest_name else TagLane(tags_folder / "tags.jsonl").dehydrated_entries())
+        seen: set[int] = set()
+        out = []
+        for entry in entries:
+            wt_id = entry.get("web_tag_id")
+            if wt_id is None or not (first <= wt_id < last) or wt_id in seen or not entry.get("alterations"):
+                continue
+            seen.add(wt_id)
+            compact = f"{entry['web_tag']} {json.dumps(entry['alterations'], ensure_ascii=False, separators=(',', ':'))}"
+            expanded = json.dumps({"act": entry["act"], "tags": entry["tags"]}, ensure_ascii=False, separators=(",", ":"))
+            for prompt, answer in ((f"dehydrated entry: {compact} ->tags", expanded),
+                                   (f"dehydrated entry: {expanded} ->web_tag", compact)):
+                out.append({"key": key(prompt), "prompt": prompt, "answer": answer, "kind": "web tags"})
+            if len(seen) >= (last - first):
+                break
         return out
 
     @staticmethod

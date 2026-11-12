@@ -91,3 +91,32 @@ def test_the_pairs_step_teaches_from_the_words_and_skips_the_ungraded(tmp_path, 
     vectors, labels, weights = taught["blocks: code"]
     assert labels == [WRONG] and len(vectors) == 1
     assert any("max(1, n)" in str(t.get("says", "")) for t in vectors[0])
+
+
+def test_dehydrated_kg_entries_and_web_tags_on_a_block_stay_dehydrated_in_side_tags():
+    """Intention (Andrew, 2026-11-12): blocks carrying dehydrated web tags or dehydrated KG tag trees keep their
+    dehydrated tag structure in side_tags for the Eye's web head."""
+    from behemoth_eye.eye.heads.web import WebReader
+    wt = {"web_tag": "<wt:12>", "fixed": [(0, "status")], "alterations": [(1, "built"), (2, "hold.py")]}
+    records = [["s", "hold.py"], ["t", "thing", 0], ["s", "ok"], ["t", "attribute", 2], ["t", 3, 1]]
+    block = TrainingBlock(
+        block_id="kg-1",
+        domain="graph",
+        subject="hold.py",
+        intent="dehydrated kg training",
+        positive=wt,
+        negative={"tags": records, "act": ["ended", 4]},
+        weight=1.0,
+        features={"depth": 1.0},
+    )
+    pos_tags = side_tags(block, "positive")
+    neg_tags = side_tags(block, "negative")
+    wt_tag = next(t for t in pos_tags if t["name"] == "<wt:12>")
+    assert [h["name"] for h in wt_tag["holds"]] == ["built", "hold.py"]
+    ended_tag = next(t for t in neg_tags if t["name"] == "ended")
+    assert ended_tag["holds"]
+    reader = WebReader()
+    grid_pos, meta_pos = reader.read(pos_tags)
+    grid_neg, meta_neg = reader.read(neg_tags)
+    assert grid_pos.shape[1] >= 4 and grid_neg.shape[1] >= 4
+    assert "<wt:12>" in [n["name"] for n in meta_pos.extra["nodes"]]

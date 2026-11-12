@@ -31,6 +31,19 @@ class SignedPopUpGraphModel(PopUpGraphModel):
     change marked. Kept whole here so the parent file stays exactly as tested.
     """
 
+    def __init__(self, *args, features=None, **kwargs) -> None:
+        """Intention: when a front is already given (ThroughFront), do not build and throw away the picture ResidualFeatureExtractor."""
+        if features is None:
+            super().__init__(*args, **kwargs)
+            return
+        scope = PopUpGraphModel.__init__.__globals__
+        saved = scope["ResidualFeatureExtractor"]
+        scope["ResidualFeatureExtractor"] = lambda *_a, **_k: features
+        try:
+            super().__init__(*args, **kwargs)
+        finally:
+            scope["ResidualFeatureExtractor"] = saved
+
     def forward(self, inputs: torch.Tensor) -> torch.Tensor:
         """Intention: as PopUpGraphModel.forward, with tanh nodes and size-based statistics."""
         features = self.features(inputs)

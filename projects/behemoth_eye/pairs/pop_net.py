@@ -244,12 +244,14 @@ class PopNet:
             tiny = self.kind == VECTOR
             widths = [self.width] if tiny else self.config.model.stage_widths
             blocks = [1] if tiny else self.config.model.stage_blocks
+            front = ThroughFront(self.width) if tiny else None
             model = SignedPopUpGraphModel(
                 stage_widths=widths, stage_blocks=blocks,
                 num_classes=self.classes, dropout=self.config.model.dropout,
-                graph_config=graph_config, grouping_config=self.config.grouping)
-            if self.kind == VECTOR:
-                model.features = ThroughFront(self.width) if tiny else VectorFront(self.width, model.feature_dim)
+                graph_config=graph_config, grouping_config=self.config.grouping,
+                features=front)
+            if self.kind == VECTOR and not tiny:
+                model.features = VectorFront(self.width, model.feature_dim)
         return model.to(self.device)
 
     # -- learning ------------------------------------------------------------

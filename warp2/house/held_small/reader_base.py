@@ -36,7 +36,7 @@ class ReaderBase:
     def load(self, path):
         """Intention: the model in memory, filled; None when its weight file must be read instead."""
         from warp2.house.held_small.model_files import model_files
-        files = model_files(path)
+        files = model_files(path, door=self.door)
         tensors = self.door.whole(path, files) if files else None
         if tensors is None:
             return None

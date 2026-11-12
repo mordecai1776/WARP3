@@ -132,6 +132,7 @@ class BackgroundRoom:
         self.path = Path(path) if path is not None else None
         self.look = look or OutsideLook()
         self.pace = SavePace()
+        self.peaks: dict = {}
         self.most, self.by = self._read()
         self.now = (0, "")
 
@@ -144,12 +145,19 @@ class BackgroundRoom:
             kept = read_kept(self.path, {})
         except UnreadableKept:  # fault: ok - an unreadable record is left as it is; the room is measured again
             return 0, ""
+        raw_peaks = kept.get("peaks")
+        if isinstance(raw_peaks, dict):
+            self.peaks = {str(k).lower(): int(v) for k, v in raw_peaks.items()
+                          if str(k).lower() not in WARP_SERVERS and int(v or 0) > 0}
         by = str(kept.get("by", ""))
         # Intention (BUILD_LOG 1481): a most kept for one of the WARP's own model servers was never room for the rest
         # of the machine; it is measured again.
         if by.lower() in WARP_SERVERS:
             return 0, ""
-        return int(kept.get("most", 0)), by
+        most = int(kept.get("most", 0))
+        if by and most > 0:
+            self.peaks[by.lower()] = max(most, self.peaks.get(by.lower(), 0))
+        return most, by
 
     def _write(self) -> None:
         """Intention: the most seen kept whole beside the Eye, so a restart remembers it."""
@@ -157,9 +165,14 @@ class BackgroundRoom:
             return
         from warp2.record.kept_file import write_kept
         try:
-            write_kept(self.path, {"most": self.most, "by": self.by, "when": time.strftime("%Y-%m-%d %H:%M:%S")})
+            write_kept(self.path, {"most": self.most, "by": self.by, "peaks": dict(self.peaks),
+                                   "when": time.strftime("%Y-%m-%d %H:%M:%S")})
         except OSError:  # fault: ok - the room is still kept in memory; the file is only its memory across restarts
             pass
+
+    def measured(self) -> bool:
+        """Intention: whether this room has seen any outside program on the machine (now or before)."""
+        return self.most > 0 or self.now[0] > 0 or bool(self.peaks)
 
     def needed(self) -> int:
         """The bytes still to keep free for the rest of the machine, looking again when a look is due."""
@@ -181,6 +194,8 @@ class BackgroundRoom:
         size, name = self.now
         if name and name == self.by:
             return max(0, self.most - size)
+        if name:
+            return max(0, self.peaks.get(name.lower(), 0) - size)
         return 0
 
     def _look_when_due(self) -> None:
@@ -193,8 +208,14 @@ class BackgroundRoom:
                 size, name = 0, ""
             self.pace.ended(started)
             self.now = (size, name)
+            wrote = False
+            if name and size > self.peaks.get(name.lower(), 0):
+                self.peaks[name.lower()] = size
+                wrote = True
             if size > self.most:
                 self.most, self.by = size, name
+                wrote = True
+            if wrote:
                 self._write()
 
     def line(self) -> tuple:

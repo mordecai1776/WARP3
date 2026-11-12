@@ -126,6 +126,14 @@ class LaneSource:
         for entry in self._reader(path).read():
             yield entry if isinstance(entry, dict) else entry.decode("utf-8")
 
+    def dehydrated(self, path):
+        """Intention: the segment's entries in their dehydrated web-tag and tag-tree form, oldest first."""
+        source = self._which(path)
+        if source is not self:
+            yield from source.dehydrated(path)
+            return
+        yield from self._reader(path).dehydrated()
+
     def last(self, path) -> str:
         """Intention (BUILD_LOG 1565): the segment's last line, without reading the segment. A closed segment never
         changes, so its last line is worked out once and kept beside the record (last.json); asking again reads

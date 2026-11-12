@@ -78,10 +78,12 @@ class WeightsDoor:
 
     def read(self, folder, file):
         """Intention: a weight file's small form, or None when the file must be read - none kept, or one stamped for
-        an older writing of the file."""
+        an older writing of the file. When the original file is no longer on disk, the small form is the copy."""
         from warp2.record.kept_file import read_kept
         kept = read_kept(self.beside(folder, file), None)
-        if not isinstance(kept, dict) or kept.get("stamp") != stamp_of(file):
+        if not isinstance(kept, dict) or "tensors" not in kept:
+            return None
+        if Path(file).is_file() and kept.get("stamp") != stamp_of(file):
             return None
         return kept
 

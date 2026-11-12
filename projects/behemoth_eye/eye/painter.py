@@ -68,13 +68,15 @@ def pair_back(kept: dict, device: str = ""):
 class Painter:
     """The drawing pair, for pictures of `channels` channels."""
 
-    def __init__(self, channels: int = 3, device: str = "", plain: bool = False) -> None:
+    def __init__(self, channels: int = 3, device: str = "", plain: bool = False, pair=None) -> None:
         """Intention: made for its picture shape; the pop pair seeded from its name like every pair, or (plain) eye/plain_pair.py."""
         self.channels = int(channels)
         self.points = int(np.prod(PICTURE.retina))
         width = SPACE_WIDTH + place_width(PICTURE) + self.channels * self.points
         out = self.channels * self.points
-        if plain:
+        if pair is not None:
+            self.pair = pair
+        elif plain:
             from .plain_pair import PlainPair
             self.pair = PlainPair("action:draw plain", width, out, device)
         else:

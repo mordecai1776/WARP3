@@ -273,7 +273,7 @@ def from_tags(tags) -> tuple:
         return i
 
     roots = [walk(t, 0) for t in tokens]
-    if form == "tags":
+    if form in ("tags", "dehydrated web tags", "dehydrated entries", "dehydrated tags"):
         for a, b in zip(roots, roots[1:]):
             web.join(a, b, "next")
     by_name: dict = {}
@@ -404,6 +404,16 @@ class WebReader:
             return {r["name"]: w for r, w in zip(records, weights)}
         if form == "piece":
             return [(r["name"], w) for r, w in zip(records, weights)]
+        if form == "dehydrated web tag":
+            return next((r["rest"]["dehydrated_web_tag"] for r in records if "dehydrated_web_tag" in r.get("rest", {})), {})
+        if form == "dehydrated web tags":
+            return [r["rest"]["dehydrated_web_tag"] for r in records if "dehydrated_web_tag" in r.get("rest", {})]
+        if form == "dehydrated entry":
+            return next((r["rest"]["dehydrated_entry"] for r in records if "dehydrated_entry" in r.get("rest", {})), {})
+        if form == "dehydrated entries":
+            return [r["rest"]["dehydrated_entry"] for r in records if "dehydrated_entry" in r.get("rest", {})]
+        if form == "dehydrated tags":
+            return next((r["rest"]["dehydrated_tags"] for r in records if "dehydrated_tags" in r.get("rest", {})), [])
         tags = rebuilt(records, weights)
         return tags[0] if form == "one tag" and tags else tags
 

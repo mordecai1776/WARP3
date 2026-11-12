@@ -79,16 +79,22 @@ class PairDoor:
         target = Path(target)
         try:
             beside = self._beside(Path(named) if named is not None else target)
-            before = beside.read_bytes()[STAMP.size:] if beside.is_file() else b""
-            structure = self._form().small(saved)
+            form = self._form()
+            old_tags = []
+            if beside.is_file():
+                with beside.open("rb") as handle:
+                    handle.seek(STAMP.size)
+                    old_tags = form.tags_from(handle)
             temporary = beside.with_name(beside.name + ".tmp")
-            temporary.write_bytes(stamp_of(target) + structure)
+            with temporary.open("wb") as handle:
+                handle.write(stamp_of(target))
+                form.small_into(saved, handle)
             os.replace(temporary, beside)
-            if before:
+            if old_tags:
                 # Intention (BUILD_LOG 1568): only once the new small form is on disk does the one it replaced stop
                 # pointing at its tensors - so the book gives their places to the next of their size and does not
                 # grow with every save. Stopped between the two, the book only keeps a little more than it needs.
-                self._form().let_go(before)
+                form.book.let_go(old_tags)
         except Exception as err:  # fault: ok - the pair file is the saved copy; the small form is only missed, and said
             SAID.warning("%s not kept small (%s: %s); it will be read from its file", target.name, type(err).__name__, err)
             return False
@@ -104,12 +110,13 @@ class PairDoor:
             if not beside.is_file():
                 self.read_file += 1
                 return None
-            content = beside.read_bytes()
-            if content[:STAMP.size] != stamp_of(target):
-                self.read_file += 1
-                return None
-            saved = self._form().back(content[STAMP.size:])
-            if stamp_of(target) != content[:STAMP.size]:
+            with beside.open("rb") as handle:
+                stamp = handle.read(STAMP.size)
+                if stamp != stamp_of(target):
+                    self.read_file += 1
+                    return None
+                saved = self._form().back(handle)
+            if stamp_of(target) != stamp:
                 # Intention (BUILD_LOG 1568): the pair was written again while it was being read - a place read from
                 # may have been given to another tensor meanwhile - so what was read is not used; the file is read.
                 self.read_file += 1

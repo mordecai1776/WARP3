@@ -178,3 +178,19 @@ def test_a_network_of_another_name_is_cast_from_the_mould_the_first_left(monkeyp
         assert torch.equal(built.model(x), cast.model(x))
     assert _plain(built.kept()) == _plain(cast.kept())
     assert cast.config.seed == built.config.seed
+
+
+def test_a_vector_network_never_builds_a_picture_residual_extractor(monkeypatch):
+    """Intention: a wide vector PopNet (such as master or concept_activation) uses ThroughFront directly and never
+    allocates a 2D ResidualFeatureExtractor only to throw it away."""
+    import adaptive_layers.model as adaptive_model
+    called = []
+    real_rfe = adaptive_model.ResidualFeatureExtractor
+    monkeypatch.setattr(adaptive_model, "ResidualFeatureExtractor",
+                        lambda *a, **k: (called.append((a, k)), real_rfe(*a, **k))[1])
+    net = PopNet("wide_vector", 4, VECTOR, device="cpu", width=4096)
+    assert called == []
+    assert net.model.feature_dim == 4096
+    out = net.logits(torch.randn(2, 4096))
+    assert tuple(out.shape) == (2, 4)
+

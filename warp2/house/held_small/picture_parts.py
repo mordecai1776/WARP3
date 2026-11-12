@@ -73,9 +73,9 @@ class PictureParts:
         parts = {}
         for part, (library, kind_name) in self.named(path).items():
             folder = Path(path) / part
-            if not any(folder.glob("*.safetensors")) and not any(folder.glob("*.bin")):
+            files = model_files(folder, WEIGHTS_NAME.get(library, "model"), variant, door=self.door, root=path)
+            if not files and not any(folder.glob("*.safetensors")) and not any(folder.glob("*.bin")):
                 continue
-            files = model_files(folder, WEIGHTS_NAME.get(library, "model"), variant)
             tensors = self.door.whole(path, files) if files else None   # kept under the pipeline's own folder
             if tensors is None:
                 return None

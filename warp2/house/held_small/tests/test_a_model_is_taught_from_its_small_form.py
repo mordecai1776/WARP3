@@ -80,3 +80,42 @@ def test_the_model_a_tag_lesson_teaches_is_filled_from_its_small_form(tmp_path, 
             door.close()
         DOORS.clear()
     print("\n  [OK] the taught model was filled from the book and equals the model from its files; a new adapter is on it")
+
+
+def test_a_model_and_its_carried_adapter_work_from_the_small_form_alone(tmp_path, monkeypatch):
+    """Intention (Andrew, 2026-11-12): once a model and its adapter are kept in the dehydrated tensor book, they load,
+    measure, and carry from the small form even when the safetensors files are removed."""
+    import torch
+    from warp2.house.held_small.door import DOORS, WEIGHTS, door_of, small_home
+    from warp2.house.held_small.keep import KeepAll
+    from warp2.house.shelf import Shelf
+    from warp2.house.tag_lora import TagLora
+    from warp2.room.split_load import weight_bytes
+    tiny = _tiny_text(tmp_path / "models" / "tiny-llama")
+    state = tmp_path / "state"
+    entry = {"name": "tiny", "how": "house", "path": str(tiny)}
+    monkeypatch.setattr(TagLora, "_type", staticmethod(lambda: "float32"))
+    shelf = Shelf(tmp_path, state, entries=[entry])
+    adapter_dir = shelf.adapter("tiny")
+    try:
+        adapted, _tok = TagLora(tmp_path, state, entry, lessons=object())._load("memory")
+        with torch.no_grad():
+            for name, param in adapted.named_parameters():
+                if "lora_B" in name:
+                    param.fill_(0.125)
+        adapted.save_pretrained(str(adapter_dir))
+        KeepAll(tmp_path, state, shelf=shelf, say=lambda line: None).run()
+        expected_bytes = weight_bytes(tiny)
+        assert expected_bytes > 0
+        for sf in list(tiny.glob(WEIGHTS)) + list(adapter_dir.glob(WEIGHTS)):
+            sf.unlink()
+        assert not list(tiny.glob(WEIGHTS)) and not list(adapter_dir.glob(WEIGHTS))
+        assert door_of(small_home(state)) is not None
+        assert weight_bytes(tiny) == expected_bytes
+        carried_model, _tok2 = TagLora(tmp_path, state, entry, lessons=object())._load("memory")
+        lora_b = [p for n, p in carried_model.named_parameters() if "lora_B" in n]
+        assert lora_b and all(torch.allclose(p, torch.full_like(p, 0.125)) for p in lora_b)
+    finally:
+        for door in DOORS.values():
+            door.close()
+        DOORS.clear()

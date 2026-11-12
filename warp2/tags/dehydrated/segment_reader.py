@@ -86,3 +86,48 @@ class SegmentReader:
             entry, _body = EntryForm.linked(form, alterations, seq, prev)
             prev = entry["hash"]
             yield entry
+
+    def dehydrated(self):
+        """Intention: each entry in its dehydrated web-tag and tag-tree form, with its fixed slots and alterations,
+        without writing lines or hashing."""
+        at, seq, time = 0, 0, 0
+        for _ in range(self.entries):
+            raw_number, at = Varint.get(self.raw, at)
+            wt_number = raw_number if self.format >= 2 else None
+            fixed: dict = {}
+            if self.format >= 2:
+                form_number, filled = self.book.web_tags[raw_number]
+                fixed = dict(filled)
+            else:
+                form_number = raw_number
+            step, at = Varint.get(self.raw, at)
+            seq += Varint.unfold(step)
+            form = self._form(form_number)
+            slots, fixed_slots, delta_slots = [], [], []
+            for place in range(EntryForm.needs(form)):
+                if place in fixed:
+                    val = self.book.signatures[fixed[place]]
+                    slots.append(val)
+                    fixed_slots.append((place, val))
+                    continue
+                value, at = Varint.get(self.raw, at)
+                if value & 1:
+                    time += Varint.unfold(value >> 1)
+                    val = TimeValue.written(time)
+                else:
+                    val = self.book.signatures[value >> 1]
+                slots.append(val)
+                delta_slots.append((place, val))
+            tags, act, ts = EntryForm.unpacked(form, slots)
+            yield {
+                "seq": seq,
+                "ts": ts,
+                "web_tag": f"<wt:{wt_number}>" if wt_number is not None else f"<wf:{form_number}>",
+                "web_tag_id": wt_number,
+                "form_id": form_number,
+                "form": form,
+                "fixed": fixed_slots,
+                "alterations": delta_slots,
+                "tags": tags,
+                "act": act,
+            }

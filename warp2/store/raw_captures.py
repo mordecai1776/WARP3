@@ -337,16 +337,16 @@ def _keep_per_byte(state: Path, per_byte: float) -> None:
 def _room_for(size: int, per_byte: float) -> bool:
     """Whether reading `size` bytes of records leaves the runner's memory floor free.
 
-    Intention: the same floor the loop waits on between passes (warp2/work/memory_gate.py MIN_FREE_MB, against free
+    Intention: the same floor the loop waits on between passes (warp2/work/memory_gate.py floor_bytes, against free
     commit): a generation whose reading would take the machine under it waits for a later batch.
     """
-    from warp2.work.memory_gate import MIN_FREE_MB, free_commit_bytes
+    from warp2.work.memory_gate import floor_bytes, free_commit_bytes
     free = free_commit_bytes()
     if free is None:
         free = _commit_free()
     if free is None:
         return True
-    return free - size * per_byte >= MIN_FREE_MB * 1024 * 1024
+    return free - size * per_byte >= floor_bytes()
 
 
 def batch(state: Path, seconds: float | None = None, limit: int | None = None, out=None, pace: bool = False,
@@ -371,7 +371,7 @@ def batch(state: Path, seconds: float | None = None, limit: int | None = None, o
     per_byte, learned = _per_byte(state), False
     order = backlog_order(state / "archive" / "raw_capture")
     looked, smallest = 0, None
-    from warp2.work.memory_gate import MIN_FREE_MB, free_commit_bytes
+    from warp2.work.memory_gate import floor_bytes, free_commit_bytes
     free_at_start = free_commit_bytes()
     if free_at_start is None:
         free_at_start = _commit_free()
@@ -431,7 +431,7 @@ def batch(state: Path, seconds: float | None = None, limit: int | None = None, o
                "per_byte": round(per_byte, 3), "seconds": round(time.monotonic() - began, 1)}
     if waited:
         summary.update({"free_commit_mb_at_start": None if free_at_start is None else int(free_at_start // 2**20),
-                        "floor_mb": int(MIN_FREE_MB),
+                        "floor_mb": int(floor_bytes() // 2**20),
                         "smallest_waiting_mb": round((smallest or 0) / 2**20, 1),
                         "smallest_needs_mb": round((smallest or 0) * per_byte / 2**20, 1)})
     if out:

@@ -151,6 +151,17 @@ class WholeLane:
         return SegmentReader(book, (self.home / kept["small"]).read_bytes(), kept["entries"], kept["first_prev"],
                              kept.get("format", 1)).lines()
 
+    def dehydrated_entries(self, name: str):
+        """Intention: a done segment's entries in their dehydrated web-tag and tag-tree form, from the small form alone."""
+        done = self.record()
+        book = Book(reading=True)
+        for key in sorted(done):
+            if key <= name:
+                book.read_page(self.home / done[key]["page"])
+        kept = done[name]
+        return SegmentReader(book, (self.home / kept["small"]).read_bytes(), kept["entries"], kept["first_prev"],
+                             kept.get("format", 1)).dehydrated()
+
     def total(self, done: dict, stopped: str = "") -> dict:
         """Intention: what the done segments come to, said and handed back."""
         was = sum(kept["was"] for kept in done.values())

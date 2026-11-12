@@ -223,3 +223,22 @@ def test_a_door_that_cannot_keep_or_read_says_so_and_the_file_is_used(tmp_path, 
     with caplog.at_level("WARNING"):
         assert blocked.keep(target, saved) is False
     assert "not kept small" in caplog.text
+
+
+def test_numeric_arrays_are_kept_in_the_book_and_read_back_writable(tmp_path):
+    """Intention: Taken.data arrays in eye.pt ('held' and 'token_pieces') and pending.pt go into the tensor book
+    instead of staying raw inside .tags, and read back as writable numpy arrays of the same dtype and shape."""
+    book = TensorBook(tmp_path / "book")
+    form = PairForm(book)
+    arr = np.arange(256, dtype=np.float32).reshape(16, 16)
+    kept = form.small({"held": [{"data": arr}, {"data": arr.copy()}]})
+    assert len(kept) < arr.nbytes  # the array bytes are in the book, not duplicated in the structure
+    assert book.count() == 1 and book.kept_again == 1
+    back = form.back(kept)
+    restored = back["held"][0]["data"]
+    assert isinstance(restored, np.ndarray) and restored.dtype == np.float32 and restored.shape == (16, 16)
+    assert np.array_equal(restored, arr)
+    restored[0, 0] = -99.0
+    assert book.get(tag_of(arr))[0, 0] == 0.0
+    book.close()
+

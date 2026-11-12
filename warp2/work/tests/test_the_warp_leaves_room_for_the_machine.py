@@ -103,10 +103,25 @@ def test_the_runners_floor_is_the_measured_room(monkeypatch):
     _smaller(running, GB)  # running, 3 GB under its most
     monkeypatch.setattr(room_module, "_ROOM", {"": running})
     assert memory_gate.floor_bytes() == 3 * GB
+    _closed(running)  # measured, and the game is closed: 0 owed, not the 1536 MB fallback
+    assert memory_gate.floor_bytes() == 0
     monkeypatch.setattr(room_module, "_ROOM", {"": BackgroundRoom(None, _Look((0, ""), 8 * GB))})
     assert memory_gate.floor_bytes() == 1536 * 2 ** 20  # nothing measured yet: the setting stands
     monkeypatch.setattr(memory_gate, "MIN_FREE_MB", 0)
     assert memory_gate.floor_bytes() == 0  # nought still turns it off
+
+
+def test_each_outside_program_keeps_its_own_measured_peak(tmp_path):
+    """Intention: when a 4 GB game closes and a 2 GB browser is open at 1 GB, the browser's own 1 GB growth is still kept."""
+    look = _Look((2 * GB, "chrome.exe"), 8 * GB)
+    room = BackgroundRoom(tmp_path / "background_room.json", look)
+    assert room.needed() == 0
+    look.big = (4 * GB, "OxygenNotIncluded.exe")
+    room.pace.last_end = None
+    assert room.needed() == 0 and room.most == 4 * GB
+    look.big = (GB, "chrome.exe")  # game closed, browser running 1 GB below its own 2 GB peak
+    room.pace.last_end = None
+    assert room.needed() == GB
 
 
 def test_eye_pairs_leave_while_the_machine_is_short_of_the_room(monkeypatch):

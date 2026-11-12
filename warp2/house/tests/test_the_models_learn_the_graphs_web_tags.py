@@ -45,3 +45,36 @@ def test_nothing_held_small_gives_no_web_tag_lessons(tmp_path):
     """Intention: a state with no small form gives none, and the Eye's own lessons are as before."""
     assert WebTagLessons(tmp_path / "state").lessons() == []
     assert TagLessons(tmp_path / "state", digest={}).lessons() == []
+
+
+def test_the_tag_lane_and_whole_lane_yield_dehydrated_web_tag_entries_and_alteration_lessons(tmp_path, monkeypatch):
+    """Intention (Andrew, 2026-11-12): the KG is read and worked with in its dehydrated web-tag and tag-tree form
+    across WholeLane, TagLane, as_fact, and WebTagLessons."""
+    from warp2.tags.lane import as_fact
+    monkeypatch.setattr(journal, "ROTATE_AFTER_BYTES", 20000)
+    state = tmp_path / "state"
+    lane = TagLane(state / "store" / "tags" / "tags.jsonl")
+    for number in range(300):
+        lane.append({"fact": "assert", "row": {"subject": f"part_{number % 5}", "relation": "", "object": "",
+                                               "attr": "status", "value": "built", "confidence": 900,
+                                               "valid_from": f"2026-11-10T04:53:{number % 60:02d}.121221+00:00",
+                                               "run": "web", "stamp": "6cfebf804e787d7f", "proof": 4}})
+    whole = WholeLane(state / "store" / "tags", say=lambda text: None, form=2)
+    whole.run()
+    done = sorted(whole.record())
+    assert done
+    seg_entries = list(whole.dehydrated_entries(done[0]))
+    assert seg_entries and all(e["web_tag"].startswith("<wt:") for e in seg_entries)
+    assert any(e["fixed"] and e["alterations"] for e in seg_entries)
+    sample = seg_entries[-1]
+    only_web_tag = {"seq": sample["seq"], "ts": sample["ts"], "form": sample["form"],
+                    "fixed": sample["fixed"], "alterations": sample["alterations"]}
+    reconstructed = as_fact(only_web_tag)
+    assert reconstructed["fact"] == "assert" and reconstructed["row"]["attr"] == "status"
+    all_dehydrated = list(lane.dehydrated_entries())
+    assert len(all_dehydrated) == 300
+    lessons = WebTagLessons(state).lessons()
+    asks = {one["prompt"]: one["answer"] for one in lessons}
+    alt_prompts = [p for p in asks if p.startswith("dehydrated entry:") and p.endswith("->tags")]
+    assert alt_prompts and all(asks[f"dehydrated entry: {asks[p]} ->web_tag"] == p.removeprefix("dehydrated entry: ").removesuffix(" ->tags")
+                               for p in alt_prompts)

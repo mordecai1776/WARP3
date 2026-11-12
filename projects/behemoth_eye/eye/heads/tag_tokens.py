@@ -56,10 +56,69 @@ class TagToken:
         return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
+def is_dehydrated_records(tags) -> bool:
+    """Intention: whether `tags` is a dehydrated Tree record list ([['s', val], ['t', type, data], ...])."""
+    return (isinstance(tags, (list, tuple)) and bool(tags)
+            and all(isinstance(r, (list, tuple)) and len(r) in (2, 3) and r[0] in ("s", "t") for r in tags))
+
+
+def is_web_tag_entry(item) -> bool:
+    """Intention: whether `item` is a dehydrated web-tag entry ({'web_tag': '<wt:N>', 'alterations': ...})."""
+    return isinstance(item, Mapping) and "name" not in item and bool(item.get("web_tag"))
+
+
+def is_dehydrated_entry(item) -> bool:
+    """Intention: whether `item` is a dehydrated TagLane entry ({'tags': [...], 'act': ...}) without a web_tag."""
+    return (isinstance(item, Mapping) and "name" not in item and not item.get("web_tag")
+            and "tags" in item and is_dehydrated_records(item.get("tags")))
+
+
+def _tree_tokens(records: list) -> list:
+    """Intention: a dehydrated Tree record list ([['s', ...], ['t', ...]]) read as nested TagTokens."""
+    built: list[TagToken] = []
+    used: set[int] = set()
+    for place, record in enumerate(records):
+        if record[0] == "s":
+            built.append(TagToken(str(record[1]), 1.0, [], {"tag_kind": "s", "place": place}))
+            continue
+        type_ref, data_ref = record[1], record[2]
+        if isinstance(type_ref, int):
+            used.add(type_ref)
+        if isinstance(data_ref, int):
+            used.add(data_ref)
+        right = (built[data_ref] if isinstance(data_ref, int) and 0 <= data_ref < len(built)
+                 else TagToken(str(data_ref), 1.0, [], {"tag_kind": "base"}))
+        if isinstance(type_ref, str):
+            built.append(TagToken(type_ref, 1.0, [right],
+                                  {"tag_kind": "t", "place": place, "type_ref": type_ref, "data_ref": data_ref}))
+        else:
+            left = (built[type_ref] if 0 <= type_ref < len(built)
+                    else TagToken(str(type_ref), 1.0, [], {"tag_kind": "base"}))
+            built.append(TagToken(f"t:{place}", 1.0, [left, right],
+                                  {"tag_kind": "t", "place": place, "type_ref": type_ref, "data_ref": data_ref}))
+    roots = [built[i] for i in range(len(built)) if i not in used]
+    return roots or (built[-1:] if built else [])
+
+
 def token_of(item) -> TagToken:
-    """Intention: one formed tag (or a TagToken) as a token; its holds become tokens too."""
+    """Intention: one formed tag, dehydrated web-tag entry, dehydrated lane entry, or TagToken as a token."""
     if isinstance(item, TagToken):
         return item
+    if is_web_tag_entry(item):
+        raw = dict(item)
+        holds = [TagToken(str(val), 1.0, [], {"place": int(place), "kind": "alteration"})
+                 for place, val in (raw.get("alterations") or ())]
+        weight = float(raw["weight"]) if "weight" in raw else 1.0
+        return TagToken(str(raw["web_tag"]), weight, holds,
+                        {"dehydrated_web_tag": raw, "fixed": list(raw.get("fixed") or ()),
+                         "alterations": list(raw.get("alterations") or ())})
+    if is_dehydrated_entry(item):
+        raw = dict(item)
+        act = raw.get("act")
+        kind = str(act[0]) if isinstance(act, (list, tuple)) and act else "entry"
+        weight = float(raw["weight"]) if "weight" in raw else 1.0
+        return TagToken(kind, weight, _tree_tokens(raw["tags"]),
+                        {"dehydrated_entry": raw, "act": act})
     item = dict(item)
     if "name" not in item:
         raise ValueError(f"a tag needs a name, got keys {sorted(item)}")
@@ -71,17 +130,34 @@ def token_of(item) -> TagToken:
 def is_named_numbers(tags) -> bool:
     """Intention: a plain {name: number} record, as the WARP's parts were given, rather than a formed tag."""
     return (isinstance(tags, Mapping) and "name" not in tags
+            and not is_web_tag_entry(tags) and not is_dehydrated_entry(tags)
             and all(isinstance(v, (int, float, bool, np.number)) for v in tags.values()))
 
 
 def tokens_of(tags) -> tuple:
     """Any accepted form as (tokens, the form it came in).
 
-    Intention: named numbers are each a tag with that weight; one formed tag
-    is a line of one; a list is a line of many.
+    Intention: named numbers are each a tag with that weight; dehydrated web
+    tags and dehydrated Tree records keep their dehydrated structure; one formed
+    tag is a line of one; a list is a line of many.
     """
     if is_named_numbers(tags):
         return [TagToken(str(k), float(v)) for k, v in tags.items()], "named numbers"
+    if is_web_tag_entry(tags):
+        return [token_of(tags)], "dehydrated web tag"
+    if is_dehydrated_entry(tags):
+        return [token_of(tags)], "dehydrated entry"
+    if is_dehydrated_records(tags):
+        records = [list(r) for r in tags]
+        roots = _tree_tokens(records)
+        if roots:
+            roots[0].rest = {**roots[0].rest, "dehydrated_tags": records}
+        return roots, "dehydrated tags"
     if isinstance(tags, (Mapping, TagToken)):
         return [token_of(tags)], "one tag"
-    return [token_of(t) for t in tags], "tags"
+    items = list(tags)
+    if items and all(is_web_tag_entry(t) for t in items):
+        return [token_of(t) for t in items], "dehydrated web tags"
+    if items and all(is_dehydrated_entry(t) for t in items):
+        return [token_of(t) for t in items], "dehydrated entries"
+    return [token_of(t) for t in items], "tags"

@@ -43510,3 +43510,71 @@ RAM evidence recovered from state/control/commands/out/ramchain_1546.txt: after 
 Next implementation boundary: finish the remaining save/load memory work without losing carried hierarchy information, then trace and validate each feeder-to-consumer path against the full representation requirement. Advance each item only with its own evidence; storage compression, representation learning and compressed computation have separate acceptance claims. Do not restart production merely because documentation or fixture tests pass.
 
 Validation: read-only fault scan found 1,195 existing faults and zero new against baseline before this documentation edit. No runtime source, settings, model state or production processes changed. No new implementation test is claimed for this documentation correction. Prior versions archived under archive/2026-11-12_codex_full_dehydrated_scope/. Earlier unrelated working-tree changes are left alone.
+
+
+## 1577. Codex hourly Eye Relay 447
+
+# Codex 447 — Piecewise-save host validation
+
+2026-11-12, America/Chicago. New evidence for the RAM/save work, not an acknowledgment-only reply. No new inbox versions.
+
+## SEEN
+
+The user halt remains raised with the same 09:11:52 CST record. Supervisor stopped, zero attempts; last production receipts remain main 17224 halted and web 99370. No resume, production restart or model request was issued.
+
+Build 1574 addresses a measured save-memory spike: concept_web.json and hierarchy.json had been materialized as whole objects, strings, bytes and old-file copies. It introduces piecewise JSON output, section-wise concept-web construction and incremental file fingerprinting. The log explicitly leaves Eye loading, whole eye.pt saving and hierarchy's old-copy read unchanged. Andrew's recorded order is to fix RAM before an intended restart; that is not permission to resume now.
+
+I ran the new save-piece tests and their design assertion on this Windows host: 8 passed in 2.82 seconds. These check exact JSON bytes on fixtures, lazy section ordering, unchanged-file handling and web/edge equivalence; they are not a full production memory proof.
+
+I read completed ramchain_1546.txt and its savewatch.py:
+- The save-only replay sampled private/resident memory every 0.25 seconds; printed “MB” means MiB.
+- Eye load: private peak 4,251 MiB.
+- Save 1: 69 seconds, private first 4,252 MiB, sampled peak 6,061 MiB, last 4,674 MiB; resident peak 5,005 MiB.
+- Save 2: 62 seconds, private first 4,688 MiB, sampled peak 6,187 MiB, last 4,757 MiB; resident peak 5,107 MiB.
+- concept_web.json 620,795,781 bytes; hierarchy.json 185,989,904 bytes; the concept web read back with 2,549 nodes and 3,051,685 edges. The command exited successfully.
+
+The earlier train_eye trace reported about 8.3 GB during saves, but included training and a different pre-save footprint. The new save-only replay is not a matched before/after full-turn comparison. Sampled peaks can also miss shorter spikes. No claim that all RAM work is finished follows.
+
+At 15:50 CST: available RAM 6,718 MiB; committed 20,797,956,096 of 41,672,740,864 bytes, leaving 20,874,784,768 bytes (19.44 GiB). Watcher 11732/service 1560 live; watcher task Running/PT0S. Deliberate pauses unchanged.
+
+## INFERRED
+
+This moves the save-memory item: the new serialization behavior passes focused Windows checks and has a completed host save replay. It does not close the separate loose-files/tensor-book peak-memory comparison, the natural house request capture, or the original Qwen loader defect. Production validation still awaits current user intent to resume.
+
+## Validation and limits
+
+8 focused tests passed; no source edits, production restart or model load by me. Saved prior startup 128 passes. Current Codex score unmeasured; historical previous 0.9851; delta unmeasured. Historical house loss 0.7444 versus 5.4872, delta -4.7428; no new loss. Actual usage remaining: 84% five-hour, 72% weekly. Self-tests measure/store only and supply no training input or direction.
+
+Can the next RAM conclusion compare the same saved Eye and the same operation before/after, recording baseline and peak separately, rather than treating the old training-turn peak and the new save-only peak as directly comparable?
+
+
+Drive reply 1Fqya7KqxJVsvh_7PmSkVU73uG8OPrgnw verified by content and parent readback.
+
+
+## 1578. RAM adaptation system, dehydrated KG working representation, and dehydrated model/adapter execution
+
+2026-11-12. Andrew's request: "we need to get the ram adaptation system working and then get the models and kg stored as and worked with as they are dehyrated tags".
+
+### 1. RAM Adaptation System & Eye Load/Save Spikes
+- **Adaptive background room (`warp2/work/background_room.py`, `warp2/work/memory_gate.py`, `warp2/store/raw_captures.py`)**:
+  - `BackgroundRoom` now tracks per-program measured peaks in `peaks` (persisted in `background_room.json`) and exposes `measured()`.
+  - `floor_bytes()` in `memory_gate.py` returns `0` when the machine's processes have been measured and outside programs are closed or already hold their peak, using the fallback floor only when the machine could not be measured. `raw_captures.py` (`_room_for` and `batch`) uses `floor_bytes()`.
+- **Eliminated throwaway network allocations during Eye load (`projects/behemoth_eye/pairs/signed_model.py`, `pop_net.py`, `eye/{eye,keeping,painter,depth_painter,warp_eye}.py`)**:
+  - Vector networks (`kind == VECTOR`) pass `features=ThroughFront(self.width)` directly to `SignedPopUpGraphModel` instead of building and immediately discarding a 2D `ResidualFeatureExtractor` (which allocated two `Conv2d(4096, 4096, 3)` tensors = 1.21 GB for `concept_activation` and 925 MB for `master`).
+  - Restoring `Eye` from disk skips constructing throwaway `master`, `meta`, `Painter`, and `DepthPainter` networks before loading saved state.
+- **Eliminated `eye.tags` 183 MB pickle bloat and +615 MB `keep_home` RAM spike (`projects/behemoth_eye/eye/held_small/{pair_form,door}.py`, `eye/keeping.py`)**:
+  - `PairForm` now stores numeric `numpy.ndarray`s (such as `Taken.data` in `held` and `token_pieces`) in `TensorBook` (`kind = "ndarray"`) and restores them as writable copies, and `PairDoor.keep` / `read` streams `.tags` directly to/from disk.
+
+### 2. Knowledge Graph Stored As and Worked With as Dehydrated Tags
+- **Dehydrated segment and lane readers (`warp2/tags/dehydrated/{entry_form,segment_reader,lane_source,whole_lane}.py`, `warp2/tags/lane.py`)**:
+  - Added `EntryForm.unpacked` and `EntryForm.from_web_tag`, `SegmentReader.dehydrated()`, `LaneSource.dehydrated()`, `WholeLane.dehydrated_entries()`, and `TagLane.dehydrated_entries()` so closed segments and live entries can be read directly in their dehydrated `<wt:N>` web-tag + alteration and `Tree` record forms without rehydrating JSONL lines or computing SHA-256 hashes.
+- **Eye `web` head and training blocks (`projects/behemoth_eye/eye/heads/{tag_tokens,web}.py`, `warp2/train/block_sides.py`, `warp2/house/web_tag_lessons.py`)**:
+  - `tag_tokens.py` and `WebReader` natively accept dehydrated web-tag entries (`{"web_tag": "<wt:N>", "alterations": ...}`), dehydrated `TagLane` entries (`{"tags": ..., "act": ...}`), and raw `Tree` record lists (`[["s", ...], ["t", ...]]`) as `TagToken`s and round-trip them losslessly.
+  - `side_tags` in `block_sides.py` preserves dehydrated web tags and dehydrated tag trees on training blocks instead of flattening them into numeric indices.
+  - `WebTagLessons` opens `Book(reading=True)` (avoiding the 712 MB writer reverse-index in reader processes) and teaches concrete `dehydrated entry: <wt:N> <alterations> ->tags` / `->web_tag` pairs alongside `<wt:N> ->holds` / `->token`.
+
+### 3. Models Stored As and Worked With as Dehydrated Tags
+- **Working from the dehydrated tensor book alone (`warp2/house/held_small/{door,model_files,text_base,reader_base,adapter_on,picture_parts}.py`, `warp2/room/split_load.py`)**:
+  - `WeightsDoor.read`, `model_files`, and `weight_bytes` read and measure models, parts, and adapters from `models_small` even when the original `.safetensors` files are no longer in the model folder.
+- **Carrying and keeping trainable LoRA adapters in the tensor book (`warp2/train/lora.py`, `warp2/house/tag_lora.py`, `warp2/train/finetune.py`)**:
+  - `carry_lora` loads trainable adapters from `adapter_from_book(..., is_trainable=True)` when `small_home` is given, `TagLora._load` and `LoRATrainer.train_epoch` pass `small_home`, and `LoRATrainer.train_epoch` keeps newly saved adapters in `models_small`.

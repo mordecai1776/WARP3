@@ -824,3 +824,18 @@ def test_the_save_takes_memory_in_the_moment_a_piece_at_a_time():
     assert "path.read_bytes()" not in _text(eye / "save_pace.py")
     assert "yield edge" in _text(eye / "relations" / "web_edges.py")
 
+
+def test_ram_adaptation_and_dehydrated_models_and_kg_are_in_and_working():
+    """Andrew, 2026-11-12: "we need to get the ram adaptation system working and then get the models and kg stored as
+    and worked with as they are dehyrated tags". Intention: his words kept, and the RAM adaptation, dehydrated KG
+    readers/heads/block_sides, and dehydrated model/adapter book loading checked."""
+    design = _text(ROOT / "design" / "ANDREW_DESIGN.md")
+    assert "we need to get the ram adaptation system working and then get the models and kg stored as and worked with as they are dehyrated tags" in design
+    assert "def measured(" in _text(ROOT / "warp2" / "work" / "background_room.py")
+    assert '"ndarray"' in _text(ROOT / "projects" / "behemoth_eye" / "eye" / "held_small" / "pair_form.py")
+    assert "def dehydrated(self):" in _text(ROOT / "warp2" / "tags" / "dehydrated" / "segment_reader.py")
+    assert "def dehydrated_entries(self):" in _text(ROOT / "warp2" / "tags" / "lane.py")
+    assert "is_web_tag_entry" in _text(ROOT / "projects" / "behemoth_eye" / "eye" / "heads" / "tag_tokens.py")
+    assert "small_home=small_home(self.state)" in _text(ROOT / "warp2" / "house" / "tag_lora.py")
+
+

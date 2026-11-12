@@ -299,7 +299,8 @@ class LoRATrainer:
                     model.to(device)
 
                 from warp2.train.lora import carry_lora
-                attached = (carry_lora(model, carry_from, r=rank, lora_alpha=rank * 2)
+                attached = (carry_lora(model, carry_from, r=rank, lora_alpha=rank * 2,
+                                       small_home=small_home(self.state_dir))
                             if carry_from else
                             inject_lora(model, r=rank, lora_alpha=rank * 2))
                 peft_model = attached["model"]
@@ -530,6 +531,13 @@ class LoRATrainer:
                     for name in ("adapter_model.safetensors", "adapter_model.bin")
                 ):
                     raise RuntimeError("PEFT did not save adapter weights and configuration")
+                try:
+                    from warp2.house.held_small.door import WEIGHTS, door_of, small_home
+                    door = door_of(small_home(self.state_dir))
+                    for file in sorted(f for f in adapter_dir.glob(WEIGHTS) if f.is_file()):
+                        door.keep(adapter_dir, file)
+                except Exception as exc:
+                    noted("warp2/train/finetune.py:LoRATrainer.keep_small", exc)
             except Exception as exc:
                 log.exception("Fine-tuning failed")
                 told.say("failed", reason=f"{type(exc).__name__}: {exc}",

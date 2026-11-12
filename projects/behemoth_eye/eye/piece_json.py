@@ -84,16 +84,15 @@ class PieceJson:
     def _of(self, value, members: bool):
         """Intention: a dict or a list written one member at a time (its members' own members too when `members`);
         anything else whole."""
-        if isinstance(value, dict):
+        if isinstance(value, Sections):
+            yield from self._sections(value)
+        elif isinstance(value, dict):
             yield b"{"
             first = True
             for key, inner in value.items():
                 yield (b"" if first else b", ") + _key(key) + b": "
                 first = False
-                if members:
-                    yield from self._of(inner, members=False)
-                else:
-                    yield _whole(inner)
+                yield from self._of(inner, members=False)
             yield b"}"
         elif isinstance(value, (list, tuple)) or (not isinstance(value, (str, bytes, int, float, bool, type(None)))
                                                   and hasattr(value, "__next__")):
@@ -103,10 +102,13 @@ class PieceJson:
                 if not first:
                     yield b", "
                 first = False
-                if members:
-                    yield from self._of(inner, members=False)
-                else:
+                # A flat relation row or edge is one record, not the entire nested section.
+                # Keep the fast JSON encoder for such records; descend into nested containers.
+                values = inner.values() if isinstance(inner, dict) else inner if isinstance(inner, (list, tuple)) else None
+                if values is not None and all(isinstance(v, (str, int, float, bool, type(None))) for v in values):
                     yield _whole(inner)
+                else:
+                    yield from self._of(inner, members=False)
             yield b"]"
         else:
             yield _whole(value)

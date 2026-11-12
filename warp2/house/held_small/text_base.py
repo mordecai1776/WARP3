@@ -33,10 +33,10 @@ SAID = logging.getLogger(__name__)
 TO_DISK = "split to disk"
 
 
-def weight_files(folder) -> list:
+def weight_files(folder, door=None) -> list:
     """Intention: the weight files a language model is loaded from (its index's shards, or its one file)."""
     from warp2.house.held_small.model_files import model_files
-    return model_files(folder)
+    return model_files(folder, door=door)
 
 
 class TextBase:
@@ -58,7 +58,7 @@ class TextBase:
 
     def load(self, path, load_as: str, placed: dict):
         """Intention: the model, filled and placed; None when its weight files must be read instead."""
-        files = weight_files(path)
+        files = weight_files(path, door=self.door)
         tensors = self.door.whole(path, files) if files else None
         if tensors is None or placed.get("where") == TO_DISK:
             return None

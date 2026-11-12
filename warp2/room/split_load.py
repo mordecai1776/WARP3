@@ -38,9 +38,28 @@ TYPE_BYTES = {"float32": 4, "float": 4, "float16": 2, "half": 2, "bfloat16": 2, 
 
 
 def weight_bytes(folder) -> int:
-    """Intention: the size of the model's weight files on disk."""
+    """Intention: the size of the model's weight files on disk, or from their small forms when only those are kept."""
     folder = Path(folder)
-    return sum(f.stat().st_size for pattern in WEIGHT_FILES for f in folder.glob(pattern) if f.is_file())
+    on_disk = sum(f.stat().st_size for pattern in WEIGHT_FILES for f in folder.glob(pattern) if f.is_file())
+    if on_disk:
+        return on_disk
+    from warp2.house.held_small.door import DOORS, safe
+    from warp2.record.kept_file import UnreadableKept, read_kept
+    for door in DOORS.values():
+        kept_dir = door.home / safe(folder.name)
+        if not kept_dir.is_dir():
+            continue
+        total = 0
+        for item in kept_dir.glob("*.json"):
+            try:
+                stamp = (read_kept(item, {}) or {}).get("stamp") or []
+                if stamp:
+                    total += int(stamp[0])
+            except (UnreadableKept, ValueError, TypeError):
+                continue
+        if total:
+            return total
+    return 0
 
 
 def loaded_bytes(folder, load_as: str) -> int:

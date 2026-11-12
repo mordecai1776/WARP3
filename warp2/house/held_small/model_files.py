@@ -20,14 +20,21 @@ from __future__ import annotations
 from pathlib import Path
 
 
-def model_files(folder, name: str = "model", variant: str = "") -> list:
-    """Intention: the safetensors files this folder's model is read from, in order."""
+def _present(path: Path, door=None, root=None) -> bool:
+    """Intention: whether this weight file is on disk or held in the small form."""
+    return path.is_file() or (door is not None and door.beside(root or path.parent, path).is_file())
+
+
+def model_files(folder, name: str = "model", variant: str = "", door=None, root=None) -> list:
+    """Intention: the safetensors files this folder's model is read from, in order (on disk or held small)."""
     from warp2.record.kept_file import read_kept
     folder = Path(folder)
     stem = f"{name}.{variant}" if variant else name
     index = read_kept(folder / f"{stem}.safetensors.index.json", None)
     if isinstance(index, dict) and isinstance(index.get("weight_map"), dict):
         shards = sorted(set(index["weight_map"].values()))
-        return [folder / shard for shard in shards] if all((folder / shard).is_file() for shard in shards) else []
+        return [folder / shard for shard in shards] if all(
+            _present(folder / shard, door, root or folder) for shard in shards
+        ) else []
     one = folder / f"{stem}.safetensors"
-    return [one] if one.is_file() else []
+    return [one] if _present(one, door, root or folder) else []

@@ -29,6 +29,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+import traceback
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
@@ -89,7 +90,8 @@ def _handler(house, fenced):
             except KeyError as exc:
                 self._send(404, {"error": str(exc).strip("'\"")})
             except Exception as exc:  # fault: ok - the asker is told why, and the house goes on serving
-                self._send(500, {"error": f"{type(exc).__name__}: {exc}"})
+                # Intention: keep the failing loader's stack and stage notes across HTTP; no locals or prompts.
+                self._send(500, {"error": "".join(traceback.format_exception(exc))})
 
     return Handler
 

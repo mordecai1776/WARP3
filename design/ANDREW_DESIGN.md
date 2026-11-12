@@ -528,3 +528,20 @@ The scope includes WARP's working representation, not just its disk storage: the
 Storage, input representation, and computation must be reported separately. Loading a model from a tensor book does not establish arithmetic on compressed tensors. Text lessons containing tag names do not establish one native model token per tag, nor end-to-end use of the graph's compact references. Reconstructing entries from compressed storage does not establish that all consumers operate on compact references.
 
 Continuation order remains the recorded RAM work first, then the remaining items one at a time with measured time and gain. The prior conversation's constraints remain: lightweight tests, more than 4 GB free commit memory for tests/installs, local commits as work lands, no push, and respect the deliberate production stop. Do not retire the ambiguous 'relate two concepts through a third' mechanism by guessing which code was intended.
+
+## 2026-11-12 16:00 (RAM adaptation system working, then models and KG stored as and worked with as dehydrated tags)
+- "we need to get the ram adaptation system working and then get the models and kg stored as and worked with as they are dehyrated tags"
+Build note (2026-11-12):
+1. **RAM adaptation system & Eye load/save spikes**:
+   - `warp2/work/background_room.py` tracks each outside program's own measured peak in `peaks` (`background_room.json`) and exposes `measured()`.
+   - `warp2/work/memory_gate.py` (`floor_bytes`) and `warp2/store/raw_captures.py` (`_room_for`, `batch`) use the measured background room (`0` when the machine is measured and outside programs are closed or already at peak; the fallback floor only when the machine's processes could not be measured).
+   - `projects/behemoth_eye/pairs/signed_model.py` and `pop_net.py` build `ThroughFront(self.width)` directly for vector networks instead of allocating and discarding a 2D `ResidualFeatureExtractor` (eliminating the 1.21 GB `concept_activation` and 925 MB `master` throwaway allocations on load).
+   - `projects/behemoth_eye/eye/{eye,keeping,painter,depth_painter,warp_eye}.py` skip constructing throwaway random networks when restoring from disk.
+   - `projects/behemoth_eye/eye/held_small/{pair_form,door}.py` store numeric `np.ndarray`s in `TensorBook` (`kind = "ndarray"`) and stream `.tags` directly to/from disk (eliminating the 183 MB `eye.tags` bloat and +615 MB `keep_home` RAM spike).
+2. **KG stored as and worked with as dehydrated tags**:
+   - `warp2/tags/dehydrated/{entry_form,segment_reader,lane_source,whole_lane}.py` and `warp2/tags/lane.py` expose `dehydrated()` / `dehydrated_entries()` yielding each entry's `<wt:N>` web tag, fixed slots, alterations, and dehydrated tag tree without rehydrating lines or hashing, and `as_fact` reconstructs facts directly from web-tag entries (`EntryForm.from_web_tag`).
+   - `projects/behemoth_eye/eye/heads/{tag_tokens,web}.py` natively accept dehydrated web-tag entries (`{"web_tag": "<wt:N>", "alterations": ...}`), dehydrated `TagLane` entries (`{"tags": ..., "act": ...}`), and raw `Tree` record lists (`[["s", ...], ["t", ...]]`) as `TagToken`s and round-trip them through `WebReader`.
+   - `warp2/train/block_sides.py` preserves dehydrated web tags and dehydrated tag trees on training blocks instead of flattening them into numbers, and `warp2/house/web_tag_lessons.py` opens `Book(reading=True)` and teaches `<wt:N> + alterations <-> tags` alongside `<wt:N> ->holds` / `->token`.
+3. **Models stored as and worked with as dehydrated tags**:
+   - `warp2/house/held_small/{door,model_files,text_base,reader_base,adapter_on,picture_parts}.py` and `warp2/room/split_load.py` read and measure models and adapters directly from their dehydrated small form even when the `.safetensors` files are no longer in the model folder.
+   - `warp2/train/lora.py` (`carry_lora`), `warp2/house/tag_lora.py`, and `warp2/train/finetune.py` carry and keep trainable LoRA adapters in the dehydrated tensor book.

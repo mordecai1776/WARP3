@@ -43,13 +43,19 @@ import time
 
 def standing(book) -> list:
     """Intention: every relation that stands, once per two names: [a, b, value, shared]."""
+    return list(each_standing(book))
+
+
+def each_standing(book):
+    """Intention: one relation at a time; never make the whole upper triangle's Python rows for a save."""
     if not book.train.names:
-        return []
+        return
     table = book.table()
     names = book.train.names
-    upper = table["stands"].triu(diagonal=1).nonzero().tolist()
-    return [[names[i], names[j], round(float(table["value"][i, j]), 4), round(float(table["shared"][i, j]), 1)]
-            for i, j in upper]
+    for i in range(len(names)):
+        for offset in table["stands"][i, i + 1:].nonzero().flatten().tolist():
+            j = i + 1 + offset
+            yield [names[i], names[j], round(float(table["value"][i, j]), 4), round(float(table["shared"][i, j]), 1)]
 
 
 def mixes(book, before: dict = None, clock=time.time) -> dict:
@@ -91,10 +97,10 @@ def mixes(book, before: dict = None, clock=time.time) -> dict:
     return {"mixes": out, "mixes_sets": book.sets, "mixes_left": left, "mixes_ended": clock()}
 
 
-def side(book, hierarchy, before: dict = None) -> dict:
+def side(book, hierarchy, before: dict = None, streamed: bool = False) -> dict:
     """Intention: one side's tree, relations, mixes and steadiness."""
     return {"tree": hierarchy.tree.as_dict() if hierarchy.tree is not None else None,
-            "relations": standing(book),
+            "relations": each_standing(book) if streamed else standing(book),
             **mixes(book, before),
             "sets": book.sets, "gap": book.gaps.get("mean", 0.0),
             "builds": hierarchy.rebuild.builds, "moved": hierarchy.rebuild.moved,
@@ -117,13 +123,13 @@ def space(eye, before: dict = None) -> dict:
             "current": True, "deferred_pairs": 0, "measured_at": time.time()}
 
 
-def summary(eye, before: dict = None) -> dict:
+def summary(eye, before: dict = None, streamed: bool = False) -> dict:
     """Intention: both sides, as the window reads them, the scale, each model's link to the layer, and when it was written."""
     before = before or {}
-    concepts = side(eye.concept_relations, eye.concept_hierarchy, before.get("concepts"))
+    concepts = side(eye.concept_relations, eye.concept_hierarchy, before.get("concepts"), streamed)
     concepts["space"] = space(eye, (before.get("concepts") or {}).get("space"))
     concepts["link"] = links(eye.concept_link)
-    actions = side(eye.action_relations, eye.action_hierarchy, before.get("actions"))
+    actions = side(eye.action_relations, eye.action_hierarchy, before.get("actions"), streamed)
     link = getattr(eye, "action_link", None)
     actions["link"] = links(link) if link is not None else {}
     return {"written": time.time(), "concepts": concepts, "actions": actions, "tasks": tasks_of(eye)}

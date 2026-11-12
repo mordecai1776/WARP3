@@ -310,7 +310,8 @@ class TagLora:
             model = AutoModelForCausalLM.from_pretrained(self.entry["path"], torch_dtype=getattr(torch, self._type()))
             if where == "card":
                 model = model.to("cuda")
-        carried = carry_lora(model, str(self.adapter) if (self.adapter / "adapter_config.json").is_file() else "")
+        carried = carry_lora(model, str(self.adapter) if (self.adapter / "adapter_config.json").is_file() else "",
+                             small_home=small_home(self.state))
         return carried["model"], tokenizer
 
     @staticmethod

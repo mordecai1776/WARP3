@@ -135,15 +135,16 @@ def _prime_back(space, kept: dict) -> None:
 def _piece_kept(taken) -> dict:
     """Intention: a held-back piece as plain data — its modality, shape, data and record."""
     return {"modality": taken.modality, "space": taken.shape.space, "timed": taken.shape.timed,
-            "detail": list(taken.shape.detail), "data": taken.data.copy(),
+            "detail": list(taken.shape.detail), "data": taken.data,
             "metadata": taken.metadata.as_dict()}
 
 
 def _piece_back(kept: dict):
     """Intention: the same piece back."""
+    data = kept["data"]
     return Taken(kept["modality"], Shape(int(kept["space"]), bool(kept["timed"]),
                                          tuple(kept.get("detail", ()))),
-                 kept["data"], Metadata.from_dict(kept["metadata"]))
+                 data.copy() if hasattr(data, "copy") else data, Metadata.from_dict(kept["metadata"]))
 
 
 def _finder_kept(finder) -> dict:
@@ -308,10 +309,12 @@ def where_to_load(device: str = "") -> str:
 
 def restored(saved: dict, device: str = "", folder=None):
     """Intention: an Eye built fresh at the saved size, then every part given back; concept pairs kept apart are read from `folder`."""
-    from .eye import HELD_PIECES, Eye
+    from .eye import HELD_PIECES, PERSON_SETTINGS, SETTINGS, Eye
+    from .growth.meta import DIRECTIONS
+    from .space import SPACE_WIDTH
     if saved.get("form") not in READABLE_FORMS:
         raise ValueError(f"not a saved Eye of a form this reads: {READABLE_FORMS}")
-    eye = Eye(slots=int(saved["slots"]), device=device)
+    eye = Eye(slots=int(saved["slots"]), device=device, _restoring=True)
     eye.pieces, eye.history = int(saved["pieces"]), list(saved["history"])
     eye.adapters.pairs = {k: _space_pair_back(v, device) for k, v in saved["adapters"].items()}
     eye.adapters.retired = {k: _space_pair_back(v, device) for k, v in saved.get("adapters_retired", {}).items()}
@@ -391,6 +394,9 @@ def restored(saved: dict, device: str = "", folder=None):
     eye.growth.receipts = list(saved["receipts"])
     for setting, pair in saved["meta"].items():
         eye.meta.pairs[setting] = PopPair.restore(pair, device)
+    for setting in [s for s in SETTINGS if s not in PERSON_SETTINGS]:
+        if setting not in eye.meta.pairs:
+            eye.meta.pairs[setting] = PopPair(f"meta:{setting}", DIRECTIONS, VECTOR, device, width=SPACE_WIDTH)
     counts = saved["counts"]
     eye.counts.made = {tuple(m) for m in counts["made"]}
     eye.counts.pieces_seen = list(counts["pieces_seen"])

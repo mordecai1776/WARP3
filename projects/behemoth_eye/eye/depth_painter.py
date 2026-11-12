@@ -88,12 +88,13 @@ class PhotoSeen:
 class DepthPainter(Painter):
     """The depth action pair: the painter's coarse-to-fine drawing, one depth channel, reading the Eye's view of the photo."""
 
-    def __init__(self, device: str = "") -> None:
+    def __init__(self, device: str = "", pair=None) -> None:
         """Intention: one channel; its row is the Eye's reading of the photo, where the look is, and the depth drawn there."""
         self.channels = 1
         self.points = int(np.prod(PICTURE.retina))
         width = PHOTO_CHANNELS * SPACE_WIDTH + place_width(PICTURE) + self.channels * self.points
-        self.pair = PopPair("action:depth", [f"depth {i}" for i in range(self.points)], VECTOR, device, width=width)
+        self.pair = pair if pair is not None else PopPair(
+            "action:depth", [f"depth {i}" for i in range(self.points)], VECTOR, device, width=width)
 
     def _rows(self, subject: str, levels, looks: list, size: tuple, conditioning=None) -> torch.Tensor:
         """Intention: for each look, what the Eye sees in the photo there, where the look is, and the depth drawn there."""

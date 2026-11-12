@@ -109,9 +109,10 @@ def floor_bytes() -> int:
     try:
         from warp2.work.background_room import background_room
         measured = int(background_room().needed())
+        has_measured = background_room().measured()
     except Exception:  # fault: ok - a machine whose processes cannot be read keeps the set floor
-        measured = 0
-    return measured if measured > 0 else int(MIN_FREE_MB) * 2**20
+        measured, has_measured = 0, False
+    return measured if (measured > 0 or has_measured) else int(MIN_FREE_MB) * 2**20
 
 
 def _headroom() -> tuple:

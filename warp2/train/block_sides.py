@@ -86,33 +86,62 @@ def _words(evidence, digest: str) -> str:
         return ""
 
 
+def _dehydrated_tokens(item) -> list:
+    """Intention: a dehydrated web-tag entry, lane entry, or Tree record list as formed TagToken dicts."""
+    from behemoth_eye.eye.heads.tag_tokens import (is_dehydrated_entry, is_dehydrated_records,
+                                                   is_web_tag_entry, tokens_of)
+    if is_web_tag_entry(item) or is_dehydrated_entry(item) or is_dehydrated_records(item):
+        tokens, _form = tokens_of(item)
+        return [t.formed() for t in tokens]
+    if isinstance(item, (list, tuple)) and item and all(
+        is_web_tag_entry(x) or is_dehydrated_entry(x) or is_dehydrated_records(x) for x in item
+    ):
+        out = []
+        for x in item:
+            tokens, _form = tokens_of(x)
+            out.extend(t.formed() for t in tokens)
+        return out
+    return []
+
+
 def side_tags(block, which: str, evidence=None) -> list:
     """One side of a block as tags for the Eye's web; [] when the side is empty.
 
     Intention: the block's own features go with both sides (what the block is about); a record side becomes named
-    numbers, each a tag; a words side is one tag that says them. A digest field is read back as its words, so the
-    Eye reads the prompt and the answer, not their names.
+    numbers, each a tag; a words side is one tag that says them; dehydrated web tags and dehydrated tag trees stay
+    in their dehydrated tag form. A digest field is read back as its words, so the Eye reads the prompt and the
+    answer, not their names.
     """
     from projects.behemoth_eye.pairs.fronts import flat_features
     side = getattr(block, which, None)
-    if side is None or side == "" or side == {}:
+    if side is None or side == "" or side == {} or side == []:
         return []
+    direct = _dehydrated_tokens(side)
     says = {}
+    extra_dehydrated = list(direct)
     plain = side
-    if isinstance(side, dict):
-        plain = {k: v for k, v in side.items() if k not in DIGEST_FIELDS}
+    if not direct and isinstance(side, dict):
+        for dkey in ("dehydrated_tags", "dehydrated_entry", "web_tag_entry"):
+            if dkey in side:
+                extra_dehydrated.extend(_dehydrated_tokens(side[dkey]))
+        plain = {k: v for k, v in side.items()
+                 if k not in DIGEST_FIELDS and k not in ("dehydrated_tags", "dehydrated_entry", "web_tag_entry")}
         for field in DIGEST_FIELDS:
             words = _words(evidence, side.get(field))
             if words:
                 says[field] = words
             elif side.get(field) and not DIGEST.match(str(side.get(field))):
                 says[field] = str(side[field])
-    features = flat_features(plain, which) if isinstance(plain, dict) else {}
+    prov = getattr(block, "provenance", None)
+    if isinstance(prov, dict) and "dehydrated_tags" in prov:
+        extra_dehydrated.extend(_dehydrated_tokens(prov["dehydrated_tags"]))
+    features = flat_features(plain, which) if (isinstance(plain, dict) and not direct) else {}
     features.update({f"about.{k}": float(v) for k, v in (getattr(block, "features", None) or {}).items()
                      if isinstance(v, (int, float)) and not isinstance(v, bool)})
     features[f"domain={getattr(block, 'domain', '') or 'general'}"] = 1.0
     tags = [{"name": name, "weight": float(value), "holds": []} for name, value in features.items()]
-    if not isinstance(side, dict):
+    tags.extend(extra_dehydrated)
+    if not isinstance(side, dict) and not direct:
         tags.append({"name": which, "weight": 1.0, "says": str(side), "holds": []})
     for field, words in says.items():
         tags.append({"name": field, "weight": 1.0, "says": words, "holds": []})

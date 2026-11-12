@@ -105,7 +105,8 @@ def inject_lora(
 
 
 def carry_lora(model: Any, adapter_path: str, r: int = 8,
-               lora_alpha: float = 16.0, lora_dropout: float = 0.05) -> dict[str, Any]:
+               lora_alpha: float = 16.0, lora_dropout: float = 0.05,
+               small_home: Any = None) -> dict[str, Any]:
     """Continue a proved adapter instead of starting a new one.
 
     Intention: Andrew, 2026-09-12 — "we need to get this cycle continual." A
@@ -132,7 +133,11 @@ def carry_lora(model: Any, adapter_path: str, r: int = 8,
                 "reason": f"no adapter at {adapter_path!r}; started a new one"}
     try:
         from peft import PeftModel
-        adapted = PeftModel.from_pretrained(model, str(adapter_path), is_trainable=True)
+        from warp2.house.held_small.adapter_on import adapter_from_book
+        adapted = (adapter_from_book(model, adapter_path, small_home, is_trainable=True)
+                   if small_home is not None else None)
+        if adapted is None:
+            adapted = PeftModel.from_pretrained(model, str(adapter_path), is_trainable=True)
     except Exception as why:  # noqa: BLE001 - any load failure means start fresh
         fresh = inject_lora(model, r=r, lora_alpha=lora_alpha, lora_dropout=lora_dropout)
         return {**fresh, "carried": False,

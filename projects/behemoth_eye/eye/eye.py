@@ -230,7 +230,7 @@ def looks_seen(layer, looks: list, shape_of, device) -> torch.Tensor:
 class Eye:
     """The main unit."""
 
-    def __init__(self, slots: int = DEFAULT_SLOTS, device: str = "") -> None:
+    def __init__(self, slots: int = DEFAULT_SLOTS, device: str = "", _restoring: bool = False) -> None:
         """Intention: every part made empty; concepts and actions arrive by definition, data and need."""
         self.device = str(device)
         self.heads = Heads()
@@ -242,7 +242,7 @@ class Eye:
         self.action_activation = ActivationLayer("actions", state_width, device)
         self.prime = PrimeSpace(slots)
         self.action_prime = self.prime
-        self.master = SpacePair("master", int(slots) * SPACE_WIDTH + SPACE_WIDTH, device)
+        self.master = None if _restoring else SpacePair("master", int(slots) * SPACE_WIDTH + SPACE_WIDTH, device)
         self.concept_dependencies = Dependencies()
         self.action_dependencies = Dependencies()
         # Intention: WHAT THE EYE HAS — every relation between every two of
@@ -295,7 +295,7 @@ class Eye:
         # Intention: a meta pair for every setting that is a dial; whether the
         # small networks are held still is a person's decision (freeze_small),
         # never moved by a meta pair.
-        self.meta = MetaPairs([s for s in SETTINGS if s not in PERSON_SETTINGS], device)
+        self.meta = MetaPairs([] if _restoring else [s for s in SETTINGS if s not in PERSON_SETTINGS], device)
         self.settings = dict(SETTINGS)
         self.stats: dict = {}
         self.together: dict = {}

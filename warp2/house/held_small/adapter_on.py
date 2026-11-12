@@ -59,7 +59,7 @@ class AdapterOn:
         """Intention: the model with its adapter on; None when the adapter's file must be read instead. `limits`
         (BUILD_LOG 1572) are the limits the model was placed within, handed on to peft so it places nothing past them."""
         from warp2.house.held_small.model_files import model_files
-        files = model_files(adapter, ADAPTER)
+        files = model_files(adapter, ADAPTER, door=self.door)
         tensors = self.door.whole(adapter, files) if files else None
         if tensors is None:
             return None

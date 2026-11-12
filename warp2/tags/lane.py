@@ -84,6 +84,10 @@ def _unpacked(entry: dict, evidence) -> tuple:
     if "overflow" in body and "tags" in (body.get("dropped") or []) and evidence is not None:
         body = json.loads(evidence.get(body["overflow"]["evidence"]))
     records = body.get("tags")
+    if records is None and "form" in body:
+        from warp2.tags.dehydrated.entry_form import EntryForm
+        records, act, _ts = EntryForm.from_web_tag(body)
+        return records, act
     if isinstance(records, dict) and "evidence" in records and evidence is not None:
         records = json.loads(evidence.get(records["evidence"]))
     return records, body.get("act")
@@ -127,6 +131,54 @@ class TagLane(Journal):
         """Intention: the entries after `seq`, as the facts they say."""
         for entry in self.entries_after(seq):
             yield as_fact(entry, self.evidence)
+
+    def dehydrated_entries(self):
+        """Intention: every entry in its dehydrated web-tag and tag-tree form, oldest first — closed segments directly
+        from their small form without rehydrating lines or hashes, and live lines tagged as they are read."""
+        from warp2.tags.dehydrated.book import Book
+        from warp2.tags.dehydrated.entry_form import EntryForm
+        from warp2.tags.dehydrated.time_value import TimeValue
+        from warp2.tags.dehydrated.web_tagger import WebTagger
+        live_book: Book | None = None
+        tagger: WebTagger | None = None
+        for path in self.files():
+            if self._from_small(path):
+                yield from self._small().dehydrated(path)
+                continue
+            if live_book is None:
+                live_book = Book()
+                tagger = WebTagger(live_book)
+            with open(path, "rb") as handle:
+                for raw_line in handle:
+                    if not raw_line.strip():
+                        continue
+                    written, alterations, seq = EntryForm.of(raw_line)
+                    form_id = live_book.form(written)
+                    form = json.loads(written)
+                    slots = [(i, live_book.signature(val)) for i, (kind, val) in enumerate(alterations) if kind == "s"]
+                    wt_id, fixed = tagger.choose(form_id, slots)
+                    fixed_map = dict(fixed)
+                    slot_values, fixed_slots, delta_slots = [], [], []
+                    for place, (kind, val) in enumerate(alterations):
+                        text = TimeValue.written(val) if kind == "t" else val
+                        slot_values.append(text)
+                        if place in fixed_map:
+                            fixed_slots.append((place, text))
+                        else:
+                            delta_slots.append((place, text))
+                    tags, act, ts = EntryForm.unpacked(form, slot_values)
+                    yield {
+                        "seq": seq,
+                        "ts": ts,
+                        "web_tag": f"<wt:{wt_id}>",
+                        "web_tag_id": wt_id,
+                        "form_id": form_id,
+                        "form": form,
+                        "fixed": fixed_slots,
+                        "alterations": delta_slots,
+                        "tags": tags,
+                        "act": act,
+                    }
 
 
 def open_lane(store_dir, evidence=None):

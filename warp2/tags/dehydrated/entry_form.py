@@ -114,10 +114,10 @@ class EntryForm:
         return (head + ',"hash":"' + entry["hash"] + '"' + body[len(head):] + "\n").encode("utf-8"), entry["hash"]
 
     @staticmethod
-    def linked(form: list, alterations: list, seq: int, prev: str) -> tuple:
-        """Intention (BUILD_LOG 1565): (the entry as the lane holds it, keys in the order a read line gives them; the
-        text its hash was worked out over) from a web form that is not kept whole - with no line written and none
-        read back, for a reader that wants the entry itself."""
+    def unpacked(form: list, alterations: list) -> tuple:
+        """Intention: (tags, act, ts) of an entry from its web form and slot values, without hashing or writing a line."""
+        if form[0] == WHOLE:
+            return alterations[0], None, ""
         shape, act, at = form
         fill = iter(alterations)
         if shape and isinstance(shape[0], list) and shape[0][0] == "j":
@@ -132,6 +132,25 @@ class EntryForm:
                 else:
                     tags.append(record)
         ts = alterations[at] if at >= 0 else alterations[used]
+        return tags, act, ts
+
+    @staticmethod
+    def from_web_tag(entry: dict) -> tuple:
+        """Intention: (tags, act, ts) reconstructed from a dehydrated web-tag entry {form, fixed, alterations}."""
+        form = entry["form"]
+        if isinstance(form, str):
+            form = json.loads(form)
+        fixed = dict(entry.get("fixed") or ())
+        deltas = dict(entry.get("alterations") or ())
+        slots = [fixed[place] if place in fixed else deltas[place] for place in range(EntryForm.needs(form))]
+        return EntryForm.unpacked(form, slots)
+
+    @staticmethod
+    def linked(form: list, alterations: list, seq: int, prev: str) -> tuple:
+        """Intention (BUILD_LOG 1565): (the entry as the lane holds it, keys in the order a read line gives them; the
+        text its hash was worked out over) from a web form that is not kept whole - with no line written and none
+        read back, for a reader that wants the entry itself."""
+        tags, act, ts = EntryForm.unpacked(form, alterations)
         body = canonical({"act": act, "prev": prev or chain.GENESIS, "seq": seq, "tags": tags, "ts": ts})
         own = sha256_hex(body.encode("utf-8", "replace"))
         return {"act": act, "hash": own, "prev": prev or chain.GENESIS, "seq": seq, "tags": tags, "ts": ts}, body

@@ -123,3 +123,33 @@ def test_the_picture_head_holds_no_side_error_pairs():
     assert not hasattr(heads, "picture_errors") and not hasattr(heads, "true_picture")
     taken = heads.take("picture", np.zeros((3, 4, 5), dtype=np.uint8), Metadata("picture"))
     assert "read as made" not in taken.metadata.origin.extra
+
+
+def test_dehydrated_web_tags_and_tag_trees_read_and_write_through_the_web_head():
+    """Intention (Andrew, 2026-11-12): the KG's dehydrated web-tag entries and dehydrated tag trees work directly as
+    tag tokens in the Eye's web head and round-trip without rehydrating into prose."""
+    heads = Heads()
+    web = heads.readers["web"]
+    wt_entry = {
+        "seq": 4,
+        "ts": "2026-11-12T10:00:00+00:00",
+        "web_tag": "<wt:7>",
+        "web_tag_id": 7,
+        "form_id": 1,
+        "fixed": [(0, "status"), (1, "built")],
+        "alterations": [(2, "part_4")],
+    }
+    data, meta = web.read(wt_entry)
+    assert meta.extra["form"] == "dehydrated web tag"
+    assert [n["name"] for n in meta.extra["nodes"]] == ["<wt:7>", "part_4"]
+    assert web.write(data, meta) == wt_entry
+
+    records = [["s", "part_4"], ["t", "thing", 0], ["s", "status"], ["t", "attribute", 2], ["t", 3, 1]]
+    data_r, meta_r = web.read(records)
+    assert meta_r.extra["form"] == "dehydrated tags"
+    assert web.write(data_r, meta_r) == records
+
+    lane_entry = {"tags": records, "act": ["stated", 4], "seq": 4}
+    data_e, meta_e = web.read(lane_entry)
+    assert meta_e.extra["form"] == "dehydrated entry"
+    assert web.write(data_e, meta_e) == lane_entry
