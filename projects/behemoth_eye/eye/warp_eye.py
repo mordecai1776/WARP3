@@ -248,8 +248,9 @@ class WarpEye:
         self.changed = ChangedFiles()
         self.unsaved = False
         _flush_at_exit()
+        from .held_small.door import has_home
         saved = self.home / "eye.pt" if self.home else None
-        self.eye = Eye.load(saved, device) if saved is not None and saved.is_file() else Eye(device=device)
+        self.eye = Eye.load(saved, device) if saved is not None and (saved.is_file() or has_home(saved)) else Eye(device=device)
         # Observation provenance only; never stored as learning or a model input.
         self.eye.concept_cycle.observation_home = self.home
         # Intention: what the Eye uses this moment, written where the window's
@@ -408,10 +409,10 @@ class WarpEye:
         # Intention: onto whatever machine is here (#128) — see
         # keeping.where_to_load. A file saved on a card must open without one.
         from .keeping import where_to_load
-        if path is None or not path.is_file():
+        from .held_small.door import has_home, read_home
+        if path is None or (not path.is_file() and not has_home(path)):
             return empty
-        from .held_small.door import read_home
-        saved = read_home(path)   # BUILD_LOG 1570: from its small form while that matches the file
+        saved = read_home(path)   # BUILD_LOG 1570: from its small form while that matches the file, or when only small is kept
         return saved if saved is not None else torch.load(path, weights_only=False,
                                                           map_location=where_to_load(self.device))
 

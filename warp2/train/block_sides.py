@@ -87,18 +87,18 @@ def _words(evidence, digest: str) -> str:
 
 
 def _dehydrated_tokens(item) -> list:
-    """Intention: a dehydrated web-tag entry, lane entry, or Tree record list as formed TagToken dicts."""
+    """Intention: a dehydrated web-tag, media-tag, lane entry, or Tree record list as formed TagToken dicts."""
     try:
         from projects.behemoth_eye.eye.heads.tag_tokens import (is_dehydrated_entry, is_dehydrated_records,
-                                                                is_web_tag_entry, tokens_of)
+                                                                is_media_tag_entry, is_web_tag_entry, tokens_of)
     except ImportError:
         from behemoth_eye.eye.heads.tag_tokens import (is_dehydrated_entry, is_dehydrated_records,
-                                                       is_web_tag_entry, tokens_of)
-    if is_web_tag_entry(item) or is_dehydrated_entry(item) or is_dehydrated_records(item):
+                                                       is_media_tag_entry, is_web_tag_entry, tokens_of)
+    if is_web_tag_entry(item) or is_media_tag_entry(item) or is_dehydrated_entry(item) or is_dehydrated_records(item):
         tokens, _form = tokens_of(item)
         return [t.formed() for t in tokens]
     if isinstance(item, (list, tuple)) and item and all(
-        is_web_tag_entry(x) or is_dehydrated_entry(x) or is_dehydrated_records(x) for x in item
+        is_web_tag_entry(x) or is_media_tag_entry(x) or is_dehydrated_entry(x) or is_dehydrated_records(x) for x in item
     ):
         out = []
         for x in item:
@@ -108,13 +108,16 @@ def _dehydrated_tokens(item) -> list:
     return []
 
 
+DEHYDRATED_SIDE_KEYS = ("dehydrated_tags", "dehydrated_entry", "web_tag_entry", "dehydrated_media")
+
+
 def side_tags(block, which: str, evidence=None, context_tags: list | None = None) -> list:
     """One side of a block as tags for the Eye's web; [] when the side is empty.
 
     Intention: the block's own features go with both sides (what the block is about); a record side becomes named
-    numbers, each a tag; a words side is one tag that says them; dehydrated web tags and dehydrated tag trees stay
-    in their dehydrated tag form. A digest field is read back as its words, so the Eye reads the prompt and the
-    answer, not their names.
+    numbers, each a tag; a words side is one tag that says them; dehydrated web tags, media tags, and dehydrated tag
+    trees stay in their dehydrated tag form. A digest field is read back as its words, so the Eye reads the prompt and
+    the answer, not their names.
     """
     from projects.behemoth_eye.pairs.fronts import flat_features
     side = getattr(block, which, None)
@@ -125,11 +128,11 @@ def side_tags(block, which: str, evidence=None, context_tags: list | None = None
     extra_dehydrated = list(direct)
     plain = side
     if not direct and isinstance(side, dict):
-        for dkey in ("dehydrated_tags", "dehydrated_entry", "web_tag_entry"):
+        for dkey in DEHYDRATED_SIDE_KEYS:
             if dkey in side:
                 extra_dehydrated.extend(_dehydrated_tokens(side[dkey]))
         plain = {k: v for k, v in side.items()
-                 if k not in DIGEST_FIELDS and k not in ("dehydrated_tags", "dehydrated_entry", "web_tag_entry")}
+                 if k not in DIGEST_FIELDS and k not in DEHYDRATED_SIDE_KEYS}
         for field in DIGEST_FIELDS:
             words = _words(evidence, side.get(field))
             if words:
@@ -137,8 +140,10 @@ def side_tags(block, which: str, evidence=None, context_tags: list | None = None
             elif side.get(field) and not DIGEST.match(str(side.get(field))):
                 says[field] = str(side[field])
     prov = getattr(block, "provenance", None)
-    if isinstance(prov, dict) and "dehydrated_tags" in prov:
-        extra_dehydrated.extend(_dehydrated_tokens(prov["dehydrated_tags"]))
+    if isinstance(prov, dict):
+        for dkey in ("dehydrated_tags", "dehydrated_media"):
+            if dkey in prov:
+                extra_dehydrated.extend(_dehydrated_tokens(prov[dkey]))
     features = flat_features(plain, which) if (isinstance(plain, dict) and not direct) else {}
     features.update({f"about.{k}": float(v) for k, v in (getattr(block, "features", None) or {}).items()
                      if isinstance(v, (int, float)) and not isinstance(v, bool)})

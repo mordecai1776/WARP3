@@ -93,6 +93,11 @@ class TensorBook:
         self.one_at_a_time = threading.RLock()
         self.in_writing = False
         self.touched = set()
+        has_upgraded = self.index.execute("SELECT 1 FROM mark WHERE name = 'upgraded'").fetchone() is not None
+        self.upgraded = (
+            {bytes(r[0]): tuple(r) for r in self.index.execute(f"SELECT {COLUMNS} FROM tensor WHERE form != 0")}
+            if has_upgraded else {}
+        )
 
     def _page(self, name: str):
         """Intention: a page, opened once without a buffer and kept open while the book is."""
@@ -246,6 +251,8 @@ class TensorBook:
     def at(self, place: tuple) -> np.ndarray:
         """Intention: the tensor at a place, exactly as it was put - the index is not asked. Fewer bytes on the page
         than the place says is said, never handed on as a tensor."""
+        if self.upgraded and bytes(place[0]) in self.upgraded:
+            place = self.upgraded[bytes(place[0])]
         _tag, page, start, size, dtype, shape, form, needs = place
         with self.one_at_a_time:
             src = self._page(page)
@@ -262,6 +269,54 @@ class TensorBook:
         shape = tuple(int(n) for n in shape.split(",")) if shape else ()
         leaned = [self.get(needs[i:i + 16]) for i in range(0, len(needs), 16)]
         return self.forms.of(form).unpack(kept, dtype, shape, leaned)
+
+    def upgrade(self, tag: bytes, form: int, needs: tuple = ()) -> tuple | None:
+        """Intention (Andrew, 2026-11-11 16:03-22:25): re-pack an existing tensor in `form` with `needs` when the new
+        form is smaller and reads back bit for bit; frees the old page slot into `room` and records the new place."""
+        tag = bytes(tag)
+        with self.writing():
+            found = self.where(tag)
+            if found is None:
+                return None
+            _t, old_page, old_place, old_bytes, dtype, shape_str, _old_form, old_needs = found
+            values = self.at(tuple(found))
+            leaned = [self.get(n) for n in needs]
+            kept = self.forms.of(form).pack(values, leaned)
+            if len(kept) >= int(old_bytes):
+                return None
+            shape = tuple(int(n) for n in shape_str.split(",")) if shape_str else ()
+            back = self.forms.of(form).unpack(kept, dtype, shape, leaned)
+            if np.ascontiguousarray(back).view(np.uint8).tobytes() != np.ascontiguousarray(values).view(np.uint8).tobytes():
+                return None
+            free = self.index.execute("SELECT page, place FROM room WHERE bytes = ? LIMIT 1", (len(kept),)).fetchone()
+            if free is not None:
+                name, place = free
+                self.index.execute("DELETE FROM room WHERE bytes = ? AND page = ? AND place = ?", (len(kept), name, place))
+                out = self._page(name)
+                out.seek(place)
+                self.used_again += 1
+            else:
+                name = f"page-{tag[:1].hex()}.bin"
+                out = self._page(name)
+                place = out.seek(0, 2)
+            view = memoryview(kept)
+            while len(view):
+                view = view[out.write(view):]
+            self.touched.add(name)
+            row = (tag, name, place, len(kept), dtype, shape_str, int(form), b"".join(needs))
+            self.index.execute(
+                "UPDATE tensor SET page = ?, place = ?, bytes = ?, form = ?, needs = ? WHERE tag = ?",
+                (name, place, len(kept), int(form), b"".join(needs), tag),
+            )
+            self.index.execute("INSERT OR IGNORE INTO room VALUES (?, ?, ?)", (old_page, int(old_place), int(old_bytes)))
+            if needs:
+                self.hold(needs)
+            if old_needs:
+                old_list = [old_needs[i:i + 16] for i in range(0, len(old_needs), 16)]
+                self.let_go(old_list)
+            self.index.execute("INSERT OR REPLACE INTO mark VALUES ('upgraded', 'by epoch')")
+            self.upgraded[tag] = row
+            return row
 
     def get(self, tag: bytes) -> np.ndarray:
         """Intention: the tensor for a tag, exactly as it was put; a tag the book does not hold is said."""

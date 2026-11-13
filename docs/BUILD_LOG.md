@@ -43624,3 +43624,48 @@ Filing: `WARP2/docs/relay/2026-11-12_antigravity_to_team_1655.md` and `G:\My Dri
   - `APEX\Old packets` (503 MB), `WARP2\archive` multi-GB dumps (`centering_image_runs_2026-09-06_07` 42.7 GB, `2026-10-02_memory_report` 6.7 GB, `2026-09-24_tags_first_try` 1.1 GB, `2026-10-25_tiny_pop` 565 MB), `facts_before_tags_2026-09-25` (885 MB), retired Eye copies (63 MB), and `WARP\state\archive\{cold_models,external_vault}` (104.9 GB).
 - Removed disposable `_to_delete`, `_slop`, `.pytest_cache`, and empty broken `projects/eye` stub from `APEX`.
 - Cleaned root clutter from `G:\My Drive` (archived copies in `C:\WARP2_deep_storage\gdrive_cleanup_2026-11-12`), leaving only `Eye Relay` and `Google AI Studio` at the root of `G:\My Drive`.
+
+
+## 1581. Part 2: Models in the smaller/dehydrated form everywhere, separation epochs, and FloatingLayerBuffer
+
+2026-11-12. Andrew's request: "no first the models and then the images lets make sure we take advantage of every place the smaller form can be used,".
+
+### 1. Lossless TensorBook Separation Forms (`BaseDiff`, `Chunked`, `SetGroup`) and Bounded Separation Epochs
+- **`projects/behemoth_eye/eye/held_small/forms.py`**:
+  - Added Form `1` (`BaseDiff`: shared base tensor in `needs[0]` + exact sparse index/value or XOR residual), Form `2` (`Chunked`: deduplicated shared chunk tensors in `needs` + exact byte fixups), and Form `3` (`SetGroup`: dominant set-group byte per byte-lane + bitmask or sparse outliers). All three forms are 100% bit-for-bit lossless across `float32`, `float16`, `int16`/`bfloat16`, `int64`, `uint8`, `NaN`, and `-0.0`.
+- **`projects/behemoth_eye/eye/held_small/book.py` & `epochs.py`**:
+  - Added `TensorBook.upgrade(tag, form, needs)` with in-memory `self.upgraded` redirection in `TensorBook.at(place)` so previously persisted `place` tuples read back upgraded tensors bit-for-bit without any SQLite query on `at()`.
+  - Created `ModelSeparationEpochs` and `make_group_base` in `epochs.py` to run bounded separation epochs across tensor cohorts (`BaseDiff`), repeated/shared chunks (`Chunked`), and byte lanes (`SetGroup`), plus fractal multi-level separation on newly created base/chunk tensors, judged by time and byte gain (`gain_bytes`, `gain_per_second`).
+
+### 2. Eye & House Models Working When `.pt` and `.safetensors` Files Move to Deep Storage + `FloatingLayerBuffer`
+- **Eye pairs and top-level files (`projects/behemoth_eye/eye/held_small/door.py`, `eye/keeping.py`, `eye/warp_eye.py`)**:
+  - Added `PairDoor.has`, `has_beside`, and `has_home`, and updated `PairDoor.read`, `_lazy`, `WarpEye.__init__`, and `WarpEye._read_torch` so the Eye and all 2,374 concept pairs load and run from `pairs_small/` even when `.pt` files are moved to deep storage.
+- **Floating storage buffer for split-to-disk models (`warp2/house/held_small/floating_buffer.py`, `text_base.py`)**:
+  - Created `FloatingLayerBuffer` so models larger than GPU+RAM (`split to disk` with `max_memory`) stream offloaded `"disk"` layers directly from the `TensorBook` one layer at a time during `forward`/`generate` and release them back to `meta` immediately after each layer's forward pass — working even when `.safetensors` files are removed.
+- **Runners, training, and side step (`warp2/house/{image_runner,text_runner,reader_runner}.py`, `warp2/train/finetune.py`, `warp2/house/held_small/keep.py`, `warp2/work/side/keep_kg_small.py`)**:
+  - Updated `ImageRunner.half()` and `need()` to read `models_small` manifests when `.safetensors` are in deep storage; ensured `TextRunner.need()` and `ReaderRunner.need()` register `door_of(self.small_home)` before measuring `loaded_bytes`; updated `LoRATrainer` to check `Shelf` in `_find_model_path()` and place onto the target device; added `KeepAll.separate_epoch()` and wired bounded model separation epochs into `KeepKgSmallStep`.
+
+
+## 1582. Part 3: Images, video, audio, 3D, with time, and datasets in dehydrated tags + Flower-of-Life signatures
+
+2026-11-12. Andrew's request: "no first the models and then the images lets make sure we take advantage of every place the smaller form can be used,".
+
+### 1. Flower-of-Life 3+5 Angle Signatures and Rotation-Invariant `<fl:...>` Tags
+- **`warp2/tags/media/flower_signature.py`**:
+  - Implemented `flower_signature` and `flower_reconstruct` using the Eye's `FlowerPicture` (`THREE_ANGLES` = `0, 20, 40` deg and `FIVE_ANGLES` = `6, 18, 30, 42, 54` deg): computes concentric radial ring averages from the centre (`radial_rings`), canonical orientation `angle_deg`, 8-angle circle averages (`three_angles`, `five_angles`), and a rotation-invariant `<fl:...>` flower tag so rotated views share their flower base tag and differ only in `angle_deg` and `scale`.
+
+### 2. `MediaDoor` (`<state>/store/media_small`) for Pictures, Video, Audio, 3-D Volumes, and Datasets
+- **`warp2/tags/media/door.py` & `warp2/tags/media/__init__.py`**:
+  - Created `MediaDoor` backed by a `TensorBook` with `SetGroup`, `BaseDiff`, and `Chunked` separation:
+    - **Pictures (`2-D`)**: `keep_picture` and `read_picture` store and retrieve `(C, H, W)` images bit-for-bit with their `<mt:...>` media tag and `<fl:...>` Flower-of-Life signature.
+    - **Video (`2-D in time`) & `3-D in time`**: `keep_media(..., timed=True)` separates frames against the clip's cohort base frame via Form `1` (`BaseDiff`) and records per-frame `time_tags`.
+    - **Audio (`sound samples` / `1-D in time`) & `3-D` volumes**: stored in the media `TensorBook` with `SetGroup`/`Chunked` compression and exact bit-for-bit read-back.
+    - **Datasets**: `keep_dataset` and `read_dataset` store dataset manifests and sample `<mt:...>` references in `media_small/datasets/` and assert dehydrated dataset facts into the KG `TagLane`.
+
+### 3. End-to-End Wiring Across Eye Heads, Readers, Training Blocks, and Side Steps
+- **`projects/behemoth_eye/eye/heads/{tag_tokens,web,readers}.py`**:
+  - Added `is_media_tag_entry` (`"dehydrated media tag"` / `"dehydrated media tags"`) to `tag_tokens.py` and `WebReader` so media and dataset manifests become nested `TagToken`s (`<mt:...>`, `<fl:...>`, `angle`, `scale`, `ring`, `time_frame`, `dataset_sample`) and round-trip losslessly.
+  - Updated `PictureReader.read` and `SoundSamplesReader.read` in `readers.py` to fall back to `MEDIA_DOORS` when the `.png`/`.jpg`/`.wav` file has been moved to deep storage.
+- **`warp2/train/{training_blocks,block_sides}.py`, `warp2/work/side/{concept_datasets,keep_kg_small}.py`**:
+  - `TrainingBlockIngestor.ingest_visual` dehydrates `reference_path` via `MediaDoor.keep_picture` and attaches `media_tag`, `flower_tag`, and `dehydrated_media` onto the block; `side_tags` in `block_sides.py` preserves `dehydrated_media` as `TagToken`s for the Eye.
+  - `ConceptDatasets.feed` records ingested concept datasets in `MediaDoor.keep_dataset`, and `KeepKgSmallStep.body` runs a bounded separation epoch on `media_door_of(media_home(self.shared.state))`.

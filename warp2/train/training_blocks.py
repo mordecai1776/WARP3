@@ -1239,6 +1239,18 @@ class TrainingBlockIngestor:
         round_words = "passed" if approved else "not passed"
         evidence = {k: v for k, v in dict(reader_evidence or {}).items()
                     if k in ("score", "minimum", "complete", "explicit", "absent", "judges")}
+        media_info = {}
+        if reference_path and Path(reference_path).is_file():
+            try:
+                from warp2.tags.media.door import media_door_of, media_home
+                kept_media = media_door_of(media_home(self.state_dir)).keep_picture(reference_path, subject=subject)
+                media_info = {
+                    "media_tag": kept_media["media_tag"],
+                    "flower_tag": (kept_media.get("flower") or {}).get("flower_tag", ""),
+                    "dehydrated_media": kept_media["dehydrated"],
+                }
+            except Exception as exc:
+                noted("warp2/train/training_blocks.py:TrainingBlockIngestor.ingest_visual", exc)
         pos = {
             "subject": subject,
             "status": status,
@@ -1252,6 +1264,7 @@ class TrainingBlockIngestor:
             "attached_datasets": list(attached_datasets or []),
             "preemptive_concepts": list(preemptive_concepts or []),
             "tags": list(tags or []),
+            **media_info,
         }
         neg = {
             "defect": "amorphous_light_field_or_noise_void",
@@ -1283,6 +1296,7 @@ class TrainingBlockIngestor:
                 "concept_scores": dict(concept_scores or {}),
                 "attached_datasets": list(attached_datasets or []),
                 "preemptive_concepts": list(preemptive_concepts or []),
+                **media_info,
             },
         )
         return self.record_block(block)

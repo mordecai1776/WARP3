@@ -164,13 +164,20 @@ class LoRATrainer:
         self.ckpt_mgr = CheckpointManager(self.ckpt_dir, max_checkpoints=5)
 
     def _find_model_path(self) -> Path | None:
-        """Find local model weights directory in standard locations."""
+        """Find local model weights directory in standard locations or the house shelf."""
         appdata = os.environ.get("LOCALAPPDATA", "")
         candidates = [
             Path(appdata) / "hf_dl" / self.model_name if appdata else None,
             Path("models") / self.model_name,
             Path.home() / ".cache" / "huggingface" / "hub" / self.model_name,
         ]
+        try:
+            from warp2.house.shelf import Shelf
+            for entry in Shelf(Path.cwd(), self.state_dir).entries():
+                if entry.get("name") == self.model_name and entry.get("path"):
+                    candidates.append(Path(entry["path"]))
+        except Exception as exc:
+            noted("warp2/train/finetune.py:LoRATrainer._find_model_path", exc)
         for cand in candidates:
             if cand and cand.is_dir():
                 return cand
@@ -264,7 +271,12 @@ class LoRATrainer:
                 # (whether the weights arrived, where the model goes) is asked of it either way.
                 from warp2.house.held_small.door import small_home
                 from warp2.house.held_small.text_base import base_from_book
-                model = base_from_book(model_path, str(weights).replace("torch.", ""), {"where": "memory", "kwargs": {}},
+                placed = (
+                    {"where": "card", "kwargs": {"device_map": "auto"}}
+                    if device.type == "cuda"
+                    else {"where": "memory", "kwargs": {}}
+                )
+                model = base_from_book(model_path, str(weights).replace("torch.", ""), placed,
                                        small_home(self.state_dir))
                 told.say("base", from_small_form=model is not None)
                 if model is None:

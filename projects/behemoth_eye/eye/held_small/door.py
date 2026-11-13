@@ -72,6 +72,10 @@ class PairDoor:
         """Intention: where a pair file's small form is kept."""
         return self.small / (Path(target).stem + ".tags")
 
+    def has(self, target) -> bool:
+        """Intention: whether a small form is kept for `target`."""
+        return self._beside(Path(target)).is_file()
+
     def keep(self, target, saved, named=None) -> bool:
         """Intention: the pair just written to `target`, kept small beside it and stamped; whether it was. `named`
         (BUILD_LOG 1570) is the name the file will have once it is moved into place, when it was written under a
@@ -103,20 +107,25 @@ class PairDoor:
 
     def read(self, target):
         """Intention: the pair's saved content from its small form, or None when the file must be read - no small
-        form, one stamped for an older writing of the file, or one that cannot be read whole."""
+        form, one stamped for an older writing of the file, or one that cannot be read whole. When the original file
+        is no longer on disk, the small form is the copy."""
         target = Path(target)
         beside = self._beside(target)
         try:
             if not beside.is_file():
                 self.read_file += 1
                 return None
+            on_disk = target.is_file()
             with beside.open("rb") as handle:
                 stamp = handle.read(STAMP.size)
-                if stamp != stamp_of(target):
+                if len(stamp) != STAMP.size:
+                    self.read_file += 1
+                    return None
+                if on_disk and stamp != stamp_of(target):
                     self.read_file += 1
                     return None
                 saved = self._form().back(handle)
-            if stamp_of(target) != stamp:
+            if on_disk and stamp_of(target) != stamp:
                 # Intention (BUILD_LOG 1568): the pair was written again while it was being read - a place read from
                 # may have been given to another tensor meanwhile - so what was read is not used; the file is read.
                 self.read_file += 1
@@ -146,6 +155,11 @@ def door_of(pairs) -> PairDoor:
     return DOORS[key]
 
 
+def has_beside(target) -> bool:
+    """Intention: whether a pair file has a small form beside it."""
+    return door_of(Path(target).parent).has(target)
+
+
 def keep_beside(target, saved) -> bool:
     """Intention: for the places a pair file is written - the same pair kept small beside it."""
     return door_of(Path(target).parent).keep(target, saved)
@@ -154,6 +168,11 @@ def keep_beside(target, saved) -> bool:
 def read_beside(target):
     """Intention: for the place a pair file is read - its content from the small form, or None to read the file."""
     return door_of(Path(target).parent).read(target)
+
+
+def has_home(target) -> bool:
+    """Intention: whether one of the Eye's own files has a small form beside its pairs folder."""
+    return door_of(Path(target).parent / PAIRS_FOLDER).has(target)
 
 
 def keep_home(target, saved, named=None) -> bool:

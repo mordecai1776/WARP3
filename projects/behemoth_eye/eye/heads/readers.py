@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import json
 import wave
+from pathlib import Path
 
 import numpy as np
 
@@ -40,7 +41,17 @@ class PictureReader:
     camera = True
 
     def read(self, path, origin: Origin | None = None) -> tuple:
-        """Intention: decode the file; the array is the picture, the record says what and whence."""
+        """Intention: decode the file (or its small form in MediaDoor when the file was sent to deep storage); the
+        array is the picture, the record says what and whence."""
+        if not Path(path).is_file():
+            try:
+                from warp2.tags.media.door import MEDIA_DOORS
+                for door in MEDIA_DOORS.values():
+                    got = door.read_picture(path)
+                    if got is not None:
+                        return got
+            except ImportError:
+                pass
         from PIL import Image
 
         from .camera_record import CameraRecord
@@ -126,7 +137,30 @@ class SoundSamplesReader:
     modality, shape = "sound samples", Shape(0, True)
 
     def read(self, path, origin: Origin | None = None) -> tuple:
-        """Intention: every channel, every sample, at the file's own rate and bit depth."""
+        """Intention: every channel, every sample, at the file's own rate and bit depth (or from MediaDoor when the
+        WAV file is in deep storage)."""
+        if not Path(path).is_file():
+            try:
+                from warp2.tags.media.door import MEDIA_DOORS
+                for door in MEDIA_DOORS.values():
+                    got = door.read_media(path)
+                    if got is not None:
+                        arr, kept = got
+                        meta_raw = kept.get("meta") or {}
+                        rate = int((meta_raw.get("rates") or {}).get("sample_rate", 16000))
+                        width = int((meta_raw.get("extra") or {}).get("sample_width", arr.dtype.itemsize))
+                        return arr, Metadata(
+                            self.modality,
+                            self.shape.name(),
+                            list(arr.shape),
+                            str(arr.dtype),
+                            rates={"sample_rate": rate},
+                            units="sample",
+                            origin=origin or Origin(source=str(path), how="media_small"),
+                            extra={"sample_width": width},
+                        )
+            except ImportError:
+                pass
         with wave.open(str(path), "rb") as sound:
             channels, width, rate = sound.getnchannels(), sound.getsampwidth(), sound.getframerate()
             raw = sound.readframes(sound.getnframes())

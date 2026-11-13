@@ -38,16 +38,42 @@ class ImageRunner:
         self.where = ""
 
     def half(self) -> bool:
-        """Intention: whether the folder holds the half-size weights."""
-        return any(self.path.rglob(f"*.{HALF}.safetensors"))
+        """Intention: whether the folder holds the half-size weights (on disk or in the small form)."""
+        if any(self.path.rglob(f"*.{HALF}.safetensors")):
+            return True
+        if self.small_home is not None:
+            from warp2.house.held_small.door import safe
+            kept_dir = self.small_home / safe(self.path.name)
+            if kept_dir.is_dir():
+                return any(f".{HALF}." in p.name for p in kept_dir.glob("*.json"))
+        return False
 
     def need(self) -> int:
-        """Intention: the bytes of the weights that will be loaded - the half-size ones when there are any."""
-        pattern = f"*.{HALF}.safetensors" if self.half() else "*.safetensors"
+        """Intention: the bytes of the weights that will be loaded - the half-size ones when there are any, from
+        disk or from their small forms when only those remain."""
+        is_half = self.half()
+        pattern = f"*.{HALF}.safetensors" if is_half else "*.safetensors"
         found = [f for f in self.path.rglob(pattern) if f.is_file()]
-        if not self.half():
+        if not is_half:
             found = [f for f in found if f".{HALF}." not in f.name]
-        return sum(f.stat().st_size for f in found) or sum(f.stat().st_size for f in self.path.rglob("*.bin"))
+        on_disk = sum(f.stat().st_size for f in found) or sum(f.stat().st_size for f in self.path.rglob("*.bin"))
+        if on_disk or self.small_home is None:
+            return on_disk
+        from warp2.house.held_small.door import safe
+        from warp2.record.kept_file import read_kept
+        kept_dir = self.small_home / safe(self.path.name)
+        if not kept_dir.is_dir():
+            return 0
+        total = 0
+        for item in kept_dir.glob("*.json"):
+            if is_half and f".{HALF}." not in item.name:
+                continue
+            if not is_half and f".{HALF}." in item.name:
+                continue
+            stamp = (read_kept(item, {}) or {}).get("stamp") or []
+            if stamp:
+                total += int(stamp[0])
+        return total
 
     def load(self) -> "ImageRunner":
         """Intention: the pipeline placed on the card, part by part onto it, or on the processor."""

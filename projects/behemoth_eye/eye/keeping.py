@@ -88,7 +88,7 @@ from .relations.link import Link
 from .tasks import Tasks
 from .token_concepts import TokenConcepts
 from .space_pair import SpacePair
-from .held_small.door import keep_beside, keep_home, read_beside, read_home
+from .held_small.door import has_beside, has_home, keep_beside, keep_home, read_beside, read_home
 
 # Intention: the ending a file has while it is being written, before it is moved into place.
 TEMPORARY = ".tmp"
@@ -461,11 +461,12 @@ def _lazy(eye, folder: Path, name: str, concept, device: str):
         # the parts the last look or lesson used, and nothing holds now, go before another is read.
         put_away_unused(eye, folder, device)
         make_room(eye, folder, device)  # Intention: on the card or off it (build log 320: room).
-        if path.is_file():
+        if path.is_file() or has_beside(path):
             ROOM["read_back"] += 1  # Intention: counted (build log 321).
             # Intention (Andrew, 2026-11-11 20:24, on loading from the tensor book with the pair files kept as the
             # fallback: "lets go with you recommendation"; BUILD_LOG 1547): the pair's small form is read while it
-            # still matches this file (eye/held_small/door.py); otherwise the file is read, as before.
+            # still matches this file (eye/held_small/door.py), or when only the small form is kept; otherwise the
+            # file is read, as before.
             saved = read_beside(path)
             if saved is None:
                 saved = torch.load(path, weights_only=False, map_location=where_to_load(device))

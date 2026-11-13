@@ -412,6 +412,10 @@ class WebReader:
             return next((r["rest"]["dehydrated_entry"] for r in records if "dehydrated_entry" in r.get("rest", {})), {})
         if form == "dehydrated entries":
             return [r["rest"]["dehydrated_entry"] for r in records if "dehydrated_entry" in r.get("rest", {})]
+        if form == "dehydrated media tag":
+            return next((r["rest"]["dehydrated_media_tag"] for r in records if "dehydrated_media_tag" in r.get("rest", {})), {})
+        if form == "dehydrated media tags":
+            return [r["rest"]["dehydrated_media_tag"] for r in records if "dehydrated_media_tag" in r.get("rest", {})]
         if form == "dehydrated tags":
             return next((r["rest"]["dehydrated_tags"] for r in records if "dehydrated_tags" in r.get("rest", {})), [])
         tags = rebuilt(records, weights)

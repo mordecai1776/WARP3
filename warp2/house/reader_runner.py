@@ -54,6 +54,9 @@ class ReaderRunner:
 
     def need(self) -> int:
         """Intention: the bytes this model takes as it is loaded."""
+        if self.small_home is not None:
+            from warp2.house.held_small.door import door_of
+            door_of(self.small_home)
         from warp2.room.split_load import loaded_bytes
         return loaded_bytes(self.path, "float32")
 

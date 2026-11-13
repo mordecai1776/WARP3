@@ -73,6 +73,9 @@ class TextRunner:
 
     def need(self) -> int:
         """Intention: the bytes this model takes as it will be loaded."""
+        if self.small_home is not None:
+            from warp2.house.held_small.door import door_of
+            door_of(self.small_home)
         from warp2.room.split_load import loaded_bytes
         return loaded_bytes(self.path, self._type())
 
@@ -133,7 +136,7 @@ class TextRunner:
         """Intention: the model's words for one prompt, at most `tokens` new tokens."""
         import torch
         inputs = self.tokenizer(chat_text(self.tokenizer, prompt), return_tensors="pt")
-        device = next(self.model.parameters()).device
+        device = next((p.device for p in self.model.parameters() if p.device.type != "meta"), torch.device("cpu"))
         # Intention: only what every language model takes - a tokenizer's other outputs (token_type_ids) are refused
         # by generate on some versions of transformers.
         inputs = {k: inputs[k].to(device) for k in ("input_ids", "attention_mask") if k in inputs}

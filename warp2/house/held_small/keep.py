@@ -62,6 +62,13 @@ class KeepAll:
                          f"{size / 2**20:.0f} MB in {time.time() - began:.0f} s")
         return done
 
+    def separate_epoch(self, max_tensors: int = 64, time_budget_s: float = 1.5) -> dict:
+        """Intention (Andrew, 2026-11-11 22:02-22:25): run one bounded epoch of tensor separation (BaseDiff, Chunked,
+        SetGroup) on the house's tensor book, judged by time and byte gain and verified bit-for-bit."""
+        from projects.behemoth_eye.eye.held_small.epochs import ModelSeparationEpochs
+        book = self.door._form().book
+        return ModelSeparationEpochs(book, max_tensors=max_tensors, time_budget_s=time_budget_s).run_epoch()
+
 
 def main(argv=None) -> int:
     """Intention: the door - the WARP's root and state."""

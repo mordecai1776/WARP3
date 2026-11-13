@@ -60,6 +60,8 @@ class KeepKgSmallStep(Step):
         # Intention (Andrew 2026-11-12 09:38, BUILD_LOG 1569): "The small form of the kg should be the only thing there"
         # - the original text of every segment now held small goes to deep storage, checked there before it leaves.
         from warp2.tags.dehydrated.deep_storage import DeepStorage
+        from warp2.house.held_small.keep import KeepAll
+        from warp2.tags.media.door import media_door_of, media_home
         deep = DeepStorage(tags_dir)
         sent = deep.send()
         if sent["why"] and deep.folder() is not None:   # with no deep storage said the originals simply stay; the result says so
@@ -67,7 +69,17 @@ class KeepKgSmallStep(Step):
         elif sent["sent"]:
             self.shared.tell(f"Knowledge graph: {sent['sent']} original segment(s) sent to deep storage; "
                              f"the small form is what is there.")
+        model_epoch = KeepAll(self.shared.root, self.shared.state, say=lambda _line: None).separate_epoch(
+            max_tensors=32, time_budget_s=1.0
+        )
+        media_epoch = media_door_of(media_home(self.shared.state)).separate_epoch(
+            max_tensors=16, time_budget_s=0.5
+        )
         return {"did": "kept small" if not said["stopped"] else "stopped", **said,
                 "web_tag_design": design_report["chosen"]["name"],
                 "design_gain_bytes": design_report["gain_bytes"],
+                "model_epoch_upgraded": model_epoch["upgraded"],
+                "model_epoch_gain_bytes": model_epoch["gain_bytes"],
+                "media_epoch_upgraded": media_epoch["upgraded"],
+                "media_epoch_gain_bytes": media_epoch["gain_bytes"],
                 "sent_to_deep_storage": sent["sent"], "not_sent": sent["left"], "not_sent_why": sent["why"]}

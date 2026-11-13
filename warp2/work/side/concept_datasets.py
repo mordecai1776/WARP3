@@ -129,6 +129,11 @@ class ConceptDatasets:
                 for manifest in self.curator().discover_and_create_needed([name], min_samples=FIRST * (times + 1)):
                     samples = list(manifest.get("train_samples") or []) + list(manifest.get("test_samples") or [])
                     got += int(self.curator().ingest_into_visual_learning(samples, name) or 0)
+                    if samples:
+                        from warp2.tags.media.door import media_door_of, media_home
+                        media_door_of(media_home(self.state)).keep_dataset(
+                            f"concept_{name}_{times + 1}", name, "picture", samples
+                        )
             except Exception as failed:  # noqa: BLE001 — one concept's asking never stops the others
                 error = f"{type(failed).__name__}: {failed}"
             kept[name] = {"times": times + 1, "at": now, "got": int(kept.get(name, {}).get("got", 0)) + got}

@@ -73,6 +73,12 @@ def is_dehydrated_entry(item) -> bool:
             and "tags" in item and is_dehydrated_records(item.get("tags")))
 
 
+def is_media_tag_entry(item) -> bool:
+    """Intention: whether `item` is a dehydrated media or dataset tag entry ({'media_tag': '<mt:...>', ...})."""
+    return (isinstance(item, Mapping) and not item.get("web_tag") and "holds" not in item
+            and bool(item.get("media_tag") or (item.get("dehydrated") and item.get("samples") is not None)))
+
+
 def _tree_tokens(records: list) -> list:
     """Intention: a dehydrated Tree record list ([['s', ...], ['t', ...]]) read as nested TagTokens."""
     built: list[TagToken] = []
@@ -119,6 +125,30 @@ def token_of(item) -> TagToken:
         weight = float(raw["weight"]) if "weight" in raw else 1.0
         return TagToken(kind, weight, _tree_tokens(raw["tags"]),
                         {"dehydrated_entry": raw, "act": act})
+    if is_media_tag_entry(item):
+        raw = dict(item)
+        holds: list[TagToken] = []
+        if raw.get("subject"):
+            holds.append(TagToken(f"subject:{raw['subject']}", 1.0, [], {"kind": "subject"}))
+        if raw.get("modality"):
+            holds.append(TagToken(f"modality:{raw['modality']}", 1.0, [], {"kind": "modality"}))
+        flower = raw.get("flower") if isinstance(raw.get("flower"), Mapping) else {}
+        if flower.get("flower_tag"):
+            fl_children = [
+                TagToken(f"angle:{flower.get('angle_deg', 0.0)}", 1.0, [], {"kind": "angle"}),
+                TagToken(f"scale:{flower.get('scale', 1.0)}", 1.0, [], {"kind": "scale"}),
+            ]
+            for idx, r_val in enumerate(flower.get("radial_rings") or ()):
+                fl_children.append(TagToken(f"ring:{idx}", float(r_val), [], {"kind": "ring"}))
+            holds.append(TagToken(str(flower["flower_tag"]), 1.0, fl_children, {"kind": "flower", "flower": dict(flower)}))
+        for frame in (raw.get("time_tags") or ()):
+            if isinstance(frame, Mapping) and frame.get("tag"):
+                holds.append(TagToken(str(frame["tag"]), 1.0, [], {"kind": "time_frame", "frame": dict(frame)}))
+        for sample_tag in (raw.get("samples") or ()):
+            holds.append(TagToken(str(sample_tag), 1.0, [], {"kind": "dataset_sample"}))
+        head_name = str(raw.get("media_tag") or f"dataset:{raw.get('id', 'set')}")
+        weight = float(raw["weight"]) if "weight" in raw else 1.0
+        return TagToken(head_name, weight, holds, {"dehydrated_media_tag": raw})
     item = dict(item)
     if "name" not in item:
         raise ValueError(f"a tag needs a name, got keys {sorted(item)}")
@@ -130,7 +160,7 @@ def token_of(item) -> TagToken:
 def is_named_numbers(tags) -> bool:
     """Intention: a plain {name: number} record, as the WARP's parts were given, rather than a formed tag."""
     return (isinstance(tags, Mapping) and "name" not in tags
-            and not is_web_tag_entry(tags) and not is_dehydrated_entry(tags)
+            and not is_web_tag_entry(tags) and not is_dehydrated_entry(tags) and not is_media_tag_entry(tags)
             and all(isinstance(v, (int, float, bool, np.number)) for v in tags.values()))
 
 
@@ -138,8 +168,8 @@ def tokens_of(tags) -> tuple:
     """Any accepted form as (tokens, the form it came in).
 
     Intention: named numbers are each a tag with that weight; dehydrated web
-    tags and dehydrated Tree records keep their dehydrated structure; one formed
-    tag is a line of one; a list is a line of many.
+    tags, media tags, and dehydrated Tree records keep their dehydrated
+    structure; one formed tag is a line of one; a list is a line of many.
     """
     if is_named_numbers(tags):
         return [TagToken(str(k), float(v)) for k, v in tags.items()], "named numbers"
@@ -147,6 +177,8 @@ def tokens_of(tags) -> tuple:
         return [token_of(tags)], "dehydrated web tag"
     if is_dehydrated_entry(tags):
         return [token_of(tags)], "dehydrated entry"
+    if is_media_tag_entry(tags):
+        return [token_of(tags)], "dehydrated media tag"
     if is_dehydrated_records(tags):
         records = [list(r) for r in tags]
         roots = _tree_tokens(records)
@@ -160,4 +192,6 @@ def tokens_of(tags) -> tuple:
         return [token_of(t) for t in items], "dehydrated web tags"
     if items and all(is_dehydrated_entry(t) for t in items):
         return [token_of(t) for t in items], "dehydrated entries"
+    if items and all(is_media_tag_entry(t) for t in items):
+        return [token_of(t) for t in items], "dehydrated media tags"
     return [token_of(t) for t in items], "tags"

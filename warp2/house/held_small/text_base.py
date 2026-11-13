@@ -57,15 +57,18 @@ class TextBase:
         return {"": 0 if asked.get("device_map") == "auto" and torch.cuda.is_available() else "cpu"}
 
     def load(self, path, load_as: str, placed: dict):
-        """Intention: the model, filled and placed; None when its weight files must be read instead."""
+        """Intention: the model, filled and placed (streaming offloaded layers from the book when split to disk);
+        None when its weight files must be read instead."""
         files = weight_files(path, door=self.door)
         tensors = self.door.whole(path, files) if files else None
-        if tensors is None or placed.get("where") == TO_DISK:
+        asked = placed.get("kwargs") or {}
+        if tensors is None or (placed.get("where") == TO_DISK and "max_memory" not in asked):
             return None
         import torch
         from accelerate import dispatch_model, init_empty_weights
         from transformers import AutoConfig, AutoModelForCausalLM, GenerationConfig
         from warp2.house.held_small.filled import Filled
+        from warp2.house.held_small.floating_buffer import FloatingLayerBuffer
         kind = getattr(torch, load_as)
         config = AutoConfig.from_pretrained(str(path))
         with init_empty_weights():
@@ -73,17 +76,20 @@ class TextBase:
         model.tie_weights()
         device_map = self.places(model, kind, placed)
         if any(str(where) == "disk" for where in device_map.values()):
-            return None
-        filled = Filled(self.door)
-        filled.fill(model, tensors, kind, device_map)
-        model.tie_weights()
-        filled.whole(model)
-        if not self.door.still(path, files):   # BUILD_LOG 1568: a weight file written again while this was filled may have had its places given away
-            return None
-        if len(set(device_map.values())) == 1:
-            model = model.to(next(iter(device_map.values())))
+            FloatingLayerBuffer(self.door, tensors, kind, device_map).fill_and_attach(model)
+            if not self.door.still(path, files):
+                return None
         else:
-            model = dispatch_model(model, device_map=device_map)
+            filled = Filled(self.door)
+            filled.fill(model, tensors, kind, device_map)
+            model.tie_weights()
+            filled.whole(model)
+            if not self.door.still(path, files):   # BUILD_LOG 1568: a weight file written again while this was filled may have had its places given away
+                return None
+            if len(set(device_map.values())) == 1:
+                model = model.to(next(iter(device_map.values())))
+            else:
+                model = dispatch_model(model, device_map=device_map)
         model.config.name_or_path = str(path)
         if model.can_generate() and (Path(path) / "generation_config.json").is_file():
             model.generation_config = GenerationConfig.from_pretrained(str(path))
