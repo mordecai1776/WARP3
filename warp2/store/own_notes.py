@@ -27,6 +27,14 @@
 #    with the smallest note about said thing what it proves what it does not
 #    and what it infers"; 15:14: "the warp should use the tools it already has".
 #    BUILD_LOG 2534.
+#  Since BUILD_LOG 2558 (2026-12-03, asked by Muse for the audit Codex runs): a note keeps READ_AS_OF, the newest
+#    valid_from among the facts it was read from, so store.as_of(read_as_of, source) gives back the very facts
+#    the note was made from - its input, not only "consistent with history".
+#  Since BUILD_LOG 2559 (2026-12-03, Codex 755 carried by Muse 2991): that claim was WRONG. A fact that ended after
+#    the newest valid_from (A from t1, B from t2, A ended t3 > t2, read after t3) comes back from as_of(t2) though
+#    the note never read it. So READ_AS_OF is only the newest start among the facts read. A note now also keeps
+#    READ_FACTS, the keys of the very facts it read; a key is the fact's content (schema.fact_key), so read_back()
+#    gives back exactly the note's input, ended facts or not.
 # ============================================================================
 """The warp's own first note on a thing, read out of what the store already holds and how it is graded."""
 from __future__ import annotations
@@ -50,6 +58,11 @@ def _text(store, fact: dict) -> str:
 # change to what a part means reaches the notes already written and not only the new ones.
 FORM = "what the data tells us"
 LINE = "\n"
+# Intention: the name of the fact on a note that says up to when its source was read (BUILD_LOG 2558).
+READ_AS_OF = "read_as_of"
+# Intention: the name of the fact on a note that lists the keys of every fact it was read from, one per line, sorted
+# (BUILD_LOG 2559) - the note's input by identity, not by a moment.
+READ_FACTS = "read_facts"
 
 
 def _told(store, fact: dict) -> str:
@@ -67,12 +80,19 @@ def four_parts(store, source: str) -> dict:
     (Andrew, 2026-12-02 15:39): what those facts actually say, and what it tells it ABOUT - the things it is
     linked to. Before, INFERS was only the list of links, which is where the data points and not what it says.
     A thing nothing is said of gives an empty SAYS, and no note is written for it."""
-    said = [fact for fact in store.current(subject=str(source)) if fact.get("attr")]
-    links = [fact for fact in store.current(subject=str(source)) if not fact.get("attr") and fact.get("object")]
+    held = store.current(subject=str(source))
+    said = [fact for fact in held if fact.get("attr")]
+    links = [fact for fact in held if not fact.get("attr") and fact.get("object")]
+    # Intention: the moment the reading stands at - the newest valid_from of every fact read, from ONE read of the
+    # source, so the moment and the parts cannot come from two different looks at it.
+    read_as_of = max((str(fact.get("valid_from") or "") for fact in said + links), default="")
+    # Intention: the input by identity, from the same read - what a moment alone cannot say (Codex 755).
+    read_facts = LINE.join(sorted({str(fact["key"]) for fact in said + links if fact.get("key")}))
     told = sorted((fact for fact in said if str(fact["attr"]) != "kind"), key=lambda fact: str(fact["attr"]))
     kind = next((str(fact.get("value")) for fact in said if str(fact["attr"]) == "kind"), "")
     if not told:
-        return {"says": "", "proves": "", "does_not_prove": "", "infers": "", "grade": grounding.NOT_KNOWN}
+        return {"says": "", "proves": "", "does_not_prove": "", "infers": "", "grade": grounding.NOT_KNOWN,
+                READ_AS_OF: read_as_of, READ_FACTS: read_facts}
     names = sorted({str(fact["attr"]) for fact in told})
     proves = sorted({str(fact["attr"]) for fact in told if grounding.of(fact) >= ON_GROUND})
     only_said = sorted({f"{fact['attr']} ({grounding.NAMES.get(grounding.of(fact), grounding.of(fact))})"
@@ -82,7 +102,8 @@ def four_parts(store, source: str) -> dict:
     return {"says": f"{kind or 'a thing'} holding: {', '.join(names)}",
             "proves": LINE.join(proves), "does_not_prove": LINE.join(only_said), "infers": LINE.join(tells),
             # Intention: as sure as the LEAST sure thing it tells - every fact it holds is in what it tells us.
-            "grade": min(int(grounding.of(fact)) for fact in told)}
+            "grade": min(int(grounding.of(fact)) for fact in told), READ_AS_OF: read_as_of,
+            READ_FACTS: read_facts}
 
 
 def write_first(store, source: str) -> str:
@@ -97,7 +118,22 @@ def write_first(store, source: str) -> str:
         note = notes.write(store, str(source), BY, parts["says"], parts["proves"], parts["does_not_prove"],
                            parts["infers"], level=parts["grade"])
         store.assert_fact(note, "has", attr="form", value=FORM)
+        if parts.get(READ_AS_OF):
+            store.assert_fact(note, "has", attr=READ_AS_OF, value=parts[READ_AS_OF])
+        if parts.get(READ_FACTS):
+            store.assert_fact(note, "has", attr=READ_FACTS, value=parts[READ_FACTS])
     return note
+
+
+def read_back(store, note: str) -> list:
+    """Intention: the very facts a note was made from, by the keys it kept - ended ones too - and nothing it did
+    not read. A note written before BUILD_LOG 2559 kept no keys and gives back nothing (its input is unknown)."""
+    rows = [row for row in store.current(subject=str(note)) if row.get("attr") == READ_FACTS]
+    if not rows:
+        return []
+    listed = rows[0].get("value") if not rows[0].get("evidence") else store.payload(rows[0])
+    kept = [store.stood(key) for key in str(listed or "").split(LINE) if key]
+    return [row for row in kept if row]
 
 
 def waiting(store, sources) -> list:

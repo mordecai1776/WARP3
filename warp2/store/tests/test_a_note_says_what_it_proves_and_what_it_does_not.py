@@ -17,6 +17,7 @@ from __future__ import annotations
 
 from warp2.store import layers, notes
 from warp2.store.store import Store
+from warp2.tags import grounding
 
 
 def a_store(tmp_path):
@@ -152,7 +153,10 @@ def test_a_note_written_under_who_is_speaking_is_graded_and_sorts_first(tmp_path
     store = a_store(tmp_path)
     try:
         notes.write(store, "paper:one", "maker:quiet", says="something nobody vouched for")
-        notes.write(store, "paper:one", "maker:trusted", says="something somebody stood behind", level=90)
+        notes.write(store, "paper:one", "maker:trusted", says="something somebody stood behind",
+                    # Intention (BUILD_LOG 2558): a grade ON the ladder (0..5, Andrew's word). The old 90 was off it,
+                    # and since 2556 a grade off the ladder is read as no grade, which is what that rule is for.
+                    level=grounding.CHECKED)
         held = notes.notes_on(store, "paper:one")
         assert len(held) == 2
         assert held[0][notes.BY] == "maker:trusted" and held[1][notes.BY] == "maker:quiet"

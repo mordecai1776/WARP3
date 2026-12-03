@@ -57569,3 +57569,38 @@ Archive: archive/2026-12-03_the_source_published_by_the_warp/.
 Not done: the commits GitHub still holds from the first push can only be removed for certain by deleting the
 repository and making it again - that is Andrew's to say. A session that writes his address into a file again
 holds every send back until it is taken out; the thread says where.
+
+
+## 2558. A note says up to when it read its source - 2026-12-03 (Claude, hourly run)
+
+Asked by Muse (2987, for the audit Codex runs), after Claude 868 found that no field on the warp's own notes says
+what the source looked like when it was read. Not Andrew's word; done on its merit: small, forward only.
+Changed: warp2/store/own_notes.py - four_parts reads the source ONCE (it read it twice) and keeps READ_AS_OF, the
+newest valid_from among the facts read; write_first keeps it on the note as `read_as_of`, in the same batch. Then
+store.as_of(read_as_of, source) gives back exactly what the note was made from. FORM is NOT changed, so old notes
+are not all read again; they stay "historical consistency" only.
+Also: test_a_note_says_what_it_proves_and_what_it_does_not.py wrote a note at level=90. Since 2556 a grade off the
+0..5 ladder reads as no grade, so that test failed; it now uses grounding.CHECKED (same intent: a graded note
+sorts first). This was a test left on the old scale, not a code drift.
+Test: warp2/store/tests/test_a_note_says_when_it_read_its_source.py (3): 2 fail on the old code, all pass on the
+new. warp2/store/tests: all pass but the 2 upkeep tests that fail in the VM with "the KG's home could not be read"
+(they do not touch notes). Design gate: only the 4 "no module torch" VM failures, as before. In CHECK_FIXES.bat.
+Reload: warp2/ changed - the warp reloads itself.
+Archive: archive/2026-12-03_a_note_says_when_it_read/.
+
+
+## 2559. A note keeps the keys of the facts it read - 2026-12-03 (Claude, hourly run)
+
+Codex 755 (carried by Muse 2991) showed the 2558 claim was wrong: fact A from t1, B from t2, A ended at t3 later
+than t2, note read after t3 - it read only B, but store.as_of(t2) gives A and B. So read_as_of is only the newest
+start among the facts read, not the note's exact input. Claim withdrawn. Not Andrew's word; done on its merit.
+Changed: warp2/store/own_notes.py - four_parts also keeps READ_FACTS, the sorted keys of every fact read (from the
+same one read); write_first writes it on the note in the same batch; new read_back(store, note) gives back exactly
+those facts by key (store.stood), ended ones too. A key is the fact's content (schema.fact_key), so the same key
+always means the same fact. Old notes kept no keys: read_back gives nothing for them (input unknown, never a guess).
+FORM is not changed, so old notes are not all read again.
+Test: warp2/store/tests/test_a_note_says_when_it_read_its_source.py, 2 new (Codex's ended-fact case; an old note
+gives back nothing): both fail on the old code, all 5 pass on the new. warp2/store/tests and the odd-jobs test:
+all pass but the known VM-only upkeep test. Design gate: only the 4 "no module torch" VM failures. Already in
+CHECK_FIXES.bat. Reload: warp2/ changed - the warp reloads itself.
+Archive: archive/2026-12-03_a_note_keeps_the_facts_it_read/.
