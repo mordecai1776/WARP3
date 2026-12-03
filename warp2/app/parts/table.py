@@ -49,19 +49,38 @@ class Table(TableWidget):
         Intention: a table filled again does not jump — the same row stays
         picked and the view stays where it was.
         """
+        # Intention (BUILD_LOG 2553; Andrew, 2026-12-02 22:52: "let's have the window take first priority"): ONLY WHAT
+        # CHANGED IS TOUCHED. The window's own record of its freezes (state/diagnostics/ui_stalls.jsonl), 107
+        # minutes on 2026-12-02/03: 497 freezes, 416 s in all, and 313 s of that was here - every reading made
+        # every cell again, and each new cell made the columns measure every row again (sizeHint). The free
+        # memory was 2.5 GB in the middle, so it was this work and not the machine. Now a reading the same as
+        # the one shown does nothing, and otherwise only the cells whose words or colour changed are written.
+        keys = list(keys) if keys is not None else [str(v[0]) if v else "" for v in rows]
+        wanted = [[("" if value is None else str(value), value,
+                    colours[(r, c)] if colours and (r, c) in colours else "#F1F5F9")
+                   for c, value in enumerate(values)] for r, values in enumerate(rows)]
+        shown = getattr(self, "_shown", None)
+        if shown == wanted and keys == self.keys:
+            return
         picked = self.picked()
         self.setUpdatesEnabled(False)
-        self.setRowCount(len(rows))
-        for r, values in enumerate(rows):
-            for c, value in enumerate(values):
-                item = QTableWidgetItem("" if value is None else str(value))
-                item.setData(Qt.ItemDataRole.UserRole, value)
-                if colours and (r, c) in colours:
-                    item.setForeground(QColor(colours[(r, c)]))
+        if self.rowCount() != len(wanted):
+            self.setRowCount(len(wanted))
+            shown = None                                  # rows came or went: what was shown no longer lines up
+        for r, cells in enumerate(wanted):
+            before = shown[r] if shown is not None and r < len(shown) else []
+            for c, (words, value, colour) in enumerate(cells):
+                if c < len(before) and before[c] == (words, value, colour) and self.item(r, c) is not None:
+                    continue
+                item = self.item(r, c)
+                if item is None:
+                    item = QTableWidgetItem(words)
+                    self.setItem(r, c, item)
                 else:
-                    item.setForeground(QColor("#F1F5F9"))
-                self.setItem(r, c, item)
-        self.keys = list(keys) if keys is not None else [str(v[0]) if v else "" for v in rows]
+                    item.setText(words)
+                item.setData(Qt.ItemDataRole.UserRole, value)
+                item.setForeground(QColor(colour))
+        self._shown, self.keys = wanted, keys
         if picked in self.keys:
             self.selectRow(self.keys.index(picked))
         self.setUpdatesEnabled(True)

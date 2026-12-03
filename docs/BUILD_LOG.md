@@ -57431,3 +57431,43 @@ No key or password was found in the tracked files.
   WARP2 README of 2026-08-30 is kept at docs/history/README_WARP2_2026_08_30.md.
 NOT DONE: nothing pushed; documentation taken from the KG. No reload: nothing the warp loads was changed.
 Fault scan 0 new. Archive: archive/2026-12-03_readme_for_a_reader/README.md.
+
+## 2553. The window's two largest freezes, read from its own record - 2026-12-03 (Claude, chat session)
+THE RECORD (state/diagnostics/ui_stalls.jsonl, 23:02 to 00:49 local, 107 minutes, the window above normal): 497
+freezes, 416 s frozen in all (6.5% of the time), 100 of a second or more, 25 of three seconds or more, longest 5.1 s.
+Free memory at the freezes: 2,476 MB in the middle (least 256). Pages read back during one: 1,661 in the middle. So
+these were the window's own work, not the machine short of memory.
+- 313 s of the 416: the home page's table of latest actions (pages/home.py draw -> parts/table.py fill, and the
+  columns measuring every row for each new cell). Table.fill now does nothing for a reading the same as the one
+  shown and otherwise writes only the cells that changed.
+- 79 s (77 freezes) + 13 s: the reading saved for the next window, written (to OneDrive) and turned into text on the
+  window's thread (feed.py _gathered). Both are now done by the window's reader; one save at a time; its cost still
+  paces it.
+Next in the record, not done: qfluentwidgets reading its style sheet file for each new widget (38 s + 12 s), the
+tiles made again (19 s).
+1 new test file (2 tests, PC only - they need Qt). In CHECK_FIXES.bat. Fault scan: see below.
+Reload: the window rebuilds itself once. Archive: archive/2026-12-03_the_table_and_the_save_off_the_windows_thread/.
+ALSO SEEN 00:49: the reload of 2546/2551 was taken at 00:33 local when do_work ended (3 h 34 min); the runner was
+started again at 00:42. dehydrate_what_is_not and find_what_needs_tags ran as odd jobs minutes later - the first
+side steps done in spare memory in sixteen hours (2546).
+
+
+## 2554. A kept spans file uses the spans miner in the quick registry - 2026-12-03 (Codex, hourly worker)
+
+Observed in state/room/odd_job_dehydrate_what_is_not.log at00:46:27 local: the newly resumed odd job crashed with
+KeyError14 in KindsTurn._mine_spans. The same failure is present in older attempts. Main-journal error counts
+miss this child failure. Cause: Spans(number14) is intentionally in quick_ways and ways, not keeping_ways (the
+whole-file draw); later mining nevertheless indexed self.keeping[14]. Changed that lookup to self.quick[SPANS].
+No codec added to the whole-file draw, no missing entry swallowed, no format change or live conversion replay.
+The existing byte-identical readback check before replacement is unchanged.
+Archive: archive/2026-12-03_codex_spans_mine_registry/ (keep.py and its test file before edits).
+New regression uses the real registries and a controlled miner: old code raises the exact KeyError14 (1failed,
+1.05s); fixed code passes, reaches its spans miner, preserves the pack and marks it mined (1passed0.73s).
+Regression plus both design gates:66passed10.12s. Three focused spans tests (later-turn mining, quick readback,
+unknown newer codec rejected):3passed1.71s. Two temporal-store fixture tests also passed0.58s for the separate
+relay audit; they do not prove live historical-note fidelity. Fault scans0new before/after; headers/intentions
+empty. The test file was already in CHECK_FIXES.bat line208, so the new regression is included there.
+A broader file run completed five tests, then was stopped by Codex during a long integration mining fixture to
+bound work on the live machine; it is not reported as a complete suite pass.
+Next: observe a naturally scheduled dehydrate_what_is_not child with this source. No direct start, restart,
+pack migration or old-data rewrite performed. A crash-free natural completion remains unverified.

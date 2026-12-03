@@ -217,7 +217,8 @@ class KindsTurn:
                 return
         except OSError:  # fault: ok a file in use or gone now is the next turn's
             return
-        got = self.keeping[SPANS].improve(raw, memoryview(packs.read(name))[1:])
+        # Intention: spans are offered by quick_ways, not the whole-file draw; later turns use their own miner.
+        got = self.quick[SPANS].improve(raw, memoryview(packs.read(name))[1:])
         if got is None:
             packs.note(name, mined=True)   # nothing left to mine now: the whole form is mined, or no span fitted
             return

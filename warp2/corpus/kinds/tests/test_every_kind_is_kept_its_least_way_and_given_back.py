@@ -37,6 +37,31 @@ from warp2.corpus.kinds.png_chunks import made
 from warp2.corpus.kinds.png_filters import refiltered
 from warp2.corpus.kinds.way import given_back, kept_form, keeping_ways, ways
 
+
+def test_a_kept_spans_file_is_mined_by_its_quick_way(tmp_path, monkeypatch):
+    """Intention: spans belong to quick ways, not whole-file draws; later mining must use that same registry."""
+    path = tmp_path / "held.bin"
+    path.write_bytes(b"the original bytes")
+    turn = KindsTurn(tmp_path / "state")
+    number = keep_module.SPANS
+    assert number in turn.quick and number not in turn.keeping
+    seen = []
+
+    def improve(raw, body):
+        """Intention: observe the existing spans form reaching its own miner, with nothing left to change."""
+        seen.append((raw, bytes(body)))
+        return None
+
+    monkeypatch.setattr(turn.quick[number], "improve", improve)
+    packs = packs_of(turn.state, "held")
+    form = kept_form(number, b"the existing spans body")
+    packs.add(path.name, ".bin", number, form, path.stat().st_mtime_ns, path.stat().st_size, "fixture")
+    turn.packs["held"] = packs
+    turn._mine_spans("held", path.name, path, path.stat().st_mtime_ns, ".bin", {"n": len(form)})
+    assert seen == [(path.read_bytes(), b"the existing spans body")]
+    assert packs.read(path.name) == form
+    assert packs.entry(path.name)["mined"] is True
+
 SEED = 7
 
 

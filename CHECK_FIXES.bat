@@ -846,7 +846,8 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/work/side/tests/test_the_front_list_shares_its_turns.py ^
   warp2/tags/dehydrated/tests/test_a_form_four_segment_lives_in_its_own_file.py ^
   warp2/app/tests/test_the_window_says_when_it_froze_and_where.py ^
-  warp2/room/tests/test_the_window_goes_first_and_the_work_stands_behind.py
+  warp2/room/tests/test_the_window_goes_first_and_the_work_stands_behind.py ^
+  warp2/app/tests/test_a_table_filled_again_touches_only_what_changed.py
 
 
 

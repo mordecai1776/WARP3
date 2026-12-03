@@ -319,15 +319,34 @@ class Feed(QObject):
         self.history.add("sunk", ledger.get("sunk"))
         # Intention (BUILD_LOG 1644c): the reading now comes after every part, so it is saved for the next window paced
         # by what saving it costs (times COST_TIMES, never under LEAST_PAUSE), not every time.
-        if self.cache_clock.due():
-            began = time.monotonic()
-            try:
-                from warp2.util import atomic_write_bytes
+        if self.cache_clock.due() and not getattr(self, "_saving", False):
+            # Intention (BUILD_LOG 2553): THE SAVE IS NOT DONE ON THE WINDOW'S THREAD. The window's record of its
+            # freezes, 2026-12-02/03: 77 freezes and 79 s were this write (the file is on OneDrive) and 13 s more
+            # the turning of the reading into text before it. Both are done by the window's reader now; what the
+            # save cost is still told to the clock that paces it, and one save is under way at a time.
+            self._saving = True
+            target = self.cache_file
+
+            def save() -> float:
+                """Intention: off the window's thread - the reading as text, written whole; the seconds it took."""
                 import json
-                atomic_write_bytes(self.cache_file, json.dumps(snap).encode("utf-8"))
-            except Exception as exc:
-                noted("warp2/app/feed.py:Feed._gathered", exc)
-            self.cache_clock.ended(time.monotonic() - began)
+                from warp2.util import atomic_write_bytes
+                began = time.monotonic()
+                atomic_write_bytes(target, json.dumps(snap).encode("utf-8"))
+                return time.monotonic() - began
+
+            def saved(seconds) -> None:
+                """Intention: back on the window's thread - the cost told to the pace; the next save may go."""
+                self._saving = False
+                self.cache_clock.ended(float(seconds))
+
+            def not_saved(words) -> None:
+                """Intention: a save that fell over is said; the next one may go."""
+                self._saving = False
+                noted("warp2/app/feed.py:Feed._gathered.save", RuntimeError(str(words)))
+
+            from warp2.app.parts.worker import later
+            later(save, saved, not_saved)
         self.snapshot.emit(snap)
 
     def _quick(self, stand: dict) -> None:
