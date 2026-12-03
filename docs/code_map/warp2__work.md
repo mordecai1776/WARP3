@@ -1,6 +1,6 @@
 # `warp2/work`
 
-124 files of code (25,403 lines), 145 test files (18,080 lines). Made by `bench/code_map.py` from each file's own header.
+125 files of code (25,451 lines), 145 test files (18,080 lines). Made by `bench/code_map.py` from each file's own header.
 
 ## Code
 
@@ -744,6 +744,14 @@ The warp's own turn at publishing: the public seed when the seed moved, and ever
 - **Uses:** warp2/publish/publisher.py (Publisher), warp2/work/side/step.py, warp2/work/side/shared.py (tell).
 - **User intention:** "we need an automatic." (BUILD_LOG 1492.)
 
+### `warp2/work/side/publish_source.py` (43 lines)
+
+The warp's own turn at sending its source: what changed in the tree since the last send, checked, recorded and sent to the tree's own repository - so what a reader outside sees is never more than a turn behind the tree. With nothing new, or the folder not connected, it costs a listing and says nothing. A turn that held something back says what kind of thing and where.
+
+- **Used by:** warp2/work/side/turns.py (ORDER).
+- **Uses:** warp2/publish/source_publisher.py (SourcePublisher), warp2/work/side/step.py, warp2/work/side/shared.py (tell).
+- **User intention:** "And does this update the same as the seed" - 03:15: "Do so".
+
 ### `warp2/work/side/raw_capture_backlog.py` (60 lines)
 
 The Eye's raw capture generations written before they were dehydrated when made, settled by the Warp itself: each turn, one bounded batch — dehydrated into the KG, read back byte for byte, and only then its original compressed and the change logged (raw_captures.py `settle`). The batch runs in a child process, so the bytes it reads are let go when it ends and the runner never grows. The cadence spaces the turns by what each one cost (its ordinary share), so training keeps the machine. A generation already settled has no plain original and is never listed again; when none is left, a turn is one folder listing and does nothing.
@@ -902,7 +910,7 @@ When each side step last had its turn, kept on disk. The next turn goes to the d
 - **Uses:** warp2/util.py (atomic write); state/room/side_step_turns.json, written by warp2/room/side_step_jobs.py (an odd job's turn - read, never written, from here); stdlib json, time.
 - **User intention:** 2026-09-24: "are all of the systems working, and is anything left out." Four side steps (weigh_the_gate, break_down_parts, refine_datasets, tend_the_fleet) had never run once: the turn order started again from the first step every time the warp restarted, and it restarts on every code change, so the steps at the end of the list never got a turn. 2026-12-01 (measured): and the odd jobs' turns were not in this book at all, so the rule above was being decided on half the record.
 
-### `warp2/work/side/turns.py` (1,075 lines)
+### `warp2/work/side/turns.py` (1,080 lines)
 
 Gives the side steps their turns inside Loop.run. At most one side step a pass, chosen in rotation from the ones the cadence says are due, and each one run through the pathway so it has a stop check, a deadline and a journal entry.
 

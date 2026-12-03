@@ -1,6 +1,6 @@
 # `warp2/tags`
 
-64 files of code (9,639 lines), 42 test files (5,301 lines). Made by `bench/code_map.py` from each file's own header.
+64 files of code (9,646 lines), 42 test files (5,301 lines). Made by `bench/code_map.py` from each file's own header.
 
 > The tag lane's closed segments, held small and read back exactly.
 
@@ -238,7 +238,7 @@ The families of tag types, each set by the action that applies them. A tag type 
 - **Uses:** nothing.
 - **User intention:** "the tag types have families that are determined by action like apply automatically".
 
-### `warp2/tags/grounding.py` (138 lines)
+### `warp2/tags/grounding.py` (145 lines)
 
 The KG's ground truth, and how sure everything else is. Every fact has a grade, set when it is written and kept on it as a signature: 5 stated     — Andrew said it 4 proven     — a test passed on the exact bytes, or code read it exactly from the tree or the record (a digest, what a file holds and defines) 3 checked    — from a source whose bytes were kept 2 judged     — every model judged it right 1 one model  — one model's word 0 not known  — nothing says where it came from 5 and 4 are the ground truth: logic and known results. Everything else is weighted by its grade. The writer that knows who is speaking says so (store.as_source); otherwise the fact's own shape decides (rule). A thing's grade is the best grade of what is true of it now.
 

@@ -1,6 +1,6 @@
 # `warp2/webs`
 
-33 files of code (4,840 lines), 28 test files (2,393 lines). Made by `bench/code_map.py` from each file's own header.
+33 files of code (4,840 lines), 29 test files (2,443 lines). Made by `bench/code_map.py` from each file's own header.
 
 ## Code
 
@@ -279,6 +279,7 @@ The use webs: groups found in the use links' strengths. Leiden is used when it i
 - `warp2/webs/tests/test_a_catch_up_counts_standing_and_stated_edges.py` - The old webs' catch-up says, beside its seconds and pairs, how many tag edges it asked about ("asked") and how many already stood ("standing"), so its tags-per-pair rate is read beside the work it did.
 - `warp2/webs/tests/test_a_catch_up_names_its_slow_part.py` - A catch-up of the old webs puts the seconds of each of its parts on its answer (so the receipt names the slow one), and says how far its taking-in has got while it runs.
 - `warp2/webs/tests/test_a_drifted_web_keeps_its_name_under_a_strict_vigilance.py` - The name-keeping bar is its own learned setting, apart from the vigilance (the join bar), and never stricter than it. A web that only drifted keeps its name when this turn's vigilance draw is strict.
+- `warp2/webs/tests/test_a_grade_off_the_ladder_is_not_a_grade.py` - A fact kept at a grade the ladder does not have (40, written before BUILD_LOG 2527) is graded by its own shape, never above Andrew's word, and labelling its thing does not stop assemble_webs with KeyError 40 (live, 2026-12-03 08:23 UTC).
 - `warp2/webs/tests/test_a_huge_record_does_not_stop_the_oracle.py` - On 2026-11-17 assemble_webs stopped after 5050 s with OverflowError in oracle.spread(): a web's use record had grown past 1e154, and squaring the total overflowed.
 - `warp2/webs/tests/test_an_oracle_line_carries_the_house_attempt_id.py` - The second half of request ids (BUILD_LOG 2250; the first half is 2249).
 - `warp2/webs/tests/test_an_unchanged_web_under_a_new_id_is_counted.py` - The meaning turn's record counts, apart from every other new id, the webs whose exact member set stood before under another id ("cause 1"), so a web that only changed its name is told from one that changed its members.

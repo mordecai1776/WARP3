@@ -45,7 +45,9 @@ and in the start gate: the warp does not start on code that added one.
    branch `work`, subject starting `Build <number>`, on the PC (never from a mounted copy: git must delete its
    own lock files). After a change to a header or a side step, run `python bench/code_map.py` and
    `python bench/clarity_maps.py` first so the maps are current. `python bench/repo_behind.py` says how far
-   behind the repository is. Never push; pushing is Andrew's word.
+   behind the repository is. Never push by hand: the warp sends `work` itself, after its checks
+   (warp2/work/side/publish_source.py, BUILD_LOG 2557). Never write a private address, key or password into
+   any file or commit - the send is held back for everyone until it is taken out.
 
 ## Paste into every hourly worker's prompt
 

@@ -101,7 +101,14 @@ def grade(row: dict, speaking=None) -> int:
 def of(row: dict) -> int:
     """Intention: the grade a stored fact carries; older facts, written before grades, are graded by their shape."""
     kept = row.get("proof")
-    return int(kept) if kept not in (None, "") else rule(row)
+    if kept in (None, ""):
+        return rule(row)
+    # Intention (BUILD_LOG 2556): A GRADE OFF THE LADDER IS NOT A GRADE. Notes written before 2527 were kept at 40
+    # on a ladder that ends at 5 (Andrew's word); read as is, one stood above his word and stopped assemble_webs
+    # with KeyError 40 (2026-12-03 08:23 UTC). Such a fact is graded by its own shape, as an ungraded one is -
+    # never guessed higher, and nothing kept is rewritten.
+    level = int(kept)
+    return level if NOT_KNOWN <= level <= STATED else rule(row)
 
 
 def weight(level: int) -> float:

@@ -78,6 +78,7 @@ from warp2.work.side.pairs import PairsStep
 from warp2.work.side.proofs import ProofStep
 from warp2.work.side.refine import RefineStep
 from warp2.work.side.publish import PublishStep
+from warp2.work.side.publish_source import PublishSourceStep
 from warp2.work.side.keep_kg_small import KeepKgSmallStep
 from warp2.work.side.dehydrate_rest import DehydrateRestStep
 from warp2.work.side.to_the_kg import ToTheKgStep
@@ -207,6 +208,10 @@ ORDER = (RefineStep, DoctorSweepStep, MakeEyeStep, TagCatchUpStep, PracticeStep,
          # machine, and sent to the public place (warp2/work/side/publish.py). After the seed and the share, so it
          # sends what they just made.
          PublishStep,
+         # Intention (Andrew, 2026-12-03 03:14: "And does this update the same as the seed" - "Do so"): the tree's
+         # own source, checked the same way and for his private words, recorded and sent to its own repository
+         # (warp2/work/side/publish_source.py).
+         PublishSourceStep,
          # Intention (Andrew, 2026-10-28; BUILD_LOG 868): the concept pairs fed by the dataset generation system.
          # (BUILD_LOG 895: kept last, where Andrew's design test reads it.)
          ConceptDatasetsStep,

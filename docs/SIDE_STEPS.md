@@ -2,7 +2,7 @@
 
 The loop's upkeep and practice, one turn each, in the order `warp2/work/side/turns.py` holds them. "Training" steps teach a model something; the rest keep something. Each line is what the step's own class says it is for. Made by `bench/clarity_maps.py`.
 
-**60 steps, 28 of them training.**
+**61 steps, 28 of them training.**
 
 | # | step | training | file | what its class says |
 |---:|---|---|---|---|
@@ -60,9 +60,10 @@ The loop's upkeep and practice, one turn each, in the order `warp2/work/side/tur
 | 52 | `grow_warp_seed` |  | `warp2/work/side/seed.py` | The seed grown from the tree as it is now. |
 | 53 | `share_public_kg` |  | `warp2/work/side/share.py` | This machine's public facts out to its feed, and every other machine's in. |
 | 54 | `publish_what_is_public` |  | `warp2/work/side/publish.py` | What is new for the outside, checked and sent. |
-| 55 | `feed_concept_datasets` |  | `warp2/work/side/concept_datasets_step.py` | the dataset generation system feeding the concept pairs, chosen by how little each has to learn from. |
-| 56 | `find_sentence_roles` |  | `warp2/work/side/sentence_roles.py` | The parts of a sentence, found from the warp's own words and kept. |
-| 57 | `learn_the_dehydrated_form` | yes | `warp2/work/side/dehydrated_lessons.py` | teach the Eye the dehydrated form, one segment of the record a turn. |
-| 58 | `write_the_warps_own_notes` |  | `warp2/work/side/kg_own_layers.py` | each turn, the warp's own first note on as many unread sources as the turn has time for. |
-| 59 | `combine_the_layers` |  | `warp2/work/side/kg_own_layers.py` | each turn, as much of the next layer as the turn has time for, made from the layers below. |
-| 60 | `check_the_inference_web` |  | `warp2/work/side/kg_checks.py` | the logic, maths and common-error passes over as much of the web as a turn holds. |
+| 55 | `publish_the_source` |  | `warp2/work/side/publish_source.py` | The tree's own source, checked and sent to its repository. |
+| 56 | `feed_concept_datasets` |  | `warp2/work/side/concept_datasets_step.py` | the dataset generation system feeding the concept pairs, chosen by how little each has to learn from. |
+| 57 | `find_sentence_roles` |  | `warp2/work/side/sentence_roles.py` | The parts of a sentence, found from the warp's own words and kept. |
+| 58 | `learn_the_dehydrated_form` | yes | `warp2/work/side/dehydrated_lessons.py` | teach the Eye the dehydrated form, one segment of the record a turn. |
+| 59 | `write_the_warps_own_notes` |  | `warp2/work/side/kg_own_layers.py` | each turn, the warp's own first note on as many unread sources as the turn has time for. |
+| 60 | `combine_the_layers` |  | `warp2/work/side/kg_own_layers.py` | each turn, as much of the next layer as the turn has time for, made from the layers below. |
+| 61 | `check_the_inference_web` |  | `warp2/work/side/kg_checks.py` | the logic, maths and common-error passes over as much of the web as a turn holds. |

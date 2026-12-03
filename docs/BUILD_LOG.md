@@ -57513,3 +57513,59 @@ Archive: archive/2026-12-03_clarity_pages/ (README.md, RULES_FOR_EVERY_WORKER.md
 before).
 Not done: the pictures were written by hand and can drift from the code; nothing checks them. The word list is
 my reading of each package - Andrew should correct any word I have put beside the wrong usual term.
+
+
+## 2556. A grade off the ladder is not a grade - 2026-12-03 (Claude, hourly run)
+
+Seen live: assemble_webs ran 2,815 s and ended at 08:23 UTC with KeyError(40) (state/diagnostics/
+error_assemble_webs.txt): webs/proof.of looked up ORIGIN[40]. The ladder ends at 5 (Andrew's word). 2527 fixed the
+two steps that WROTE 40 and restated the fifteen notes it knew of, but at least one fact kept at 40 is still in the
+store, and grounding.of read a kept grade as is. own_notes takes the least grade of a thing's facts, so a 40 could
+also be carried into a new note.
+Changed: grounding.of - a kept grade outside 0..5 is graded by the fact's own shape, as an ungraded fact is. Never
+guessed higher; nothing in the store rewritten. No other file changed.
+Test: warp2/webs/tests/test_a_grade_off_the_ladder_is_not_a_grade.py (2): fails on the old code (both), passes on
+the new; test_grounding.py 8 passed with it. Design gate: 63 passed; the 4 that fail in the VM fail on "no module
+named torch" only (no torch in the VM), same as before this change. In CHECK_FIXES.bat.
+Reload: warp2/ changed - the warp reloads itself.
+Archive: archive/2026-12-03_a_grade_off_the_ladder_is_not_a_grade/.
+Not done: which facts still carry 40 was not listed (reading the live store from the VM while the runner writes it
+was not worth the risk). The next assemble_webs turn is the check.
+
+
+## 2557. The warp sends its own source, checked, the way it sends the seed - 2026-12-03 (Claude, chat session)
+
+Andrew (03:14): "And does this update the same as the seed" - (03:15) "Do so". The seed is sent by the warp
+(publish_what_is_public); the source repository (github.com/mordecai1776/WARP3, made public 02:30) only moved when
+someone pushed by hand, so it would have been behind again within the hour.
+WHAT WENT WRONG FIRST, said plainly: the first push was done by hand at 02:30 with Andrew's own mail address on
+17 commits and written inside two files (a line of this log and one relay note). I had warned him of it twice in
+place of fixing it. (02:35) "WHY DID YOU NOT REDACT MY EMAIL". By 02:43 every commit on `work` and `main` had been
+rewritten to the GitHub no-reply address, the address in the two files replaced with "[email removed]" in every
+commit, and both branches sent again; every commit was then checked for the address as author, committer and in
+any file: none. The old commits are kept locally only, under refs/backup/before-email-fix-*; they are never sent.
+New:
+  warp2/publish/source_place.py - the tree's own git folder: what changed, what is recorded and not sent, whose
+    address is on it; records everything; sends the ONE branch `work` by name, never every branch or a mirror.
+  warp2/publish/source_publisher.py - one turn: every file that would go out is read and checked for anything
+    that could help someone into a machine (the seed's own check) and for the owner's private words
+    (state/publish/private_words.json, kept on this machine only). The folder's own address, and the address on
+    every unsent record, must be a no-reply or local one. Clean: recorded as "Build <n>: <that entry's title>"
+    and sent. Anything found: nothing recorded, nothing sent, and the kind and the file are said - never the word.
+  warp2/work/side/publish_source.py - the side step `publish_the_source`, in ORDER straight after the seed's.
+Changed: warp2/work/side/turns.py (the step in ORDER: 61 steps); test_side_turns.py (the count);
+design/RULES_FOR_EVERY_WORKER.md rule 9 (no push by hand; no private address in any file or commit).
+Tests: warp2/publish/tests/test_the_source_is_checked_and_sent_by_the_warp.py, 9, with real git and a bare folder
+standing in for the repository: a change recorded under its build and sent, then nothing new; a session's own
+commit sent; a token holds the whole turn back with nothing recorded; a private word holds it back and is not in
+what is said; a private address on the folder or on an unsent record holds it back; another branch and a backup
+ref never reach the repository; another branch or no remote does nothing; the step's place in ORDER. 9 passed on
+the VM; the seed's own 8 still pass. In CHECK_FIXES.bat. Fault scan 0 new. All 4,451 tracked files read by the
+check before this was written: 0 findings.
+First one I got wrong: git's first status line arrives with its leading space gone, so the first changed file's
+name lost a letter; the test with three files caught it. Names are now read by words, not by column.
+Needs a RELOAD (warp2/ changed): state/locks/reload.flag set.
+Archive: archive/2026-12-03_the_source_published_by_the_warp/.
+Not done: the commits GitHub still holds from the first push can only be removed for certain by deleting the
+repository and making it again - that is Andrew's to say. A session that writes his address into a file again
+holds every send back until it is taken out; the thread says where.
