@@ -36,3 +36,6 @@ Thumbs.db
 *.zip
 *.ckpt
 
+
+# Public datasets: re-download, never commit (CIFAR-10 was stripped from history 2026-12-02).
+projects/data/
