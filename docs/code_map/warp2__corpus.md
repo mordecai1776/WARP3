@@ -1,6 +1,6 @@
 # `warp2/corpus`
 
-45 files of code (6,133 lines), 19 test files (2,424 lines). Made by `bench/code_map.py` from each file's own header.
+46 files of code (6,238 lines), 21 test files (2,579 lines). Made by `bench/code_map.py` from each file's own header.
 
 > Every kind of file kept its least way, exactly - the ways, what was learned about them, and where it is kept.
 
@@ -94,7 +94,7 @@ A FILE KEPT PACKED (gzip, zlib) IS TAKEN AS ITS TEXT - the text is what repeats 
 - **Uses:** (stdlib) gzip, io, struct, zlib.
 - **User intention:** "Every file should just be a group of tags". BUILD_LOG 1621c.
 
-### `warp2/corpus/convert/rest.py` (211 lines)
+### `warp2/corpus/convert/rest.py` (221 lines)
 
 EVERYTHING THE WARP HOLDS THAT IS NOT IN ITS SMALL FORM YET - FOUND, AND KEPT SMALL, INSIDE ONE TURN. Each turn, in this order: 1. (BUILD_LOG 1656c) nothing for the KG's facts: they are the record held small, asked where they are (warp2/store/small_kg/); 2. the connection web - a new picture when the web has changed by at least what a picture takes to keep, and the turn still has the time the last picture took (so pictures pile up no faster than the web changes, and a picture never runs past the turn); (BUILD_LOG 2440) a picture stops between blocks at the turn's end and goes on from there next turn, before anything new is begun - so a new one waits only for the time its first stretch takes (the copy and its longest block), not the whole picture; 3.
 
@@ -173,6 +173,14 @@ WHAT WAS LEARNED ABOUT EACH KIND OF FILE, AND THE ORDER IT GIVES. For every kind
 - **Used by:** warp2/corpus/kinds/keep.py; projects/behemoth_eye/eye/held_small/ forms.py (Picture - learned while its process runs); tests/.
 - **Uses:** warp2/record/kept_file.py (read_kept, write_kept); (stdlib) random.
 
+### `warp2/corpus/kinds/doing.py` (72 lines)
+
+WHAT THE KEEPING OF FILES IS DOING NOW, SAID IN A FILE. Before each way is tried on a file of a megabyte or more, state/corpus/kinds/doing.json says which file (its path and bytes), which way (its number, and which of how many), the process, and since when. When the turn ends it says so. One way on one whole file is the unit that has no clock inside it: when a turn runs past its time, or its memory grows, this file names the file and the way at fault without stopping the process or guessing. Small files are not noted - they pass in moments, and a note for each would be a disk write for every small file in the state.
+
+- **Used by:** warp2/corpus/kinds/keep.py (KindsTurn, _kept_one - each file and each way tried on it); tests/.
+- **Uses:** warp2/record/kept_file.py (write_kept - never a torn file); (stdlib) os, time, pathlib.
+- **User intention:** "a system to look for nondehydrated things and dehydrates them and puts them in the smaller kg". Asked for by Codex 760 (carried by Muse 3009): the dehydration child held 22 GB and did not stop when asked, and nothing said which file or way it was on. BUILD_LOG 2565.
+
 ### `warp2/corpus/kinds/framing.py` (37 lines)
 
 PIECES OF BYTES WRITTEN ONE AFTER ANOTHER, EACH WITH ITS LENGTH IN FRONT (a varint), and read back in the same order. Every kept form in this package is a few such pieces, so none of them needs a layout of its own.
@@ -181,12 +189,12 @@ PIECES OF BYTES WRITTEN ONE AFTER ANOTHER, EACH WITH ITS LENGTH IN FRONT (a vari
 - **Uses:** warp2/corpus/varint.py (pack, first).
 - **User intention:** "for storage we should store the file as a binary" - kept forms are bytes, never text. BUILD_LOG 1652c.
 
-### `warp2/corpus/kinds/keep.py` (356 lines)
+### `warp2/corpus/kinds/keep.py` (379 lines)
 
 ONE TURN OF KEEPING EVERY FILE THAT IS NOT TEXT (KindsTurn), AND A KEPT FILE GIVEN BACK (file_back). For each file handed in (the text corpus's walk found it not to be text): passed over when it is kept here as it is now, when its own form was found the smallest and it has not been written since, or when another book holds it (the pictures', the Eye's, the house's - their own turns keep them; asked once for each writing of the file, then known from elsewhere.json). A file written since it was last kept is kept again only once it has been still for longer than the time between its last two writings (one that is written over and over is caught when it rests, not every time). The kinds that saved the most a second go first, a kind never seen before ahead of all.
 
 - **Used by:** warp2/corpus/convert/rest.py (each turn: the files the text corpus found not to be text); tests/.
-- **Uses:** warp2/corpus/kinds/{way,choose,packs}.py; warp2/corpus/convert/state_text.py (OwnForm - files whose own form is the smallest, noted so they are not tried again until written since); warp2/tags/media/door.py (the pictures book), projects/behemoth_eye/eye/held_small/door.py (the Eye's book), warp2/house/held_small/door.py (the house's book) - what those books already hold is theirs; warp2/vault/mined/touch.py (touched - every file kept and every file given back is told to the vault's mine); (stdlib) hashlib, time.
+- **Uses:** warp2/corpus/kinds/{way,choose,packs,doing}.py (doing - the file and way on now, said before each way: BUILD_LOG 2565); warp2/corpus/convert/state_text.py (OwnForm - files whose own form is the smallest, noted so they are not tried again until written since); warp2/tags/media/door.py (the pictures book), projects/behemoth_eye/eye/held_small/door.py (the Eye's book), warp2/house/held_small/door.py (the house's book) - what those books already hold is theirs; warp2/vault/mined/touch.py (touched - every file kept and every file given back is told to the vault's mine); (stdlib) hashlib, time.
 - **User intention:** "Then we need to adapt it to adapt it to everything"; 22:25: "a system to look for nondehydrated things and dehydrates them and puts them in the smaller kg". BUILD_LOG 1652c. BUILD_LOG 2386 (Andrew 2026-11-28 14:23: "We need to keep the warp files dehydrated"): QUICK FIRST, MINED AFTER.
 
 ### `warp2/corpus/kinds/lanes.py` (81 lines)
@@ -371,6 +379,7 @@ NUMBERS AS THE BYTES THEY TAKE. A tag number is kept as a varint: seven bits a b
 - `warp2/corpus/kinds/tests/test_a_big_file_is_mined_a_span_at_a_time_across_turns.py` - A file too big to mine inside one turn is kept as spans: each span mined while the turn has the seconds for it, the rest kept the quick way.
 - `warp2/corpus/kinds/tests/test_a_picture_too_wide_for_webp_is_kept_as_rows.py` - WebP holds at most 16383 pixels a side. On 2026-11-25 14:40 UTC one such picture in the Eye's tensor book made Pillow raise ("Image size exceeds WebP limit of 16383 pixels") and ended the whole keep_eye_book_small turn.
 - `warp2/corpus/kinds/tests/test_every_kind_is_kept_its_least_way_and_given_back.py` - Every way gives the very bytes back. A PNG is kept as what it is made of and comes back the very file - written by zlib at any setting, by Pillow, 8-bit or 16-bit, with a palette; one whose stream no recipe makes again is not taken.
+- `warp2/corpus/kinds/tests/test_the_keeping_says_which_file_and_way_it_is_on.py` - While a way runs on a big file, state/corpus/kinds/doing.json already names that file, its bytes, the way and which of how many - so a turn that runs past its time or grows in memory can be traced to its file and way without stopping it.
 - `warp2/corpus/tests/__init__.py` - The tests of the corpus of tags: every thing reads back exactly, and the warp's record and text are kept in corpus form and read the same from it.
 - `warp2/corpus/tests/test_a_corpus_finds_its_names_without_opening_every_part.py` - BUILD_LOG 2262: dehydrate_what_is_not's whole turn went on opening the 7,083 parts of state/corpus/text/archive to learn their names, in every new child.
 - `warp2/corpus/tests/test_a_file_waits_when_its_keeping_would_not_fit.py` - The pace learns the memory a byte costs from the files kept so far; a file whose size at that cost does not fit in the room a new piece of work may take now waits; before anything is measured, every file may go (the run goes smallest first).
@@ -378,6 +387,7 @@ NUMBERS AS THE BYTES THEY TAKE. A tag number is kept as a varint: seven bits a b
 - `warp2/corpus/tests/test_a_single_row_that_fits_is_useful_progress.py` - a measured turn that holds one row makes progress without an arbitrary row floor.
 - `warp2/corpus/tests/test_a_web_block_is_cut_to_fit_the_turn.py` - BUILD_LOG 2441.
 - `warp2/corpus/tests/test_a_web_picture_cut_part_way_goes_on_from_where_it_stopped.py` - BUILD_LOG 2440.
+- `warp2/corpus/tests/test_dehydration_honors_the_odd_job_stop.py` - BUILD_LOG 2568. A scheduler stop reaches dehydration and prevents starting another file, keeping completed work and unfinished folder position.
 - `warp2/corpus/tests/test_every_thing_reads_back_exactly_from_its_corpus.py` - The corpus of tags gives every thing back exactly: numbers as the bytes they take; repeats lifted into higher tags only while the whole gets smaller, tags that stop paying folded back (a chain of runs keeps its links); the corpus kept over a corpus of its own only while that is smaller; text cut into pieces that join to the very bytes; a part's anchors (name, type, notation) read back one at a time; a thing too big for one lift kept in pieces and read back joined; packed files taken as their text only when they pack back to the same bytes; tags coded to their information (smooth codes) read back the same, and are smaller than whole bytes when the tags are skewed; a part that would not be smaller than what its things take where they are is not put in.
 - `warp2/corpus/tests/test_numbers_that_follow_a_rule_are_kept_as_their_recipe.py` - The equation book as the corpus's fourth way: numbers that follow a rule (ids in a run, times one after another, a shared factor) are kept as their recipe when that is smallest and come back exactly; numbers with no rule keep today's way; nothing is asked of the book unless the caller asks for recipes; many notations keep their lengths; negative and edge numbers come back; a block of columns uses the book and reads back.
 - `warp2/corpus/tests/test_outside_folders_come_in_through_the_warps_own_keeper.py` - A folder outside the state is kept by the warp's own text keeper as a collection of the text corpus, given back as its very bytes, named in the KG, and only then removed.

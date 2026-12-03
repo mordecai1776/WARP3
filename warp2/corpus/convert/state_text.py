@@ -211,14 +211,14 @@ class TextTurn:
                                 "fits": tags_that_fit() // self.of}
         return self.groups[key]
 
-    def take(self, collection: str, files: list, until: float | None = None) -> list:
+    def take(self, collection: str, files: list, until: float | None = None, stop=None) -> list:
         """Intention: these files of one collection - (path, write time, size) - looked at in turn while the time
         lasts: text not kept (or written since) put in its part; what is not text noted and handed back as
         (collection, name, path, write time, size). When the time comes the rest are counted as not looked at, and
-        `self.stopped` says so."""
+        `self.stopped` says so. BUILD_LOG 2568: a cooperative stop is observed at the same safe file boundary."""
         handed, self.stopped = [], False
         for at, (path, seen, size) in enumerate(files):
-            if until is not None and time.monotonic() >= until:
+            if (stop is not None and stop()) or (until is not None and time.monotonic() >= until):
                 self.done["not_looked_at"] += len(files) - at
                 self.stopped = True
                 break

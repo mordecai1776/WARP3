@@ -57680,3 +57680,23 @@ Added test_mining_observes_its_turn_inside_a_stretch.py to CHECK_FIXES. Original
 in archive/2026-12-03_codex_miner_checks_its_turn/. Current orphaned child has not been killed; permission
 requested because that discards its unfinished compression attempt. Peer changes to kinds/doing.py and the
 sweep histogram fix are preserved separately. Build 2565 is in the peer's in-progress diagnostics headers.
+
+
+## 2568. The dehydration odd job receives its stop at file boundaries - 2026-12-03 (Codex)
+
+Source audit of orphan child36032 confirmed the ordinary side-step job never handed its scheduler stop to
+DehydrateRest. Its stop file was present from 15:29:53 UTC, but only the usual turn clock reached the walk.
+Changed: DehydrateRest declares accepts_stop and accepts the optional callback. SideStepJob passes that callback
+to opting-in ordinary bodies with or without a measured turn; existing store-body handling stays as before.
+The walk passes it to TextTurn.take and KindsTurn.keep. Each finishes the current file, then stops before the
+next; an unfinished folder is not marked done. The existing finally/close path preserves completed writes.
+An already requested stop also avoids starting an optional whole-web snapshot. No forced cancellation inside
+a file, new timeout, memory cap or altered readback gate. Defaults preserve non-odd-job callers.
+Four regressions fail on old code: callback absent at real scheduler/factory/callable boundary; text and kinds
+keepers cannot observe a requested stop; already-stopped walk still has no stop interface. The scheduler test
+also covers both measured and unmeasured turns. Current orphan still runs old code; nothing here stops it,
+and its termination decision remains Andrew's. Archive: archive/2026-12-03_codex_dehydrate_honors_stop/.
+New test_dehydration_honors_the_odd_job_stop.py added to CHECK_FIXES; validation recorded below.
+Validation: 86 passed in 17.46s (new stop tests, existing odd-job tests, selected existing dehydration checks,
+and both design gates); 6 unrelated existing dehydration cases deselected. Separately, the peer 2567 chunked
+lesson tests and prior lesson tests: 20 passed in 1.05s. Headers checked; maps regenerated.

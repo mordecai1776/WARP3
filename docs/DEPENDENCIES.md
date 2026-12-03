@@ -6,7 +6,7 @@ Every package imported anywhere in the tree that is neither Python's own nor thi
 |---|---|---:|---|
 | `numpy` | numpy 2.4.4 | 470 | `bench/float_fields_bench.py` |
 | `torch` | torch 2.11.0+cu128 | 425 | `projects/adaptive_layers_by_attention/front_rig/carried.py` |
-| `pytest` | pytest 9.0.3 | 311 | `design/tests/test_every_by_hand_tool_imports.py` |
+| `pytest` | pytest 9.0.3 | 312 | `design/tests/test_every_by_hand_tool_imports.py` |
 | `PIL` | pillow 12.2.0 | 123 | `projects/behemoth_eye/eye/augment.py` |
 | `PySide6` | PySide6 6.11.2 | 55 | `projects/adaptive_layers_by_attention/src/adaptive_layers/desktop_gui.py` |
 | `adaptive_layers` | not installed here | 48 | `projects/adaptive_layers_by_attention/check_status.py` |

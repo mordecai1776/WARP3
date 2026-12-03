@@ -1,6 +1,6 @@
 # `warp2/room`
 
-27 files of code (2,784 lines), 23 test files (2,333 lines). Made by `bench/code_map.py` from each file's own header.
+27 files of code (2,785 lines), 23 test files (2,333 lines). Made by `bench/code_map.py` from each file's own header.
 
 > How much memory the WARP may hold on this machine now, and each step fitted to it.
 
@@ -182,7 +182,7 @@ WHO GOES FIRST ON THE MACHINE. Windows shares three things by priority: the proc
 - **Uses:** psutil (processor and disk priority, the list of processes); ctypes (Windows' memory priority); stdlib os, sys.
 - **User intention:** "Let's have the window take first priority and let's try to reduce its requirements down to as little as we can get it down to."
 
-### `warp2/room/side_step_jobs.py` (232 lines)
+### `warp2/room/side_step_jobs.py` (233 lines)
 
 SIDE STEPS DONE AS ODD JOBS. Some side steps are whole in themselves - their work needs only the state folder and already runs in a child (BODIES). Inside the runner they wait for a turn, and a step can wait for days. Here each is an odd job: it has work when it has waited longer than the side steps wait on the whole (the mean wait in the runner's own book of turns), and the runner is not doing it now. Its work is one turn of the step's own body, inside a turn as long as the step usually takes (its measured mean). When it was last done here is kept (state/room/side_step_turns.json), and while it runs it says so (state/room/side_step.now.json), so the runner does not give the same step a turn at the same time.
 

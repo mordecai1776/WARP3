@@ -136,9 +136,10 @@ class KindsTurn:
             self.others[collection] = OwnForm(self.packs[collection].folder, ELSEWHERE)
         return self.packs[collection], self.owns[collection], self.others[collection]
 
-    def keep(self, files, until: float | None = None) -> None:
+    def keep(self, files, until: float | None = None, stop=None) -> None:
         """Intention: these files kept their least way while the time lasts - those already kept, noted, held by
-        another book or still being written passed over; the kinds that saved the most a second first."""
+        another book or still being written passed over; the kinds that saved the most a second first.
+        BUILD_LOG 2568: an odd-job stop ends before the next file, after the current file has settled."""
         done, waiting, now_ns = self.done, [], time.time_ns()
         self.stopped = False
         for collection, name, path, seen, size in files:
@@ -168,12 +169,13 @@ class KindsTurn:
             waiting.append((collection, name, path, seen, size, kind_of(path), None))
         waiting.sort(key=lambda each: (each[6] is not None, -self.learned.saved_a_second(each[5]), each[4]))
         for at, (collection, name, path, seen, size, kind, held_quick) in enumerate(waiting):
-            if until is not None and time.monotonic() >= until:
+            stop_asked = stop is not None and stop()
+            if stop_asked or (until is not None and time.monotonic() >= until):
                 # Intention (BUILD_LOG 2386): only files NOT held make the turn "stopped" (the folder is then the next
                 # turn's first); files held quick that wait for mining do not hold the walk back.
                 not_held = sum(1 for each in waiting[at:] if each[6] is None)
                 done["not_looked_at"] += not_held
-                self.stopped = bool(not_held)
+                self.stopped = bool(not_held) or stop_asked
                 break
             fits = until is None or self.learned.seconds_for(kind, size) <= until - time.monotonic()
             if held_quick is not None:

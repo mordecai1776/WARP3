@@ -35,6 +35,8 @@
 #    Everything kept is read back the same before it counts (each way's own
 #    rule). What is still waiting is written to state/corpus/rest.json each
 #    turn and handed back, so it can be seen.
+#    BUILD_LOG 2568: odd jobs pass their cooperative stop through to the walk and its file keepers;
+#    completed writes close normally, while an unfinished folder remains queued.
 #    The KG's lane and record, the models' books and the pictures already
 #    have their own turn (warp2/work/side/keep_kg_small.py); they are not
 #    done again here.
@@ -62,16 +64,18 @@ REPORT = "rest.json"
 class DehydrateRest:
     """Intention: one turn of it, as plain values (the state folder) so it crosses into a spawned child."""
 
+    accepts_stop = True  # Intention (BUILD_LOG 2568): an odd-job stop is passed through to safe file boundaries.
+
     def __init__(self, state) -> None:
         """Intention: the state folder, kept as text."""
         self.state = str(state)
 
-    def __call__(self) -> dict:
+    def __call__(self, stop=None) -> dict:
         """Intention: the turn done; what it kept and what still waits, handed back."""
-        return rest(Path(self.state))
+        return rest(Path(self.state)) if stop is None else rest(Path(self.state), stop=stop)
 
 
-def rest(state) -> dict:
+def rest(state, stop=None) -> dict:
     """One turn: the KG's new facts, the connection web, then the state walked on from where the last turn stopped -
     its text and every other kind of file - kept small inside the turn's time.
 
@@ -93,18 +97,24 @@ def rest(state) -> dict:
     # facts are the record held small, asked where they are (warp2/store/small_kg) - there is no view of them left
     # to copy into blocks, so this step has nothing to keep.
     report["facts"] = {"did": "the KG's facts are the record held small", "rows": 0, "waiting": 0}
-    report["webs"] = _webs(state, until)
+    report["webs"] = ({"did": "not now", "why": "stop requested"}
+                      if stop is not None and stop() else _webs(state, until))
     walk, text, kinds = StateWalk(state), TextTurn(state, say=lambda _line: None), KindsTurn(state, say=lambda _line: None)
     try:
         collection_now = None
         for collection, folder, files in walk.folders(until):
+            if stop is not None and stop():
+                break
             if collection != collection_now and collection_now is not None:
                 text.finish(collection_now)
             collection_now = collection
-            handed = text.take(collection, files, until)
+            handed = text.take(collection, files, until) if stop is None else text.take(collection, files, until, stop=stop)
             if text.stopped:
                 break
-            kinds.keep(handed, until)
+            if stop is None:
+                kinds.keep(handed, until)
+            else:
+                kinds.keep(handed, until, stop=stop)
             if kinds.stopped:
                 break
             walk.done_with(folder)

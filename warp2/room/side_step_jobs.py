@@ -200,7 +200,8 @@ class SideStepJob(OddJob):
 
     def work(self, state, stop, say) -> None:
         """Intention: one turn of the step's own body, inside a turn as long as the step usually takes; that it
-        runs is said while it does, and when it was done is kept."""
+        runs is said while it does, and when it was done is kept. BUILD_LOG 2568: bodies declaring accepts_stop
+        receive the scheduler callback; other ordinary bodies retain their no-argument call."""
         home = room_folder(state)
         write_kept(home / "side_step.now.json", {"verb": self.name, "pid": os.getpid(), "since": self.clock()})
         try:
@@ -210,11 +211,11 @@ class SideStepJob(OddJob):
                 # keeper's stop (warp2/room/store_step_jobs.py WarmTurn); it is handed both.
                 value = body(usual, stop)
             elif usual is None:
-                value = body()
+                value = body(stop=stop) if getattr(body, "accepts_stop", False) else body()
             else:
                 from projects.behemoth_eye.eye.turn_clock import turn
                 with turn(usual):
-                    value = body()
+                    value = body(stop=stop) if getattr(body, "accepts_stop", False) else body()
             say(f"{self.name}: {json.dumps(value, default=str)}")
             # Intention (BUILD_LOG 2382): what the step said, kept - whether it has work next time is read from it.
             said = read_kept(home / SAID, dict) or {}
