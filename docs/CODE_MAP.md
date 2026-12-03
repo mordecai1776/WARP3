@@ -2,7 +2,7 @@
 
 Every package in the tree: how much is in it and what it says it is. Each links to a page listing every file with the description from that file's own header. Made by `bench/code_map.py`; run it again after a change and the map is current.
 
-**In all:** 1,724 files of code, 330,691 lines, and 1,313 test files.
+**In all:** 1,724 files of code, 330,730 lines, and 1,314 test files.
 
 ## `warp2/`
 
@@ -12,11 +12,11 @@ Every package in the tree: how much is in it and what it says it is. Each links 
 | [`warp2/store`](code_map/warp2__store.md) | 81 | 18,212 | 56 | The store — what WARP3 knows, held as facts and projected into something queryable. Empty of imports so one module of it can be used without loading the rest. |
 | [`warp2/ask`](code_map/warp2__ask.md) | 42 | 17,070 | 66 | The user action centre: where a person asks the warp for something, and where what they asked for is turned into things the warp already knows. |
 | [`warp2/train`](code_map/warp2__train.md) | 62 | 15,213 | 60 | Package entrypoint for training, LoRA management, and practice generation. |
-| [`warp2/app`](code_map/warp2__app.md) | 62 | 11,112 | 19 | What keeps the one window lean. |
+| [`warp2/app`](code_map/warp2__app.md) | 62 | 11,150 | 20 | What keeps the one window lean. |
 | [`warp2/tags`](code_map/warp2__tags.md) | 64 | 9,639 | 42 | The tag lane's closed segments, held small and read back exactly. |
 | [`warp2/record`](code_map/warp2__record.md) | 39 | 7,991 | 44 | The record — what WARP3 writes down about what it did. Kept empty of imports so that a module of the record can be used without loading the rest of it. |
 | [`warp2/ui`](code_map/warp2__ui.md) | 11 | 7,050 | 9 | Package entrypoint for UI and observer cockpit. |
-| [`warp2/corpus`](code_map/warp2__corpus.md) | 45 | 6,132 | 19 | Every kind of file kept its least way, exactly - the ways, what was learned about them, and where it is kept. |
+| [`warp2/corpus`](code_map/warp2__corpus.md) | 45 | 6,133 | 19 | Every kind of file kept its least way, exactly - the ways, what was learned about them, and where it is kept. |
 | [`warp2/models`](code_map/warp2__models.md) | 32 | 5,857 | 24 | What actually does the work. Which model is chosen, what it is told, what is done with what it says, and how its standing changes afterwards. |
 | [`warp2/webs`](code_map/warp2__webs.md) | 33 | 4,840 | 28 | The connection KG: several interconnected webs over the base (the store's dehydrated tags), assembled continually from use. |
 | [`warp2/house`](code_map/warp2__house.md) | 32 | 4,693 | 70 | The WARP's own model house: language and picture models held inside the WARP, fitted to its room. |

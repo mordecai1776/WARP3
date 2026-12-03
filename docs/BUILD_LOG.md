@@ -57471,3 +57471,45 @@ A broader file run completed five tests, then was stopped by Codex during a long
 bound work on the live machine; it is not reported as a complete suite pass.
 Next: observe a naturally scheduled dehydrate_what_is_not child with this source. No direct start, restart,
 pack migration or old-data rewrite performed. A crash-free natural completion remains unverified.
+
+2554 natural follow-up (Codex,07:51UTC): the scheduled dehydrate_what_is_not child started01:10:01local after
+this fix and returned normally at01:33:31:29non-text files kept,3post-keep mining operations,walk incomplete
+(32folders left),then stopped on request. No KeyError14 in that completed turn. This verifies a crash-free
+natural turn, not the full backlog or each codec branch. Another natural turn started01:50:38 and is in flight.
+Evidence preserved in the relay worker audit753-natural-dehydrate.txt; no forced conversion run.
+
+
+## 2555. Pages that let a first reader find their way: how it runs, the words, the graph's own account - 2026-12-03 (Claude, chat session)
+
+Andrew (2026-12-03 01:48): "build everything that can give any clarity to what we are doing". (01:40): "Why was
+this not caught before this". The code was readable only to the people who wrote it: its words are its own, there
+was no picture of how it runs, and the repository had been 970 entries behind the tree with nobody told.
+New, written by hand:
+  docs/ARCHITECTURE.md - four pictures (the processes, one pass of the loop, how data is kept, how a model gets
+    better) and what each process holds. GitHub draws them.
+  docs/GLOSSARY.md - each of the warp's own words beside the nearest usual term, where it lives, and how it
+    differs from the usual thing.
+New, made from the code or the graph (run again and they are current):
+  bench/clarity_maps.py -> docs/DEPENDENCIES.md (every outside package any file imports, how many files, the
+    installed version) and docs/SIDE_STEPS.md (the 60 side steps in the loop's order, 28 training, each with what
+    its own class says it is for).
+  bench/graph_page.py -> docs/FROM_THE_GRAPH.md: every project in the store, what Andrew said it is for, each
+    area with its stated intention, its artifact, whether it is on disk and whether the intention is met. Run on
+    the live store 01:55-01:57 local at below-normal priority: 64 projects, 882 lines, 80 seconds.
+  bench/repo_behind.py - one line: how many build log entries the last commit is behind the tree.
+Changed: README.md (the new pages in "Where to read", the tools in "Running it");
+design/RULES_FOR_EVERY_WORKER.md gains rule 9 - a change is committed with its entry, on `work`, on the PC, maps
+made again first, never pushed without Andrew's word.
+WHAT THE GRAPH PAGE SHOWS, said plainly: of the areas with an artifact on disk, 3 have their intention met in the
+record (CENTERING_IMAGE 1, Master 2). BEHEMOTH_EYE has 12 of 12 on disk and 0 met. That is the gate being strict
+(met needs who built it or what proves it), and it is also the honest state. 53 projects are the Eye's task
+projects (`eye_<task>`, 3 areas each, none on disk); one of them has an empty task name (`eye_`).
+Tests: design/tests/test_the_clarity_pages_are_made_from_the_code.py (4: the needs page lists numpy and torch and
+nothing of Python's or the tree's own; a row for every step in turns.ORDER; the graph page carries a project's and
+an area's intention word for word and says "(nothing stated)" where nothing was; the behind line counts entries).
+4 passed on the VM. In CHECK_FIXES.bat. Fault scan 0 new before and after.
+No reload or restart needed: nothing under warp2/ or projects/ changed.
+Archive: archive/2026-12-03_clarity_pages/ (README.md, RULES_FOR_EVERY_WORKER.md, CHECK_FIXES.bat, BUILD_LOG.md
+before).
+Not done: the pictures were written by hand and can drift from the code; nothing checks them. The word list is
+my reading of each package - Andrew should correct any word I have put beside the wrong usual term.

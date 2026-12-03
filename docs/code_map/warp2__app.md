@@ -1,6 +1,6 @@
 # `warp2/app`
 
-62 files of code (11,112 lines), 19 test files (1,891 lines). Made by `bench/code_map.py` from each file's own header.
+62 files of code (11,150 lines), 20 test files (1,952 lines). Made by `bench/code_map.py` from each file's own header.
 
 > What keeps the one window lean.
 
@@ -46,7 +46,7 @@ The warp's code as it is on disk: every Python file under the tree, folder by fo
 - **Uses:** stdlib ast, pathlib, re.
 - **User intention:** "also we need to add in the code structure like was in there before it should be a tab" — and "we need the structure and all that in there".
 
-### `warp2/app/feed.py` (337 lines)
+### `warp2/app/feed.py` (356 lines)
 
 What the window knows about the machine, read away from the window so it never freezes: a full reading (the snapshot) and a quick one (stopped or running, and what it is doing). The full reading is taken again after a pause that grows with how long it took — a slow store is read less often — and every reading keeps a short history, so the charts show how things moved, not only where they are. 2026-11-08 (BUILD_LOG 1455): the quick reading also carries the main runner's step in flight (the journals only get a line when a step ends, so a two-hour step was never shown) and the memory floor the runner really waits on; each part is read on its own, so one that fails says "can't tell" instead of "not running" or freezing the rest. 2026-11-09 (BUILD_LOG 1479): the floor is read paced by its own cost (parts/paced.py) - it walks every process on the machine.
 
@@ -397,7 +397,7 @@ The plain words and colours for how the machine stands, kept apart from the widg
 - **Uses:** warp2/app/theme.py (the colours), warp2/app/parts/tone.py (age).
 - **User intention:** "The gui still doesn't say everything is going fix it", then "look for other silly mistakes that could be in the gui and try to get in lign with what a person would want to see." Measured that night: the window said "read the frontier · 1m ago" (the research lane's last finished step) while the main runner had been in teach_eye_what_was_made for two hours, 5.5 times its usual.
 
-### `warp2/app/parts/table.py` (75 lines)
+### `warp2/app/parts/table.py` (94 lines)
 
 A Fluent table filled from rows, keeping the row a person picked when it is filled again, with an optional colour per cell.
 
@@ -504,6 +504,7 @@ The one window: a Fluent side menu down the left with every page, the page in th
 ## Tests
 
 - `warp2/app/tests/__init__.py` - Package marker. Empty on purpose.
+- `warp2/app/tests/test_a_table_filled_again_touches_only_what_changed.py` - A table filled with the reading it already shows makes no cell; one changed cell changes one cell and keeps the others as they were; rows coming or going still show the right words; the picked row stays picked.
 - `warp2/app/tests/test_app.py` - The one window proven without a screen: it opens on a real (scratch) workspace, every page draws a reading without falling over and only the page shown is held (BUILD_LOG 1642c), the chat shows the conversation and keeps what he typed, the layouts are the same every time, and the chart history thins without losing its ends.
 - `warp2/app/tests/test_capability_tabs.py` - Every capability is found and gets its own tab, a new kind of work in the record grows a new tab, a capability's tab shows its runs whole, the Now view shows what each lane is doing, the outline lists every capability, and the code structure tab reads a file's header, parts and links.
 - `warp2/app/tests/test_eye_tree.py` - The Eye tree tab reads the hierarchy the Eye writes and draws it: every group a dot, the opposite cut marked, a picked group's facts and ties, the strongest relations, one name with its mix; and down the right, what the Eye uses now — its group ringed in the tree, and a click on a name going there; the strongest ties in use as plain bars, the names found by name; and the 96 MB hierarchy read small, in its own process, only when the Eye wrote it again (BUILD_LOG 1477).

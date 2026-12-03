@@ -256,6 +256,7 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   projects/behemoth_eye/eye/recreate/tests/test_pattern_book_rounding_is_not_a_concept.py ^
   projects/behemoth_eye/eye/recreate/tests/test_a_restored_book_leaves_a_mark.py ^
   design/tests/test_every_by_hand_tool_imports.py ^
+  design/tests/test_the_clarity_pages_are_made_from_the_code.py ^
   warp2/work/side/tests/test_a_turn_refused_for_room_is_given_back.py ^
   warp2/work/side/tests/test_the_put_down_is_on_the_line.py ^
   projects/behemoth_eye/eye/tests/test_the_eye_files_keep_their_notes.py ^

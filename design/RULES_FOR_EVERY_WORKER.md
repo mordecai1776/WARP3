@@ -40,6 +40,13 @@ and in the start gate: the warp does not start on code that added one.
 8. A line that is one of these faults on purpose says why on the line: `# fault: ok <why>`. The reason is for
    the next reader; "to be safe" is not a reason.
 
+9. A change is committed with its BUILD_LOG entry. The repository is the only form of this tree anyone outside
+   can read; on 2026-12-02 it was 970 entries behind and nobody had been told (BUILD_LOG 2552). Commit on the
+   branch `work`, subject starting `Build <number>`, on the PC (never from a mounted copy: git must delete its
+   own lock files). After a change to a header or a side step, run `python bench/code_map.py` and
+   `python bench/clarity_maps.py` first so the maps are current. `python bench/repo_behind.py` says how far
+   behind the repository is. Never push; pushing is Andrew's word.
+
 ## Paste into every hourly worker's prompt
 
 > Before any change, run `python -m warp2.builders.faults` and read design/RULES_FOR_EVERY_WORKER.md. Fix at the

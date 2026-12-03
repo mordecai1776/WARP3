@@ -1,6 +1,6 @@
 # `warp2/corpus`
 
-45 files of code (6,132 lines), 19 test files (2,399 lines). Made by `bench/code_map.py` from each file's own header.
+45 files of code (6,133 lines), 19 test files (2,424 lines). Made by `bench/code_map.py` from each file's own header.
 
 > Every kind of file kept its least way, exactly - the ways, what was learned about them, and where it is kept.
 
@@ -181,7 +181,7 @@ PIECES OF BYTES WRITTEN ONE AFTER ANOTHER, EACH WITH ITS LENGTH IN FRONT (a vari
 - **Uses:** warp2/corpus/varint.py (pack, first).
 - **User intention:** "for storage we should store the file as a binary" - kept forms are bytes, never text. BUILD_LOG 1652c.
 
-### `warp2/corpus/kinds/keep.py` (355 lines)
+### `warp2/corpus/kinds/keep.py` (356 lines)
 
 ONE TURN OF KEEPING EVERY FILE THAT IS NOT TEXT (KindsTurn), AND A KEPT FILE GIVEN BACK (file_back). For each file handed in (the text corpus's walk found it not to be text): passed over when it is kept here as it is now, when its own form was found the smallest and it has not been written since, or when another book holds it (the pictures', the Eye's, the house's - their own turns keep them; asked once for each writing of the file, then known from elsewhere.json). A file written since it was last kept is kept again only once it has been still for longer than the time between its last two writings (one that is written over and over is caught when it rests, not every time). The kinds that saved the most a second go first, a kind never seen before ahead of all.
 

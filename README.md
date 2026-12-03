@@ -119,7 +119,12 @@ this tree; the rules are what keeps them from undoing each other.
 
 | To understand | Read |
 |---|---|
+| How it runs, in pictures | `docs/ARCHITECTURE.md` |
+| The system's own words beside the usual ones | `docs/GLOSSARY.md` |
 | Every package and file, in the code's own words | `docs/CODE_MAP.md` and `docs/code_map/` |
+| What the knowledge graph says it was asked to do | `docs/FROM_THE_GRAPH.md` |
+| Every side step and what it is for | `docs/SIDE_STEPS.md` |
+| Every outside package and its version | `docs/DEPENDENCIES.md` |
 | What was built, when, and what was measured | `docs/BUILD_LOG.md` |
 | What the owner asked for, in his words | `design/ANDREW_DESIGN.md` |
 | The plans behind the larger parts | `docs/*_PLAN.md`, `design/plans/` |
@@ -139,6 +144,9 @@ Windows 11, Python 3.11, an NVIDIA card. `setup.ps1` installs what it needs.
     python -m warp2.run doctor     what is wrong, in one screen
     python -m warp2.run skills     skills given and held, per model
     python bench/code_map.py       write the code map again
+    python bench/clarity_maps.py   write the needs page and the side steps page again
+    python bench/graph_page.py     write the page read out of the knowledge graph again
+    python bench/repo_behind.py    how many build log entries this repository is behind the tree
 
 ## What is not in this repository
 
