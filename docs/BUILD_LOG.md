@@ -57661,3 +57661,22 @@ Archive of the post-gate originals: archive/2026-12-03_codex_atomic_name_receipt
 archive/set_aside_by_gate/2026-12-03_085642/. No live note regeneration or forced naming ask; natural receipt
 proof remains pending. No manual restart or push. The separate sweep_out_slop JSON non-string-key failure that
 sealed main 23431 is not fixed by this change.
+
+
+## 2566. A mining stretch observes the turn before another candidate - 2026-12-03 (Codex)
+
+Observed dehydration child 36032 at 27.4 GB private memory with about 2.1 GiB commit headroom, still running
+90 minutes after its stop flag. A nonblocking py-spy stack places it inside pieces_book/miner.py _box_rules
+packed candidate construction. mine checked its seconds only AFTER a whole stretch, so a long stretch could
+ignore its allotted time. No assertion that the stack alone identifies every allocation or a leak.
+Changed: _Search carries the caller's deadline and checks it at candidate and gain boundaries; box candidate
+generation checks it too. mine does not start a stretch after time is gone; a normal time-end returns known
+ways plus those already found, with the count actually tried. No arbitrary cap, format change, codec change,
+or weakened exact-readback gate. No-time-limit callers keep their existing semantics. This is a cooperative
+search boundary, not a hard memory fence, cancellation inside a vector operation, or live patch of child36032.
+Regressions on old code: 2 fail (zero time starts a stretch; an ended turn continues trying candidates).
+New code: 3 regressions including exact byte round-trip, plus both design gates: 68 passed in 34.80s.
+Added test_mining_observes_its_turn_inside_a_stretch.py to CHECK_FIXES. Original miner and CHECK_FIXES archived
+in archive/2026-12-03_codex_miner_checks_its_turn/. Current orphaned child has not been killed; permission
+requested because that discards its unfinished compression attempt. Peer changes to kinds/doing.py and the
+sweep histogram fix are preserved separately. Build 2565 is in the peer's in-progress diagnostics headers.

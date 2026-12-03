@@ -16,6 +16,8 @@
 #    It maps the space a little at a time and is not judged by what it gains
 #    today (Andrew 16:03). How many candidates it tried is given back for the
 #    ledger.
+#    BUILD_LOG 2566: the caller's mining time is checked before each candidate,
+#    not only after a complete stretch; an ended turn returns the ways already known or found.
 #  User intention (Andrew, 2026-11-18 16:03): "have it mine a little each run and a little
 #    each time it saves something ... keep track of what holds what fields or
 #    parts of combinations of fields". (02:41): "cover as much of the
@@ -43,10 +45,19 @@ COMMONEST = 8
 PAST = 2
 
 
+class _TimeUsed(Exception):
+    """Intention: end optional search at a candidate boundary, retaining its measured work."""
+
+    def __init__(self, ways: list, tried: int) -> None:
+        """Intention: pass the partial search back to mine without treating its normal time boundary as a failure."""
+        super().__init__("the mining turn ended")
+        self.ways, self.tried = list(ways), tried
+
+
 class _Search:
     """Intention: one file's stretch, what the kept ways already get right, and the count of candidates tried."""
 
-    def __init__(self, stretch: np.ndarray) -> None:
+    def __init__(self, stretch: np.ndarray, until=None) -> None:
         """Intention: the stretch and its numbers, nothing kept yet."""
         self.S = stretch.size
         self.G = stretch
@@ -57,9 +68,11 @@ class _Search:
         self.kept: list = []
         self.tried = 0
         self.floor = max(math.isqrt(self.S), 1)
+        self.until = until
 
     def hits(self, desc: tuple) -> np.ndarray:
         """Intention: the fields of the stretch this way gets right."""
+        self.check_time()
         self.tried += 1
         if desc[0] not in ("bk", "ln") and desc[1] not in self.twos:
             self.twos[desc[1]] = last_two(self.H, desc[1])
@@ -67,7 +80,13 @@ class _Search:
 
     def gain(self, h: np.ndarray) -> int:
         """Intention: how many more fields this way gets right than the kept ways do."""
+        self.check_time()
         return int((h & ~self.right).sum())
+
+    def check_time(self) -> None:
+        """Intention: candidate generation and repeated gain scans share the caller's time boundary."""
+        if self.until is not None and time.time() >= self.until:
+            raise _TimeUsed(self.kept, self.tried)
 
     def keep(self, desc: tuple, h: np.ndarray) -> None:
         """Intention: the way joins the kept ones."""
@@ -120,8 +139,10 @@ def _box_rules(s: _Search, masks: list, near: int) -> None:
     cands = []
     for m in masks:
         for a in range(1, near + 1):
+            s.check_time()
             cands.append(("st", m, a))
             for b in range(1, near + 1):
+                s.check_time()
                 if b != a:
                     cands.append(("df", m, a, b))
                 if b > a:
@@ -138,10 +159,10 @@ def _box_rules(s: _Search, masks: list, near: int) -> None:
         s.keep(best, np.unpackbits(packed.pop(best))[:s.S].astype(bool))
 
 
-def _mine_stretch(stretch: np.ndarray, known: list, say) -> tuple:
+def _mine_stretch(stretch: np.ndarray, known: list, say, until=None) -> tuple:
     """Intention: one stretch searched - (the known ways that still pay, then new ones; candidates tried)."""
     began = time.time()
-    s = _Search(stretch)
+    s = _Search(stretch, until)
     for desc in known:
         h = s.hits(desc)
         if desc[0] == "a1" or s.gain(h) >= s.floor:
@@ -173,12 +194,21 @@ def mine(f: np.ndarray, known: list, say=print, seconds=None, start: int = 0) ->
     before it, so it is begun only when that much time is left). A longer stretch asks more of a way before keeping
     it, so each round starts from the ways the last one kept."""
     began = time.time()
+    until = None if seconds is None else began + seconds
     n = f.size
     size = max(n // max(math.isqrt(math.isqrt(n)), 1), 1)
     ways, tried = list(known), 0
     while True:
+        if until is not None and time.time() >= until:
+            return ways, tried
         at = min(start, max(n - size, 0))
-        found, t = _mine_stretch(f[at:at + size], ways, say)
+        try:
+            found, t = _mine_stretch(f[at:at + size], ways, say, until)
+        except _TimeUsed as ended:
+            # Intention: do not lose untested known ways when the turn ends halfway through trying them.
+            ways += [way for way in ended.ways if way not in ways]
+            say(f"   mining turn ended after {tried + ended.tried:,} candidates; retaining {len(ways)} ways", flush=True)
+            return ways, tried + ended.tried
         tried += t
         grew = any(d not in ways for d in found)
         ways = found

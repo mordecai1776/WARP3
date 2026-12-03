@@ -330,6 +330,7 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/control/tests/test_stall_load_keeps_unknown_measurements.py ^
   warp2/pieces_book/tests/test_a_turn_keeps_its_stage_times.py ^
   warp2/pieces_book/tests/test_part_counts_keep_their_costs.py ^
+  warp2/pieces_book/tests/test_mining_observes_its_turn_inside_a_stretch.py ^
   warp2/pieces_book/tests/test_first_walk_keeps_backend_evidence.py ^
   warp2/record/tests/test_late_stacks_are_read_safely.py ^
   warp2/record/tests/test_pathway.py ^

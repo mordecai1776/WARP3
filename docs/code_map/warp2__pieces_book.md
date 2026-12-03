@@ -1,6 +1,6 @@
 # `warp2/pieces_book`
 
-41 files of code (4,509 lines), 6 test files (666 lines). Made by `bench/code_map.py` from each file's own header.
+41 files of code (4,539 lines), 7 test files (717 lines). Made by `bench/code_map.py` from each file's own header.
 
 > The pieces book: files kept as walks over mined ways, read back exactly.
 
@@ -205,9 +205,9 @@ THE NUMBER MINE'S BOX SAVES. A number the mine makes is kept as where the mine m
 - **Uses:** warp2/number_mine/settings.py (COUNT, named); warp2/pieces_book/cut.py (TOP).
 - **User intention:** the mine keeps every point it finds; when a needed piece meets a mined point it becomes a special case in the book. (16:03): "we are mapping out the space to the vault and probably gaining very little." BUILD_LOG 1420b.
 
-### `warp2/pieces_book/miner.py` (188 lines)
+### `warp2/pieces_book/miner.py` (218 lines)
 
-THE MINER: THE WAYS WORTH OFFERING FOR A FILE, FOUND IN THE FILE ITSELF. The book's ways are tried first, one try each, no search. Then new ones on a stretch of the file: settings (which places back to look at), each kept when it gets more fields right than chance would - at least the square root of the stretch, the same line that says a distance is the file's shape; then 'same as' and 'same step again' for the commonest distances; then box rules (a field back, plus or minus another, moved as last time) under the settings that hold the most. Everything is counting: no model. It maps the space a little at a time and is not judged by what it gains today (Andrew 16:03). How many candidates it tried is given back for the ledger.
+THE MINER: THE WAYS WORTH OFFERING FOR A FILE, FOUND IN THE FILE ITSELF. The book's ways are tried first, one try each, no search. Then new ones on a stretch of the file: settings (which places back to look at), each kept when it gets more fields right than chance would - at least the square root of the stretch, the same line that says a distance is the file's shape; then 'same as' and 'same step again' for the commonest distances; then box rules (a field back, plus or minus another, moved as last time) under the settings that hold the most. Everything is counting: no model. It maps the space a little at a time and is not judged by what it gains today (Andrew 16:03). How many candidates it tried is given back for the ledger. BUILD_LOG 2566: the caller's mining time is checked before each candidate, not only after a complete stretch; an ended turn returns the ways already known or found.
 
 - **Used by:** warp2/pieces_book/kept.py; tests/.
 - **Uses:** warp2/pieces_book/{hashing,offers}.py; numpy; (stdlib) math, time, collections.
@@ -329,6 +329,7 @@ THE PIECES BOOK'S TURN INSIDE THE WARP. Each turn, in the turn's time: the next 
 
 - `warp2/pieces_book/tests/test_a_turn_keeps_its_stage_times.py` - The real keeper returns exact bytes while separately retaining the stages it reached.
 - `warp2/pieces_book/tests/test_first_walk_keeps_backend_evidence.py` - Observe the actual first backend decision and call without warming or rerunning it.
+- `warp2/pieces_book/tests/test_mining_observes_its_turn_inside_a_stretch.py` - BUILD_LOG 2566. A mining stretch checks its caller's time before each candidate, rather than only after a whole stretch.
 - `warp2/pieces_book/tests/test_part_counts_keep_their_costs.py` - Each completed candidate keeps its measured byte cost without changing the smallest-form choice.
 - `warp2/pieces_book/tests/test_the_compiled_walk_keeps_the_same_bytes.py` - Proves the compiled walk is the Python walk, bit for bit: - for files of numbers, of words and of the warp's own code, the two kept streams it writes are the very bytes the Python walk writes, with the same counts (which way kept how many fields, ways tried, each way's right and tried); - reading them back gives every field, and the Python walk reads the compiled walk's streams the same (the forms are one form); - a file held through one_file.keep_one comes back the same.
 - `warp2/pieces_book/tests/test_the_pieces_book_gives_files_back.py` - Records with noise between their steady fields, made here: the cut gives the bytes back; a reader's offers are the writer's offers; the miner finds a setting that looks past the noise and a box rule between fields; two files kept over one book read back the same and take less than they are.

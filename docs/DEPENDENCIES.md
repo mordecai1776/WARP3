@@ -4,7 +4,7 @@ Every package imported anywhere in the tree that is neither Python's own nor thi
 
 | module | installed as | files that import it | one of them |
 |---|---|---:|---|
-| `numpy` | numpy 2.4.4 | 469 | `bench/float_fields_bench.py` |
+| `numpy` | numpy 2.4.4 | 470 | `bench/float_fields_bench.py` |
 | `torch` | torch 2.11.0+cu128 | 425 | `projects/adaptive_layers_by_attention/front_rig/carried.py` |
 | `pytest` | pytest 9.0.3 | 311 | `design/tests/test_every_by_hand_tool_imports.py` |
 | `PIL` | pillow 12.2.0 | 123 | `projects/behemoth_eye/eye/augment.py` |
