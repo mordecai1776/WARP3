@@ -1,6 +1,6 @@
 # `warp2/store`
 
-81 files of code (18,212 lines), 56 test files (7,996 lines). Made by `bench/code_map.py` from each file's own header.
+81 files of code (18,277 lines), 57 test files (8,145 lines). Made by `bench/code_map.py` from each file's own header.
 
 ## Code
 
@@ -307,13 +307,13 @@ The semantic layer over the exact data. Distils each thing into short phrases an
 - **Uses:** warp2/store/store.py (the one door — the overgraph is ordinary facts; has_key asks whether an edge stands), warp2/store/schema.py (fact_key), warp2/settings.py; stdlib re.
 - **User intention:** "A data overview that was tagged like all other parts, that acted like a summary of the exact data in order to simplify the exact data to something that could be made of parts that could be used with a pure logical overview.
 
-### `warp2/store/own_notes.py` (111 lines)
+### `warp2/store/own_notes.py` (176 lines)
 
 THE FIRST LAYER, WRITTEN BY THE WARP'S OWN TOOLS. A model was asked for these and measured 2026-12-02: one ask took 498 seconds and gave the asking's own line back, and all fifteen notes it ever wrote were that line. But everything a first note needs is ALREADY IN THE STORE, graded: SAYS            - what is in there: its kind and the facts it holds, by name; PROVES          - what is true of it that stands on ground: each fact graded checked, proven or stated, by its name; DOES NOT PROVE  - what is only said of it: each fact graded below that, by its name and how it is known; INFERS          - WHAT THE DATA TELLS US: what those facts say, and what it tells it about (the things it is linked to). The parts name facts and do not copy them, so the note is the smallest thing that says all four and no words are written twice.
 
 - **Used by:** warp2/work/side/kg_own_layers.py (the turn that writes the first layer); tests.
 - **Uses:** warp2/store/notes.py (the shape a note comes in, and where it is written), warp2/tags/grounding.py (the ladder - what is proven and what is only said), warp2/store/layers.py (STANDS_ON); the store (current, payload).
-- **User intention:** "have it make the first layer with the smallest note about said thing what it proves what it does not and what it infers"; 15:14: "the warp should use the tools it already has". BUILD_LOG 2534.
+- **User intention:** "have it make the first layer with the smallest note about said thing what it proves what it does not and what it infers"; 15:14: "the warp should use the tools it already has". BUILD_LOG 2534. Since BUILD_LOG 2558 (2026-12-03, asked by Muse for the audit Codex runs): a note keeps READ_AS_OF, the newest valid_from among the facts it was read from, so store.as_of(read_as_of, source) gives back the very facts the note was made from - its input, not only "consistent with history".
 
 ### `warp2/store/problem_taxonomy.py` (1,119 lines)
 
@@ -665,6 +665,7 @@ The Web Formation System. Defines named webs as lenses over relations and tags i
 - `warp2/store/tests/test_a_layer_is_what_a_thing_stands_on.py` - THAT NOBODY HAS TO LABEL A LAYER, AND THAT A RING CANNOT HANG IT. The whole worth of working a layer out instead of declaring it is that it is right the moment a thing is written and there is nothing to keep consistent.
 - `warp2/store/tests/test_a_model_works_from_its_dashboard.py` - The model dashboard: the slice decides what a model sees, the web each fact is in decides the panel it shows up in, every key the slice gave is kept, the board names what the model can do, and closing it keeps nothing.
 - `warp2/store/tests/test_a_note_says_what_it_proves_and_what_it_does_not.py` - THAT A NOTE IS THE FOUR THINGS IT IS SUPPOSED TO BE, AND THAT A SECOND MAKER'S NOTE CONTENDS RATHER THAN REPLACES. Those are the two things the layers above rest on.
+- `warp2/store/tests/test_a_note_says_when_it_read_its_source.py` - BUILD_LOG 2558. The warp's own note keeps READ_AS_OF: the newest valid_from among the facts it was read from. Then store.as_of(read_as_of, source) gives back exactly what the note was made from, even after the source changes.
 - `warp2/store/tests/test_a_term_s_things_stop_past_most.py` - A term's things read with `most`: the same list as the whole walk when it covers no more than `most`, and more than `most` (so a caller dropping it drops it the same) when it covers more - without building every row.
 - `warp2/store/tests/test_a_turn_writes_notes_and_then_insight.py` - THAT THE TWO TURNS BUILD THE WEB AND THAT THE SECOND ONE STOPS BY ITSELF.
 - `warp2/store/tests/test_carry.py` - Holds the carry to bringing across only what was asked for, reading a huge file in bites, and never importing text it scraped from the wrong place.

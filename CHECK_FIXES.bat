@@ -156,6 +156,7 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/store/tests/test_a_layer_is_what_a_thing_stands_on.py ^
   warp2/store/tests/test_a_note_says_what_it_proves_and_what_it_does_not.py ^
   warp2/store/tests/test_a_note_says_when_it_read_its_source.py ^
+  warp2/work/side/tests/test_a_name_ask_keeps_its_receipt.py ^
   warp2/store/tests/test_the_bottom_layer_is_the_sources.py ^
   warp2/store/tests/test_the_three_passes_read_the_notes.py ^
   warp2/store/tests/test_a_turn_writes_notes_and_then_insight.py ^

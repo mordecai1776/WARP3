@@ -17,6 +17,7 @@ import time
 
 from warp2.store import own_notes
 from warp2.store.store import Store
+from warp2.tags import grounding
 
 
 def a_store(tmp_path):
@@ -99,5 +100,45 @@ def test_a_note_without_kept_keys_gives_back_nothing(tmp_path):
     store = a_store(tmp_path)
     try:
         assert own_notes.read_back(store, "note:never") == []
+    finally:
+        store.close()
+
+
+def test_a_claim_said_again_at_another_grade_does_not_change_an_old_notes_input(tmp_path):
+    """Intention: Codex 756's case (BUILD_LOG 2560). The summary is written CHECKED, the note is written, the summary
+    is ended and the SAME claim is said again NOT_KNOWN: same key, newer row. read_back must give the row the note
+    read - grade CHECKED, its own valid_from - not the newer one. Fails on the old code (it gave the newest row)."""
+    store = a_store(tmp_path)
+    try:
+        store.assert_fact("finding:4", "has", attr="kind", value="finding")
+        with store.as_source(grounding.CHECKED):
+            first = store.assert_fact("finding:4", "has", attr="summary", value="same words")
+        read = [row for row in store.current(subject="finding:4") if row.get("attr") == "summary"][0]
+        note = own_notes.write_first(store, "finding:4")
+        time.sleep(0.01)
+        store.invalidate(first, "ended for the test")
+        time.sleep(0.01)
+        with store.as_source(grounding.NOT_KNOWN):
+            store.assert_fact("finding:4", "has", attr="summary", value="same words")
+        newer = store.stood(read["key"])
+        assert str(newer["valid_from"]) != str(read["valid_from"])
+        back = [row for row in own_notes.read_back(store, note) if row.get("attr") == "summary"]
+        assert len(back) == 1
+        assert str(back[0]["valid_from"]) == str(read["valid_from"])
+        assert grounding.of(back[0]) == grounding.CHECKED
+    finally:
+        store.close()
+
+
+def test_a_line_kept_before_2560_is_still_read_by_its_key(tmp_path):
+    """Intention: a note written under 2559 kept keys with no moment; read_back still gives the newest row by key."""
+    store = a_store(tmp_path)
+    try:
+        store.assert_fact("finding:5", "has", attr="kind", value="finding")
+        store.assert_fact("finding:5", "has", attr="summary", value="words")
+        row = [r for r in store.current(subject="finding:5") if r.get("attr") == "summary"][0]
+        store.assert_fact("note:old", "has", attr=own_notes.READ_FACTS, value=str(row["key"]))
+        back = own_notes.read_back(store, "note:old")
+        assert [str(r.get("value")) for r in back] == ["words"]
     finally:
         store.close()

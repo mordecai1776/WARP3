@@ -2,14 +2,14 @@
 
 Every package in the tree: how much is in it and what it says it is. Each links to a page listing every file with the description from that file's own header. Made by `bench/code_map.py`; run it again after a change and the map is current.
 
-**In all:** 1,727 files of code, 330,985 lines, and 1,316 test files.
+**In all:** 1,727 files of code, 331,096 lines, and 1,318 test files.
 
 ## `warp2/`
 
 | package | code files | lines | test files | what it says it is |
 |---|---:|---:|---:|---|
-| [`warp2/work`](code_map/warp2__work.md) | 125 | 25,451 | 145 | The loop — what to do next, how much may be open at once, and when a thing is finished. Empty of imports so one module can be used without loading the rest. |
-| [`warp2/store`](code_map/warp2__store.md) | 81 | 18,212 | 56 | The store — what WARP3 knows, held as facts and projected into something queryable. Empty of imports so one module of it can be used without loading the rest. |
+| [`warp2/work`](code_map/warp2__work.md) | 125 | 25,497 | 146 | The loop — what to do next, how much may be open at once, and when a thing is finished. Empty of imports so one module can be used without loading the rest. |
+| [`warp2/store`](code_map/warp2__store.md) | 81 | 18,277 | 57 | The store — what WARP3 knows, held as facts and projected into something queryable. Empty of imports so one module of it can be used without loading the rest. |
 | [`warp2/ask`](code_map/warp2__ask.md) | 42 | 17,070 | 66 | The user action centre: where a person asks the warp for something, and where what they asked for is turned into things the warp already knows. |
 | [`warp2/train`](code_map/warp2__train.md) | 62 | 15,213 | 60 | Package entrypoint for training, LoRA management, and practice generation. |
 | [`warp2/app`](code_map/warp2__app.md) | 62 | 11,150 | 20 | What keeps the one window lean. |

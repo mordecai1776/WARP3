@@ -25,6 +25,13 @@
 #    (state/models/eye/names_asked.json), as soon as each one answers.
 #    One source answers per turn (BUILD_LOG 2377): the asking holds the
 #    runner's main lane, so the votes gather a turn at a time.
+#    Each ask keeps a receipt (BUILD_LOG 2561): a request id, the pair and
+#    the source, written to names_asking.json when the ask starts, and the
+#    same id with its seconds and outcome added to names_asks.jsonl when it
+#    ends - so a long wait on the main lane can be told apart from a slow
+#    answer while it is still going, without stopping it.
+#    BUILD_LOG 2563: the open receipt uses the kept-file atomic writer; the
+#    completion keeps the complete error so its final cause is not cut off.
 #  User intention (the KG, graduation): "Research results and model answers
 #    become tags and hypotheses, and when models and sources reach majority
 #    agreement, the cluster graduates to a canonical concept pair."
@@ -34,8 +41,13 @@
 from __future__ import annotations
 
 import json
+import os
 import re
+import time
+import uuid
 from pathlib import Path
+
+from warp2.record.kept_file import write_kept
 
 
 def describe(pair) -> str:
@@ -99,6 +111,36 @@ def _evidence(pair) -> int:
 WEB = "(the web)"
 
 
+class AskReceipt:
+    """One ask of one source, open while it waits and kept when it ends."""
+
+    def __init__(self, folder) -> None:
+        """Intention: the open ask and the record of ended ones live beside names_asked.json."""
+        self.open_path = Path(folder) / "names_asking.json"
+        self.done_path = Path(folder) / "names_asks.jsonl"
+
+    def start(self, pair: str, source: str) -> dict:
+        """Intention: a new request id, written down before the ask goes out, so a watcher sees what is waiting and since when."""
+        now = time.time()
+        ask = {"request": uuid.uuid4().hex[:12], "pair": pair, "source": source, "pid": os.getpid(),
+               "started": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now)), "started_s": round(now, 3)}
+        self.open_path.parent.mkdir(parents=True, exist_ok=True)
+        write_kept(self.open_path, ask, ensure_ascii=False)
+        return ask
+
+    def end(self, ask: dict, error: str = "") -> dict:
+        """Intention: the same request id with how long it took and how it ended, added to the record; the open ask is cleared."""
+        now = time.time()
+        done = dict(ask, ended=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now)),
+                    seconds=round(now - ask["started_s"], 3), outcome="error" if error else "answered")
+        if error:
+            done["error"] = error
+        with self.done_path.open("a", encoding="utf-8") as out:
+            out.write(json.dumps(done, ensure_ascii=False) + "\n")
+        self.open_path.unlink(missing_ok=True)
+        return done
+
+
 class EyeNames:
     """Which models were asked about which found pair."""
 
@@ -147,18 +189,22 @@ class EyeNames:
         prompt = (describe(pair) + " What one concept is this? Answer with only its name, "
                   "a word or a short phrase, on the first line.")
         votes, graduated = [], None
+        receipts = AskReceipt(self.path.parent)
         for model in sorted(set(models) - set(asked.get(pair.name, []))):
+            ask = receipts.start(pair.name, model)
             try:
                 said = self._web(pair) if model == WEB else [(f"model:{model}", first_name(fleet.ask(model, prompt)))]
             except Exception as error:
-                votes.append({"model": model, "error": str(error)[:200]})
+                receipts.end(ask, str(error) or type(error).__name__)
+                votes.append({"model": model, "error": str(error)[:200], "request": ask["request"]})
                 continue
+            receipts.end(ask)
             asked.setdefault(pair.name, []).append(model)
             self._write(asked)
             for source, name in said:
                 if not name:
                     continue
-                votes.append({"source": source, "name": name})
+                votes.append({"source": source, "name": name, "request": ask["request"]})
                 receipt = eye.propose_name(pair.name, name, source)
                 if receipt is not None:
                     graduated = receipt

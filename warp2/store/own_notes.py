@@ -35,6 +35,11 @@
 #    the note never read it. So READ_AS_OF is only the newest start among the facts read. A note now also keeps
 #    READ_FACTS, the keys of the very facts it read; a key is the fact's content (schema.fact_key), so read_back()
 #    gives back exactly the note's input, ended facts or not.
+#  Since BUILD_LOG 2560 (2026-12-03, Codex 756 carried by Muse 2996): a key is the fact's CONTENT, so the same claim
+#    said again later (ended, then said anew at a lower grade) has the same key, and stood(key) gave back the NEW
+#    row - the old note's input came back at the new grade. Each line of READ_FACTS now also keeps the valid_from of
+#    the very row read ("key<TAB>valid_from"), and read_back() gives back THAT row, its grade as it was. A line kept
+#    before 2560 has no moment and is read as before (the newest row with its key).
 # ============================================================================
 """The warp's own first note on a thing, read out of what the store already holds and how it is graded."""
 from __future__ import annotations
@@ -63,6 +68,14 @@ READ_AS_OF = "read_as_of"
 # Intention: the name of the fact on a note that lists the keys of every fact it was read from, one per line, sorted
 # (BUILD_LOG 2559) - the note's input by identity, not by a moment.
 READ_FACTS = "read_facts"
+# Intention: between a fact's key and the moment the row read began, on one line of READ_FACTS (BUILD_LOG 2560).
+AT = "\t"
+
+
+def _version(fact: dict) -> str:
+    """Intention: one fact as read - its key and the moment that very row began - so a later row saying the same
+    thing (same key) is never taken for it."""
+    return f"{fact['key']}{AT}{fact.get('valid_from') or ''}"
 
 
 def _told(store, fact: dict) -> str:
@@ -87,7 +100,8 @@ def four_parts(store, source: str) -> dict:
     # source, so the moment and the parts cannot come from two different looks at it.
     read_as_of = max((str(fact.get("valid_from") or "") for fact in said + links), default="")
     # Intention: the input by identity, from the same read - what a moment alone cannot say (Codex 755).
-    read_facts = LINE.join(sorted({str(fact["key"]) for fact in said + links if fact.get("key")}))
+    # Intention (BUILD_LOG 2560): each with the moment its row began, so the version read is kept, not only the claim.
+    read_facts = LINE.join(sorted({_version(fact) for fact in said + links if fact.get("key")}))
     told = sorted((fact for fact in said if str(fact["attr"]) != "kind"), key=lambda fact: str(fact["attr"]))
     kind = next((str(fact.get("value")) for fact in said if str(fact["attr"]) == "kind"), "")
     if not told:
@@ -125,14 +139,29 @@ def write_first(store, source: str) -> str:
     return note
 
 
+def _row_read(store, line: str) -> dict | None:
+    """Intention: the very row one kept line names - by its key AND the moment it began (BUILD_LOG 2560), so a
+    later row with the same key (the claim said again, at another grade) is not given back for it. A line with no
+    moment (kept before 2560) gives the newest row with its key, as it did. A moment no row has gives nothing -
+    never a guess."""
+    key, _, when = line.partition(AT)
+    newest = store.stood(key)
+    if newest is None or not when or str(newest.get("valid_from") or "") == when:
+        return newest
+    found = [row for row in store.history(str(newest.get("subject")))
+             if str(row.get("key")) == key and str(row.get("valid_from") or "") == when]
+    return found[-1] if found else None
+
+
 def read_back(store, note: str) -> list:
     """Intention: the very facts a note was made from, by the keys it kept - ended ones too - and nothing it did
-    not read. A note written before BUILD_LOG 2559 kept no keys and gives back nothing (its input is unknown)."""
+    not read. A note written before BUILD_LOG 2559 kept no keys and gives back nothing (its input is unknown).
+    Since 2560 each is the row as it was read, grade and all."""
     rows = [row for row in store.current(subject=str(note)) if row.get("attr") == READ_FACTS]
     if not rows:
         return []
     listed = rows[0].get("value") if not rows[0].get("evidence") else store.payload(rows[0])
-    kept = [store.stood(key) for key in str(listed or "").split(LINE) if key]
+    kept = [_row_read(store, line) for line in str(listed or "").split(LINE) if line]
     return [row for row in kept if row]
 
 

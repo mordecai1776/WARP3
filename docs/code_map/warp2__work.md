@@ -1,6 +1,6 @@
 # `warp2/work`
 
-125 files of code (25,451 lines), 145 test files (18,080 lines). Made by `bench/code_map.py` from each file's own header.
+125 files of code (25,497 lines), 146 test files (18,196 lines). Made by `bench/code_map.py` from each file's own header.
 
 ## Code
 
@@ -402,7 +402,7 @@ What the Eye learned, written into the warp's knowledge graph as facts, through 
 - **Uses:** the warp's store (store.assert_fact — the KG, written in the tag system); (stdlib) datetime.
 - **User intention:** on connecting the Eye's results into the warp's tags — "go on and do both as long as you can do so without altering its form or function". BUILD_LOG 794.
 
-### `warp2/work/side/eye_names.py` (168 lines)
+### `warp2/work/side/eye_names.py` (214 lines)
 
 Names for what the Eye found. Each turn the found pair with the most evidence that has not yet been put to every model is described in plain words — a synthetic pair by the tokens it holds, most given first; a hidden pair by the known concepts whose overlapping firing it was found in, the count pattern it was found by, or the tokens it fires over — and every model the WARP has is asked, once, what one concept that is. The web is asked too (research/look.py's fetcher): each page found for its tokens is a source, and its title is that source's name. Each answer is a vote (Eye.propose_name); when more than half of the sources that answered agree, and at least two, the pair graduates to that name. A found pair with nothing to describe it by is not asked about. Who was asked about what is kept beside the Eye (state/models/eye/names_asked.json), as soon as each one answers.
 
@@ -1006,6 +1006,7 @@ The web lane as a process: research items, new questions and the dataset search,
 - `warp2/work/side/tests/test_a_guaranteed_frame_s_overrun_has_its_own_line.py` - A frame the preview reads whatever the time (the held-apart frame and the first never-taught beside frame) can push the true-nought reading past its time.
 - `warp2/work/side/tests/test_a_held_clip_is_read_to_measure_only.py` - A turn of sound or video lessons reads its held-apart clips to MEASURE only (book.read with measure=True), and writes the whole Eye at the end of the turn only when the last lesson did not already end on a written save - the held reads after that save change nothing, so a second save wrote the same Eye again.
 - `warp2/work/side/tests/test_a_lesson_with_nothing_to_learn_says_so.py` - A LESSON WITH NOTHING TO LEARN SAYS SO AND GIVES ITS TURN BACK.
+- `warp2/work/side/tests/test_a_name_ask_keeps_its_receipt.py` - BUILD_LOG 2561.
 - `warp2/work/side/tests/test_a_passed_picture_turn_is_measured.py` - A picture turn that ended "ok" is measured by how much the readers' score for that ask rose since its last round — before this, every "ok" measured nothing and only failures reached the record (BUILD_LOG 297).
 - `warp2/work/side/tests/test_a_picture_part_bug_is_shown.py` - Fix 6.4 (check E5). A bug inside one part of an asked picture is raised, so the turn is a failure the record sees and the repair loop is offered the file.
 - `warp2/work/side/tests/test_a_pooled_pass_counts_only_rungs_climbed.py` - A lesson row's "1/N" is the frame's own shrink: at rung 0 a small or faintly bent frame is shown bigger than the rung's own size.
