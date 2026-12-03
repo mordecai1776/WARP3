@@ -1,8 +1,8 @@
-# WARP2/warp2/app/pages/structure.py
+# WARP3/warp2/app/pages/structure.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/app/pages/structure.py
-#  Used by   : warp2/app/window.py (the Code structure tab).
+#  Pathway   : WARP3/warp2/app/pages/structure.py
+#  Used by   : warp2/app/lean/parts.py (the Code structure tab).
 #  Uses      : warp2/app/code_map.py (CodeMap — the tree, each file's header,
 #              parts and links), warp2/app/parts/{page,cards,table,worker}.py,
 #              PySide6, qfluentwidgets.

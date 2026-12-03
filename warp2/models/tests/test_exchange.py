@@ -1,7 +1,7 @@
-# WARP2/warp2/models/tests/test_exchange.py
+# WARP3/warp2/models/tests/test_exchange.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/models/tests/test_exchange.py
+#  Pathway   : WARP3/warp2/models/tests/test_exchange.py
 #  Used by   : pytest
 #  Uses      : warp2/models/backends.py, warp2/models/exchange.py
 #  Description:

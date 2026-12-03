@@ -1,7 +1,7 @@
-# WARP2/warp2/progress/disagreement.py
+# WARP3/warp2/progress/disagreement.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/progress/disagreement.py
+#  Pathway   : WARP3/warp2/progress/disagreement.py
 #  Used by   : warp2/progress/gather.py.
 #  Uses      : warp2/progress/{files,trend}.py; reads state/training/outputs.jsonl
 #              (the "judged:<level>" lines warp2/make/judges.py writes, whose

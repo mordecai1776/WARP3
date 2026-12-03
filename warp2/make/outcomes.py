@@ -1,7 +1,7 @@
-# WARP2/warp2/make/outcomes.py
+# WARP3/warp2/make/outcomes.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/make/outcomes.py
+#  Pathway   : WARP3/warp2/make/outcomes.py
 #  Used by   : warp2/make/cycle.py (a job settled), warp2/make/tag_catchup.py
 #              (late tags scored against how the work turned out).
 #  Uses      : warp2/make/home.py; stdlib json.

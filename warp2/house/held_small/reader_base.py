@@ -1,7 +1,7 @@
-# WARP2/warp2/house/held_small/reader_base.py
+# WARP3/warp2/house/held_small/reader_base.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/house/held_small/reader_base.py
+#  Pathway   : WARP3/warp2/house/held_small/reader_base.py
 #  Used by   : warp2/house/reader_runner.py (the picture reader the house
 #              loads), tests/.
 #  Uses      : warp2/house/held_small/{door,filled,model_files}.py;
@@ -64,6 +64,7 @@ def reader_from_book(path, home):
     try:
         return ReaderBase(door_of(home)).load(path)
     except Exception as err:  # fault: ok - the weight file is the saved copy; the small form is only missed, and said
+        # Intention (BUILD_LOG 2266): the miss is said with its trace, so its cause can be found.
         SAID.warning("%s not loaded from its small form (%s: %s); its weight file is read",
-                     Path(path).name, type(err).__name__, err)
+                     Path(path).name, type(err).__name__, err, exc_info=True)
         return None

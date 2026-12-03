@@ -1,7 +1,7 @@
-# WARP2/warp2/store/tests/test_a_model_works_from_its_dashboard.py
+# WARP3/warp2/store/tests/test_a_model_works_from_its_dashboard.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/store/tests/test_a_model_works_from_its_dashboard.py
+#  Pathway   : WARP3/warp2/store/tests/test_a_model_works_from_its_dashboard.py
 #  Used by   : pytest.
 #  Uses      : warp2/store/dashboard.py, warp2/store/web_membership.py.
 #  Description:

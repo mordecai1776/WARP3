@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/tests/test_taught_side_not_read_label.py
+# WARP3/warp2/work/side/tests/test_taught_side_not_read_label.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/tests/test_taught_side_not_read_label.py
+#  Pathway   : WARP3/warp2/work/side/tests/test_taught_side_not_read_label.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : warp2/work/side/true_image_lessons.py (TrueNought, ReadBudget);
 #              numpy.

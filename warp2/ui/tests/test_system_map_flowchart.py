@@ -1,7 +1,7 @@
-# WARP2/warp2/ui/tests/test_system_map_flowchart.py
+# WARP3/warp2/ui/tests/test_system_map_flowchart.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ui/tests/test_system_map_flowchart.py
+#  Pathway   : WARP3/warp2/ui/tests/test_system_map_flowchart.py
 #  Used by   : pytest
 #  Uses      : projects/warp_overview_maps/canonical_architecture_graph.py,
 #              warp2/ui/observer.py

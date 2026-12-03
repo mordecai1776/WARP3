@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/tests/test_dataset_pictures_judged_honestly.py
+# WARP3/warp2/ask/tests/test_dataset_pictures_judged_honestly.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/tests/test_dataset_pictures_judged_honestly.py
+#  Pathway   : WARP3/warp2/ask/tests/test_dataset_pictures_judged_honestly.py
 #  Used by   : pytest.
 #  Uses      : warp2/ask/picture_datasets.py (PictureDatasets.pull),
 #              warp2/ask/reference.py (Worth.by_person).

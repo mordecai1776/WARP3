@@ -1,7 +1,7 @@
-# WARP2/warp2/integrity/tests/test_every_method_has_a_note.py
+# WARP3/warp2/integrity/tests/test_every_method_has_a_note.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/integrity/tests/test_every_method_has_a_note.py
+#  Pathway   : WARP3/warp2/integrity/tests/test_every_method_has_a_note.py
 #  Used by   : pytest.
 #  Uses      : warp2/integrity/discipline.py (bare_parts).
 #  Description:
@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from warp2.integrity.discipline import bare_parts
 
-SOURCE = '''# WARP2/pkg/thing.py
+SOURCE = '''# WARP3/pkg/thing.py
 class Holder:
     """Intention: holds a thing."""
 

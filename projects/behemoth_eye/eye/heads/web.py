@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/heads/web.py
+# WARP3/projects/behemoth_eye/eye/heads/web.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/heads/web.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/heads/web.py
 #  Used by   : heads/registry.py (the "web" head), heads/__init__.py,
 #              eye/eye.py (placing tokens, a token's own piece),
 #              eye/warp_eye.py (the WARP's parts); eye/tests.
@@ -262,6 +262,7 @@ def from_tags(tags) -> tuple:
     tokens, form = tokens_of(tags)
     web = Web()
 
+    # Intention: one tag into the web, with its words (says, why) and every tag it holds, so the block of a tag ends after its last held tag.
     def walk(token, depth: int) -> int:
         i = web.add(token.name, token.weight, "tag", depth, token.rest)
         for kind in ("says", "why"):

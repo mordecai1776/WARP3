@@ -1,7 +1,7 @@
-# WARP2/warp2/record/working.py
+# WARP3/warp2/record/working.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/record/working.py
+#  Pathway   : WARP3/warp2/record/working.py
 #  Used by   : run_tests.py (a quiet test is cut off only when it is frozen),
 #              warp2/control/commands.py (a command that asked to run while it
 #              works), warp2/record/children.py (a child that runs while it

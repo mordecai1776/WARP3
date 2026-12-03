@@ -1,7 +1,7 @@
-# WARP2/warp2/decide/tests/test_standing_against_base.py
+# WARP3/warp2/decide/tests/test_standing_against_base.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/decide/tests/test_standing_against_base.py
+#  Pathway   : WARP3/warp2/decide/tests/test_standing_against_base.py
 #  Used by   : pytest (and CHECK_FIXES.bat).
 #  Uses      : warp2/decide/{standing,registry}.py.
 #  Description:

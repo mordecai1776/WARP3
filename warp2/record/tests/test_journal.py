@@ -1,7 +1,7 @@
-# WARP2/warp2/record/tests/test_journal.py
+# WARP3/warp2/record/tests/test_journal.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/record/tests/test_journal.py
+#  Pathway   : WARP3/warp2/record/tests/test_journal.py
 #  Used by   : pytest.
 #  Uses      : warp2/record/journal.py, warp2/record/evidence.py,
 #              warp2/record/chain.py.
@@ -167,13 +167,13 @@ def test_two_processes_appending_leave_a_chain_that_still_verifies(tmp_path, mon
     from warp2.record import journal as journal_mod
     from warp2.record.locks import close_handles
 
-    monkeypatch.setenv("WARP2_RUNTIME_DIR", str(tmp_path / "runtime"))
+    monkeypatch.setenv("WARP3_RUNTIME_DIR", str(tmp_path / "runtime"))
     close_handles()
     lane = tmp_path / "lane.jsonl"
     tree = str(Path(journal_mod.__file__).resolve().parents[2])
     writer = (
         "import os, sys\n"
-        "os.environ['WARP2_RUNTIME_DIR'] = sys.argv[1]\n"
+        "os.environ['WARP3_RUNTIME_DIR'] = sys.argv[1]\n"
         "sys.path.insert(0, sys.argv[3])\n"
         "from warp2.record.journal import Journal\n"
         "from warp2.record.evidence import Evidence\n"

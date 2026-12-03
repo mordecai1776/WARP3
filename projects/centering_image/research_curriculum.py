@@ -1,7 +1,7 @@
-# WARP2/projects/centering_image/research_curriculum.py
+# WARP3/projects/centering_image/research_curriculum.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/centering_image/research_curriculum.py
+#  Pathway   : WARP3/projects/centering_image/research_curriculum.py
 #  Used by   : projects/centering_image/experiment.py,
 #              projects/centering_image/tests/test_research_curriculum.py.
 #  Uses      : projects/centering_image/concept_index.py (ConceptIndex);

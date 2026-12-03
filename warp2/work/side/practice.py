@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/practice.py
+# WARP3/warp2/work/side/practice.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/practice.py
+#  Pathway   : WARP3/warp2/work/side/practice.py
 #  Used by   : warp2/work/side/turns.py.
 #  Uses      : warp2/make/practice.py (turn), warp2/make/ledger.py,
 #              warp2/work/side/step.py, warp2/work/side/practice_child.py
@@ -41,10 +41,10 @@ class PracticeStep(Step):
         Intention (2026-11-05): measured that night, this step loaded the whole Eye inside the runner, ran ~48 min
         against its usual 8, and the runner grew 1.75 -> 4.19 GB. When the leading need is the Eye's, it goes to a
         child; anything else (models, gate rules) needs the runner's fleet and queue, and stays here. A stand-in with
-        no state, or WARP2_PRACTICE_INLINE=1, runs it all here.
+        no state, or WARP3_PRACTICE_INLINE=1, runs it all here.
         """
         import os
-        if os.environ.get("WARP2_PRACTICE_INLINE") == "1" or getattr(self.shared, "state", None) is None:
+        if os.environ.get("WARP3_PRACTICE_INLINE") == "1" or getattr(self.shared, "state", None) is None:
             return None
         from warp2.make.ledger import make_ledger
         from warp2.work.side.practice_child import EyeLevels, PracticeEyeInChild

@@ -1,7 +1,7 @@
-# WARP2/warp2/app/tests/test_kg_view.py
+# WARP3/warp2/app/tests/test_kg_view.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/app/tests/test_kg_view.py
+#  Pathway   : WARP3/warp2/app/tests/test_kg_view.py
 #  Used by   : pytest (run_tests.py, RUN_TESTS.bat).
 #  Uses      : warp2/app/parts/{kg_filter,kg_controls,graph}.py,
 #              warp2/app/pages/knowledge.py (with PySide6 drawing off screen).

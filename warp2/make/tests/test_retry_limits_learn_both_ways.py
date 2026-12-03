@@ -1,7 +1,7 @@
-# WARP2/warp2/make/tests/test_retry_limits_learn_both_ways.py
+# WARP3/warp2/make/tests/test_retry_limits_learn_both_ways.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/make/tests/test_retry_limits_learn_both_ways.py
+#  Pathway   : WARP3/warp2/make/tests/test_retry_limits_learn_both_ways.py
 #  Used by   : pytest.
 #  Uses      : warp2/make/limits.py (limit, took, missed), warp2/make/ledger.py.
 #  Description:

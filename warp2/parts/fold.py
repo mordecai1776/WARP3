@@ -1,7 +1,7 @@
-# WARP2/warp2/parts/fold.py
+# WARP3/warp2/parts/fold.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/parts/fold.py
+#  Pathway   : WARP3/warp2/parts/fold.py
 #  Used by   : warp2/models/worker.py (Worker.prompt — a file too big to write
 #              back is SHOWN in its parts, folded to fit what the model can
 #              read).

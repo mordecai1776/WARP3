@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/picture_head/__init__.py
+# WARP3/projects/behemoth_eye/eye/picture_head/__init__.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/picture_head/__init__.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/picture_head/__init__.py
 #  Used by   : eye/eye.py, eye/warp_eye.py, warp2/work/side/true_image_lessons.py.
 #  Uses      : picture_head/{head,firing,through}.py.
 #  Description:

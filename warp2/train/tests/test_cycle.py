@@ -1,7 +1,7 @@
-# WARP2/warp2/train/tests/test_cycle.py
+# WARP3/warp2/train/tests/test_cycle.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/tests/test_cycle.py
+#  Pathway   : WARP3/warp2/train/tests/test_cycle.py
 #  Used by   : pytest.
 #  Uses      : warp2/train/cycle.py, warp2/store/store.py.
 #  Description:

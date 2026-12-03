@@ -1,4 +1,4 @@
-# WARP2/projects/behemoth_eye/eye/ladder/tests/test_a_picture_look_is_read_two_ways.py
+# WARP3/projects/behemoth_eye/eye/ladder/tests/test_a_picture_look_is_read_two_ways.py
 #
 # Intention (BUILD_LOG 1373): a picture look's row carries both reads - the
 # flower and the square of the same place - and its adapter is made the width

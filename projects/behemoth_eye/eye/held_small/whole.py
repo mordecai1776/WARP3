@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/held_small/whole.py
+# WARP3/projects/behemoth_eye/eye/held_small/whole.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/held_small/whole.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/held_small/whole.py
 #  Used by   : the command lane (run once over the Eye's saved pairs),
 #              eye/held_small/tests/.
 #  Uses      : eye/held_small/door.py (PairDoor - the same door the Eye

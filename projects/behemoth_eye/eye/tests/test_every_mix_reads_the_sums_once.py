@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_every_mix_reads_the_sums_once.py
+# WARP3/projects/behemoth_eye/eye/tests/test_every_mix_reads_the_sums_once.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/tests/test_every_mix_reads_the_sums_once.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/tests/test_every_mix_reads_the_sums_once.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : eye/relations/ (RelationBook, Gram, mixes); torch.
 #  Description:

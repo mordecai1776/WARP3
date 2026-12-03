@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/reference.py
+# WARP3/warp2/ask/reference.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/reference.py
+#  Pathway   : WARP3/warp2/ask/reference.py
 #  Used by   : warp2/ask/visual.py (what each reference is worth before it is
 #              trained on), warp2/ask/until.py, warp2/ask/media.py (taught_score).
 #  Uses      : warp2/settings.py; stdlib datetime.
@@ -49,35 +49,35 @@ from datetime import datetime, timezone
 from warp2.settings import fraction
 
 # What the reader's own score is worth, from the match bar up to a perfect one.
-LEAST_READ = fraction("WARP2_REF_LEAST_READ", 0.5, minimum=0.05)
-MOST_READ = fraction("WARP2_REF_MOST_READ", 1.5, minimum=0.1)
+LEAST_READ = fraction("WARP3_REF_LEAST_READ", 0.5, minimum=0.05)
+MOST_READ = fraction("WARP3_REF_MOST_READ", 1.5, minimum=0.1)
 
 # What a person saying yes is worth over a reader saying yes. Three, which is
 # the number this tree already used — carried over as a WEIGHT rather than as
 # three passes of the same example, so it is one statement in one place.
-CONFIRMED_LIFT = fraction("WARP2_REF_CONFIRMED_LIFT", 3.0, minimum=1.0)
+CONFIRMED_LIFT = fraction("WARP3_REF_CONFIRMED_LIFT", 3.0, minimum=1.0)
 
 # How quickly a reference stops being fresh, and how far age may push it down.
-HALF_LIFE_HOURS = fraction("WARP2_REF_HALF_LIFE_HOURS", 72.0, minimum=0.1)
-OLDEST_WORTH = fraction("WARP2_REF_OLDEST_WORTH", 0.5, minimum=0.05)
+HALF_LIFE_HOURS = fraction("WARP3_REF_HALF_LIFE_HOURS", 72.0, minimum=0.1)
+OLDEST_WORTH = fraction("WARP3_REF_OLDEST_WORTH", 0.5, minimum=0.05)
 
 # What the batch fetched because of the latest failure is worth over the rest.
 # This is the mistake setting the weight: the newest data was gone and got
 # BECAUSE the last attempt was refused, which is what makes it the data most
 # likely to fix it.
-NEW_DATA_LIFT = fraction("WARP2_REF_NEW_DATA_LIFT", 2.0, minimum=1.0)
+NEW_DATA_LIFT = fraction("WARP3_REF_NEW_DATA_LIFT", 2.0, minimum=1.0)
 
 # What covering a part the readers said was missing is worth, per part.
 # Intention: Andrew, 2026-09-12 — "it should also be able to break that down
 # when parts need to be trained." A reference that shows the wheel the reader
 # said was missing is the reference this round exists to find, and it must not
 # count the same as another picture of the whole bicycle.
-PART_LIFT = fraction("WARP2_REF_PART_LIFT", 1.5, minimum=1.0)
+PART_LIFT = fraction("WARP3_REF_PART_LIFT", 1.5, minimum=1.0)
 
 # The outer edges of one reference's weight, so no single reading can silence
 # the rest or drown them.
-LEAST = fraction("WARP2_REF_LEAST", 0.1, minimum=0.001)
-MOST = fraction("WARP2_REF_MOST", 8.0, minimum=1.0)
+LEAST = fraction("WARP3_REF_LEAST", 0.1, minimum=0.001)
+MOST = fraction("WARP3_REF_MOST", 8.0, minimum=1.0)
 
 
 def _when(stamp):

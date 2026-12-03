@@ -1,7 +1,7 @@
-# WARP2/warp2/sweep/seen.py
+# WARP3/warp2/sweep/seen.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/sweep/seen.py
+#  Pathway   : WARP3/warp2/sweep/seen.py
 #  Used by   : warp2/sweep/{work_sweep,kg_sweep}.py.
 #  Uses      : warp2/util.py (sha256_hex, atomic_write_bytes); stdlib json.
 #  Description:

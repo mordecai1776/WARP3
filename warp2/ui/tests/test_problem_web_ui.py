@@ -1,7 +1,7 @@
-# WARP2/warp2/ui/tests/test_problem_web_ui.py
+# WARP3/warp2/ui/tests/test_problem_web_ui.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ui/tests/test_problem_web_ui.py
+#  Pathway   : WARP3/warp2/ui/tests/test_problem_web_ui.py
 #  Used by   : pytest
 #  Uses      : warp2/ui/observer.py, warp2/ui/snapshot.py
 #  Description:
@@ -36,7 +36,7 @@ def test_problem_web_in_snapshot(tmp_path: Path):
 
 
 def test_problem_web_tab_widgets(tmp_path: Path, monkeypatch):
-    monkeypatch.setenv("WARP2_RUNTIME_DIR", str(tmp_path / "runtime"))
+    monkeypatch.setenv("WARP3_RUNTIME_DIR", str(tmp_path / "runtime"))
     root = tmp_path / "root"
     state = tmp_path / "state"
     root.mkdir(parents=True)

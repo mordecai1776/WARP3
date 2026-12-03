@@ -1,7 +1,7 @@
-# WARP2/warp2/record/tests/test_reset.py
+# WARP3/warp2/record/tests/test_reset.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/record/tests/test_reset.py
+#  Pathway   : WARP3/warp2/record/tests/test_reset.py
 #  Used by   : pytest.
 #  Uses      : warp2/record/reset.py, warp2/run.py (_plain).
 #  Description:

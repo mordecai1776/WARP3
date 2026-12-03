@@ -1,7 +1,7 @@
-# WARP2/warp2/tests/test_a_missing_measure_is_a_no.py
+# WARP3/warp2/tests/test_a_missing_measure_is_a_no.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/tests/test_a_missing_measure_is_a_no.py
+#  Pathway   : WARP3/warp2/tests/test_a_missing_measure_is_a_no.py
 #  Used by   : pytest.
 #  Uses      : projects/centering_image/readers.py (combine, measured_at),
 #              warp2/work/side/images.py (readers_passed),

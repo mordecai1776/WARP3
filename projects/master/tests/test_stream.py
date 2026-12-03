@@ -1,7 +1,7 @@
-# WARP2/projects/master/tests/test_stream.py
+# WARP3/projects/master/tests/test_stream.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/master/tests/test_stream.py
+#  Pathway   : WARP3/projects/master/tests/test_stream.py
 #  Used by   : pytest; the gate's proof runner.
 #  Uses      : projects/master/stream.py. Stdlib otherwise.
 #  Description:

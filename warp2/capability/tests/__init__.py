@@ -1,7 +1,7 @@
-# WARP2/warp2/capability/tests/__init__.py
+# WARP3/warp2/capability/tests/__init__.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/capability/tests/__init__.py
+#  Pathway   : WARP3/warp2/capability/tests/__init__.py
 #  Used by   : pytest, to find the capability tests.
 #  Uses      : nothing.
 #  Description:

@@ -1,6 +1,6 @@
 @echo off
 REM ============================================================================
-REM  Pathway   : WARP2/GET_PICTURE_READER.bat
+REM  Pathway   : WARP3/GET_PICTURE_READER.bat
 REM  Used by   : Andrew, once, to give the model house its picture reader.
 REM  Uses      : pip (huggingface_hub, transformers - only when missing),
 REM              warp2/house/fetch_model.py.
@@ -15,7 +15,7 @@ REM    (BUILD_LOG 1485.)
 REM ============================================================================
 setlocal
 cd /d "%~dp0"
-set "PYTHONPYCACHEPREFIX=%LOCALAPPDATA%\WARP2\pycache"
+set "PYTHONPYCACHEPREFIX=%LOCALAPPDATA%\WARP3\pycache"
 py -3.11 -m pip install huggingface_hub transformers
 echo.
 echo Fetching the picture reader (about 600 MB)...

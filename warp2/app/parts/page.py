@@ -1,7 +1,7 @@
-# WARP2/warp2/app/parts/page.py
+# WARP3/warp2/app/parts/page.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/app/parts/page.py
+#  Pathway   : WARP3/warp2/app/parts/page.py
 #  Used by   : every page in warp2/app/pages/.
 #  Uses      : PySide6, qfluentwidgets (ScrollArea, TitleLabel, BodyLabel).
 #  Description:

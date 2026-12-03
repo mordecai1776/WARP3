@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/pairs/tests/test_probe_rows.py
+# WARP3/projects/behemoth_eye/pairs/tests/test_probe_rows.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/pairs/tests/test_probe_rows.py
+#  Pathway   : WARP3/projects/behemoth_eye/pairs/tests/test_probe_rows.py
 #  Used by   : pytest.
 #  Uses      : pairs/pop_net.py (learn_values: weights, keep, each),
 #              pairs/pop_pair.py (read: aside, copies).

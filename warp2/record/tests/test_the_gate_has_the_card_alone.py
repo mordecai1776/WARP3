@@ -1,7 +1,7 @@
-# WARP2/warp2/record/tests/test_the_gate_has_the_card_alone.py
+# WARP3/warp2/record/tests/test_the_gate_has_the_card_alone.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/record/tests/test_the_gate_has_the_card_alone.py
+#  Pathway   : WARP3/warp2/record/tests/test_the_gate_has_the_card_alone.py
 #  Used by   : pytest, CHECK_FIXES.bat.
 #  Uses      : warp2/record/card_turn.py, warp2/record/supervisor.py (through test_supervisor._supervisor),
 #              run_tests.py (main, with its start-up tests swapped for one small file).

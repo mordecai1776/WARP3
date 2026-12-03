@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/true_image_lessons.py
+# WARP3/warp2/work/side/true_image_lessons.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/true_image_lessons.py
+#  Pathway   : WARP3/warp2/work/side/true_image_lessons.py
 #  Used by   : warp2/work/side/turns.py (ORDER);
 #              warp2/work/side/tests/test_true_image_lessons.py.
 #  Uses      : warp2/work/side/step.py, warp2/work/side/true_image_choice.py
@@ -191,8 +191,10 @@ KEEP_CUT_TURNS = 200
 
 def true_frame(path) -> np.ndarray:
     """Intention: a photo as the truth — full size, full colour, channels first, 0..1."""
-    from PIL import Image
-    with Image.open(path) as image:
+    # Intention (Andrew, 2026-11-12 23:38; BUILD_LOG 1586): the truth a lesson trains on is read from the picture's
+    # small form in the tensor book first; its file only when it is not kept small yet.
+    from warp2.tags.media import pictures
+    with pictures.open_picture(path) as image:
         return np.asarray(image.convert("RGB"), dtype=np.float64).transpose(2, 0, 1) / 255.0
 
 
@@ -1776,10 +1778,10 @@ class TrueImageLessonsStep(Step):
         Intention (Andrew, 2026-11-01, "fix everything that is wrong"; Step.child, 2026-10-08 "go on with 3"): the
         lessons teach the Eye's picture head. Run in the runner, a turn left it at ~5.9 GB (measured 2026-11-01). In a
         child of its own (warp2/work/side/picture_child.py) that memory ends with the child. A stand-in with no state,
-        or WARP2_TRUE_IMAGE_INLINE=1, runs it here instead.
+        or WARP3_TRUE_IMAGE_INLINE=1, runs it here instead.
         """
         import os
-        if os.environ.get("WARP2_TRUE_IMAGE_INLINE") == "1" or getattr(self.shared, "state", None) is None:
+        if os.environ.get("WARP3_TRUE_IMAGE_INLINE") == "1" or getattr(self.shared, "state", None) is None:
             return None
         from warp2.work.side.picture_child import TrueImageInChild
         return TrueImageInChild(self.shared.root, self.shared.state)
@@ -1896,7 +1898,15 @@ class TrueImageLessonsStep(Step):
         while not taught or time.monotonic() - started < limit:
             # Intention (Andrew, 2026-10-27: "yes"; BUILD_LOG 801): how long each part of a lesson takes, kept in its row.
             clock = time.monotonic()
-            photo, _, name = frames.next()
+            try:
+                photo, _, name = frames.next()
+            except LookupError as nothing:
+                if taught:
+                    break
+                # Intention (BUILD_LOG 2431): with no picture in any source the step says so instead of raising -
+                # a machine with no pictures yet is not a fault of this step, and raising made the turn a failure
+                # and grew its failure streak. One of four steps the test that runs every step could never run.
+                return {"taught": 0, "why": f"no picture could be found in any source: {nothing}"}
             got_at = time.monotonic()
             frame = true_frame(photo)
             rung = int(progress.get("rung", 0))

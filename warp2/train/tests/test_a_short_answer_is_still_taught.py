@@ -1,7 +1,7 @@
-# WARP2/warp2/train/tests/test_a_short_answer_is_still_taught.py
+# WARP3/warp2/train/tests/test_a_short_answer_is_still_taught.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/tests/test_a_short_answer_is_still_taught.py
+#  Pathway   : WARP3/warp2/train/tests/test_a_short_answer_is_still_taught.py
 #  Used by   : pytest.
 #  Uses      : warp2/train/dataset.py (GroundTruthSynthesizer._kg_block_examples),
 #              warp2/wise_men/blocks.py (WiseBlocks), warp2/train/training_blocks.py,

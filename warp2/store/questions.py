@@ -1,7 +1,7 @@
-# WARP2/warp2/store/questions.py
+# WARP3/warp2/store/questions.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/store/questions.py
+#  Pathway   : WARP3/warp2/store/questions.py
 #  Used by   : warp2/record/guards.py (an open question holds its target);
 #              warp2/run.py, which is how a person asks and answers.
 #  Uses      : warp2/store/store.py, warp2/util.py.
@@ -105,8 +105,9 @@ class Questions:
         """Intention: the open questions for a person, oldest first, optionally about one thing; research needs
         are left out.
         """
+        from warp2.store.store import said_now_of
         out = []
-        for fact in self.store.current(attr="state"):
+        for fact in said_now_of(self.store, "state"):   # 2026-11-22: two columns, not every row whole
             subject = fact["subject"]
             if fact["value"] != OPEN or not str(subject).startswith("question:"):
                 continue
@@ -124,8 +125,9 @@ class Questions:
 
     def standing(self) -> dict:
         """Intention: how many questions are open, answered and withdrawn, and how many were asked in all."""
+        from warp2.store.store import said_now_of
         states: dict = {}
-        for fact in self.store.current(attr="state"):
+        for fact in said_now_of(self.store, "state"):   # 2026-11-22: two columns, not every row whole
             if not str(fact["subject"]).startswith("question:"):
                 continue
             states[fact["value"]] = states.get(fact["value"], 0) + 1

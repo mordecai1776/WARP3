@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/hierarchy/rebuild.py
+# WARP3/projects/behemoth_eye/eye/hierarchy/rebuild.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/hierarchy/rebuild.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/hierarchy/rebuild.py
 #  Used by   : eye/hierarchy/hierarchy.py (whether to build the tree again
 #              now), eye/tests/test_hierarchy.py.
 #  Uses      : nothing.

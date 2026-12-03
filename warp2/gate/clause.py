@@ -1,7 +1,7 @@
-# WARP2/warp2/gate/clause.py
+# WARP3/warp2/gate/clause.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/gate/clause.py
+#  Pathway   : WARP3/warp2/gate/clause.py
 #  Used by   : warp2/gate/checks.py (which builds clauses), contracts.py,
 #              guard.py, scoreboard.py.
 #  Uses      : stdlib only. IMPORTS NOTHING FROM warp2, deliberately — the

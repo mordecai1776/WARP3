@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/tests/test_image_search_and_research.py
+# WARP3/warp2/ask/tests/test_image_search_and_research.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/tests/test_image_search_and_research.py
+#  Pathway   : WARP3/warp2/ask/tests/test_image_search_and_research.py
 #  Used by   : pytest.
 #  Uses      : projects/centering_image/image_search.py, warp2/ask/media.py, window.py.
 #  Description:

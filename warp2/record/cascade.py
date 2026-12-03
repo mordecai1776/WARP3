@@ -1,7 +1,7 @@
-# WARP2/warp2/record/cascade.py
+# WARP3/warp2/record/cascade.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/record/cascade.py
+#  Pathway   : WARP3/warp2/record/cascade.py
 #  Used by   : the loop, which fires its triggers through it; anything that
 #              wants work to follow work without a loop driving it.
 #  Uses      : warp2/record/stop.py (nothing emits under a halt), warp2/settings.py;
@@ -26,7 +26,7 @@ from warp2.settings import fraction
 # emission and causation is simply over — which is a valid outcome. WARP's
 # poller spun for as long as it was left running on work that could never
 # succeed, because "never idle" made idling impossible.
-FLOOR = fraction("WARP2_CASCADE_FLOOR", 0.0001, minimum=0.000001)
+FLOOR = fraction("WARP3_CASCADE_FLOOR", 0.0001, minimum=0.000001)
 
 # What one emission costs. AN ABSOLUTE COST, NOT A FRACTION OF WHAT WAS
 # DEPOSITED. It was a fraction in WARP's first draft, which meant a bigger
@@ -34,7 +34,7 @@ FLOOR = fraction("WARP2_CASCADE_FLOOR", 0.0001, minimum=0.000001)
 # at all. Caught by a test that asked for three items and got two however much
 # energy it supplied. A signal that matters twice as much buys twice as much
 # work, which is the whole point of a magnitude.
-COST = fraction("WARP2_CASCADE_COST", 0.25, minimum=0.0001)
+COST = fraction("WARP3_CASCADE_COST", 0.25, minimum=0.0001)
 
 
 class NotATrigger(ValueError):

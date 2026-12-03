@@ -1,7 +1,7 @@
-# WARP2/warp2/chat_learning/lesson_share.py
+# WARP3/warp2/chat_learning/lesson_share.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/chat_learning/lesson_share.py
+#  Pathway   : WARP3/warp2/chat_learning/lesson_share.py
 #  Used by   : warp2/chat_learning/learning.py (ChatLearning._act);
 #              warp2/chat_learning/tests/test_the_say_lesson_keeps_its_share.py.
 #  Uses      : projects/behemoth_eye/eye/turn_clock.py (the turn's one clock),

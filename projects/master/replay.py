@@ -1,7 +1,7 @@
-# WARP2/projects/master/replay.py
+# WARP3/projects/master/replay.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/master/replay.py
+#  Pathway   : WARP3/projects/master/replay.py
 #  Used by   : projects/master/tests/test_replay.py; later, the streaming
 #              trainer, which draws every batch through here so that learning
 #              one thing cannot quietly cost another.

@@ -1,15 +1,15 @@
-# WARP2/warp2/ui/observer.py
+# WARP3/warp2/ui/observer.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ui/observer.py
-#  Used by   : Andrew, launchers (`python -m warp2.ui.observer`, `WARP2.bat`),
+#  Pathway   : WARP3/warp2/ui/observer.py
+#  Used by   : Andrew, launchers (`python -m warp2.ui.observer`, `WARP3.bat`),
 #              CLI (`python -m warp2.run cockpit`).
 #  Uses      : (stdlib) tkinter, ttk, pathlib, time, sys; warp2.ui.snapshot,
 #              warp2.ui.theme, warp2.record.stop, warp2.record.all_stop (the
 #              emergency stop: flag, then kill), warp2.ui.make_tab (the
 #              Make Cycle tab), warp2.ui.webs_tab (the Webs tab).
 #  Description:
-#    Standalone Read-Only Observer GUI Cockpit — the human control window over WARP2.
+#    Standalone Read-Only Observer GUI Cockpit — the human control window over WARP3.
 #    Renders real-time model progress, action trajectory, work ledger, and features
 #    an emergency ALL_STOP halt button and auto-refreshing dashboard.
 #  User intention (Andrew):
@@ -135,7 +135,7 @@ PAINT_MS = 1000
 
 
 class ObserverWindow:
-    """The Desktop GUI Cockpit for WARP2."""
+    """The Desktop GUI Cockpit for WARP3."""
 
     def __init__(self, root_dir: Path | str, state_dir: Path | str) -> None:
         """Intention: make the cockpit window — its paths, reader, Tk root and all view state — then build it and start painting."""
@@ -145,7 +145,7 @@ class ObserverWindow:
         self.stop = Halt(self.state_dir)
 
         self.tk_root = tk.Tk()
-        self.tk_root.title("WARP2 Cockpit — Autonomous Sovereign Operating Environment")
+        self.tk_root.title("WARP3 Cockpit — Autonomous Sovereign Operating Environment")
         self.tk_root.geometry("1100x740")
         self.tk_root.minsize(880, 580)
         self.tk_root.configure(bg=BG_DARK)
@@ -200,7 +200,7 @@ class ObserverWindow:
                                         name="warp2-cockpit-reader", daemon=True)
         self._reader.start()
         # Intention: THE CODE MAP GETS ITS OWN THREAD (2026-09-20). It was
-        # built on the reader's thread, and it builds a whole WARP2 machine —
+        # built on the reader's thread, and it builds a whole WARP3 machine —
         # store, pathway, fleet — which, while the loop is running and holding
         # the same store, can wait a very long time. Measured: after the
         # source changed, the cockpit froze on its first reading and never
@@ -252,14 +252,14 @@ class ObserverWindow:
         """The code map, rebuilt on this reader thread only when the source changed.
 
         Intention: THE COCKPIT WAS TOO SLOW TO USE (Andrew, 2026-09-18). Every
-        second, on the Tk thread, `_refresh` built a whole WARP2 machine —
+        second, on the Tk thread, `_refresh` built a whole WARP3 machine —
         store, pathway, fleet, action memory — and walked every source file's
         AST to write this text, and never closed the machine. Now it is built
         here, off the window's thread, when a file under warp2/ has changed
         since the last map, and the machine is closed after.
         """
         # Intention: NOT WHILE THE LOOP IS RUNNING (2026-09-20). This builds
-        # a second WARP2 machine, which opens the same store the loop is
+        # a second WARP3 machine, which opens the same store the loop is
         # writing to — a second writer on one lane, and the thing most likely
         # to wait. The map is a picture of the tree, not of the run, so it
         # waits for a quiet moment instead.
@@ -318,7 +318,7 @@ class ObserverWindow:
         title_frame = tk.Frame(top_bar, bg=BG_CARD)
         title_frame.pack(side=tk.LEFT, fill=tk.Y)
 
-        self.title_lbl = tk.Label(title_frame, text="WARP2 COCKPIT",
+        self.title_lbl = tk.Label(title_frame, text="WARP3 COCKPIT",
                                   font=("Segoe UI", 14, "bold"), fg=ACCENT_BLUE, bg=BG_CARD)
         self.title_lbl.pack(anchor=tk.W)
 
@@ -528,7 +528,7 @@ class ObserverWindow:
 
         # 4. Status Bar at Bottom
         self.footer = tk.Label(
-            self.tk_root, text="WARP2 sovereign environment · Reading only",
+            self.tk_root, text="WARP3 sovereign environment · Reading only",
             font=("Segoe UI", 8), fg=FG_SECONDARY, bg=BG_DARK, anchor=tk.W, padx=16, pady=4
         )
         self.footer.pack(fill=tk.X, side=tk.BOTTOM)
@@ -544,7 +544,7 @@ class ObserverWindow:
         made = tk.Toplevel(self.tk_root)
         if open_the_action_centre(self.state_dir, root=made, root_dir=self.root_dir) is None:
             made.destroy()
-            messagebox.showerror("WARP2", "The action centre could not open.")
+            messagebox.showerror("WARP3", "The action centre could not open.")
             return
         self._ask_window = made
 
@@ -590,7 +590,7 @@ class ObserverWindow:
         prof = self.environment_profile
         if prof.mode == EnvironmentMode.GLOBAL_MEAN:
             self.title_lbl.configure(
-                text="WARP2 COCKPIT · BOARDROOM HORIZON (THE MEAN)", fg=ACCENT_BOARDROOM
+                text="WARP3 COCKPIT · BOARDROOM HORIZON (THE MEAN)", fg=ACCENT_BOARDROOM
             )
             if hasattr(self, "frame_micro_dock") and self.frame_micro_dock.winfo_manager() == "pack":
                 self.frame_micro_dock.pack_forget()
@@ -599,7 +599,7 @@ class ObserverWindow:
         else:
             persona_name = prof.active_persona.upper()
             self.title_lbl.configure(
-                text=f"WARP2 COCKPIT · OPERATOR FOCUS [{persona_name}]", fg=ACCENT_BLUE
+                text=f"WARP3 COCKPIT · OPERATOR FOCUS [{persona_name}]", fg=ACCENT_BLUE
             )
             if hasattr(self, "frame_micro_dock") and self.frame_micro_dock.winfo_manager() != "pack":
                 if hasattr(self, "footer"):
@@ -3951,7 +3951,7 @@ class ObserverWindow:
         self.card_models._val_label.configure(text=f"{len(models)} Configured Models")  # type: ignore
 
         self.footer.configure(
-            text=(f"WARP2 Sovereign System · Root: {snapshot.get('root')} · "
+            text=(f"WARP3 Sovereign System · Root: {snapshot.get('root')} · "
                   f"Last check: {snapshot.get('at')}"
                   + (f" · LAST READING FAILED: {self._trouble}" if self._trouble else ""))
         )
@@ -4076,7 +4076,7 @@ class ObserverWindow:
         self._refresh_flowchart_live_state(snapshot)
         if hasattr(self, "overview_text"):
             ledger = snapshot.get("ledger", {})
-            lines = ["WARP2 SYSTEM MAP", "",
+            lines = ["WARP3 SYSTEM MAP", "",
                      f"Root: {snapshot.get('root', '')}",
                      f"Running: {snapshot.get('worker_running', False)} | "
                      f"Stopped: {snapshot.get('halted', False)}",

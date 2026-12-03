@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/gate_candles.py
+# WARP3/warp2/work/side/gate_candles.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/gate_candles.py
+#  Pathway   : WARP3/warp2/work/side/gate_candles.py
 #  Used by   : warp2/work/side/turns.py (ORDER).
 #  Uses      : warp2/gate/candles.py (GateCandles, plainly), warp2/gate/owed.py
 #              (Owed — the rules each project file does not meet yet),

@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/tests/test_image_triage_and_chat_clean.py
+# WARP3/warp2/ask/tests/test_image_triage_and_chat_clean.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/tests/test_image_triage_and_chat_clean.py
+#  Pathway   : WARP3/warp2/ask/tests/test_image_triage_and_chat_clean.py
 #  Used by   : pytest.
 #  Uses      : warp2/ask/{image_triage,window,thread}.py, warp2/train/training_blocks.py
 #  Description:

@@ -1,7 +1,7 @@
-# WARP2/warp2/models/lifecycle/scout.py
+# WARP3/warp2/models/lifecycle/scout.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/models/lifecycle/scout.py
+#  Pathway   : WARP3/warp2/models/lifecycle/scout.py
 #  Used by   : warp2/models/lifecycle/tend.py.
 #  Uses      : the Hugging Face Hub API (public, read-only); stdlib json,
 #              urllib.
@@ -31,7 +31,7 @@ TERMS = {"build": "coder", "test": "coder", "revise": "coder", "connect": "coder
 
 def _get(url: str, timeout: float) -> object:
     """Intention: one bounded read of a public endpoint."""
-    request = urllib.request.Request(url, headers={"User-Agent": "WARP2-Scout/1.0"})
+    request = urllib.request.Request(url, headers={"User-Agent": "WARP3-Scout/1.0"})
     with urllib.request.urlopen(request, timeout=timeout) as answer:
         return json.loads(answer.read(4 * 1024 * 1024).decode("utf-8", "replace"))
 

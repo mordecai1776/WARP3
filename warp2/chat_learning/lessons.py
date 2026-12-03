@@ -1,7 +1,7 @@
-# WARP2/warp2/chat_learning/lessons.py
+# WARP3/warp2/chat_learning/lessons.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/chat_learning/lessons.py
+#  Pathway   : WARP3/warp2/chat_learning/lessons.py
 #  Used by   : warp2/chat_learning/learning.py; tests.
 #  Uses      : projects/behemoth_eye/eye/warp_eye.py (WarpEye: the Eye, its
 #              pieces; learn_to_say; the Eye's train_set and block_set),
@@ -107,7 +107,8 @@ def teach(warp, simulation: dict, ledger, made: int = 1, limit: int = 1, seconds
             answers.append((piece, {t["name"]: t["weight"] for t in c["agreed"]}, c["speaker"]))
     taught = []
     for name in sorted({n for _, weights, _ in answers for n in weights}):
-        pieces = [(piece, weights.get(name, 0.0) > 0.0) for piece, weights, _ in answers]
+        here = _worth_teaching_from(ledger, name, answers)
+        pieces = [(piece, weights.get(name, 0.0) > 0.0) for piece, weights, _ in here]
         if all(is_it for _, is_it in pieces) or not any(is_it for _, is_it in pieces):
             continue
         name = eye.named(name)
@@ -116,12 +117,34 @@ def teach(warp, simulation: dict, ledger, made: int = 1, limit: int = 1, seconds
             eye.concept_activation.join(pair.name)
             eye.growth.record("synthetic", pair.name, "a tag the models agreed on, with no concept")
         knowledge = _taught_one(eye, name, pieces, made, limit, None if ends is None else ends - _now())
-        for (_, is_it), (_, _, speaker), measured in zip(pieces, answers, knowledge["pieces"]):
+        for (_, is_it), (_, _, speaker), measured in zip(pieces, here, knowledge["pieces"]):
             if is_it and "teaches" in measured:
                 ledger.add(TEACHING, speaker, name, measured["teaches"])
         taught.append({"tag": name, "answers": len(pieces), "right_before": knowledge["right_before"],
                        "right_after": knowledge["right_after"]})
     return taught
+
+
+def _worth_teaching_from(ledger, thing: str, answers: list) -> list:
+    """The answers worth teaching this thing from - every one whose maker has not been MEASURED to make the Eye
+    worse at it.
+
+    Intention (Andrew, 2026-11-30 16:25, of the ways to improve things: never keep a change that measured worse -
+    the rule the compression mine already works by): a teaching score is how much the rest of the set's loss FELL
+    when the Eye was taught one tag from that answer, so a negative score is an answer that has been measured to
+    make the Eye worse at this thing. Measured on the live ledger 2026-11-30: sixteen of eighteen teaching scores
+    were negative, from -0.05 to -2.10, and every one of those sources was still being taught from.
+    An answer is only left out once there is a measure to leave it out on, and never when leaving it out would
+    take away the whole of one side (all of them it, or none of them it) - then the tag teaches nothing at all,
+    and a measure is worth more than a guess.
+    """
+    worse = [row for row in answers if ledger.mean(TEACHING, row[2], thing)[1] > 0
+             and ledger.mean(TEACHING, row[2], thing)[0] < 0.0]
+    if not worse:
+        return answers
+    left = [row for row in answers if row not in worse]
+    kept_sides = {weights.get(thing, 0.0) > 0.0 for _, weights, _ in left}
+    return left if len(kept_sides) > 1 else answers
 
 
 def speak(warp, simulation: dict) -> int:

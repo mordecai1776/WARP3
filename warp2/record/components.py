@@ -1,5 +1,5 @@
-# WARP2/warp2/record/components.py
-# Pathway   : WARP2/warp2/record/components.py
+# WARP3/warp2/record/components.py
+# Pathway   : WARP3/warp2/record/components.py
 # Used by   : work/loop.py between work units; external control surface.
 # Uses      : recorded pathway, stopped-aware child runner, atomic checkpoint files.
 # Description: replaceable context/model components with tested source generations.
@@ -112,7 +112,7 @@ class Components:
                 target.write_bytes(source.read_bytes())
             for relative, text in sources.items():
                 (stage / relative).write_text(text, encoding="utf-8")
-            env = dict(os.environ, WARP2_RUNTIME_DIR=str(stage / "runtime"),
+            env = dict(os.environ, WARP3_RUNTIME_DIR=str(stage / "runtime"),
                        PYTHONPATH=str(stage), PYTHONPYCACHEPREFIX=str(stage / "bytecode"))
             check = run_watched([sys.executable, "-m", "pytest", "-q", *CHECKS[component]],
                                 seconds=180, stop=self.machine.pathway.stop,

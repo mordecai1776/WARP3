@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/break_down.py
+# WARP3/warp2/work/side/break_down.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/break_down.py
+#  Pathway   : WARP3/warp2/work/side/break_down.py
 #  Used by   : warp2/work/side/turns.py (ORDER).
 #  Uses      : warp2/parts/patterns.py (Patterns — the tree broken into its
 #              smallest parts, and the shapes they share, kept in the KG),

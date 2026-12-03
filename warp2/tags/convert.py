@@ -1,12 +1,11 @@
-# WARP2/warp2/tags/convert.py
+# WARP3/warp2/tags/convert.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/tags/convert.py
+#  Pathway   : WARP3/warp2/tags/convert.py
 #  Used by   : warp2/run.py (`eat_kg_into_tags`, run by EAT_KG_INTO_TAGS.bat),
 #              warp2/tags/tests/test_convert.py.
 #  Uses      : warp2/record/journal.py (the old lane, read), warp2/tags/lane.py
-#              (TagLane, BulkWriter, as_fact), warp2/store/projection.py (the
-#              view, built again from the tags), warp2/store/store.py,
+#              (TagLane, BulkWriter, as_fact), warp2/store/store.py,
 #              warp2/webs/use_links.py (the webs' use record, into tags too).
 #  Description:
 #    The whole KG turned into the three types, nothing lost:
@@ -179,36 +178,3 @@ def set_aside(store_dir, say=print) -> dict:
         say(f"  the old lane set aside in {home}")
     return {"old_lane": str(home if moved else source), "moved": moved}
 
-
-def build_view(store_dir, say=print) -> int:
-    """The store's view built again from the tags, with progress, where the warp will look for it.
-
-    Intention: so the first open of the warp finds a view already at the
-    tags' head, instead of building it silently at start.
-    """
-    from types import SimpleNamespace
-
-    from warp2.record.evidence import Evidence
-    from warp2.store.projection import Projection
-    from warp2.store.store import Store
-    store_dir = Path(store_dir)
-    lane = TagLane(tags_dir(store_dir) / "tags.jsonl", Evidence(store_dir / "evidence"))
-    view = Projection(Store._default_view(SimpleNamespace(state=store_dir)))
-    begun = last = time.time()
-    count = 0
-
-    def shown():
-        """Intention: hand on every lane fact entry while counting them, and say the progress every two seconds.
-        """
-        nonlocal count, last
-        for entry in lane.fact_entries():
-            count += 1
-            if time.time() - last >= 2.0:
-                last = time.time()
-                say(f"  view: {count} entries read back ({count / max(last - begun, 1e-9):.0f} a second)")
-            yield entry
-    total = view.rebuild(shown())
-    view.belongs(str(lane.path.resolve()), total)
-    view.close()
-    say(f"  view built: {total} entries")
-    return total

@@ -1,7 +1,7 @@
-# WARP2/warp2/refine/block.py
+# WARP3/warp2/refine/block.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/refine/block.py
+#  Pathway   : WARP3/warp2/refine/block.py
 #  Used by   : warp2/refine/refinery.py; warp2/train/runner.py (reads a
 #              block's weights and what it removed).
 #  Uses      : warp2/util.py (atomic_write_bytes); stdlib gzip, json, pathlib.

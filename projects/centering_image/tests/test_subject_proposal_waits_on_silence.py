@@ -1,7 +1,7 @@
-# WARP2/projects/centering_image/tests/test_subject_proposal_waits_on_silence.py
+# WARP3/projects/centering_image/tests/test_subject_proposal_waits_on_silence.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/centering_image/tests/test_subject_proposal_waits_on_silence.py
+#  Pathway   : WARP3/projects/centering_image/tests/test_subject_proposal_waits_on_silence.py
 #  Used by   : pytest (the centering_image test run).
 #  Uses      : projects/centering_image/experiment.py (proposed_subject).
 #  Description:

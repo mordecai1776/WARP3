@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/tests/test_taught_side_is_read_first.py
+# WARP3/warp2/work/side/tests/test_taught_side_is_read_first.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/tests/test_taught_side_is_read_first.py
+#  Pathway   : WARP3/warp2/work/side/tests/test_taught_side_is_read_first.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : warp2/work/side/true_image_lessons.py (NoughtOrder, TrueNought,
 #              ReadBudget); numpy.

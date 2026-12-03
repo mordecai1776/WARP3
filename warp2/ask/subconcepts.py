@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/subconcepts.py
+# WARP3/warp2/ask/subconcepts.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/subconcepts.py
+#  Pathway   : WARP3/warp2/ask/subconcepts.py
 #  Used by   : warp2/ask/picture_round.py (the `parts` part of a picture round).
 #  Uses      : models.json (the roster: which local Ollama models are on);
 #              warp2/ask/parts.py (NOT_A_PART, FUNCTION_WORDS); warp2/util.py
@@ -90,6 +90,11 @@ class AnswerNames:
             pieces.extend(part for part in re.split(r"[,;]", line))
         names, own = [], " ".join(concept.lower().split())
         for piece in pieces:
+            # Intention (Claude, 2026-11-20, BUILD_LOG 2150): a piece written as a code ("#decide:_gate_accepts:_accept",
+            # "#types_of_dam") is a model's inside label, not a name it gave; read as words it made "decide" a part of
+            # planet earth. It is passed over; the answer itself is still kept as said.
+            if _BULLET.sub("", piece).strip().startswith("#"):
+                continue
             name = _BULLET.sub("", piece).split(":")[0].split("(")[0]
             name = re.sub(r"[^a-z0-9' -]", " ", name.lower())
             name = " ".join(word for word in name.split() if word)

@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/tests/test_the_taught_frame_gets_its_own_pair.py
+# WARP3/warp2/work/side/tests/test_the_taught_frame_gets_its_own_pair.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/tests/test_the_taught_frame_gets_its_own_pair.py
+#  Pathway   : WARP3/warp2/work/side/tests/test_the_taught_frame_gets_its_own_pair.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : warp2/work/side/true_image_lessons.py (TrueNought, ReadBudget,
 #              SameFramePair); numpy.

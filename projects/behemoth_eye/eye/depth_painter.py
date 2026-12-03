@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/depth_painter.py
+# WARP3/projects/behemoth_eye/eye/depth_painter.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/depth_painter.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/depth_painter.py
 #  Used by   : eye/warp_eye.py (WarpEye.depth, saved as depth_action.pt; the
 #              Eye's "depth" action), warp2/work/side/depth_lessons.py,
 #              eye/tests/test_depth_action.py.
@@ -68,6 +68,7 @@ def unit_to_depth(unit: np.ndarray) -> np.ndarray:
 class PhotoSeen:
     """Intention: a photo as the Eye sees it, so each look of a depth drawing can read the Eye there."""
 
+    # Intention: the Eye that reads and the photo in its sides, read once, with its size kept for each look.
     def __init__(self, eye, taken) -> None:
         self.eye = eye
         self.sides = sides_of(taken)

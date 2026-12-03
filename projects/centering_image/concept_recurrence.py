@@ -1,7 +1,7 @@
-# WARP2/projects/centering_image/concept_recurrence.py
+# WARP3/projects/centering_image/concept_recurrence.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/centering_image/concept_recurrence.py
+#  Pathway   : WARP3/projects/centering_image/concept_recurrence.py
 #  Used by   : projects/centering_image/generator.py, experiment.py.
 #  Uses      : projects/behemoth_eye/eye/tags.py,
 #              projects/behemoth_eye/eye/action_cycle.py.

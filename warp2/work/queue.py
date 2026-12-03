@@ -1,7 +1,7 @@
-# WARP2/warp2/work/queue.py
+# WARP3/warp2/work/queue.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/queue.py
+#  Pathway   : WARP3/warp2/work/queue.py
 #  Used by   : the loop (this piece), which offers derived work to it and takes
 #              the next thing to do from it.
 #  Uses      : warp2/store/store.py (an item is a fact like everything else),
@@ -34,25 +34,25 @@ from warp2.record.swallowed import noted
 # This is the one number a person sets, and everything else follows from it:
 # with a measured finish rate, the queue length that keeps this promise is
 # arithmetic, not judgement.
-TARGET_WAIT_HOURS = fraction("WARP2_WORK_TARGET_WAIT_HOURS", 24.0, minimum=0.01)
+TARGET_WAIT_HOURS = fraction("WARP3_WORK_TARGET_WAIT_HOURS", 24.0, minimum=0.01)
 
 # What the queue may hold before anything has been finished — enough to get
 # started, small enough that a first run cannot bury itself.
-UNMEASURED_CAPACITY = number("WARP2_WORK_UNMEASURED_CAPACITY", 12, minimum=1)
+UNMEASURED_CAPACITY = number("WARP3_WORK_UNMEASURED_CAPACITY", 12, minimum=1)
 
 # The floor and the ceiling on the derived bound. The floor keeps one item
 # always admissible so a slow start cannot deadlock; the ceiling is the last
 # guard against a burst of finishes opening the gates.
-MIN_CAPACITY = number("WARP2_WORK_MIN_CAPACITY", 1, minimum=1)
-MAX_CAPACITY = number("WARP2_WORK_MAX_CAPACITY", 500, minimum=1)
+MIN_CAPACITY = number("WARP3_WORK_MIN_CAPACITY", 1, minimum=1)
+MAX_CAPACITY = number("WARP3_WORK_MAX_CAPACITY", 500, minimum=1)
 
 # How far back to look when measuring how much gets finished.
-WINDOW_HOURS = fraction("WARP2_WORK_WINDOW_HOURS", 168.0, minimum=0.1)
+WINDOW_HOURS = fraction("WARP3_WORK_WINDOW_HOURS", 168.0, minimum=0.1)
 
 # The shortest span a rate may be computed over. A minute of work does not
 # prove an hourly rate, and dividing by a fraction of a second would let three
 # quick finishes claim thousands an hour and open the gates on that.
-MIN_SPAN_HOURS = fraction("WARP2_WORK_MIN_SPAN_HOURS", 0.25, minimum=0.001)
+MIN_SPAN_HOURS = fraction("WARP3_WORK_MIN_SPAN_HOURS", 0.25, minimum=0.001)
 
 OPEN = "open"
 DONE = "done"
@@ -111,10 +111,8 @@ class WorkQueue:
         """
         now = datetime.now(timezone.utc)
         since = now - timedelta(hours=WINDOW_HOURS)
-        finished = [f for f in self._work_states()
-                    if f["value"] == DONE
-                    and _after(f["valid_from"], since)
-                    and (not kind or _kind_of(self.store, f["subject"]) == kind)]
+        finished = [f for f in self._finished_since(since)
+                    if not kind or _kind_of(self.store, f["subject"]) == kind]
         # Intention: OVER THE TIME ACTUALLY OBSERVED, NOT OVER THE WINDOW.
         # Dividing by the whole window says a system that has been running for
         # thirty seconds and finished eight things does 0.05 an hour — so the
@@ -340,9 +338,7 @@ class WorkQueue:
         long as the longest.
         """
         now = now or datetime.now(timezone.utc)
-        rows = self.store.view.query(
-            "SELECT subject, value FROM fact WHERE valid_to IS NULL "
-            "AND subject LIKE 'turn:%' AND attr = 'last_turn'")
+        rows = self.store.facts(subject_begins="turn:", attr="last_turn")   # Intention (BUILD_LOG 1656c): the KG held small
         last = {str(r.get("subject") or "")[len("turn:"):]: str(r.get("value") or "")
                 for r in rows}
         waits = {}
@@ -638,10 +634,28 @@ class WorkQueue:
         memo = getattr(self, "_states_memo", None)
         if seq is not None and memo is not None and memo[0] == seq:
             return memo[1]
-        got = [fact for fact in self.store.current(attr="state")
-               if _is_work(self.store, fact["subject"])]
+        # Intention (2026-11-22, measured on the PC: current(attr="state") 29.6 s cold for 10,343 rows, then one
+        # question per subject about its kind - 5,083 of them work): who is in which state, and which things are
+        # work, are read from the attributes' own columns (store.said_now_of) - the same subjects, states and order.
+        # Each fact here is {"subject", "value"}; throughput reads the time a unit finished on its own (_finished_since).
+        from warp2.store.store import said_now_of
+        work = {f["subject"] for f in said_now_of(self.store, "kind")
+                if str(f["subject"]).startswith("work:") and str(f["value"]) == "work"}
+        got = [fact for fact in said_now_of(self.store, "state") if fact["subject"] in work]
         self._states_memo = (seq, got)
         return got
+
+    def _finished_since(self, since) -> list:
+        """Intention (2026-11-22): the work units whose standing state is DONE and that were finished after `since`, as
+        their state facts (with valid_from). Only the facts recorded since then are read - a fact is recorded at or
+        after the time it is valid from - and each is kept when it is still the unit's state."""
+        finished = {f["subject"] for f in self._work_states() if f["value"] == DONE}
+        recent = self.store.facts(attr="state", value=DONE, subject_begins="work:", since=since.isoformat())
+        newest: dict = {}
+        for fact in recent:   # oldest first, so a unit said DONE twice keeps its newest, as current() did
+            if fact["subject"] in finished:
+                newest[fact["subject"]] = fact
+        return [f for f in newest.values() if _after(f["valid_from"], since)]
 
     def open_items(self) -> list:
         """Every open work item, with what the loop needs to choose between them.
@@ -747,13 +761,6 @@ class WorkQueue:
 # them too. Found by reading the doctor's own output, where six items had no
 # kind at all. The name is checked first because it is free; the fact is what
 # decides, because a name is a convention and a fact is a claim.
-def _is_work(store, subject: str) -> bool:
-    if not str(subject).startswith("work:"):
-        return False
-    facts = store.current(subject=subject, attr="kind")
-    return bool(facts) and str(facts[0]["value"]) == "work"
-
-
 # Intention: what kind of work an item is, read once per question rather than
 # carried around. The kind lives on the item like every other fact about it.
 def _kind_of(store, subject: str) -> str:

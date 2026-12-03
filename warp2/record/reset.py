@@ -1,7 +1,7 @@
-# WARP2/warp2/record/reset.py
+# WARP3/warp2/record/reset.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/record/reset.py
+#  Pathway   : WARP3/warp2/record/reset.py
 #  Used by   : warp2/run.py (the `reset` verb).
 #  Uses      : warp2/util.py (now_iso); stdlib pathlib, shutil.
 #  Description:

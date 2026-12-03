@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/models_life.py
+# WARP3/warp2/work/side/models_life.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/models_life.py
+#  Pathway   : WARP3/warp2/work/side/models_life.py
 #  Used by   : warp2/work/side/turns.py.
 #  Uses      : warp2/models/lifecycle/tend.py (Tending), warp2/work/side/step.py,
 #              warp2/work/side/shared.py (tell).

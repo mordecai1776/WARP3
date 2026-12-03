@@ -1,6 +1,6 @@
 @echo off
 REM ============================================================================
-REM  Pathway   : WARP2/INSTALL_RESTART_WATCHER.bat
+REM  Pathway   : WARP3/INSTALL_RESTART_WATCHER.bat
 REM  Used by   : Andrew, once.
 REM  Uses      : INSTALL_RESTART_WATCHER.ps1 (registers and starts the task).
 REM  Description:
@@ -13,10 +13,10 @@ setlocal
 cd /d "%~dp0"
 PowerShell -NoProfile -ExecutionPolicy Bypass -File "%CD%\INSTALL_RESTART_WATCHER.ps1"
 if errorlevel 1 (
-    echo [WARP2] Watcher task installation failed. See the message above.
+    echo [WARP3] Watcher task installation failed. See the message above.
     pause
     exit /b 1
 )
-echo [WARP2] Done. You can close this window.
+echo [WARP3] Done. You can close this window.
 pause
 endlocal

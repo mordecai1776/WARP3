@@ -1,7 +1,7 @@
-# WARP2/warp2/research/papers.py
-# Pathway   : WARP2/warp2/research/papers.py
+# WARP3/warp2/research/papers.py
+# Pathway   : WARP3/warp2/research/papers.py
 # Used by   : warp2/research/look.py.
-# Uses      : public Crossref and arXiv APIs, Python standard library.
+# Uses      : public Crossref and arXiv APIs, Python standard library; warp2/research/whole_paper.py (link_of).
 # Description: Bounded academic abstract retrieval with citation provenance.
 # User intention: Include academic research and papers in the running warp.
 from __future__ import annotations
@@ -16,17 +16,18 @@ import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from warp2.record.swallowed import noted
+from warp2.research.whole_paper import link_of
 
 _LOCK = threading.Lock()
 _LAST_ARXIV = 0.0
 FIELDS = ("title", "authors", "published", "doi", "venue", "provider",
-          "source_type", "content_scope", "review_status", "retrieved_at")
+          "source_type", "content_scope", "review_status", "retrieved_at", "whole_link")
 
 
 def _read(url, timeout):
     """Read a bounded provider response."""
     # Intention: external providers cannot supply unbounded response bodies.
-    request = urllib.request.Request(url, headers={"User-Agent": "WARP2-Researcher/2.0"})
+    request = urllib.request.Request(url, headers={"User-Agent": "WARP3-Researcher/2.0"})
     with urllib.request.urlopen(request, timeout=timeout) as response:
         body = response.read(2 * 1024 * 1024 + 1)
     if len(body) > 2 * 1024 * 1024:
@@ -64,7 +65,9 @@ def academic_fetcher(query: str, max_results: int = 3, timeout: float = 3.0) -> 
                             "venue": "; ".join(item.get("container-title") or []),
                             "provider": "crossref", "source_type": item["type"],
                             "content_scope": "abstract", "review_status": "unverified",
-                            "retrieved_at": now_iso()})
+                            "retrieved_at": now_iso(),
+                            # Intention (BUILD_LOG 1800p): a paper not kept whole says where the whole of it is.
+                            "whole_link": link_of("https://doi.org/" + doi, doi)})
     except Exception as exc:
         noted("warp2/research/papers.py:academic_fetcher", exc)
     # Intention: respect arXiv's three-second request spacing without delaying the loop.
@@ -95,7 +98,8 @@ def academic_fetcher(query: str, max_results: int = 3, timeout: float = 3.0) -> 
                     "published": value("a:published"), "doi": value("x:doi").lower(),
                     "venue": value("x:journal_ref"), "provider": "arxiv",
                     "source_type": "preprint", "content_scope": "abstract",
-                    "review_status": "unverified", "retrieved_at": now_iso()})
+                    "review_status": "unverified", "retrieved_at": now_iso(),
+                    "whole_link": link_of(url)})
         except Exception as exc:
             noted("warp2/research/papers.py:academic_fetcher", exc)
     # Interleave providers without reversing their relevance order.

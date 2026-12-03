@@ -1,8 +1,8 @@
-# WARP2/warp2/app/pages/improving.py
+# WARP3/warp2/app/pages/improving.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/app/pages/improving.py
-#  Used by   : warp2/app/window.py (second in the side menu).
+#  Pathway   : WARP3/warp2/app/pages/improving.py
+#  Used by   : warp2/app/lean/parts.py (second in the side menu).
 #  Uses      : warp2/app/parts/{page,cards,table,tone,verdict_banner,
 #              progress_charts,judge_rows}.py; draws snapshot["progress"]
 #              (warp2/progress/gather.py, read by warp2/ui/snapshot.py).

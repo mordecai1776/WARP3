@@ -1,7 +1,7 @@
-# WARP2/warp2/makers/sandbox.py
+# WARP3/warp2/makers/sandbox.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/makers/sandbox.py
+#  Pathway   : WARP3/warp2/makers/sandbox.py
 #  Used by   : warp2/makers/{code_loop,code_ways}.py,
 #              warp2/makers/tests/test_code_is_fetched_written_tested_and_rewritten.py.
 #  Uses      : warp2/record/{children,kept_file}.py (run_watched, write_kept); stdlib json, re, sys,
@@ -39,7 +39,7 @@ from warp2.settings import number
 
 # Intention: how long one run of a solution's tests may take. A setting: it is Andrew's to say how much of the
 # machine a test may take; a run that needs longer is a solution that loops.
-TEST_SECONDS = number("WARP2_CODE_TEST_SECONDS", 20, minimum=1)
+TEST_SECONDS = number("WARP3_CODE_TEST_SECONDS", 20, minimum=1)
 
 # Intention: the one line the runner answers on, so anything the code prints cannot be taken for the answer.
 ANSWER = "WARP2_TESTED="

@@ -1,7 +1,7 @@
-# WARP2/warp2/tests/test_the_wiring_holds.py
+# WARP3/warp2/tests/test_the_wiring_holds.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/tests/test_the_wiring_holds.py
+#  Pathway   : WARP3/warp2/tests/test_the_wiring_holds.py
 #  Used by   : pytest.
 #  Uses      : warp2/models/analysis.py, warp2/train/training_blocks.py,
 #              warp2/ask/logic_learning.py, warp2/work/side/{images,shared}.py,

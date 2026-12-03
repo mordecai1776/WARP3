@@ -1,7 +1,7 @@
-# WARP2/warp2/graph_play/paper.py
+# WARP3/warp2/graph_play/paper.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/graph_play/paper.py
+#  Pathway   : WARP3/warp2/graph_play/paper.py
 #  Used by   : warp2/work/side/graph_play.py (put in once, before the first
 #              round), graph_play/tests/test_graph_play.py.
 #  Uses      : warp2/store/store.py (assert_fact, as_source),

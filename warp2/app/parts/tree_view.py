@@ -1,7 +1,7 @@
-# WARP2/warp2/app/parts/tree_view.py
+# WARP3/warp2/app/parts/tree_view.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/app/parts/tree_view.py
+#  Pathway   : WARP3/warp2/app/parts/tree_view.py
 #  Used by   : warp2/app/pages/eye_tree.py (the Eye's hierarchy, drawn).
 #  Uses      : PySide6 (QGraphicsView — drawn through Qt), warp2/app/theme.py;
 #              (stdlib) math.

@@ -1,7 +1,7 @@
-# WARP2/warp2/chat_learning/__init__.py
+# WARP3/warp2/chat_learning/__init__.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/chat_learning/__init__.py
+#  Pathway   : WARP3/warp2/chat_learning/__init__.py
 #  Used by   : warp2/work/side/chat.py (ChatStep), warp2/ask/talk.py
 #              (ChatTurns), warp2/ask/window.py (ChatSpeaker);
 #              warp2/chat_learning/tests.

@@ -1,7 +1,7 @@
-# WARP2/warp2/app/parts/progress_charts.py
+# WARP3/warp2/app/parts/progress_charts.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/app/parts/progress_charts.py
+#  Pathway   : WARP3/warp2/app/parts/progress_charts.py
 #  Used by   : warp2/app/pages/improving.py.
 #  Uses      : pyqtgraph, PySide6, warp2/app/parts/chart.py (see_through),
 #              warp2/app/theme.py.

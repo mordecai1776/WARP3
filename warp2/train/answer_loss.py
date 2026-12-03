@@ -1,7 +1,7 @@
-# WARP2/warp2/train/answer_loss.py
+# WARP3/warp2/train/answer_loss.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/answer_loss.py
+#  Pathway   : WARP3/warp2/train/answer_loss.py
 #  Used by   : warp2/train/finetune.py (LoRATrainer.train_epoch — what one
 #              example is taught as, and the loss it is taught with).
 #  Uses      : warp2/settings.py (fraction); torch (only in `weighted_loss`).
@@ -27,7 +27,7 @@ from warp2.settings import fraction
 # Intention: how much a prompt token counts against an answer token (1.0).
 # Small and not zero, after arXiv 2401.13586; a setting so it can be changed
 # and measured, never a reason the answer goes unlearned.
-PROMPT_SHARE = min(1.0, fraction("WARP2_PROMPT_LOSS_WEIGHT", 0.1, minimum=0.0))
+PROMPT_SHARE = min(1.0, fraction("WARP3_PROMPT_LOSS_WEIGHT", 0.1, minimum=0.0))
 
 # Intention: the chat shape every row is taught in (Qwen's), split where the
 # answer starts so the two halves can be weighted apart.

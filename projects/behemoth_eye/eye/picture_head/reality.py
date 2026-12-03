@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/picture_head/reality.py
+# WARP3/projects/behemoth_eye/eye/picture_head/reality.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/picture_head/reality.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/picture_head/reality.py
 #  Used by   : picture_head/head.py (PictureHead.reality), picture_head/
 #              through.py.
 #  Uses      : eye/depth_painter.py (through the Eye's depth action pair, its

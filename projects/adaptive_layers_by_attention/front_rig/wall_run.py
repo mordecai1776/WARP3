@@ -1,4 +1,4 @@
-# Path: WARP2/projects/adaptive_layers_by_attention/front_rig/wall_run.py
+# Path: WARP3/projects/adaptive_layers_by_attention/front_rig/wall_run.py
 #
 # Intention: one wall run = one combination (grid x fixed front x reader), one data
 # amount (all of CIFAR-10's training set, or so many pictures per class), trained the

@@ -1,4 +1,4 @@
-# WARP2/projects/centering_image/tests/test_spaces.py
+# WARP3/projects/centering_image/tests/test_spaces.py
 # Used by: unittest discovery.
 # Uses: real runner/model/block with scripted readers, spaces.py and GUI.
 # Description: Verify continuous learning, image-specific feedback, requests and separate subject pace.

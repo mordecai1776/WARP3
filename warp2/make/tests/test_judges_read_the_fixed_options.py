@@ -1,8 +1,8 @@
-# WARP2/warp2/make/tests/test_judges_read_the_fixed_options.py
+# WARP3/warp2/make/tests/test_judges_read_the_fixed_options.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/make/tests/test_judges_read_the_fixed_options.py
-#  Used by   : pytest (and WARP2/CHECK_FIXES.bat).
+#  Pathway   : WARP3/warp2/make/tests/test_judges_read_the_fixed_options.py
+#  Used by   : pytest (and WARP3/CHECK_FIXES.bat).
 #  Uses      : warp2/make/judges.py (Judges), warp2/make/ledger.py (make_ledger),
 #              warp2/models/yes_no.py (chance), warp2/models/fleet.py (Fleet.chance),
 #              warp2/models/roster.py (_isolated_chance), warp2/store/{store,tagnet}.py.

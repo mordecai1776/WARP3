@@ -1,12 +1,13 @@
-# WARP2/warp2/train/centroid_cluster_training.py
+# WARP3/warp2/train/centroid_cluster_training.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/centroid_cluster_training.py
+#  Pathway   : WARP3/warp2/train/centroid_cluster_training.py
 #  Used by   : warp2/train/runner.py, warp2/train/dataset_curator.py,
 #              warp2/work/side/images.py, continuous loop.
 #  Uses      : warp2/train/concept_space.py, warp2/ask/reference.py,
 #              warp2/train/training_blocks.py, warp2/util.py,
-#              warp2/train/average_linkage.py (the outliers grouped).
+#              warp2/train/g_means.py (the outliers grouped; as many groups
+#              as they hold).
 #  Description:
 #    Centroid-based subgroup clustering and expansion training system:
 #    When reading achieves 100% certainty, switches from "little data out" to
@@ -95,7 +96,7 @@ class MislabelGate:
     def __init__(self, state_dir: Path | str | None = None) -> None:
         """Intention: set the state folder and make the file that refused (mislabeled) points are kept in."""
         # Intention (2026-10-16): no state given means none to write, not the real
-        # WARP2/state through a bare "state" path (warp2/train/scratch_state.py).
+        # WARP3/state through a bare "state" path (warp2/train/scratch_state.py).
         self.state_dir = Path(state_dir) if state_dir else scratch_state()
         self.quarantine_file = self.state_dir / "training" / "mislabeled" / "mislabeled_gate.jsonl"
         ensure_dir(self.quarantine_file.parent)
@@ -271,19 +272,21 @@ class SubgroupSplitter:
 
         return main_group, subgroups
 
-    def _cluster_outliers(self, outliers: list[DataPoint], max_clusters: int = 3) -> list[list[DataPoint]]:
-        """Average-linkage grouping of the outliers, down to `max_clusters` groups.
+    def _cluster_outliers(self, outliers: list[DataPoint]) -> list[list[DataPoint]]:
+        """G-means grouping of the outliers: as many groups as the outliers hold.
 
-        Intention (2026-10-02): the same groups as before, made by
-        warp2/train/average_linkage.py, which works the distances out once
-        and updates only the joined group per join. The old loop recomputed
-        every pair's every distance for every join and held a training phase
-        for over three hours (measured on the live run).
+        Intention (Andrew, 2026-11-14: "add that to where we can use it" -
+        "yep g means can we use that"): the outliers were joined down to a set
+        3 groups (average linkage, now in archive/). G-means
+        (warp2/train/g_means.py, Hamerly & Elkan 2003) splits a group in two
+        only while the data show it is more than one normal-shaped group, so
+        how many hidden concepts there are comes from the data, not from a set
+        number - the project's adaptive rule.
         """
         if len(outliers) <= 1:
             return [outliers]
-        from warp2.train.average_linkage import average_linkage
-        groups = average_linkage([p.features for p in outliers], max_clusters)
+        from warp2.train import g_means
+        groups = g_means.groups_of([p.features for p in outliers])
         return [[outliers[i] for i in group] for group in groups]
 
 
@@ -324,7 +327,7 @@ class CentroidClusterTrainingEngine:
     def __init__(self, state_dir: Path | str | None = None, root_dir: Path | str | None = None) -> None:
         """Intention: set the folders and build the learner, gate, mapper, splitter and weighter the engine uses."""
         # Intention (2026-10-16): no state given means none to write, not the real
-        # WARP2/state through a bare "state" path (warp2/train/scratch_state.py).
+        # WARP3/state through a bare "state" path (warp2/train/scratch_state.py).
         self.state_dir = Path(state_dir) if state_dir else scratch_state()
         self.root_dir = Path(root_dir) if root_dir else self.state_dir.parent
         self.learner = ProxyConceptLearner(width=SPACE_WIDTH)

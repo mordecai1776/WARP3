@@ -1,7 +1,7 @@
-# WARP2/warp2/ui/web_counts.py
+# WARP3/warp2/ui/web_counts.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ui/web_counts.py
+#  Pathway   : WARP3/warp2/ui/web_counts.py
 #  Used by   : warp2/ui/snapshot.py (ObserverSnapshot._read_kg).
 #  Uses      : warp2/store/web_membership.py (which web a fact is in),
 #              warp2/store/store.py (the fact view, read only);
@@ -87,6 +87,4 @@ def velocity(store, rows: dict | None = None) -> int:
     if rows is not None:
         return sum(int(row.get("new_today") or 0) for row in rows.values())
     day_ago = _since(datetime.now(timezone.utc) - DAY)
-    rows = store.view.query(
-        "SELECT count(*) as count FROM fact WHERE valid_to IS NULL AND recorded_at >= ?", (day_ago,))
-    return int(rows[0].get("count", 0)) if rows else 0
+    return int(store.count(since=day_ago))   # Intention (BUILD_LOG 1656c): counted on the KG held small

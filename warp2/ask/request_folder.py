@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/request_folder.py
+# WARP3/warp2/ask/request_folder.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/request_folder.py
+#  Pathway   : WARP3/warp2/ask/request_folder.py
 #  Used by   : warp2/ask/taking.py (writes requests and feedback in),
 #              warp2/work/side/asked.py (the loop takes them out),
 #              warp2/ask/image_asks.py (the window reads where each ask stands).

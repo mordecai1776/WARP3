@@ -1,8 +1,8 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_the_say_pair_learns_an_answer.py
+# WARP3/projects/behemoth_eye/eye/tests/test_the_say_pair_learns_an_answer.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/tests/test_the_say_pair_learns_an_answer.py
-#  Used by   : pytest; WARP2/CHECK_FIXES.bat.
+#  Pathway   : WARP3/projects/behemoth_eye/eye/tests/test_the_say_pair_learns_an_answer.py
+#  Used by   : pytest; WARP3/CHECK_FIXES.bat.
 #  Uses      : eye/warp_eye.py (WarpEye, _speaker, _say_rows, SAY), eye/heads (WEB),
 #              eye/activation.py (REST), pairs/pop_pair.py; torch; (stdlib) tempfile.
 #  Description:

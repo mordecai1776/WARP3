@@ -1,7 +1,7 @@
-# WARP2/warp2/record/tests/test_locks.py
+# WARP3/warp2/record/tests/test_locks.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/record/tests/test_locks.py
+#  Pathway   : WARP3/warp2/record/tests/test_locks.py
 #  Used by   : pytest.
 #  Uses      : warp2/record/locks.py; stdlib subprocess, for a REAL second
 #              process — a cross-process lock tested inside one process proves
@@ -29,7 +29,7 @@ from warp2.record.locks import Held, Lock, close_handles, lock_path, sweep
 # A second process that takes the lock, says so, waits, and lets go.
 HOLDER = """
 import os, sys, time
-os.environ["WARP2_RUNTIME_DIR"] = sys.argv[1]
+os.environ["WARP3_RUNTIME_DIR"] = sys.argv[1]
 sys.path.insert(0, sys.argv[3])
 from warp2.record.locks import Lock
 with Lock(sys.argv[2]):
@@ -41,7 +41,7 @@ print("let go", flush=True)
 
 @pytest.fixture(autouse=True)
 def _own_runtime(tmp_path, monkeypatch):
-    monkeypatch.setenv("WARP2_RUNTIME_DIR", str(tmp_path / "runtime"))
+    monkeypatch.setenv("WARP3_RUNTIME_DIR", str(tmp_path / "runtime"))
     close_handles()
     yield
     close_handles()
@@ -212,7 +212,7 @@ def test_the_lock_home_is_off_the_synced_tree(tmp_path, monkeypatch):
     """Intention: WARP wrote locks into a OneDrive-backed folder and it was an
     incident of its own — two lock homes at once, one file holding a lock of
     the same hashed name in both."""
-    monkeypatch.setenv("WARP2_RUNTIME_DIR", str(tmp_path / "elsewhere"))
+    monkeypatch.setenv("WARP3_RUNTIME_DIR", str(tmp_path / "elsewhere"))
     assert str(tmp_path / "elsewhere") in str(locks.lock_dir())
     assert "lock" in lock_path(tmp_path / "a.jsonl").name or \
         lock_path(tmp_path / "a.jsonl").suffix == ".lock"

@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/pairs/node_reading.py
+# WARP3/projects/behemoth_eye/pairs/node_reading.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/pairs/node_reading.py
+#  Pathway   : WARP3/projects/behemoth_eye/pairs/node_reading.py
 #  Used by   : pairs/compensate.py, pairs/importance.py, pairs/useful_growth.py.
 #  Uses      : pairs/signed_model.py's forward (its steps, read out); torch.
 #  Description:

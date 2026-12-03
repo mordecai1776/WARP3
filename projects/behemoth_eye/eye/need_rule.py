@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/need_rule.py
+# WARP3/projects/behemoth_eye/eye/need_rule.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/need_rule.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/need_rule.py
 #  Used by   : eye/hierarchy/node_pairs.py (whether a group gets its own
 #              pair), eye/hierarchy/rebuild.py (whether the tree is built
 #              again), eye/tests/test_hierarchy.py. Meant for every part of

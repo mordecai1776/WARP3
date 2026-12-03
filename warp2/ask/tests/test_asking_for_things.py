@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/tests/test_asking_for_things.py
+# WARP3/warp2/ask/tests/test_asking_for_things.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/tests/test_asking_for_things.py
+#  Pathway   : WARP3/warp2/ask/tests/test_asking_for_things.py
 #  Used by   : pytest.
 #  Uses      : warp2/ask/inbox.py, warp2/ask/taking.py, warp2/ask/window.py.
 #  Description:
@@ -225,7 +225,7 @@ def test_the_launcher_opens_both_windows(tmp_path):
     """Intention: show both GUI surfaces without opening console sidecars."""
     from pathlib import Path
 
-    bat = (Path(__file__).resolve().parents[3] / "WARP2.bat").read_text(encoding="utf-8")
+    bat = (Path(__file__).resolve().parents[3] / "WARP3.bat").read_text(encoding="utf-8")
     assert "-m warp2.ui.observer" in bat
     assert "-m warp2.ask.window" in bat
     assert bat.count('start "" /B %WARP_GUI_PY%') == 3

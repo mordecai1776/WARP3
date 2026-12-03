@@ -1,7 +1,7 @@
-# WARP2/warp2/ui/tests/test_kg_tab.py
+# WARP3/warp2/ui/tests/test_kg_tab.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ui/tests/test_kg_tab.py
+#  Pathway   : WARP3/warp2/ui/tests/test_kg_tab.py
 #  Used by   : pytest
 #  Uses      : warp2.ui.observer, warp2.ui.snapshot, warp2.ui.theme
 #  Description:
@@ -158,7 +158,7 @@ def test_observer_window_ast_structure():
 
 def test_kg_tab_ui_components(tmp_path: Path, monkeypatch):
     """Test instantiating ObserverWindow and verifying KG tab widgets and refresh behavior."""
-    monkeypatch.setenv("WARP2_RUNTIME_DIR", str(tmp_path / "runtime"))
+    monkeypatch.setenv("WARP3_RUNTIME_DIR", str(tmp_path / "runtime"))
     root = tmp_path / "root"
     state = tmp_path / "state"
     root.mkdir(parents=True)
@@ -548,7 +548,7 @@ def test_kg_composite_nodes_and_edges(tmp_path: Path):
 
 def test_kg_zoom_and_pan_controls(tmp_path: Path, monkeypatch):
     """Verify Zoom, Pan, Fit View, and Hover spotlight state management."""
-    monkeypatch.setenv("WARP2_RUNTIME_DIR", str(tmp_path / "runtime"))
+    monkeypatch.setenv("WARP3_RUNTIME_DIR", str(tmp_path / "runtime"))
     root = tmp_path / "root"
     state = tmp_path / "state"
     root.mkdir(parents=True)
@@ -620,7 +620,7 @@ def test_kg_zoom_and_pan_controls(tmp_path: Path, monkeypatch):
 
 def test_kg_force_directed_relaxation(tmp_path: Path, monkeypatch):
     """Verify force-directed physics layout engine spaces overlapping nodes."""
-    monkeypatch.setenv("WARP2_RUNTIME_DIR", str(tmp_path / "runtime"))
+    monkeypatch.setenv("WARP3_RUNTIME_DIR", str(tmp_path / "runtime"))
     root = tmp_path / "root"
     state = tmp_path / "state"
     root.mkdir(parents=True)
@@ -744,7 +744,7 @@ def test_kg_visual_elements_games_logic_webs_evals(tmp_path: Path, monkeypatch):
     assert relation_description("governs") == "Web formation governing lens or schema"
 
     # 3. UI component verification
-    monkeypatch.setenv("WARP2_RUNTIME_DIR", str(tmp_path / "runtime"))
+    monkeypatch.setenv("WARP3_RUNTIME_DIR", str(tmp_path / "runtime"))
     root = tmp_path / "root"
     state = tmp_path / "state"
     root.mkdir(parents=True)

@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/tests/test_blank_picture.py
+# WARP3/warp2/ask/tests/test_blank_picture.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/tests/test_blank_picture.py
+#  Pathway   : WARP3/warp2/ask/tests/test_blank_picture.py
 #  Used by   : pytest.
 #  Uses      : warp2/ask/blank.py; PIL, numpy.
 #  Description:

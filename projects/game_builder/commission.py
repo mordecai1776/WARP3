@@ -1,7 +1,7 @@
-# WARP2/projects/game_builder/commission.py
+# WARP3/projects/game_builder/commission.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/game_builder/commission.py
+#  Pathway   : WARP3/projects/game_builder/commission.py
 #  Used by   : warp2/work/side/games.py (every card becomes build work).
 #  Uses      : projects/game_builder/{cards,interface}.py; the Projects board
 #              it is handed (warp2/store/projects.py `add_area`).

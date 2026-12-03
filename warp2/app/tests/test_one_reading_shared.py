@@ -1,7 +1,7 @@
-# WARP2/warp2/app/tests/test_one_reading_shared.py
+# WARP3/warp2/app/tests/test_one_reading_shared.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/app/tests/test_one_reading_shared.py
+#  Pathway   : WARP3/warp2/app/tests/test_one_reading_shared.py
 #  Used by   : pytest.
 #  Uses      : warp2/app/feed.py (Feed's snapshot signal); PySide6.
 #  Description:

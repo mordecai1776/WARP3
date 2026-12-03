@@ -1,7 +1,7 @@
-# WARP2/projects/game_builder/game_choice.py
+# WARP3/projects/game_builder/game_choice.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/game_builder/game_choice.py
+#  Pathway   : WARP3/projects/game_builder/game_choice.py
 #  Used by   : warp2/work/side/games.py (new games asked for once every card
 #              has had its look for a copy; one variant of a game that
 #              measures above the rest a turn),

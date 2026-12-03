@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/tests/test_the_eye_is_scored_on_held_out_pieces.py
+# WARP3/warp2/work/side/tests/test_the_eye_is_scored_on_held_out_pieces.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/tests/test_the_eye_is_scored_on_held_out_pieces.py
+#  Pathway   : WARP3/warp2/work/side/tests/test_the_eye_is_scored_on_held_out_pieces.py
 #  Used by   : pytest.
 #  Uses      : warp2/work/side/eye.py (EyeStep progress, level, _held_out,
 #              _raw_seconds).
@@ -61,3 +61,23 @@ def test_the_raw_concept_gets_its_part_by_pace(tmp_path):
     assert abs(step._raw_seconds(warp, 400.0) - 400.0 / 3.0) < 1e-6  # unmeasured: the others' mean (150 of 450)
     step._raw_measured(100.0, {"goal_before": 0.5, "goal_after": 0.4})
     assert abs(step._raw_seconds(warp, 400.0) - 100.0) < 1e-6
+
+
+def test_the_raw_concept_is_given_enough_for_one_round_among_many_parts(tmp_path):
+    """Intention (BUILD_LOG 2515; measured 2026-12-02: ~140 parts claiming, the raw concept was given 0.5-9 s and
+    finished 0 rounds in every turn): a call that finished no round doubles what the next is given; a call that
+    finished one sets what the next is given; never more than a third of what is left."""
+    step = _step(tmp_path)
+    warp = SimpleNamespace(claims=lambda: {f"part {i}": 100.0 for i in range(140)})
+    step._raw_measured(16.0, {"goal_before": 0.5, "goal_after": 0.5})
+    first = step._raw_seconds(warp, 600.0)
+    assert abs(first - 600.0 / 142.0) < 1e-6  # an even share among 141 claimants: too few for a round
+    step._raw_round_kept(first, 12.0, {"rounds": 0})
+    assert abs(step._raw_seconds(warp, 600.0) - 2.0 * first) < 1e-3  # finished none: doubled
+    step._raw_round_kept(2.0 * first, 30.0, {"rounds": 1})
+    assert abs(step._raw_seconds(warp, 600.0) - 30.0) < 1e-6  # finished one: what it cost
+    assert abs(step._raw_seconds(warp, 60.0) - 20.0) < 1e-6  # never more than a third of what is left
+    kept = json.loads((tmp_path / "models" / "eye" / "raw_pace.json").read_text(encoding="utf-8"))
+    assert kept["pace"]["rounds"] == 1 and kept["round"] == {"each": 30.0, "short": 0.0}
+    step._raw_round_kept(5.0, 5.0, {"said": "no rounds"})  # a call that does not say its rounds keeps nothing
+    assert json.loads((tmp_path / "models" / "eye" / "raw_pace.json").read_text(encoding="utf-8")) == kept

@@ -1,7 +1,7 @@
-# WARP2/projects/master/selection.py
+# WARP3/projects/master/selection.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/master/selection.py
+#  Pathway   : WARP3/projects/master/selection.py
 #  Used by   : projects/master/tests/test_selection.py; projects/master/
 #              batches.py, which asks this what may enter a set.
 #  Uses      : stdlib only (dataclasses, hashlib). NOTHING from warp2 — the

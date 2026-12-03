@@ -1,0 +1,457 @@
+# WARP3/projects/behemoth_eye/eye/held_small/upkeep.py
+#
+# ============================================================================
+#  Pathway   : WARP3/projects/behemoth_eye/eye/held_small/upkeep.py
+#  Used by   : warp2/work/side/eye_book_small.py (KeepEyeBookSmallStep - one turn of it, in a child process),
+#              eye/held_small/tests/test_the_book_keeps_itself_small.py.
+#  Uses      : eye/held_small/book.py (TensorBook; kept_back - its let-go tensors), eye/held_small/kept_back.py (the
+#              kept-back book, keep_page), eye/held_small/compact.py (_one_byte, _named, PAGE - a byte's pages
+#              rewritten with no room, the pages nothing names found), eye/held_small/epochs.py
+#              (ModelSeparationEpochs - tensors kept in their least form), projects/behemoth_eye/eye/turn_clock.py
+#              (current - the turn's time), eye/held_small/compact.py (sweep - the book's own test of a page nothing
+#              names, which is the only thing that takes a page away here), warp2/record/kept_file.py (read_kept,
+#              write_kept - the measures);
+#              (stdlib) time, pathlib.
+#  Description:
+#    THE TENSOR BOOK KEPT SMALL AS IT IS USED, NOT ONLY BY HAND. Measured 2026-11-23 on the Eye's book: its 4,210
+#    pairs point at 7.20 GB of tensors, kept once each as 2.97 GB - but the pages were 7.97 GB, 5.00 GB of them room
+#    left by saves (a save writes a pair's changed weights as new tensors and frees the old; room is used again only
+#    by a tensor that fits in it). It was compacted by hand once (2026-11-21, compact.py) and nothing did it again. And
+#    not one of its 318,528 tensors was in a smaller form: the keeping turn gave the books' epochs a second or two, and
+#    one epoch of the Eye's book takes about ten (one 68 MB tensor of trained weights - which then kept at 18 MB).
+#    One turn, inside the turn's time:
+#      1. the pages nothing in the index names any more (left by the last compaction) moved, whole, beside the book
+#         (pages_retired/) - never deleted, so the old versions they hold are kept (BUILD_LOG 2223);
+#      2. then in turns, whichever has measurably given back more bytes a second goes next (one never measured is
+#         tried first):
+#         compact - the tag byte whose room is most of what it would copy (room given back for each byte of tensors
+#         copied), only when the turn has the seconds it will take at the copying speed measured;
+#         separate - one epoch, given what is left shrunk by how far epochs have run past the time they were given
+#         (measured), so the turn ends on time. An upgrade moves a tensor and leaves room, which a later compaction
+#         gives back;
+#         take in retired pages - one of THIS book's retired pages read into its kept-back book and its raw file let
+#         go (BUILD_LOG 2224);
+#         give back retired pages - one of the KEPT-BACK BOOK'S OWN retired pages checked against the index and, only
+#         where the index names nothing of it, put back beside that book so the book's own sweep judges it
+#         (BUILD_LOG 2506). Nothing else in the machine would ever look at those again: taking in is for a book that
+#         HAS a kept-back book, and the one that piles them up IS the kept-back book. Measured 2026-12-01: 99 pages,
+#         27,454,962,955 bytes.
+#    Every measure it goes by is kept beside the book (upkeep.json), so the next turn starts from what was seen.
+#    BUILD_LOG 2234 (Andrew 2026-11-24 12:52: the warp's own compression, mining better forms, "an entire system"): every
+#    kind of work gets its go each round, the turn's time shared among them; the epochs keep tensors by the warp's own
+#    compression (form 7) and mine which form suits which kind of tensor (own_tries.py).
+#    BUILD_LOG 2224 (Andrew 2026-11-23 22:09: "fix it and have it dehydrate it then compress it insted"): a tensor the
+#    book lets go is kept back first (book.py _free, kept_back.py); the turn also runs the epochs on the kept-back
+#    book, so what is kept back is kept compressed, and takes each retired page into the kept-back book whole (checked
+#    byte for byte, then its raw file let go) - all chosen by the same measured worth.
+#  User intention (Andrew, 2026-11-23 18:25: "it should not be possible for the tag system to produce things bigger
+#    than they were before either it was built or used incorrectly"; 18:28: "then fix it").
+# ============================================================================
+"""One turn of keeping a tensor book small: old pages swept, room given back, tensors put in their least form."""
+from __future__ import annotations
+
+import time
+from pathlib import Path
+
+KEPT = "upkeep.json"
+# Intention: how many of the largest untried tensors one epoch looks at - the same as the keeping turn gives its
+# epochs (warp2/work/side/keep_kg_small.py), so a cohort of same-shaped tensors can be tried together. How many are
+# actually tried is set by the time: an epoch stops when its seconds are spent.
+LOOKED_AT = 32
+
+
+class Measures:
+    """Intention: what earlier turns measured - bytes copied a second when compacting, bytes given back a second by
+    compacting and by the epochs, and how far an epoch runs past the seconds it was given - kept beside the book;
+    nothing known yet is said as None, never guessed."""
+
+    def __init__(self, home) -> None:
+        """Intention: read what is kept, or begin with nothing measured."""
+        from warp2.record.kept_file import read_kept
+        self.file = Path(home) / KEPT
+        self.kept = read_kept(self.file, dict)
+        if not isinstance(self.kept, dict):
+            self.kept = {}
+        self.kept.setdefault("copied", {"bytes": 0, "seconds": 0.0, "given_back": 0})
+        self.kept["copied"].setdefault("given_back", 0)
+        self.kept.setdefault("epochs", {"given": 0.0, "took": 0.0, "gained": 0})
+        self.kept["epochs"].setdefault("gained", 0)
+        # Intention (BUILD_LOG 2224): what each kind of work in a turn gave a second - bytes given back, made smaller
+        # or taken in - by its name, so the turn can choose between them.
+        self.kept.setdefault("worth", {})
+
+    def worth(self, name: str):
+        """Intention: the bytes a second this kind of work has given, so far; None before it was ever done."""
+        done = self.kept["worth"].get(name)
+        return done["gained"] / done["seconds"] if done and done["seconds"] > 0 else None
+
+    def did(self, name: str, gained: int, seconds: float) -> None:
+        """Intention: one piece of this kind of work folded into its worth."""
+        done = self.kept["worth"].setdefault(name, {"gained": 0, "seconds": 0.0})
+        done["gained"] += int(gained)
+        done["seconds"] += float(seconds)
+
+    def copy_rate(self):
+        """Intention: bytes copied a second when compacting, from every byte compacted so far; None before any."""
+        done = self.kept["copied"]
+        return done["bytes"] / done["seconds"] if done["seconds"] > 0 and done["bytes"] > 0 else None
+
+    def compact_worth(self):
+        """Intention: bytes of room given back a second by compacting, so far; None before any."""
+        done = self.kept["copied"]
+        return done["given_back"] / done["seconds"] if done["seconds"] > 0 else None
+
+    def epoch_worth(self):
+        """Intention: bytes made smaller a second by the epochs, so far; None before any."""
+        done = self.kept["epochs"]
+        return done["gained"] / done["took"] if done["took"] > 0 else None
+
+    def overrun(self) -> float:
+        """Intention: how many times the seconds it was given an epoch takes, from every epoch so far; one before any."""
+        done = self.kept["epochs"]
+        return max(1.0, done["took"] / done["given"]) if done["given"] > 0 else 1.0
+
+    def copied(self, size: int, given_back: int, seconds: float) -> None:
+        """Intention: one byte's compaction folded in."""
+        self.kept["copied"]["bytes"] += int(size)
+        self.kept["copied"]["given_back"] += int(given_back)
+        self.kept["copied"]["seconds"] += float(seconds)
+
+    def ran(self, given: float, took: float, gained: int) -> None:
+        """Intention: one epoch's seconds given and taken, and what it made smaller, folded in."""
+        self.kept["epochs"]["given"] += float(given)
+        self.kept["epochs"]["took"] += float(took)
+        self.kept["epochs"]["gained"] += int(gained)
+
+    def write(self) -> None:
+        """Intention: the measures written whole."""
+        from warp2.record.kept_file import write_kept
+        write_kept(self.file, self.kept, indent=1, sort_keys=True)
+
+
+def _left():
+    """Intention: the seconds left of the turn this process is in; None with no turn (then every step runs once)."""
+    from ..turn_clock import current
+    clock = current()
+    return clock.left() if clock is not None else None
+
+
+def by_worth(book) -> list:
+    """Intention: each tag byte with room, as (byte, its room, the tensor bytes compacting it copies), the byte that
+    gives back most room for each byte it copies first."""
+    from .compact import PAGE
+    q = book.index.execute
+    room = {}
+    for page, size in q("SELECT page, SUM(bytes) FROM room GROUP BY page"):
+        found = PAGE.match(str(page))
+        if found:
+            room[found.group(1)] = room.get(found.group(1), 0) + int(size)
+    copied = {}
+    for page, size in q("SELECT page, SUM(bytes) FROM tensor GROUP BY page"):
+        found = PAGE.match(str(page))
+        if found and found.group(1) in room:
+            copied[found.group(1)] = copied.get(found.group(1), 0) + int(size)
+    rows = [(byte, size, copied.get(byte, 0)) for byte, size in room.items() if size > 0]
+    return sorted(rows, key=lambda row: (-(row[1] / max(1, row[2])), row[0]))
+
+
+RETIRED = "pages_retired"
+
+
+def keep_retired(book, say) -> list:
+    """Intention (Andrew, 2026-11-23 22:03: "all should be saved so none are lost"; BUILD_LOG 2223): THE PAGES NOTHING
+    NAMES ANY MORE ARE KEPT, NOT TAKEN AWAY. A page left by a compaction still holds the tensors that were let go from
+    it (old versions of the pairs' weights) - they are moved, whole, beside the book (pages_retired/), never deleted.
+    A page another process still holds open is left where it is and moved by a later turn, and said.
+    (BUILD_LOG 2244, Andrew 2026-11-25 08:24: "what is holding on to useless data"): a page the compaction marked as
+    held elsewhere in full (compact.LET_GO - its tensors on the new page, its room kept back, room_cover.py) is let go
+    instead: keeping it too was the same bytes on disk twice. Gives the pages kept beside the book."""
+    return _unnamed_pages(book, say)[0]
+
+
+def _unnamed_pages(book, say) -> tuple:
+    """Intention: every page nothing names any more - let go when it is held elsewhere in full, else moved beside the
+    book; (kept beside, let go)."""
+    from .compact import LET_GO, _named
+    named, kept, gone = _named(book), [], []
+    with book.one_at_a_time:
+        book.index.execute(LET_GO)
+        safe = {r[0] for r in book.index.execute("SELECT name FROM let_go_page")}
+    folder = Path(book.home).parent / RETIRED
+    for path in sorted(Path(book.home).glob("page-*.bin")):
+        if path.name in named:
+            continue
+        handle = book.open_pages.pop(path.name, None)
+        if handle is not None:
+            handle.close()
+        try:
+            if path.name in safe:
+                path.unlink()
+                with book.one_at_a_time:
+                    book.index.execute("DELETE FROM let_go_page WHERE name = ?", (path.name,))
+                gone.append(path.name)
+                continue
+            folder.mkdir(parents=True, exist_ok=True)
+            path.replace(folder / path.name)
+            kept.append(path.name)
+        except OSError as held:  # fault: ok a page another process still has open stays where it is for a later turn
+            say(f"  {path.name} is still held open ({type(held).__name__}); a later turn takes it")
+    return kept, gone
+
+
+def pages_size(book) -> int:
+    """Intention: the bytes the book's pages take on disk."""
+    return sum(page.stat().st_size for page in Path(book.home).glob("page-*.bin"))
+
+
+class Compacting:
+    """Intention: the next byte to compact - the one worth most - and doing it, measured."""
+
+    name = "compact"
+
+    def __init__(self, book, measures: Measures, say) -> None:
+        """Intention: the book, the measures, and where its lines are said."""
+        self.book, self.measures, self.say = book, measures, say
+        self.done = {"bytes_compacted": 0, "room_given_back": 0, "tensors_moved": 0}
+
+    def next(self, left):
+        """Intention: (byte, its room, what it copies) worth most that the turn has the seconds for, or None."""
+        rate = self.measures.copy_rate()
+        for byte, room, copies in by_worth(self.book):
+            if left is None or rate is None or copies / rate <= left:
+                return byte, room, copies
+        return None
+
+    def do(self, task, left) -> None:
+        """Intention: one byte compacted and measured."""
+        from .compact import _one_byte
+        byte, _room, copies = task
+        began = time.monotonic()
+        got = _one_byte(self.book, byte, self.say)
+        took = time.monotonic() - began
+        self.measures.copied(copies, int(got["room_given_back"]), took)
+        self.measures.did(self.name, int(got["room_given_back"]), took)
+        self.done["bytes_compacted"] += 1
+        self.done["room_given_back"] += int(got["room_given_back"])
+        self.done["tensors_moved"] += int(got["moved"])
+
+
+class Separating:
+    """Intention: one epoch of a book (the book itself, or its kept-back book), given what the turn has left shrunk by
+    the measured overrun, measured."""
+
+    def __init__(self, book, measures: Measures, name: str = "separate") -> None:
+        """Intention: the book, the measures, and this work's name; whether anything is left is learned by trying."""
+        self.book, self.measures, self.name = book, measures, str(name)
+        self.done = {"epochs": 0, "upgraded": 0, "gain_bytes": 0, "left_to_try": None}
+        self.spent = False
+
+    def next(self, left):
+        """Intention: something to do while the epochs are not spent."""
+        return None if self.spent else True
+
+    def do(self, task, left) -> None:
+        """Intention: one epoch; when it tried nothing, or nothing is left, the epochs are spent for this turn."""
+        from .epochs import ModelSeparationEpochs
+        given = (left if left is not None else 1.0) / self.measures.overrun()
+        began = time.monotonic()
+        epoch = ModelSeparationEpochs(self.book, max_tensors=LOOKED_AT, time_budget_s=given).run_epoch()
+        took = time.monotonic() - began
+        gained = int(epoch.get("gain_bytes") or 0)
+        self.measures.ran(given, took, gained)
+        self.measures.did(self.name, gained, took)
+        self.done["epochs"] += 1
+        self.done["upgraded"] += int(epoch.get("upgraded") or 0)
+        self.done["gain_bytes"] += gained
+        self.done["left_to_try"] = epoch.get("left_to_try")
+        # Intention (BUILD_LOG 2232): retain every name the turn's measured-time epochs produced; no identity is
+        # dropped at a fixed count. Older epoch results may still report unnamed work, which stays explicit.
+        named = list(epoch.get("upgraded_tensors") or [])
+        if named or epoch.get("upgraded_tensors_not_named"):
+            kept = self.done.setdefault("upgraded_tensors", [])
+            kept.extend(named)
+            self.done["upgraded_tensors_not_named"] = (int(self.done.get("upgraded_tensors_not_named", 0))
+                                                       + int(epoch.get("upgraded_tensors_not_named") or 0))
+        if left is None or not epoch.get("left_to_try") or not (epoch.get("upgraded") or epoch.get("inspected")):
+            self.spent = True
+
+
+class TakingInPages:
+    """Intention (BUILD_LOG 2224): a page a compaction retired taken into the kept-back book whole and checked, then
+    its file let go - so it is held dehydrated and compressed, not as a raw page. One page a time, the smallest
+    first; a page another process still holds open waits for a later turn."""
+
+    name = "take in retired pages"
+
+    def __init__(self, book, measures: Measures, say) -> None:
+        """Intention: the book (whose kept-back folder takes the pages), the measures, where lines are said."""
+        self.book, self.measures, self.say = book, measures, say
+        self.folder = Path(book.home).parent / RETIRED
+        self.done = {"pages_taken_in": 0, "page_bytes_taken_in": 0}
+        self.waiting: set = set()
+
+    def next(self, left):
+        """Intention: the smallest retired page not yet tried this turn, or None."""
+        if not self.folder.is_dir():
+            return None
+        pages = [p for p in self.folder.glob("page-*.bin") if p.name not in self.waiting]
+        return min(pages, key=lambda p: (p.stat().st_size, p.name)) if pages else None
+
+    def do(self, task, left) -> None:
+        """Intention: the page taken in and checked; its file let go only once its bytes read back the same."""
+        began = time.monotonic()
+        size = task.stat().st_size
+        if self.book.kept_back().keep_page(task):
+            try:
+                task.unlink()
+            except OSError as held:  # fault: ok a page still held open is kept as it is and tried by a later turn
+                self.say(f"  {task.name} is held open ({type(held).__name__}); a later turn lets its file go")
+                self.waiting.add(task.name)
+                return
+            self.done["pages_taken_in"] += 1
+            self.done["page_bytes_taken_in"] += size
+        else:
+            self.waiting.add(task.name)
+        self.measures.did(self.name, size, time.monotonic() - began)
+
+
+def is_kept_back_book(book) -> bool:
+    """Intention (BUILD_LOG 2506): whether THIS book is a book of kept-back tensors. Said by what is on disk and not
+    by any name chosen here: a kept-back book is the `book` inside a folder that holds the kept-back index
+    (kept_back.py - folder_of names the folder, KeptBack puts kept.sqlite3 in it). It matters because a page nothing
+    names means two different things in the two kinds of book: in an ordinary book it still holds the OLD VERSIONS of
+    weights, which are what the kept-back book is for and must never be lost; in the kept-back book itself it holds
+    old versions of what was already kept back - the same bytes twice."""
+    home = Path(book.home)
+    return home.name == "book" and (home.parent / "kept.sqlite3").is_file()
+
+
+class GivingBackRetired:
+    """Intention (BUILD_LOG 2506): A KEPT-BACK BOOK'S OWN RETIRED PAGES, GIVEN BACK. TakingInPages takes an ordinary
+    book's retired pages into its kept-back book and lets the raw file go - but it is only built for a book that HAS
+    a kept-back book, and the book that piles them up IS the kept-back book, which has none of its own. Measured
+    2026-12-01: 99 pages, 27,454,962,955 bytes, sitting retired with nothing in the machine that would ever look at
+    them again; cleared by hand that night and 19.2 GB had already built up again hours later. Clearing it by hand
+    every night is not an answer, so it is work the turn does.
+    NO NEW WAY TO DELETE A PAGE IS WRITTEN HERE, and that is the point. Each page is checked against the index ONE
+    AT A TIME and, only where the index names nothing of it, moved back beside the book so that the book's OWN SWEEP
+    (compact.sweep) judges it - the same test, the same tool, already tested. A page the index does name is left
+    exactly where it is and said. A page whose name is already taken beside the book is left too: moving it would
+    write over a live page.
+    One page a turn, the smallest first, measured like every other kind of work so the turn can weigh it."""
+
+    name = "give back retired pages"
+
+    def __init__(self, book, measures: Measures, say) -> None:
+        """Intention: the kept-back book, the measures, where lines are said."""
+        self.book, self.measures, self.say = book, measures, say
+        self.folder = Path(book.home).parent / RETIRED
+        self.done = {"pages_given_back": 0, "page_bytes_given_back": 0}
+        self.waiting: set = set()
+
+    def next(self, left):
+        """Intention: the smallest retired page not yet tried this turn, or None - and NOTHING AT ALL unless this
+        book really is a kept-back book, so an ordinary book's history can never come down this path."""
+        if not is_kept_back_book(self.book) or not self.folder.is_dir():
+            return None
+        pages = [p for p in self.folder.glob("page-*.bin") if p.name not in self.waiting]
+        return min(pages, key=lambda p: (p.stat().st_size, p.name)) if pages else None
+
+    def do(self, task, left) -> None:
+        """Intention: one page given back - checked against the index, then put where the book's own sweep can judge
+        it. Counted only when the sweep really took it.
+        EVERY GO IS MEASURED, NOT ONLY THE ONES THAT GAVE SOMETHING BACK (BUILD_LOG 2523). Measured 2026-12-02: the
+        123 retired pages of the kept-back book sat untouched for a day and this work had NO measured worth at all -
+        and with no worth recorded there was no way to tell, from any file I could read, whether a turn had tried it
+        and found nothing or had never reached it. Run by hand against the same live book it gave back all 123 pages
+        and 19,238,504,847 bytes in 51 seconds, so the work is sound and what was missing was the trace. A go that
+        gained nothing still took time, which is exactly what a measure is for, so now every path records one."""
+        from .compact import _named, sweep
+        began, size = time.monotonic(), task.stat().st_size
+
+        def nothing_gained(why: str) -> None:
+            """Intention: the page left where it is, said, and the go still measured - so a turn that tried and
+            gained nothing is on the record and cannot be mistaken for a turn that never tried."""
+            self.say(f"  {task.name} {why}")
+            self.waiting.add(task.name)
+            self.measures.did(self.name, 0, time.monotonic() - began)
+
+        if task.name in _named(self.book):
+            nothing_gained("IS named by the index; it stays retired")
+            return
+        beside = Path(self.book.home) / task.name
+        if beside.exists():
+            nothing_gained("is already a page beside the book; it stays retired")
+            return
+        try:
+            task.replace(beside)
+        except OSError as held:  # fault: ok a page another process holds open stays retired for a later turn
+            nothing_gained(f"could not be moved ({type(held).__name__}); a later turn gives it back")
+            return
+        if task.name in sweep(self.book, self.say):
+            self.done["pages_given_back"] += 1
+            self.done["page_bytes_given_back"] += size
+            self.measures.did(self.name, size, time.monotonic() - began)
+            return
+        # Intention: the sweep left it (something holds it open). It is beside the book now and the index names
+        # nothing of it, so the next sweep takes it; nothing is lost either way.
+        nothing_gained("is beside the book and unnamed; the next sweep takes it")
+
+
+def _round(options: list, left) -> list:
+    """Intention (Andrew, 2026-11-24 12:52: "It should be an entire system ... get it in there and running"; BUILD_LOG
+    2234): one round of the turn - every kind of work that has something to do gets its go, the ones never measured
+    first, then the most bytes a second. Before, the work that gave most a second took every go, so the epochs (and
+    so the warp's own compression) were given about 13 minutes in all while room was given back."""
+    ready = [(work, task) for work in options if (task := work.next(left)) is not None]
+    unmeasured = [pair for pair in ready if pair[0].measures.worth(pair[0].name) is None]
+    measured = sorted((pair for pair in ready if pair not in unmeasured),
+                      key=lambda pair: -pair[0].measures.worth(pair[0].name))
+    return unmeasured + measured
+
+
+def one_turn(book, say=lambda line: None) -> dict:
+    """Intention: the old pages moved out of the book (kept, never deleted), then - while the turn has time -
+    compacting, the book's epochs, the kept-back book's epochs, and taking retired pages into the kept-back book, in
+    turns, whichever has given back more bytes a second going next; with no turn, each once. Sizes said."""
+    measures = Measures(book.home)
+    before = {"pages": pages_size(book), "room": book.room()}
+    swept, let_go = ([], []) if (_left() is not None and _left() <= 0.0) else _unnamed_pages(book, say)
+    compacting, separating = Compacting(book, measures, say), Separating(book, measures)
+    kept_back = Separating(book.kept_back().book, measures, "separate kept back") if book.keep_back else None
+    taking = TakingInPages(book, measures, say) if book.keep_back else None
+    # Intention (2506): and the kept-back book's OWN retired pages given back - nothing else in the machine would
+    # ever look at them again (TakingInPages is for a book that HAS a kept-back book; this is for the one that is).
+    giving = GivingBackRetired(book.kept_back().book, measures, say) if book.keep_back else None
+    options = [work for work in (compacting, separating, kept_back, taking, giving) if work is not None]
+    once = _left() is None
+    while True:
+        left = _left()
+        if left is not None and left <= 0.0:
+            break
+        goes = _round(options, left)
+        if not goes:
+            break
+        for at, (work, task) in enumerate(goes):
+            left = _left()
+            if left is not None and left <= 0.0:
+                break
+            # Intention: what is left of the turn shared among the goes still to come this round, so one go never
+            # takes the rest of the turn from the others.
+            work.do(task, None if left is None else left / (len(goes) - at))
+        if once:
+            break
+    measures.write()
+    after = {"pages": pages_size(book), "room": book.room()}
+    with book.one_at_a_time:
+        tensors = int(book.index.execute("SELECT COALESCE(SUM(bytes), 0) FROM tensor").fetchone()[0])
+    said = {"pages_before": before["pages"], "pages_after": after["pages"], "room_before": before["room"],
+            "room_after": after["room"], "tensor_bytes": tensors, "pages_retired": len(swept),
+            "pages_let_go": len(let_go), **compacting.done,
+            **separating.done}
+    if kept_back is not None:
+        said.update({"kept_back_" + key: value for key, value in kept_back.done.items()})
+        said.update(taking.done)
+        said.update(giving.done)
+        said["kept_back_book_bytes"] = kept_back.book.size()
+    return said

@@ -1,7 +1,7 @@
-# WARP2/warp2/gate/grandfather.py
+# WARP3/warp2/gate/grandfather.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/gate/grandfather.py
+#  Pathway   : WARP3/warp2/gate/grandfather.py
 #  Used by   : warp2/gate/guard.py (Gate.judge — a change is judged on what it
 #              changes), warp2/gate/owed.py (what a file on disk still owes).
 #  Uses      : nothing from warp2; the contract it is handed.

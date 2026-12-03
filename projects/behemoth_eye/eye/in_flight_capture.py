@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/in_flight_capture.py
+# WARP3/projects/behemoth_eye/eye/in_flight_capture.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/in_flight_capture.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/in_flight_capture.py
 #  Used by   : eye/concept_cycle.py (_in_flight_capture_hook, at the safe
 #              boundaries of a cascade); eye/tests.
 #  Uses      : warp2/work/cadence.py (SHARE — the share of the time any one
@@ -332,9 +332,9 @@ class InFlightCapture:
         verified go first (as the cold store lets its worst go when it needs space, warp2/models/lifecycle/cold.py),
         each written to the change log. A generation not verified is never let go. Nothing written before this
         writer started, and nothing another process wrote, is touched. Andrew can keep every generation by setting
-        WARP2_RAW_CAPTURE_KEEP_ALL=1.
+        WARP3_RAW_CAPTURE_KEEP_ALL=1.
         """
-        if not ack or os.environ.get("WARP2_RAW_CAPTURE_KEEP_ALL"):
+        if not ack or os.environ.get("WARP3_RAW_CAPTURE_KEEP_ALL"):
             return
         try:
             target = Path(ack["target_directory"])

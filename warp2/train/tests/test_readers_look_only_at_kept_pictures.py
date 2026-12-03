@@ -1,7 +1,7 @@
-# WARP2/warp2/train/tests/test_readers_look_only_at_kept_pictures.py
+# WARP3/warp2/train/tests/test_readers_look_only_at_kept_pictures.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/tests/test_readers_look_only_at_kept_pictures.py
+#  Pathway   : WARP3/warp2/train/tests/test_readers_look_only_at_kept_pictures.py
 #  Used by   : pytest and CHECK_FIXES.bat.
 #  Uses      : warp2.train.dataset_curator (DatasetCurator.curate_and_filter_media), PIL.
 #  Description:

@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/concept_blocks.py
+# WARP3/projects/behemoth_eye/eye/concept_blocks.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/concept_blocks.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/concept_blocks.py
 #  Used by   : eye/warp_pictures.py (EyePictures.block_lesson — a picture
 #              round's block part), eye/eye.py (Eye.block_set — a set the
 #              tensegrity map ran out of time on).

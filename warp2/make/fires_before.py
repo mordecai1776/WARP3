@@ -1,7 +1,7 @@
-# WARP2/warp2/make/fires_before.py
+# WARP3/warp2/make/fires_before.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/make/fires_before.py
+#  Pathway   : WARP3/warp2/make/fires_before.py
 #  Used by   : warp2/make/{stage,eye_makers}.py.
 #  Uses      : warp2/make/ledger.py, warp2/chat_learning/certainty.py
 #              (through the ledger's bounds).

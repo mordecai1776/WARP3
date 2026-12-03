@@ -1,7 +1,7 @@
-# WARP2/warp2/room/own_fence.py
+# WARP3/warp2/room/own_fence.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/room/own_fence.py
+#  Pathway   : WARP3/warp2/room/own_fence.py
 #  Used by   : warp2/house/server.py (the model house fences itself),
 #              warp2/app/main.py (the window fences itself).
 #  Uses      : warp2/room/{fence,budget}.py; psutil.

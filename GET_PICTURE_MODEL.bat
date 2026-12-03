@@ -1,6 +1,6 @@
 @echo off
 REM ============================================================================
-REM  Pathway   : WARP2/GET_PICTURE_MODEL.bat
+REM  Pathway   : WARP3/GET_PICTURE_MODEL.bat
 REM  Used by   : Andrew, once, to give the model house its picture model.
 REM  Uses      : pip (diffusers, huggingface_hub, accelerate, peft,
 REM              transformers - only those missing are installed),
@@ -15,7 +15,7 @@ REM    comfy could inside the warp" - chosen: SD 1.5. (BUILD_LOG 1484.)
 REM ============================================================================
 setlocal
 cd /d "%~dp0"
-set "PYTHONPYCACHEPREFIX=%LOCALAPPDATA%\WARP2\pycache"
+set "PYTHONPYCACHEPREFIX=%LOCALAPPDATA%\WARP3\pycache"
 echo Making sure the libraries the house needs are here...
 py -3.11 -m pip install diffusers huggingface_hub accelerate peft transformers
 echo.

@@ -1,7 +1,7 @@
-# WARP2/warp2/integrity/source_watch.py
+# WARP3/warp2/integrity/source_watch.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/integrity/source_watch.py
+#  Pathway   : WARP3/warp2/integrity/source_watch.py
 #  Used by   : warp2/run.py (`go`: once at the start of every sitting, through
 #              the pathway, as `check_changed_source`).
 #  Uses      : warp2/builders/ (last_good, scores, entries — BUILD_LOG 1005),
@@ -11,7 +11,7 @@
 #              (work offered to fix a file), warp2/ask/thread.py (telling
 #              Andrew), warp2/util.py.
 #  Description:
-#    Which of WARP2's own files changed since the last sitting, and whether
+#    Which of WARP3's own files changed since the last sitting, and whether
 #    each still keeps the tree's rules. A file that does not is written down,
 #    shown to Andrew, and offered as work. Source that changed with no build
 #    log entry is said too. And each sitting, the grandfathered project file
@@ -45,7 +45,7 @@ class SourceWatch:
     """
 
     def __init__(self, root, state) -> None:
-        """Intention: `root` is WARP2/, the folder `# WARP2/...` paths are relative to."""
+        """Intention: `root` is WARP3/, the folder `# WARP3/...` paths are relative to."""
         self.root = Path(root)
         self.seen = Path(state) / "locks" / "source_seen.json"
 
@@ -132,8 +132,12 @@ class ChangedSourceCheck:
             if unlogged:
                 with (home / "unlogged.jsonl").open("a", encoding="utf-8") as out:
                     out.write(json.dumps({"at": now_iso(), "files": seen["files"]}) + "\n")
-            last = max([e.number for e in LogEntries(self.root).all()] or [0])
-            atomic_write_bytes(home / "last_sitting.json", json.dumps({"entry": last, "at": now_iso()}).encode("utf-8"))
+            entries = LogEntries(self.root)
+            last = max([e.number for e in entries.all()] or [0])
+            # Intention (BUILD_LOG 1641c): where the log ends now, too - the next failed start reads the entries written
+            # below it, since the builders' numbers interleave.
+            atomic_write_bytes(home / "last_sitting.json", json.dumps({"entry": last, "line": entries.lines(),
+                                                                       "at": now_iso()}).encode("utf-8"))
             scores = Scores(self.root, self.state).refresh()
             return {"kept_good": kept, "last_entry": last,
                     "scores": {a: r["score"] for a, r in scores.get("builders", {}).items()}}

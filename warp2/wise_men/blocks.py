@@ -1,7 +1,7 @@
-# WARP2/warp2/wise_men/blocks.py
+# WARP3/warp2/wise_men/blocks.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/wise_men/blocks.py
+#  Pathway   : WARP3/warp2/wise_men/blocks.py
 #  Used by   : warp2/wise_men/rounds.py (WiseRound).
 #  Uses      : warp2/train/training_blocks.py (TrainingBlock, the ingestor's
 #              record_block), warp2/util.py (sha256_hex, now_iso).

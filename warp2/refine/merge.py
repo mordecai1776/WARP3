@@ -1,7 +1,7 @@
-# WARP2/warp2/refine/merge.py
+# WARP3/warp2/refine/merge.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/refine/merge.py
+#  Pathway   : WARP3/warp2/refine/merge.py
 #  Used by   : warp2/refine/refinery.py.
 #  Uses      : warp2/refine/simhash.py, warp2/refine/rows.py.
 #  Description:

@@ -1,7 +1,7 @@
-# WARP2/projects/centering_image/concept_index.py
+# WARP3/projects/centering_image/concept_index.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/centering_image/concept_index.py
+#  Pathway   : WARP3/projects/centering_image/concept_index.py
 #  Used by   : projects/centering_image/research_source.py,
 #              projects/centering_image/research_curriculum.py,
 #              projects/centering_image/concept_seeding.py,

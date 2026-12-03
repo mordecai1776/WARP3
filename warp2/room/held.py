@@ -1,13 +1,13 @@
-# WARP2/warp2/room/held.py
+# WARP3/warp2/room/held.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/room/held.py
+#  Pathway   : WARP3/warp2/room/held.py
 #  Used by   : warp2/room/budget.py (what the WARP holds now).
 #  Uses      : psutil; warp2/work/background_room.py (OutsideLook: which
 #              processes are the WARP's own).
 #  Description:
 #    The memory every WARP process holds now: the working sets of every
-#    process whose command line names the WARP2 folder (the runner, its
+#    process whose command line names the WARP3 folder (the runner, its
 #    children, the web server, the window, tests), and the model servers it
 #    asks (Ollama's). Measured 2026-11-09:
 #    reading every command line on the PC took 0.02 s for 298 processes.

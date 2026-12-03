@@ -1,13 +1,16 @@
-# WARP2/warp2/ask/media.py
+# WARP3/warp2/ask/media.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/media.py
+#  Pathway   : WARP3/warp2/ask/media.py
 #  Used by   : warp2/ask/window.py (Action Centre — keep_image when a picture
 #              is confirmed), warp2/ask/talk.py.
 #  Uses      : projects/centering_image/{generator,image_search}.py,
 #              projects/behemoth_eye/eye/warp_pictures.py (EyePictures — the
 #              WARP's one Eye), warp2/ask/picture_size.py (the size asked for),
 #              PIL (Pillow), numpy, hashlib, json, time, re.
+#              warp2/tags/media/pictures.py (is_there, bytes_of, where_file_is - asked of the small form; BUILD_LOG 1597c;
+#              pictures_in - a folder's pictures, sent ones too; BUILD_LOG 1601c;
+#              moved - a confirmed picture's small form goes with it; BUILD_LOG 1606c);
 #  Description:
 #    Project-backed media generation for still images and animated videos.
 #    Generates visual representations using the WARP's one Eye and
@@ -32,6 +35,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 from warp2.record.swallowed import noted
+from warp2.tags.media import pictures
 
 
 def _load_banner_fonts():
@@ -151,7 +155,7 @@ def list_created_images(state_dir: Path, limit: int = 30) -> list[dict]:
     if not results:
         img_dir = Path(state_dir) / "images"
         if img_dir.is_dir():
-            for p in sorted(img_dir.glob("*.png"), reverse=True):
+            for p in sorted((q for q in pictures.pictures_in(img_dir) if q.suffix.lower() == ".png"), reverse=True):
                 if p.name != "catalog.jsonl":
                     subject = p.stem
                     meta_file = p.with_suffix(".source.json")
@@ -185,7 +189,7 @@ def train_on_image(root_dir: Path, state_dir: Path, image_path: str, score: floa
 
     model = get_or_load_eye_model(root_dir, state_dir)
     img_file = Path(image_path)
-    if not img_file.is_file():
+    if not pictures.is_there(img_file):
         return {"error": "Image file not found"}
 
     # Intention: THE SUBJECT THE PERSON JUDGED IS THE ONE TRAINED. The click
@@ -415,7 +419,7 @@ def confirm_and_store_image(root_dir: Path, state_dir: Path, image_path: str | P
     """
     from warp2.ask.visual import VisualLearning
     p = Path(image_path)
-    if not p.is_file():
+    if not pictures.is_there(p):
         return {"error": "Image file not found"}
 
     # 1. Approve in VisualLearning
@@ -451,10 +455,12 @@ def confirm_and_store_image(root_dir: Path, state_dir: Path, image_path: str | P
         gallery_dir = Path(state_dir) / "images"
         gallery_dir.mkdir(parents=True, exist_ok=True)
         if not str(p.resolve()).startswith(str(gallery_dir.resolve())):
-            import shutil
+            # Intention (BUILD_LOG 1597c): the gallery's copy is written from the picture's own bytes, asked of the
+            # small form, so it is the same whether the picture's file is in the warp or went to deep storage.
+            from warp2.util import atomic_write_bytes
             dest = gallery_dir / p.name
             if not dest.is_file():
-                shutil.copy2(p, dest)
+                atomic_write_bytes(dest, pictures.bytes_of(p))
     except Exception as exc:
         noted("warp2/ask/media.py:confirm_and_store_image", exc)
 
@@ -473,9 +479,9 @@ def confirm_and_store_image(root_dir: Path, state_dir: Path, image_path: str | P
 def store_reference(state_dir: Path, image_path: str | Path, subject: str = "",
                     confirmed_by: str = "user") -> dict:
     """Catalogue the confirmed reference and copy it into the gallery folder; its catalogue entry."""
-    import shutil
+    from warp2.util import atomic_write_bytes
     p = Path(image_path)
-    if not p.is_file():
+    if not pictures.is_there(p):
         return {"error": "Image file not found"}
     entry = {"image_path": str(p.resolve()), "subject": subject or p.stem, "kind": "reference",
              "status": "confirmed", "approved": False, "confirmed_by": str(confirmed_by or "user")}
@@ -483,13 +489,46 @@ def store_reference(state_dir: Path, image_path: str | Path, subject: str = "",
     gallery = Path(state_dir) / "images"
     gallery.mkdir(parents=True, exist_ok=True)
     if not str(p.resolve()).startswith(str(gallery.resolve())) and not (gallery / p.name).is_file():
-        shutil.copy2(p, gallery / p.name)
+        atomic_write_bytes(gallery / p.name, pictures.bytes_of(p))
     return entry
 
 
 def kept_home(state_dir: Path) -> Path:
     """Intention: where confirmed pictures are kept — the set the Eye learns from, off the to-look-at list."""
     return Path(state_dir) / "images" / "kept"
+
+
+def into_kept(state_dir: Path, picture: Path):
+    """A picture put into the kept set; where it is now, or None when there is no such picture.
+
+    Intention (BUILD_LOG 1601c): one way in for both confirmations - a person's and the system's had the same lines
+    twice. The file is MOVED when it is in the warp. A picture whose original went to deep storage has no file to
+    move: its own bytes, asked of the small form, are written into the kept set instead (before this it was
+    "Image file not found"). A name already in the kept set is never written over.
+    """
+    import shutil
+    if not pictures.is_there(picture):
+        return None
+    home = kept_home(state_dir)
+    home.mkdir(parents=True, exist_ok=True)
+    dest = home / picture.name
+    if picture.resolve() != dest.resolve():
+        raw = None if picture.is_file() and not pictures.is_there(dest) else pictures.bytes_of(picture)
+        if pictures.is_there(dest):
+            if raw is None:
+                return None
+            dest = home / f"{picture.stem}_{hashlib.sha256(raw).hexdigest()[:10]}{picture.suffix}"
+        if not pictures.is_there(dest):
+            if picture.is_file():
+                shutil.move(str(picture), str(dest))
+                # Intention (BUILD_LOG 1606c): a picture kept small where it lay takes its small form along.
+                pictures.moved(picture, dest)
+            elif raw is not None:
+                from warp2.util import atomic_write_bytes
+                atomic_write_bytes(dest, raw)
+            else:
+                return None
+    return dest
 
 
 def keep_image(root_dir: Path, state_dir: Path, image_path: str | Path) -> dict:
@@ -502,18 +541,10 @@ def keep_image(root_dir: Path, state_dir: Path, image_path: str | Path) -> dict:
     kept set finds it there. A name already in the kept set is never
     written over — the new one takes a longer name.
     """
-    import shutil
     p = Path(image_path)
-    if not p.is_file():
+    dest = into_kept(state_dir, p)
+    if dest is None:
         return {"error": "Image file not found"}
-    home = kept_home(state_dir)
-    home.mkdir(parents=True, exist_ok=True)
-    dest = home / p.name
-    if p.resolve() != dest.resolve():
-        if dest.exists():
-            dest = home / f"{p.stem}_{hashlib.sha256(p.read_bytes()).hexdigest()[:10]}{p.suffix}"
-        if not dest.exists():
-            shutil.move(str(p), str(dest))
     return {**confirm_and_store_image(root_dir, state_dir, dest, train=False), "moved_from": str(p)}
 
 
@@ -525,18 +556,10 @@ def self_confirm_image(root_dir: Path, state_dir: Path, image_path: str | Path,
     Moves the verified picture into the kept set, marks it with confirmed_by="system",
     and ingests a self_confirmed_image universal training block.
     """
-    import shutil
     p = Path(image_path)
-    if not p.is_file():
+    dest = into_kept(state_dir, p)
+    if dest is None:
         return {"error": "Image file not found"}
-    home = kept_home(state_dir)
-    home.mkdir(parents=True, exist_ok=True)
-    dest = home / p.name
-    if p.resolve() != dest.resolve():
-        if dest.exists():
-            dest = home / f"{p.stem}_{hashlib.sha256(p.read_bytes()).hexdigest()[:10]}{p.suffix}"
-        if not dest.exists():
-            shutil.move(str(p), str(dest))
 
     # Approve in VisualLearning with system attribution
     from warp2.ask.visual import VisualLearning
@@ -597,7 +620,7 @@ def self_confirm_reference(root_dir: Path, state_dir: Path, review_or_path: dict
     if isinstance(review_or_path, dict):
         review = review_or_path
         p = Path(review.get("path") or review.get("image_path") or "")
-        ref_id = review.get("id") or (p.stem if p.is_file() else "")
+        ref_id = review.get("id") or (p.stem if pictures.is_there(p) else "")
         sub = review.get("subject") or p.stem
         said = review.get("reader_score")
     else:
@@ -614,7 +637,9 @@ def self_confirm_reference(root_dir: Path, state_dir: Path, review_or_path: dict
         sub = p.stem
 
     row = learning.confirm(ref_id, True, confirmed_by="system") if ref_id else {}
-    if p and p.is_file():
+    # Intention (BUILD_LOG 1601c): whether the reference is there is asked of the small form, here and below.
+    there = bool(p) and pictures.is_there(p)
+    if there:
         store_reference(state_dir, p, subject=sub, confirmed_by="system")
 
     block_id = ""
@@ -626,7 +651,7 @@ def self_confirm_reference(root_dir: Path, state_dir: Path, review_or_path: dict
             status="self_confirmed_reference",
             approved=True,
             rounds=1,
-            reference_path=str(p.resolve()) if p and p.is_file() else "",
+            reference_path=str(p.resolve()) if there else "",
             reader_score=sc,
         )
     except Exception as exc:
@@ -634,7 +659,7 @@ def self_confirm_reference(root_dir: Path, state_dir: Path, review_or_path: dict
 
     return {
         "status": "self_confirmed",
-        "reference_path": str(p.resolve()) if p and p.is_file() else "",
+        "reference_path": str(p.resolve()) if there else "",
         "subject": sub,
         "confirmed_by": "system",
         "training_block_id": block_id,
@@ -808,7 +833,9 @@ def search_and_research_subject(root_dir: Path, state_dir: Path, subject: str,
 
     # Check for duplicates against existing stored image library and test each with readers
     dedup = ImageDeduplicator(max_distance=5)
-    existing_images = list((Path(state_dir) / "images").glob("*.*"))
+    # Intention (BUILD_LOG 1601c): the stored pictures as the small form names them - the files there and the ones
+    # whose originals were sent to deep storage (it listed every file of the folder, the catalogue among them).
+    existing_images = pictures.pictures_in(Path(state_dir) / "images")
     tested_results = []
     all_discovered_tags: list[str] = []
     duplicate_count = 0

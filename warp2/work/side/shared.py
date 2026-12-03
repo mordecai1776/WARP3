@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/shared.py
+# WARP3/warp2/work/side/shared.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/shared.py
+#  Pathway   : WARP3/warp2/work/side/shared.py
 #  Used by   : every step in warp2/work/side/.
 #  Uses      : warp2/train/training_blocks.py (TrainingBlockIngestor),
 #              warp2/train/block_pairs.py (BlockPairs),

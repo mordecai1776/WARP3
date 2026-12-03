@@ -1,5 +1,5 @@
-# WARP2/warp2/ask/tests/test_painter_quality_is_retained.py
-# Pathway   : WARP2 / picture-round measurement retention.
+# WARP3/warp2/ask/tests/test_painter_quality_is_retained.py
+# Pathway   : WARP3 / picture-round measurement retention.
 # Used by   : pytest.
 # Uses      : picture_round.py, visual.py, readers and analysis stubs.
 # Description: existing measured painter errors survive the real save boundary.

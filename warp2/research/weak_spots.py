@@ -1,7 +1,7 @@
-# WARP2/warp2/research/weak_spots.py
+# WARP3/warp2/research/weak_spots.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/research/weak_spots.py
+#  Pathway   : WARP3/warp2/research/weak_spots.py
 #  Used by   : warp2/research/wonder.py (frontier_wonder — asked first),
 #              warp2/work/sources.py (unanswered_needs — the lift on a weak
 #              spot's research), warp2/work/research_lift.py (rerank keeps it).

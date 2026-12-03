@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/pass_evidence.py
+# WARP3/warp2/work/side/pass_evidence.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/pass_evidence.py
+#  Pathway   : WARP3/warp2/work/side/pass_evidence.py
 #  Used by   : warp2/work/side/true_image_lessons.py (whether a step of the
 #              true-image well has passed, is going, or is set aside).
 #  Uses      : stdlib math.

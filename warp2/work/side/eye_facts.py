@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/eye_facts.py
+# WARP3/warp2/work/side/eye_facts.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/eye_facts.py
+#  Pathway   : WARP3/warp2/work/side/eye_facts.py
 #  Used by   : warp2/work/side/true_image_lessons.py (after each turn),
 #              warp2/work/side/tests/test_eye_facts.py.
 #  Uses      : the warp's store (store.assert_fact — the KG, written in the

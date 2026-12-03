@@ -1,7 +1,7 @@
-# WARP2/warp2/make/scoring.py
+# WARP3/warp2/make/scoring.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/make/scoring.py
+#  Pathway   : WARP3/warp2/make/scoring.py
 #  Used by   : warp2/make/judges.py.
 #  Uses      : warp2/chat_learning/asking.py (json_in),
 #              warp2/chat_learning/tagging.py (parse_tags — the same formed

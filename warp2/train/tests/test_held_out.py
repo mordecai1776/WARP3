@@ -1,7 +1,7 @@
-# WARP2/warp2/train/tests/test_held_out.py
+# WARP3/warp2/train/tests/test_held_out.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/tests/test_held_out.py
+#  Pathway   : WARP3/warp2/train/tests/test_held_out.py
 #  Used by   : pytest.
 #  Uses      : warp2/train/held_out.py.
 #  Description:
@@ -21,7 +21,7 @@ INSTRUCTION = "write the test that shows the artifact works: pkg/adder.py"
 
 def _tree(tmp_path):
     """Intention: one artifact, and a held-out split with one job for it."""
-    root = tmp_path / "WARP2"
+    root = tmp_path / "WARP3"
     (root / "pkg").mkdir(parents=True)
     (root / "pkg" / "__init__.py").write_text("", encoding="utf-8")
     (root / "pkg" / "adder.py").write_text("def add(a, b):\n    return a + b\n", encoding="utf-8")

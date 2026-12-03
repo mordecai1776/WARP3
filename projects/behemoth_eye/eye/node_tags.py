@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/node_tags.py
+# WARP3/projects/behemoth_eye/eye/node_tags.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/node_tags.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/node_tags.py
 #  Used by   : eye/concept_cycle.py (every time a pair fires on a look).
 #  Uses      : pairs/node_reading.py (each node's output); eye/tags.py
 #              (TagLayer.add with node=True); torch.

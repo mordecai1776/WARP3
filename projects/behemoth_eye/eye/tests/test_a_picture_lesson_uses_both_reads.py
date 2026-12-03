@@ -1,4 +1,4 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_a_picture_lesson_uses_both_reads.py
+# WARP3/projects/behemoth_eye/eye/tests/test_a_picture_lesson_uses_both_reads.py
 #
 # Intention (Andrew, 2026-11-08 08:05; BUILD_LOG 1374): a picture lesson is
 # taught so both reads are used - the picture shown turned, resized and shifted;

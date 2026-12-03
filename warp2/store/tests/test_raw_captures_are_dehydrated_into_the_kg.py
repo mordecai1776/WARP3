@@ -1,4 +1,4 @@
-# WARP2/warp2/store/tests/test_raw_captures_are_dehydrated_into_the_kg.py
+# WARP3/warp2/store/tests/test_raw_captures_are_dehydrated_into_the_kg.py
 # Pathway   : KG / raw capture dehydration tests.
 # Used by   : pytest (targeted; small fixtures only).
 # Uses      : warp2/store/raw_captures.py, warp2/store/store.py, projects/behemoth_eye/eye/in_flight_capture.py.

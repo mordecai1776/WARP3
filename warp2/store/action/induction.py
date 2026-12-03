@@ -1,7 +1,7 @@
-# WARP2/warp2/store/action/induction.py
+# WARP3/warp2/store/action/induction.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/store/action/induction.py
+#  Pathway   : WARP3/warp2/store/action/induction.py
 #  Used by   : warp2/store/action/memory.py.
 #  Uses      : warp2/store/action/{graph,edge,terms}.py.
 #  Description:

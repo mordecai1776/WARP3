@@ -1,7 +1,7 @@
-# WARP2/warp2/record/tests/test_a_receipt_names_its_child.py
+# WARP3/warp2/record/tests/test_a_receipt_names_its_child.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/record/tests/test_a_receipt_names_its_child.py
+#  Pathway   : WARP3/warp2/record/tests/test_a_receipt_names_its_child.py
 #  Used by   : pytest (and the tiny runner on the Linux VM).
 #  Uses      : warp2/record/supervisor.py (Supervisor.run),
 #              warp2/record/tests/test_supervisor.py (_supervisor),

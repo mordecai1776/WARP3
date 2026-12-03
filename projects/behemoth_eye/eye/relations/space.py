@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/relations/space.py
+# WARP3/projects/behemoth_eye/eye/relations/space.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/relations/space.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/relations/space.py
 #  Used by   : eye/growth/close.py (which models are too close and merge),
 #              eye/hierarchy/node_pairs.py (whether a group is far enough
 #              from its sibling to be a concept of its own), eye/hierarchy/

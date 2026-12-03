@@ -1,7 +1,7 @@
-# WARP2/warp2/record/writes.py
+# WARP3/warp2/record/writes.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/record/writes.py
+#  Pathway   : WARP3/warp2/record/writes.py
 #  Used by   : the loop, which is how a worker's file reaches disk; the gate,
 #              which decides where a kind of work may write.
 #  Uses      : warp2/record/quiet.py (no console window, 2026-10-08),
@@ -38,19 +38,19 @@ from warp2.record.quiet import quiet
 # write to the system's own source and never for the work, so it can afford to
 # be patient — but not forever, because a hanging guard is a stopped system by
 # another route.
-SURVIVAL_SECONDS = fraction("WARP2_WRITES_SURVIVAL_SECONDS", 20.0, minimum=1.0)
+SURVIVAL_SECONDS = fraction("WARP3_WRITES_SURVIVAL_SECONDS", 20.0, minimum=1.0)
 
 # The most one write may be. WARP guarded this and the reason was measured: a
 # save reduced its graph to three nodes, and a single oversized write is the
 # other end of the same failure — a model that returns its whole context, or a
 # loop that concatenates a file to itself. A file this size is a mistake, and
 # refusing it costs nothing a real artifact needs.
-MOST_BYTES = number("WARP2_WRITES_MOST_BYTES", 4_000_000, minimum=1024)
+MOST_BYTES = number("WARP3_WRITES_MOST_BYTES", 4_000_000, minimum=1024)
 
 # And the other direction: a write that empties an existing file. Truncating to
 # nothing is almost never what was meant, and it is exactly what a failed
 # generation looks like.
-LEAST_BYTES = number("WARP2_WRITES_LEAST_BYTES", 1, minimum=0)
+LEAST_BYTES = number("WARP3_WRITES_LEAST_BYTES", 1, minimum=0)
 
 WRITTEN = "written"
 UNCHANGED = "unchanged"
@@ -63,7 +63,7 @@ class Writes:
     """Every change to a file, recorded before it happens and verified after.
 
     Intention: WARP's receipts covered intent and effect for actions, and the
-    file transaction did not exist in WARP2 at all — so a worker wrote straight
+    file transaction did not exist in WARP3 at all — so a worker wrote straight
     to disk and the record found out afterwards, if ever. The order here is the
     same order the pathway uses for everything else, for the same reason: a
     crash between "about to" and "did" must look different from a crash between

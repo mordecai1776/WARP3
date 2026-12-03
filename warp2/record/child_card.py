@@ -1,7 +1,7 @@
-# WARP2/warp2/record/child_card.py
+# WARP3/warp2/record/child_card.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/record/child_card.py
+#  Pathway   : WARP3/warp2/record/child_card.py
 #  Used by   : warp2/record/supervisor.py (_child, inside every isolated child).
 #  Uses      : warp2/control/inside.py (answer_memory); stdlib pathlib,
 #              threading.

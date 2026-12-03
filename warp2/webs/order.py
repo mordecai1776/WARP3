@@ -1,7 +1,7 @@
-# WARP2/warp2/webs/order.py
+# WARP3/warp2/webs/order.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/webs/order.py
+#  Pathway   : WARP3/warp2/webs/order.py
 #  Used by   : warp2/webs/{use_links,oracle,builder,reader}.py,
 #              warp2/ui/webs_tab.py.
 #  Uses      : warp2/webs/home.py, warp2/webs/proof.py (read),
@@ -109,13 +109,58 @@ def members_of(con, kind: str) -> dict:
     return out
 
 
+# Intention (Muse 1922/1924, BUILD_LOG 1704): what carry() handed on this turn, so the assemble_webs receipt
+# shows beside its time that no record was multiplied: the largest share sum seen (before scaling), how many old
+# webs needed scaling, and the record counts in and out (out must never pass in).
+_SEEN: dict = {}
+
+
+def _fresh_seen() -> dict:
+    """Intention: an empty tally of what carry() handed on."""
+    return {"calls": 0, "old_webs": 0, "largest_share_sum": 0.0, "scaled": 0, "n_in": 0.0, "n_out": 0.0}
+
+
+def carry_seen() -> dict:
+    """Intention: the tally since the last ask, handed out and started again (one tally per webs turn)."""
+    global _SEEN
+    seen = dict(_SEEN or _fresh_seen())
+    _SEEN = _fresh_seen()
+    for key in ("largest_share_sum", "n_in", "n_out"):
+        seen[key] = round(float(seen[key]), 6)
+    return seen
+
+
+def _webs_holding(webs: dict) -> dict:
+    """Intention: for each member, the webs that hold it."""
+    holding: dict = {}
+    for wid, members in webs.items():
+        for member in members:
+            holding.setdefault(member, []).append(wid)
+    return holding
+
+
+def _held_counts(members, holding: dict) -> dict:
+    """Intention: how many of these members each web holds."""
+    counts: dict = {}
+    for member in members:
+        for wid in holding.get(member, ()):
+            counts[wid] = counts.get(wid, 0) + 1
+    return counts
+
+
 def carry(con, old: dict, new: dict) -> None:
     """A web found again keeps the record of the webs it grew from.
 
     Intention: smooth — when a web gains or loses a member it gets a new
     name, and its record would start again from nothing. Each new web takes
-    each old web's record in the share of the old web's members it now holds.
+    each old web's record in the share of the old web's members it now holds;
+    when the new webs overlap, those shares are scaled so the old record is
+    handed on once in all, never multiplied (BUILD_LOG 1703).
     """
+    global _SEEN
+    if not _SEEN:
+        _SEEN = _fresh_seen()
+    _SEEN["calls"] += 1
     rows: dict = {}
     # Intention (BUILD_LOG 929): the record is read once, and an old web with no record to carry is not compared
     # with every new web — those comparisons are set intersections of up to 280k members each, W x W of them
@@ -123,20 +168,39 @@ def carry(con, old: dict, new: dict) -> None:
     kept_by_web: dict = {}
     for web, kind, origin, got, n in con.execute("SELECT web, kind, origin, got, n FROM web_use"):
         kept_by_web.setdefault(str(web), []).append((kind, origin, got, n))
+    # Intention (2026-11-22, measured: carry_order 546 s of a 5,749 s webs turn): how many of an old web's members
+    # each new web holds is counted from the members' side - each member looked up once in which new webs hold it -
+    # instead of a set intersection with every new web. The counts are the same; the shares are made in the new
+    # webs' order, as before, so every sum below is added in the same order.
+    holding = _webs_holding(new)
     for oid, omembers in old.items():
         if not omembers:
             continue
         kept = kept_by_web.get(str(oid), [])
         if not kept:
             continue
-        for nid, nmembers in new.items():
-            share = len(omembers & nmembers) / len(omembers)
-            if share <= 0:
-                continue
+        held = _held_counts(omembers, holding)
+        shares = {}
+        for nid in new:
+            if held.get(nid):
+                shares[nid] = held[nid] / len(omembers)
+        # Intention (Claude, 2026-11-17, BUILD_LOG 1703): new webs overlap, so one old member can sit in several
+        # of them and the shares can add up past 1. Then the old record was handed out more than once and grew
+        # every round (seen: a record past 1e154 stopped assemble_webs). The shares are scaled to add up to at
+        # most 1, so the record is passed on, never multiplied; each web's pass rate (got / n) is unchanged.
+        whole = sum(shares.values())
+        _SEEN["old_webs"] += 1
+        _SEEN["largest_share_sum"] = max(_SEEN["largest_share_sum"], whole)
+        _SEEN["n_in"] += sum(float(n) for _k, _o, _g, n in kept)
+        if whole > 1.0:
+            _SEEN["scaled"] += 1
+            shares = {nid: share / whole for nid, share in shares.items()}
+        for nid, share in shares.items():
             for kind, origin, got, n in kept:
                 pair = rows.setdefault((nid, kind, origin), [0.0, 0.0])
                 pair[0] += got * share
                 pair[1] += n * share
+    _SEEN["n_out"] += sum(n for _g, n in rows.values())
     con.executemany("DELETE FROM web_use WHERE web = ?", [(w,) for w in old])
     con.executemany("INSERT OR REPLACE INTO web_use VALUES (?, ?, ?, ?, ?)",
                     [(w, k, o, g, n) for (w, k, o), (g, n) in rows.items()])

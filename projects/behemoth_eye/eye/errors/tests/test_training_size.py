@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/errors/tests/test_training_size.py
+# WARP3/projects/behemoth_eye/eye/errors/tests/test_training_size.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/errors/tests/test_training_size.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/errors/tests/test_training_size.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : eye/errors/training_size.py; numpy.
 #  Description:

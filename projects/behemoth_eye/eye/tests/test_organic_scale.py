@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_organic_scale.py
+# WARP3/projects/behemoth_eye/eye/tests/test_organic_scale.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/tests/test_organic_scale.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/tests/test_organic_scale.py
 #  Description: Unit tests for OrganicScaleScheduler and its integration
 #               into EyePictures._next_training_size.
 # ============================================================================

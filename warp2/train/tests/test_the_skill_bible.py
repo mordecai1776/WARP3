@@ -1,7 +1,7 @@
-# WARP2/warp2/train/tests/test_the_skill_bible.py
+# WARP3/warp2/train/tests/test_the_skill_bible.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/tests/test_the_skill_bible.py
+#  Pathway   : WARP3/warp2/train/tests/test_the_skill_bible.py
 #  Used by   : the suite.
 #  Uses      : warp2/train/bible.py, warp2/train/proving.py, warp2/store.
 #  Description:

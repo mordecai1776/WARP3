@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/pairs/compensate.py
+# WARP3/projects/behemoth_eye/pairs/compensate.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/pairs/compensate.py
+#  Pathway   : WARP3/projects/behemoth_eye/pairs/compensate.py
 #  Used by   : pairs/pop_net.py (wraps the model's apply_edit, so every edit —
 #              tried by the guard or applied for real — is compensated).
 #  Uses      : pairs/node_reading.py; torch; (stdlib) weakref.

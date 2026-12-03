@@ -1,7 +1,7 @@
-# WARP2/warp2/record/tests/test_children.py
+# WARP3/warp2/record/tests/test_children.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/record/tests/test_children.py
+#  Pathway   : WARP3/warp2/record/tests/test_children.py
 #  Used by   : pytest.
 #  Uses      : warp2/record/children.py, warp2/record/stop.py.
 #  Description:
@@ -64,7 +64,7 @@ def test_four_endings_not_two():
 
 
 def test_all_stop_reaches_a_command_while_it_is_running(tmp_path, monkeypatch):
-    monkeypatch.setenv("WARP2_RUNTIME_DIR", str(tmp_path / "runtime"))
+    monkeypatch.setenv("WARP3_RUNTIME_DIR", str(tmp_path / "runtime"))
     stop = Stop(mirror=tmp_path / "stop.flag")
     stop.raise_stop("a person said so")
     try:
@@ -86,7 +86,7 @@ def test_what_it_started_is_killed_with_it(tmp_path, monkeypatch):
     grandchild that would live for a minute; after the timeout, neither is
     alive.
     """
-    monkeypatch.setenv("WARP2_RUNTIME_DIR", str(tmp_path / "runtime"))
+    monkeypatch.setenv("WARP3_RUNTIME_DIR", str(tmp_path / "runtime"))
     result = run_watched([sys.executable, "-c", SPAWNER], 1.5)
     assert result["how"] == children.TIMED_OUT
     grandchild = int(result["said"].strip().splitlines()[0])
@@ -200,7 +200,7 @@ def test_a_child_that_keeps_talking_is_not_cut_off():
          "import sys, time\n"
          "end = time.time() + 6.0\n"
          "while time.time() < end:\n"
-         "    sys.stdout.write('WARP2_TRAIN_STEP\\n'); sys.stdout.flush()\n"
+         "    sys.stdout.write('WARP3_TRAIN_STEP\\n'); sys.stdout.flush()\n"
          "    time.sleep(0.2)\n"],
         20, quiet_seconds=2.0)
     assert result["how"] == children.FINISHED, result["said"][-200:]
@@ -216,7 +216,7 @@ def test_a_child_that_goes_quiet_is_ended_and_the_silence_is_named():
     result = run_watched(
         [sys.executable, "-c",
          "import sys, time\n"
-         "sys.stdout.write('WARP2_TRAIN_BEGIN\\n'); sys.stdout.flush()\n"
+         "sys.stdout.write('WARP3_TRAIN_BEGIN\\n'); sys.stdout.flush()\n"
          "time.sleep(60)\n"],
         600, quiet_seconds=2.0)
     assert result["how"] == children.TIMED_OUT
@@ -272,7 +272,7 @@ def test_a_running_child_is_on_the_register(tmp_path, monkeypatch):
     import warp2.record.children as children
     from warp2.record.processes import Processes
 
-    monkeypatch.setenv("WARP2_RUNTIME_DIR", str(tmp_path))
+    monkeypatch.setenv("WARP3_RUNTIME_DIR", str(tmp_path))
     seen = {}
 
     class Board:

@@ -1,7 +1,7 @@
-# WARP2/warp2/control/files.py
+# WARP3/warp2/control/files.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/control/files.py
+#  Pathway   : WARP3/warp2/control/files.py
 #  Used by   : warp2/control/watcher.py (takes requests, beats, answers);
 #              warp2/control/restart.py (writes the answer).
 #  Uses      : stdlib json, os, time, pathlib.

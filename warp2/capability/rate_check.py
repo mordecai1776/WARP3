@@ -1,7 +1,7 @@
-# WARP2/warp2/capability/rate_check.py
+# WARP3/warp2/capability/rate_check.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/capability/rate_check.py
+#  Pathway   : WARP3/warp2/capability/rate_check.py
 #  Used by   : warp2/capability/trial.py (EyeTrial — after every Eye try),
 #              warp2/capability/tests/test_the_eye_is_set_beside_the_standard.py.
 #  Uses      : torch; (stdlib) math, time.

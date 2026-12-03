@@ -1,7 +1,7 @@
-# WARP2/warp2/control/tests/test_a_start_in_its_gate_is_waited_for.py
+# WARP3/warp2/control/tests/test_a_start_in_its_gate_is_waited_for.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/control/tests/test_a_start_in_its_gate_is_waited_for.py
+#  Pathway   : WARP3/warp2/control/tests/test_a_start_in_its_gate_is_waited_for.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : warp2/control/{files,supervisor}.py with a stand-in for Windows
 #              (no process is touched).
@@ -52,7 +52,7 @@ class _Hands:
 
 def _files(tmp_path, monkeypatch):
     """Intention: control files for a run that is expected but has no runner."""
-    monkeypatch.setenv("WARP2_RUNTIME_DIR", str(tmp_path / "runtime"))
+    monkeypatch.setenv("WARP3_RUNTIME_DIR", str(tmp_path / "runtime"))
     files = ControlFiles(tmp_path / "state")
     files.ready()
     files.expected.write_text("expected", encoding="utf-8")

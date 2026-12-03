@@ -1,7 +1,7 @@
-# WARP2/projects/master/stream.py
+# WARP3/projects/master/stream.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/master/stream.py
+#  Pathway   : WARP3/projects/master/stream.py
 #  Used by   : projects/master/tests/test_stream.py; later, the master's
 #              trainer, which draws every step through here so that the size of
 #              a batch changes the throughput and never the learning.

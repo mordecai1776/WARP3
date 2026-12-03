@@ -1,7 +1,7 @@
-# WARP2/warp2/train/tests/test_a_round_is_judged_job_by_job_and_stops_when_it_stops_learning.py
+# WARP3/warp2/train/tests/test_a_round_is_judged_job_by_job_and_stops_when_it_stops_learning.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/tests/test_a_round_is_judged_job_by_job_and_stops_when_it_stops_learning.py
+#  Pathway   : WARP3/warp2/train/tests/test_a_round_is_judged_job_by_job_and_stops_when_it_stops_learning.py
 #  Used by   : pytest.
 #  Uses      : warp2/train/{paired,validation,runner,candidate_check,lora,
 #              finetune}.py; a tiny model made here from a config.

@@ -1,7 +1,7 @@
-# WARP2/warp2/train/tests/test_train.py
+# WARP3/warp2/train/tests/test_train.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/tests/test_train.py
+#  Pathway   : WARP3/warp2/train/tests/test_train.py
 #  Used by   : pytest
 #  Uses      : warp2.train.*
 #  Description:
@@ -229,7 +229,7 @@ def test_training_export_rechecks_both_files_and_keeps_real_prompt(tmp_path):
     assert rows[1]['verified_bytes'] == digest
     artifact.write_text('def f(): return 2\n', encoding='utf-8')
     assert synth.extract_examples() == []
-    store.view.close()
+    store.close()
 
 
 def test_single_example_never_leaks_into_evaluation(tmp_path):
@@ -364,7 +364,7 @@ def test_model_graduation_promotes_to_roster_and_fleet(tmp_path, monkeypatch):
 
     fleet_rep = assemble(root, tagnet)
     assert "qwen3-1.7b" in fleet_rep["models"]
-    store.view.close()
+    store.close()
 
 
 def test_the_training_bound_is_derived_and_kept(tmp_path):

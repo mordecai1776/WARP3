@@ -1,7 +1,7 @@
-# WARP2/warp2/wise_men/ballot.py
+# WARP3/warp2/wise_men/ballot.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/wise_men/ballot.py
+#  Pathway   : WARP3/warp2/wise_men/ballot.py
 #  Used by   : warp2/wise_men/rounds.py (WiseRound).
 #  Uses      : warp2/chat_learning/asking.py (ask, json_in), the fleet's
 #              `chance` when it has one (warp2/models/fleet.py).
@@ -17,6 +17,12 @@
 #    the chance of "yes" — so that category cannot be unread. The other
 #    categories are open (the voter names them), so they stay on the text
 #    path. Each ballot says which path its "correct" came from.
+#    BUILD_LOG 2277: a ballot also keeps the id of the house attempt its text
+#    ask was ("sent"), so a vote the house cut joins the house's line by id.
+#    BUILD_LOG 2278: a ballot also says how its text was heard ("heard"):
+#    "read" (votes came out of it), "unread" (an answer came but no vote
+#    could be read from it) or "no answer: <why>" (the ask failed or was
+#    empty), so a parse rejection is told apart from a cut or lost answer.
 #  User intention (Andrew, 2026-10-08):
 #    "all models vote to see what question is best in as many categories as
 #    it can determine." "the training in logic math and known results will
@@ -25,7 +31,7 @@
 # ============================================================================
 from __future__ import annotations
 
-from warp2.chat_learning.asking import ask, json_in
+from warp2.chat_learning.asking import ask_why_id, json_in
 
 # Intention: the category every ballot must score — being right against logic,
 # maths and known results.
@@ -48,6 +54,9 @@ CHECK = ("You are one of several judges. {task}\n\n{context}"
 
 # Intention (item f): which way a ballot's "correct" was read.
 CHANCE, TEXT, MIXED, NONE = "chance", "text", "mixed", "none"
+
+# Intention (BUILD_LOG 2278): how a ballot's text answer was heard.
+READ, UNREAD, NO_ANSWER = "read", "unread", "no answer"
 
 
 def numbered(items: list) -> str:
@@ -111,21 +120,40 @@ def path_of(read: dict, count: int, text_read: bool) -> str:
     return TEXT if text_read else NONE
 
 
+def heard(text: str, why: str, ballot: dict) -> str:
+    """Intention (BUILD_LOG 2278, Codex 629): "read" when votes came out of the text, "unread" when text came but
+    no vote could be read from it, else "no answer: <why>" - so a parse rejection is never mistaken for a cut."""
+    if ballot:
+        return READ
+    if text:
+        return UNREAD
+    return f"{NO_ANSWER}: {why}" if why else NO_ANSWER
+
+
 def vote_read(fleet, voter: str, task: str, kind: str, items: list, context: str = "") -> dict:
     """One voter's ballot and the path its "correct" came from: {"ballot": {...}, "path": ...}.
 
     Intention (item f): the open categories from the text answer, as before;
     "correct" from the fixed-option chances wherever there are some, the text
     score kept only for items with none.
+    Intention (BUILD_LOG 2277, Codex 627 / Grok 800): the id of the house attempt the text ask was is kept as
+    "sent" (left out when the fleet keeps no ids), so a ballot lost to a cut answer can be paired by id with the
+    house's residency line (on 2026-11-26 18:27 UTC the house cut a coder vote, request f2320bdf..., and the
+    wise men's record had no id to join it).
     """
     lead = f"{context}\n\n" if context else ""
     prompt = PROMPT.format(task=task, context=lead, kind=kind, items=numbered(items))
-    ballot = parse(ask(fleet, voter, prompt), len(items))
+    text, why, sent = ask_why_id(fleet, voter, prompt)
+    ballot = parse(text, len(items))
+    how = heard(text, why, ballot)
     read = chances(fleet, voter, task, kind, items, lead)
     path = path_of(read, len(items), CORRECT in ballot)
     if read:
         ballot[CORRECT] = {**ballot.get(CORRECT, {}), **read}
-    return {"ballot": ballot, "path": path}
+    answer = {"ballot": ballot, "path": path, "heard": how}
+    if sent:
+        answer["sent"] = sent
+    return answer
 
 
 def vote(fleet, voter: str, task: str, kind: str, items: list, context: str = "") -> dict:

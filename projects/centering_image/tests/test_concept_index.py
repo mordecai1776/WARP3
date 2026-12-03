@@ -1,4 +1,4 @@
-# WARP2/projects/centering_image/tests/test_concept_index.py
+# WARP3/projects/centering_image/tests/test_concept_index.py
 # Used by: unittest and pytest discovery.
 # Uses: concept_index.py, concept_terms.py, tests/fixtures/commons_metadata.json.
 # Description: What admits a concept, and what it means for concepts to be shared.

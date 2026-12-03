@@ -1,7 +1,7 @@
-# WARP2/warp2/gate/__init__.py
+# WARP3/warp2/gate/__init__.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/gate/__init__.py
+#  Pathway   : WARP3/warp2/gate/__init__.py
 #  Used by   : the loop, which plugs a gate into the pathway's one guard hook;
 #              the test suite.
 #  Uses      : nothing at import time, by design.

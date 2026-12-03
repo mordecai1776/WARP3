@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_signal_carried_reads_in_chunks.py
+# WARP3/projects/behemoth_eye/eye/tests/test_signal_carried_reads_in_chunks.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/tests/test_signal_carried_reads_in_chunks.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/tests/test_signal_carried_reads_in_chunks.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : eye/signal_carried.py (SignalCarried, CHUNK_ROWS),
 #              eye/space.py (names_vector, SPACE_WIDTH); torch.

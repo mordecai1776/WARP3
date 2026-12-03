@@ -1,4 +1,4 @@
-# WARP2/projects/behemoth_eye/pairs/tests/test_each_removal_files_its_cost.py
+# WARP3/projects/behemoth_eye/pairs/tests/test_each_removal_files_its_cost.py
 # Pathway   : Eye / task-driven removal / the cost of each removal filed.
 # Used by   : pytest; CHECK_FIXES.bat.
 # Uses      : pairs/pop_net.py, fronts.py; torch, types; native EditProposal.

@@ -1,12 +1,13 @@
-# WARP2/warp2/house/tag_lessons.py
+# WARP3/warp2/house/tag_lessons.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/house/tag_lessons.py
+#  Pathway   : WARP3/warp2/house/tag_lessons.py
 #  Used by   : warp2/house/tag_lora.py (what the house's language models are
 #              taught).
 #  Uses      : warp2/app/parts/eye_digest.py (read_digest: the Eye's hierarchy,
 #              read small in a process of its own); warp2/house/
-#              web_tag_lessons.py (the graph's web tags, BUILD_LOG 1508);
+#              web_tag_lessons.py (the graph's web tags, BUILD_LOG 1508); warp2/house/
+#              door_lessons.py (every exchange with a model, tags in and out - BUILD_LOG 1657c);
 #              stdlib hashlib, re.
 #  Description:
 #    LESSONS IN THE EYE'S TAGS, BOTH WAYS. A tag is a concept's name as the Eye
@@ -82,6 +83,10 @@ class TagLessons:
         if self.state is not None:
             from warp2.house.web_tag_lessons import WebTagLessons
             out += WebTagLessons(self.state).lessons()
+            # Intention (Andrew, 2026-11-15 13:59: the LoRAs are "to make the models work with the dehydrated tag
+            # system"; BUILD_LOG 1657c): and every exchange the warp has had with a model, tags in, tags out.
+            from warp2.house.door_lessons import DoorLessons
+            out += DoorLessons(self.state).lessons()
         return sorted(out, key=lambda lesson: lesson["key"])
 
     @staticmethod

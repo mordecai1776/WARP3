@@ -1,4 +1,4 @@
-# WARP2/projects/centering_image/controller.py
+# WARP3/projects/centering_image/controller.py
 # Used by: gui.py.
 # Uses: experiment.py subprocess, monitor.py, local per-run request files.
 # Description: Explicit runner start/pause/resume/stop commands outside GUI rendering.

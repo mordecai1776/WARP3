@@ -1,7 +1,7 @@
-# WARP2/warp2/train/tests/test_blocks_are_read_from_the_end.py
+# WARP3/warp2/train/tests/test_blocks_are_read_from_the_end.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/tests/test_blocks_are_read_from_the_end.py
+#  Pathway   : WARP3/warp2/train/tests/test_blocks_are_read_from_the_end.py
 #  Used by   : pytest.
 #  Uses      : warp2/train/training_blocks.py (_lines_from_end).
 #  Description:

@@ -1,7 +1,7 @@
-# WARP2/warp2/control/tests/test_the_watcher_says_where_it_hangs.py
+# WARP3/warp2/control/tests/test_the_watcher_says_where_it_hangs.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/control/tests/test_the_watcher_says_where_it_hangs.py
+#  Pathway   : WARP3/warp2/control/tests/test_the_watcher_says_where_it_hangs.py
 #  Used by   : pytest (CHECK_FIXES.bat); also runs with a plain runner.
 #  Uses      : warp2/control/watcher.py (StallDump).
 #  Description:

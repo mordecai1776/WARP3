@@ -1,7 +1,7 @@
-# WARP2/warp2/ui/micro_systems.py
+# WARP3/warp2/ui/micro_systems.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ui/micro_systems.py
+#  Pathway   : WARP3/warp2/ui/micro_systems.py
 #  Used by   : warp2/ui/observer.py, tests.
 #  Uses      : ast, json, pathlib, tkinter, typing.
 #  Description:

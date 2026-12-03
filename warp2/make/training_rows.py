@@ -1,7 +1,7 @@
-# WARP2/warp2/make/training_rows.py
+# WARP3/warp2/make/training_rows.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/make/training_rows.py
+#  Pathway   : WARP3/warp2/make/training_rows.py
 #  Used by   : warp2/make/cycle.py (when a job is settled),
 #              warp2/train/dataset.py (the rows of a file that is proven are
 #              taken into the training set).

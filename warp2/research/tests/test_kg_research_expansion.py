@@ -1,7 +1,7 @@
-# WARP2/warp2/research/tests/test_kg_research_expansion.py
+# WARP3/warp2/research/tests/test_kg_research_expansion.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/research/tests/test_kg_research_expansion.py
+#  Pathway   : WARP3/warp2/research/tests/test_kg_research_expansion.py
 #  Used by   : pytest.
 #  Uses      : warp2/research/look.py, warp2/research/wonder.py,
 #              warp2/work/sources.py, warp2/store/store.py.

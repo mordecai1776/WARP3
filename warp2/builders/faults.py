@@ -1,7 +1,7 @@
-# WARP2/warp2/builders/faults.py
+# WARP3/warp2/builders/faults.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/builders/faults.py
+#  Pathway   : WARP3/warp2/builders/faults.py
 #  Used by   : design/tests/test_no_new_faults.py (every worker's CHECK_FIXES run and the start gate),
 #              warp2/improve/proof.py (a candidate file with more faults than the live one is not proven),
 #              `python -m warp2.builders.faults` (the report; --rebase writes the baseline).

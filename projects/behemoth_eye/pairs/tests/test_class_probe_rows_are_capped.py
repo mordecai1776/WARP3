@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/pairs/tests/test_class_probe_rows_are_capped.py
+# WARP3/projects/behemoth_eye/pairs/tests/test_class_probe_rows_are_capped.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/pairs/tests/test_class_probe_rows_are_capped.py
+#  Pathway   : WARP3/projects/behemoth_eye/pairs/tests/test_class_probe_rows_are_capped.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : pairs/pop_net.py (learn, PROBE_ROWS, probe).
 #  Description:

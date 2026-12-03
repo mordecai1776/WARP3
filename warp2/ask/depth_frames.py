@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/depth_frames.py
+# WARP3/warp2/ask/depth_frames.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/depth_frames.py
+#  Pathway   : WARP3/warp2/ask/depth_frames.py
 #  Used by   : warp2/work/side/depth_lessons.py; warp2/ask/tests/test_depth_frames.py.
 #  Uses      : warp2/ask/hub_pictures.py (_get, fetch — the Hugging Face hub,
 #              as the picture pull uses it); (stdlib) json, pathlib.
@@ -83,7 +83,10 @@ class HypersimFrames:
         out = []
         for kind in (PHOTO, DEPTH):
             path = folder / f"{kind}_fr{frame}.png"
-            if not path.is_file():
+            # Intention (BUILD_LOG 1594c): a frame whose original went to deep storage is still there (its small
+            # form), so it is not fetched from the hub again.
+            from warp2.tags.media import pictures
+            if not pictures.is_there(path):
                 data = self.fetch(f"{FILE}/{split}/{scene}/{kind}_fr{frame}.png")
                 temporary = path.with_suffix(".part")
                 temporary.write_bytes(data)
@@ -108,7 +111,7 @@ class HypersimFrames:
         raise LookupError("no Hypersim frame could be listed")
 
     def peek(self, count: int, skip: int = 0) -> list:
-        """Intention (Muse-705/710; BUILD_LOG 810): the next `count` training frames, (photo, depth, name) each, read
+        """Intention: (Muse-705/710; BUILD_LOG 810) the next `count` training frames, (photo, depth, name) each, read
         from one snapshot of the place and WITHOUT moving it — the frames the coming lessons will be taught, so they
         can be read before teaching. The place on disk is left as it was.
         Intention (Muse-713/714; BUILD_LOG 817): `skip` frames first are passed over in the same order — counted from

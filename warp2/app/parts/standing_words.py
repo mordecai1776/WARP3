@@ -1,7 +1,7 @@
-# WARP2/warp2/app/parts/standing_words.py
+# WARP3/warp2/app/parts/standing_words.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/app/parts/standing_words.py
+#  Pathway   : WARP3/warp2/app/parts/standing_words.py
 #  Used by   : warp2/app/pages/home.py (HomePage.stand, HomePage.draw),
 #              warp2/app/parts/now_view.py (RunningEngineCard),
 #              warp2/app/parts/health_card.py (memory and the long step).
@@ -80,9 +80,18 @@ def memory_heat(free_mb, floor_mb):
 
 
 def waiting_for_memory(stand: dict) -> dict:
-    """Intention: the runner's last word about memory when it says it is waiting; {} otherwise."""
+    """Intention: the runner's last word about memory when it says it is waiting; {} otherwise. Only a log written
+    before the warp stopped waiting for memory at all (BUILD_LOG 2439) can say this now."""
     said = (((stand or {}).get("health") or {}).get("memory_said") or {}).get("last") or {}
     return said if said.get("waiting") else {}
+
+
+def room_is_tight(stand: dict) -> dict:
+    """Intention (BUILD_LOG 2439): the runner's last word when the room is short - it is WORKING, on the steps
+    that size themselves to the room, which is a different thing from being stopped by memory and is said as a
+    different thing."""
+    said = (((stand or {}).get("health") or {}).get("memory_said") or {}).get("last") or {}
+    return said if said.get("tight") else {}
 
 
 def pill(stand: dict) -> tuple:
@@ -109,6 +118,15 @@ def pill(stand: dict) -> tuple:
         need = stand.get("floor_mb")
         words = f"⏸ Paused for memory ({tone.number(wait.get('free_mb'), 0)} MB free"
         words += f", needs {tone.number(need, 0)} MB)" if type(need) in (int, float) else ")"
+        return words, theme.WARN, "Stop"
+    # Intention (Andrew, 2026-11-29 19:00: "it should adapt to what is there with what it is doing"): a tight room
+    # is not a stop. The warp is running the work that sizes itself to the room, and the pill says that, with how
+    # much room there is, so the window is still the first place the tightness is seen.
+    tight = room_is_tight(stand)
+    if tight:
+        room = stand.get("floor_mb")
+        words = f"● Running small - room is tight ({tone.number(tight.get('free_mb'), 0)} MB free"
+        words += f", keeps {tone.number(room, 0)} MB for the rest of the machine)" if type(room) in (int, float) else ")"
         return words, theme.WARN, "Stop"
     step = stand.get("step") or {}
     if step.get("overdue"):

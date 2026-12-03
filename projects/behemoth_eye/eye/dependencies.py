@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/dependencies.py
+# WARP3/projects/behemoth_eye/eye/dependencies.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/dependencies.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/dependencies.py
 #  Used by   : eye/concept_cycle.py, eye/action_cycle.py, eye/eye.py,
 #              eye/prime_space.py (linked_groups, for clusters).
 #  Uses      : (stdlib) nothing beyond builtins.

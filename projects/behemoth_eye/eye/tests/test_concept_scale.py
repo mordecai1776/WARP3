@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_concept_scale.py
+# WARP3/projects/behemoth_eye/eye/tests/test_concept_scale.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/tests/test_concept_scale.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/tests/test_concept_scale.py
 #  Used by   : pytest.
 #  Uses      : eye/concept_scale.py (Scale, Balance), eye/concepts.py
 #              (ConceptBook.measured, ConceptPair.seen), eye/whole_lessons.py,

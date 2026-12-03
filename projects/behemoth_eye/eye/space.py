@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/space.py
+# WARP3/projects/behemoth_eye/eye/space.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/space.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/space.py
 #  Used by   : eye/space_pair.py, eye/tags.py, eye/prime_space.py,
 #              eye/concepts.py, eye/actions.py, eye/activation.py,
 #              eye/hidden_finder.py, eye/eye.py.

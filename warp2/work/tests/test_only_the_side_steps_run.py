@@ -1,7 +1,7 @@
-# WARP2/warp2/work/tests/test_only_the_side_steps_run.py
+# WARP3/warp2/work/tests/test_only_the_side_steps_run.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/tests/test_only_the_side_steps_run.py
+#  Pathway   : WARP3/warp2/work/tests/test_only_the_side_steps_run.py
 #  Used by   : pytest (run_tests.py), CHECK_FIXES.bat.
 #  Uses      : warp2/work/loop.py (Loop.run); warp2/train/focus.py
 #              (only_side_steps).

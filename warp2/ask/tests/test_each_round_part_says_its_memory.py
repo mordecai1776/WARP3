@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/tests/test_each_round_part_says_its_memory.py
+# WARP3/warp2/ask/tests/test_each_round_part_says_its_memory.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/tests/test_each_round_part_says_its_memory.py
+#  Pathway   : WARP3/warp2/ask/tests/test_each_round_part_says_its_memory.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : warp2/ask/picture_round.py (PictureRound.step, _part_memory),
 #              warp2/work/side/asked.py (_memory_words), warp2/work/memory_floor.py.

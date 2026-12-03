@@ -1,7 +1,7 @@
-# WARP2/projects/centering_image/tests/test_concept_separation_and_tagging.py
+# WARP3/projects/centering_image/tests/test_concept_separation_and_tagging.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/centering_image/tests/test_concept_separation_and_tagging.py
+#  Pathway   : WARP3/projects/centering_image/tests/test_concept_separation_and_tagging.py
 #  Used by   : pytest and unittest discovery.
 #  Uses      : concept_terms, concept_separation, readers, dataset_curator.
 #  Description:

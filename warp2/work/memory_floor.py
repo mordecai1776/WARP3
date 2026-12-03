@@ -1,7 +1,7 @@
-# WARP2/warp2/work/memory_floor.py
+# WARP3/warp2/work/memory_floor.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/memory_floor.py
+#  Pathway   : WARP3/warp2/work/memory_floor.py
 #  Used by   : projects/behemoth_eye/eye/painter.py (Painter.learn_many —
 #              before each picture's lessons are built and before each
 #              learning step); warp2/ask/until.py (catches LowMemory and ends

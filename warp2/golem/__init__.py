@@ -1,7 +1,7 @@
-# WARP2/warp2/golem/__init__.py
+# WARP3/warp2/golem/__init__.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/golem/__init__.py
+#  Pathway   : WARP3/warp2/golem/__init__.py
 #  Used by   : warp2/run.py, warp2/golem/surface.py,
 #              warp2/golem/tests/test_surface_golem.py.
 #  Uses      : warp2/golem/surface.py.

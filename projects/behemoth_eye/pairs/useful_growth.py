@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/pairs/useful_growth.py
+# WARP3/projects/behemoth_eye/pairs/useful_growth.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/pairs/useful_growth.py
+#  Pathway   : WARP3/projects/behemoth_eye/pairs/useful_growth.py
 #  Used by   : pairs/pop_net.py (every grown node is started this way; when the
 #              network stops improving, it grows where this says growth helps
 #              most).

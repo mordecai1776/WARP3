@@ -1,7 +1,7 @@
-# WARP2/warp2/integrity/silence.py
+# WARP3/warp2/integrity/silence.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/integrity/silence.py
+#  Pathway   : WARP3/warp2/integrity/silence.py
 #  Used by   : warp2/integrity/discipline.py (check — the tree's rules, read by
 #              the suite and by the changed-files check at each start),
 #              warp2/tests/test_no_error_is_dropped_without_a_word.py.

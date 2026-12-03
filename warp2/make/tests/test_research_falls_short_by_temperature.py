@@ -1,7 +1,7 @@
-# WARP2/warp2/make/tests/test_research_falls_short_by_temperature.py
+# WARP3/warp2/make/tests/test_research_falls_short_by_temperature.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/make/tests/test_research_falls_short_by_temperature.py
+#  Pathway   : WARP3/warp2/make/tests/test_research_falls_short_by_temperature.py
 #  Used by   : pytest (RUN_TESTS.bat, CHECK_FIXES.bat).
 #  Uses      : warp2/make/agent_review.py (reviewer, by_temperature).
 #  Description:
@@ -28,7 +28,7 @@ QUESTIONS = ["What are the alternatives?", "How is it measured?", "What breaks i
 def _review(monkeypatch, role, score, passed, wrong=()):
     """Intention: the reviewer as the stage calls it, with the judges' verdict given."""
     verdict = {"score": score, "passed": passed, "by": ["a", "b"], "wrong_items": list(wrong), "tags": {}}
-    monkeypatch.setattr(agent_review.Judges, "__init__", lambda self, fleet, ledger: None)
+    monkeypatch.setattr(agent_review.Judges, "__init__", lambda self, fleet, ledger, state_dir=None: None)
     monkeypatch.setattr(agent_review.Judges, "judge", lambda self, *a, **k: verdict)
     monkeypatch.setattr(agent_review, "played", lambda *a, **k: None)
     ctx = SimpleNamespace(fleet=None, ledger=None, item={}, known=lambda node: "")

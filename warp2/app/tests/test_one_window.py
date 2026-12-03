@@ -1,7 +1,7 @@
-# WARP2/warp2/app/tests/test_one_window.py
+# WARP3/warp2/app/tests/test_one_window.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/app/tests/test_one_window.py
+#  Pathway   : WARP3/warp2/app/tests/test_one_window.py
 #  Used by   : pytest (CHECK_FIXES.bat); runs without pytest too.
 #  Uses      : warp2/app/one_window.py.
 #  Description:

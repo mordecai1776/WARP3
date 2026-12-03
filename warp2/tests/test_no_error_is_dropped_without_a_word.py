@@ -1,7 +1,7 @@
-# WARP2/warp2/tests/test_no_error_is_dropped_without_a_word.py
+# WARP3/warp2/tests/test_no_error_is_dropped_without_a_word.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/tests/test_no_error_is_dropped_without_a_word.py
+#  Pathway   : WARP3/warp2/tests/test_no_error_is_dropped_without_a_word.py
 #  Used by   : pytest (RUN_TESTS.bat).
 #  Uses      : warp2/integrity/silence.py (silent_handlers),
 #              warp2/record/swallowed.py (noted, counts).

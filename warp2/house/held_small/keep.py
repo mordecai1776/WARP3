@@ -1,7 +1,7 @@
-# WARP2/warp2/house/held_small/keep.py
+# WARP3/warp2/house/held_small/keep.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/house/held_small/keep.py
+#  Pathway   : WARP3/warp2/house/held_small/keep.py
 #  Used by   : python -m warp2.house.held_small.keep <root> <state>; tests/.
 #  Uses      : warp2/house/shelf.py (the house's models),
 #              warp2/house/held_small/door.py.

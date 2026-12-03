@@ -1,5 +1,5 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_far_tags_are_skipped_exactly.py
-# Pathway   : WARP2 / Eye / tag reading speed (BUILD_LOG 610).
+# WARP3/projects/behemoth_eye/eye/tests/test_far_tags_are_skipped_exactly.py
+# Pathway   : WARP3 / Eye / tag reading speed (BUILD_LOG 610).
 # Used by   : pytest; CHECK_FIXES.bat.
 # Uses      : eye/tags.py, eye/overlap.py, heads/shapes.py, ladder/looks.py; numpy.
 # Description: a batch tag read leaves out the tags whose weight is exactly

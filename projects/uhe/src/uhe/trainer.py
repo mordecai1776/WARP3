@@ -209,7 +209,7 @@ def _zero_node_weights(model: nn.Module, node_id: str) -> None:
 # the incoming weights the edit just gave it. Zeroing them (as this file did)
 # left every grown node with no incoming weights, no bias and no output column,
 # so no gradient could reach it: it was born dead and stayed dead. Measured in
-# WARP2's Eye: the live painter had 93 of 165 nodes dead and drew only grey.
+# WARP3's Eye: the live painter had 93 of 165 nodes dead and drew only grey.
 # Only the node's output column is zeroed, so it joins the answer with no
 # effect and earns one by training.
 def _silence_node_output(model: nn.Module, node_id: str) -> None:

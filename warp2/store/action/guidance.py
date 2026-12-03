@@ -1,7 +1,7 @@
-# WARP2/warp2/store/action/guidance.py
+# WARP3/warp2/store/action/guidance.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/store/action/guidance.py
+#  Pathway   : WARP3/warp2/store/action/guidance.py
 #  Used by   : warp2/store/action/memory.py.
 #  Uses      : warp2/store/action/{graph,motifs,separation}.py.
 #  Description:

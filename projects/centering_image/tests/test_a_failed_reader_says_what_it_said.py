@@ -1,7 +1,7 @@
-# WARP2/projects/centering_image/tests/test_a_failed_reader_says_what_it_said.py
+# WARP3/projects/centering_image/tests/test_a_failed_reader_says_what_it_said.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/centering_image/tests/test_a_failed_reader_says_what_it_said.py
+#  Pathway   : WARP3/projects/centering_image/tests/test_a_failed_reader_says_what_it_said.py
 #  Used by   : pytest (the centering_image test run, CHECK_FIXES.bat).
 #  Uses      : projects/centering_image/readers.py (OllamaReader),
 #              tests/test_reader_yes_chance.py (_Service, _picture).

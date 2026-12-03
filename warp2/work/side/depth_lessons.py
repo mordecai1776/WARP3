@@ -1,11 +1,12 @@
-# WARP2/warp2/work/side/depth_lessons.py
+# WARP3/warp2/work/side/depth_lessons.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/depth_lessons.py
+#  Pathway   : WARP3/warp2/work/side/depth_lessons.py
 #  Used by   : warp2/work/side/turns.py (ORDER); warp2/work/side/tests/test_depth_lessons.py.
 #  Uses      : warp2/work/side/step.py, warp2/work/side/picture_child.py (DepthInChild), warp2/ask/visual.py (VisualLearning:
 #              the picture Eye, loaded the way every picture step
-#              does; its depth pair written by WarpEye.save_depth), warp2/ask/depth_frames.py (HypersimFrames),
+#              does; its depth pair written by WarpEye.save_depth; answer_a_photo teaches its depth action, and save),
+#              warp2/ask/depth_frames.py (HypersimFrames),
 #              warp2/ask/thread.py (image_feed — what the Pictures tab shows),
 #              projects/behemoth_eye/eye/depth_painter.py (through the warp's
 #              `depth`), projects/behemoth_eye/pairs/pop_net.py (its growth turns,
@@ -23,6 +24,9 @@
 #    tab: the photo, the exact depth and the Eye's depth side by side, with
 #    how far off it is in metres and how far a flat guess would be. What
 #    was measured is kept in progress.json beside the frames.
+#  BUILD_LOG 2198 (2026-11-23, Codex 569): a turn's receipt (said["eye"])
+#    names the Eye's home, whether its actions were saved, and its answer
+#    counts before and after the turn.
 #  BUILD_LOG (2026-11-04): the set is still gone through in order (his word,
 #    2026-10-25); every frame taught joins a pool and is taught again, picked
 #    by how wrong it last was (ReplayPool), between new ones; a turn goes on for as long as its own clock leaves time
@@ -59,12 +63,36 @@ UNTRAINED_SHARE = 0.5
 MOST_LOOKS = 256
 
 
+def _answer_counts(warp) -> dict:
+    """Intention: a copy of the Eye's answer counts per action (times, same, did), taken at one moment, so a later
+    change to the Eye does not change it (Codex 569; BUILD_LOG 2198)."""
+    answers = getattr(warp, "answers", None) or {}
+    return {name: dict(counts) for name, counts in answers.items() if isinstance(counts, dict)}
+
+
 def depth_in_metres(path) -> np.ndarray:
     """Intention: a Hypersim depth file (millimetres, 16-bit) in metres."""
-    from PIL import Image
-    with Image.open(path) as image:
+    from warp2.tags.media import pictures
+    with pictures.open_picture(path) as image:   # BUILD_LOG 1591c: from its small form first
         return np.asarray(image, dtype=np.float64) / 1000.0
 
+
+
+def _checkpoint_sha(path: Path):
+    """Intention: (2026-11-22) the hash of the depth pair the lesson was measured with. Since 2026-11-21 the pair
+    is kept only in the Eye's book (no file), so it is read from there and hashed as torch would save it; an older
+    file is hashed as it is. None when the pair is not kept at all."""
+    if path.is_file():
+        return hashlib.sha256(path.read_bytes()).hexdigest()
+    import io
+    import torch
+    from projects.behemoth_eye.eye.held_small.door import read_home
+    kept = read_home(path)
+    if kept is None:
+        return None
+    buffer = io.BytesIO()
+    torch.save(kept, buffer)
+    return hashlib.sha256(buffer.getvalue()).hexdigest()
 
 class DepthPreview:
     """Intention: one picture for the Pictures tab — photo, exact depth, the Eye's depth — near light, far dark."""
@@ -78,7 +106,9 @@ class DepthPreview:
     def made(self, photo_path, exact: np.ndarray, drawn: np.ndarray, destination: Path) -> Path:
         """Intention: the three side by side, written as one PNG."""
         from PIL import Image
-        with Image.open(photo_path) as image:
+
+        from warp2.tags.media import pictures
+        with pictures.open_picture(photo_path) as image:   # BUILD_LOG 1586: from its small form first
             photo = np.asarray(image.convert("RGB"))
         near, far = float(np.percentile(exact, 1)), float(np.percentile(exact, 99))
         joined = np.concatenate([photo, self.grey(exact, near, far), self.grey(drawn, near, far)], axis=1)
@@ -228,8 +258,10 @@ class ReplayPool:
     def pick(self, rng: random.Random):
         """Intention: (name, photo path, depth path) drawn with a chance in proportion to each frame's last error, or
         None when the pool is empty or every frame is drawn exactly right."""
+        # Intention (BUILD_LOG 1594c): a frame is in the pool while its pictures are there - file or small form.
+        from warp2.tags.media import pictures
         names = [n for n, kept in self.pool.items()
-                 if float(kept.get("off_m", 0.0)) > 0.0 and Path(kept["photo"]).is_file() and Path(kept["depth"]).is_file()]
+                 if float(kept.get("off_m", 0.0)) > 0.0 and pictures.is_there(kept["photo"]) and pictures.is_there(kept["depth"])]
         if not names:
             return None
         name = rng.choices(names, weights=[float(self.pool[n]["off_m"]) for n in names], k=1)[0]
@@ -308,13 +340,13 @@ class DepthLessonsStep(Step):
     def child(self):
         """The turn as a child process can run it: the root, the state and the time it has.
 
-        Intention (Andrew, 2026-11-01, "if you see a problem fix it"): the depth lessons load the picture model and the
+        Intention: (Andrew, 2026-11-01, "if you see a problem fix it") the depth lessons load the picture model and the
         Eye. Run in the runner, the 06:05 turn took it from 1.7 to 6.1 GB, and it kept it (measured 2026-11-01). In a
         child of its own (warp2/work/side/picture_child.py), as practice_centering and learn_true_image run, that
-        memory ends with the child. A stand-in with no state, or WARP2_DEPTH_INLINE=1, runs it here instead.
+        memory ends with the child. A stand-in with no state, or WARP3_DEPTH_INLINE=1, runs it here instead.
         """
         import os
-        if os.environ.get("WARP2_DEPTH_INLINE") == "1" or getattr(self.shared, "state", None) is None:
+        if os.environ.get("WARP3_DEPTH_INLINE") == "1" or getattr(self.shared, "state", None) is None:
             return None
         from warp2.work.side.picture_child import DepthInChild
         from warp2.work.side.true_image_lessons import UNTRAINED_TURN_SECONDS
@@ -343,6 +375,10 @@ class DepthLessonsStep(Step):
         began = time.monotonic()
         taken = warp.eye.heads.take("picture", *warp.eye.heads.readers["picture"].read(str(photo)))
         done = warp.depth.correct_depth(warp.eye, taken, depth_in_metres(depth), most=MOST_LOOKS)
+        # Intention (Andrew 2026-11-22 16:50: "we need to get the action side fixed"): the WARP made an exact depth map
+        # of this photo, so the Eye's depth action is answered and taught that doing it was right here - before, it
+        # was only ever taught rest and could never learn when to act.
+        warp.answer_a_photo(taken, "depth")
         return float(done["off_m"]), time.monotonic() - began
 
     def body(self) -> dict:
@@ -357,6 +393,9 @@ class DepthLessonsStep(Step):
         if warp is None or getattr(warp, "depth", None) is None:
             return {"taught": 0, "why": "the picture model has no Eye with a depth action pair"}
         frames, progress = HypersimFrames(self.shared.state), self._progress()
+        # Intention (Codex 569; BUILD_LOG 2198): the Eye's answer counts as the turn found them, so the receipt can
+        # tell what this turn's depth lessons added from what was already there.
+        answers_before = _answer_counts(warp)
         pool, timing = ReplayPool(progress), FrameTime(progress)
         rng = random.Random(int(progress["taught"]) + int(progress.get("replayed", 0)))
         taught, again, new_turn, ran_out = [], [], True, False
@@ -367,11 +406,20 @@ class DepthLessonsStep(Step):
                 try:
                     # Intention (Andrew, 2026-10-25: "continue to go through the set normally"): new frames in order.
                     photo, depth, name = frames.next()
-                except LookupError:
+                except Exception as nothing:  # noqa: BLE001 - said below; a frame that cannot be got is none
                     ran_out = True
                     if taught or again:
                         continue
-                    raise
+                    # Intention (BUILD_LOG 2431, widened in 2432): WITH NOTHING AT ALL TO LEARN THE STEP SAYS SO.
+                    # It used to raise, which makes the turn a failure and grows the step's failure streak - for a
+                    # machine that simply has no depth frames yet, or cannot reach the set's home to list them,
+                    # neither of which is a fault of the step. Measured 2026-11-29: the frames are listed from the
+                    # set's home on the web, so a machine kept offline (and every test) raised URLError here, not
+                    # the LookupError this first caught - this is one of four steps the test that exists to run
+                    # every step could never run.
+                    from warp2.record.swallowed import noted
+                    noted("warp2/work/side/depth_lessons.py:frames.next", nothing)
+                    return {"taught": 0, "replayed": 0, "why": f"no depth frame could be got: {nothing}"}
                 off_m, seconds = self._lesson(warp, photo, depth)
                 taught.append(name)
                 progress["taught"] += 1
@@ -393,8 +441,21 @@ class DepthLessonsStep(Step):
         said = {"taught": len(taught), "frames": taught, "taught_in_all": progress["taught"],
                 "taught_again": len(again), "again": again,
                 "seconds_per_frame": round(float(progress["seconds_per_frame"]["mean"]), 1)}
-        # Intention: only the depth pair changed; it is written at once (warp_eye.py save_depth).
+        # Intention: the depth pair is written at once (warp_eye.py save_depth); since 2026-11-22 each frame also
+        # taught the Eye's actions (answer_a_photo), which live with the Eye's own parts, so the Eye is saved too -
+        # when its save is due, else when this process ends (WarpEye.save holds it back until then).
         warp.save_depth()
+        # Intention (Muse 2200; BUILD_LOG 2195): the actions taught by answer_a_photo, and their answers, written now
+        # alone - the paced save below is held back and this child ends without writing it.
+        actions_saved = False
+        if (taught or again) and hasattr(warp, "save_actions"):
+            actions_saved = bool(warp.save_actions())
+        # Intention (Codex 569; BUILD_LOG 2198): the receipt names the Eye's home this turn wrote to and its answer
+        # counts before and after, so depth persistence is seen apart from the draw counter.
+        said["eye"] = {"home": str(getattr(warp, "home", None)), "actions_saved": actions_saved,
+                       "answers_before": answers_before, "answers_after": _answer_counts(warp)}
+        if taught:
+            warp.save()
         if progress["shown_at"] < 0 or progress["taught"] - progress["shown_at"] >= PREVIEW_EVERY:
             said["shown"] = self._show(warp, frames, progress)
         from warp2.record.kept_file import write_kept
@@ -430,9 +491,13 @@ class DepthLessonsStep(Step):
         photo_path = Path(photo) if photo else None
         depth_path = Path(depth) if depth else None
         checkpoint_path = Path(self.shared.state) / "models" / "eye" / "depth_action.pt"
-        photo_sha = hashlib.sha256(photo_path.read_bytes()).hexdigest() if (photo_path and photo_path.is_file()) else None
-        depth_sha = hashlib.sha256(depth_path.read_bytes()).hexdigest() if (depth_path and depth_path.is_file()) else None
-        checkpoint_sha = hashlib.sha256(checkpoint_path.read_bytes()).hexdigest() if (checkpoint_path and checkpoint_path.is_file()) else None
+        # Intention (BUILD_LOG 1594c): the files' own bytes, from the file or from the small form's packed bytes.
+        from warp2.tags.media import pictures
+        photo_raw = pictures.bytes_of(photo_path) if photo_path else None
+        depth_raw = pictures.bytes_of(depth_path) if depth_path else None
+        photo_sha = hashlib.sha256(photo_raw).hexdigest() if photo_raw is not None else None
+        depth_sha = hashlib.sha256(depth_raw).hexdigest() if depth_raw is not None else None
+        checkpoint_sha = _checkpoint_sha(checkpoint_path)
         # Intention: the loader resolves main without recording a commit; keep that
         # revision unknown rather than inventing provenance from a dataset label.
         from warp2.ask.depth_frames import DATASET

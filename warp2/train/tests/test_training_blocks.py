@@ -1,7 +1,7 @@
-# WARP2/warp2/train/tests/test_training_blocks.py
+# WARP3/warp2/train/tests/test_training_blocks.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/tests/test_training_blocks.py
+#  Pathway   : WARP3/warp2/train/tests/test_training_blocks.py
 #  Used by   : pytest
 #  Uses      : warp2/train/training_blocks.py
 #  Description:

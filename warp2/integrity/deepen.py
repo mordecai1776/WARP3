@@ -1,7 +1,7 @@
-# WARP2/warp2/integrity/deepen.py
+# WARP3/warp2/integrity/deepen.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/integrity/deepen.py
+#  Pathway   : WARP3/warp2/integrity/deepen.py
 #  Used by   : the loop, when something it made comes back failing; a person,
 #              through `python -m warp2.run why <thing>`.
 #  Uses      : warp2/integrity/twin.py, warp2/store/store.py (read only),
@@ -23,7 +23,7 @@ from warp2.settings import number
 
 # How many times a thing must have failed before its history counts as a
 # pattern rather than as bad luck.
-A_PATTERN_IS = number("WARP2_DEEPEN_PATTERN", 2, minimum=1)
+A_PATTERN_IS = number("WARP3_DEEPEN_PATTERN", 2, minimum=1)
 
 SEVERE = "severe"
 MODERATE = "moderate"

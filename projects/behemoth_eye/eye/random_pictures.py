@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/random_pictures.py
+# WARP3/projects/behemoth_eye/eye/random_pictures.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/random_pictures.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/random_pictures.py
 #  Used by   : eye/whole_lessons.py (three random pictures taught as "not" a
 #              picture's subject, with each lesson).
 #  Uses      : eye/synthetic/making.py (void, near_miss, _range, _cast),

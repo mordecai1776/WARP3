@@ -1,12 +1,17 @@
-# WARP2/warp2/graph_play/play.py
+# WARP3/warp2/graph_play/play.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/graph_play/play.py
+#  Pathway   : WARP3/warp2/graph_play/play.py
 #  Used by   : warp2/work/side/graph_play.py (EvolveOnGraphStep),
 #              graph_play/tests/test_graph_play.py.
-#  Uses      : graph_play/shapes.py, warp2/chat_learning/asking.py (ask,
+#  Uses      : graph_play/shapes.py, warp2/chat_learning/asking.py (ask_why_id,
 #              json_in), warp2/train/training_blocks.py (TrainingBlock),
-#              warp2/chat_learning/files.py; stdlib json, math, random.
+#              warp2/chat_learning/files.py; stdlib json, math, random, time.
+#  Each ask a round makes is kept on its line ("asks": role, model, house
+#    request id, seconds, characters) - BUILD_LOG 2328.
+#  BUILD_LOG 2445: an answer is matched by its plain name (plain_name) -
+#    quotes, leading colons and a space after a dot are not part of it.
+#  BUILD_LOG 2446: a round's asks keep to its turn (warp2/models/turn_wait.py).
 #  Description:
 #    One round of the graph playing against itself (Evolve on Graph,
 #    arXiv 2610.35598):
@@ -35,6 +40,7 @@ from __future__ import annotations
 import json
 import math
 import random
+import time
 from pathlib import Path
 
 from warp2.graph_play.shapes import CHAINS, KINDS, Shapes
@@ -55,9 +61,21 @@ SOLVE = ("Answer from these knowledge-graph facts only.\nFacts:\n{facts}\n\nQues
          "Reply with a JSON list of every answer's name, and nothing else.")
 
 
+def plain_name(name) -> str:
+    """Intention (BUILD_LOG 2445): a name as plain lower-case words, so the same name written two ways matches.
+
+    A thing's name is its id without its prefix (shapes.py:name), so an id like "x::Journal.append" gives
+    ":Journal.append" and "x::_journal" gives ": journal"; models answer "Journal.append", ":journal" or
+    "':look'". Measured on state/graph_play/rounds.jsonl (2026-11-30): of 69 tries that named a right answer, 35
+    were scored 0 for these marks alone, and 10 of 26 rounds with a right answer were kept as all wrong. Wrapping
+    quotes, leading colons and spaces, and a space after a dot are not part of the name."""
+    text = " ".join(str(name).lower().replace("_", " ").split()).strip("'\" ")
+    return text.lstrip(": ").replace(". ", ".")
+
+
 def f1(said, answers) -> float:
     """Intention: how right an answer is against the full set — each name matched as plain lower-case words."""
-    plain = lambda s: " ".join(str(s).lower().replace("_", " ").split())  # noqa: E731
+    plain = plain_name
     said, answers = {plain(s) for s in said if plain(s)}, {plain(a) for a in answers}
     hit = len(said & answers)
     if not said or not answers or not hit:
@@ -143,8 +161,22 @@ class GraphRound:
         return out[:SHOWN]
 
     def turn(self) -> dict:
-        """Intention: one round — or why none ran."""
-        from warp2.chat_learning.asking import ask, json_in
+        """Intention: one round — or why none ran.
+
+        Intention (BUILD_LOG 2446): every model ask inside the round keeps to the turn the round runs in
+        (warp2/models/turn_wait.py), as the chat simulation's asks do (BUILD_LOG 2423). On 2026-11-30 a round
+        started 08:16 UTC and was still in its asks at 10:55, the runner held the whole time: granite-4.1-3b's
+        learned reach was 6432 s per ask, and nothing tied an ask to the round's turn. An ask after the turn's
+        end is not sent; it gives "" and its line says why, as any failed ask does.
+        """
+        from warp2.models.turn_wait import asks_keep_to_the_turn
+        with asks_keep_to_the_turn():
+            return self._turn()
+
+    def _turn(self) -> dict:
+        """Intention: turn's body - one round, or why none ran."""
+        from warp2.chat_learning.asking import json_in
+        asks = []
         models = sorted(self.fleet.names()) if self.fleet is not None else []
         if not models:
             return {"did": "no models to play"}
@@ -154,24 +186,25 @@ class GraphRound:
             return {"did": "no shape", "kind": kind}
         rounds = self._rounds()
         proposer = models[len(rounds) % len(models)]
-        question = ask(self.fleet, proposer, PROPOSE.format(pattern=self.pattern(shape))).strip().splitlines()
+        question = asked(self.fleet, proposer, PROPOSE.format(pattern=self.pattern(shape)), "propose", asks)
+        question = question.strip().splitlines()
         question = question[0].strip() if question else ""
         if self.leaks(question, shape):
             return self._keep({"did": "question thrown out", "shape": shape.kept(), "by": proposer,
-                               "question": question, "reward": 0.0, "scores": []})
+                               "question": question, "reward": 0.0, "scores": [], "asks": asks})
         shown = "\n".join(self.facts(shape))
         names = [self.shapes.name(a) for a in shape.answers]
         tries = []
         for i in range(TRIES):
             solver = models[(len(rounds) + 1 + i) % len(models)]
-            heard = ask(self.fleet, solver, SOLVE.format(facts=shown, question=question))
+            heard = asked(self.fleet, solver, SOLVE.format(facts=shown, question=question), "solve", asks)
             said = json_in(heard)
             said = [str(s) for s in said] if isinstance(said, list) else []
             tries.append({"by": solver, "said": said, "score": round(f1(said, names), 4), "words": heard})
         scores = [t["score"] for t in tries]
         record = {"did": "played", "shape": shape.kept(), "answers": names, "by": proposer, "question": question,
                   "scores": scores, "reward": round(reward(scores), 4),
-                  "tries": [{k: t[k] for k in ("by", "said", "score")} for t in tries]}
+                  "tries": [{k: t[k] for k in ("by", "said", "score")} for t in tries], "asks": asks}
         record["blocks"] = self._blocks(record, tries)
         return self._keep(record)
 
@@ -204,6 +237,22 @@ class GraphRound:
         with (self.home / "rounds.jsonl").open("a", encoding="utf-8") as handle:
             handle.write(json.dumps(record, ensure_ascii=False) + "\n")
         return record
+
+
+def asked(fleet, model: str, prompt: str, role: str, asks: list) -> str:
+    """Intention (BUILD_LOG 2328): what the model said, as `ask` gives it, and one line about the ask added to `asks`:
+    its role (propose / solve), the model, the house request id (the same id the house keeps on its residency line,
+    so a long answer joins its parent round by the id alone - Codex 649), the seconds it took, the characters heard,
+    and why it said nothing when it did not. Nothing about what is asked, or of whom, is changed."""
+    from warp2.chat_learning.asking import ask_why_id
+    began = time.monotonic()
+    text, why, request_id = ask_why_id(fleet, model, prompt)
+    line = {"role": role, "by": model, "request_id": request_id, "seconds": round(time.monotonic() - began, 1),
+            "chars": len(text)}
+    if why:
+        line["why"] = why
+    asks.append(line)
+    return text
 
 
 def _back(kept: dict):

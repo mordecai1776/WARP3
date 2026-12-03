@@ -1,7 +1,7 @@
-# WARP2/warp2/graph_play/sides.py
+# WARP3/warp2/graph_play/sides.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/graph_play/sides.py
+#  Pathway   : WARP3/warp2/graph_play/sides.py
 #  Used by   : graph_play/shapes.py (reads only what the reader may see),
 #              graph_play/paper.py, graph_play/tests/test_graph_play.py,
 #              warp2/share/ (what leaves this machine is read through it).

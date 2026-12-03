@@ -1,11 +1,14 @@
-# WARP2/warp2/store/web_membership.py
+# WARP3/warp2/store/web_membership.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/store/web_membership.py
+#  Pathway   : WARP3/warp2/store/web_membership.py
 #  Used by   : warp2/ui/web_counts.py (what the cockpit counts),
 #              warp2/store/web_keeper.py, warp2/store/web_joins.py,
+#              warp2/webs/eat_old.py (each thing's count of live facts in
+#              each old web, and the same-name meetings - BUILD_LOG 1638c),
 #              warp2/store/tests/test_web_membership.py.
-#  Uses      : nothing but the store's own fact view (read only).
+#  Uses      : warp2/store/small_kg/webs.py (the rules on the KG's codes), the
+#              store's questions (read only).
 #  Description:
 #    Which web a fact belongs to. ONE fact is in ONE web, decided by what the
 #    fact is about — the kind of subject, then the attribute it carries, then
@@ -18,6 +21,9 @@
 #        query over the view rather than a pass in Python.
 #      * FED_BY — which system fills each web, by name, so a web that is
 #        starved can say whose job it was.
+#      * live_by_web / same_name_meetings — the two questions the connection
+#        web asks of the old webs, asked here with the rules, so nothing in
+#        warp2/webs reads the store's view itself (BUILD_LOG 1638c).
 #  User intention (Andrew, 2026-09-20): "We need to make sure there are
 #    systems to fill out each web that run each run." The webs read empty
 #    because they were being counted by relation names the store does not
@@ -27,27 +33,15 @@
 """Which web a fact is in."""
 from __future__ import annotations
 
+from warp2.store.small_kg.webs import NAMES as PLAIN_WEBS
+from warp2.store.small_kg.webs import PLAIN
+
 # Intention: the rules, in order. Each is a plain SQL test over one fact row,
 # so the same words decide a count, a new arrival and a crossing.
-RULES: tuple = (
-    ("logic", "attr LIKE 'logic:%' OR relation = 'contradicts' OR subject = 'web:logic'"),
-    ("karma", "attr = 'refusals' OR attr LIKE 'refused_for:%' OR subject = 'warp2:door' "
-              "OR subject = 'warp2:karma' OR subject = 'web:karma'"),
-    ("lens", "subject LIKE 'config:%' OR attr LIKE 'performance:%' OR attr LIKE 'trials:%' "
-             "OR subject = 'warp2:lens' OR subject = 'web:lens'"),
-    ("problem", "subject LIKE 'incident:%' OR subject LIKE 'problem:%' OR subject = 'web:problem'"),
-    ("training", "subject LIKE 'block:%' OR subject LIKE 'visual:%' OR subject LIKE 'image:%' "
-                 "OR subject = 'web:training'"),
-    ("action", "subject LIKE 'recipe:%' OR subject LIKE 'skill:%' OR subject LIKE 'proof:%' "
-               "OR subject LIKE 'procedural:%' OR subject LIKE 'motif:%' OR subject = 'web:action'"),
-    ("structural", "relation IN ('contains','depends_on','defines') OR subject LIKE 'area:%' "
-                   "OR subject LIKE 'project:%' OR subject = 'web:structural'"),
-    ("provenance", "relation IN ('derives','supports','triggers','invalidates','updates') "
-                   "OR subject = 'web:provenance'"),
-    ("semantic", "1=1"),
-)
-
-WEBS: tuple = tuple(name for name, _ in RULES) + ("other",)
+# Intention (BUILD_LOG 1656c): the webs' rules as plain parts (small_kg/webs.py PLAIN - what each rule tests, in
+# the order they are tried), and the webs in that order.
+RULES: tuple = PLAIN
+WEBS: tuple = PLAIN_WEBS
 
 # Intention: who fills each web, in plain words, so the keeper can say whose
 # job a starved web was instead of only that it is empty.
@@ -63,17 +57,6 @@ FED_BY: dict = {
     "lens": "build_context and what the reading did — the learned context weights (web_keeper)",
     "other": "nothing — a fact no rule has placed yet",
 }
-
-
-def case(column: str = "web") -> str:
-    """The rules as one SQL CASE expression.
-
-    Intention: the order of the rules IS the resolution of overlap — a fact
-    that two rules would take belongs to the first. Written once here so a
-    count, an arrival and a crossing can never disagree.
-    """
-    parts = " ".join(f"WHEN {test} THEN '{name}'" for name, test in RULES)
-    return f"CASE {parts} ELSE 'other' END AS {column}"
 
 
 def of_fact(subject: str, relation: str, attr: str | None = None) -> str:
@@ -116,33 +99,72 @@ def of_fact(subject: str, relation: str, attr: str | None = None) -> str:
 
 def counts(store, since: str = "") -> dict:
     """How many live facts each web holds — and, with `since`, how many arrived after that time."""
-    where = "valid_to IS NULL" + (" AND recorded_at >= ?" if since else "")
-    args = (since,) if since else ()
-    rows = store.view.query(
-        f"SELECT {case()}, count(*) AS count FROM fact WHERE {where} GROUP BY web", args)
-    held = {name: 0 for name in WEBS}
-    for row in rows:
-        held[str(row.get("web") or "other")] = int(row.get("count", 0) or 0)
-    return held
+    held, today, _new = counts_and_today(store, since)
+    return today if since else held
 
 
 def counts_and_today(store, since: str = "") -> tuple[dict, dict, int]:
-    """Single-pass query for both total live facts and today's new facts across all webs."""
-    if not since:
-        held = counts(store)
-        return held, {k: 0 for k in WEBS}, 0
-    q = (f"SELECT {case()}, count(*) AS total_count, "
-         f"count(CASE WHEN recorded_at >= ? THEN 1 END) AS today_count "
-         f"FROM fact WHERE valid_to IS NULL GROUP BY web")
-    rows = store.view.query(q, (since,))
-    held = {name: 0 for name in WEBS}
-    today = {name: 0 for name in WEBS}
-    total_new = 0
-    for row in rows:
-        w = str(row.get("web") or "other")
-        c_tot = int(row.get("total_count", 0) or 0)
-        c_tod = int(row.get("today_count", 0) or 0)
-        held[w] = c_tot
-        today[w] = c_tod
-        total_new += c_tod
-    return held, today, total_new
+    """Both counts in one pass: every live fact by web, and those written since `since` (BUILD_LOG 1656c: counted
+    on the small KG's codes a page at a time, the edge's rows by the same rules)."""
+    from warp2.store.small_kg import webs
+    kg = store.kg
+    with kg._lock:
+        kg.catch_up()
+        code = webs.since_code(since)
+        held, today = webs.counts(kg, code) if kg.rows is not None else ({w: 0 for w in WEBS}, {w: 0 for w in WEBS})
+        for row in kg.edge.rows.values():
+            if row.get("valid_to") is not None or row.get("reason") is not None:
+                continue
+            web = webs.row_web(row.get("subject"), row.get("relation"), row.get("attr"))
+            held[web] = held.get(web, 0) + 1
+            if since and str(row.get("recorded_at") or "") >= since:
+                today[web] = today.get(web, 0) + 1
+    held = {name: int(held.get(name, 0)) for name in WEBS}
+    today = {name: int(today.get(name, 0)) for name in WEBS}
+    return held, today, sum(today.values()) if since else 0
+
+
+def live_by_web(store, since: str = "", subjects=None) -> dict:
+    """{thing: {old web: how many of its live facts are in it}}.
+
+    Intention: the old webs were never stored as lists — a fact's web is
+    worked out by the rules. So the whole of their structure is this count,
+    read by the rules themselves. With `since`, only things with a fact
+    recorded since then; with `subjects`, only those things.
+
+    Intention (Andrew, 2026-11-14 11:16: the connection web "will be there and
+    working when we get the new kg into the warp"; BUILD_LOG 1638c): moved here
+    from warp2/webs/eat_old.py, so the connection web asks the KG only through
+    the store's own package. BUILD_LOG 1656c: answered from the small KG, on its
+    codes (small_kg/webs.py by_subject), and from the edge's rows by the same rules.
+    """
+    from warp2.store.small_kg import webs
+    kg = store.kg
+    with kg._lock:
+        kg.catch_up()
+        codes = None
+        if subjects is not None:
+            subjects = {str(s) for s in subjects}
+            codes = {kg.code(s) for s in subjects} - {None}
+        code = webs.since_code(since)
+        out = webs.by_subject(kg, codes, code) if kg.rows is not None else {}
+        fresh = {str(row["subject"]) for row in kg.edge.rows.values()
+                 if since and str(row.get("recorded_at") or "") >= since}
+        for row in kg.edge.rows.values():
+            subject = str(row.get("subject"))
+            if row.get("valid_to") is not None or row.get("reason") is not None:
+                continue
+            if subjects is not None and subject not in subjects:
+                continue
+            if since and subject not in fresh and subject not in out:
+                continue
+            web = webs.row_web(subject, row.get("relation"), row.get("attr"))
+            out.setdefault(subject, {})[web] = out.get(subject, {}).get(web, 0) + 1
+        return out
+
+
+def same_name_meetings(store, since: str = "") -> list:
+    """Intention: every same-name meeting the old joins wrote: (thing, the web it met in, the other thing) - moved
+    here from warp2/webs/eat_old.py with live_by_web (BUILD_LOG 1638c)."""
+    return [(str(r["subject"]), str(r["attr"]).split(":", 1)[1], str(r["value"]))
+            for r in store.facts(attr_begins="same_name_in:", since=since or None)]

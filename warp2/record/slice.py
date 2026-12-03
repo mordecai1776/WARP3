@@ -1,7 +1,7 @@
-# WARP2/warp2/record/slice.py
+# WARP3/warp2/record/slice.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/record/slice.py
+#  Pathway   : WARP3/warp2/record/slice.py
 #  Used by   : warp2/run.py (`why`: what touched a thing and what led to its
 #              last failure).
 #  Uses      : nothing but the entries a journal yields.

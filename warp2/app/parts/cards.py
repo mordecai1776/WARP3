@@ -1,13 +1,14 @@
-# WARP2/warp2/app/parts/cards.py
+# WARP3/warp2/app/parts/cards.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/app/parts/cards.py
+#  Pathway   : WARP3/warp2/app/parts/cards.py
 #  Used by   : warp2/app/pages/*.py.
 #  Uses      : PySide6, qfluentwidgets (card widgets and labels), warp2/app/theme.py.
 #  Description:
 #    Cards: a number with what it means (StatCard), a titled card that holds
 #    anything (Panel), a thin bar of shares (ShareBar), and a coloured pill
-#    for a state (Pill).
+#    for a state (Pill), and name: value lines (KeyValue) that are written
+#    again in place, never made again on each reading (BUILD_LOG 2324).
 #  User intention (Andrew): runs show visual cues — the state of the machine
 #    is seen at a glance.
 # ============================================================================
@@ -19,6 +20,7 @@ from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
 from qfluentwidgets import BodyLabel, CaptionLabel, ElevatedCardWidget, SimpleCardWidget, StrongBodyLabel
 
 from warp2.app import theme
+from warp2.record.swallowed import noted
 
 
 class StatCard(ElevatedCardWidget):
@@ -144,6 +146,41 @@ class Pill(QLabel):
             f"padding: 3px 12px; font-weight: 600}}")
 
 
+class KeyValueLine(QWidget):
+    """One name: value line, kept and written again rather than made again."""
+
+    def __init__(self, parent=None) -> None:
+        """Intention: the quiet name on the left and the plain value on the right, empty until written."""
+        super().__init__(parent)
+        h = QHBoxLayout(self)
+        h.setContentsMargins(0, 0, 0, 0)
+        self.left = CaptionLabel("")
+        self.left.setTextColor("#64748B", "#94A3B8")
+        self.right = BodyLabel("")
+        self.right.setWordWrap(True)
+        self.right.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        h.addWidget(self.left)
+        h.addStretch(1)
+        h.addWidget(self.right, 2)
+
+    def write(self, name, value) -> None:
+        """Intention: the line shows this name and value; a label whose words are already right is left alone."""
+        for label, words in ((self.left, str(name)), (self.right, str(value))):
+            if label.text() != words:
+                label.setText(words)
+
+    def let_go(self) -> None:
+        """Intention: a line no longer needed is hidden, taken off the style manager's list, and deleted by Qt."""
+        try:
+            from qfluentwidgets.common.style_sheet import styleSheetManager
+            styleSheetManager.deregister(self.left)
+            styleSheetManager.deregister(self.right)
+        except Exception as exc:
+            noted("warp2/app/parts/cards.py:KeyValueLine.let_go", exc)
+        self.hide()
+        self.deleteLater()
+
+
 class KeyValue(QWidget):
     """A few lines of name: value."""
 
@@ -156,21 +193,21 @@ class KeyValue(QWidget):
         self.lines: list = []
 
     def set(self, pairs: list) -> None:
-        """Intention: [(name, value)] shown one a line, the name quiet, the value plain."""
-        for widget in self.lines:
-            widget.deleteLater()
-        self.lines = []
-        for name, value in pairs:
-            line = QWidget()
-            h = QHBoxLayout(line)
-            h.setContentsMargins(0, 0, 0, 0)
-            left = CaptionLabel(str(name))
-            left.setTextColor("#64748B", "#94A3B8")
-            right = BodyLabel(str(value))
-            right.setWordWrap(True)
-            right.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-            h.addWidget(left)
-            h.addStretch(1)
-            h.addWidget(right, 2)
+        """Intention: [(name, value)] shown one a line, the name quiet, the value plain.
+
+        (BUILD_LOG 2324) The lines already made are written again; a line is made only when there are more pairs
+        than lines, and let go only when there are fewer. Measured 2026-11-27: the window making and dropping every
+        line on every reading held 85,500 lines alive (its deletes waited behind a busy queue) and grew from 4.4 GB
+        to 9.3 GB in five hours.
+        """
+        pairs = list(pairs)
+        while len(self.lines) > len(pairs):
+            line = self.lines.pop()
+            self.box.removeWidget(line)
+            line.let_go()
+        while len(self.lines) < len(pairs):
+            line = KeyValueLine()
             self.box.addWidget(line)
             self.lines.append(line)
+        for line, (name, value) in zip(self.lines, pairs):
+            line.write(name, value)

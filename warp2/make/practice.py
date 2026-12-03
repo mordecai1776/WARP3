@@ -1,7 +1,7 @@
-# WARP2/warp2/make/practice.py
+# WARP3/warp2/make/practice.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/make/practice.py
+#  Pathway   : WARP3/warp2/make/practice.py
 #  Used by   : warp2/work/side/practice.py (the general training phase).
 #  Uses      : warp2/make/{training_needs,lessons,library,eye_makers,judges,
 #              ladder,ledger,scoring}.py, projects/behemoth_eye/eye/warp_eye.py,
@@ -23,6 +23,8 @@
 #    from the skills table - a game played, a game made, a coding task - is
 #    practised by its kind (warp2/makers/practise_skill.py); the Eye's
 #    judgement part is practised in a child process (practice_child.py).
+#    BUILD_LOG 1713: the judges are given the state, so each judge's sight
+#    (BUILD_LOG 1708) and the Eye's vote count here too.
 #  User intention (Andrew, 2026-09-24): "have a system to what needs the most
 #    training it should also look for what it needs to pratice on."
 # ============================================================================
@@ -55,7 +57,10 @@ def eye(state_dir, ledger, level: str) -> dict:
     task = part_name(level)
     if task not in book.tasks():
         return {"did": "nothing", "why": f"the Eye has no part for {level} yet"}
-    readings = book.read(task, [r["eye_tags"] for r in rows])
+    # Intention (BUILD_LOG 2491): answering unseen is the practice score - the read teaches nothing; only the misses
+    # are taught, below, on purpose.
+    from warp2.make.measure_read import measure_read
+    readings = measure_read(book, task, [r["eye_tags"] for r in rows])
     right = [max(read, key=read.get) == r["library_id"] if read else False for read, r in zip(readings, rows)]
     missed = [r for r, ok in zip(rows, right) if not ok]
     # Intention (2026-10-09, fix 4.8): every piece already right is nothing to
@@ -94,7 +99,7 @@ def models(state_dir, fleet, ledger, level: str) -> dict:
     except Exception as exc:
         return {"did": "nothing", "why": f"{model} could not be asked: {type(exc).__name__}"}
     from warp2.make.judges import Judges
-    verdict = Judges(fleet, ledger).judge(level, row["what"], answer, [], maker=model,
+    verdict = Judges(fleet, ledger, state_dir=state_dir).judge(level, row["what"], answer, [], maker=model,
                                           context="An answer that passed before, to judge against:\n"
                                                   + str(kept.get("answer", ""))[:4000], everyone=True)
     ledger.add(RUNG, model, level, verdict["score"])

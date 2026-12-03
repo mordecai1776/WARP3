@@ -1,11 +1,12 @@
-# WARP2/projects/behemoth_eye/eye/token_concepts.py
+# WARP3/projects/behemoth_eye/eye/token_concepts.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/token_concepts.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/token_concepts.py
 #  Used by   : eye/eye.py (Eye.token_concepts — after each look that is not
 #              quiet), eye/keeping.py, eye/tests/test_tokens_and_tasks.py.
 #  Uses      : eye/token_collision.py (two pairs claiming one token),
-#              eye/need_rule.py (Need), eye/pace.py (Pace), the Eye (its
+#              eye/need_rule.py (Need), eye/pace.py (Pace), eye/turn_clock.py
+#              (whether the turn has ended), the Eye (its
 #              holders, the hierarchy's spreads, `here_and_away`,
 #              `teach_looks`, receipts); torch; (stdlib) time.
 #  Description:
@@ -26,6 +27,13 @@
 #    fires first, on the token's own place, and the concepts above it read
 #    its tag in the cycles after — so each token's concept is what brings on
 #    the higher, deeper concepts for the task at hand.
+#    THE TOKENS ARE GONE THROUGH INSIDE THE TURN (BUILD_LOG 1595c). Between
+#    one token and the next the turn's clock is read (turn_clock.py, the one
+#    clock BUILD_LOG 1001 gave every look); at the turn's end the rest stay
+#    with their holders, as they were, and are met again on the next look.
+#    Which tokens were measured to be a different concept from the pair of
+#    their name (token_collision.py) is kept with the Eye, so a new turn
+#    does not measure the same ones again.
 #  User intention (Andrew, 2026-09-26): "It should try to spawn new concepts
 #    from the tokens they see and that should be the concept of that token
 #    that should activate higher more in-depth concepts for the task at hand
@@ -38,6 +46,7 @@ import time
 
 import torch
 
+from . import turn_clock
 from .need_rule import Need
 from .pace import Pace
 
@@ -70,6 +79,12 @@ class TokenConcepts:
         usual = usual_spread(spread)
         made = []
         for tag in tokens:
+            # Intention (BUILD_LOG 1595c): a token is one whole piece of work (a concept made and taught, or a trial
+            # measured on every held-back piece), so between tokens is where this can stop cleanly. Two train_eye
+            # turns on 2026-11-13 ran 2-3 hours inside ONE look here, on a turn given about 40 minutes: nothing in
+            # this loop read the turn's clock. What is not reached stays with its holder for the next look.
+            if turn_clock.over(eye.clock):
+                break
             holder = eye.concepts.holder_of(tag.name)
             if holder is None or holder.holds.get(tag.name, 0) < 2:
                 continue
@@ -131,7 +146,10 @@ class TokenConcepts:
         """Intention: the record as plain data."""
         known: dict = {}
         self.pace.into(known)
-        return {"pace": known["pace"], "each": self.each, "spawned": self.spawned}
+        # Intention (BUILD_LOG 1595c): the tokens MEASURED to be a different concept are kept. Each train_eye turn
+        # is a new process, so without this every turn measured the same collisions again before anything else.
+        return {"pace": known["pace"], "each": self.each, "spawned": self.spawned,
+                "apart": sorted(self.collision.measured)}
 
     @classmethod
     def restore(cls, kept: dict) -> "TokenConcepts":
@@ -140,4 +158,6 @@ class TokenConcepts:
         kept = kept or {}
         out.pace = Pace.of({"pace": kept.get("pace")})
         out.each, out.spawned = float(kept.get("each", 0.0)), int(kept.get("spawned", 0))
+        out.collision.measured = {str(token) for token in kept.get("apart") or ()}
+        out.collision.apart = set(out.collision.measured)
         return out

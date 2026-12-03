@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_a_labeled_pairs_subnetwork_is_held.py
+# WARP3/projects/behemoth_eye/eye/tests/test_a_labeled_pairs_subnetwork_is_held.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/tests/test_a_labeled_pairs_subnetwork_is_held.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/tests/test_a_labeled_pairs_subnetwork_is_held.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : eye/eye.py (Eye.teach_rows), eye/subnetwork_hold.py,
 #              eye/concept_blocks.py (fitted_block); torch.

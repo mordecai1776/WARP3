@@ -1,7 +1,7 @@
-# WARP2/warp2/make/self_improve.py
+# WARP3/warp2/make/self_improve.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/make/self_improve.py
+#  Pathway   : WARP3/warp2/make/self_improve.py
 #  Used by   : warp2/work/phases.py (the self-improvement phase).
 #  Uses      : warp2/make/{runner,levels}.py, warp2/make/agents/proposal.py,
 #              warp2/research/weak_spots.py (what the warp is bad at),

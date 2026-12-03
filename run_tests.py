@@ -1,14 +1,14 @@
-# WARP2/run_tests.py
+# WARP3/run_tests.py
 #
 # ============================================================================
-#  Pathway   : WARP2/run_tests.py
+#  Pathway   : WARP3/run_tests.py
 #  Used by   : RUN_TESTS.bat — run by hand, by Andrew.
 #  Uses      : pytest (run as a child process, which loads this file as a
 #              plugin to say which test is running); warp2/record/card_turn.py
 #              (the start gate has the graphics card alone, BUILD_LOG 1471);
 #              stdlib otherwise.
 #  Description:
-#    Runs every WARP2 test — warp2/ and then each project folder that has
+#    Runs every WARP3 test — warp2/ and then each project folder that has
 #    tests, each as its own pytest one after another (fix 7.4) — and shows it
 #    in the window as it happens (the start-up tests first wait for the
 #    warp's running steps to leave the graphics card, then hold it alone,
@@ -36,14 +36,43 @@ import subprocess
 import sys
 import threading
 import time
+import uuid
 from pathlib import Path
 
 # Intention: where the plain copy of everything the window shows is kept.
 OUT = Path("state") / "diagnostics" / "tests.out.txt"
 
+# Intention (codex-476): each pytest process keeps its own failed reports;
+# a passing rerun must never replace the original assertion and fingerprints.
+FAILURE_RUN = f"{time.time_ns()}-{os.getpid()}-{uuid.uuid4().hex}"
+
+
+def keep_failed_report(report) -> None:
+    """Retain the exact failure text and captured output before a rerun can replace it."""
+    if not report.failed:
+        return
+    folder = OUT.parent / "test_failures" / FAILURE_RUN
+    folder.mkdir(parents=True, exist_ok=True)
+    target = folder / f"{uuid.uuid4().hex}.txt"
+    with target.open("x", encoding="utf-8") as saved:
+        saved.write(f"{report.nodeid}\nphase: {getattr(report, 'when', 'collect')}\n\n")
+        saved.write(report.longreprtext)
+        for title, content in report.sections:
+            saved.write(f"\n\n{title}\n{content}")
+
+
+def pytest_runtest_logreport(report):
+    """Keep setup, call and teardown failures when this runner is loaded as a plugin."""
+    keep_failed_report(report)
+
+
+def pytest_collectreport(report):
+    """Collection errors are failed-run evidence too."""
+    keep_failed_report(report)
+
 # Intention: how long one test may go quiet before the window says so. Only a
 # notice — nothing is stopped; pytest's own faulthandler dumps the stack.
-QUIET_SECONDS = float(os.environ.get("WARP2_TEST_QUIET_SECONDS", "60"))
+QUIET_SECONDS = float(os.environ.get("WARP3_TEST_QUIET_SECONDS", "60"))
 
 # Intention (BUILD_LOG 661): in the start-up tests only, how long one test may
 # go quiet before it is cut off and counted as failed. A hung start-up test
@@ -53,7 +82,7 @@ QUIET_SECONDS = float(os.environ.get("WARP2_TEST_QUIET_SECONDS", "60"))
 # Intention (Andrew, 2026-11-09 22:41; BUILD_LOG 1489): AND DONE NOTHING. Measured that night: one Eye test worked
 # for 4.6 minutes alone and past ten beside a full machine, and was cut off twice while using six processors. The
 # limit now bounds how long a test may be FROZEN - no words and no work - and a test that is working is left to it.
-TEST_LIMIT_SECONDS = float(os.environ.get("WARP2_PREFLIGHT_TEST_LIMIT_SECONDS", "600"))
+TEST_LIMIT_SECONDS = float(os.environ.get("WARP3_PREFLIGHT_TEST_LIMIT_SECONDS", "600"))
 
 # Intention: the test running right now, written by pytest itself through the
 # hook below, so the window can name a test that never finishes.
@@ -79,7 +108,11 @@ PREFLIGHT_TESTS = (
     "warp2/control/tests/test_restart.py",
     "warp2/ask/tests/test_picture_judge.py",
     "warp2/chat_learning/tests/test_chat_learning.py::test_scenario_split_is_permanent_across_restart_and_corrupt_state_is_quarantined",
-    "warp2/chat_learning/tests/test_chat_learning.py::test_the_eye_learns_to_speak_answers_beside_the_models_and_speaks_when_it_conveys_best",
+    # Intention (Andrew, 2026-11-13 01:25: "yes lets do that"; BUILD_LOG 1590c): NOT IN THE START GATE -
+    # warp2/chat_learning/tests/test_chat_learning.py::test_the_eye_learns_to_speak_answers_beside_the_models_and_speaks_when_it_conveys_best
+    # is a real training run of the Eye (42,362 learning steps measured 2026-11-12), 8 of the gate's 10.9 minutes, paid
+    # on every restart and every reload. It still runs in the whole check (RUN_TESTS.bat goes through every test of
+    # warp2/). What the start no longer checks: that the Eye still learns to speak.
     "projects/behemoth_eye/eye/tests/test_painter_training.py",
     "projects/behemoth_eye/eye/tests/test_tensegrity_and_warp_eye.py::test_warp_eye_route_traces_and_enforces_the_governed_action_boundary",
     "projects/behemoth_eye/eye/tests/test_tensegrity_and_warp_eye.py::test_a_picture_asked_for_at_a_size_is_drawn_and_measured_at_it",

@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/tests/test_a_cut_frame_is_read_at_working_size.py
+# WARP3/warp2/work/side/tests/test_a_cut_frame_is_read_at_working_size.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/tests/test_a_cut_frame_is_read_at_working_size.py
+#  Pathway   : WARP3/warp2/work/side/tests/test_a_cut_frame_is_read_at_working_size.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : warp2/work/side/true_image_lessons.py (TrueNought, ReadBudget,
 #              WorkingSize); numpy.

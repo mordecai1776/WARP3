@@ -1,7 +1,7 @@
-# WARP2/projects/master/tests/test_repetition.py
+# WARP3/projects/master/tests/test_repetition.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/master/tests/test_repetition.py
+#  Pathway   : WARP3/projects/master/tests/test_repetition.py
 #  Used by   : pytest; the gate's proof runner.
 #  Uses      : projects/master/repetition.py. Stdlib otherwise.
 #  Description:

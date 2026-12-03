@@ -1,10 +1,11 @@
-# WARP2/projects/behemoth_eye/pairs/pop_pair.py
+# WARP3/projects/behemoth_eye/pairs/pop_pair.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/pairs/pop_pair.py
+#  Pathway   : WARP3/projects/behemoth_eye/pairs/pop_pair.py
 #  Used by   : eye/concepts.py, eye/actions.py, eye/space_pair.py, eye/painter.py,
 #              eye/activation.py (the Eye's pairs).
 #  Uses      : pairs/pop_net.py, pairs/targets.py, pairs/fronts.py,
+#              pairs/kept_once.py (one tensor in memory for each distinct example),
 #              pairs/inverse_share.py (how much the reversed negative counts); torch.
 #  Description:
 #    Two separate pop networks for one task. The normal one is taught what a
@@ -14,6 +15,10 @@
 #    and set on every batch as the pair trains (inverse_share.py): the better
 #    the reversed negative has done, the more it counts. The inverse
 #    network's raw reading is also set aside for later self-training.
+#    BUILD_LOG 1600c: a pair brought back from what was kept holds its
+#    set-aside inputs as the ONE tensor the process has for each (kept_once.py)
+#    - they are only ever kept, and most are the same piece set aside by
+#    many pairs.
 #  User intention (Andrew, 2026-09-19):
 #    "There should be no gate between them they are two separate networks to
 #    give a better resolution by having a network trained normally and one
@@ -34,7 +39,7 @@ from collections import deque
 
 import torch
 
-from . import targets
+from . import kept_once, targets
 from .inverse_share import InverseShare, combine
 from .fronts import IMAGE, VECTOR_WIDTH
 from .pop_net import PopNet
@@ -53,8 +58,10 @@ class PopPair:
     """Two pop networks for one task, and the class names they answer in."""
 
     def __init__(self, name: str, classes: list, kind: str = IMAGE, device: str = "",
-                 width: int = VECTOR_WIDTH) -> None:
+                 width: int = VECTOR_WIDTH, settings: dict | None = None) -> None:
         """Intention: both networks start from their own name's seed, so they are not copies.
+
+        `settings` (pairs/best_settings.py): settings the lab has proven, set on both networks' configs at birth.
 
         `width` is how many numbers each vector input has (see PopNet).
         """
@@ -62,8 +69,8 @@ class PopPair:
         self.classes = [str(c) for c in classes]
         if len(set(self.classes)) != len(self.classes) or len(self.classes) < 2:
             raise ValueError("a pair needs at least two different classes")
-        self.normal = PopNet(f"{self.name}:normal", len(self.classes), self.kind, device, width=width)
-        self.inverse = PopNet(f"{self.name}:inverse", len(self.classes), self.kind, device, width=width)
+        self.normal = PopNet(f"{self.name}:normal", len(self.classes), self.kind, device, width=width, settings=settings)
+        self.inverse = PopNet(f"{self.name}:inverse", len(self.classes), self.kind, device, width=width, settings=settings)
         self.seen = 0
         self.set_aside: deque = deque(maxlen=SET_ASIDE)
         self.share = InverseShare()
@@ -237,6 +244,10 @@ class PopPair:
         pair.seen = int(kept.get("seen", 0))
         pair.normal = PopNet.restore(kept["normal"], device)
         pair.inverse = PopNet.restore(kept["inverse"], device)
-        pair.set_aside = deque(kept.get("set_aside", []), maxlen=SET_ASIDE)
+        # Intention (Andrew 2026-11-13 10:06, BUILD_LOG 1600c): IN MEMORY AS IN THE BOOK - each distinct example once.
+        # Every pair that read a piece set its own copy of it aside; measured on all 2,591 kept things, the set-aside
+        # inputs point at 1,178 MB of tensors of which 493 MB are distinct. A set-aside input is only kept, never
+        # changed, so every pair is handed the one tensor this process already holds for it (kept_once.py).
+        pair.set_aside = deque((kept_once.aside(item) for item in kept.get("set_aside", [])), maxlen=SET_ASIDE)
         pair.share = InverseShare.restore(kept.get("share"))
         return pair

@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/picture_pull.py
+# WARP3/warp2/work/side/picture_pull.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/picture_pull.py
+#  Pathway   : WARP3/warp2/work/side/picture_pull.py
 #  Used by   : warp2/work/side/turns.py (one of the side steps; the web lane
 #              owns it — warp2/work/lanes.py WEB_STEPS).
 #  Uses      : warp2/work/side/asked.py (_requests: the pictures asked for),

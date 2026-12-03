@@ -1,4 +1,4 @@
-# WARP2/projects/behemoth_eye/pairs/node_identity_owner.py
+# WARP3/projects/behemoth_eye/pairs/node_identity_owner.py
 # Pathway   : Eye / explicit paired-node identity / commit and checkpoint boundary.
 # Used by   : opt-in connection callers and tests; not the live growth loop yet.
 # Uses      : pairs/node_lifetimes.py. Model masks are read, never changed.

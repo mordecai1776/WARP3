@@ -1,7 +1,7 @@
-# WARP2/warp2/app/parts/table.py
+# WARP3/warp2/app/parts/table.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/app/parts/table.py
+#  Pathway   : WARP3/warp2/app/parts/table.py
 #  Used by   : warp2/app/pages/*.py.
 #  Uses      : PySide6, qfluentwidgets (TableWidget).
 #  Description:

@@ -1,7 +1,7 @@
-# WARP2/warp2/models/tests/test_only_internal_models_are_used.py
+# WARP3/warp2/models/tests/test_only_internal_models_are_used.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/models/tests/test_only_internal_models_are_used.py
+#  Pathway   : WARP3/warp2/models/tests/test_only_internal_models_are_used.py
 #  Used by   : pytest.
 #  Uses      : warp2/models/{internal,roster}.py, warp2/models/lifecycle/tend.py,
 #              warp2/ask/subconcepts.py, warp2/record/children.py,
@@ -106,5 +106,5 @@ def test_a_watched_child_is_handed_the_room(tmp_path, monkeypatch):
     import warp2.room.mine as mine
     monkeypatch.setattr(mine, "my_room", lambda: 777 * 2 ** 20)
     monkeypatch.delenv(mine.ROOM_ENV, raising=False)
-    got = children.run_watched([sys.executable, "-c", "import os; print(os.environ.get('WARP2_ROOM_BYTES'))"], 60)
+    got = children.run_watched([sys.executable, "-c", "import os; print(os.environ.get('WARP3_ROOM_BYTES'))"], 60)
     assert str(777 * 2 ** 20) in got["said"]

@@ -1,7 +1,7 @@
-# WARP2/warp2/causal/judo.py
+# WARP3/warp2/causal/judo.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/causal/judo.py
+#  Pathway   : WARP3/warp2/causal/judo.py
 #  Used by   : warp2/causal/__init__.py, warp2/causal/bridge.py, callers.
 #  Uses      : warp2.causal.model, warp2.causal.site, warp2.causal.independence.
 #  Description:

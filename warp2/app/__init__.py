@@ -1,11 +1,11 @@
-# WARP2/warp2/app/__init__.py
+# WARP3/warp2/app/__init__.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/app/__init__.py
-#  Used by   : WARP2.bat (python -m warp2.app), warp2/run.py (`cockpit`, `ask`).
+#  Pathway   : WARP3/warp2/app/__init__.py
+#  Used by   : WARP3.bat (python -m warp2.app), warp2/run.py (`cockpit`, `ask`).
 #  Uses      : nothing itself — each file here is one small part.
 #  Description:
-#    The one window: everything a person sees of WARP2 — the chat, the work,
+#    The one window: everything a person sees of WARP3 — the chat, the work,
 #    the models, the KG and its webs and tags, the make cycle, the problems,
 #    the pictures, the games, the projects and the system map — as pages of
 #    one Fluent-style window (PySide6 + PySide6-Fluent-Widgets, live charts

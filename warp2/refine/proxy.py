@@ -1,7 +1,7 @@
-# WARP2/warp2/refine/proxy.py
+# WARP3/warp2/refine/proxy.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/refine/proxy.py
+#  Pathway   : WARP3/warp2/refine/proxy.py
 #  Used by   : warp2/refine/value.py (what each group is worth), warp2/refine/
 #              curve.py (the level a block trains to), warp2/refine/refinery.py.
 #  Uses      : stdlib collections, math, re.

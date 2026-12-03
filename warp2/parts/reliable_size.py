@@ -1,7 +1,7 @@
-# WARP2/warp2/parts/reliable_size.py
+# WARP3/warp2/parts/reliable_size.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/parts/reliable_size.py
+#  Pathway   : WARP3/warp2/parts/reliable_size.py
 #  Used by   : warp2/models/worker.py (Worker.do — a file bigger than its
 #              model's proven size is asked for in parts, not whole; the size
 #              is handed to the gate's watch as `reliable_chars`),

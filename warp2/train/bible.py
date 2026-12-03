@@ -1,7 +1,7 @@
-# WARP2/warp2/train/bible.py
+# WARP3/warp2/train/bible.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/bible.py
+#  Pathway   : WARP3/warp2/train/bible.py
 #  Used by   : warp2/train/proving.py (standing), warp2/train/practice.py,
 #              warp2/run.py (`skills`), the suite.
 #  Uses      : warp2/gate/clause.py and warp2/gate/checks.py and

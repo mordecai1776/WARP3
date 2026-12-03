@@ -1,7 +1,7 @@
-# WARP2/warp2/improve/tests/test_a_revision_that_adds_a_fault_is_not_proven.py
+# WARP3/warp2/improve/tests/test_a_revision_that_adds_a_fault_is_not_proven.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/improve/tests/test_a_revision_that_adds_a_fault_is_not_proven.py
+#  Pathway   : WARP3/warp2/improve/tests/test_a_revision_that_adds_a_fault_is_not_proven.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : warp2/improve/proof.py (prove), warp2/builders/faults.py, warp2/work/side/self_repair.py.
 #  Description:

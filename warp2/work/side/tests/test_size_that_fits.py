@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/tests/test_size_that_fits.py
+# WARP3/warp2/work/side/tests/test_size_that_fits.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/tests/test_size_that_fits.py
+#  Pathway   : WARP3/warp2/work/side/tests/test_size_that_fits.py
 #  Used by   : pytest (warp2/run_tests.py); CHECK_FIXES.bat.
 #  Uses      : warp2/work/side/size_that_fits.py.
 #  Description: the ladder's top is the biggest rung whose measured lesson cost fits a turn; an unmeasured rung fits;

@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_a_picture_part_reads_through_the_scale.py
+# WARP3/projects/behemoth_eye/eye/tests/test_a_picture_part_reads_through_the_scale.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/tests/test_a_picture_part_reads_through_the_scale.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/tests/test_a_picture_part_reads_through_the_scale.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : eye/warp_eye.py (EyeBook, EyePart), eye/concepts.py (ConceptBook.measured, picture_scale); torch.
 #  Description:

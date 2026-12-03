@@ -1,13 +1,15 @@
-# WARP2/warp2/webs/eat_old.py
+# WARP3/warp2/webs/eat_old.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/webs/eat_old.py
+#  Pathway   : WARP3/warp2/webs/eat_old.py
 #  Used by   : warp2/webs/builder.py (waits for it, then keeps it caught up),
 #              warp2/run.py (`eat_old_webs`, run by EAT_OLD_WEBS.bat),
 #              warp2/webs/tests/test_eat_old.py.
-#  Uses      : warp2/store/web_membership.py (the old webs' rules — read only),
-#              warp2/store/overgraph.py (carry — the existing tag system),
-#              warp2/store/store.py (the fact view, read), warp2/webs/home.py.
+#  Uses      : warp2/store/web_membership.py (the old webs' rules, and the
+#              two questions asked of the KG with them - read only;
+#              BUILD_LOG 1638c), warp2/store/overgraph.py (carry — the
+#              existing tag system), warp2/store/store.py (writing_many:
+#              the catch-up's tags under one hold), warp2/webs/home.py.
 #  Description:
 #    The new webs eat the old ones, keeping everything they held:
 #      1. a copy of the old webs as they stand, in state/webs/old/: their
@@ -75,39 +77,21 @@ def distribution(store, since: str = "", subjects=None) -> dict:
     worked out by the rules. So the whole of their structure is this count,
     read by the rules themselves. With `since`, only things with a fact
     recorded since then; with `subjects`, only those things.
+
+    Intention (BUILD_LOG 1638c): asked of the store's package, where the old
+    webs' rules are (web_membership.live_by_web) - the connection web never
+    reads the store's view itself, so it keeps working when the store answers
+    from its corpus form.
     """
     from warp2.store import web_membership as membership
-    if subjects is not None:
-        out: dict = {}
-        subjects = list(subjects)
-        for start in range(0, len(subjects), 500):
-            part = subjects[start:start + 500]
-            marks = ",".join("?" * len(part))
-            out.update(_counts(store, membership, f"valid_to IS NULL AND subject IN ({marks})", part))
-        return out
-    where, args = "valid_to IS NULL", []
-    if since:
-        where += " AND subject IN (SELECT DISTINCT subject FROM fact WHERE recorded_at >= ?)"
-        args.append(since)
-    return _counts(store, membership, where, args)
-
-
-def _counts(store, membership, where: str, args) -> dict:
-    """Intention: the grouped count for one WHERE, as {thing: {web: n}}."""
-    out: dict = {}
-    for subject, web, n in store.view.rows(
-            f"SELECT subject, {membership.case()}, count(*) FROM fact WHERE {where} GROUP BY subject, web",
-            tuple(args)):
-        out.setdefault(str(subject), {})[str(web)] = int(n)
-    return out
+    return membership.live_by_web(store, since=since, subjects=subjects)
 
 
 def same_names(store, since: str = "") -> list:
-    """Intention: every same-name meeting the old joins wrote: (thing, the web it met in, the other thing)."""
-    where = "valid_to IS NULL AND attr LIKE 'same_name_in:%'" + (" AND recorded_at >= ?" if since else "")
-    return [(str(s), str(a).split(":", 1)[1], str(v))
-            for s, a, v in store.view.rows(f"SELECT subject, attr, value FROM fact WHERE {where}",
-                                           (since,) if since else ())]
+    """Intention: every same-name meeting the old joins wrote: (thing, the web it met in, the other thing) - asked of
+    the store's package with the old webs' rules (web_membership.same_name_meetings, BUILD_LOG 1638c)."""
+    from warp2.store import web_membership as membership
+    return membership.same_name_meetings(store, since=since)
 
 
 def crossings(dist: dict) -> dict:
@@ -171,7 +155,7 @@ def snapshot(store, state_dir, say=print) -> dict:
     return {"did": "copied", "things": len(dist), "same_names": len(met), "crossings": len(crossed)}
 
 
-def take(con, overgraph, subject: str, webs: dict) -> int:
+def take(con, overgraph, subject: str, webs: dict, apart_all: set | None = None) -> int:
     """One thing taken in: tagged with each old web it is in, and a member of each by its share.
 
     Intention: the tag first (the existing tag system), then the new web.
@@ -185,13 +169,75 @@ def take(con, overgraph, subject: str, webs: dict) -> int:
     total = sum(webs.values()) or 1
     con.execute(f"DELETE FROM member WHERE subject = ? AND web LIKE '{OLD}:%'", (subject,))
     tagged = 0
+    rows = []
     for name, n in sorted(webs.items()):
         if n <= 0:
             continue
         if overgraph is not None:
             tagged += int(overgraph.carry(subject, TAG_ATTR, name).get("tags", 0))
-        if not arbiter.apart(con, name, subject):
-            con.execute("INSERT OR REPLACE INTO member VALUES (?, ?, ?)", (web_id(name), subject, n / total))
+        is_apart = ((name, subject) in apart_all) if apart_all is not None else arbiter.apart(con, name, subject)
+        if not is_apart:
+            rows.append((web_id(name), subject, n / total))
+    if rows:
+        con.executemany("INSERT OR REPLACE INTO member VALUES (?, ?, ?)", rows)
+    return tagged
+
+
+def _take_batch(con, overgraph, items: list, apart_all: set, spent: dict | None = None) -> int:
+    """Intention: take a batch of (subject, webs) into the new webs using bulk DELETE + executemany INSERT and a
+    preloaded `apart_all` set, eliminating per-subject SQLite N+1 overhead while producing identical rows.
+
+    Intention (Claude, 2026-11-23, measured: "take" 1,655-3,044 s a turn for 7,000-8,000 things even under one
+    hold): `spent`, when given, gains the seconds the overgraph's tags took ("tags"), the seconds the member rows
+    took ("rows") and how many (thing, web) pairs were carried ("pairs"), so the next fix is aimed at the part
+    that is slow and not guessed."""
+    prefix = f"tag:{TAG_ATTR}="
+    live = [(s, w) for s, w in items if not s.startswith(prefix)]
+    if not live:
+        return 0
+    spent = spent if spent is not None else {}
+    began = time.time()
+    marks = ",".join("?" * len(live))
+    con.execute(f"DELETE FROM member WHERE subject IN ({marks}) AND web LIKE '{OLD}:%'", [s for s, _ in live])
+    rows_seconds = time.time() - began
+    tags_seconds = 0.0
+    # Intention (BUILD_LOG 2227, measured: "tags" 2,238 s for 6,423 pairs, the time in one KG question per edge):
+    # the batch's edges that already stand are asked of the KG once, before the carries; its seconds are "ahead"
+    # and count in "tags", so the old and the new numbers compare.
+    if overgraph is not None and callable(getattr(overgraph, "ahead", None)):
+        began = time.time()
+        standing = overgraph.ahead([(s, TAG_ATTR, name) for s, webs in live for name, n in sorted(webs.items())
+                                    if n > 0])
+        # Intention (BUILD_LOG 2229, Codex 591 via Muse 2305): how many tag edges the batch asked about ("asked") and
+        # how many already stood ("standing"; the rest the carries state), so a tags-per-pair rate is read beside its
+        # work, never as a matched speedup.
+        spent["standing"] = spent.get("standing", 0) + int(standing or 0)
+        spent["asked"] = spent.get("asked", 0) + int(getattr(overgraph, "asked_last", 0) or 0)
+        ahead_seconds = time.time() - began
+        tags_seconds += ahead_seconds
+        spent["ahead"] = round(spent.get("ahead", 0.0) + ahead_seconds, 3)
+    pairs = 0
+    tagged = 0
+    rows = []
+    for subject, webs in live:
+        total = sum(webs.values()) or 1
+        for name, n in sorted(webs.items()):
+            if n <= 0:
+                continue
+            if overgraph is not None:
+                began = time.time()
+                tagged += int(overgraph.carry(subject, TAG_ATTR, name).get("tags", 0))
+                tags_seconds += time.time() - began
+                pairs += 1
+            if (name, subject) not in apart_all:
+                rows.append((web_id(name), subject, n / total))
+    if rows:
+        began = time.time()
+        con.executemany("INSERT OR REPLACE INTO member VALUES (?, ?, ?)", rows)
+        rows_seconds += time.time() - began
+    spent["tags"] = round(spent.get("tags", 0.0) + tags_seconds, 3)
+    spent["rows"] = round(spent.get("rows", 0.0) + rows_seconds, 3)
+    spent["pairs"] = spent.get("pairs", 0) + pairs
     return tagged
 
 
@@ -255,7 +301,9 @@ def eat(store, overgraph, state_dir, most: int | None = None, say=print) -> dict
     Intention: its place is written each time it says how far it has got, so
     stopping it loses at most what it did since the last line.
     """
+    from warp2.webs import arbiter
     con = db(state_dir)
+    apart_all = arbiter.apart_set(con)
     cursor = int(_meta(con, "old_cursor", "0") or 0)
     total = int(_meta(con, "old_total", "0") or 0)
     path = home(state_dir) / "distribution.jsonl"
@@ -268,7 +316,7 @@ def eat(store, overgraph, state_dir, most: int | None = None, say=print) -> dict
             if most is not None and done >= most:
                 break
             row = json.loads(line)
-            tagged += take(con, overgraph, row["subject"], row["webs"])
+            tagged += take(con, overgraph, row["subject"], row["webs"], apart_all=apart_all)
             done += 1
             if time.time() - last >= 2.0:
                 _set(con, "old_cursor", cursor + done)
@@ -296,8 +344,29 @@ def eaten(state_dir) -> bool:
         con.close()
 
 
-def catch_up(store, overgraph, state_dir) -> dict:
-    """Intention: what the old rules would put in a web since the last look, taken in the same way."""
+class _Parts:
+    """Intention: the seconds each part of a catch-up took, so the slow part is named on the receipt
+    (Claude, 2026-11-20: catch_up took 2000 to 9900 s a turn and held the whole loop, with no word of
+    which part)."""
+
+    def __init__(self):
+        """Intention: no part timed yet; the clock starts now, at the start of the catch-up."""
+        self.seconds: dict = {}
+        self._at = time.time()
+
+    def done(self, name: str) -> None:
+        """Intention: the time since the last part, put on this part's name."""
+        now = time.time()
+        self.seconds[name] = round(self.seconds.get(name, 0.0) + now - self._at, 3)
+        self._at = now
+
+
+def catch_up(store, overgraph, state_dir, say=print) -> dict:
+    """Intention: what the old rules would put in a web since the last look, taken in the same way.
+
+    Intention (Claude, 2026-11-20): each part is timed onto the answer ("seconds"), and the taking-in
+    says how far it has got once a minute, so a long catch-up is seen moving and its slow part is known.
+    """
     from warp2.util import now_iso
     con = db(state_dir)
     since = _meta(con, "old_snapshot_at")
@@ -305,8 +374,11 @@ def catch_up(store, overgraph, state_dir) -> dict:
         con.close()
         return {"things": 0, "same_names": 0, "why": "the old webs were never copied"}
     at = now_iso()
+    parts = _Parts()
     dist = distribution(store, since=since)
+    parts.done("distribution")
     met = same_names(store, since=since)
+    parts.done("same_names")
     with con:
         # Intention: a full count the first time and once a day after, so
         # the stored crossings start true and anything else that moved an
@@ -315,17 +387,41 @@ def catch_up(store, overgraph, state_dir) -> dict:
         if time.time() - float(_meta(con, "old_cross_full_at", "0") or 0) >= FULL_COUNT_EVERY:
             _crossings(con)
             _set(con, "old_cross_full_at", time.time())
+            parts.done("full_count")
         before = _pairs(con, dist)
-        for subject, webs in dist.items():
-            take(con, overgraph, subject, webs)
+        parts.done("pairs")
+        from warp2.webs import arbiter
+        apart_all = arbiter.apart_set(con)
+        last = time.time()
+        items = list(dist.items())
+        # Intention (2026-11-22, measured: "take" 3,233 s of a 5,749 s webs turn for 8,511 things): each tag the
+        # overgraph carries is a fact, and a fact written alone takes the lane lock, re-reads the lane's tail and
+        # syncs the disk (store.py _BatchHold: 429,074 joins once meant 17 hours). The facts are written under one
+        # hold - the same facts, in the same order; the hold is let go and taken again between writes, so another
+        # process waits a moment, never the whole catch-up.
+        from warp2.store.store import writing_many
+        spent: dict = {}
+        with writing_many(store):
+            for start in range(0, len(items), 500):
+                batch = items[start:start + 500]
+                _take_batch(con, overgraph, batch, apart_all, spent)
+                if time.time() - last >= 60.0:
+                    last = time.time()
+                    say(f"  catch-up: {min(start + len(batch), len(items))} of {len(items)} things taken in")
+        parts.done("take")
         con.executemany("INSERT OR IGNORE INTO given_link VALUES (?, ?, ?)",
                         [(min(s, o), max(s, o), f"same name, in the old {w} web") for s, w, o in met if s != o])
         if dist:
-            _shift_crossings(con, before, _pairs(con, dist))
+            after = _pairs(con, dist)
+            parts.done("pairs")
+            _shift_crossings(con, before, after)
             _sizes(con)
         _set(con, "old_snapshot_at", at)
+    parts.done("write")
     con.close()
-    return {"things": len(dist), "same_names": len(met)}
+    # Intention (Claude, 2026-11-23): what "take" was spent on - the overgraph's tags, the member rows, and how
+    # many (thing, web) pairs - is on the answer beside the parts' seconds.
+    return {"things": len(dist), "same_names": len(met), "seconds": parts.seconds, "take": spent}
 
 
 def given_links(state_dir) -> list:

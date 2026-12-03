@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_an_error_is_said_not_used_as_an_answer.py
+# WARP3/projects/behemoth_eye/eye/tests/test_an_error_is_said_not_used_as_an_answer.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/tests/test_an_error_is_said_not_used_as_an_answer.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/tests/test_an_error_is_said_not_used_as_an_answer.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : eye/warp_pictures.py (_see_words, _draw_condition), eye/warp_eye.py (sync_from_kg_blocks),
 #              pairs/value_loss.py, pairs/pop_net.py (restore), warp2/work/side/turns.py (the step's clock),

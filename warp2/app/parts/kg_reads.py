@@ -1,7 +1,7 @@
-# WARP2/warp2/app/parts/kg_reads.py
+# WARP3/warp2/app/parts/kg_reads.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/app/parts/kg_reads.py
+#  Pathway   : WARP3/warp2/app/parts/kg_reads.py
 #  Used by   : warp2/app/pages/knowledge.py (highlight a web; a thing's
 #              neighbourhood and facts), warp2/app/pages/webs.py (a web's members).
 #  Uses      : warp2/webs/home.py (the webs file), warp2/store/store.py (read

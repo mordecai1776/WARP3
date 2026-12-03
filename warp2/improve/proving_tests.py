@@ -1,7 +1,7 @@
-# WARP2/warp2/improve/proving_tests.py
+# WARP3/warp2/improve/proving_tests.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/improve/proving_tests.py
+#  Pathway   : WARP3/warp2/improve/proving_tests.py
 #  Used by   : warp2/improve/proof.py.
 #  Uses      : warp2/record/guards.py (GOVERNED_PATHS), stdlib pathlib.
 #  Description:

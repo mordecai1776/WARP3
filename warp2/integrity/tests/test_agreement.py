@@ -1,7 +1,7 @@
-# WARP2/warp2/integrity/tests/test_agreement.py
+# WARP3/warp2/integrity/tests/test_agreement.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/integrity/tests/test_agreement.py
+#  Pathway   : WARP3/warp2/integrity/tests/test_agreement.py
 #  Used by   : pytest.
 #  Uses      : warp2/integrity/agree.py, warp2/store/store.py.
 #  Description:

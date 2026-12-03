@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/tests/test_a_passed_picture_turn_is_measured.py
+# WARP3/warp2/work/side/tests/test_a_passed_picture_turn_is_measured.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/tests/test_a_passed_picture_turn_is_measured.py
+#  Pathway   : WARP3/warp2/work/side/tests/test_a_passed_picture_turn_is_measured.py
 #  Used by   : pytest (and the plain runner on the VM).
 #  Uses      : warp2/work/side/asked.py (AskedImageStep, reader_rise),
 #              warp2/work/side/progress.py (turn_progress).

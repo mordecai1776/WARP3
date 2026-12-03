@@ -1,7 +1,7 @@
-# WARP2/warp2/house/tests/test_the_house_holds_models_inside_the_warp.py
+# WARP3/warp2/house/tests/test_the_house_holds_models_inside_the_warp.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/house/tests/test_the_house_holds_models_inside_the_warp.py
+#  Pathway   : WARP3/warp2/house/tests/test_the_house_holds_models_inside_the_warp.py
 #  Used by   : pytest.
 #  Uses      : warp2/house/{shelf,keeper,house,server,client,image_runner,
 #              text_runner,tag_lessons,tag_lora,fetch_model}.py,
@@ -174,11 +174,21 @@ def test_a_language_model_answers_through_the_house_and_over_http(tmp_path, tiny
     print("\n  [OK] the tiny model answered in the house and over HTTP; an unknown model said why")
 
 
-def test_a_house_that_cannot_start_says_why(tmp_path):
-    """Intention: started where there is no WARP to run, the process ends and the client says so."""
+def test_a_house_that_cannot_start_says_why(tmp_path, monkeypatch):
+    """An ended startup says why, independent of inherited package import paths."""
     from warp2.house.client import HouseClient, HouseUnreachable
-    with pytest.raises(HouseUnreachable, match="ended as it started"):
-        HouseClient(tmp_path, tmp_path / "state").start()
+    from warp2.house.tests.owned_house import owned_house_processes
+    from warp2.record.quiet import quiet
+    import subprocess
+    import sys
+
+    def ends_at_start(self, log):
+        return subprocess.Popen([sys.executable, "-c", "raise SystemExit(2)"],
+                                stdout=log, stderr=subprocess.STDOUT, **quiet())
+    monkeypatch.setattr(HouseClient, "_spawn", ends_at_start)
+    with owned_house_processes(monkeypatch):
+        with pytest.raises(HouseUnreachable, match="ended as it started"):
+            HouseClient(tmp_path, tmp_path / "state").start()
 
 
 def test_a_picture_model_draws(tmp_path):

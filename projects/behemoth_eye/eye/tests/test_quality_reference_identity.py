@@ -1,5 +1,5 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_quality_reference_identity.py
-# Pathway   : WARP2 / Eye / painter diagnostics / evaluated reference identity.
+# WARP3/projects/behemoth_eye/eye/tests/test_quality_reference_identity.py
+# Pathway   : WARP3 / Eye / painter diagnostics / evaluated reference identity.
 # Used by   : pytest.
 # Uses      : eye/warp_pictures.py; Pillow, numpy, hashlib, types.
 # Description: actual assessment retains explicit seeds and byte-bound matches.

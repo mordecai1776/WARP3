@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/logic_problems.py
+# WARP3/warp2/ask/logic_problems.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/logic_problems.py
+#  Pathway   : WARP3/warp2/ask/logic_problems.py
 #  Used by   : warp2/work/side/logic.py (LogicStep — checked problems as the
 #              Eye's logic blocks), warp2/ask/tests/test_logic_problems_are_checked.py.
 #  Uses      : warp2/ask/logic_rules.py (the rules, the formulas, the

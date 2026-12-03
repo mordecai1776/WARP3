@@ -1,7 +1,7 @@
-# WARP2/warp2/record/chain.py
+# WARP3/warp2/record/chain.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/record/chain.py
+#  Pathway   : WARP3/warp2/record/chain.py
 #  Used by   : warp2/record/journal.py (every entry is linked here),
 #              warp2/record/receipts.py, and any audit that verifies a lane.
 #  Uses      : warp2/util.py (canonical, sha256_hex).

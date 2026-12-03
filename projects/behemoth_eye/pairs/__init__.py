@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/pairs/__init__.py
+# WARP3/projects/behemoth_eye/pairs/__init__.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/pairs/__init__.py
+#  Pathway   : WARP3/projects/behemoth_eye/pairs/__init__.py
 #  Used by   : the Eye (projects/behemoth_eye/eye) — every network in it — and
 #              the tests in this folder.
 #  Uses      : pop_source, fronts, targets, pop_net, pop_pair.

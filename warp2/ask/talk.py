@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/talk.py
+# WARP3/warp2/ask/talk.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/talk.py
+#  Pathway   : WARP3/warp2/ask/talk.py
 #  Used by   : warp2/ask/window.py, one call a turn.
 #  Uses      : warp2/ask/{knowing,thread,personality}.py,
 #              warp2/projects/capabilities.py, warp2/chat_learning/turns.py

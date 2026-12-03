@@ -1,11 +1,12 @@
-# WARP2/warp2/app/pages/pictures.py
+# WARP3/warp2/app/pages/pictures.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/app/pages/pictures.py
-#  Used by   : warp2/app/window.py.
+#  Pathway   : WARP3/warp2/app/pages/pictures.py
+#  Used by   : warp2/app/lean/parts.py.
 #  Uses      : warp2/app/chat_centre.py (shared — the Action Centre's picture
 #              rules), warp2/ask/{media,visual,image_triage}.py (read),
 #              warp2/app/parts/{page,cards,table,thumbs,worker}.py.
+#              warp2/tags/media/pictures.py (is_there, bytes_of, where_file_is - asked of the small form; BUILD_LOG 1597c);
 #  Description:
 #    Everything about pictures in one page: what needs his eye (pictures and
 #    references to confirm, turn down, or say he does not know — each answer
@@ -31,6 +32,7 @@ from warp2.app.parts.table import Table
 from warp2.app.parts.thumbs import PictureCard
 from warp2.app.parts.worker import later
 from warp2.record.swallowed import noted
+from warp2.tags.media import pictures
 
 
 def _flow() -> tuple:
@@ -157,7 +159,7 @@ class PicturesPage(Page):
             unsure = [it for it in ImageTriageHandler(state).list_uncertain()
                       if it.status in ("pending_triage", "analyzed")]
             waiting = [(k, v) for k, v in list(self.centre.pending_image_confirmations.items())
-                       if Path(v.get("path", "")).is_file()][:24]
+                       if pictures.is_there(v.get("path", ""))][:24]
             return {"made": made, "approved": approved, "unsure": unsure,
                     "waiting": waiting,
                     "queue": self.centre._load_image_queue()}
@@ -224,7 +226,7 @@ class PicturesPage(Page):
 
         # 3. Unsure triage
         self.unsure_panel.setVisible(bool(read["unsure"]))
-        current_unsure_ids = {str(it.id) for it in read["unsure"] if Path(it.path).is_file()}
+        current_unsure_ids = {str(it.id) for it in read["unsure"] if pictures.is_there(it.path)}
         for uid in list(self._unsure_cards.keys()):
             if uid not in current_unsure_ids:
                 c = self._unsure_cards.pop(uid, None)
@@ -234,7 +236,7 @@ class PicturesPage(Page):
 
         for it in read["unsure"]:
             uid = str(it.id)
-            if uid in self._unsure_cards or not Path(it.path).is_file():
+            if uid in self._unsure_cards or not pictures.is_there(it.path):
                 continue
             top = it.hypotheses[0]["concept"] if it.hypotheses else ""
             actions = ([(f"It is {top}", lambda i=it.id, c=top: self.centre._resolve_triage_action(i, c))] if top else
@@ -248,7 +250,7 @@ class PicturesPage(Page):
 
         # 4. Made pictures (incremental additions with truthful attribution)
         current_made_paths = {str(Path(row["image_path"]).resolve()) for row in read["made"]
-                              if row.get("image_path") and Path(row["image_path"]).is_file()}
+                              if row.get("image_path") and pictures.is_there(row["image_path"])}
         for p in list(self._made_cards.keys()):
             if p not in current_made_paths:
                 c = self._made_cards.pop(p, None)
@@ -259,7 +261,7 @@ class PicturesPage(Page):
         approved_paths = read.get("approved", set())
         for row in read["made"]:
             p_str = row.get("image_path")
-            if not p_str or not Path(p_str).is_file():
+            if not p_str or not pictures.is_there(p_str):
                 continue
             p_res = str(Path(p_str).resolve())
             if p_res in self._made_cards:
@@ -354,8 +356,9 @@ class PicturesPage(Page):
             for r in ImageAsks(self.feed.state).rows():
                 if r.get("id") == key or (fname and Path(r.get("image_path") or "").name == fname):
                     p = r.get("image_path")
-                    if p and Path(p).is_file():
-                        QDesktopServices.openUrl(QUrl.fromLocalFile(str(p)))
+                    at = pictures.where_file_is(p) if p else None
+                    if at is not None:
+                        QDesktopServices.openUrl(QUrl.fromLocalFile(str(at)))
                         return
         except Exception as exc:
             noted("warp2/app/pages/pictures.py:PicturesPage._open_queue_image", exc)

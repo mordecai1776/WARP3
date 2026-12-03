@@ -1,8 +1,8 @@
-# WARP2/warp2/app/__main__.py
+# WARP3/warp2/app/__main__.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/app/__main__.py
-#  Used by   : `python -m warp2.app [root] [state]` (WARP2.bat).
+#  Pathway   : WARP3/warp2/app/__main__.py
+#  Used by   : `python -m warp2.app [root] [state]` (WARP3.bat).
 #  Uses      : warp2/app/main.py (launch).
 #  Description:
 #    Opens the one window.

@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/tests/test_logic_problems_are_checked.py
+# WARP3/warp2/ask/tests/test_logic_problems_are_checked.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/tests/test_logic_problems_are_checked.py
+#  Pathway   : WARP3/warp2/ask/tests/test_logic_problems_are_checked.py
 #  Used by   : pytest (RUN_TESTS.bat, CHECK_FIXES.bat).
 #  Uses      : warp2/ask/logic_problems.py, warp2/ask/logic_rules.py,
 #              warp2/train/block_sides.py (sides — what the Eye is taught),
@@ -58,12 +58,17 @@ def test_as_a_block_only_the_words_differ():
     (right_tags, right, _), (wrong_tags, wrong, _) = sides(block)
     assert (right, wrong) == ("right", "wrong") and block.domain == "logic"
 
+    def words(tag) -> str:
+        """Intention (BUILD_LOG 1593c): the words a tag holds as a tag tree, read back; "" when it holds none."""
+        from warp2.tags.dehydrated.text_tree import text_of
+        return "".join(text_of(inner["dehydrated_tags"]) for inner in tag.get("holds", []) if "dehydrated_tags" in inner)
+
     def without_words(tags):
-        return sorted((t["name"], t["weight"]) for t in tags if "says" not in t)
+        return sorted((t["name"], t["weight"]) for t in tags if not words(t))
 
     assert without_words(right_tags) == without_words(wrong_tags)
-    assert [t["says"] for t in right_tags if "says" in t] == [problem.valid]
-    assert [t["says"] for t in wrong_tags if "says" in t] == [problem.invalid]
+    assert [words(t) for t in right_tags if words(t)] == [problem.valid]
+    assert [words(t) for t in wrong_tags if words(t)] == [problem.invalid]
     assert problem.rule not in str(block.positive) and problem.rule not in str(block.negative)
 
 

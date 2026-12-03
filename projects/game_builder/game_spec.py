@@ -1,7 +1,7 @@
-# WARP2/projects/game_builder/game_spec.py
+# WARP3/projects/game_builder/game_spec.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/game_builder/game_spec.py
+#  Pathway   : WARP3/projects/game_builder/game_spec.py
 #  Used by   : warp2/work/side/games.py (one copy read a turn),
 #              projects/game_builder/commission.py (the spec goes into the
 #              build work), projects/game_builder/game_measure.py and

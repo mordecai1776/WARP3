@@ -1,7 +1,7 @@
-# WARP2/projects/centering_image/tests/test_reader_compares_with_a_real_picture.py
+# WARP3/projects/centering_image/tests/test_reader_compares_with_a_real_picture.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/centering_image/tests/test_reader_compares_with_a_real_picture.py
+#  Pathway   : WARP3/projects/centering_image/tests/test_reader_compares_with_a_real_picture.py
 #  Used by   : pytest (the centering_image test run).
 #  Uses      : projects/centering_image/readers.py (OllamaReader, combine),
 #              projects/centering_image/yes_chance.py.

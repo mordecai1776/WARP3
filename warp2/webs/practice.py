@@ -1,7 +1,7 @@
-# WARP2/warp2/webs/practice.py
+# WARP3/warp2/webs/practice.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/webs/practice.py
+#  Pathway   : WARP3/warp2/webs/practice.py
 #  Used by   : warp2/webs/builder.py (turn — the "practice" part),
 #              warp2/work/loop.py (Loop.tags_helped — PracticeUse.credit),
 #              warp2/webs/tests/test_the_practice_web.py.
@@ -457,7 +457,7 @@ def write(state_dir, store, root=None) -> dict:
     """One turn of the practice web; what it did.
 
     Intention: `root` is the tree; when not given it is the folder that
-    holds the state folder (WARP2/state -> WARP2), as the warp lays it out.
+    holds the state folder (WARP3/state -> WARP3), as the warp lays it out.
     """
     from warp2.webs.practice_sources import AndrewsWords, BuildRecord, Neighbours, TreeRules
     root = Path(root) if root is not None else Path(state_dir).resolve().parent

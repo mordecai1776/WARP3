@@ -1,11 +1,11 @@
-# WARP2/projects/behemoth_eye/eye/heads/tag_tokens.py
+# WARP3/projects/behemoth_eye/eye/heads/tag_tokens.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/heads/tag_tokens.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/heads/tag_tokens.py
 #  Used by   : heads/web.py (the web head reads tags through this).
 #  Uses      : numpy; (stdlib) hashlib, json, dataclasses, collections.abc.
 #  Description:
-#    Reading tags as tokens. A tag — WARP2's formed tag {name, says, why,
+#    Reading tags as tokens. A tag — WARP3's formed tag {name, says, why,
 #    weight, holds}, or a plain named number — becomes a TagToken: its
 #    name, its weight, what it holds (tokens too), and everything else it
 #    carries kept exactly (`rest`). How tokens become the Eye's input — a

@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/practice_child.py
+# WARP3/warp2/work/side/practice_child.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/practice_child.py
+#  Pathway   : WARP3/warp2/work/side/practice_child.py
 #  Used by   : warp2/work/side/practice.py (PracticeStep.child),
 #              warp2/work/side/tests/test_practice_runs_the_eye_in_a_child.py.
 #  Uses      : warp2/make/practice.py (eye, _passed_at), warp2/make/ledger.py

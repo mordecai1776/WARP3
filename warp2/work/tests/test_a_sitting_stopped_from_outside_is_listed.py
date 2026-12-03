@@ -1,7 +1,7 @@
-# WARP2/warp2/work/tests/test_a_sitting_stopped_from_outside_is_listed.py
+# WARP3/warp2/work/tests/test_a_sitting_stopped_from_outside_is_listed.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/tests/test_a_sitting_stopped_from_outside_is_listed.py
+#  Pathway   : WARP3/warp2/work/tests/test_a_sitting_stopped_from_outside_is_listed.py
 #  Used by   : pytest (stdlib only; also runs without pytest).
 #  Uses      : warp2/work/session.py (sittings, FORCED_STOP, RESTART_FORCED,
 #              UNKNOWN_CAUSE).

@@ -1,12 +1,14 @@
-# WARP2/warp2/refine/modality.py
+# WARP3/warp2/refine/modality.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/refine/modality.py
+#  Pathway   : WARP3/warp2/refine/modality.py
 #  Used by   : warp2/refine/rows.py (what media a row carries),
 #              warp2/refine/refinery.py (every row given features the learner
 #              can read, whatever its modality; what could not be read is
 #              reported and asked for).
 #  Uses      : PIL (images), stdlib hashlib, io, json, math, pathlib, urllib.
+#              warp2/tags/media/pictures.py (open_picture - a picture is opened
+#              from its small form first; BUILD_LOG 1591c);
 #  Description:
 #    Every modality turned into something the refinery's learner can read.
 #    Text is read as it is. Numbers become one token per field and size.
@@ -20,6 +22,7 @@
 #    output, "but only where needed".
 # ============================================================================
 from __future__ import annotations
+from warp2.tags.media.pictures import open_picture
 
 import hashlib
 import io
@@ -134,7 +137,7 @@ class Readers:
         try:
             from PIL import Image
             data = Path(src).read_bytes() if Path(src).is_file() else self.fetch(src)
-            with Image.open(io.BytesIO(data)) as image:
+            with open_picture(io.BytesIO(data)) as image:
                 width, height = image.size
                 grid = image.convert("RGB").resize((4, 4))
                 cells = [f"img{i}_{r // 64}{g // 64}{b // 64}" for i, (r, g, b) in enumerate(grid.getdata())]

@@ -1,7 +1,7 @@
-# WARP2/warp2/make/tests/test_every_model_plays_a_role_until_measured.py
+# WARP3/warp2/make/tests/test_every_model_plays_a_role_until_measured.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/make/tests/test_every_model_plays_a_role_until_measured.py
+#  Pathway   : WARP3/warp2/make/tests/test_every_model_plays_a_role_until_measured.py
 #  Used by   : pytest.
 #  Uses      : warp2/make/agents/who.py (who, played), warp2/make/ledger.py.
 #  Description:

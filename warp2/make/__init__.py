@@ -1,7 +1,7 @@
-# WARP2/warp2/make/__init__.py
+# WARP3/warp2/make/__init__.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/make/__init__.py
+#  Pathway   : WARP3/warp2/make/__init__.py
 #  Used by   : warp2/work/loop.py (the make cycle, for work that makes a new
 #              file), warp2/work/phases.py (the action cycle's phases).
 #  Uses      : nothing itself — each file here is one small part.

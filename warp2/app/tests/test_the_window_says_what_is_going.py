@@ -1,7 +1,7 @@
-# WARP2/warp2/app/tests/test_the_window_says_what_is_going.py
+# WARP3/warp2/app/tests/test_the_window_says_what_is_going.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/app/tests/test_the_window_says_what_is_going.py
+#  Pathway   : WARP3/warp2/app/tests/test_the_window_says_what_is_going.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : warp2/app/parts/standing_words.py, warp2/app/pages/capability.py (ENDED).
 #  Description:
@@ -43,6 +43,19 @@ def test_paused_for_memory_says_what_it_waits_for():
              "health": {"memory_said": {"last": {"free_mb": 1445, "waiting": True}}}}
     text, colour, button = words.pill(stand)
     assert text == "⏸ Paused for memory (1445 MB free, needs 3201 MB)" and colour == theme.WARN
+
+
+def test_a_tight_room_says_it_is_running_small_not_paused():
+    """Intention (Andrew, 2026-11-29 19:00: "it should adapt to what is there with what it is doing"; BUILD_LOG
+    2439): the warp does not pause for memory any more. A short room is said as what it is - running, on the work
+    that fits the room - with the room it keeps for the rest of the machine, so the tightness is still seen."""
+    stand = {"running": True, "floor_mb": 2000,
+             "health": {"runner_alive": True, "memory_said": {"last": {"free_mb": 900, "tight": True,
+                                                                       "waiting": False}}}}
+    text, colour, button = words.pill(stand)
+    assert text == "● Running small - room is tight (900 MB free, keeps 2000 MB for the rest of the machine)"
+    assert colour == theme.WARN and button == "Stop"
+
 
 
 def test_cannot_tell_never_offers_start():

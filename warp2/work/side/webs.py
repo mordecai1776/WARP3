@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/webs.py
+# WARP3/warp2/work/side/webs.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/webs.py
+#  Pathway   : WARP3/warp2/work/side/webs.py
 #  Used by   : warp2/work/side/turns.py (the side-step rotation).
 #  Uses      : warp2/store/web_keeper.py (the reading of every web),
 #              warp2/store/web_fill.py (one web's look at the outside world),

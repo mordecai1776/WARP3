@@ -1,7 +1,7 @@
-# WARP2/warp2/work/hands.py
+# WARP3/warp2/work/hands.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/hands.py
+#  Pathway   : WARP3/warp2/work/hands.py
 #  Used by   : the loop, which uses a hand instead of a model whenever the kind
 #              of work says it does not need one.
 #  Uses      : warp2/gate/contracts.py (which kinds are decidable),

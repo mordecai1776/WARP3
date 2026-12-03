@@ -1,5 +1,5 @@
-# WARP2/warp2/work/side/tests/test_every_proof_check_trains.py
-# Pathway   : WARP2/warp2/work/side/tests/test_every_proof_check_trains.py
+# WARP3/warp2/work/side/tests/test_every_proof_check_trains.py
+# Pathway   : WARP3/warp2/work/side/tests/test_every_proof_check_trains.py
 # Used by   : pytest (warp2/run_tests.py); CHECK_FIXES.bat.
 # Uses      : side/proofs.py; gate/proof.py; stdlib json/pathlib/types; pytest.
 # Description: every proof check is written down and is a training block, pass or fail; a part that cannot be taught
@@ -45,11 +45,11 @@ def test_proof_child_capture_home_is_isolated_and_cleaned(tmp_path, monkeypatch)
     """Intention: a proof child cannot inherit a production capture target."""
     seen = []
     live = tmp_path / "live"
-    monkeypatch.setenv("WARP2_RAW_CAPTURE_DIR", str(live))
+    monkeypatch.setenv("WARP3_RAW_CAPTURE_DIR", str(live))
 
     def run(command, seconds, **kwargs):
         """Intention: inspect the process boundary without starting a model or modifying live state."""
-        home = Path(kwargs["env"]["WARP2_RAW_CAPTURE_DIR"])
+        home = Path(kwargs["env"]["WARP3_RAW_CAPTURE_DIR"])
         assert home.is_dir() and home != live
         (home / "synthetic.json").write_text("{}")
         seen.append(home)

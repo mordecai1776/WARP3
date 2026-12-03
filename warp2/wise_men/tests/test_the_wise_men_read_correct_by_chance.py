@@ -1,7 +1,7 @@
-# WARP2/warp2/wise_men/tests/test_the_wise_men_read_correct_by_chance.py
+# WARP3/warp2/wise_men/tests/test_the_wise_men_read_correct_by_chance.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/wise_men/tests/test_the_wise_men_read_correct_by_chance.py
+#  Pathway   : WARP3/warp2/wise_men/tests/test_the_wise_men_read_correct_by_chance.py
 #  Used by   : pytest; the tiny runner on the Linux VM.
 #  Uses      : warp2/wise_men/ballot.py (vote, vote_read, CORRECT, paths),
 #              warp2/wise_men/rounds.py (WiseRound._poll), warp2/store/store.py,
@@ -73,9 +73,12 @@ def test_chance_wins_over_text_and_other_categories_stay():
 
 
 def test_without_chances_the_text_path_is_kept_and_named():
-    assert vote_read(TextOnly(), "a", "Judge these.", "answers", ITEMS) == {
+    # BUILD_LOG 2278: a ballot also says how it was heard; only ballot and path are this test's subject.
+    read = vote_read(TextOnly(), "a", "Judge these.", "answers", ITEMS)
+    assert {k: read[k] for k in ("ballot", "path")} == {
         "ballot": {CORRECT: {1: 0.5, 2: 0.5}, "clear": {1: 0.2, 2: 0.2}}, "path": TEXT}
-    assert vote_read(TextOnly(), "c", "Judge these.", "answers", ITEMS) == {"ballot": {}, "path": NONE}
+    read = vote_read(TextOnly(), "c", "Judge these.", "answers", ITEMS)
+    assert {k: read[k] for k in ("ballot", "path")} == {"ballot": {}, "path": NONE}
 
 
 def test_some_chances_are_mixed():

@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/personality.py
+# WARP3/warp2/ask/personality.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/personality.py
+#  Pathway   : WARP3/warp2/ask/personality.py
 #  Used by   : warp2/ask/talk.py, warp2/ask/window.py.
 #  Uses      : warp2/util.py (atomic_write_bytes, ensure_dir); stdlib json,
 #              pathlib, re.

@@ -1,7 +1,7 @@
-# WARP2/warp2/control/supervisor.py
+# WARP3/warp2/control/supervisor.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/control/supervisor.py
+#  Pathway   : WARP3/warp2/control/supervisor.py
 #  Used by   : warp2/control/watcher.py (expected-runner liveness checks).
 #  Uses      : warp2.util atomic writes; stdlib JSON, time, pathlib.
 #  Description:
@@ -15,6 +15,14 @@
 #  2026-10-28 (BUILD_LOG 824): a gate hung past its patience is ended (whole
 #    tree, by force) before the new start goes, so a hung gate no longer keeps
 #    its memory beside the new start's.
+#  2026-11-28 (BUILD_LOG 2346): the restart says how the runner ended - it
+#    sealed its sitting (and why, e.g. "the source changed": a planned reload)
+#    or it wrote no seal (ended mid-step). Seen: every "absent" restart since
+#    11-23 followed a seal for a source change, and builders hunted them as
+#    silent crashes because the record did not say so.
+#  2026-11-30 (BUILD_LOG 2468): every look also asks both readers at once;
+#    when both read nothing (runner {} and watcher None), the record says
+#    "both_blind" and both_blind.jsonl keeps the spell - said only.
 # ============================================================================
 """Conservative runner supervision for the restart watcher."""
 from __future__ import annotations
@@ -51,6 +59,9 @@ class RunnerSupervisor:
         self.gate_seen_since: float | None = None
         self.gates_ended: list = []
         self._loaded = False
+        # Intention (BUILD_LOG 2468): its own alarm for both readers blind at once, which no stale check sees.
+        from warp2.control.both_blind import BothBlind
+        self.blind = BothBlind(clock)
 
     def _fresh(self, path: Path) -> bool:
         """Intention: is this beat file recent enough to count the runner as alive; a missing file is not fresh."""
@@ -115,7 +126,10 @@ class RunnerSupervisor:
         attempt = len(self.attempt_history)
         self.next_at = now + min(BASE_BACKOFF * (2 ** (attempt - 1)), MAX_BACKOFF)
         self._record(files, "restarting")
-        return {"why": "supervisor: expected runner process is absent", "automatic": True}
+        why = "supervisor: expected runner process is absent"
+        # Intention (BUILD_LOG 2346): how the runner ended rides on the why, so a reload is not read as a crash
+        ended = HowItEnded.said(getattr(files, "state", None))
+        return {"why": f"{why}; {ended}" if ended else why, "automatic": True, "who": "supervisor"}
 
     def _waiting_on_gate(self, hands, now: float) -> bool:
         """Intention: a start still in its regression gate is waited for, up to
@@ -163,6 +177,13 @@ class RunnerSupervisor:
                "healthy_since": self.healthy_since, "next_retry": self.next_at}
         if self.gates_ended:
             row["gates_ended"] = self.gates_ended
+        try:
+            # Intention (BUILD_LOG 2468): said in every state - a blind spell is not "healthy" or "missing".
+            spell = self.blind.look(files.state)
+            if spell:
+                row["both_blind"] = spell
+        except Exception:  # noqa: BLE001 — the alarm must never stop the supervisor's own record
+            pass
         if state == "healthy":
             # Intention (2026-10-31, Remy for Andrew): a fresh beat is not a step that is moving; a step far past
             # its own usual time is said here too. Said only — it restarts nothing (a long step may be real work).
@@ -174,6 +195,51 @@ class RunnerSupervisor:
             except Exception:  # noqa: BLE001
                 pass
         atomic_write_bytes(files.supervision, json.dumps(row, indent=1).encode("utf-8"))
+
+
+class HowItEnded:
+    """Reads the runner's last journal line to say how its run ended.
+
+    Intention (BUILD_LOG 2346): a runner that sealed its sitting ended on purpose (the seal says why: "the source
+    changed" is the planned reload); one whose last line is a step ended mid-step. Said only - it changes nothing.
+    """
+
+    TAIL_BYTES = 262144
+
+    @classmethod
+    def last(cls, state) -> dict:
+        """Intention: the journal's last whole entry, read from its tail only (the journal is large); {} if none."""
+        try:
+            path = Path(state) / "journals" / "continuous.jsonl"
+            with open(path, "rb") as handle:
+                handle.seek(0, 2)
+                size = handle.tell()
+                handle.seek(max(0, size - cls.TAIL_BYTES))
+                lines = handle.read().splitlines()
+        except (OSError, TypeError):  # fault: ok - an unreadable journal must never hold a restart back; the why stays plain
+            return {}
+        for line in reversed(lines):
+            try:
+                row = json.loads(line.decode("utf-8"))
+            except (ValueError, UnicodeDecodeError):
+                continue
+            if isinstance(row, dict):
+                return row
+        return {}
+
+    @classmethod
+    def said(cls, state) -> str:
+        """Intention: one plain line - sealed at <time> because <why>, or no seal after <last step> - or ""."""
+        if state is None:
+            return ""
+        row = cls.last(state)
+        if not row:
+            return ""
+        when = row.get("ts") or "an unknown time"
+        if row.get("verb") == "seal_session":
+            because = row.get("ended_because") or "no reason given"
+            return f"it sealed its sitting at {when} because {because}"
+        return f"it wrote no seal; its last line was {row.get('verb') or 'unknown'} at {when}"
 
 
 class HungGate:

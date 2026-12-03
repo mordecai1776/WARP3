@@ -1,7 +1,7 @@
-# WARP2/warp2/capability/tests/test_capability.py
+# WARP3/warp2/capability/tests/test_capability.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/capability/tests/test_capability.py
+#  Pathway   : WARP3/warp2/capability/tests/test_capability.py
 #  Used by   : pytest (RUN_TESTS.bat).
 #  Uses      : warp2/capability/{tasks,notes,examples,trial,project_maker}.py.
 #  Description:

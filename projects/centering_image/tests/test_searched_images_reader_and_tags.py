@@ -1,7 +1,7 @@
-# WARP2/projects/centering_image/tests/test_searched_images_reader_and_tags.py
+# WARP3/projects/centering_image/tests/test_searched_images_reader_and_tags.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/centering_image/tests/test_searched_images_reader_and_tags.py
+#  Pathway   : WARP3/projects/centering_image/tests/test_searched_images_reader_and_tags.py
 #  Used by   : unittest and pytest discovery.
 #  Uses      : readers.py, concept_terms.py, generator.py, trainer.py, research_source.py.
 #  Description:

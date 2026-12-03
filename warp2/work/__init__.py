@@ -1,7 +1,7 @@
-# WARP2/warp2/work/__init__.py
+# WARP3/warp2/work/__init__.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/__init__.py
+#  Pathway   : WARP3/warp2/work/__init__.py
 #  Used by   : the test suite; later, the loop that runs on top of it.
 #  Uses      : nothing at import time, by design.
 #  Description:

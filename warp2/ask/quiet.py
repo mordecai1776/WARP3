@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/quiet.py
+# WARP3/warp2/ask/quiet.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/quiet.py
+#  Pathway   : WARP3/warp2/ask/quiet.py
 #  Used by   : warp2/ask/window.py, which needs to READ the store to pick a
 #              model and must never WRITE to it.
 #  Uses      : nothing. It wraps whatever store it is handed.

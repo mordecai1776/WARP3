@@ -1,12 +1,12 @@
-# WARP2/warp2/gate/tests/test_the_gate_keeps_the_tree_rule.py
+# WARP3/warp2/gate/tests/test_the_gate_keeps_the_tree_rule.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/gate/tests/test_the_gate_keeps_the_tree_rule.py
+#  Pathway   : WARP3/warp2/gate/tests/test_the_gate_keeps_the_tree_rule.py
 #  Used by   : pytest.
 #  Uses      : warp2/gate/{checks,contracts}.py, warp2/integrity/discipline.py.
 #  Description:
 #    Fix 7.2 (check D12). The gate's header rule is the tree's own rule — the
-#    first line is "# WARP2/<path>" and the five fields are there by name —
+#    first line is "# WARP3/<path>" and the five fields are there by name —
 #    and the gate asks for an intention note on every part of the code it
 #    lets in (a test file says what it is for in its names).
 #  User intention (Andrew, project standard): "The pathway of the file should
@@ -19,8 +19,8 @@ from warp2.gate import checks as c
 from warp2.gate.contracts import CONTRACTS
 
 TARGET = "projects/thing/hold.py"
-HEADER = ("# WARP2/projects/thing/hold.py\n#\n"
-          "#  Pathway   : WARP2/projects/thing/hold.py\n"
+HEADER = ("# WARP3/projects/thing/hold.py\n#\n"
+          "#  Pathway   : WARP3/projects/thing/hold.py\n"
           "#  Used by   : projects/thing/run.py.\n"
           "#  Uses      : nothing.\n"
           "#  Description: holds a number at one or above.\n"

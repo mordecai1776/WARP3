@@ -1,7 +1,7 @@
-# WARP2/warp2/tests/test_a_stack_dump_is_not_a_sign_of_life.py
+# WARP3/warp2/tests/test_a_stack_dump_is_not_a_sign_of_life.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/tests/test_a_stack_dump_is_not_a_sign_of_life.py
+#  Pathway   : WARP3/warp2/tests/test_a_stack_dump_is_not_a_sign_of_life.py
 #  Used by   : pytest (RUN_TESTS.bat, CHECK_FIXES.bat).
 #  Uses      : run_tests.py (main, Watch, dump_line, command_for,
 #              PREFLIGHT_TESTS, TEST_LIMIT_SECONDS).

@@ -1,7 +1,7 @@
-# WARP2/warp2/train/training_blocks.py
+# WARP3/warp2/train/training_blocks.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/training_blocks.py
+#  Pathway   : WARP3/warp2/train/training_blocks.py
 #  Used by   : warp2/run.py, warp2/train/block_pairs.py, warp2/work/side/shared.py, warp2/ui/snapshot.py (the window),
 #              warp2/models/model_customizer.py, warp2/train/dataset.py.
 #  Uses      : warp2/util.py, warp2/store/store.py, warp2/train/block_analyzer.py,
@@ -836,7 +836,7 @@ class TrainingBlockIngestor:
     ) -> list[TrainingBlock]:
         """Pull weighted training blocks directly from the Knowledge Graph web and store.
 
-        Intention: everything trained in WARP2 pulls from weighted training blocks
+        Intention: everything trained in WARP3 pulls from weighted training blocks
         in the KG. The KG links each block to its domain, canonical concept,
         modality, and negative boundary. When the Store is available, live
         evaluation grades and facts on the block (passed/score/faults/movement_score/is_repetitive)

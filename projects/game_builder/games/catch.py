@@ -1,7 +1,7 @@
-# WARP2/projects/game_builder/games/catch.py
+# WARP3/projects/game_builder/games/catch.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/game_builder/games/catch.py
+#  Pathway   : WARP3/projects/game_builder/games/catch.py
 #  Used by   : projects/game_builder/library.py, projects/game_player/coded_arena.py.
 #  Uses      : random.
 #  Description:
@@ -20,7 +20,7 @@ MAX_STEPS = 120
 
 
 class Game:
-    """Arcade catch game conforming strictly to the WARP2 game interface."""
+    """Arcade catch game conforming strictly to the WARP3 game interface."""
 
     def __init__(self, seed: int = 0) -> None:
         self._rng = random.Random(seed)

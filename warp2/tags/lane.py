@@ -1,8 +1,9 @@
-# WARP2/warp2/tags/lane.py
+# WARP3/warp2/tags/lane.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/tags/lane.py
+#  Pathway   : WARP3/warp2/tags/lane.py
 #  Used by   : warp2/store/store.py (open_lane — the KG's durable record),
+#              warp2/store/small_kg/slow.py (records_of),
 #              warp2/store/reader.py (lane_path), warp2/tags/convert.py.
 #  Uses      : warp2/record/journal.py (Journal — chain, lock, rotation),
 #              warp2/record/chain.py, warp2/tags/facts.py.
@@ -93,6 +94,12 @@ def _unpacked(entry: dict, evidence) -> tuple:
     return records, body.get("act")
 
 
+def records_of(entry: dict, evidence=None) -> tuple:
+    """Intention (BUILD_LOG 1656c): (records, act) of a stored entry - its tags, fetched back from the evidence when
+    the lane kept them there - for a reader that reads the tags themselves (the small KG's slow way)."""
+    return _unpacked(entry, evidence)
+
+
 def as_fact(entry: dict, evidence=None) -> dict:
     """The fact entry a tag entry says, with the lane's own seq, time and links.
 
@@ -116,11 +123,50 @@ class TagLane(Journal):
         """Intention: a Journal whose entries are tags; `resolve(key)` gives the fact a key stands for, to end it."""
         super().__init__(path, evidence)
         self.resolve = resolve
+        # Intention (BUILD_LOG 2399): the open segment's small form, grown a line at a time. Made at the first
+        # line, not here, so opening the lane reads no book.
+        self._live_small = None
+        self._live_small_off = False
 
     def append(self, payload: dict) -> dict:
         """Intention: one fact written as its tags; handed back as the fact it says, read from what was stored."""
         stored = super().append(body_of(payload, self.resolve))
+        self._to_live_small()
         return as_fact(stored, self.evidence)
+
+    def live_small(self):
+        """Intention (BUILD_LOG 2399): the open segment's small form, opened the first time it is wanted; None once
+        keeping it has failed (the lane itself is never held up by it)."""
+        if self._live_small is None and not self._live_small_off:
+            from warp2.tags.dehydrated.live_small import LiveSmall
+            self._live_small = LiveSmall(self.path.parent)
+        return self._live_small
+
+    def _to_live_small(self) -> None:
+        """Intention (BUILD_LOG 2399; Andrew 2026-11-28 14:43: "nothing should be able to go into it unless it is
+        dehydrated"): the line just written also written small, as it goes in. THE LANE COMES FIRST: the fact is
+        already written and handed back, so a failure here is said once and this is left off for the rest of the
+        sitting rather than raising into the warp's write path."""
+        line = getattr(self, "_line_written", b"")
+        if not line or self._live_small_off:
+            return
+        try:
+            small = self.live_small()
+            if getattr(self, "_rotated", False):
+                small.closed(getattr(self, "_rotated_to", ""))
+                self._rotated, self._rotated_to = False, ""
+            small.add(line)
+        except Exception as trouble:  # noqa: BLE001 - the lane must not be held up by a second form of its line
+            from warp2.record.swallowed import noted
+            noted("warp2/tags/lane.py:TagLane._to_live_small", trouble)
+            self._live_small, self._live_small_off = None, True
+
+    # Intention (BUILD_LOG 2416): the small form is NOT written on every sync of the lane. It was (2399), so the
+    # two would never stand far apart - but each writing costs disk syncs of its own, and the KG's writes go
+    # through OneDrive where a sync is dear: warp2/store/tests/test_kg_batch_write.py measured 5 where a batch is
+    # meant to cost 3. The form goes down every `every` lines and, above all, at the close of a segment
+    # (live_small.closed), which is the moment what is set aside must cover the whole segment. Nothing of the
+    # record rides on it: the record's lines are this lane's own file.
 
     def fact_entries(self):
         """Intention: every entry, oldest first, as the fact it says."""

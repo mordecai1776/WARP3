@@ -1,7 +1,7 @@
-# WARP2/warp2/train/competence.py
+# WARP3/warp2/train/competence.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/competence.py
+#  Pathway   : WARP3/warp2/train/competence.py
 #  Used by   : warp2/work/loop.py (how much of the machine's time training gets).
 #  Uses      : warp2/train/mistakes.py (the running tally at the door),
 #              warp2/settings.py.
@@ -42,13 +42,13 @@ from warp2.train.mistakes import Mistakes
 # answer is "not measured", and an unmeasured machine trains at the ceiling,
 # because one that has not yet shown it can do anything is exactly the case
 # Andrew described as "a lot at first".
-LEAST = fraction("WARP2_COMPETENCE_LEAST", 5.0, minimum=1.0)
+LEAST = fraction("WARP3_COMPETENCE_LEAST", 5.0, minimum=1.0)
 
 # The most of the machine's time training may have, and the least. The ceiling
 # is "most of what it does"; the floor is the twentieth the loop already gave
 # it, which is where a machine that no longer makes mistakes ends up.
-MOST_TIME = fraction("WARP2_TRAIN_SHARE_MOST", 0.8, minimum=0.05)
-LEAST_TIME = fraction("WARP2_TRAIN_SHARE_LEAST", 0.05, minimum=0.001)
+MOST_TIME = fraction("WARP3_TRAIN_SHARE_MOST", 0.8, minimum=0.05)
+LEAST_TIME = fraction("WARP3_TRAIN_SHARE_LEAST", 0.05, minimum=0.001)
 
 
 class Competence:

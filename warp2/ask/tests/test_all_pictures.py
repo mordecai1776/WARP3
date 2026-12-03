@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/tests/test_all_pictures.py
+# WARP3/warp2/ask/tests/test_all_pictures.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/tests/test_all_pictures.py
+#  Pathway   : WARP3/warp2/ask/tests/test_all_pictures.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : warp2/ask/all_pictures.py; numpy, PIL.
 #  Description:

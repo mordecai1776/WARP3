@@ -1,7 +1,7 @@
-# WARP2/warp2/house/tag_lora.py
+# WARP3/warp2/house/tag_lora.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/house/tag_lora.py
+#  Pathway   : WARP3/warp2/house/tag_lora.py
 #  Used by   : warp2/work/side/house_steps.py (TagLoraStep, run in a fenced
 #              child).
 #  Uses      : warp2/house/{shelf,tag_lessons,text_runner}.py,
@@ -213,6 +213,7 @@ class TagLora:
                     "why": f"too big to teach whole in this room ({placed['size'] >> 20} MB)"}
         log = TurnLog(self.adapter)
         turn = log.began(self.entry, self.adapter, new, len(held), placed["where"])
+        self._turn = turn
         model, tokenizer = self._load(placed["where"])
         # Intention (Andrew, 2026-11-09 22:53: "All work on the warp should use a set amount of compute and be built
         # to do so"; 2026-11-10 17:10: "Put it in everywhere"; BUILD_LOG 1513): A TURN TEACHES ONLY WHAT FITS IN IT.
@@ -331,6 +332,10 @@ class TagLora:
         import torch
         ids, labels = self._pair(tokenizer, lesson)
         device = next(model.parameters()).device
+        # Intention (receipt 19202): retain exact dimensions, not lesson text, before a failing forward/backward.
+        from warp2.house.tag_oom import memory
+        self._oom_lesson = {"key": lesson["key"], "input_shape": [1, len(ids)],
+                            "label_shape": [1, len(labels)], "before_forward": memory(device)}
         return model(input_ids=torch.tensor([ids], device=device), labels=torch.tensor([labels], device=device)).loss
 
     def _score(self, model, tokenizer, lessons: list) -> float:
@@ -356,8 +361,23 @@ class TagLora:
             if taught and over(current()):
                 break
             optimiser.zero_grad()
-            self._loss(model, tokenizer, lesson).backward()
-            optimiser.step()
+            from warp2.house.tag_oom import memory, keep
+            device = next(model.parameters()).device
+            before_backward = None
+            try:
+                loss = self._loss(model, tokenizer, lesson)
+                before_backward = memory(device)
+                loss.backward()
+                optimiser.step()
+            except RuntimeError as exc:
+                if "out of memory" not in str(exc).lower():
+                    raise
+                try:
+                    keep(self, lesson, before_backward, device, exc)
+                except Exception:  # fault: ok - diagnostics must report their failure and preserve the original OOM
+                    import logging
+                    logging.getLogger(__name__).exception("house OOM diagnostic could not be kept")
+                raise
             taught += 1
         model.eval()
         return taught

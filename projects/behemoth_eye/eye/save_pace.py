@@ -1,9 +1,10 @@
-# WARP2/projects/behemoth_eye/eye/save_pace.py
+# WARP3/projects/behemoth_eye/eye/save_pace.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/save_pace.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/save_pace.py
 #  Used by   : projects/behemoth_eye/eye/warp_eye.py (WarpEye.save).
-#  Uses      : stdlib hashlib, io, os, time.
+#  Uses      : stdlib hashlib, io, os, time; eye/own_temporary.py (each writer's own
+#              ".pieces" file, BUILD_LOG 1638).
 #  Description:
 #    How often the Eye writes itself, and which of its files need writing.
 #    SavePace lets a save happen only when the time since the last one is
@@ -32,12 +33,12 @@ from pathlib import Path
 
 
 # Intention: the share of the Eye's time that saving may take, read from the
-# environment like every WARP2 setting; the gap between saves follows from
+# environment like every WARP3 setting; the gap between saves follows from
 # it and from what a save is measured to cost.
 def save_share() -> float:
-    """Intention: WARP2_EYE_SAVE_SHARE, else one tenth; kept between a hundredth and the whole."""
+    """Intention: WARP3_EYE_SAVE_SHARE, else one tenth; kept between a hundredth and the whole."""
     try:
-        share = float(os.environ.get("WARP2_EYE_SAVE_SHARE", "") or 0.1)
+        share = float(os.environ.get("WARP3_EYE_SAVE_SHARE", "") or 0.1)
     except ValueError:
         share = 0.1
     return min(1.0, max(0.01, share))
@@ -80,6 +81,66 @@ class SavePace:
         self.last_end = now
 
 
+class TemporaryStages:
+    """The seconds of one temporary write, by stage.
+
+    Intention (BUILD_LOG 2542; Codex 744 via Muse 2953): the same ~757 MB temporary write took 3 s one save and
+    160 s another. Before that swing is put down to the disk, its one real pass tells apart: "making" (waiting
+    for the next piece - the map being turned into text), "writing" (handing pieces to the file and closing it),
+    "fingerprinting" (the digest), "comparing" (whether the bytes are the ones already there - may read the old
+    file) and "placing" (moving the file into place, or letting it go). Measuring only: the pieces, bytes and
+    order are exactly as before.
+    """
+
+    def __init__(self, clock=time.monotonic) -> None:
+        """Intention: nothing timed yet."""
+        self.clock = clock
+        self.seconds = {"making": 0.0, "writing": 0.0, "fingerprinting": 0.0, "comparing": 0.0, "placing": 0.0}
+        self.pieces = 0
+        self.size = 0
+
+    def run(self, pieces, made, taking) -> None:
+        """Intention: write every piece to `made` and into `taking`, timing each stage of the one pass."""
+        clock, seconds = self.clock, self.seconds
+        given = iter(pieces)
+        out = open(made, "wb")
+        try:
+            while True:
+                at = clock()
+                try:
+                    piece = next(given)
+                except StopIteration:
+                    seconds["making"] += clock() - at
+                    break
+                wrote = clock()
+                seconds["making"] += wrote - at
+                out.write(piece)
+                digested = clock()
+                seconds["writing"] += digested - wrote
+                taking.update(piece)
+                seconds["fingerprinting"] += clock() - digested
+                self.pieces += 1
+                self.size += len(piece)
+        finally:
+            closing = clock()
+            out.close()
+            seconds["writing"] += clock() - closing
+
+    def timed(self, stage: str, work):
+        """Intention: run one later stage (comparing, placing) and add its seconds; give back what it gave."""
+        at = self.clock()
+        try:
+            return work()
+        finally:
+            self.seconds[stage] += self.clock() - at
+
+    def given(self) -> dict:
+        """Intention: the stages as they go on the save line, rounded, with how many pieces there were."""
+        noted = {name: round(value, 3) for name, value in self.seconds.items()}
+        noted["pieces"] = self.pieces
+        return noted
+
+
 class ChangedFiles:
     """Writes a file only when its bytes differ from what was last written there.
 
@@ -92,6 +153,31 @@ class ChangedFiles:
     def __init__(self) -> None:
         """Intention: no digests yet."""
         self.digests: dict = {}
+        # Intention (BUILD_LOG 2530; Codex 737 via Muse 2927): each file this writer was asked for since the last
+        # take - written whole or left alone as the same bytes, its size and the seconds it took - so a save's line
+        # tells an unchanged skip from an unavoidable full rewrite before any format change is proposed.
+        self.outcomes: dict = {}
+
+    def _note(self, path: Path, written: bool, size: int, began: float, way: str = "", disk_checked: bool = False,
+              inside=None) -> None:
+        """Intention: what happened to one file: written or skipped, its bytes, its seconds (fingerprint included).
+
+        BUILD_LOG 2532 (Codex 739 via Muse 2934): also which way it went - "temporary" (made beside its place and
+        fingerprinted in one pass, so a skip still wrote its bytes once and removed them), "pieces" (fingerprinted
+        from its pieces first, written only when changed) or "bytes" (given whole) - and whether the file already
+        on disk was read to fingerprint it (no digest known yet), so a slow skip is told apart by what it did."""
+        noted = {"written": bool(written), "bytes": int(size),
+                 "seconds": round(time.monotonic() - began, 3),
+                 "way": way, "disk_checked": bool(disk_checked)}
+        # Intention (BUILD_LOG 2542; Codex 744 via Muse 2953): a temporary write's own stages, when it gave them.
+        if inside:
+            noted["inside"] = inside
+        self.outcomes[Path(path).name] = noted
+
+    def take_outcomes(self) -> dict:
+        """Intention: the files noted since the last take, handed over and forgotten, so each save gets its own."""
+        taken, self.outcomes = self.outcomes, {}
+        return taken
 
     @staticmethod
     def _digest(data: bytes) -> str:
@@ -130,15 +216,18 @@ class ChangedFiles:
         """
         path = Path(path)
         key = str(path)
+        began = time.monotonic()
         if getattr(pieced, "once", False):
-            return self._write_once(path, pieced, atomic)
+            return self._write_once(path, pieced, atomic, began)
         taking, size = hashlib.sha256(), 0
         for piece in pieced.pieces():
             taking.update(piece)
             size += len(piece)
         digest = taking.hexdigest()
+        checked = self.digests.get(key) is None
         if self._known_same(path, digest, size):
             self.digests[key] = digest
+            self._note(path, False, size, began, "pieces", checked)
             return False
 
         def write(target) -> None:
@@ -149,36 +238,54 @@ class ChangedFiles:
 
         atomic(path, write)
         self.digests[key] = digest
+        self._note(path, True, size, began, "pieces", checked)
         return True
 
-    def _write_once(self, path: Path, pieced, atomic) -> bool:
+    def _write_once(self, path: Path, pieced, atomic, began=None) -> bool:
         """Intention: a file made as it goes - written beside its place and fingerprinted in the one pass."""
+        began = time.monotonic() if began is None else began
+        from .own_temporary import own_temporary
         path.parent.mkdir(parents=True, exist_ok=True)
-        made = path.with_name(path.name + ".pieces")
+        # Intention (BUILD_LOG 1638): this writer's own ".pieces" file - two saves at once once shared
+        # "hierarchy.json.pieces" and left hierarchy.json with a stray "}" that could not be read.
+        made = own_temporary(path, ".pieces")
         taking, size = hashlib.sha256(), 0
-        with open(made, "wb") as out:
-            for piece in pieced.pieces():
-                out.write(piece)
-                taking.update(piece)
-                size += len(piece)
+        stages = TemporaryStages()
+        try:
+            stages.run(pieced.pieces(), made, taking)
+            size = stages.size
+        except BaseException:
+            # Intention: a write that failed leaves no half-written file of its own behind.
+            try:
+                made.unlink()
+            except OSError:
+                pass
+            raise
         digest = taking.hexdigest()
-        if self._known_same(path, digest, size):
+        checked = self.digests.get(str(path)) is None
+        same = stages.timed("comparing", lambda: self._known_same(path, digest, size))
+        if same:
             self.digests[str(path)] = digest
-            made.unlink()
+            stages.timed("placing", made.unlink)
+            self._note(path, False, size, began, "temporary", checked, stages.given())
             return False
-        atomic(path, lambda target: os.replace(made, target))
+        stages.timed("placing", lambda: atomic(path, lambda target: os.replace(made, target)))
         self.digests[str(path)] = digest
+        self._note(path, True, size, began, "temporary", checked, stages.given())
         return True
 
     def write(self, path: Path, data: bytes, atomic) -> bool:
         """Write `data` to `path` through `atomic(path, write)` unless it is already there; true when written."""
         path = Path(path)
+        began = time.monotonic()
         digest = self._digest(data)
         key = str(path)
         known = self.digests.get(key)
         if known == digest or (known is None and self._same_on_disk(path, digest, len(data))):
             self.digests[key] = digest
+            self._note(path, False, len(data), began, "bytes", known is None)
             return False
         atomic(path, lambda p: p.write_bytes(data))
         self.digests[key] = digest
+        self._note(path, True, len(data), began, "bytes", known is None)
         return True

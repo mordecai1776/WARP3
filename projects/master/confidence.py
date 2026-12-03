@@ -1,7 +1,7 @@
-# WARP2/projects/master/confidence.py
+# WARP3/projects/master/confidence.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/master/confidence.py
+#  Pathway   : WARP3/projects/master/confidence.py
 #  Used by   : projects/master/tests/test_confidence.py; later, everything the
 #              master learns, because every training example carries one of
 #              these numbers as its weight.

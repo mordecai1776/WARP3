@@ -1,14 +1,14 @@
-# WARP2/warp2/publish/public_place.py
+# WARP3/warp2/publish/public_place.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/publish/public_place.py
+#  Pathway   : WARP3/warp2/publish/public_place.py
 #  Used by   : warp2/publish/publisher.py, warp2/publish/tests/.
 #  Uses      : git (through subprocess; the sign-in is the one the person made
 #              on this machine - none is asked for here); (stdlib) os, pathlib.
 #  Description:
 #    THE FOLDER THAT IS THE PUBLIC PAGE. A git folder connected by the person
-#    to their own repository. It is the folder named by WARP2_PUBLIC_DIR, else
-#    warp_public beside the WARP2 folder. With no such folder, or one that is
+#    to their own repository. It is the folder named by WARP3_PUBLIC_DIR, else
+#    warp_public beside the WARP3 folder. With no such folder, or one that is
 #    not connected, there is no public place and nothing is published. A send
 #    never asks for a password: if the machine is not signed in, the send
 #    fails and says so.
@@ -23,7 +23,7 @@ import os
 import subprocess
 from pathlib import Path
 
-PUBLIC_DIR_SETTING = "WARP2_PUBLIC_DIR"
+PUBLIC_DIR_SETTING = "WARP3_PUBLIC_DIR"
 
 
 def _git(folder: Path, *args, runner=subprocess.run, seconds: float = 0.0) -> tuple:

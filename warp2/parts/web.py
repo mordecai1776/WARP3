@@ -1,7 +1,7 @@
-# WARP2/warp2/parts/web.py
+# WARP3/warp2/parts/web.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/parts/web.py
+#  Pathway   : WARP3/warp2/parts/web.py
 #  Used by   : warp2/models/worker.py (every ask about one part of an existing
 #              file is shown the part's web), warp2/parts/fold.py (the parts in
 #              the web are the ones opened first).

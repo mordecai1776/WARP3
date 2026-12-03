@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/pairs/revive.py
+# WARP3/projects/behemoth_eye/pairs/revive.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/pairs/revive.py
+#  Pathway   : WARP3/projects/behemoth_eye/pairs/revive.py
 #  Used by   : pairs/pop_net.py (on restore, before every step, at every
 #              epoch turn, and after every step for dormant nodes).
 #  Uses      : pairs/node_birth.py (silence_output), pairs/importance.py

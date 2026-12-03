@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_pictures_are_learned_at_full_size_in_colour.py
+# WARP3/projects/behemoth_eye/eye/tests/test_pictures_are_learned_at_full_size_in_colour.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/tests/test_pictures_are_learned_at_full_size_in_colour.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/tests/test_pictures_are_learned_at_full_size_in_colour.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : eye/eye.py (Eye.lesson), eye/ladder/levels_down.py,
 #              eye/ladder/looks.py, eye/warp_pictures.py (FULL, _drawn); numpy.

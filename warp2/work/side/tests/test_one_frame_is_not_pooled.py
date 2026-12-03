@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/tests/test_one_frame_is_not_pooled.py
+# WARP3/warp2/work/side/tests/test_one_frame_is_not_pooled.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/tests/test_one_frame_is_not_pooled.py
+#  Pathway   : WARP3/warp2/work/side/tests/test_one_frame_is_not_pooled.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : warp2/work/side/true_image_lessons.py (LookAhead, PooledChange,
 #              ONE_FRAME); numpy.

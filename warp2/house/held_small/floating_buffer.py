@@ -1,7 +1,7 @@
-# WARP2/warp2/house/held_small/floating_buffer.py
+# WARP3/warp2/house/held_small/floating_buffer.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/house/held_small/floating_buffer.py
+#  Pathway   : WARP3/warp2/house/held_small/floating_buffer.py
 #  Used by   : warp2/house/held_small/text_base.py (when a model is larger
 #              than card + memory and split to disk), tests/.
 #  Uses      : warp2/house/held_small/filled.py (device_of, NotFilled);
@@ -132,15 +132,21 @@ class FloatingLayerBuffer:
     def _hook_module(self, model, module, tensor_names: list[str]) -> None:
         """Intention: materialize `tensor_names` from the TensorBook before `module.forward` and release after."""
         from accelerate.utils import set_module_tensor_to_device
+        # PEFT can wrap a projection after these hooks are attached: its old path then names a LoRA wrapper,
+        # not the base tensor's owner. Keep the original module and local name for both load and release.
+        owners = []
+        for full_name in tensor_names:
+            parent, _, name = full_name.rpartition(".")
+            owners.append((full_name, model.get_submodule(parent), name))
 
         def _pre_hook(_mod, args, kwargs):
             """Intention: stream this module's tensors from the book onto the active execution device."""
             dev = _first_tensor_device((args, kwargs), fallback="cpu")
-            for full_name in tensor_names:
+            for full_name, owner, name in owners:
                 val = self.door.tensor(self.tensors[full_name])
                 set_module_tensor_to_device(
-                    model,
-                    full_name,
+                    owner,
+                    name,
                     dev,
                     value=val,
                     dtype=self.kind if val.is_floating_point() else None,
@@ -149,8 +155,8 @@ class FloatingLayerBuffer:
 
         def _post_hook(_mod, _args, _output):
             """Intention: release this module's streamed tensors back to meta immediately after forward."""
-            for full_name in tensor_names:
-                set_module_tensor_to_device(model, full_name, "meta")
+            for _full_name, owner, name in owners:
+                set_module_tensor_to_device(owner, name, "meta")
             self.releases += 1
 
         self.hooks.append(module.register_forward_pre_hook(_pre_hook, with_kwargs=True))

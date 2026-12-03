@@ -1,7 +1,7 @@
-# WARP2/warp2/gate/self_reads.py
+# WARP3/warp2/gate/self_reads.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/gate/self_reads.py
+#  Pathway   : WARP3/warp2/gate/self_reads.py
 #  Used by   : warp2/gate/checks.py (the clauses NO_SHADOWED_METHODS and
 #              SETS_WHAT_IT_READS).
 #  Uses      : stdlib ast.

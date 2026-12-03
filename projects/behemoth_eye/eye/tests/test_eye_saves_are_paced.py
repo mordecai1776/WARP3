@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_eye_saves_are_paced.py
+# WARP3/projects/behemoth_eye/eye/tests/test_eye_saves_are_paced.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/tests/test_eye_saves_are_paced.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/tests/test_eye_saves_are_paced.py
 #  Used by   : pytest (RUN_TESTS.bat, CHECK_FIXES.bat).
 #  Uses      : projects/behemoth_eye/eye/warp_eye.py (WarpEye),
 #              projects/behemoth_eye/eye/save_pace.py (SavePace).
@@ -47,7 +47,7 @@ def _opened(tmp_path):
 def test_a_save_not_yet_due_is_held_back_and_written_when_let_go(tmp_path):
     """Intention: the fix — every save used to write about 1.2 GB however recent the last one was."""
     warp, clock = _opened(tmp_path)
-    eye_file = tmp_path / "models" / "eye" / "eye.pt"
+    eye_file = tmp_path / "models" / "eye" / "pairs_small" / "eye.tags"   # 2026-11-21: the Eye is kept only small
     before = eye_file.stat().st_mtime_ns
     clock.now = 10.0
     warp.save()

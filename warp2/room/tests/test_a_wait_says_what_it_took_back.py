@@ -1,7 +1,7 @@
-# WARP2/warp2/room/tests/test_a_wait_says_what_it_took_back.py
+# WARP3/warp2/room/tests/test_a_wait_says_what_it_took_back.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/room/tests/test_a_wait_says_what_it_took_back.py
+#  Pathway   : WARP3/warp2/room/tests/test_a_wait_says_what_it_took_back.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : warp2/work/memory_gate.py (wait_for_headroom, WaitTally).
 #  Description:
@@ -48,28 +48,25 @@ def _gate(monkeypatch, machine: dict, floor: int) -> None:
     monkeypatch.setattr(memory_gate, "BOUNDARY_SECONDS", 0.0)
 
 
-def test_the_recovered_row_says_given_taken_back_and_waited(monkeypatch, capsys):
+def test_the_row_says_what_was_given_back_and_what_came_back(monkeypatch, capsys):
+    # Intention (BUILD_LOG 2439): there is one making of room now, not a wait with a look every few seconds, so
+    # the row is what that one making came to. A giving back the process takes straight back is churn, not room,
+    # and the row still says so.
     machine = {"free": 1000 * MB}
     _gate(monkeypatch, machine, 1250 * MB)
     own = Regrower(machine)
-    assert memory_gate.wait_for_headroom(SimpleNamespace(raised=lambda: False), boundary=lambda: "", own=own) == ""
+    assert memory_gate.fit_to_the_room(SimpleNamespace(raised=lambda: False), boundary=lambda: "", own=own) == ""
     said = capsys.readouterr().out
-    assert own.times == 3
-    assert "gave back 900 MB in all, took back 400 MB while waiting, waited " in said
-    assert "RAM recovered (1300 MB free); gave back" in said and said.rstrip().endswith("resuming.")
+    assert own.times == 1
+    assert "gave back 300 MB in all, took back 0 MB of it, in 0 s" in said
+    assert "Room is tight (1100 MB free against 1250 MB" in said
+    assert "waiting" not in said
 
 
-def test_a_giving_back_that_made_the_room_took_nothing_back(monkeypatch, capsys):
+def test_a_giving_back_that_made_the_room_says_what_it_gave(monkeypatch, capsys):
     machine = {"free": 1000 * MB}
     _gate(monkeypatch, machine, 1050 * MB)
     own = Regrower(machine)
-    memory_gate.wait_for_headroom(SimpleNamespace(raised=lambda: False), own=own)
+    memory_gate.fit_to_the_room(SimpleNamespace(raised=lambda: False), own=own)
     said = capsys.readouterr().out
-    assert "gave back 300 MB in all, took back 0 MB while waiting, waited 0 s" in said
-
-
-def test_a_tally_without_before_and_after_still_counts_what_was_given():
-    tally = memory_gate.WaitTally()
-    tally.add({"freed": 5 * MB})
-    tally.add({"freed": 7 * MB})
-    assert tally.gave == 12 * MB and tally.took_back == 0
+    assert "gave back 300 MB of its own, which made the room; the pass goes on." in said

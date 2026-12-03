@@ -1,7 +1,7 @@
-# WARP2/warp2/models/leases.py
+# WARP3/warp2/models/leases.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/models/leases.py
+#  Pathway   : WARP3/warp2/models/leases.py
 #  Used by   : warp2/work/loop.py (heavy work takes one), warp2/run.py
 #              (`window` says who is holding the machine).
 #  Uses      : warp2/models/machine.py, warp2/store/store.py, warp2/util.py,
@@ -34,17 +34,17 @@ LEASE = "lease:"
 
 # How long a lease lasts when nobody says. Short on purpose: a holder that is
 # still working renews, and a holder that has gone away stops mattering fast.
-SECONDS = number("WARP2_LEASE_SECONDS", 300, minimum=1)
+SECONDS = number("WARP3_LEASE_SECONDS", 300, minimum=1)
 
 # The most a lease may be granted for at once, however long it asks. A lease
 # that outlives the run that took it is the abandoned lock file with a nicer
 # name on it.
-MOST_SECONDS = number("WARP2_LEASE_MOST_SECONDS", 3_600, minimum=1)
+MOST_SECONDS = number("WARP3_LEASE_MOST_SECONDS", 3_600, minimum=1)
 
 # How much of the machine must stay free. Heavy work that takes the last
 # megabyte takes the machine down with it, and then nothing can even record
 # that it happened.
-KEEP_FREE_MB = number("WARP2_LEASE_KEEP_FREE_MB", 512, minimum=0)
+KEEP_FREE_MB = number("WARP3_LEASE_KEEP_FREE_MB", 512, minimum=0)
 
 # The three answers admission can give.
 GRANTED = "granted"
@@ -53,7 +53,7 @@ REFUSED = "refused"
 
 # And how little of an ask may be met before it is a refusal rather than a
 # degraded grant. Under a quarter, "here is some of it" is not help.
-LEAST_SHARE = number("WARP2_LEASE_LEAST_SHARE", 250, minimum=1)
+LEAST_SHARE = number("WARP3_LEASE_LEAST_SHARE", 250, minimum=1)
 
 
 class Leases:

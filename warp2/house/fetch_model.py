@@ -1,7 +1,7 @@
-# WARP2/warp2/house/fetch_model.py
+# WARP3/warp2/house/fetch_model.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/house/fetch_model.py
+#  Pathway   : WARP3/warp2/house/fetch_model.py
 #  Used by   : GET_PICTURE_MODEL.bat, GET_PICTURE_READER.bat (python -m
 #              warp2.house.fetch_model <repo> <folder> [file patterns]).
 #  Uses      : huggingface_hub (model_info, snapshot_download);

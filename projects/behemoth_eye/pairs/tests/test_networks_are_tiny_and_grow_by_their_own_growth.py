@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/pairs/tests/test_networks_are_tiny_and_grow_by_their_own_growth.py
+# WARP3/projects/behemoth_eye/pairs/tests/test_networks_are_tiny_and_grow_by_their_own_growth.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/pairs/tests/test_networks_are_tiny_and_grow_by_their_own_growth.py
+#  Pathway   : WARP3/projects/behemoth_eye/pairs/tests/test_networks_are_tiny_and_grow_by_their_own_growth.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : pairs/pop_net.py, pairs/fronts.py, eye/tensegrity/trainable.py; torch.
 #  Description:

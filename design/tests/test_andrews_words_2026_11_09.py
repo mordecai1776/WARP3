@@ -1,7 +1,7 @@
-# WARP2/design/tests/test_andrews_words_2026_11_09.py
+# WARP3/design/tests/test_andrews_words_2026_11_09.py
 #
 # ============================================================================
-#  Pathway   : WARP2/design/tests/test_andrews_words_2026_11_09.py
+#  Pathway   : WARP3/design/tests/test_andrews_words_2026_11_09.py
 #  Used by   : CHECK_FIXES.bat.
 #  Uses      : design/ANDREW_DESIGN.md (his words); warp2/room/moving.py;
 #              warp2/room/fence.py; warp2/record/working.py;
@@ -91,7 +91,14 @@ def test_the_warp_publishes_on_its_own_and_holds_back_what_compromises():
 
 def test_a_process_short_of_room_gives_its_own_back_before_it_waits():
     """Andrew (2026-11-10 04:14): "Why does the gui show it is waiting for memory it should be adaptive" - "Fix it"."""
-    wait = _part(_text(W / "work" / "memory_gate.py"), "def wait_for_headroom(")
-    gave, loop = wait.index("own.give_back()"), wait.index("while free is not None and free < floor")
-    assert gave < loop, "it gives its own back first, and waits only for the rest"
-    assert "floor_bytes()" in wait, "the room kept is the measured one"
+    # Intention (BUILD_LOG 2490): his later word (2026-11-29 19:00, "it should adapt to what is there with what it
+    # is doing", BUILD_LOG 2439) took the wait out and renamed the gate fit_to_the_room. What this order asked for
+    # still holds and is checked: short of room, the process gives its own back FIRST - before it asks for a fresh
+    # start or tells the pass to go on small - against the measured floor, and the old name still answers.
+    gate = _text(W / "work" / "memory_gate.py")
+    fit = _part(gate, "def fit_to_the_room(")
+    gave = fit.index("own.give_back()")
+    assert gave < fit.index("start_fresh()") and gave < fit.index("the pass runs the work"), \
+        "it gives its own back first, before anything else is done about the room"
+    assert "floor_bytes()" in fit, "the room kept is the measured one"
+    assert "wait_for_headroom = fit_to_the_room" in gate, "the old name does the new thing"

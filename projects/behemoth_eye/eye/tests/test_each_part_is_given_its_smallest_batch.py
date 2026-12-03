@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_each_part_is_given_its_smallest_batch.py
+# WARP3/projects/behemoth_eye/eye/tests/test_each_part_is_given_its_smallest_batch.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/tests/test_each_part_is_given_its_smallest_batch.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/tests/test_each_part_is_given_its_smallest_batch.py
 #  Used by   : pytest.
 #  Uses      : eye/warp_eye.py.
 #  Description:

@@ -1,7 +1,7 @@
-# WARP2/warp2/work/gpu_cache.py
+# WARP3/warp2/work/gpu_cache.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/gpu_cache.py
+#  Pathway   : WARP3/warp2/work/gpu_cache.py
 #  Used by   : warp2/work/loop.py (at the start of every pass),
 #              warp2/ask/picture_round.py (after every part of a round).
 #  Uses      : torch (only when it is already loaded).

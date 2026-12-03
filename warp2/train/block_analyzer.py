@@ -1,7 +1,7 @@
-# WARP2/warp2/train/block_analyzer.py
+# WARP3/warp2/train/block_analyzer.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/block_analyzer.py
+#  Pathway   : WARP3/warp2/train/block_analyzer.py
 #  Used by   : warp2/train/training_blocks.py (TrainingBlockIngestor),
 #              warp2/train/learned_weight.py (LearnedWeight),
 #              warp2/train/dataset.py (GroundTruthSynthesizer),

@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/hierarchy/tree.py
+# WARP3/projects/behemoth_eye/eye/hierarchy/tree.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/hierarchy/tree.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/hierarchy/tree.py
 #  Used by   : eye/hierarchy/hierarchy.py (Hierarchy — builds it again when
 #              need says), eye/hierarchy/{placing,node_pairs}.py, eye/
 #              keeping.py (through the hierarchy), warp2/app/pages/eye_tree.py,

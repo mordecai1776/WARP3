@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/concept_scale.py
+# WARP3/projects/behemoth_eye/eye/concept_scale.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/concept_scale.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/concept_scale.py
 #  Used by   : eye/concepts.py (ConceptPair reads and learns through its
 #              Scale and Balance when it has them), eye/keeping.py (saved
 #              and given back with the pair), eye/warp_pictures.py (gives

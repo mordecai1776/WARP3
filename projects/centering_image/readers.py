@@ -1,7 +1,7 @@
-# WARP2/projects/centering_image/readers.py
+# WARP3/projects/centering_image/readers.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/centering_image/readers.py
+#  Pathway   : WARP3/projects/centering_image/readers.py
 #  Used by   : projects/centering_image/experiment.py, curriculum.py, gui.py,
 #              research_source.py; projects/behemoth_eye/eye/heads/__init__.py,
 #              eye/heads/registry.py; warp2/ask/picture_round.py, visual.py,
@@ -43,7 +43,7 @@ from pathlib import Path
 from typing import Any, Mapping
 import logging
 
-# Intention: found as a sibling when this folder is on the path (WARP2 and
+# Intention: found as a sibling when this folder is on the path (WARP3 and
 # the eye), or through the package when imported as projects.centering_image.
 try:
     import reader_call

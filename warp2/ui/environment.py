@@ -1,7 +1,7 @@
-# WARP2/warp2/ui/environment.py
+# WARP3/warp2/ui/environment.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ui/environment.py
+#  Pathway   : WARP3/warp2/ui/environment.py
 #  Used by   : warp2/ui/observer.py, tests.
 #  Uses      : json, pathlib, typing; warp2/ui/micro_systems.py (which tool
 #              answers which situation).

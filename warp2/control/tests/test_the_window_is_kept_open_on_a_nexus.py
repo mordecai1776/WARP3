@@ -1,7 +1,7 @@
-# WARP2/warp2/control/tests/test_the_window_is_kept_open_on_a_nexus.py
+# WARP3/warp2/control/tests/test_the_window_is_kept_open_on_a_nexus.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/control/tests/test_the_window_is_kept_open_on_a_nexus.py
+#  Pathway   : WARP3/warp2/control/tests/test_the_window_is_kept_open_on_a_nexus.py
 #  Used by   : pytest (RUN_TESTS.bat, CHECK_FIXES.bat).
 #  Uses      : warp2/control/window_keeper.py (WindowKeeper, Nexus),
 #              warp2/control/watcher.py (read as text: the keeper is asked each look).
@@ -11,7 +11,9 @@
 #    the process list is read at most once a STALE; a window that keeps dying
 #    waits twice as long before each new start; a machine that is not a
 #    nexus is left alone; a process list that does not answer in time
-#    starts nothing and still counts as a look (BUILD_LOG 1251).
+#    starts nothing and still counts as a look (BUILD_LOG 1251). A window
+#    process that shows no window is waited for, then ended and started
+#    again (BUILD_LOG 1585).
 #  User intention (Andrew, 2026-11-02): "I always want the window open on a nexus."
 # ============================================================================
 """Tests that the watcher keeps the window open on a nexus, and does not start it in a tight loop."""
@@ -132,3 +134,56 @@ def test_a_slow_process_list_starts_nothing_and_waits_a_stale(tmp_path):
     assert keeper.look()["did"] == "waited" and hands.reads == 1 and started == []
     row = json.loads((files.dir / "window_keeper.json").read_text(encoding="utf-8"))
     assert row["slow"] == 1 and row["looked"] == clock.now - keeper.every() / 2
+
+
+class _SeeingHands(_Hands):
+    """Intention: a process list that can also say which windows are on the screen, and end one."""
+
+    def __init__(self):
+        super().__init__()
+        self.on_screen = []
+        self.ended = []
+
+    def showing(self, pids):
+        return [pid for pid in pids if pid in self.on_screen]
+
+    def end(self, pid, force, tree):
+        assert force and tree
+        self.ended.append(pid)
+        self.running = [p for p in self.running if p != pid]
+        return "ended"
+
+
+def test_a_window_process_that_shows_nothing_is_waited_for_then_ended_and_a_new_one_started(tmp_path):
+    """Intention (BUILD_LOG 1585): a process with no window on the screen is not an open window."""
+    files, hands, clock, started = _tree(tmp_path), _SeeingHands(), _Clock(), []
+    keeper = WindowKeeper(tmp_path, files, hands=hands, start=lambda ask: started.append(clock.now) or {"pid": 2},
+                          clock=clock)
+    hands.running = [77]
+    said = keeper.look()
+    assert said["did"] == "waiting for the window to show" and hands.ended == [] and started == []
+    clock.now += keeper.every()
+    assert keeper.look()["did"] == "started" and hands.ended == [77] and len(started) == 1
+    row = json.loads((files.dir / "window_keeper.json").read_text(encoding="utf-8"))
+    assert row["ended_unseen"] == [77] and row["hidden_since"] == 0.0
+
+
+def test_a_window_that_comes_onto_the_screen_in_time_is_left_alone(tmp_path):
+    """Intention: a window still opening is not ended; once seen it is open, and the wait is forgotten."""
+    files, hands, clock, started = _tree(tmp_path), _SeeingHands(), _Clock(), []
+    keeper = WindowKeeper(tmp_path, files, hands=hands, start=lambda ask: started.append(1) or {}, clock=clock)
+    hands.running = [88]
+    assert keeper.look()["did"] == "waiting for the window to show"
+    hands.on_screen = [88]
+    clock.now += keeper.every()
+    assert keeper.look() == {"did": "open", "pids": [88]} and hands.ended == [] and started == []
+    assert json.loads((files.dir / "window_keeper.json").read_text(encoding="utf-8"))["hidden_since"] == 0.0
+
+
+def test_the_real_hands_say_which_processes_show_a_window():
+    """Intention: asked about a process that has no window, the real hands answer with none (and do not raise)."""
+    import os
+    from warp2.control.windows import WindowsHands
+    said = WindowsHands().showing([os.getpid()])
+    assert said in ([], [os.getpid()])
+    assert WindowsHands().showing([]) == []

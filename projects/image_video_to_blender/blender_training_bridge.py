@@ -1,7 +1,7 @@
-# WARP2/projects/image_video_to_blender/blender_training_bridge.py
+# WARP3/projects/image_video_to_blender/blender_training_bridge.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/image_video_to_blender/blender_training_bridge.py
+#  Pathway   : WARP3/projects/image_video_to_blender/blender_training_bridge.py
 #  Used by   : warp2/work/side/blender.py (BlenderStep — teaching the Eye real
 #              Blender renders), random_training.py, the photogrammetry project's
 #              random_materials.py, Behemoth Eye training loop, centering_image curriculum.

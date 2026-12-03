@@ -1,7 +1,7 @@
-# WARP2/warp2/app/one_window.py
+# WARP3/warp2/app/one_window.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/app/one_window.py
+#  Pathway   : WARP3/warp2/app/one_window.py
 #  Used by   : warp2/app/window.py (WarpWindow claims the window when it is
 #              made, and closes itself when a newer window has claimed it).
 #  Uses      : warp2/util.py (atomic_write_bytes); stdlib json, os, time.
@@ -10,7 +10,7 @@
 #    to state/control/window.owner.json when it is made (and again when it
 #    reloads in place, with the same id). A window whose id is no longer the
 #    one written there has been replaced by a newer one, and closes itself.
-#    So opening the window again (WARP2.bat, OPEN_WINDOW.bat) gives one
+#    So opening the window again (WARP3.bat, OPEN_WINDOW.bat) gives one
 #    window, the new one, never a pile of them.
 #    Seen 2026-10-24: three window processes open at once (about 1.1 GB
 #    private each) while the picture child was short of memory and the web

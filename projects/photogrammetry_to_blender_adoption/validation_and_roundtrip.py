@@ -1,7 +1,7 @@
-# WARP2/projects/photogrammetry_to_blender_adoption/validation_and_roundtrip.py
+# WARP3/projects/photogrammetry_to_blender_adoption/validation_and_roundtrip.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/photogrammetry_to_blender_adoption/validation_and_roundtrip.py
+#  Pathway   : WARP3/projects/photogrammetry_to_blender_adoption/validation_and_roundtrip.py
 #  Used by   : nothing yet — it is new.
 #  Uses      : photogrammetry_to_blender_adoption, blender_exporter, reconstruction.
 #  Description:

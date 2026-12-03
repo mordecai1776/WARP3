@@ -1,10 +1,11 @@
-# WARP2/warp2/research/carried.py
+# WARP3/warp2/research/carried.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/research/carried.py
+#  Pathway   : WARP3/warp2/research/carried.py
 #  Used by   : warp2/ask/taking.py (at the known point where what was asked
 #              for is taken, each pass).
-#  Uses      : warp2/research/look.py (MOST_CONFIDENCE — the same confidence a
+#  Uses      : warp2/store/sureness.py (unjudged — a source is written at what its own grounding supports, the
+#              same as the warp's own research; BUILD_LOG 2510, which took the 700 out of look.py); earlier: warp2/research/look.py (MOST_CONFIDENCE — the same confidence a
 #              found source gets), warp2/util.py (atomic_write_bytes, now_iso,
 #              sha256_hex); stdlib json, pathlib.
 #  Description:
@@ -27,6 +28,7 @@ import json
 from pathlib import Path
 
 from warp2.util import atomic_write_bytes, now_iso, sha256_hex
+from warp2.store import sureness
 
 INBOX = "research_inbox"
 FIELDS = ("title", "authors", "published", "venue", "provider", "source_type")
@@ -40,7 +42,7 @@ def waiting(state) -> list:
     return sorted(p for p in home.glob("*.json") if not p.with_suffix(".carried").exists())
 
 
-def _finding(store, item: dict, confidence: int) -> str:
+def _finding(store, item: dict) -> str:
     """Intention: one finding and its sources and methods, stated the way look._record states the warp's own."""
     question = str(item.get("question") or "")
     finding = f"finding:{sha256_hex(('carried:' + question).encode('utf-8'))[:16]}"
@@ -64,7 +66,9 @@ def _finding(store, item: dict, confidence: int) -> str:
         for key in FIELDS:
             if source.get(key):
                 store.assert_fact(url, "has", attr=key, value=str(source[key]))
-        store.assert_fact(url, "supports", finding, confidence=confidence)
+        # Intention (2510): measured here, after the source's own fields are written, from what is known about
+        # the source - not a magnitude handed down from a setting.
+        store.assert_fact(url, "supports", finding, confidence=sureness.unjudged(store, url))
     return finding
 
 
@@ -74,12 +78,11 @@ def carry_in(store, state) -> list:
     Intention: a file that cannot be read is marked with why, not retried for
     ever and not allowed to stop the pass.
     """
-    from warp2.research.look import MOST_CONFIDENCE
     stated = []
     for path in waiting(state):
         try:
             batch = json.loads(path.read_text(encoding="utf-8"))
-            made = [_finding(store, item, int(MOST_CONFIDENCE)) for item in batch.get("findings", [])]
+            made = [_finding(store, item) for item in batch.get("findings", [])]
             note = {"carried_at": now_iso(), "findings": made}
             stated.extend(made)
         except Exception as exc:                 # one bad file must never stop a pass

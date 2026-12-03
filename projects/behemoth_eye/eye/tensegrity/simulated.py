@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/tensegrity/simulated.py
+# WARP3/projects/behemoth_eye/eye/tensegrity/simulated.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/tensegrity/simulated.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/tensegrity/simulated.py
 #  Used by   : tensegrity/influence.py (measure).
 #  Uses      : torch (torch.func.functional_call), pairs/targets.py,
 #              pairs/inverse_share.py (combine).

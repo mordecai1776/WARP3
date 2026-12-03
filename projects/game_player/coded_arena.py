@@ -1,7 +1,7 @@
-# WARP2/projects/game_player/coded_arena.py
+# WARP3/projects/game_player/coded_arena.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/game_player/coded_arena.py
+#  Pathway   : WARP3/projects/game_player/coded_arena.py
 #  Used by   : warp2/work/side/games.py (run as its own process, one turn at
 #              a time), warp2/ask/window.py (the game panel), warp2/run.py (`game`).
 #  Uses      : projects/game_builder/library.py, projects/game_player/learner.py;

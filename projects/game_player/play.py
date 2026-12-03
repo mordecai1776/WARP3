@@ -21,7 +21,7 @@ def clear_screen() -> None:
 def run_terminal_game(game_name: str = "pac-man", mode: str = "made", moves: list[str] | None = None,
                       state_dir: str = "") -> PlayableSession:
     """Run interactive terminal play session for a game with full control legend display."""
-    # Intention: a person playing at the terminal keeps their game in WARP2's
+    # Intention: a person playing at the terminal keeps their game in WARP3's
     # own state folder, named in full rather than found from wherever the
     # terminal happens to be.
     from pathlib import Path

@@ -1,7 +1,7 @@
-# WARP2/projects/game_builder/rules.py
+# WARP3/projects/game_builder/rules.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/game_builder/rules.py
+#  Pathway   : WARP3/projects/game_builder/rules.py
 #  Used by   : projects/game_builder/generator.py
 #              projects/game_builder/reference_game.py
 #              projects/game_builder/tests/test_builder.py

@@ -1,7 +1,7 @@
-# WARP2/warp2/graph_play/shapes.py
+# WARP3/warp2/graph_play/shapes.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/graph_play/shapes.py
+#  Pathway   : WARP3/warp2/graph_play/shapes.py
 #  Used by   : graph_play/play.py, graph_play/tests/test_graph_play.py.
 #  Uses      : warp2/store/store.py (current: what is true now),
 #              graph_play/sides.py; stdlib random.

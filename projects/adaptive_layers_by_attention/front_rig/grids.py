@@ -1,4 +1,4 @@
-# Path: WARP2/projects/adaptive_layers_by_attention/front_rig/grids.py
+# Path: WARP3/projects/adaptive_layers_by_attention/front_rig/grids.py
 #
 # Intention (Andrew, 16:36, "combinations of all of these ... what works and what
 # doesn't, in what circumstance"): every front here reads a GRID - the pixel grid,

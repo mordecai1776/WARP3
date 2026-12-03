@@ -1,7 +1,7 @@
-# WARP2/warp2/record/supervisor.py
+# WARP3/warp2/record/supervisor.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/record/supervisor.py
+#  Pathway   : WARP3/warp2/record/supervisor.py
 #  Used by   : warp2/record/pathway.py (every action body runs through here).
 #  Uses      : warp2/record/heartbeat.py (whether the body is still alive),
 #              warp2/record/child_card.py (a child answers memory.child.request),
@@ -26,9 +26,13 @@
 #    (2026-11-09, BUILD_LOG 1481) A child first waits for its measured need to
 #    fit the room the WARP may take now, runs fenced to that room (a Windows
 #    job object caps it), and its peak is kept for next time ("memory").
+#    (BUILD_LOG 2282) ...and says whether free could be read (free_known) and
+#    which reserve was tighter (free_from).
+#    (BUILD_LOG 2276) A step refused for no room says the look that refused it
+#    on its "memory": needed, free, owed, new and held, in MB.
 #    (BUILD_LOG 1487) The fence is moved as the child runs: what its tree
 #    holds plus the room there is now (warp2/room/moving.py).
-#    (BUILD_LOG 1482) The child is handed its room (WARP2_ROOM_BYTES) and the
+#    (BUILD_LOG 1482) The child is handed its room (WARP3_ROOM_BYTES) and the
 #    processor threads standing idle (warp2/room/machine.py), so its work can
 #    size itself. A step run inline has the runner's growth measured;
 #    one that grows it more than a bare child costs runs in a child next time,
@@ -59,6 +63,7 @@ import traceback
 from pathlib import Path
 
 from warp2.record import heartbeat
+from warp2.record.child_startup import note_target_stage
 from warp2.record.card_turn import INSIDE_ENV, CardTurn
 from warp2.record.child_card import ChildCard, control_from_dump
 from warp2.settings import fraction, number
@@ -68,17 +73,17 @@ from warp2.record.swallowed import joined, noted, since, snapshot
 # How much more expensive than starting a child a body must be before isolating
 # it is worth it. Below this, spawning costs more than the body — so cheap work
 # runs inline and the choice is a measurement, not a preference.
-ISOLATE_WHEN_TIMES_SPAWN = fraction("WARP2_ISOLATE_WHEN_TIMES_SPAWN", 5.0, minimum=1.0)
+ISOLATE_WHEN_TIMES_SPAWN = fraction("WARP3_ISOLATE_WHEN_TIMES_SPAWN", 5.0, minimum=1.0)
 
 # How long a cancelled child is given to end politely before it is killed.
-GRACE_SECONDS = fraction("WARP2_CANCEL_GRACE_SECONDS", 3.0, minimum=0.1)
+GRACE_SECONDS = fraction("WARP3_CANCEL_GRACE_SECONDS", 3.0, minimum=0.1)
 
 # THE MASTER DEADLINE. The only duration in this file, and it is not a
 # prediction about any verb — it is the outer edge, for a body that keeps
 # beating and never finishes. Andrew, 2026-09-11: "have a master deadline way
 # after that that will take care of when it runs off the rails or freezes." The
 # freeze is the heartbeat's job; this is the running off the rails.
-MASTER_SECONDS = fraction("WARP2_MASTER_DEADLINE_SECONDS", 6 * 3600.0, minimum=60.0)
+MASTER_SECONDS = fraction("WARP3_MASTER_DEADLINE_SECONDS", 6 * 3600.0, minimum=60.0)
 
 # The measured cost of starting a child on this machine, filled in on first use.
 # A number the system learns about itself rather than one somebody guessed.
@@ -188,6 +193,7 @@ def _child(queue, target, args, kwargs, dump_path: str, late_after: float,
     # not ask again (it would wait for its own parent).
     os.environ[INSIDE_ENV] = "1"
     try:
+        note_target_stage(target, "child_entry")
         if dump_path:
             handle = open(dump_path, "w", encoding="utf-8")
             # Intention (2026-10-17, fix 317): read safely, not by faulthandler's
@@ -392,7 +398,7 @@ class Supervisor:
     # that finishes in the time a child takes to start.
     # Intention (2026-10-09, check F7): CTRL+C AND EXIT ARE A PERSON OR THE
     # PROCESS ENDING THE RUN, NOT A STEP'S ERROR. Catching BaseException wrote
-    # them down as an error and the loop went on, so the halt WARP2.bat offers
+    # them down as an error and the loop went on, so the halt WARP3.bat offers
     # did not halt. Only `Exception` is a step's own failure; the rest is said
     # where it happened and then let through (the resume layer still writes
     # its receipt on the way out).
@@ -465,16 +471,27 @@ class Supervisor:
         # Intention (BUILD_LOG 1481): THE CHILD WAITS FOR ITS ROOM. What it was measured to need must fit what the
         # WARP may take now (warp2/room/); it is then fenced to that room, so it cannot push the machine into the
         # page file (measured 2026-10-30: 37 GB held on a 16 GB machine).
-        given = self._room().wait_for(self.peaks.need(verb), self.stop)
+        # Intention (Andrew, 2026-11-29 19:00: "it should adapt to what is there with what it is doing"; BUILD_LOG
+        # 2458): A STEP THAT SIZES ITS OWN WORK NEITHER WAITS NOR IS REFUSED. It is handed the room there is and
+        # takes pieces that fit it (warp2/room/mine.py my_room, asked again for every piece). Measured on the live
+        # warp 2026-11-30 15:41-15:42: `find_what_needs_tags` was refused for needing 1,067 MB,
+        # `dehydrate_what_is_not` for 3,015 MB, and `learn_from_the_mines` was refused TWICE while needing nothing
+        # at all - all three size their own work, and all three had work waiting.
+        from warp2.room.by_itself import refused, room_for
+        given = room_for(verb, self._room(), self.stop, self.peaks.need(verb))
         if given["halted"]:
             watching.forget()
             return self._outcome(verb, "halted", time.monotonic() - started, error="STOP raised while waiting for room",
                                  isolated=True)
-        if given["room"] <= 0:
+        if refused(verb, given):
             watching.forget()
-            return self._outcome(verb, "refused", time.monotonic() - started, isolated=True,
-                                 error=(f"no room for it on this machine now (needs {given['need'] / 2**20:.0f} MB; "
-                                        f"the rest of the machine needs what is free)"))
+            # Intention (BUILD_LOG 2276, Codex 626): a refusal keeps the same look it was decided on - free, owed,
+            # new and what the warp held - beside the need, so nought room is said, not guessed from later samples.
+            got = self._outcome(verb, "refused", time.monotonic() - started, isolated=True,
+                                error=(f"no room for it on this machine now (needs {given['need'] / 2**20:.0f} MB; "
+                                       f"the rest of the machine needs what is free)"))
+            got["memory"] = _refused_room(given)
+            return got
         # Intention: the wait for room is said on the outcome ("memory") and is not counted in the step's own cost.
         started += given["waited"]
         # The child dumps its own stack once it has been quiet long enough to
@@ -491,6 +508,7 @@ class Supervisor:
                       float(watching.silent), str(watching.path),
                       float(heartbeat.BEAT_SECONDS)),
             )
+            note_target_stage(target, "parent_spawn")
             proc.start()
             _restore(was)
         except (AttributeError, TypeError, ValueError, OSError) as exc:
@@ -597,7 +615,17 @@ class Supervisor:
                                 "quiet_for": round(watching.quiet_for(), 1),
                                 "dump": str(dump) if dump.exists() else ""})
             time.sleep(interval)
-        proc.join(timeout=GRACE_SECONDS)
+        # Intention (codex-482): an answer crosses the queue before child teardown
+        # and interpreter finalizers finish. Do not release the next turn while
+        # this process still owns memory. The cancellation grace is not an exit
+        # deadline for an otherwise completed child; STOP still works here.
+        while proc.is_alive():
+            fenced.look()
+            if self.stop.raised():
+                self._end(proc)
+            else:
+                proc.join(timeout=interval)
+        proc.join(timeout=0)
         watching.forget()
         # Intention: the child's own tally of what it stepped past, when it sent one.
         child_tally = result[2] if result and len(result) > 2 and isinstance(result[2], dict) else {}
@@ -668,6 +696,18 @@ def _named(proc, got: dict) -> dict:
     """Intention: put the child's process id on an isolated outcome, whatever the outcome was."""
     got["child_pid"] = proc.pid
     return got
+
+
+def _refused_room(given: dict) -> dict:
+    """Intention: what a refused step needed and the one look that refused it, in MB (none when the wait gave none)."""
+    reading = given.get("reading") or {}
+    said = {"needed_mb": round(given["need"] / 2**20), "room_mb": 0, "waited": given.get("waited", 0.0),
+            "fitted": False}
+    for name in ("free", "owed", "held", "new"):
+        said[f"{name}_mb"] = round(reading[name] / 2**20) if name in reading else None
+    said["free_known"] = reading.get("free_known") if reading else None
+    said["free_from"] = reading.get("free_from")
+    return said
 
 
 # Intention: the cheapest possible child, used only to measure what starting one

@@ -1,7 +1,7 @@
-# WARP2/warp2/share/tests/test_two_machines_share_one_public_graph.py
+# WARP3/warp2/share/tests/test_two_machines_share_one_public_graph.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/share/tests/test_two_machines_share_one_public_graph.py
+#  Pathway   : WARP3/warp2/share/tests/test_two_machines_share_one_public_graph.py
 #  Used by   : pytest (RUN_TESTS.bat, CHECK_FIXES.bat).
 #  Uses      : warp2/share/ (ShareHome, FeedWriter, FeedReader, ShareSides),
 #              warp2/share/trust.py (MachineKey, Peers — each trusts the other first),
@@ -30,7 +30,7 @@ def _machine(tmp_path, name):
     """Intention: one machine — its own store and state, the shared folder, its own name."""
     state = tmp_path / name / "state"
     store = Store(state, view_path=tmp_path / name / "view.sqlite3")
-    home = ShareHome(tmp_path / name / "WARP2", state, machine=name, share_dir=tmp_path / "share")
+    home = ShareHome(tmp_path / name / "WARP3", state, machine=name, share_dir=tmp_path / "share")
     MachineKey(home).publish()
     return store, home
 
@@ -105,7 +105,7 @@ def test_both_machines_end_with_the_same_public_graph(tmp_path):
 
 
 def test_the_share_folder_and_the_machine_name():
-    """Intention: beside the WARP2 folder unless the setting names one; peers are the other feeds."""
+    """Intention: beside the WARP3 folder unless the setting names one; peers are the other feeds."""
     from pathlib import Path
-    home = ShareHome(Path("C:/x/APEX/WARP2"), Path("C:/x/APEX/WARP2/state"), machine="m1")
-    assert home.dir == Path("C:/x/APEX/WARP2_SHARE") and home.own_feed().name == "m1"
+    home = ShareHome(Path("C:/x/APEX/WARP3"), Path("C:/x/APEX/WARP3/state"), machine="m1")
+    assert home.dir == Path("C:/x/APEX/WARP3_SHARE") and home.own_feed().name == "m1"

@@ -1,7 +1,7 @@
-# WARP2/warp2/tags/tests/test_tags.py
+# WARP3/warp2/tags/tests/test_tags.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/tags/tests/test_tags.py
+#  Pathway   : WARP3/warp2/tags/tests/test_tags.py
 #  Used by   : pytest (run_tests.py, RUN_TESTS.bat).
 #  Uses      : warp2/tags/*, warp2/store/store.py, warp2/webs/{web_tags,use_links}.py,
 #              warp2/train/tag_skill.py.
@@ -55,6 +55,11 @@ def test_signatures_can_be_signed_and_tagged():
     assert Read(tree.records).on(stamp) == {"run": "the probe", "why": "checked"}
 
 
+def _rows(store, parts: str) -> list:
+    """Intention: every fact the store holds, ended ones too, in order, as tuples of the named parts."""
+    return [tuple(row[name] for name in parts.split()) for row in store.facts(live=False)]
+
+
 def test_every_kind_of_fact_comes_back_exactly(tmp_path):
     """Intention: relations, attributes with and without a value, big values, confidence, ends — all as they were."""
     store = _store(tmp_path)
@@ -68,11 +73,9 @@ def test_every_kind_of_fact_comes_back_exactly(tmp_path):
     # and a relation with a property name — found missing on the live KG.
     store.assert_fact("eval:m", "supports", "trial:1", value='{"outcome": "ok"}')
     store.assert_fact("a.py", "defines", "a.py::f", attr="line")
-    live = store.view.rows("SELECT key, subject, relation, object, attr, value, evidence, confidence, "
-                           "valid_from, valid_to, reason FROM fact ORDER BY id")
+    live = _rows(store, "key subject relation object attr value evidence confidence valid_from valid_to reason")
     store.rebuild()
-    again = store.view.rows("SELECT key, subject, relation, object, attr, value, evidence, confidence, "
-                            "valid_from, valid_to, reason FROM fact ORDER BY id")
+    again = _rows(store, "key subject relation object attr value evidence confidence valid_from valid_to reason")
     assert live == again and len(live) == 7
     first = json.loads(store.lane.path.read_text(encoding="utf-8").splitlines()[0])
     assert set(first) >= {"tags", "act", "hash", "prev", "seq", "ts"} and "row" not in first
@@ -89,7 +92,7 @@ def test_the_old_lane_is_eaten_with_nothing_lost_and_carries_on(tmp_path):
         store.assert_fact(f"f{i}", "has", attr="status", value="built")
         store.assert_fact(f"f{i}", "has", attr="status", value="done")
         store.assert_fact(f"f{i}", "supports", f"g{i}")
-    before = store.view.rows("SELECT key, valid_from, valid_to, reason, value FROM fact ORDER BY key, valid_from")
+    before = sorted(_rows(store, "key valid_from valid_to reason value"), key=lambda r: (r[0], str(r[1])))
     home = store.state
     store.close()
     lines = (home / "facts" / "facts.jsonl").read_text(encoding="utf-8").splitlines()
@@ -104,7 +107,7 @@ def test_the_old_lane_is_eaten_with_nothing_lost_and_carries_on(tmp_path):
     from warp2.store.store import Store
     again = Store(home, run="after", view_path=tmp_path / "view2.sqlite3")
     assert type(again.lane).__name__ == "TagLane"
-    after = again.view.rows("SELECT key, valid_from, valid_to, reason, value FROM fact ORDER BY key, valid_from")
+    after = sorted(_rows(again, "key valid_from valid_to reason value"), key=lambda r: (r[0], str(r[1])))
     assert after == before
     again.close()
 

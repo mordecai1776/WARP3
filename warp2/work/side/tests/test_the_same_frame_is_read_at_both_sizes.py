@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/tests/test_the_same_frame_is_read_at_both_sizes.py
+# WARP3/warp2/work/side/tests/test_the_same_frame_is_read_at_both_sizes.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/tests/test_the_same_frame_is_read_at_both_sizes.py
+#  Pathway   : WARP3/warp2/work/side/tests/test_the_same_frame_is_read_at_both_sizes.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : warp2/work/side/true_image_lessons.py (TrueNought, ReadBudget,
 #              SameFramePair); numpy.

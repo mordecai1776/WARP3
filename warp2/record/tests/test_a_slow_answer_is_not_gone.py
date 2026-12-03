@@ -1,7 +1,7 @@
-# WARP2/warp2/record/tests/test_a_slow_answer_is_not_gone.py
+# WARP3/warp2/record/tests/test_a_slow_answer_is_not_gone.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/record/tests/test_a_slow_answer_is_not_gone.py
+#  Pathway   : WARP3/warp2/record/tests/test_a_slow_answer_is_not_gone.py
 #  Used by   : pytest (and the plain runner on the Linux VM — no pytest import).
 #  Uses      : warp2/record/processes.py, warp2/control/windows.py; stdlib
 #              json, subprocess.
@@ -27,7 +27,7 @@ GHOST_PID = 999_999_1  # Intention: a pid with no /proc entry, so the Windows pa
 
 def _slow_machine(monkeypatch, tmp_path):
     """Intention: a Windows machine whose PowerShell never answers in time."""
-    monkeypatch.setenv("WARP2_RUNTIME_DIR", str(tmp_path / "runtime"))
+    monkeypatch.setenv("WARP3_RUNTIME_DIR", str(tmp_path / "runtime"))
     monkeypatch.setattr(procs, "WINDOWS", True)
 
     def too_slow(*args, **kwargs):
@@ -70,7 +70,7 @@ def test_the_watcher_still_sees_a_runner_it_could_not_check(tmp_path, monkeypatc
 
 
 def test_a_clear_no_from_the_machine_is_still_gone(tmp_path, monkeypatch):
-    monkeypatch.setenv("WARP2_RUNTIME_DIR", str(tmp_path / "runtime"))
+    monkeypatch.setenv("WARP3_RUNTIME_DIR", str(tmp_path / "runtime"))
     monkeypatch.setattr(procs, "WINDOWS", True)
     monkeypatch.setattr(procs.subprocess, "run",
                         lambda *a, **k: subprocess.CompletedProcess(a, 0, stdout=f"{GHOST_PID} -\n"))

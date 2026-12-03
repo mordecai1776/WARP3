@@ -1,5 +1,5 @@
-# WARP2/projects/image_video_to_blender/tests/test_metadata_imports.py
-# Pathway   : WARP2/projects/image_video_to_blender/tests/test_metadata_imports.py
+# WARP3/projects/image_video_to_blender/tests/test_metadata_imports.py
+# Pathway   : WARP3/projects/image_video_to_blender/tests/test_metadata_imports.py
 # Used by   : pytest, temporary state only.
 # Uses      : refine/wants.py and blender_training_bridge.py; fresh stdlib processes.
 # Description: topic reads avoid compute dependencies; real bridge creation probes.

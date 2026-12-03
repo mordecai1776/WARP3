@@ -1,4 +1,4 @@
-# WARP2/warp2/work/side/pair_memory.py
+# WARP3/warp2/work/side/pair_memory.py
 # Pathway   : picture child / observation-only process-memory boundaries.
 # Used by   : picture_device.py; ConceptCycle strength calls; isolated tests.
 # Uses      : control/inside.py, record/swallowed.py; stdlib contextlib and time.

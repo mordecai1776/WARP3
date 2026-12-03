@@ -1,15 +1,113 @@
 @echo off
-REM WARP2/CHECK_FIXES.bat - runs only the tests for the 2026-10-16 fixes (BUILD_LOG 291-298), a few minutes instead of the full run.
+
+
+
+
+
+
+
+REM WARP3/CHECK_FIXES.bat - runs only the tests for the 2026-10-16 fixes (BUILD_LOG 291-298), a few minutes instead of the full run.
+
+
+
+
+
+
+
 REM Each test shows in the window as it runs (PASSED / FAILED), with a notice when one is taking long.
+
+
+
+
+
+
+
 REM Results are also saved to state\diagnostics\check_fixes_*.xml so Claude can read them.
+
+
+
+
+
+
+
 cd /d "%~dp0"
+
+
+
+
+
+
+
 set "PYTHONDONTWRITEBYTECODE=1"
-set "PYTHONPYCACHEPREFIX=%LOCALAPPDATA%\WARP2\pycache"
+
+
+
+
+
+
+
+set "PYTHONPYCACHEPREFIX=%LOCALAPPDATA%\WARP3\pycache"
+
+
+
+
+
+
+
 set "PYTHONUTF8=1"
-set "PYTHONPATH=%CD%;%CD%\projects\centering_image;%CD%\projects\behemoth_eye;%CD%\projects\master"
+
+
+
+
+
+
+
+set "PYTHONPATH=%CD%;%CD%\projects;%CD%\projects\centering_image;%CD%\projects\behemoth_eye;%CD%\projects\master"
+
+
+
+
+
+
+
 echo Checking the 2026-10-16 fixes. Each test shows below as it runs.
+
+
+
+
+
+
+
 py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_timeout=600 --junitxml=state\diagnostics\check_fixes_warp2.xml ^
   warp2/tests/test_the_tree_keeps_its_discipline.py ^
+  warp2/builders/tests/test_builders_are_scored_and_set_aside_by_score.py ^
+  warp2/builders/tests/test_the_gate_never_makes_a_failed_start_worse.py ^
+  warp2/tests/test_failed_pytest_reports_are_retained.py ^
+  warp2/work/side/tests/test_eye_needs_and_names.py ^
+  warp2/work/tests/test_the_header_mend_reads_the_gates_own_words.py ^
+  warp2/work/tests/test_the_header_mend_names_every_import.py ^
+  warp2/work/tests/test_a_session_ended_by_os_error_keeps_the_host.py ^
+  warp2/work/tests/test_each_phase_choice_is_written_down.py ^
+  warp2/house/tests/test_a_house_ask_waits_its_learned_patience.py ^
+  warp2/house/tests/test_the_house_stops_when_the_asker_has_gone.py ^
+  warp2/house/tests/test_a_house_chance_waits_its_learned_patience.py ^
+  warp2/house/tests/test_a_cut_answer_is_kept_on_the_residency_line.py ^
+  warp2/house/tests/test_a_house_line_says_load_and_work_time.py ^
+  warp2/house/tests/test_a_house_load_says_where_its_seconds_went.py ^
+  warp2/house/tests/test_a_house_model_gives_its_chance_of_yes.py ^
+  warp2/house/tests/test_a_house_model_scores_yes_and_no_over_every_word.py ^
+  warp2/record/tests/test_a_judged_fail_is_something_taught.py ^
+  warp2/store/small_kg/tests/test_ended_since_fold_is_not_rebuilt_each_step.py ^
+  warp2/store/small_kg/tests/test_a_new_build_keeps_only_what_is_new.py ^
+  projects/behemoth_eye/eye/held_small/tests/test_a_place_kept_before_compaction_reads_in_a_new_process.py ^
+  projects/behemoth_eye/pairs/tests/test_a_one_node_network_restores_under_a_low_ceiling.py ^
+  warp2/control/tests/test_a_runner_still_coming_up_is_not_an_ended_start.py ^
+  warp2/tests/test_a_blank_subject_asks_nothing.py ^
+  warp2/work/side/tests/test_picture_receipt_geometry.py ^
+  warp2/control/tests/test_restart_requester.py ^
+  warp2/record/tests/test_an_answered_child_exits_before_the_next_turn.py ^
+  warp2/house/tests/test_test_house_processes_are_owned.py ^
+  warp2/house/tests/test_the_house_holds_models_inside_the_warp.py::test_a_house_that_cannot_start_says_why ^
   warp2/record/tests/test_writes.py ^
   warp2/train/tests/test_a_short_answer_is_still_taught.py ^
   warp2/train/tests/test_logic_and_math_train.py ^
@@ -33,14 +131,174 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/ask/tests/test_until.py ^
   warp2/record/tests/test_a_slow_answer_is_not_gone.py ^
   warp2/record/tests/test_processes.py ^
+  warp2/control/tests/test_a_planned_restart_waits_for_the_open_step.py ^
   warp2/control/tests/test_restart.py ^
   warp2/train/tests/test_the_weigher_checks_memory_between_readings.py ^
   warp2/train/tests/test_weigher.py ^
   warp2/store/tests/test_karma_web.py ^
   warp2/seed/tests/test_seed_bloom.py ^
+  warp2/seed/tests/test_warp3_has_its_own_seed_folder.py ^
+  warp2/work/side/tests/test_sound_and_video_lessons.py ^
+  warp2/work/side/tests/test_a_turn_is_not_a_chunk.py ^
+  warp2/work/side/tests/test_behind_is_weighed_against_waiting.py ^
+  warp2/work/side/tests/test_a_round_turn_is_once.py ^
+  warp2/work/side/tests/test_a_held_clip_is_read_to_measure_only.py ^
+  warp2/make/tests/test_scoring_reads_change_nothing.py ^
+  warp2/mines/tests/test_a_mines_lesson_that_does_not_fit_is_halved.py ^
+  warp2/tags/sentences/tests/test_the_sentence_parts_are_found_not_declared.py ^
+  warp2/tags/structure/tests/test_the_ways_are_weighed_and_a_thing_is_its_parts.py ^
+  warp2/tags/structure/tests/test_the_eye_learns_the_dehydrated_form.py ^
+  warp2/work/side/tests/test_the_eye_is_scored_on_held_out_pieces.py ^
+  warp2/tags/structure/tests/test_an_entry_is_its_fields.py ^
+  warp2/tags/structure/tests/test_the_coder_gives_back_exactly_what_it_took.py ^
+  warp2/tags/structure/tests/test_the_written_form_comes_back_the_same.py ^
+  warp2/tags/structure/tests/test_a_float_is_its_three_fields.py ^
+  warp2/store/tests/test_a_layer_is_what_a_thing_stands_on.py ^
+  warp2/store/tests/test_a_note_says_what_it_proves_and_what_it_does_not.py ^
+  warp2/store/tests/test_the_bottom_layer_is_the_sources.py ^
+  warp2/store/tests/test_the_three_passes_read_the_notes.py ^
+  warp2/store/tests/test_a_turn_writes_notes_and_then_insight.py ^
+  warp2/store/tests/test_the_notes_turn_ends_with_its_clock.py ^
+  warp2/store/tests/test_the_notes_turn_says_where_its_time_went.py ^
+  warp2/store/tests/test_the_notes_turn_says_its_memory.py ^
+  warp2/store/tests/test_the_notes_turn_reads_memory_at_its_finding.py ^
+  warp2/control/tests/test_an_unmeasured_side_step_past_its_turn_reads_overdue.py ^
+  warp2/store/tests/test_the_cockpit_learns_per_model_per_tag.py ^
+  warp2/tags/tests/test_a_tag_is_kept_when_it_starts_to_use_less_data.py ^
+  warp2/tags/dehydrated/tests/test_a_segment_kept_as_its_fields_opens_back_the_same.py ^
+  warp2/tags/media/tests/test_sound_and_video_are_kept_small.py ^
+  projects/behemoth_eye/eye/ladder/tests/test_a_video_sees_through_the_flower.py ^
+  projects/behemoth_eye/eye/held_small/tests/test_the_book_keeps_itself_small.py ^
+  projects/behemoth_eye/eye/held_small/tests/test_nothing_let_go_is_lost.py ^
+  projects/behemoth_eye/eye/held_small/tests/test_a_let_go_keeps_back_in_one_turn.py ^
+  projects/behemoth_eye/eye/held_small/tests/test_a_compacted_page_is_let_go_once_all_it_held_is_kept.py ^
+  projects/behemoth_eye/eye/held_small/tests/test_a_whole_book_is_made_smaller_in_one_pass.py ^
+  projects/behemoth_eye/eye/held_small/tests/test_a_lane_is_kept_against_zipf.py ^
+  projects/behemoth_eye/eye/tests/test_each_pair_has_its_own_activation_node.py ^
+  projects/behemoth_eye/eye/tests/test_the_master_orders_the_action_side.py ^
+  projects/behemoth_eye/eye/tests/test_the_action_sides_relations_hold_only_its_own.py ^
+  warp2/progress/tests/test_live_memory_health.py ^
+  warp2/room/tests/test_what_is_held_is_let_go_the_moment_memory_is_short.py ^
+  warp2/room/tests/test_odd_jobs_are_done_in_memory_that_is_free.py ^
+  warp2/room/tests/test_the_transfer_stands_aside_when_it_can_do_no_more.py ^
+  warp2/store/tests/test_the_upkeep_checks_the_kg_for_things_not_dehydrated.py ^
+  warp2/record/tests/test_evidence.py ^
+  warp2/record/tests/test_old_evidence_files_are_taken_out_only_when_proved.py ^
+  warp2/tags/dehydrated/tests/test_a_set_is_kept_as_its_offset_from_zipf_against_a_floating_corpus.py ^
+  warp2/tags/dehydrated/tests/test_the_live_segment_is_written_small_as_each_line_goes_in.py ^
+  warp2/tags/dehydrated/tests/test_a_segment_is_kept_as_ratio_sets_and_opens_to_the_very_bytes.py ^
+  warp2/corpus/tests/test_the_records_book_pages_are_kept_in_a_corpus_and_read_back.py ^
+  warp2/builders/tests/test_no_kept_bytecode_is_older_than_its_source.py ^
+  warp2/corpus/tests/test_a_lift_is_sized_by_the_room_at_each_moment.py ^
+  warp2/mines/compression/tests/test_the_compression_mine_reads_a_knob_and_moves_the_best.py ^
+  warp2/mines/tests/test_a_part_of_the_eye_learns_from_both_mines.py ^
+  warp2/numbers/tests/test_the_least_way_to_make_a_number_is_kept_in_a_nested_book.py ^
+  warp2/room/tests/test_the_room_fits_the_work_instead_of_waiting_for_it.py ^
+  warp2/room/tests/test_a_step_that_sizes_itself_is_never_refused_for_room.py ^
+  warp2/capability/tests/test_a_readable_try_is_measured_again_so_there_is_a_line.py ^
+  warp2/chat_learning/tests/test_an_answer_measured_to_teach_worse_is_left_out.py ^
+  warp2/chat_learning/tests/test_what_the_eye_said_in_chat_is_written_down.py ^
+  warp2/progress/tests/test_what_a_thing_learned_costs_is_read_from_the_record.py ^
+  projects/behemoth_eye/eye/tests/test_the_say_pair_climbs_from_the_shortest_answer.py ^
+  warp2/tags/tests/test_an_unusable_proposal_keeps_its_answer.py ^
+  warp2/store/tests/test_the_peak_is_read_whatever_else_touched_the_windows_calls.py ^
+  warp2/work/side/tests/test_a_lesson_with_nothing_to_learn_says_so.py ^
+  warp2/corpus/tests/test_what_is_not_dehydrated_is_found_and_kept_small.py ^
+  warp2/work/side/tests/test_a_steps_turn_fits_one_unit_of_its_work.py ^
+  warp2/corpus/kinds/tests/test_every_kind_is_kept_its_least_way_and_given_back.py ^
+  warp2/corpus/kinds/tests/test_a_big_file_is_mined_a_span_at_a_time_across_turns.py ^
+  warp2/room/tests/test_every_odd_job_look_has_its_reason.py ^
+  warp2/room/tests/test_look_identity_keeps_build_and_place.py ^
+  warp2/house/tests/test_a_house_answer_says_its_tokens.py ^
+  warp2/house/tests/test_a_failed_answer_keeps_only_measured_counts.py ^
+  warp2/house/tests/test_a_house_chance_says_its_tokens.py ^
+  warp2/house/tests/test_a_house_chance_marks_are_not_speed.py ^
+  warp2/graph_play/tests/test_each_play_ask_keeps_its_request_id.py ^
+  warp2/room/tests/test_helpers_are_only_as_many_as_fit_in_free_memory.py ^
+  warp2/work/side/tests/test_the_eye_turn_says_the_master_use_debt.py ^
+  warp2/room/tests/test_odd_job_stop_does_not_guess_memory.py ^
+  warp2/room/tests/test_side_jobs_do_not_forget_unreadable_state.py ^
+  warp2/room/tests/test_the_old_vault_goes_into_the_kg_file_by_file.py ^
+  warp2/room/tests/test_side_steps_that_waited_too_long_are_done_as_odd_jobs.py ^
+  warp2/room/tests/test_odd_job_child_voice_takes_print_options.py ^
+  warp2/app/tests/test_key_value_keeps_its_lines.py ^
+  projects/pop_growth_lab/tests/test_every_way_grows_a_node_on_the_real_network.py ^
+  projects/pop_growth_lab/tests/test_every_rule_runs_on_a_real_network.py ^
+  projects/pop_growth_lab/tests/test_the_dials_and_the_made_shapes.py ^
+  projects/pop_growth_lab/tests/test_paths_are_searched_from_one_node.py ^
+  projects/pop_growth_lab/tests/test_the_plan_of_ten.py ^
+  projects/pop_growth_lab/tests/test_concepts_go_into_concepts_the_eyes_way.py ^
+  projects/pop_growth_lab/tests/test_a_concept_is_met_in_different_mixes_of_modalities.py ^
+  projects/pop_growth_lab/tests/test_every_setting_is_changed_alone.py ^
+  projects/pop_growth_lab/tests/test_learning_is_watched_from_inside.py ^
+  projects/pop_growth_lab/tests/test_a_hidden_concept_is_divided_out_and_tried_elsewhere.py ^
+  projects/pop_growth_lab/tests/test_concepts_are_merged_and_each_keeps_its_name.py ^
+  projects/pop_growth_lab/tests/test_forms_arrive_and_subgroups_follow_the_data.py ^
+  projects/pop_growth_lab/tests/test_the_eyes_kept_pairs_are_counted_and_the_merge_is_dry_run.py ^
+  projects/pop_growth_lab/tests/test_the_lab_refines_a_kept_pair_and_holds_the_current_best.py ^
+  projects/pop_growth_lab/tests/test_the_lab_is_a_mine_that_goes_on.py ^
+  projects/pop_growth_lab/tests/test_what_a_refined_pair_is_better_related_to.py ^
+  projects/pop_growth_lab/tests/test_a_change_of_structure_is_kept_when_as_right_for_fewer_weights.py ^
+  projects/behemoth_eye/eye/tests/test_a_refined_pair_is_taken_in_only_if_it_holds.py ^
+  projects/behemoth_eye/pairs/tests/test_held_rows_keep_both_answers.py ^
+  projects/behemoth_eye/pairs/tests/test_a_new_concept_pair_is_born_from_the_labs_best.py ^
+  projects/behemoth_eye/eye/tests/test_a_living_pair_takes_the_labs_best_only_if_its_training_holds.py ^
+  warp2/work/side/tests/test_the_warp_mines_the_lab.py ^
+  warp2/models/tests/test_the_wait_comes_back_down_to_what_worked.py ^
+  warp2/control/tests/test_a_restart_says_how_the_runner_ended.py ^
+  warp2/house/tests/test_a_load_waits_while_room_is_coming.py ^
+  projects/pop_growth_lab/tests/test_every_rung_in_every_modality.py ^
+  projects/behemoth_eye/pairs/tests/test_held_rows_can_rest_and_come_back.py ^
+  warp2/work/tests/test_a_runner_short_of_its_own_memory_starts_fresh.py ^
+  projects/behemoth_eye/eye/recreate/tests/test_a_picture_is_recreated_exactly_and_its_leftovers_become_concepts.py ^
+  projects/behemoth_eye/eye/recreate/tests/test_a_picture_is_recreated_through_the_eye.py ^
+  projects/behemoth_eye/eye/recreate/tests/test_concept_sheets_are_atomic_and_tool_imports.py ^
+  projects/behemoth_eye/eye/recreate/tests/test_pattern_book_rounding_is_not_a_concept.py ^
+  projects/behemoth_eye/eye/recreate/tests/test_a_restored_book_leaves_a_mark.py ^
+  design/tests/test_every_by_hand_tool_imports.py ^
+  warp2/work/side/tests/test_a_turn_refused_for_room_is_given_back.py ^
+  warp2/work/side/tests/test_the_put_down_is_on_the_line.py ^
+  projects/behemoth_eye/eye/tests/test_the_eye_files_keep_their_notes.py ^
+  warp2/models/tests/test_generation_failures_remain_issues.py ^
+  projects/behemoth_eye/eye/tests/test_a_pair_read_back_is_not_written_again.py ^
+  projects/behemoth_eye/eye/tests/test_the_save_line_carries_its_reads.py ^
+  warp2/models/tests/test_a_chat_ask_keeps_to_its_turn.py ^
+  warp2/work/side/tests/test_room_refusal_survives_restart.py ^
+  "warp2/work/side/tests/test_every_step_runs.py::test_every_side_step_runs_without_raising[refine_datasets]" ^
+  warp2/house/tests/test_a_put_down_for_no_room_is_said.py ^
+  projects/behemoth_eye/eye/held_small/tests/test_the_books_use_the_warps_own_compression.py ^
+  projects/behemoth_eye/eye/held_small/tests/test_upkeep_stops_at_an_expired_clock.py ^
+  warp2/share/tests/test_reaching_the_mark_does_not_eat_the_turn.py ^
+  projects/behemoth_eye/eye/tests/test_the_web_key_names_the_inputs_that_moved.py ^
+  projects/behemoth_eye/eye/tests/test_reset_checkpoint_dirty.py ^
   warp2/golem/tests/test_surface_golem.py
+
+
+
+
+
+
+
 py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_timeout=600 --junitxml=state\diagnostics\check_fixes_projects.xml ^
+  projects/behemoth_eye/eye/tests/test_a_held_read_only_measures.py ^
+  projects/behemoth_eye/eye/tests/test_actions_are_saved_alone.py ^
+  projects/behemoth_eye/eye/tests/test_actions_are_taught_their_choice.py ^
+  warp2/store/small_kg/tests/test_a_build_says_its_phase_times.py ^
+  warp2/work/side/tests/test_depth_receipt_names_the_eye_home.py ^
+  warp2/work/side/tests/test_depth_checkpoint_imports_without_projects_path.py ^
+  projects/behemoth_eye/eye/tests/test_a_first_save_waits_for_the_teaching.py ^
+  projects/behemoth_eye/eye/tests/test_frozen_eval_is_the_state_folders_own.py ^
+  projects/behemoth_eye/eye/tests/test_seen_pictures_from_another_warp_are_named_here.py ^
+  projects/behemoth_eye/eye/tests/test_practice_receipt_names_the_frozen_read.py ^
+  warp2/store/small_kg/tests/test_both_index_sources_agree_on_one_build.py ^
   projects/behemoth_eye/eye/tests/test_a_resting_part_comes_back_within_a_share.py ^
+  projects/behemoth_eye/eye/tests/test_the_concept_web_file_is_compact.py ^
+  warp2/wise_men/tests/test_a_silent_answer_says_why.py ^
+  projects/behemoth_eye/eye/tests/test_the_save_is_written_in_pieces.py ^
+  projects/behemoth_eye/eye/tests/test_a_split_survives_a_failed_solver.py ^
+  projects/behemoth_eye/eye/tests/test_a_failed_solver_keeps_its_matrix.py ^
+  warp2/control/tests/test_a_listed_runner_reads_alive.py ^
+  warp2/control/tests/test_a_long_main_step_reads_overdue.py ^
   projects/behemoth_eye/eye/tests/test_training_leans_on_what_helps.py ^
   projects/behemoth_eye/eye/tests/test_the_map_is_worked_out_not_trained_out.py ^
   warp2/work/side/tests/test_reading_concept_names_lets_the_eye_go.py ^
@@ -63,6 +321,11 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   projects/behemoth_eye/eye/tests/test_web_and_stages.py ^
   warp2/record/tests/test_stepped_past_is_on_the_record.py ^
   warp2/record/tests/test_supervisor.py ^
+  warp2/record/tests/test_picture_startup_is_measured.py ^
+  warp2/control/tests/test_stall_load_keeps_unknown_measurements.py ^
+  warp2/pieces_book/tests/test_a_turn_keeps_its_stage_times.py ^
+  warp2/pieces_book/tests/test_part_counts_keep_their_costs.py ^
+  warp2/pieces_book/tests/test_first_walk_keeps_backend_evidence.py ^
   warp2/record/tests/test_late_stacks_are_read_safely.py ^
   warp2/record/tests/test_pathway.py ^
   warp2/work/side/tests/test_a_passed_picture_turn_is_measured.py ^
@@ -129,6 +392,7 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   projects/behemoth_eye/eye/errors/tests/test_lens_bending.py ^
   projects/behemoth_eye/eye/errors/tests/test_lesson_well.py ^
   projects/behemoth_eye/eye/errors/tests/test_error_concept.py ^
+  projects/behemoth_eye/eye/errors/tests/test_flower_rows_keep_the_picture_as_a_view.py ^
   projects/behemoth_eye/eye/errors/tests/test_the_positive_alone_runs_one_side.py ^
   warp2/work/side/tests/test_true_image_lessons.py ^
   projects/behemoth_eye/eye/errors/tests/test_makers.py ^
@@ -165,14 +429,22 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/work/side/tests/test_side_turns.py ^
   warp2/work/side/tests/test_depth_leads_the_round.py ^
   warp2/ask/tests/test_subconcept_guessing.py ^
+  warp2/ask/tests/test_answer_codes_are_not_names.py ^
+  warp2/house/tests/test_a_door_answer_that_says_nothing_is_not_taught.py ^
+  warp2/house/tests/test_door_lessons_count_what_they_skip.py ^
   projects/behemoth_eye/pairs/tests/test_a_network_keeps_its_birth_receipt.py ^
   projects/behemoth_eye/eye/tests/test_node_counts_carry_birth.py ^
   projects/behemoth_eye/eye/tests/test_a_labeled_pairs_subnetwork_is_held.py ^
   projects/behemoth_eye/eye/tests/test_each_subconcept_connection_carries_its_signal.py ^
   projects/behemoth_eye/eye/tests/test_each_look_counts_parent_unserved.py ^
   projects/behemoth_eye/eye/tests/test_the_master_retrains_what_it_used.py ^
+  projects/behemoth_eye/eye/tests/test_each_retrain_payment_is_kept.py ^
   projects/behemoth_eye/eye/ladder/tests/test_the_retina_is_a_flower_of_life.py ^
   projects/behemoth_eye/eye/ladder/tests/test_three_flowers_see_each_look.py ^
+  projects/behemoth_eye/eye/ladder/tests/test_a_look_is_laid_in_bands.py ^
+  projects/behemoth_eye/eye/ladder/tests/test_a_look_is_laid_row_part_times_column_part.py ^
+  projects/behemoth_eye/eye/ladder/tests/test_a_levels_looks_are_sampled_together.py ^
+  projects/behemoth_eye/eye/growth/tests/test_score_reads_only_the_held_concept.py ^
   warp2/control/tests/test_a_start_in_its_gate_is_waited_for.py ^
   projects/behemoth_eye/eye/tests/test_a_test_cascade_is_not_filed_in_the_live_archive.py ^
   projects/behemoth_eye/eye/tests/test_the_tag_read_is_exact_and_split_over_cores.py ^
@@ -306,6 +578,7 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   projects/behemoth_eye/eye/tests/test_nothing_measured_is_never_a_number.py ^
   projects/behemoth_eye/eye/tests/test_an_error_is_said_not_used_as_an_answer.py ^
   warp2/capability/tests/test_the_hub_not_reached_is_not_a_fact_about_the_dataset.py ^
+  projects/behemoth_eye/eye/tests/test_refined_intake_records_refusal_errors.py ^
   design/tests/test_no_new_faults.py ^
   warp2/improve/tests/test_a_revision_that_adds_a_fault_is_not_proven.py ^
   warp2/capability/tests/test_the_step_stays_on_a_set_until_it_settles.py ^
@@ -322,6 +595,7 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/chat_learning/tests/test_the_lessons_claim_what_finishing_takes.py ^
   warp2/chat_learning/tests/test_a_lesson_claims_its_setup.py ^
   projects/game_player/tests/test_the_player_looks_ahead.py ^
+  warp2/chat_learning/tests/test_held_scenarios_get_a_turn.py ^
   warp2/chat_learning/tests/test_silence_earns_no_trust.py ^
   warp2/ask/tests/test_logic_rules_are_proven_by_truth_table.py ^
   warp2/ask/tests/test_logic_problems_are_checked.py ^
@@ -346,8 +620,28 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   projects/behemoth_eye/eye/tests/test_the_company_is_read_again_only_after_a_fire.py ^
   projects/behemoth_eye/eye/tests/test_kept_rows_are_saved_and_reused.py ^
   projects/behemoth_eye/eye/tests/test_kept_rows_survive_a_save_that_never_read_them.py ^
+  projects/behemoth_eye/eye/tests/test_kept_rows_never_turn_big_numbers_to_infinity.py ^
+  projects/behemoth_eye/pairs/tests/test_held_rows_are_finite.py ^
+  warp2/tags/tests/test_the_warp_looks_for_what_needs_dehydrating_and_tags.py ^
+  warp2/record/tests/test_an_unkept_answer_is_the_step_s_error.py ^
+  warp2/makers/tests/test_an_empty_answer_cools_the_model.py ^
+  warp2/house/tests/test_a_spoilt_card_ends_the_house.py ^
+  warp2/webs/tests/test_a_catch_up_names_its_slow_part.py ^
+  warp2/webs/tests/test_a_catch_up_asks_which_edges_stand_at_once.py ^
+  warp2/webs/tests/test_a_catch_up_counts_standing_and_stated_edges.py ^
+  projects/behemoth_eye/eye/tests/test_the_made_line_says_whether_the_edge_set_moved.py ^
+  warp2/webs/tests/test_a_batched_catch_up_takes_the_same_rows.py ^
+  projects/behemoth_eye/eye/held_small/tests/test_an_epoch_names_the_tensors_it_upgraded.py ^
+  projects/behemoth_eye/eye/held_small/tests/test_upgrade_names_are_not_truncated.py ^
+  projects/behemoth_eye/eye/tests/test_a_turn_ends_on_the_fine_clock.py ^
+  projects/behemoth_eye/eye/tests/test_the_reader_labels_made_lines_apart_from_the_writer.py ^
   warp2/make/tests/test_research_falls_short_by_temperature.py ^
   projects/behemoth_eye/eye/tests/test_mixes_are_worked_out_a_few_at_a_time.py ^
+  projects/behemoth_eye/eye/tests/test_mixes_only_for_names_that_moved.py ^
+  projects/behemoth_eye/eye/tests/test_the_ending_write_works_out_no_mix.py ^
+  warp2/house/tests/test_the_room_is_looked_at_as_each_answer_begins.py ^
+  projects/behemoth_eye/eye/tests/test_a_save_times_each_part.py ^
+  projects/behemoth_eye/eye/tests/test_a_save_records_its_mix_work.py ^
   warp2/train/tests/test_training_stopped_part_way_keeps_what_it_did.py ^
   projects/behemoth_eye/eye/tests/test_every_mix_reads_the_sums_once.py ^
   warp2/app/tests/test_the_window_words_add_no_known_fault.py ^
@@ -355,6 +649,8 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   projects/behemoth_eye/eye/tests/test_the_eye_reads_its_looks_together.py ^
   projects/behemoth_eye/eye/tests/test_company_is_read_once_for_all.py ^
   warp2/makers/tests/test_skills_and_practice.py ^
+  warp2/makers/tests/test_skills_split_by_series.py ^
+  warp2/ask/tests/test_a_part_turn_says_where_the_round_stands.py ^
   warp2/makers/tests/test_code_is_fetched_written_tested_and_rewritten.py ^
   projects/game_builder/tests/test_games_are_read_measured_and_chosen.py ^
   warp2/work/side/tests/test_the_game_turn_reads_measures_and_chooses.py ^
@@ -366,6 +662,7 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/control/tests/test_a_failed_gate_keeps_its_output.py ^
   warp2/store/tests/test_a_view_read_survives_one_disk_error.py ^
   warp2/capability/tests/test_a_try_says_where_its_time_went.py ^
+  warp2/capability/tests/test_a_standing_row_keeps_its_unseen_sample.py ^
   warp2/app/tests/test_eye_tree.py ^
   warp2/app/tests/test_the_window_reads_its_costly_parts_paced.py ^
   warp2/work/tests/test_the_memory_floor_does_not_load_the_eye.py ^
@@ -399,12 +696,14 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/work/tests/test_only_the_side_steps_run.py ^
   warp2/webs/tests/test_the_connection_layer_held_small.py ^
   warp2/house/tests/test_the_models_learn_the_graphs_web_tags.py ^
+  warp2/house/tests/test_web_tag_lessons_read_a_kept_record.py ^
   warp2/house/tests/test_a_tag_lesson_fits_its_turn.py ^
   warp2/house/tests/test_a_tag_turn_is_named_before_it_starts.py ^
   warp2/house/tests/test_a_tag_turn_says_its_clock.py ^
   warp2/house/tests/test_a_tag_turn_says_why_it_stopped.py ^
   warp2/house/tests/test_a_tag_turn_leaves_room_to_save.py ^
   warp2/house/tests/test_a_house_load_failure_keeps_its_stage.py ^
+  warp2/house/tests/test_an_adapter_keeps_the_bases_offload_folder.py ^
   projects/behemoth_eye/eye/tests/test_a_token_that_already_has_a_pair_is_taught_not_made_again.py ^
   projects/behemoth_eye/eye/tests/test_two_pairs_claiming_one_token.py ^
   projects/behemoth_eye/eye/held_small/tests/test_a_pair_held_small_reads_back_the_same.py ^
@@ -419,7 +718,161 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/tags/dehydrated/tests/test_the_originals_go_to_deep_storage.py ^
   projects/behemoth_eye/eye/tests/test_the_eyes_own_files_are_read_from_the_tensor_book.py ^
   warp2/house/held_small/tests/test_the_direct_and_training_loaders_fill_from_the_small_form.py ^
-  warp2/house/held_small/tests/test_an_adapter_is_put_on_within_the_models_limits.py
+  warp2/house/held_small/tests/test_an_adapter_is_put_on_within_the_models_limits.py ^
+  projects/behemoth_eye/eye/tests/test_token_trials_stay_inside_the_turn.py ^
+  warp2/work/side/tests/test_the_media_turn_uses_the_loops_store.py ^
+  warp2/tags/dehydrated/tests/test_sent_segments_do_not_reduce_the_remaining_count.py ^
+  projects/behemoth_eye/eye/tests/test_the_save_is_written_in_pieces.py ^
+  projects/behemoth_eye/eye/tests/test_two_saves_never_share_a_temporary_file.py ^
+  projects/behemoth_eye/eye/tests/test_two_writers_keep_both_learnings.py ^
+  projects/behemoth_eye/eye/tests/test_merge_lock_owner.py ^
+  projects/behemoth_eye/eye/tests/test_a_living_writer_keeps_its_turn_past_an_hour.py ^
+  projects/behemoth_eye/eye/tests/test_a_lost_pair_is_reloaded_not_a_crash.py ^
+  projects/behemoth_eye/eye/tests/test_a_save_keeps_what_the_activation_layer_names.py ^
+  projects/behemoth_eye/eye/tests/test_a_book_concept_the_layer_lacks_is_joined.py ^
+  projects/behemoth_eye/eye/tests/test_concept_pairs_made.py ^
+  warp2/webs/tests/test_a_huge_record_does_not_stop_the_oracle.py ^
+  warp2/webs/tests/test_a_carried_record_is_never_multiplied.py ^
+  warp2/webs/tests/test_the_carry_tally_reaches_the_receipt.py ^
+  warp2/house/tests/test_a_house_model_with_no_written_length_answers_in_full.py ^
+  warp2/make/tests/test_a_judge_that_cannot_tell_true_from_false_counts_little.py ^
+  warp2/make/tests/test_a_panel_that_cannot_see_decides_nothing.py ^
+  warp2/make/tests/test_a_verdict_nobody_could_see_is_not_a_fail.py ^
+  warp2/make/tests/test_a_blind_wait_wakes_after_the_sight_span.py ^
+  warp2/make/tests/test_a_blind_wake_leaves_a_mark.py ^
+  warp2/make/tests/test_a_torn_sight_book_is_left_as_it_is.py ^
+  warp2/make/tests/test_the_judges_see_the_state_everywhere.py ^
+  warp2/sweep/tests/test_the_sweeps_judges_see_the_state.py ^
+  warp2/house/tests/test_a_house_oom_keeps_its_lesson.py ^
+  warp2/house/tests/test_an_asker_gives_the_card_back_before_asking.py ^
+  warp2/house/tests/test_the_house_keeps_what_it_held.py ^
+  warp2/house/tests/test_a_failed_house_ask_keeps_its_reason.py ^
+  warp2/house/tests/test_a_failed_house_ask_keeps_its_stack.py ^
+  warp2/house/held_small/tests/test_an_answer_gives_the_card_back.py ^
+  warp2/house/held_small/tests/test_an_answer_reads_each_weight_once_while_there_is_room.py ^
+  warp2/house/held_small/tests/test_an_answer_leaves_room_for_its_attention.py ^
+  warp2/house/held_small/tests/test_a_model_is_run_from_the_rows_the_book_keeps.py ^
+  projects/behemoth_eye/pairs/tests/test_rest_never_grows_memory.py ^
+  projects/behemoth_eye/pairs/tests/test_rest.py ^
+  projects/behemoth_eye/pairs/tests/test_compensation_reads_a_level_at_once.py ^
+  projects/behemoth_eye/eye/held_small/tests/test_sameness_is_exact_and_never_coerced.py ^
+  projects/behemoth_eye/eye/held_small/tests/test_every_save_says_its_read_back.py ^
+  projects/behemoth_eye/eye/held_small/tests/test_the_book_says_who_holds_its_write_lock.py ^
+  projects/behemoth_eye/eye/held_small/tests/test_a_writer_note_clears_only_itself.py ^
+  projects/behemoth_eye/eye/held_small/tests/test_a_writer_waits_past_the_longest_hold.py ^
+  projects/behemoth_eye/eye/held_small/tests/test_a_file_kept_only_small_waits_out_a_locked_book.py ^
+  projects/behemoth_eye/eye/held_small/tests/test_a_failed_rollback_still_lets_go_of_the_lock.py ^
+  warp2/seed/tests/test_the_seed_carries_the_whole_eye_and_public_kg.py ^
+  projects/behemoth_eye/eye/tests/test_a_pair_is_sized_without_being_read_back.py ^
+  warp2/work/side/tests/test_one_verdict_concepts_are_reported_apart.py ^
+  projects/behemoth_eye/eye/tests/test_every_written_save_logs_its_parts.py ^
+  projects/behemoth_eye/eye/tests/test_the_eye_save_is_timed_in_its_parts.py ^
+  projects/behemoth_eye/eye/tests/test_the_save_line_names_files_written_or_skipped.py ^
+  projects/behemoth_eye/eye/tests/test_the_eye_save_times_its_inside.py ^
+  projects/behemoth_eye/eye/held_small/tests/test_home_save_splits_its_stages.py ^
+  projects/behemoth_eye/eye/tests/test_the_books_save_splits_its_jobs.py ^
+  projects/behemoth_eye/eye/tests/test_books_bytes_unknown_kept_apart.py ^
+  projects/behemoth_eye/eye/tests/test_a_temporary_write_splits_its_stages.py ^
+  projects/behemoth_eye/eye/tests/test_a_skipped_file_says_which_way_it_went.py ^
+  projects/behemoth_eye/eye/tests/test_carry_keeps_each_names_looks.py ^
+  projects/behemoth_eye/eye/tests/test_the_concept_web_is_not_made_when_nothing_moved.py ^
+  projects/behemoth_eye/eye/tests/test_a_moved_web_key_waits_its_earned_gap.py ^
+  projects/behemoth_eye/eye/tests/test_hierarchy_relations_are_kept_when_nothing_moved.py ^
+  projects/behemoth_eye/eye/tests/test_save_keys_are_receipted_and_checked_by_trust.py ^
+  projects/behemoth_eye/eye/tests/test_carry_trusts_its_own_file_by_stat.py ^
+  warp2/webs/tests/test_the_oracle_keeps_who_was_asked.py ^
+  warp2/corpus/kinds/tests/test_a_picture_too_wide_for_webp_is_kept_as_rows.py ^
+  warp2/house/tests/test_the_house_keeps_a_model_whose_put_down_cannot_help.py ^
+  warp2/models/tests/test_a_model_cut_at_its_reach_gets_more_time.py ^
+  warp2/house/tests/test_a_model_is_loaded_whole_on_the_card_when_it_can_be.py ^
+  warp2/house/tests/test_a_house_ask_carries_its_request_id.py ^
+  warp2/webs/tests/test_an_oracle_line_carries_the_house_attempt_id.py ^
+  projects/behemoth_eye/eye/tests/test_a_lesson_is_taught_on_what_it_read_when_its_rows_were_marked.py ^
+  warp2/house/tests/test_a_pending_house_line_is_rejoined_as_a_new_line.py ^
+  warp2/make/tests/test_a_blind_judge_gives_its_tags_at_the_end.py ^
+  warp2/work/side/tests/test_the_folder_to_the_kg.py ^
+  warp2/corpus/tests/test_outside_folders_come_in_through_the_warps_own_keeper.py ^
+  warp2/make/tests/test_a_retry_note_comes_from_the_judge_that_sees.py ^
+  projects/behemoth_eye/eye/held_small/tests/test_a_lane_reads_under_either_import_name.py ^
+  warp2/work/side/tests/test_a_behind_step_goes_first_once_a_round.py ^
+  warp2/corpus/tests/test_a_corpus_finds_its_names_without_opening_every_part.py ^
+  warp2/tags/tests/test_a_write_reads_its_things_tags_only_when_a_rule_asks.py ^
+  warp2/corpus/tests/test_what_is_not_dehydrated_is_found_and_kept_small.py ^
+  warp2/house/held_small/tests/test_a_small_form_miss_is_said_with_its_trace.py ^
+  warp2/house/held_small/tests/test_a_small_form_skip_says_why.py ^
+  warp2/house/held_small/tests/test_an_adapter_put_on_reads_each_base_weight_once.py ^
+  warp2/house/held_small/tests/test_an_adapter_put_on_reads_no_base_weight.py ^
+  warp2/house/held_small/tests/test_streamed_tensor_owners_survive_an_adapter.py ^
+  warp2/house/held_small/tests/test_a_streamed_base_loads_real_adapter_values.py ^
+  warp2/work/side/tests/test_behind_steps_take_every_other_slot.py ^
+  warp2/house/tests/test_the_residency_line_names_the_loader_path.py ^
+  warp2/room/tests/test_a_refusal_keeps_the_look_that_refused_it.py ^
+  warp2/wise_men/tests/test_a_vote_keeps_its_house_request_id.py ^
+  warp2/wise_men/tests/test_a_vote_says_how_its_answer_was_heard.py ^
+  warp2/room/tests/test_a_free_of_nought_says_if_it_was_read.py ^
+  warp2/house/held_small/tests/test_an_answer_says_what_it_read_and_held.py ^
+  warp2/house/held_small/tests/test_a_hold_says_its_room.py ^
+  warp2/house/tests/test_a_house_chance_says_its_tokens.py ^
+  warp2/equation_book/tests/test_a_lanes_shift_costs_the_same_for_any_lane_count.py ^
+  warp2/corpus/tests/test_a_web_picture_cut_part_way_goes_on_from_where_it_stopped.py ^
+  warp2/corpus/tests/test_a_web_block_is_cut_to_fit_the_turn.py ^
+  warp2/graph_play/tests/test_a_right_answer_is_scored_right_however_its_name_is_marked.py ^
+  warp2/house/tests/test_the_house_says_when_it_starts_and_why_it_ends.py ^
+  warp2/corpus/tests/test_a_single_row_that_fits_is_useful_progress.py ^
+  warp2/graph_play/tests/test_a_round_asks_keep_to_its_turn.py ^
+  warp2/work/side/tests/test_the_turn_given_is_on_the_line.py ^
+  warp2/house/held_small/tests/test_an_adapter_file_read_says_why.py ^
+  warp2/ask/tests/test_own_practice_keeps_to_its_turn.py ^
+  projects/behemoth_eye/eye/tests/test_a_pair_is_sized_when_it_is_saved.py ^
+  projects/behemoth_eye/eye/tests/test_the_survey_says_how_its_pairs_were_sized.py ^
+  warp2/capability/tests/test_parts_first_keeps_to_its_turn.py ^
+  warp2/control/tests/test_stall_trial.py ^
+  warp2/control/tests/test_both_blind_has_its_own_alarm.py ^
+  warp2/store/small_kg/tests/test_the_kg_opens_when_book_page_files_are_freed.py ^
+  warp2/work/tests/test_a_step_is_spaced_by_what_it_costs_now.py ^
+  warp2/research/tests/test_papers_are_fetched_outside_the_turn.py ^
+  warp2/research/tests/test_a_paper_is_kept_whole_or_says_where_it_is.py ^
+  projects/behemoth_eye/eye/held_small/tests/test_a_kept_back_books_own_retired_pages_are_given_back.py ^
+  warp2/store/tests/test_what_may_be_retired_and_what_never_may.py ^
+  warp2/train/tests/test_worst_first.py ^
+  warp2/store/tests/test_confidence_is_measured_and_judged_by_many.py ^
+  warp2/store/tests/test_confidence_is_tested_against_reality.py ^
+  projects/behemoth_eye/eye/tests/test_the_warps_door_to_the_eye_takes_dehydrated_tags_only.py ^
+  warp2/store/tests/test_the_judges_verdict_reaches_the_grade.py ^
+  warp2/sweep/tests/test_the_judging_keeps_up.py ^
+  warp2/store/tests/test_the_warp_builds_its_own_layers.py ^
+  warp2/store/tests/test_a_turn_writes_notes_and_then_insight.py ^
+  warp2/work/side/tests/test_a_reload_does_not_wait_out_a_round.py ^
+  warp2/work/side/tests/test_the_front_list_shares_its_turns.py ^
+  warp2/tags/dehydrated/tests/test_a_form_four_segment_lives_in_its_own_file.py ^
+  warp2/app/tests/test_the_window_says_when_it_froze_and_where.py ^
+  warp2/room/tests/test_the_window_goes_first_and_the_work_stands_behind.py
+
+
+
+
+
 echo.
-echo ALL DONE. If everything says PASSED, run WARP2.bat. You can close this window now.
+
+
+
+
+
+
+
+echo ALL DONE. If everything says PASSED, run WARP3.bat. You can close this window now.
+
+
+
+
+
+
+
 pause
+
+
+
+
+
+
+

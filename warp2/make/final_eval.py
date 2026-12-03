@@ -1,7 +1,7 @@
-# WARP2/warp2/make/final_eval.py
+# WARP3/warp2/make/final_eval.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/make/final_eval.py
+#  Pathway   : WARP3/warp2/make/final_eval.py
 #  Used by   : warp2/make/cycle.py.
 #  Uses      : warp2/gate/contracts.py (the gate's whole contract for the
 #              kind), warp2/make/{judges,ledger,trust}.py,
@@ -16,6 +16,8 @@
 #    each tagger by whether its tags were right and how many were agreed,
 #    each judge's right-or-wrong call by whether it was, each role by the
 #    outcome — and that is what trust is measured from.
+#    BUILD_LOG 1713: the judges are given the state, so each judge's sight
+#    (BUILD_LOG 1708) and the Eye's vote count here too.
 #  User intention (Andrew, 2026-09-24): "there should be a final evaluation of
 #    the entire thing. All models should give tags."
 # ============================================================================
@@ -35,7 +37,7 @@ def before_writing(ctx, job, code: str) -> dict:
     complaints = [said for _n, said in contract.complaints(code, context) if said] if contract else []
     checks = sorted({c for n in job.nodes.values() for c in n.get("checks", [])})
     target = str(job.row.get("path") or job.row.get("target") or job.row.get("item") or "")
-    verdict = Judges(ctx.fleet, ctx.ledger).judge(WHOLE, job.row["target"], code, checks,
+    verdict = Judges(ctx.fleet, ctx.ledger, state_dir=getattr(ctx, "state", None)).judge(WHOLE, job.row["target"], code, checks,
                                                  context=job.row.get("understood", ""), everyone=True,
                                                  target=target)
     return {"passed": verdict["passed"] and not complaints, "score": verdict["score"],

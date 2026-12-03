@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/inflate.py
+# WARP3/warp2/work/side/inflate.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/inflate.py
+#  Pathway   : WARP3/warp2/work/side/inflate.py
 #  Used by   : warp2/work/side/turns.py.
 #  Uses      : warp2/train/synthetic_inflator.py
 #              (TrainingWebInflator.auto_inflate_sparse_domains),

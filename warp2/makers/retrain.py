@@ -1,7 +1,7 @@
-# WARP2/warp2/makers/retrain.py
+# WARP3/warp2/makers/retrain.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/makers/retrain.py
+#  Pathway   : WARP3/warp2/makers/retrain.py
 #  Used by   : warp2/makers/judge_replay.py, warp2/makers/code_loop.py,
 #              warp2/makers/tests/test_retrain_until_right.py.
 #  Uses      : nothing outside the standard library.

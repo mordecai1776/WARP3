@@ -1,14 +1,14 @@
-# WARP2/warp2/work/side/tests/test_block_teaching_runs_in_a_child.py
+# WARP3/warp2/work/side/tests/test_block_teaching_runs_in_a_child.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/tests/test_block_teaching_runs_in_a_child.py
+#  Pathway   : WARP3/warp2/work/side/tests/test_block_teaching_runs_in_a_child.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : warp2/work/side/pairs.py (PairsStep), warp2/work/side/pairs_child.py (BlocksInChild),
 #              warp2/train/block_pairs.py (BlockPairs.choose / teach / note).
 #  Description:
 #    train_pairs chooses its blocks in the runner and hands back a child body made of plain values (the Eye never
 #    opens in the runner); the child teaches and hands back each part's check; after the child the runner moves the
-#    walk on, notes the blocks and says it. With nothing chosen, or WARP2_PAIRS_INLINE=1, it runs here as before.
+#    walk on, notes the blocks and says it. With nothing chosen, or WARP3_PAIRS_INLINE=1, it runs here as before.
 #  User intention (Andrew, 2026-11-08 15:39): "We can't have the program taking up the entire RAM of the device" -
 #    train_pairs ran five hours inside the runner, which grew to 10 GB.
 # ============================================================================
@@ -51,7 +51,7 @@ def world(tmp_path, monkeypatch):
                              tell=lambda text, **kw: told.append(text))
     put_down = []
     monkeypatch.setattr(asked_child, "put_down_picture_work", lambda save=True: put_down.append(save))
-    monkeypatch.delenv("WARP2_PAIRS_INLINE", raising=False)
+    monkeypatch.delenv("WARP3_PAIRS_INLINE", raising=False)
     return SimpleNamespace(step=PairsStep(shared), pairs=pairs, told=told, put_down=put_down, monkeypatch=monkeypatch)
 
 
@@ -89,7 +89,7 @@ def test_nothing_chosen_or_inline_runs_here(world):
     world.pairs.by_domain = {}
     assert world.step.child() is None
     world.pairs.by_domain = ROWS
-    world.monkeypatch.setenv("WARP2_PAIRS_INLINE", "1")
+    world.monkeypatch.setenv("WARP3_PAIRS_INLINE", "1")
     assert world.step.child() is None
 
 

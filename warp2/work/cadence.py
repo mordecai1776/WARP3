@@ -1,7 +1,7 @@
-# WARP2/warp2/work/cadence.py
+# WARP3/warp2/work/cadence.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/cadence.py
+#  Pathway   : WARP3/warp2/work/cadence.py
 #  Used by   : warp2/work/loop.py (which repeating steps get a turn this pass),
 #              warp2/work/queue.py (how much an expensive kind of work is worth).
 #  Uses      : warp2/record/deadline.py (what a verb has actually COST),
@@ -27,6 +27,8 @@
 #    nothing is predicted — it is arithmetic on what the step has already cost.
 #    A step nobody has measured runs, because the only way to measure it is to
 #    let it happen.
+#    (BUILD_LOG 2290) A turn the machine had no room for is given back
+#    (`give_back`): the step did nothing, so it is not made to wait as if it had.
 # ============================================================================
 from __future__ import annotations
 
@@ -37,7 +39,7 @@ from warp2.settings import fraction
 # The share of the machine's time any ONE repeating step may take. A twentieth
 # is the cadence the loop already had for its two periodic steps, kept as the
 # default so this changes WHICH step waits and not how busy the machine is.
-SHARE = fraction("WARP2_CADENCE_SHARE", 0.05, minimum=0.001)
+SHARE = fraction("WARP3_CADENCE_SHARE", 0.05, minimum=0.001)
 
 
 class Cadence:
@@ -67,6 +69,9 @@ class Cadence:
         # about this step, which is all that is needed to stop asking for
         # another turn one second later.
         self._took: dict = {}
+        # Intention (BUILD_LOG 2290): where each step's mark stood before its turn began, so a turn the machine had
+        # no room for can be given back (`give_back`).
+        self._before: dict = {}
         # Intention: WHAT THE RECORD SAYS ABOUT FAILING. None until a caller
         # hands one in; with none, every rule below is exactly what it was.
         self.failures = None
@@ -136,7 +141,10 @@ class Cadence:
         """
         seconds = 0.0
         if self.deadlines is not None:
-            cost = self.deadlines.cost(str(verb))
+            # Intention (BUILD_LOG 2501; Muse-2873): spaced by what a turn costs NOW. The whole-history mean kept a
+            # step whose turn had been cut to eight minutes spaced as if it still took an hour (11.7 h apart).
+            reader = getattr(self.deadlines, "recent", None) or self.deadlines.cost
+            cost = reader(str(verb))
             # Intention: the record answers only once it has seen this verb
             # three times. A placeholder is not a measurement and is not used.
             if cost.get("basis") == "measured":
@@ -164,7 +172,21 @@ class Cadence:
         Intention: marked when it STARTS, so a step that never returns is not
         asked for again the moment something else notices it is gone.
         """
+        self._before[str(verb)] = self._last.get(str(verb))
         self._last[str(verb)] = time.monotonic()
+
+    def give_back(self, verb: str) -> None:
+        """Undo the mark of a turn that never ran.
+
+        Intention (BUILD_LOG 2290): a step refused because the machine had no room for it did none of its work, so
+        it has served none of its wait and owes none: its mark goes back to where it stood before the turn, and what
+        the refusal took is not kept as what the step costs.
+        """
+        before = self._before.pop(str(verb), None)
+        if before is None:
+            self._last.pop(str(verb), None)
+        else:
+            self._last[str(verb)] = before
 
     def that_took(self, verb: str) -> float:
         """Mark the end, and remember what it cost.

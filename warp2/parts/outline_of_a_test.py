@@ -1,7 +1,7 @@
-# WARP2/warp2/parts/outline_of_a_test.py
+# WARP3/warp2/parts/outline_of_a_test.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/parts/outline_of_a_test.py
+#  Pathway   : WARP3/warp2/parts/outline_of_a_test.py
 #  Used by   : warp2/parts/builder.py (the outline of a test, when code knows it).
 #  Uses      : stdlib ast, pathlib, re.
 #  Description:
@@ -34,7 +34,7 @@ class OutlineOfATest:
 
 
     def __init__(self, root) -> None:
-        """Intention: `root` is WARP2/, where artifact paths start."""
+        """Intention: `root` is WARP3/, where artifact paths start."""
         self.root = Path(root)
 
     def __call__(self, kind: str, context: dict) -> str:

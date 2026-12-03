@@ -1,7 +1,7 @@
-# WARP2/warp2/record/tests/test_a_chat_turn_that_taught_words_worked.py
+# WARP3/warp2/record/tests/test_a_chat_turn_that_taught_words_worked.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/record/tests/test_a_chat_turn_that_taught_words_worked.py
+#  Pathway   : WARP3/warp2/record/tests/test_a_chat_turn_that_taught_words_worked.py
 #  Used by   : pytest (and the plain runner — no pytest import).
 #  Uses      : warp2/record/pathway.py (`_judged`).
 #  Description:

@@ -1,7 +1,7 @@
-# WARP2/projects/centering_image/tests/test_one_honest_verdict.py
+# WARP3/projects/centering_image/tests/test_one_honest_verdict.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/centering_image/tests/test_one_honest_verdict.py
+#  Pathway   : WARP3/projects/centering_image/tests/test_one_honest_verdict.py
 #  Used by   : pytest (the centering_image test run).
 #  Uses      : projects/centering_image/readers.py (combine, is_competent,
 #              is_reasonable_degree, progress_seen).

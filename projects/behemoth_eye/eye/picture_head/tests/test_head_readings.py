@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/picture_head/tests/test_head_readings.py
+# WARP3/projects/behemoth_eye/eye/picture_head/tests/test_head_readings.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/picture_head/tests/test_head_readings.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/picture_head/tests/test_head_readings.py
 #  Used by   : CHECK_FIXES.bat, pytest.
 #  Uses      : eye/picture_head/ (PictureHead, head_readings.py), eye/errors/
 #              lesson_well.py (Lesson), eye/errors/makers.py; numpy.

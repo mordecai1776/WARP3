@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/tests/test_asked_images.py
+# WARP3/warp2/work/side/tests/test_asked_images.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/tests/test_asked_images.py
+#  Pathway   : WARP3/warp2/work/side/tests/test_asked_images.py
 #  Used by   : pytest.
 #  Uses      : warp2/work/loop.py, warp2/work/side/{asked,turns}.py,
 #              warp2/ask/{inbox,request_folder}.py, warp2/ask/media.py (stubbed).
@@ -28,7 +28,7 @@ from warp2.work.side.turns import SideTurns
 def _inline(monkeypatch):
     """Intention: these tests check the asked step's own logic, in this process, with its parts
     replaced here; the child-process path is tested in test_asked_child.py (2026-10-08)."""
-    monkeypatch.setenv("WARP2_ASKED_INLINE", "1")
+    monkeypatch.setenv("WARP3_ASKED_INLINE", "1")
 
 
 def _machine(tmp_path, name):
@@ -91,10 +91,18 @@ def test_feedback_waits_for_the_loop_and_is_learned_once(tmp_path, monkeypatch):
         assert trained == []
         cadence = Cadence(share=1.0)
         cadence.due = lambda verb: verb == "learn_image_feedback"
-        SideTurns(machine, score=200).take(cadence)
+        # Intention (BUILD_LOG 2412): THIS STEP IS A TRAINING STEP (ImageFeedbackStep.learning), so which turn it
+        # gets is the worst-first pick's business, not this test's - and on a state this fresh that pick always
+        # went to learn_true_image, so the feedback was never learned and the test failed on the queue rather than
+        # on the feedback. The pick is said here, and what is asserted is what the step does with its turn: it
+        # learns the click once, however many turns follow. (Worst-first itself has its own tests.)
+        turns = SideTurns(machine, score=200)
+        monkeypatch.setattr(type(turns), "_worst_first", lambda _self, _training: "learn_image_feedback")
+        turns.take(cadence)
         assert trained == [(str(picture), -1.0)]
-        SideTurns(machine, score=200).take(cadence)
-        assert trained == [(str(picture), -1.0)]
+        for _each in range(3):
+            turns.take(cadence)
+        assert trained == [(str(picture), -1.0)]                    # learned once, however many turns go by
     finally:
         machine.close()
 
@@ -113,6 +121,12 @@ def test_the_same_ask_waiting_twice_is_made_once(tmp_path, monkeypatch):
         machine.taking.take()
         folder = RequestFolder(machine.taking.where_requests_wait())
         turns = SideTurns(machine, score=200)
+        # Intention (BUILD_LOG 2417): NO TRAINING TURN IN A TEST ABOUT THE ASKED WORK. A training step goes before
+        # the machine's other work whatever the cadence says (BUILD_LOG 671), and with nothing due it still takes
+        # the turn - so the last take below was not None but a real learn_true_image turn that trained for 657
+        # seconds in a child. This test is about the asked pictures: one make for the same ask, and nothing left
+        # after. The training queue has its own tests.
+        monkeypatch.setattr(type(turns), "_untrained_first", lambda _self, _mine, _by_verb, _cadence: None)
         # Intention: each turn its own occurrence, as Loop.run gives them —
         # a mutating act with the same occurrence replays the first answer.
         got = [turns.take(_never_due(), occurrence=str(n)) for n in range(2)]
@@ -164,7 +178,12 @@ def test_a_failed_feedback_training_is_not_called_trained(tmp_path, monkeypatch)
         machine.taking.take()
         cadence = Cadence(share=1.0)
         cadence.due = lambda verb: verb == "learn_image_feedback"
-        done = SideTurns(machine, score=200).take(cadence)
+        # Intention (BUILD_LOG 2417): this step is a training step, so which turn it gets is the worst-first
+        # pick's business, not this test's - said out loud here, as in the feedback test above. What is asserted
+        # is what the step does with its turn when the training says it failed.
+        turns = SideTurns(machine, score=200)
+        monkeypatch.setattr(type(turns), "_worst_first", lambda _self, _training: "learn_image_feedback")
+        done = turns.take(cadence)
         assert done["value"]["learned"][0]["trained"] is False
     finally:
         machine.close()
@@ -207,7 +226,7 @@ def test_all_stop_ends_the_parts_at_once(tmp_path, monkeypatch):
     """Intention: raised mid-round, no further part is taken; where it got to stays saved."""
     import warp2.ask.media as media
     from warp2.record.stop import Halt
-    monkeypatch.setenv("WARP2_RUNTIME_DIR", str(tmp_path / "runtime"))
+    monkeypatch.setenv("WARP3_RUNTIME_DIR", str(tmp_path / "runtime"))
     calls = []
     raise_it = lambda state: Halt(state).raise_stop("test")
     monkeypatch.setattr(media, "make_project_image", _parts_then(tmp_path, ["teach", "side"], calls, raise_it))

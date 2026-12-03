@@ -1,9 +1,9 @@
-# WARP2/warp2/control/tests/test_a_watcher_death_says_why.py
+# WARP3/warp2/control/tests/test_a_watcher_death_says_why.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/control/tests/test_a_watcher_death_says_why.py
+#  Pathway   : WARP3/warp2/control/tests/test_a_watcher_death_says_why.py
 #  Used by   : pytest (CHECK_FIXES.bat); also runs with a plain runner.
-#  Uses      : WARP2/FREE_STUCK_WATCHER.ps1 (read as text; PowerShell is not
+#  Uses      : WARP3/FREE_STUCK_WATCHER.ps1 (read as text; PowerShell is not
 #              on the Linux VM).
 #  Description:
 #    When Andrew frees a dead watcher, the diagnosis also writes why it may

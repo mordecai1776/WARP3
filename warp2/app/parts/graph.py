@@ -1,7 +1,7 @@
-# WARP2/warp2/app/parts/graph.py
+# WARP3/warp2/app/parts/graph.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/app/parts/graph.py
+#  Pathway   : WARP3/warp2/app/parts/graph.py
 #  Used by   : warp2/app/pages/{knowledge,system}.py.
 #  Uses      : PySide6 (QGraphicsView — drawn on the GPU through Qt), numpy
 #              (the layout), warp2/app/theme.py.

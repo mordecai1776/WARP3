@@ -1,7 +1,7 @@
-# WARP2/warp2/ui/theme.py
+# WARP3/warp2/ui/theme.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ui/theme.py
+#  Pathway   : WARP3/warp2/ui/theme.py
 #  Used by   : warp2/ui/observer.py, callers.
 #  Uses      : nothing.
 #  Description:

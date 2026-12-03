@@ -1,7 +1,7 @@
-# WARP2/warp2/models/lifecycle/tend.py
+# WARP3/warp2/models/lifecycle/tend.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/models/lifecycle/tend.py
+#  Pathway   : WARP3/warp2/models/lifecycle/tend.py
 #  Used by   : warp2/work/side/models_life.py (ModelLifeStep — one turn).
 #  Uses      : warp2/models/lifecycle/{ollama,worth,scout,cold,roster_edit,
 #              pull}.py, warp2/models/sizing.py (probe_cuda — how big the card

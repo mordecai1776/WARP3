@@ -1,4 +1,4 @@
-# Path: WARP2/projects/adaptive_layers_by_attention/front_rig/wall.py
+# Path: WARP3/projects/adaptive_layers_by_attention/front_rig/wall.py
 #
 # Intention (Andrew, 16:36, "throw everything at the wall and see what sticks"): a
 # front is a grid (pixels or circles), a fixed front (none, scattering, random) and

@@ -1,7 +1,7 @@
-# WARP2/projects/centering_image/yes_chance.py
+# WARP3/projects/centering_image/yes_chance.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/centering_image/yes_chance.py
+#  Pathway   : WARP3/projects/centering_image/yes_chance.py
 #  Used by   : projects/centering_image/readers.py (OllamaReader — the score
 #              of every reader, and its comparison with a real picture).
 #  Uses      : stdlib math, re.

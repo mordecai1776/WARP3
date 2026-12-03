@@ -1,7 +1,7 @@
-# WARP2/warp2/tags/dehydrated/__init__.py
+# WARP3/warp2/tags/dehydrated/__init__.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/tags/dehydrated/__init__.py
+#  Pathway   : WARP3/warp2/tags/dehydrated/__init__.py
 #  Used by   : warp2/tags/dehydrated/whole_lane.py; the tests.
 #  Uses      : nothing itself - each file here is one small part.
 #  Description:

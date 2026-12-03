@@ -1,7 +1,7 @@
-# WARP2/warp2/ui/tests/test_environment.py
+# WARP3/warp2/ui/tests/test_environment.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ui/tests/test_environment.py
+#  Pathway   : WARP3/warp2/ui/tests/test_environment.py
 #  Used by   : pytest
 #  Uses      : warp2.ui.environment, warp2.ui.micro_systems, warp2.ui.observer
 #  Description:
@@ -219,7 +219,7 @@ def test_observer_environment_lens_and_escalation_ui(tmp_path: Path, monkeypatch
     import tkinter as tk
     from warp2.ui.observer import ObserverWindow
 
-    monkeypatch.setenv("WARP2_RUNTIME_DIR", str(tmp_path / "runtime"))
+    monkeypatch.setenv("WARP3_RUNTIME_DIR", str(tmp_path / "runtime"))
     root = tmp_path / "root"
     state = tmp_path / "state"
     root.mkdir(parents=True)

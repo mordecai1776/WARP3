@@ -1,7 +1,7 @@
-# WARP2/warp2/makers/skills.py
+# WARP3/warp2/makers/skills.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/makers/skills.py
+#  Pathway   : WARP3/warp2/makers/skills.py
 #  Used by   : warp2/make/training_needs.py (each skill is a need, ranked with
 #              the rest), warp2/make/practice.py (practice goes to the top
 #              one), warp2/work/side/{games,make_code,pairs}.py and
@@ -49,10 +49,14 @@ class SkillBook:
         """Intention: the table lives with the warp's state, beside the rest of practice."""
         self.path = Path(state) / "practice" / "skills.jsonl"
 
-    def add(self, skill: str, kind: str, score: float, why: str = "", at: float | None = None) -> dict:
-        """Intention: one graded score written, kept to 0..1; the row handed back."""
+    def add(self, skill: str, kind: str, score: float, why: str = "", at: float | None = None,
+            series: str = "") -> dict:
+        """Intention: one graded score written, kept to 0..1; the row handed back. A row read with a new ruler names
+        its series (BUILD_LOG 2494); a row with none is the skill's first series."""
         row = {"skill": str(skill), "kind": str(kind), "score": max(0.0, min(1.0, float(score))),
                "at": time.time() if at is None else float(at), "why": str(why)}
+        if series:
+            row["series"] = str(series)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self.path.open("a", encoding="utf-8") as out:
             out.write(json.dumps(row) + "\n")
@@ -130,7 +134,9 @@ class Standing:
 
     @staticmethod
     def of(rows: list, now: float, usual_gap: float) -> dict:
-        """Intention: one skill's standing from its rows, oldest first."""
+        """Intention: one skill's standing from its rows, oldest first - read from its newest series only."""
+        kept = len(rows)
+        rows = newest_series(rows)
         scores = [float(r["score"]) for r in rows]
         level = Standing.level(scores)
         moving = Standing.progress(scores)
@@ -138,7 +144,21 @@ class Standing:
         drive = max(moving if moving is not None else 0.0, stale)
         return {"skill": rows[-1]["skill"], "kind": rows[-1]["kind"], "level": round(level, 4),
                 "progress": None if moving is None else round(moving, 4), "stale": round(stale, 4),
-                "tries": len(scores), "need": round((1.0 - level) * drive, 4), "last": rows[-1].get("why", "")}
+                "tries": len(scores), "need": round((1.0 - level) * drive, 4), "last": rows[-1].get("why", ""),
+                "series": rows[-1].get("series", ""), "earlier_series_tries": kept - len(rows)}
+
+
+def newest_series(rows: list) -> list:
+    """The skill's rows in its newest series (the series of its last row), oldest first.
+
+    Intention (BUILD_LOG 2494; Muse 2860, her view, on Claude 829's question): level and progress are running numbers
+    over a skill's rows. Across a change of ruler (the judge's guesses read with the asides on before 2491,
+    measure-only since) one running number would quietly mix the two, and the change itself would read as progress.
+    So a skill stands on its newest series alone. The older rows stay in the table, unchanged, readable as their own
+    series - nothing is rewritten or thrown away.
+    """
+    series = rows[-1].get("series", "") if rows else ""
+    return [r for r in rows if r.get("series", "") == series]
 
 
 def usual_gap(by_skill: dict) -> float:
@@ -159,8 +179,9 @@ def ranked(state, now: float | None = None) -> list:
     return sorted(rows, key=lambda r: (-r["need"], r["skill"]))
 
 
-def note_skill(state, skill: str, kind: str, score, why: str = "") -> dict | None:
-    """Intention: one score into the table from any part; nothing written when there is no score to write."""
+def note_skill(state, skill: str, kind: str, score, why: str = "", series: str = "") -> dict | None:
+    """Intention: one score into the table from any part; nothing written when there is no score to write. A part
+    whose ruler changed names the series (BUILD_LOG 2494)."""
     if isinstance(score, bool) or not isinstance(score, (int, float)) or score != score:
         return None
-    return SkillBook(state).add(skill, kind, float(score), why)
+    return SkillBook(state).add(skill, kind, float(score), why, series=series)

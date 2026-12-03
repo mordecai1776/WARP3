@@ -1,7 +1,7 @@
-# WARP2/projects/centering_image/tests/test_the_sharpening_pass_finds_the_eye.py
+# WARP3/projects/centering_image/tests/test_the_sharpening_pass_finds_the_eye.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/centering_image/tests/test_the_sharpening_pass_finds_the_eye.py
+#  Pathway   : WARP3/projects/centering_image/tests/test_the_sharpening_pass_finds_the_eye.py
 #  Used by   : pytest (RUN_TESTS.bat, CHECK_FIXES.bat).
 #  Uses      : projects/centering_image/action_population.py (ActionPopulation),
 #              projects/centering_image/visual_operations.py; stdlib subprocess.

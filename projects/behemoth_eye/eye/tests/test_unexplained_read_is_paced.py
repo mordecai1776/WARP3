@@ -1,4 +1,4 @@
-# Pathway: WARP2/projects/behemoth_eye/eye/tests/test_unexplained_read_is_paced.py
+# Pathway: WARP3/projects/behemoth_eye/eye/tests/test_unexplained_read_is_paced.py
 # Used by: pytest, CHECK_FIXES.bat.
 # Uses: ConceptCycle (eye/concept_cycle.py), torch, unittest.mock.
 # Intention: the long unexplained read at the end of a cascade offers the paced

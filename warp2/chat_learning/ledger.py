@@ -1,12 +1,12 @@
-# WARP2/warp2/chat_learning/ledger.py
+# WARP3/warp2/chat_learning/ledger.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/chat_learning/ledger.py
+#  Pathway   : WARP3/warp2/chat_learning/ledger.py
 #  Used by   : warp2/chat_learning/{simulate,learning,tagging}.py; tests.
 #  Uses      : (stdlib) json, os, pathlib.
 #  Description:
 #    The teaching ledger: the scores of everything that teaches, by what it
-#    is meant to teach. Three kinds of score are kept, each as an exact
+#    is meant to teach. Five kinds of score are kept, each as an exact
 #    running mean and its count:
 #      * teaching — how much an answer (or a dataset row) lowered the rest
 #        of its set's loss when the Eye was taught one tag from it (from
@@ -16,7 +16,10 @@
 #      * tagging — how far a model's tags matched what the taggers agreed;
 #      * held — the agreed weight an answer earned on a scenario held back
 #        (nothing was taught from it), so for the Eye it is what it does
-#        on what it has never been taught — its real measure.
+#        on what it has never been taught — its real measure;
+#      * judging — how far a model's stated confidence has sat from what
+#        turned out to be true (the Brier score of each reading against
+#        reality, warp2/store/calibration.py). Three kinds became five.
 #    From these it values how well an answer conveys a thing (`conveys`):
 #    its own agreed weight for it, plus what its maker has taught and
 #    conveyed of it before, each counted by how much it has been seen (a
@@ -38,7 +41,12 @@ import os
 from pathlib import Path
 from warp2.chat_learning.files import read_json
 
-TEACHING, CONVEYING, TAGGING, HELD = "teaching", "conveying", "tagging", "held"
+# Intention (BUILD_LOG 2511, Andrew 2026-12-01 21:47: "confidence should be tested to reality and affect a
+# models personal score"): `judging` is the fifth kind - how far a model's stated confidence has been from
+# what turned out to be true (warp2/store/calibration.py keeps it, under the model's own name with "*" for
+# the thing, as `tagging` does for a tagger's standing). It belongs in this book and not in a second one:
+# this is already where what a model is worth is kept.
+TEACHING, CONVEYING, TAGGING, HELD, JUDGING = "teaching", "conveying", "tagging", "held", "judging"
 
 
 class Ledger:

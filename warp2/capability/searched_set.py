@@ -1,7 +1,7 @@
-# WARP2/warp2/capability/searched_set.py
+# WARP3/warp2/capability/searched_set.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/capability/searched_set.py
+#  Pathway   : WARP3/warp2/capability/searched_set.py
 #  Used by   : warp2/capability/trial.py (EyeTrial — when a dataset cannot be
 #              read or is not shaped for the Eye),
 #              warp2/capability/tests/test_a_dataset_it_cannot_read_is_made_from_search.py.

@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/pairs/tests/test_value_loss_pixel_weights.py
+# WARP3/projects/behemoth_eye/pairs/tests/test_value_loss_pixel_weights.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/pairs/tests/test_value_loss_pixel_weights.py
+#  Pathway   : WARP3/projects/behemoth_eye/pairs/tests/test_value_loss_pixel_weights.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : pairs/value_loss.py, pairs/pop_pair.py, pairs/fronts.py; torch.
 #  Description:

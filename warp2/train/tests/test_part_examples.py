@@ -1,7 +1,7 @@
-# WARP2/warp2/train/tests/test_part_examples.py
+# WARP3/warp2/train/tests/test_part_examples.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/tests/test_part_examples.py
+#  Pathway   : WARP3/warp2/train/tests/test_part_examples.py
 #  Used by   : pytest.
 #  Uses      : warp2/train/part_examples.py, warp2/train/held_out.py.
 #  Description:

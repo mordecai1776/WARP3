@@ -1,14 +1,21 @@
-# WARP2/warp2/tags/media/door.py
+# WARP3/warp2/tags/media/door.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/tags/media/door.py
+#  Pathway   : WARP3/warp2/tags/media/door.py
 #  Used by   : projects/behemoth_eye/eye/heads/readers.py (PictureReader,
 #              SoundSamplesReader), warp2/train/training_blocks.py
 #              (ingest_visual), warp2/work/side/concept_datasets.py,
 #              warp2/work/side/keep_kg_small.py, warp2/tags/media/tests/.
 #  Uses      : projects/behemoth_eye/eye/held_small/{book,forms,epochs}.py,
 #              warp2/tags/media/flower_signature.py, warp2/record/kept_file.py;
-#              numpy, hashlib, os, re, time, pathlib.
+#              warp2/tags/media/state_walk.py (the walk over the state's pictures
+#              and its kept place - every kind of media, BUILD_LOG 2210),
+#              warp2/tags/media/clips.py (clip_modality, keep_clip_file - sound
+#              and video taken in by keep_file, BUILD_LOG 2210),
+#              warp2/store/store.py (writing_many);
+#              warp2/corpus/kinds/png.py (pixels_kept - a picture's pixels
+#              straight from form 6, BUILD_LOG 1653c); numpy, hashlib, os, re,
+#              time, pathlib.
 #  Description:
 #    THE DEHYDRATED MEDIA & DATASET DOOR. Stores and works with images (2-D),
 #    video (2-D in time), audio (time / 1-D in time), 3-D volumes (3-D and 3-D
@@ -25,6 +32,23 @@
 #        when the original media files are moved to deep storage.
 #      - Datasets are kept as dehydrated tag nests referencing their sample
 #        `<mt:...>` media tags in the Knowledge Graph.
+#      - AN ITEM HAS ONE NAME (BUILD_LOG 1599c): its path as said from the
+#        warp's root (`said_from_the_root`), whatever spelling it is kept
+#        or asked by. Before, the name was the spelling, and a picture
+#        kept under one spelling was not found under another.
+#      - A MOVED PICTURE TAKES ITS SMALL FORM WITH IT (`moved`, BUILD_LOG
+#        1606c): the item is kept under the name it has now; its tensors
+#        stay where they are.
+#      - A PICTURE IS READ STRAIGHT FROM ITS PIXELS (`codec_picture`,
+#        BUILD_LOG 1653c; Andrew 2026-11-15 01:01: "start working more directly
+#        through the kg"): one the book keeps in form 6 as its pixels is
+#        opened from them - no PNG made again and decoded.
+#      - A NEW PICTURE IS KEPT AS IT IS FIRST OPENED (`keep_as_opened`,
+#        BUILD_LOG 1610c; asked by warp2/tags/media/pictures.py) and noted
+#        under `as_opened/`. The next keeping turn JOINS each one noted (said
+#        in the knowledge graph, added to its collection's dataset) or, when
+#        its file has gone and was never sent to deep storage, LETS IT GO
+#        (`let_go_item`: its record, and its tensors in the book).
 #  User intention (Andrew, 2026-10-31 00:49-00:53; 2026-11-11 22:27-22:48;
 #    2026-11-12): datasets, images, video, audio, and 3D with time stored and
 #    worked with in dehydrated tags. BUILD_LOG 1582.
@@ -33,6 +57,7 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import os
 import re
 import time
@@ -93,13 +118,136 @@ class MediaDoor:
             self._book = TensorBook(self.home / "book")
         return self._book
 
+    def said_from_the_root(self, media_id_or_path) -> str:
+        """THE ONE NAME OF A FILE IN THE SMALL FORM, HOWEVER ITS PATH WAS SPELLED (BUILD_LOG 1599c).
+
+        Intention: a file under the warp is named by its path as said from the folder the state folder is in, its
+        parts joined by a backslash ("state\\visual_learning\\...\\a.png") - whether it was asked for by a whole
+        path, a path from where the process stands, or with either slash. Measured 2026-11-13: all 75,803 pictures
+        were kept under the path as one process spelled it (from the warp's root), and the running warp asked by the
+        whole path - a different name, so not one picture was found small (209 opened from files, 0 from the small
+        form) and the next keeping turn would have kept every one a second time. The one name is the spelling they
+        were kept under, so nothing is kept twice and nothing is renamed. An id that is not a path (no slash in it,
+        not a path object), and a path that is not under the warp, is its own name as before.
+        """
+        text = str(media_id_or_path)
+        if not (isinstance(media_id_or_path, os.PathLike) or "/" in text or "\\" in text):
+            return text
+        root = Path(os.path.abspath(self.home)).parent.parent.parent
+        try:
+            inside = Path(os.path.abspath(text)).relative_to(root)
+        except ValueError:  # fault: ok - a path that is not under the warp has no name from its root; it keeps its own
+            return text
+        return "\\".join(inside.parts)
+
     def item_file(self, media_id_or_path) -> Path:
-        """Intention: where one media item's `.json` small form is kept."""
-        return self.items_dir / (_safe_key(str(media_id_or_path)) + ".json")
+        """Intention: where one media item's `.json` small form is kept - by its one name (said_from_the_root)."""
+        return self.items_dir / (_safe_key(self.said_from_the_root(media_id_or_path)) + ".json")
 
     def has(self, media_id_or_path) -> bool:
         """Intention: whether a small form exists for `media_id_or_path`."""
         return self.item_file(media_id_or_path).is_file()
+
+    def keep_as_opened(self, picture, collection: str, subject: str) -> dict:
+        """A NEW PICTURE IS KEPT SMALL AS IT IS FIRST OPENED (BUILD_LOG 1610c); its record.
+
+        Intention: the keeping walk reaches a new picture at its turn - about twice a day - and until then every
+        lesson that opened it read a file (measured live 2026-11-13: 76 opened from files, 0 from the small form,
+        all new pictures). Here the picture is kept at once, as the walk would keep it, and a note is left
+        (`as_opened/`) so the next keeping turn says it in the knowledge graph and adds it to its collection's
+        dataset - or lets it go if its file was removed meanwhile. A picture whose file was written again since it
+        was kept is kept anew, and the small form it had is let go.
+        """
+        from warp2.record.kept_file import write_kept
+        if self.has(picture):
+            self.let_go_item(picture)
+        manifest = self.keep_picture(picture, subject=subject)
+        notes = self.home / AS_OPENED
+        notes.mkdir(parents=True, exist_ok=True)
+        write_kept(notes / (self.item_file(picture).stem + ".json"),
+                   {"file": os.path.abspath(str(picture)), "collection": str(collection), "subject": str(subject)})
+        return manifest
+
+    def let_go_item(self, media_id_or_path) -> bool:
+        """Intention (BUILD_LOG 1610c): ONE ITEM'S SMALL FORM LET GO - its record removed, and the tensors it held let
+        go in the book (a tensor nothing else holds leaves the book, and its place is room for the next). Whether
+        there was one. Before this the picture door could only ever grow."""
+        from warp2.record.kept_file import read_kept
+        record = self.item_file(media_id_or_path)
+        if not record.is_file():
+            return False
+        kept = read_kept(record, None)
+        held = []
+        if isinstance(kept, dict):
+            places = [kept[name] for name in ("place", "codec_place", "base_place") if kept.get(name)]
+            held = [bytes.fromhex(place[0]) for place in places + list(kept.get("frame_places", []))]
+        record.unlink()
+        if held:
+            self.book.let_go(held)
+        return True
+
+    def _settle_as_opened(self, record_kg) -> dict:
+        """Intention (BUILD_LOG 1610c): each picture kept as it was first opened since the last keeping turn is JOINED
+        - said in the knowledge graph and added to its collection's dataset, as the walk does for a picture it keeps
+        itself - or, when its file has gone and its original was never sent to deep storage (a render the Eye
+        already knew, a picture that was dropped), LET GO. {"joined", "let_go"}."""
+        from warp2.record.kept_file import read_kept
+        from warp2.tags.media.pictures import SentNames
+        said = {"joined": 0, "let_go": 0}
+        notes = self.home / AS_OPENED
+        if not notes.is_dir():
+            return said
+        sent, together = SentNames(self.home), {}
+        for note in sorted(notes.glob("*.json")):
+            written = read_kept(note, dict)   # a note that cannot be read names no picture; it is only taken away
+            note.unlink()
+            if not written.get("file"):
+                continue
+            picture = Path(str(written["file"]))
+            if not (picture.is_file() or sent.has(picture)):
+                said["let_go"] += int(self.let_go_item(picture))
+                continue
+            manifest = read_kept(self.item_file(picture), dict)
+            if manifest.get("media_tag"):
+                subject = str(written.get("subject", ""))
+                # Intention (BUILD_LOG 2210): said with the subject it was kept under (a clip's label; for a picture
+                # the same as its collection's), joined to its collection under the collection's subject.
+                self._say_picture(record_kg, picture, manifest, str(manifest.get("subject") or subject))
+                together.setdefault((str(written.get("collection", "")), subject), []).append(
+                    {"media_tag": manifest["media_tag"], "modality": str(manifest.get("modality", "picture"))})
+                said["joined"] += 1
+        for (name, subject), samples in together.items():
+            if name:
+                self.keep_dataset(name=name, subject=subject, modality=self._modality_of(name, samples),
+                                  samples=samples, record_kg=record_kg)
+        return said
+
+    def moved(self, was, now) -> bool:
+        """A MOVED PICTURE TAKES ITS SMALL FORM WITH IT (BUILD_LOG 1606c); whether it did.
+
+        Intention: the item kept under the name it had is kept under the name it has now - the same record, the same
+        tensors where they are in the book (the item holds them, whatever it is called), and the stamp of the file
+        where it now lies. Before this a picture moved inside the warp left its small form behind: the place it left
+        went on saying a picture was there, and the picture where it now lay was a file to be read and kept again.
+        Nothing is done when there was no small form under the old name, or one stands under the new name already.
+        """
+        from warp2.record.kept_file import read_kept, write_kept
+        old, new = self.item_file(was), self.item_file(now)
+        if old == new or not old.is_file() or new.is_file():
+            return False
+        kept = read_kept(old, None)
+        if not isinstance(kept, dict):
+            return False
+        name = self.said_from_the_root(now)
+        lead = ["s", f"media:{_safe_key(str(kept.get('id', '')))}"]
+        kept["id"] = name
+        kept["dehydrated"] = [["s", f"media:{_safe_key(name)}"] if record == lead else record
+                              for record in kept.get("dehydrated", [])]
+        if Path(now).is_file():
+            kept["stamp"] = _stamp_of(Path(now))
+        write_kept(new, kept)
+        old.unlink()
+        return True
 
     def _place_smart(self, arr: np.ndarray) -> tuple:
         """Intention: place `arr` in `self.book`, upgrading to `SetGroup` immediately when that saves bytes."""
@@ -130,7 +278,8 @@ class MediaDoor:
         media TensorBook and return its dehydrated tag entry."""
         from warp2.record.kept_file import write_kept
         arr = np.ascontiguousarray(data)
-        key_source = str(media_id or source_path or tag_of(arr).hex())
+        # Intention (BUILD_LOG 1599c): the item is named by its one name, not by how this caller spelled its path.
+        key_source = self.said_from_the_root(media_id or source_path) if (media_id or source_path) else tag_of(arr).hex()
         path_obj = Path(source_path) if source_path else None
         stamp = _stamp_of(path_obj) if path_obj is not None else []
         raw_tag_hex = tag_of(arr).hex()
@@ -145,6 +294,7 @@ class MediaDoor:
         frame_places = []
         time_tags = []
         base_place = None
+        codec_place = None
         if timed and arr.ndim >= 3 and arr.shape[-1] > 1:
             num_frames = int(arr.shape[-1])
             frames = [np.ascontiguousarray(arr[..., t]) for t in range(num_frames)]
@@ -164,6 +314,18 @@ class MediaDoor:
                 t_sec = round(t_idx / float(fps), 4) if fps > 0 else t_idx
                 time_tags.append({"frame": t_idx, "t": t_sec, "tag": f"<mt:{bytes(f_place[0]).hex()}>"})
             self.book.hold([ bytes.fromhex(fp[0]) for fp in frame_places ] + [base_place[0]])
+            whole_place = None
+        elif (
+            modality == "picture"
+            and path_obj is not None
+            and path_obj.is_file()
+            and path_obj.suffix.lower() in (".png", ".jpg", ".jpeg", ".webp", ".bmp")
+            and path_obj.stat().st_size < arr.nbytes
+        ):
+            file_bytes = np.frombuffer(path_obj.read_bytes(), dtype=np.uint8)
+            c_place = self.book.place(file_bytes)
+            codec_place = _listed_place(c_place)
+            self.book.hold([bytes.fromhex(codec_place[0])])
             whole_place = None
         else:
             whole_place = _listed_place(self._place_smart(arr))
@@ -203,6 +365,7 @@ class MediaDoor:
             "timed": bool(timed),
             "stamp": stamp,
             "place": whole_place,
+            "codec_place": codec_place,
             "base_place": _listed_place(base_place) if base_place is not None else None,
             "frame_places": frame_places,
             "time_tags": time_tags,
@@ -231,12 +394,30 @@ class MediaDoor:
             arr = np.stack(frames, axis=-1)
         elif kept.get("place"):
             arr = self.book.at(_tuple_place(kept["place"]))
+        elif kept.get("codec_place"):
+            with self.codec_picture(kept["codec_place"]) as picture:
+                decoded = np.asarray(picture)
+            arr = decoded[None, ...] if decoded.ndim == 2 else np.moveaxis(decoded, -1, 0)
         elif kept.get("flower") and kept.get("shape"):
             seed = np.zeros(tuple(int(d) for d in kept["shape"]), dtype=np.float64)
             _sections, arr = flower_reconstruct(seed, radius=float(kept["flower"].get("radius", 0.0)))
         else:
             return None
         return arr, kept
+
+    def codec_picture(self, codec_place):
+        """Intention (BUILD_LOG 1653c; Andrew 2026-11-15 01:01: "start working more directly through the kg"): a
+        picture kept as its file's bytes, opened as a PIL picture - STRAIGHT FROM ITS PIXELS when the book keeps it in
+        form 6 as pixels (no PNG made again and decoded), else from the file's bytes as before."""
+        from PIL import Image
+        from projects.behemoth_eye.eye.held_small.forms import Picture
+        from warp2.corpus.kinds.png import pixels_kept
+        place = _tuple_place(codec_place)
+        form, kept = self.book.form_at(place)
+        pixels = pixels_kept(kept) if form == Picture.number else None
+        if pixels is not None:
+            return Image.fromarray(pixels)
+        return Image.open(io.BytesIO(self.book.at(place).tobytes()))
 
     def keep_picture(self, path, data: np.ndarray | None = None, meta=None, subject: str = "") -> dict:
         """Intention: dehydrate a picture file (or decoded `(C, H, W)` array) into `media_small` with its Flower-of-Life
@@ -247,13 +428,14 @@ class MediaDoor:
                 got_pic = self.read_picture(path_obj)
                 if got_pic is not None:
                     data, meta_obj = got_pic
-                    meta_dict = meta_obj.to_dict() if hasattr(meta_obj, "to_dict") else {"extra": getattr(meta_obj, "extra", {})}
+                    meta_dict = _whole_record(meta_obj)
                 else:
                     meta_dict = {}
             else:
                 from projects.behemoth_eye.eye.heads.readers import PictureReader
-                data, meta_obj = PictureReader().read(path_obj)
-                meta_dict = meta_obj.to_dict() if hasattr(meta_obj, "to_dict") else {"extra": getattr(meta_obj, "extra", {})}
+                # Intention (BUILD_LOG 1587): keeping reads the file itself - the head's own `read` gives the small form.
+                data, meta_obj = PictureReader().read_file(path_obj)
+                meta_dict = _whole_record(meta_obj)
         else:
             meta_dict = meta.to_dict() if hasattr(meta, "to_dict") else (dict(meta) if isinstance(meta, dict) else {})
         return self.keep_media(
@@ -335,13 +517,13 @@ class MediaDoor:
                     f"dataset:{name}",
                     "has",
                     attr="dehydrated_dataset",
-                    value=str(name),
-                    tags=[
-                        {"type": "dataset", "name": str(name)},
-                        {"type": "subject", "name": str(subject)},
-                        {"type": "modality", "name": str(modality)},
-                        {"type": "samples", "value": sample_tags},
-                    ],
+                    value={
+                        "media_tag": ds_tag,
+                        "name": str(name),
+                        "subject": str(subject),
+                        "modality": str(modality),
+                        "count": len(sample_tags),
+                    },
                 )
             except Exception:
                 pass
@@ -357,6 +539,106 @@ class MediaDoor:
         """Intention: run one bounded epoch of ModelSeparationEpochs on the media TensorBook."""
         return ModelSeparationEpochs(self.book, max_tensors=max_tensors, time_budget_s=time_budget_s).run_epoch()
 
+    def ingest_state_media(self, state_dir, record_kg=None, seconds: float | None = None, clock=time.monotonic) -> dict:
+        """Intention: dehydrate the picture collections under `state_dir` into `media_small` and assert their
+        `<mt:...>` and `<fl:...>` Flower-of-Life tags into the KG `TagLane`.
+
+        BUILD_LOG 1584: IT GOES AS FAR AS ITS SECONDS AND CARRIES ON NEXT TIME. There is no count of pictures. The
+        walk (warp2/tags/media/state_walk.py) begins after the last picture reached, takes one picture at a time
+        until `seconds` are spent (None: until the last picture), and keeps the place it reached. Before, each turn
+        began at the first file again, looked at every picture, and kept a set 4 a collection (measured 2026-11-12:
+        15 s of looking a turn for 76 pictures, of 75,804). The facts of one call are written as one batch.
+        """
+        from warp2.store.store import writing_many
+        from warp2.tags.media.state_walk import StatePictures, WalkPlace
+        began = clock()
+        place = WalkPlace(self.home)
+        said = {"pictures_kept": 0, "datasets_kept": 0, "already_kept": 0, "failed": 0, "round_done": True}
+        open_name, open_subject, open_samples, last = "", "", [], ""
+        with writing_many(record_kg):
+            # Intention (BUILD_LOG 1610c): first, the pictures kept as they were first opened since the last turn are
+            # joined (or let go when their file has gone) - whatever place the walk has reached.
+            settled = self._settle_as_opened(record_kg)
+            said["joined_after_opening"], said["let_go_after_opening"] = settled["joined"], settled["let_go"]
+            from warp2.tags.media.state_walk import MEDIA
+            # Intention (BUILD_LOG 2210): every kind of media the Eye reads is taken in - sound and video too.
+            for name, subject, folder, inside in StatePictures(state_dir, MEDIA).after(place.read()):
+                if seconds is not None and clock() - began >= float(seconds):
+                    said["round_done"] = False
+                    break
+                if name != open_name:
+                    said["datasets_kept"] += self._close_collection(open_name, open_subject, open_samples, record_kg)
+                    if open_name and last:
+                        place.reached(open_name, last)
+                    open_name, open_subject, open_samples, last = name, subject, [], ""
+                picture = Path(folder) / inside
+                if self.has(picture):
+                    said["already_kept"] += 1
+                else:
+                    try:
+                        manifest = self.keep_file(picture, subject=subject)
+                        open_samples.append({"media_tag": manifest["media_tag"], "modality": manifest["modality"]})
+                        said["pictures_kept"] += 1
+                        self._say_picture(record_kg, picture, manifest, subject)
+                    except Exception:  # fault: ok - one picture that cannot be read never stops the rest; it is counted
+                        said["failed"] += 1
+                last = inside
+            said["datasets_kept"] += self._close_collection(open_name, open_subject, open_samples, record_kg)
+        if said["round_done"]:
+            place.went_round()
+        elif open_name and last:
+            place.reached(open_name, last)
+        said["seconds"] = round(clock() - began, 3)
+        return said
+
+    def _close_collection(self, name: str, subject: str, samples: list, record_kg) -> int:
+        """Intention: the media just kept for one collection joined to its dataset; whether a dataset was written."""
+        if not name or not (samples or self.read_dataset(name) is None):
+            return 0
+        self.keep_dataset(name=name, subject=subject, modality=self._modality_of(name, samples), samples=samples,
+                          record_kg=record_kg)
+        return 1
+
+    def _modality_of(self, name: str, samples: list) -> str:
+        """Intention (BUILD_LOG 2210): what a collection's dataset holds - the kinds of its samples just kept (joined
+        by "+" when they differ), else what the dataset already said, else a picture (what every collection was)."""
+        kinds = sorted({str(item.get("modality")) for item in samples if isinstance(item, dict) and item.get("modality")})
+        if kinds:
+            return "+".join(kinds)
+        prior = self.read_dataset(name)
+        return str(prior.get("modality", "picture")) if isinstance(prior, dict) else "picture"
+
+    def keep_file(self, path, subject: str = "") -> dict:
+        """Intention (BUILD_LOG 2210; Andrew 2026-11-23: "it also had a universal import system for images"): ONE
+        DOOR IN FOR EVERY KIND OF MEDIA FILE - a picture kept as keep_picture keeps it, a sound or video clip read by
+        the Eye's head for it and kept through time (warp2/tags/media/clips.py)."""
+        from warp2.tags.media.clips import clip_modality, keep_clip_file
+        if clip_modality(path) is None:
+            return self.keep_picture(path, subject=subject)
+        return keep_clip_file(self, path, subject)
+
+    @staticmethod
+    def _say_picture(record_kg, picture: Path, manifest: dict, subject: str) -> None:
+        """Intention: one kept picture said in the KG - its media tag, its flower tag, its angle and scale."""
+        if record_kg is None:
+            return
+        fl = manifest.get("flower") or {}
+        record_kg.assert_fact(
+            f"media:{manifest['media_tag']}",
+            "has",
+            attr="dehydrated_media",
+            value={
+                "file": str(picture.name),
+                "media_tag": manifest["media_tag"],
+                "flower_tag": str(fl.get("flower_tag", "")),
+                "subject": str(subject),
+                "angle_deg": float(fl.get("angle_deg", 0.0)),
+                "scale": float(fl.get("scale", 1.0)),
+                # Intention (BUILD_LOG 2210): a clip says what it is; a picture's fact stays as it always was.
+                **({} if manifest.get("modality", "picture") == "picture" else {"modality": str(manifest["modality"])}),
+            },
+        )
+
     def close(self) -> None:
         """Intention: close the media TensorBook."""
         if self._book is not None:
@@ -365,6 +647,19 @@ class MediaDoor:
 
 
 MEDIA_DOORS: dict[str, MediaDoor] = {}
+# Intention (BUILD_LOG 1610c): the folder, beside the items, of one small note for each picture kept as it was first
+# opened and not yet joined by a keeping turn (which picture, and the collection and subject it belongs to).
+AS_OPENED = "as_opened"
+
+
+def _whole_record(meta) -> dict:
+    """Intention (BUILD_LOG 1587): everything a reading says beside the picture, as plain values. The Eye's record
+    gives it as `as_dict`; before this only its `extra` was kept, so where a picture came from and its units were
+    not in the small form."""
+    for way in ("as_dict", "to_dict"):
+        if hasattr(meta, way):
+            return dict(getattr(meta, way)())
+    return {"extra": dict(getattr(meta, "extra", {}) or {})}
 
 
 def media_home(state) -> Path:
@@ -374,7 +669,8 @@ def media_home(state) -> Path:
 
 def media_door_of(home) -> MediaDoor:
     """Intention: one MediaDoor per media_small folder in this process."""
-    key = str(Path(home))
+    # Intention (BUILD_LOG 1599c): one door for one folder, however the folder's path was spelled.
+    key = os.path.abspath(str(home))
     if key not in MEDIA_DOORS:
         MEDIA_DOORS[key] = MediaDoor(home)
     return MEDIA_DOORS[key]

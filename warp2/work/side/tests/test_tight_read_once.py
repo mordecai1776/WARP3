@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/tests/test_tight_read_once.py
+# WARP3/warp2/work/side/tests/test_tight_read_once.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/tests/test_tight_read_once.py
+#  Pathway   : WARP3/warp2/work/side/tests/test_tight_read_once.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : warp2/work/side/true_image_lessons.py (TightReadOnce,
 #              ReadBudget, TrueNought); numpy; (stdlib) json, pathlib.

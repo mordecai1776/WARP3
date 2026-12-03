@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/pairs/signed_model.py
+# WARP3/projects/behemoth_eye/pairs/signed_model.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/pairs/signed_model.py
+#  Pathway   : WARP3/projects/behemoth_eye/pairs/signed_model.py
 #  Used by   : pairs/pop_net.py.
 #  Uses      : pairs/pop_source.py (PopUpGraphModel); torch.
 #  Description:

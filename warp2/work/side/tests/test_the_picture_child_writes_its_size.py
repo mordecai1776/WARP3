@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/tests/test_the_picture_child_writes_its_size.py
+# WARP3/warp2/work/side/tests/test_the_picture_child_writes_its_size.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/tests/test_the_picture_child_writes_its_size.py
+#  Pathway   : WARP3/warp2/work/side/tests/test_the_picture_child_writes_its_size.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : warp2/work/side/picture_device.py.
 #  Description:

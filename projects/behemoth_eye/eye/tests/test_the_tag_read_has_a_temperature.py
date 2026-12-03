@@ -1,5 +1,5 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_the_tag_read_has_a_temperature.py
-# Pathway   : WARP2 / Eye / tag reading (BUILD_LOG 641).
+# WARP3/projects/behemoth_eye/eye/tests/test_the_tag_read_has_a_temperature.py
+# Pathway   : WARP3 / Eye / tag reading (BUILD_LOG 641).
 # Used by   : pytest; CHECK_FIXES.bat.
 # Uses      : eye/tags.py, eye/overlap.py, heads/shapes.py, ladder/looks.py,
 #             warp2/work/side/picture_device.py; numpy.

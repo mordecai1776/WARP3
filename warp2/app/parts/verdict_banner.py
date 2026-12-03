@@ -1,7 +1,7 @@
-# WARP2/warp2/app/parts/verdict_banner.py
+# WARP3/warp2/app/parts/verdict_banner.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/app/parts/verdict_banner.py
+#  Pathway   : WARP3/warp2/app/parts/verdict_banner.py
 #  Used by   : warp2/app/pages/improving.py.
 #  Uses      : PySide6, qfluentwidgets, warp2/app/parts/tone.py.
 #  Description:

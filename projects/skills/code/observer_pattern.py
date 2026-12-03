@@ -1,7 +1,7 @@
-# WARP2/projects/skills/code/observer_pattern.py
+# WARP3/projects/skills/code/observer_pattern.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/skills/code/observer_pattern.py
+#  Pathway   : WARP3/projects/skills/code/observer_pattern.py
 #  Used by   : nothing yet — it is new.
 #  Uses      : typing.
 #  Description:

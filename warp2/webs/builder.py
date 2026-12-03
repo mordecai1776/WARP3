@@ -1,12 +1,13 @@
-# WARP2/warp2/webs/builder.py
+# WARP3/warp2/webs/builder.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/webs/builder.py
+#  Pathway   : WARP3/warp2/webs/builder.py
 #  Used by   : warp2/work/side/assemble_webs.py (general training),
 #              run.py (`webs`), warp2/webs/tests/test_webs.py.
 #  Uses      : warp2/record/locks.py (Lock — the one writer),
 #              warp2/webs/{settings,use_links,use_webs,meaning_webs,task_trees,
-#              proof,order,oracle,research_seed,eat_old,web_tags,part_times,practice}.py.
+#              proof,order,oracle,research_seed,eat_old,web_tags,part_times,practice}.py,
+#              warp2/webs/connect/passes.py, projects/behemoth_eye/eye/turn_clock.py.
 #  Description:
 #    One turn of assembling the connection KG, code first — once the old
 #    webs have been eaten (warp2/webs/eat_old.py), and after taking in what
@@ -15,6 +16,7 @@
 #      2. the research seeded, once;
 #      3. the use links read and the use webs found again;
 #      4. some tags read and the meaning webs found again;
+#      4b. the connected web's pass moved on (warp2/webs/connect/);
 #      5. the task-tree webs read, and what repeated in passed trees offered
 #         to the base through the arbiter;
 #      5b. the practice webs: each code file's practices (BUILD_LOG 1075);
@@ -22,6 +24,8 @@
 #      7. the webs put in order;
 #      8. one web tested by the oracle — the record first, the models only on
 #         what the record cannot tell.
+#      9. the oracle's pending house attempts completed by new lines
+#         (warp2/house/rejoin.py, BUILD_LOG 2254).
 #    Held by a lock so only one builder writes the webs at a time. Each part
 #    is timed and the running part named (warp2/webs/part_times.py).
 #  User intention (Andrew, 2026-09-24): "how much of the upkeep can we
@@ -60,6 +64,15 @@ def label_some(state_dir, store) -> int:
         con.execute("INSERT OR REPLACE INTO meta VALUES ('proof_after', ?)", (again[-1] if again else "",))
     con.close()
     return count
+
+
+def _half_of_what_is_left() -> float | None:
+    """Intention: half the seconds the turn this runs in has left (the parts after it get the rest); None when it
+    runs in no turn (a whole pass is then done)."""
+    from projects.behemoth_eye.eye.turn_clock import current
+    clock = current()
+    left = clock.left() if clock is not None else None
+    return None if left is None else left / 2.0
 
 
 def turn(state_dir, store, overgraph=None, fleet=None) -> dict:
@@ -114,6 +127,12 @@ def turn(state_dir, store, overgraph=None, fleet=None) -> dict:
                 said["terms"] = meaning_webs.read_terms(state_dir, overgraph, subjects(state_dir, store, pairs))
         with clock.part("meaning"):
             said["meaning"] = meaning_webs.write(state_dir)
+        # Intention (Andrew, 2026-11-15 01:43: "number one, is connect the webs"; BUILD_LOG 1654c): THE CONNECTED WEB -
+        # notions joined by how much more often they meet than chance, across separate sources, with the universal
+        # forms lifted first. Its pass goes on from turn to turn in half the time this turn has left.
+        from warp2.webs.connect import passes as connect_passes
+        with clock.part("connect"):
+            said["connect"] = connect_passes.turn(state_dir, _half_of_what_is_left())
         # Intention: what changed in the webs written into the KG as web tags.
         from warp2.webs import web_tags
         with clock.part("web_tags"):
@@ -122,8 +141,17 @@ def turn(state_dir, store, overgraph=None, fleet=None) -> dict:
             said["labelled"] = label_some(state_dir, store)
         with clock.part("order"):
             said["top"] = [[w, float(l)] for w, l in order.order(state_dir)[:3]]
+            # Intention (Muse 1922/1924, BUILD_LOG 1704): the record handed on this turn, on the receipt beside its
+            # time - share sums past 1 are scaled (1703), so n_out never passes n_in.
+            said["carry"] = order.carry_seen()
         with clock.part("oracle"):
             said["oracle"] = oracle.turn(state_dir, fleet)
+        # Intention (BUILD_LOG 2254; Claude 696, Muse 2418/2420, Codex 617): each tried line that said "pending"
+        # gets ONE new line once the house's late line is found, or once it is plainly never coming; the receipts
+        # are never edited.
+        from warp2.house import rejoin
+        with clock.part("rejoin"):
+            said["rejoin"] = rejoin.run(state_dir)
         clock.done()
         said.update(clock.told())
         said["did"] = "assembled"

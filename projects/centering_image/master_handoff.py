@@ -1,7 +1,7 @@
-# WARP2/projects/centering_image/master_handoff.py
+# WARP3/projects/centering_image/master_handoff.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/centering_image/master_handoff.py
+#  Pathway   : WARP3/projects/centering_image/master_handoff.py
 #  Used by   : projects/centering_image/generator.py, experiment.py.
 #  Uses      : projects/behemoth_eye/eye/eye.py.
 #  Description:

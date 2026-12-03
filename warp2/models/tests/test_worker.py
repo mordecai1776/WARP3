@@ -1,7 +1,7 @@
-# WARP2/warp2/models/tests/test_worker.py
+# WARP3/warp2/models/tests/test_worker.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/models/tests/test_worker.py
+#  Pathway   : WARP3/warp2/models/tests/test_worker.py
 #  Used by   : pytest.
 #  Uses      : warp2/models/{worker,fleet}.py, warp2/gate/guard.py.
 #  Description:
@@ -511,7 +511,7 @@ def test_parts_asked_for_are_folded_in_whatever_they_hold():
     """Intention: an answer asked for as parts loses nothing it left out, and a
     new caller, class or method it adds goes in beside what was there."""
     from warp2.work.patch import merged_into
-    previous = ("# WARP2/projects/shrink.py\n"
+    previous = ("# WARP3/projects/shrink.py\n"
                 "LIMIT = 1\n\n\n"
                 "class Holder:\n    def hold(self, n):\n        return max(LIMIT, n)\n\n\n"
                 "def keep(n):\n    return n + 1\n")

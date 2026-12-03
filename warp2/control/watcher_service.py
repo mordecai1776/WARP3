@@ -1,8 +1,8 @@
-# WARP2/warp2/control/watcher_service.py
+# WARP3/warp2/control/watcher_service.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/control/watcher_service.py
-#  Used by   : the WARP2 Restart Watcher scheduled task.
+#  Pathway   : WARP3/warp2/control/watcher_service.py
+#  Used by   : the WARP3 Restart Watcher scheduled task.
 #  Uses      : warp2/control/watcher.py; stdlib subprocess, sys, time, pathlib.
 #  Description:
 #    Keep the watcher worker under the scheduled task's process supervision,

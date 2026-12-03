@@ -1,7 +1,7 @@
-# WARP2/warp2/refine/__init__.py
+# WARP3/warp2/refine/__init__.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/refine/__init__.py
+#  Pathway   : WARP3/warp2/refine/__init__.py
 #  Used by   : warp2/work/side/refine.py, warp2/train/runner.py.
 #  Uses      : warp2/refine/refinery.py.
 #  Description:

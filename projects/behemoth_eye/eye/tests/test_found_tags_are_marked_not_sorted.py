@@ -1,5 +1,5 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_found_tags_are_marked_not_sorted.py
-# Pathway   : WARP2 / Eye / tag reading speed (BUILD_LOG 625).
+# WARP3/projects/behemoth_eye/eye/tests/test_found_tags_are_marked_not_sorted.py
+# Pathway   : WARP3 / Eye / tag reading speed (BUILD_LOG 625).
 # Used by   : pytest; CHECK_FIXES.bat.
 # Uses      : eye/overlap.py, eye/tags.py, heads/shapes.py, ladder/looks.py; numpy.
 # Description: when a look reaches many of a side's tags, the found tags are

@@ -1,7 +1,7 @@
-# WARP2/warp2/models/tests/test_harvest.py
+# WARP3/warp2/models/tests/test_harvest.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/models/tests/test_harvest.py
+#  Pathway   : WARP3/warp2/models/tests/test_harvest.py
 #  Used by   : pytest.
 #  Uses      : warp2/models/harvest.py, warp2/store/store.py.
 #  Description:
@@ -38,7 +38,7 @@ def _failed(store, artifact: str, asked: str = "hold the number at one"):
 
 
 def test_an_empty_tree_has_nothing_to_learn_from_and_says_so(tmp_path):
-    """Intention: the honest starting answer, and the one WARP2 is at."""
+    """Intention: the honest starting answer, and the one WARP3 is at."""
     weighed = Harvest(_store(tmp_path)).weigh()
     assert weighed["enough"] is False
     assert weighed["proven"] == 0

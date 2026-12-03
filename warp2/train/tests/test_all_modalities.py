@@ -1,7 +1,7 @@
-# WARP2/warp2/train/tests/test_all_modalities.py
+# WARP3/warp2/train/tests/test_all_modalities.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/tests/test_all_modalities.py
+#  Pathway   : WARP3/warp2/train/tests/test_all_modalities.py
 #  Used by   : pytest
 #  Uses      : warp2/store/webs.py, warp2/train/synthetic_inflator.py,
 #              warp2/train/training_blocks.py, warp2/ui/snapshot.py

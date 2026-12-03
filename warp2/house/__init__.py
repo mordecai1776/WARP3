@@ -1,7 +1,7 @@
-# WARP2/warp2/house/__init__.py
+# WARP3/warp2/house/__init__.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/house/__init__.py
+#  Pathway   : WARP3/warp2/house/__init__.py
 #  Used by   : warp2/models/roster.py (models reached "how": "house"),
 #              warp2/ask/subconcepts.py, warp2/work/side/house_steps.py.
 #  Uses      : warp2/house/{shelf,keeper,text_runner,image_runner,house,

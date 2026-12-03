@@ -1,7 +1,7 @@
-# WARP2/warp2/models/lifecycle/roster_edit.py
+# WARP3/warp2/models/lifecycle/roster_edit.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/models/lifecycle/roster_edit.py
+#  Pathway   : WARP3/warp2/models/lifecycle/roster_edit.py
 #  Used by   : warp2/models/lifecycle/tend.py.
 #  Uses      : warp2/models/roster.py (ROSTER — the file's name), warp2/util.py.
 #  Description:

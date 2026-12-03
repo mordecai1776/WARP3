@@ -1,7 +1,7 @@
-# WARP2/projects/master/batches.py
+# WARP3/projects/master/batches.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/master/batches.py
+#  Pathway   : WARP3/projects/master/batches.py
 #  Used by   : projects/master/tests/test_batches.py; later, the trainer, which
 #              reads a batch and feeds it through stream.py one example at a
 #              time.

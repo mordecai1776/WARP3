@@ -1,7 +1,7 @@
-# WARP2/warp2/tags/dehydrated/segment_reader.py
+# WARP3/warp2/tags/dehydrated/segment_reader.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/tags/dehydrated/segment_reader.py
+#  Pathway   : WARP3/warp2/tags/dehydrated/segment_reader.py
 #  Used by   : warp2/tags/dehydrated/whole_lane.py; anything that reads the lane back.
 #  Uses      : warp2/tags/dehydrated/{book,entry_form,time_value,varint}.py; (stdlib) json.
 #  Description:
@@ -31,9 +31,31 @@ class SegmentReader:
 
     def __init__(self, book, raw, entries: int, first_prev: str, form: int = 1) -> None:
         """Intention: the book, the segment's bytes, how many lines it holds, the hash its first line followed, and
-        the form it was written in (1: against web forms; 2, BUILD_LOG 1504: against web tags)."""
+        the form it was written in (1: against web forms; 2, BUILD_LOG 1504: against web tags; 3, BUILD_LOG 2405:
+        form 2's numbers kept as ratio sets; 4, BUILD_LOG 2505: form 2's numbers kept as the fields they are)."""
         self.book, self.raw, self.entries, self.first_prev = book, raw, int(entries), str(first_prev)
         self.format = int(form)
+        # Intention (BUILD_LOG 2405, corrected by 2411): form 3 is a re-coding of form 2's numbers, so it is
+        # opened back to form 2's bytes here and read as form 2 from then on - one reader, one walk, no second way
+        # to read a line. THE RECORD SAYS WHICH FORM A SEGMENT IS IN, not the bytes: a varint stream can begin
+        # with any byte at all, so form 2 bytes that happen to begin with form 3's mark (1 in 65,536) must never
+        # be opened as form 3. The writer records the form it actually wrote (whole_lane.written_form), so the
+        # record is always right; the mark is then only read to tell a segment written in form 2 by a lane that
+        # was asking for form 3 (form 3 was no smaller for it) from one that was really written in form 3.
+        if self.format >= 3:
+            # Intention (BUILD_LOG 2505): form 4 is a re-coding of form 2's numbers too - the fields they are
+            # made of, written with the ways and an exact coder - so it is opened back to form 2's bytes here
+            # and read as form 2 from then on. One reader, one walk, no third way to read a line. It is tried
+            # first because its mark is its own, and a lane asked for form 4 may still have written form 3 or
+            # form 2 for a segment neither helped.
+            from warp2.tags.dehydrated.fields_segment import is_form_4
+            from warp2.tags.dehydrated.fields_segment import opened as opened_4
+            from warp2.tags.dehydrated.ratio_segment import is_form_3, opened
+            if is_form_4(self.raw):
+                self.raw = opened_4(book, self.raw)
+            elif is_form_3(self.raw):
+                self.raw = opened(book, self.raw)
+            self.format = 2
         self._forms: dict = {}
 
     def _form(self, number: int) -> list:

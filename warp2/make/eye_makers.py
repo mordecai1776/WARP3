@@ -1,7 +1,7 @@
-# WARP2/warp2/make/eye_makers.py
+# WARP3/warp2/make/eye_makers.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/make/eye_makers.py
+#  Pathway   : WARP3/warp2/make/eye_makers.py
 #  Used by   : warp2/make/stage.py (two of every task's three makers),
 #              warp2/make/eye_lessons.py (the same inputs are taught).
 #  Uses      : projects/behemoth_eye/eye/warp_eye.py (EyeBook — the WARP's one

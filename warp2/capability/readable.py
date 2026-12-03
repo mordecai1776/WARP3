@@ -1,7 +1,7 @@
-# WARP2/warp2/capability/readable.py
+# WARP3/warp2/capability/readable.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/capability/readable.py
+#  Pathway   : WARP3/warp2/capability/readable.py
 #  Used by   : warp2/work/side/capability.py (CapabilityStep - which task and dataset to try this turn),
 #              warp2/capability/tests/test_the_step_tries_only_what_can_be_read.py.
 #  Uses      : warp2/capability/examples.py (HubRows.facts - what the hub says about a dataset),

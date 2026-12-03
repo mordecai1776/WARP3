@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/ladder/levels_down.py
+# WARP3/projects/behemoth_eye/eye/ladder/levels_down.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/ladder/levels_down.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/ladder/levels_down.py
 #  Used by   : eye/eye.py (Eye.lesson — a picture's concept lesson).
 #  Uses      : ladder/looks.py (children, is_single_place); heads/shapes.py.
 #  Description:

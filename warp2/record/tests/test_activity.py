@@ -1,7 +1,7 @@
-# WARP2/warp2/record/tests/test_activity.py
+# WARP3/warp2/record/tests/test_activity.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/record/tests/test_activity.py
+#  Pathway   : WARP3/warp2/record/tests/test_activity.py
 #  Used by   : pytest.
 #  Uses      : warp2/record/activity.py, warp2/record/journal.py.
 #  Description:
@@ -27,7 +27,7 @@ def _lane(tmp_path, entries):
 
 
 def test_the_record_becomes_answerable(tmp_path):
-    """Intention: WARP2's record is honest and append-only and there was no way
+    """Intention: WARP3's record is honest and append-only and there was no way
     to ask it a question."""
     lane = _lane(tmp_path, [{"verb": "do_work", "target": "a.py", "outcome": "ok"},
                             {"verb": "do_work", "target": "b.py", "outcome": "ok"}])

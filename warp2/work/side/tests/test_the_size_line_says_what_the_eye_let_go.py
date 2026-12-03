@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/tests/test_the_size_line_says_what_the_eye_let_go.py
+# WARP3/warp2/work/side/tests/test_the_size_line_says_what_the_eye_let_go.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/tests/test_the_size_line_says_what_the_eye_let_go.py
+#  Pathway   : WARP3/warp2/work/side/tests/test_the_size_line_says_what_the_eye_let_go.py
 #  Used by   : pytest (or the plain runner).
 #  Uses      : warp2/work/side/picture_device.py (eye_room, child_size); a
 #              stand-in keeping module in sys.modules; stdlib sys, types.

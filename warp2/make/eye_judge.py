@@ -1,7 +1,7 @@
-# WARP2/warp2/make/eye_judge.py
+# WARP3/warp2/make/eye_judge.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/make/eye_judge.py
+#  Pathway   : WARP3/warp2/make/eye_judge.py
 #  Used by   : warp2/make/judges.py (Judges.judge — the Eye's two votes join
 #              the models', weighted by the Eye's own measured competence),
 #              warp2/make/stage.py (passes the Eye what it needs to read).

@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/needs.py
+# WARP3/projects/behemoth_eye/eye/needs.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/needs.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/needs.py
 #  Used by   : eye/eye.py.
 #  Uses      : torch.
 #  Description:
@@ -19,6 +19,9 @@
 #    sum — and the same for all answers together, with how much each new
 #    answer's likeness to the usual direction varies (Welford's way). A new
 #    action is taught on the usual answer each need followed.
+#    2026-11-22: written only from what the WARP really did (warp_eye.py
+#    answer_with_actions); a save without "done_only" came from labels and is
+#    let go on restore.
 #  User intention (Andrew, 2026-09-19):
 #    "the production will be handled by a action pair. Which should be able
 #    to be created and trained by need." Old families table: an action pair
@@ -119,13 +122,18 @@ class Needs:
         return {"by_what": {w: {"sum": k["sum"].clone(), "count": k["count"], "scale": k["scale"],
                                 "by": list(k["by"])} for w, k in self.by_what.items()},
                 "total": None if self.total is None else self.total.clone(), "count": self.count,
-                "spread": [self.spread_n, self.spread_mean, self.spread_square]}
+                "spread": [self.spread_n, self.spread_mean, self.spread_square], "done_only": True}
 
     def restore(self, kept) -> None:
         """Intention: back exactly as saved; an older save (every answer listed) is replayed into sums."""
         if isinstance(kept, list):
             for d in kept:
                 self.record(d["master"], d["what"], d["by"])
+            return
+        # Intention (2026-11-22): a save made before "done_only" was written from examples' labels, never from what
+        # anyone did (warp_eye.py's training loop wrote each label as a need), so none of it is a need; it is let go
+        # and the record starts empty. Clean: old wrong data must not keep asking questions.
+        if not kept.get("done_only"):
             return
         self.by_what = {w: {"sum": k["sum"], "count": int(k["count"]), "scale": float(k["scale"]),
                             "by": list(k["by"])} for w, k in kept["by_what"].items()}

@@ -1,7 +1,7 @@
-# WARP2/warp2/record/journal.py
+# WARP3/warp2/record/journal.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/record/journal.py
+#  Pathway   : WARP3/warp2/record/journal.py
 #  Used by   : warp2/record/pathway.py (the one writer), audits, and any reader
 #              that wants to know what happened.
 #  Uses      : warp2/record/chain.py (links entries), warp2/record/bounds.py
@@ -37,7 +37,7 @@ from warp2.util import ensure_dir, now_iso
 
 # Intention: when a live file is retired. With entries bounded above, 50 MB is
 # a long history that is still tailable by a person. A setting, not a constant.
-ROTATE_AFTER_BYTES = bounds._cap("WARP2_JOURNAL_ROTATE_BYTES", 50 * 1024 * 1024)
+ROTATE_AFTER_BYTES = bounds._cap("WARP3_JOURNAL_ROTATE_BYTES", 50 * 1024 * 1024)
 
 # How much a lane that could not be retired must GROW before the rename is
 # tried again, as a share of the threshold itself. A share of the THRESHOLD and
@@ -192,6 +192,12 @@ class Journal:
                     self._unsynced = True
                 else:
                     os.fsync(handle.fileno())
+            # Intention (BUILD_LOG 2399): THE LINE AS IT WAS WRITTEN, for a reader of this lane that keeps its own
+            # form of it (warp2/tags/dehydrated/live_small.py writes the KG's live segment small as each line goes
+            # in). Kept rather than built again by the caller, so there is one place that says what a line is.
+            # The name is not `_last_line`: this class already has a method of that name, which reads the last line
+            # of the file back - and a value of that name hid it (TypeError: 'bytes' object is not callable).
+            self._line_written = (line + "\n").encode("utf-8")
             self._prev = chain.head(entry)
             self._seq += 1
             # Intention: WE KNOW WHAT WE JUST WROTE. Without this the next
@@ -361,6 +367,12 @@ class Journal:
         try:
             self.archive_dir.mkdir(parents=True, exist_ok=True)   # it may hold nothing once the small form is all there is
             self.path.rename(next_archive(self.archive_dir, self.path.stem, self._small().names(self.path.stem)))
+            # Intention (BUILD_LOG 2399): the segment that was open has closed, said for a reader of this lane that
+            # keeps its own form of the open segment (warp2/tags/dehydrated/live_small.py) and must start again.
+            # (BUILD_LOG 2402) And WHAT IT CLOSED AS, so that reader can set its form aside under that name for the
+            # upkeep to keep instead of writing the closed segment small all over again.
+            self._rotated = True
+            self._rotated_to = sorted(self.archive_dir.glob(f"{self.path.stem}-*.jsonl"))[-1].name
         except OSError as refusal:
             # Intention: HOUSEKEEPING MAY NOT END A RUN. Measured 2026-08-31:
             # the fact lane crossed 50 MB on a OneDrive-backed tree and the
@@ -399,6 +411,11 @@ class Journal:
             from warp2.tags.dehydrated.lane_source import LaneSource
             self._small_source = LaneSource(self.path.parent)
         return self._small_source
+
+    def handed_on(self) -> dict:
+        """Intention (BUILD_LOG 1601c): how this process has been handed this lane's entries from the small form -
+        as text lines, as whole entries rebuilt, or in their dehydrated form (lane_source.py)."""
+        return self._small().handed_on()
 
     def _from_small(self, path: Path) -> bool:
         """Intention (BUILD_LOG 1503): whether this file is read from its small form. BUILD_LOG 1565 (Andrew

@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/repair_temperature.py
+# WARP3/warp2/work/side/repair_temperature.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/repair_temperature.py
+#  Pathway   : WARP3/warp2/work/side/repair_temperature.py
 #  Used by   : warp2/work/side/self_repair.py (SelfRepair — the before
 #              snapshot when a repair is offered, the after record on each
 #              turn of the repaired step, the rank of a repair offered again).

@@ -1,7 +1,7 @@
-# WARP2/warp2/app/parts/tiles.py
+# WARP3/warp2/app/parts/tiles.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/app/parts/tiles.py
+#  Pathway   : WARP3/warp2/app/parts/tiles.py
 #  Used by   : warp2/app/pages/home.py (what it has, what it does).
 #  Uses      : PySide6, qfluentwidgets (CardWidget), warp2/app/theme.py;
 #              (stdlib) re.

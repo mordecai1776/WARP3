@@ -1,7 +1,7 @@
-# WARP2/warp2/research/grade.py
+# WARP3/warp2/research/grade.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/research/grade.py
+#  Pathway   : WARP3/warp2/research/grade.py
 #  Used by   : warp2/make/research_review.py (a finding that passes review is
 #              graded "checked"; the catch-up the first time it runs).
 #  Uses      : warp2/tags/grounding.py (the ladder), the store.

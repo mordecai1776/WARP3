@@ -1,7 +1,7 @@
-# WARP2/projects/centering_image/tests/test_a_verdict_names_its_judge.py
+# WARP3/projects/centering_image/tests/test_a_verdict_names_its_judge.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/centering_image/tests/test_a_verdict_names_its_judge.py
+#  Pathway   : WARP3/projects/centering_image/tests/test_a_verdict_names_its_judge.py
 #  Used by   : pytest (the centering_image test run); CHECK_FIXES.bat.
 #  Uses      : projects/centering_image/readers.py (OllamaReader, judge_of,
 #              combine, model_digest), projects/centering_image/yes_chance.py.

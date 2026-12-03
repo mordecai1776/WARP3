@@ -1,7 +1,7 @@
-# WARP2/projects/image_video_to_blender/tests/test_random_training.py
+# WARP3/projects/image_video_to_blender/tests/test_random_training.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/image_video_to_blender/tests/test_random_training.py
+#  Pathway   : WARP3/projects/image_video_to_blender/tests/test_random_training.py
 #  Used by   : pytest (RUN_TESTS.bat).
 #  Uses      : projects/image_video_to_blender/random_training.py,
 #              random_scene.py, projects/photogrammetry_to_blender_adoption/

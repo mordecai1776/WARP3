@@ -1,7 +1,7 @@
-# WARP2/warp2/record/tests/test_chain.py
+# WARP3/warp2/record/tests/test_chain.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/record/tests/test_chain.py
+#  Pathway   : WARP3/warp2/record/tests/test_chain.py
 #  Used by   : pytest.
 #  Uses      : warp2/record/chain.py.
 #  Description:

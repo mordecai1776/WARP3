@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/errors/tests/test_lens_bending.py
+# WARP3/projects/behemoth_eye/eye/errors/tests/test_lens_bending.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/errors/tests/test_lens_bending.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/errors/tests/test_lens_bending.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : eye/errors/lens_bending.py; numpy, PIL.
 #  Description:

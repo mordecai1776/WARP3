@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/pairs.py
+# WARP3/warp2/work/side/pairs.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/pairs.py
+#  Pathway   : WARP3/warp2/work/side/pairs.py
 #  Used by   : warp2/work/side/turns.py, warp2/work/side/progress.py
 #              (PairsStep.level).
 #  Uses      : warp2/train/block_pairs.py (BlockPairs.train_step, through
@@ -43,10 +43,10 @@ class PairsStep(Step):
         Intention (Andrew, 2026-11-08 15:39: the program must not take the machine's whole memory): measured that
         day, this step ran five hours inside the runner and the runner grew to 10 GB; in a child the Eye's memory ends
         with the child. The blocks are chosen here, where the store is. A stand-in with no state, or
-        WARP2_PAIRS_INLINE=1, teaches here.
+        WARP3_PAIRS_INLINE=1, teaches here.
         """
         import os
-        if os.environ.get("WARP2_PAIRS_INLINE") == "1" or getattr(self.shared, "state", None) is None:
+        if os.environ.get("WARP3_PAIRS_INLINE") == "1" or getattr(self.shared, "state", None) is None:
             return None
         from warp2.work.side.pairs_child import BlocksInChild
         chosen, by_domain, walked, of = self.shared.pairs.choose()

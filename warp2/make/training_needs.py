@@ -1,7 +1,7 @@
-# WARP2/warp2/make/training_needs.py
+# WARP3/warp2/make/training_needs.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/make/training_needs.py
+#  Pathway   : WARP3/warp2/make/training_needs.py
 #  Used by   : warp2/work/loop.py (the training phase orders its round by it),
 #              warp2/make/practice.py (the top need is what is practised),
 #              warp2/ui/make_tab.py (shown).

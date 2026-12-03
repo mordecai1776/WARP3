@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/tensegrity/influence.py
+# WARP3/projects/behemoth_eye/eye/tensegrity/influence.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/tensegrity/influence.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/tensegrity/influence.py
 #  Used by   : tensegrity/trainer.py.
 #  Uses      : torch, tensegrity/simulated.py (the tables worked out on
 #              copies of the weights, checked against one real unit).

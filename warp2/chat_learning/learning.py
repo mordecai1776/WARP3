@@ -1,7 +1,7 @@
-# WARP2/warp2/chat_learning/learning.py
+# WARP3/warp2/chat_learning/learning.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/chat_learning/learning.py
+#  Pathway   : WARP3/warp2/chat_learning/learning.py
 #  Used by   : warp2/work/side/chat.py (ChatStep); tests.
 #  Uses      : warp2/chat_learning/{scenario,simulate,lessons,ledger,shelf,
 #              datasets,turns,lesson_share,tagging}.py (tagging: TrustReset); projects/behemoth_eye/eye/warp_eye.py
@@ -23,8 +23,9 @@
 #         Eye answers beside the models once it can speak;
 #      4. a row stays in use while any tag it taught is still not answered
 #         right; otherwise it is dehydrated;
-#      5. every fifth scenario is permanently held back: acted out and
-#         scored with the Eye answering, nothing taught; its identity is
+#      5. every fifth scenario turn evaluates a permanent holdout (revisited
+#         in rotation, or newly found when none is recoverable), with the
+#         Eye answering and nothing taught; its identity and content are
 #         saved so later turns cannot select it as training data. How every
 #         maker stands is written to standing.json.
 #    How far each hub dataset has been read is kept, so the next page is
@@ -61,7 +62,7 @@ from warp2.chat_learning.files import read_json, write_json
 # page held no conversation, back to one when it did (`page`).
 VIEWER_MOST = 100
 
-# Intention: every fifth scenario is held back permanently — acted out and
+# Intention: every fifth scenario turn is held back permanently — acted out and
 # scored, the Eye answering, but nothing taught from it. Its identity is
 # saved across turns, so it cannot later become training data.
 HOLD_EVERY = 5
@@ -228,29 +229,82 @@ class ChatLearning:
 
     def scenario(self, models: list):
         """Intention: the scenario for this turn, and the shelf row it came from (None when it did not)."""
+        # Intention (Andrew, 2026-11-18): repeated training must not consume the evaluation slot.
+        # The old picker always chose an active training row, then its permanent split overruled the fifth turn.
+        count = int(self.read_at.get("(scenarios)", 0)) + 1
+        evaluating = count % HOLD_EVERY == 0
+        if evaluating:
+            held, sha = self._held_scenario(count)
+            if held is not None:
+                return held, sha
         want = self.want()
-        for choose in (self._from_active, self._from_dry):
+        for choose in (() if evaluating else (self._from_active, self._from_dry)):
             found, sha = choose(want)
             if found is not None:
                 return found, sha
         found, sha = self._found(self.query(want, models), want)
         if found is not None:
+            if evaluating and not self._held_for(found, sha, count):
+                return None, None
             return found, sha
         maker = models[len(self.ledger.scores) % len(models)]
         scenario = generated(self.fleet, maker, want or "an everyday question someone might ask",
                              [want] if want else [])
         if scenario is not None and self._scenario_key(scenario) in self.held_out:
             return None, None
+        if evaluating and scenario is not None and not self._held_for(scenario, None, count):
+            return None, None
         return scenario, None
+
+    def _held_scenario(self, count: int):
+        """Intention: rotate through permanent holdouts, including old shelf rows, without teaching or wetting them."""
+        from warp2.chat_learning.scenario import Scenario
+        from warp2.chat_learning.shelf import hydrate
+        from warp2.record.kept_file import read_kept
+        kept = read_kept(self.home / "evaluation_scenarios.json", dict)
+        choices = {key: (Scenario(**row), None) for key, row in kept.items()
+                   if key in self.held_out and self.scenario_splits.get(f"scenario:{key}") is not False}
+        for sha, item in self.shelf.dry.items():
+            if self.scenario_splits.get(f"row:{sha}") is not True:
+                continue
+            messages = self._talk(hydrate(item))
+            if messages:
+                scenario = from_conversation(messages, f"dataset:{item['source']}")
+                key = self._scenario_key(scenario)
+                if key in self.held_out and self.scenario_splits.get(f"scenario:{key}") is not False:
+                    choices.setdefault(key, (scenario, sha))
+        if not choices:
+            return None, None
+        key = sorted(choices)[(count // HOLD_EVERY - 1) % len(choices)]
+        return choices[key]
+
+    def _keep_evaluation(self, scenario) -> None:
+        """Intention: retain the actual held scenario, including generated ones, so later Eye versions can answer it."""
+        from dataclasses import asdict
+        from warp2.record.kept_file import read_kept, write_kept
+        path = self.home / "evaluation_scenarios.json"
+        kept = read_kept(path, dict)
+        kept[self._scenario_key(scenario)] = asdict(scenario)
+        write_kept(path, kept)
 
     def _act(self, scenario, models: list, held: bool = False) -> dict:
         """Intention: one scenario acted out, seen, taught from and scored — or, held back, only scored."""
         if held:
             simulation = converse(self.fleet, scenario, models, self.ledger, self._eye_answer)
             score_held(simulation, self.ledger)
+            # Intention: distinguish this evaluation's measured score from the ledger's historical average.
+            answers = [s["candidates"]["eye"] for s in simulation["steps"] if "eye" in s["candidates"]]
+            weights = [tag["weight"] for answer in answers for tag in answer["agreed"]]
+            evaluation = {"scenario": self._scenario_key(scenario),
+                          "mean": sum(weights) / len(weights) if weights else None,
+                          "count": len(weights), "eye_answers": len(answers),
+                          "why": "" if weights else ("no agreed judgments for the Eye" if answers else
+                                                     "the Eye gave no answer")}
             return {"source": scenario.source, "held": True, "taught": [],
+                    "evaluation": evaluation,
                     "answers": sum(len(s["candidates"]) for s in simulation["steps"]),
-                    "eye_answered": sum(1 for s in simulation["steps"] if "eye" in s["candidates"])}
+                    "eye_answered": sum(1 for s in simulation["steps"] if "eye" in s["candidates"]),
+                    "eye_said": self._note_eye(simulation)}
         # Intention (BUILD_LOG 1113; Andrew, 2026-10-16: "get everything in working order"): the asking runs in its
         # own part of what is left of the turn and the rest is kept for the lessons (lesson_share.py), so the say
         # lesson no longer starts after the turn is spent. A scenario held back has no lessons and keeps the turn.
@@ -268,7 +322,23 @@ class ChatLearning:
         score(simulation, self.ledger)
         return {"source": scenario.source, "answers": sum(len(s["candidates"]) for s in simulation["steps"]),
                 "turns": seen, "taught": taught, "words_taught": words,
-                "eye_answered": sum(1 for s in simulation["steps"] if "eye" in s["candidates"])}
+                "eye_answered": sum(1 for s in simulation["steps"] if "eye" in s["candidates"]),
+                "eye_said": self._note_eye(simulation)}
+
+    def _note_eye(self, simulation: dict) -> dict:
+        """Intention (Andrew, 2026-11-30 16:25; BUILD_LOG 2467): what the EYE said is written down every turn it
+        answered, with whether any tag was agreed on it - the ledger scores the models and the datasets and had no
+        row for the Eye at all, so nothing said how its own talking was going. Measured that day: it answers with
+        one word repeated, which is why no tag is ever agreed on it. Nothing is scored here; what happened is kept."""
+        from warp2.chat_learning import eye_said
+        last = {}
+        for step in simulation.get("steps") or []:
+            answer = (step.get("candidates") or {}).get("eye")
+            if answer is None:
+                continue
+            last = eye_said.note(self.home, answer.get("text", ""), len(answer.get("agreed") or []))
+        return {k: last[k] for k in ("asked", "agreed_on", "said_nothing", "one_word_repeated", "longest_words",
+                                     "last_words") if k in last}
 
     def _eye_answer(self, turns: list) -> str:
         """Intention: what the Eye says after the conversation so far, once it can speak."""
@@ -315,6 +385,7 @@ class ChatLearning:
             if held:
                 self.held_out.add(self._scenario_key(scenario))
                 self._save_held_out()
+                self._keep_evaluation(scenario)
             acted = self._act(scenario, models, held=held)
             done.append(acted)
             if sha is not None and sha in self.shelf.active:

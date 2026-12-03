@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/augment.py
+# WARP3/projects/behemoth_eye/eye/augment.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/augment.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/augment.py
 #  Used by   : eye/warp_pictures.py (made copies of a round's pictures).
 #  Uses      : numpy, PIL.
 #  Description:

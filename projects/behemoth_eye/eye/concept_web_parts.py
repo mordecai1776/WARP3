@@ -1,12 +1,12 @@
-# WARP2/projects/behemoth_eye/eye/concept_web_parts.py
+# WARP3/projects/behemoth_eye/eye/concept_web_parts.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/concept_web_parts.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/concept_web_parts.py
 #  Used by   : projects/behemoth_eye/eye/eye.py (Eye.concept_web: the whole
 #              web), projects/behemoth_eye/eye/warp_eye.py (the save writes
 #              concept_web.json a section at a time);
 #              eye/tests/test_the_save_is_written_in_pieces.py.
-#  Uses      : eye/relations/web_edges.py (each_edge_of),
+#  Uses      : eye/relations/web_edges.py (each_edge_of), eye/edge_set_digest.py (EdgeSet, BUILD_LOG 2228),
 #              eye/piece_json.py (Sections).
 #  Description:
 #    THE EYE'S CONCEPT WEB, IN ITS PARTS: nodes, edges, tree groups and the
@@ -21,6 +21,14 @@
 #    not in the moment and that can cost so much over time. We need to work
 #    in that direction even if we need to breake things into smaller parts"
 #    (BUILD_LOG 1574.)
+#    `sections` (what the save writes) gives the web compact: each edge one
+#    row of numbers, its two names written once in "names", every value kept
+#    (BUILD_LOG 2131r): measured 2026-11-20, the key-per-edge file was
+#    1.56 GB, about 190 bytes an edge, every key written again on every
+#    edge. `expand` turns the compact file back into the whole web, edge for
+#    edge. `keyed_sections` is the old key-per-edge form, a section at a time.
+#  User intention (Andrew, keep everything, muse-503/510): "A compact version
+#    is fine".
 # ============================================================================
 """The Eye's concept web: whole, or a section at a time."""
 from __future__ import annotations
@@ -35,6 +43,10 @@ class WebParts:
     def __init__(self, eye, side: str = "concepts", min_weight: float = 0.0) -> None:
         """Intention: the Eye read, which side of it, and the least weight an edge is drawn at."""
         self.eye, self.side, self.min_weight = eye, side, min_weight
+        # Intention (BUILD_LOG 2228, Grok 747 via Muse 2299): the digest of the edge set (eye/edge_set_digest.py), set
+        # when the edges have been gone over once in full; None until then. The save may go over them twice (once to
+        # fingerprint, once to write); the set is taken on the first full pass only, so it costs one pass.
+        self.edge_set = None
 
     def _tasks(self) -> dict:
         """Intention: the Eye's tasks by part; none when it has none."""
@@ -96,6 +108,22 @@ class WebParts:
         return nodes
 
     def edges(self):
+        """Intention: every drawn edge, one at a time (_drawn); the first full pass also takes the edge set's digest
+        (BUILD_LOG 2228), so the save's made line can say whether the web's edges moved, not only its inputs."""
+        if self.edge_set is not None:
+            yield from self._drawn()
+            return
+        from .edge_set_digest import EdgeSet
+        taking = EdgeSet()
+        for edge in self._drawn():
+            taking.add(edge)
+            yield edge
+        self.edge_set = taking.digest()
+        # Intention (BUILD_LOG 2228): the Eye the web was made from holds the digest too, for the save's receipt.
+        if self.eye is not None:
+            self.eye.made_edge_set = self.edge_set
+
+    def _drawn(self):
         """Intention: every drawn edge, one at a time - the relation books' (relations/web_edges.py: each reading
         read once as plain numbers, only drawn twos visited), then each task's uses."""
         eye, side = self.eye, self.side
@@ -159,8 +187,13 @@ class WebParts:
                 "stats": self.stats(len(nodes), len(edges), standing, len(groups))}
 
     def sections(self) -> Sections:
-        """Intention: the same web a section at a time, the edges an edge at a time; each is counted as it passes,
-        so the counts at the end are those of what was written."""
+        """Intention (BUILD_LOG 2131r; Andrew: "A compact version is fine"): the web as the save writes it, compact,
+        a section at a time, every value kept (expand reads it back whole)."""
+        return compact_sections(self)
+
+    def keyed_sections(self) -> Sections:
+        """Intention: the same web a section at a time, the edges an edge at a time, every key on every edge; each is
+        counted as it passes, so the counts at the end are those of what was written."""
         seen = {"nodes": 0, "edges": 0, "standing": 0, "groups": 0}
 
         def nodes() -> list:
@@ -184,3 +217,78 @@ class WebParts:
 
         return Sections([("nodes", nodes), ("edges", edges), ("groups", groups),
                          ("stats", lambda: self.stats(seen["nodes"], seen["edges"], seen["standing"], seen["groups"]))])
+
+
+
+# Intention (BUILD_LOG 1720, put in 2131r): the columns of one compact edge row, in the order a whole edge's keys come.
+EDGE_COLUMNS = ("source", "target", "side", "value", "synonym", "opposite", "broader", "shared", "stands", "order")
+COMPACT = "concept_web compact 1: each edge a row of EDGE_COLUMNS; source, target are places in names, side a place " \
+          "in sides, stands 1 or 0, null where the edge has no such key (eye/concept_web_parts.py expand)"
+
+
+class CompactRows:
+    """Each edge as a row, its names and sides given a place the first time they are met."""
+
+    def __init__(self) -> None:
+        """Intention: no names or sides met yet."""
+        self.names, self.sides, self._name_at, self._side_at = [], [], {}, {}
+
+    def _place(self, value: str, found: list, at: dict) -> int:
+        """Intention: the place of a name or side, given one the first time it is met."""
+        if value not in at:
+            at[value] = len(found)
+            found.append(value)
+        return at[value]
+
+    def row(self, edge: dict) -> list:
+        """Intention: one edge as a row; a key the edge does not have is null, so nothing is made up."""
+        out = [self._place(edge["source"], self.names, self._name_at),
+               self._place(edge["target"], self.names, self._name_at),
+               self._place(edge["side"], self.sides, self._side_at)]
+        for key in EDGE_COLUMNS[3:]:
+            value = edge.get(key)
+            out.append((1 if value else 0) if key == "stands" and value is not None else value)
+        return out
+
+
+def compact_sections(parts: WebParts) -> Sections:
+    """Intention (BUILD_LOG 1720): the web for the file beside the Eye, compact, a section at a time; the edges a
+    row at a time, each name written once after them. The counts are those of what was written."""
+    rows, seen = CompactRows(), {"nodes": 0, "edges": 0, "standing": 0, "groups": 0}
+
+    def nodes() -> list:
+        """Intention: the nodes, counted."""
+        made = parts.nodes()
+        seen["nodes"] = len(made)
+        return made
+
+    def edges():
+        """Intention: each edge as a row, counted as it passes."""
+        for edge in parts.edges():
+            seen["edges"] += 1
+            seen["standing"] += 1 if edge.get("stands") else 0
+            yield rows.row(edge)
+
+    def groups() -> list:
+        """Intention: the groups, counted."""
+        made = parts.groups()
+        seen["groups"] = len(made)
+        return made
+
+    return Sections([("format", lambda: COMPACT), ("edge_columns", lambda: list(EDGE_COLUMNS)),
+                     ("nodes", nodes), ("edges", edges), ("names", lambda: rows.names),
+                     ("sides", lambda: rows.sides), ("groups", groups),
+                     ("stats", lambda: parts.stats(seen["nodes"], seen["edges"], seen["standing"], seen["groups"]))])
+
+
+def expand(compact: dict) -> dict:
+    """Intention: the compact file read back as the whole web (WebParts.whole), edge for edge, key for key."""
+    names, sides, columns = compact["names"], compact["sides"], compact["edge_columns"]
+    edges = []
+    for row in compact["edges"]:
+        edge = {"source": names[row[0]], "target": names[row[1]], "side": sides[row[2]]}
+        for key, value in zip(columns[3:], row[3:]):
+            if value is not None:
+                edge[key] = bool(value) if key == "stands" else value
+        edges.append(edge)
+    return {"nodes": compact["nodes"], "edges": edges, "groups": compact["groups"], "stats": compact["stats"]}

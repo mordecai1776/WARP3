@@ -1,7 +1,7 @@
-# WARP2/warp2/app/parts/paced.py
+# WARP3/warp2/app/parts/paced.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/app/parts/paced.py
+#  Pathway   : WARP3/warp2/app/parts/paced.py
 #  Used by   : warp2/app/parts/warp_tasks_view.py, warp2/app/parts/user_tasks_view.py.
 #  Uses      : warp2/app/feed.py (LEAST_PAUSE, COST_TIMES — the full reading's own pause).
 #  Description:

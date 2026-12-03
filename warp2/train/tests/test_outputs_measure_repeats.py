@@ -1,8 +1,8 @@
-# WARP2/warp2/train/tests/test_outputs_measure_repeats.py
+# WARP3/warp2/train/tests/test_outputs_measure_repeats.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/tests/test_outputs_measure_repeats.py
-#  Used by   : pytest (and WARP2/CHECK_FIXES.bat).
+#  Pathway   : WARP3/warp2/train/tests/test_outputs_measure_repeats.py
+#  Used by   : pytest (and WARP3/CHECK_FIXES.bat).
 #  Uses      : warp2/train/outputs.py (Outputs, repeated_share).
 #  Description:
 #    Every answer kept in outputs.jsonl carries "repeats": the share of its

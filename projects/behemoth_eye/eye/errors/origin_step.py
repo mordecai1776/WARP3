@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/errors/origin_step.py
+# WARP3/projects/behemoth_eye/eye/errors/origin_step.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/errors/origin_step.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/errors/origin_step.py
 #  Used by   : eye/errors/error_concept.py (teaching the point of origin),
 #              eye/errors/tests/test_origin_step.py.
 #  Uses      : eye/errors/lens_bending.py (read_planes); numpy.

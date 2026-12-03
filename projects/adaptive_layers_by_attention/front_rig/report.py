@@ -1,4 +1,4 @@
-# Path: WARP2/projects/adaptive_layers_by_attention/front_rig/report.py
+# Path: WARP3/projects/adaptive_layers_by_attention/front_rig/report.py
 #
 # Intention (Andrew, 16:36, "see what sticks ... then put that in place"): the wall's
 # records turned into one plain table - every combination, every data amount, every

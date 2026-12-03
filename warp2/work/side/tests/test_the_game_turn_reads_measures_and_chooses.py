@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/tests/test_the_game_turn_reads_measures_and_chooses.py
+# WARP3/warp2/work/side/tests/test_the_game_turn_reads_measures_and_chooses.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/tests/test_the_game_turn_reads_measures_and_chooses.py
+#  Pathway   : WARP3/warp2/work/side/tests/test_the_game_turn_reads_measures_and_chooses.py
 #  Used by   : pytest.
 #  Uses      : warp2/work/side/game_work.py, projects/game_builder/*,
 #              projects/game_builder/game_measure.py (as a child process).

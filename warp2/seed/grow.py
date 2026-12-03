@@ -1,13 +1,15 @@
-# WARP2/warp2/seed/grow.py
+# WARP3/warp2/seed/grow.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/seed/grow.py
+#  Pathway   : WARP3/warp2/seed/grow.py
 #  Used by   : warp2/work/side/seed.py (SeedStep — the warp's own turn),
 #              warp2/seed/tests/test_the_warp_grows_its_own_seed.py.
 #  Uses      : warp2/seed/bloom.py (pack_thin_seed — the signed zip and its
 #              manifest; export_light_eye_slice — the Light Eye), warp2/util.py
 #              (sha256_hex, atomic_write_bytes, ensure_dir, now_iso),
-#              warp2/record/swallowed.py (noted), warp2/seed/card.py (SeedCard).
+#              warp2/record/swallowed.py (noted), warp2/seed/card.py (SeedCard),
+#              behemoth_eye/eye/held_small/door.py (has_home - the Eye held in its book),
+#              warp2/seed/publish.py (SeedPublisher - WARP3's own seed folder, APEX/WARP3_SEED).
 #  Description:
 #    The warp grows its own seed. Each turn it fingerprints the code tree
 #    (every source and config file's path, size and change time — no file is
@@ -22,6 +24,11 @@
 #    beside it, so a person can start their own, build on it, or build
 #    something different (warp2/seed/start.py). last.json says the maker's
 #    fingerprint, to read out to whoever builds on it.
+#    BUILD_LOG 2243: every turn, grown or not, the whole Eye and the whole
+#    public KG are carried into the seed folder beside the zip, signed
+#    (warp2/seed/carried.py).
+#  User intention (Andrew, 2026-11-25): "It should have the current eye and the
+#    public kg"; "I have never said to limit the eye nor not the kg on the public side."
 #  User intention (Andrew, 2026-10-18, muse-70 & muse-85): "The warp seed: a
 #    package that spins up the warp on any computer ... The seed is a zip in
 #    the Drive." Andrew, 2026-11-02: "we need to get it building the warp
@@ -45,7 +52,7 @@ SKIPPED_FOLDERS = {"__pycache__", ".git", ".pytest_cache", "state", "archive", "
 # Intention: the folders whose code is the warp. Root files are taken too.
 SEED_FOLDERS = ("warp2", "projects", "design", "docs")
 SEED_ROOT_FILES = ("pyproject.toml", "conftest.py", "run_tests.py", "models.json", "README.md",
-                   "requirements-gui.txt", "setup.ps1", "WARP2.bat", "RUN_TESTS.bat", "CHECK_FIXES.bat",
+                   "requirements-gui.txt", "setup.ps1", "WARP3.bat", "RUN_TESTS.bat", "CHECK_FIXES.bat",
                    "ALL_STOP.bat", "OPEN_WINDOW.bat", "RESTART_GUI.bat",
                    "INSTALL_RESTART_WATCHER.bat", "INSTALL_RESTART_WATCHER.ps1",
                    "FREE_STUCK_WATCHER.bat", "FREE_STUCK_WATCHER.ps1")
@@ -120,6 +127,18 @@ def card_why(card: dict) -> str:
     return str(card.get("why") or "no card (a stand-in packer)")
 
 
+def _door_part(name: str):
+    """Intention (2026-11-22): one part of the Eye's book door (behemoth_eye/eye/held_small/door.py), under either
+    name the Eye's code goes by on the path; None when neither is there."""
+    import importlib
+    for module in ("behemoth_eye.eye.held_small.door", "projects.behemoth_eye.eye.held_small.door"):
+        try:
+            return getattr(importlib.import_module(module), name)
+        except ImportError:  # fault: ok - that name is not on the path; the other is tried
+            continue
+    return None
+
+
 class SeedGrower:
     """One turn of growing the seed: nothing when the tree is as it was, the whole seed when it moved.
 
@@ -149,8 +168,13 @@ class SeedGrower:
         digest = self.fingerprint.digest(files)
         last = self.record.read()
         if last.get("tree_sha256") == digest and self.zip_path().is_file():
+            # Intention (Andrew, 2026-11-22 21:49: "the warp 3 needs its own warp seed get that in there and
+            # updating"): the seed folder beside the warp is brought up to this seed even when nothing was grown, so
+            # it is filled on the first turn and mended if a copy was cut (warp2/seed/publish.py).
+            carried = self._carry()
             return {"did": "unchanged", "files": len(files), "tree_sha256": digest,
-                    "zip": str(self.zip_path())}
+                    "zip": str(self.zip_path()), "carried": carried,
+                    "published": self._publish(dict(last, carried=carried))}
         packed = self._pack(files)
         grown_at = self._now()
         card = self._card(files, packed.get("manifest_sha256", ""), grown_at)
@@ -165,7 +189,37 @@ class SeedGrower:
                   "light_eye": sliced, "grown_at": grown_at}
         self.record.write(record)
         self._tell_kg(record)
-        return {"did": "grown", **record}
+        carried = self._carry()
+        return {"did": "grown", **record, "carried": carried, "published": self._publish(dict(record, carried=carried))}
+
+    def _carry(self) -> dict:
+        """Intention (Andrew, 2026-11-25: "It should have the current eye and the public kg"; "I have never said to
+        limit the eye nor not the kg on the public side"; BUILD_LOG 2243): the whole Eye and the whole public KG
+        carried into the seed folder beside the zip, every turn, signed (warp2/seed/carried.py). A stand-in packer (a
+        test) carries nothing; a carry that fails is said, and the seed is kept either way."""
+        if self.packer is not None:
+            return {"did": "nothing", "why": "a stand-in packer"}
+        import sqlite3
+        try:
+            from warp2.seed.carried import Carrier
+            from warp2.seed.publish import SeedFolder
+            return dict(Carrier(self.root, self.state, SeedFolder(self.root).dir).turn(), did="carried")
+        except (OSError, sqlite3.Error, ValueError) as exc:
+            noted("warp2/seed/grow.py:SeedGrower._carry", exc)
+            return {"did": "failed", "why": f"{type(exc).__name__}: {exc}"}
+
+    def _publish(self, record: dict) -> dict:
+        """Intention (Andrew, 2026-11-22 21:49): the grown seed copied into WARP3's own seed folder (APEX/WARP3_SEED,
+        warp2/seed/publish.py) whenever that folder's seed is not this one. A stand-in packer (a test) publishes
+        nothing; a copy that fails is said, and the seed in state/seed is kept either way."""
+        if self.packer is not None:
+            return {"did": "nothing", "why": "a stand-in packer"}
+        try:
+            from warp2.seed.publish import SeedPublisher
+            return SeedPublisher(self.root, self.state).turn(record)
+        except OSError as exc:
+            noted("warp2/seed/grow.py:SeedGrower._publish", exc)
+            return {"did": "failed", "why": f"{type(exc).__name__}: {exc}"}
 
     def _pack(self, files: list) -> dict:
         """Intention: the signed zip over exactly these files, by bloom's packer (the manifest `seed bloom` checks)."""
@@ -198,10 +252,19 @@ class SeedGrower:
             noted("warp2/seed/grow.py:SeedGrower._card", exc)
             return {"why": f"{type(exc).__name__}: {exc}"}
 
+    @staticmethod
+    def _eye_held(eye) -> bool:
+        """Intention (2026-11-22, the Eye from its book alone): whether the Eye's own file is held in its tensor book."""
+        # Intention (2026-11-22, measured: every seed since the Eye moved into its book said "no eye.pt yet"): the
+        # runner has the Eye's code as projects.behemoth_eye, not behemoth_eye, so both names are tried.
+        has_home = _door_part("has_home")
+        return bool(has_home(eye)) if has_home is not None else False
+
     def _slice(self) -> dict:
         """Intention: the Light Eye beside the seed when there is an Eye to slice; an absent Eye is said, not an error."""
         eye = self.state / "models" / "eye" / "eye.pt"
-        if not eye.is_file():
+        self._eye_code_on_path()
+        if not eye.is_file() and not self._eye_held(eye):
             return {"exported": False, "why": "no eye.pt yet"}
         slicer = self.slicer
         if slicer is None:

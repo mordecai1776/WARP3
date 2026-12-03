@@ -1,7 +1,7 @@
-# WARP2/warp2/train/tests/test_concept_space.py
+# WARP3/warp2/train/tests/test_concept_space.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/tests/test_concept_space.py
+#  Pathway   : WARP3/warp2/train/tests/test_concept_space.py
 #  Used by   : pytest.
 #  Uses      : warp2/train/concept_space.py, warp2/train/training_blocks.py.
 #  Description:

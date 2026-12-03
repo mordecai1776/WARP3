@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/picture_head/size_scope.py
+# WARP3/projects/behemoth_eye/eye/picture_head/size_scope.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/picture_head/size_scope.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/picture_head/size_scope.py
 #  Used by   : picture_head/through.py (which passed kinds may fix this
 #              picture), picture_head/head.py (the sizes each kind covers),
 #              picture_head/tests/test_a_pooled_pass_fixes_only_its_own_sizes.py.

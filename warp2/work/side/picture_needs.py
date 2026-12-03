@@ -1,11 +1,12 @@
-# WARP2/warp2/work/side/picture_needs.py
+# WARP3/warp2/work/side/picture_needs.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/picture_needs.py
+#  Pathway   : WARP3/warp2/work/side/picture_needs.py
 #  Used by   : warp2/work/side/true_image_lessons.py (at the end of a turn),
 #              warp2/work/side/tests/test_picture_needs.py.
 #  Uses      : warp2/train/dataset_curator.py (DatasetCurator — the dataset
-#              generation system); (stdlib) shutil, time.
+#              generation system), warp2/tags/media/pictures.py (file_of);
+#              (stdlib) shutil, time.
 #  Description:
 #    Each kind of the picture head asks for the pictures it shows best in.
 #    When the step it is on keeps losing — its last LOOKED lessons helped
@@ -100,8 +101,11 @@ class PictureNeeds:
         got = 0
         for manifest in self.curator().discover_and_create_needed([topic], min_samples=15):
             for sample in list(manifest.get("train_samples") or []) + list(manifest.get("test_samples") or []):
-                source = Path(str(sample.get("image_path") or ""))
-                if source.is_file():
+                # Intention (BUILD_LOG 1586): the file itself is needed here, to copy - one whose original went to
+                # deep storage is brought back first (warp2/tags/media/pictures.py).
+                from warp2.tags.media import pictures
+                source = pictures.file_of(str(sample.get("image_path") or ""))
+                if source is not None:
                     where.mkdir(parents=True, exist_ok=True)
                     target = where / source.name
                     if not target.exists():

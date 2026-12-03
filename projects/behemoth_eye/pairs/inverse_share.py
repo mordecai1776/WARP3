@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/pairs/inverse_share.py
+# WARP3/projects/behemoth_eye/pairs/inverse_share.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/pairs/inverse_share.py
+#  Pathway   : WARP3/projects/behemoth_eye/pairs/inverse_share.py
 #  Used by   : pairs/pop_pair.py; the Eye (space_pair.py, tensegrity).
 #  Uses      : torch; (stdlib) math.
 #  Description:

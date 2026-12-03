@@ -1,7 +1,7 @@
-# WARP2/warp2/store/tests/test_current_value.py
+# WARP3/warp2/store/tests/test_current_value.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/store/tests/test_current_value.py
+#  Pathway   : WARP3/warp2/store/tests/test_current_value.py
 #  Used by   : pytest (warp2/run_tests.py).
 #  Uses      : warp2/store/store.py (Store), warp2/store/projects.py (Projects).
 #  Description: `current(attr=, value=)` answers one value of an attribute, with the last statement winning,

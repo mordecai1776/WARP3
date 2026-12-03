@@ -1,11 +1,13 @@
-# WARP2/warp2/house/held_small/weights_form.py
+# WARP3/warp2/house/held_small/weights_form.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/house/held_small/weights_form.py
+#  Pathway   : WARP3/warp2/house/held_small/weights_form.py
 #  Used by   : warp2/house/held_small/door.py, filled.py, tests/.
 #  Uses      : projects/behemoth_eye/eye/held_small/book.py (TensorBook - the
-#              same book the Eye's pairs are kept in); safetensors, torch
-#              (only when a file is kept or a tensor is read).
+#              same book the Eye's pairs are kept in), projects/behemoth_eye/
+#              eye/held_small/small_math/rows.py (SmallRows - a tensor handed
+#              on as its kept rows); safetensors, torch (only when a file is
+#              kept or a tensor is read).
 #  Description:
 #    A WEIGHT FILE AS A LIST OF TAGS. Each tensor of a safetensors file is put
 #    in the tensor book (kept once, however many files hold it) and the file
@@ -86,3 +88,15 @@ class WeightsForm:
         tensor = torch.from_numpy(self.book.at(placed(kept["place"])))
         kind = getattr(torch, kept["kind"])
         return tensor if tensor.dtype == kind else tensor.view(kind)
+
+    def rows_of(self, kept: dict):
+        """Intention (BUILD_LOG 1600c): one tensor AS ITS DISTINCT ROWS, when the book keeps it so (form 4) - handed
+        on in the form the small arithmetic works on, never made whole. None for a tensor kept any other way."""
+        import torch
+        from projects.behemoth_eye.eye.held_small.small_math.rows import SmallRows
+        place = placed(kept["place"])
+        parts = self.book.parts_at(place)
+        if parts is None:
+            return None
+        shape = tuple(int(n) for n in place[5].split(",")) if place[5] else ()
+        return SmallRows.from_parts(parts[0], parts[1], shape, getattr(torch, kept["kind"]))

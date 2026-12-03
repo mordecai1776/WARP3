@@ -1,7 +1,7 @@
-# WARP2/warp2/make/agents/proposal.py
+# WARP3/warp2/make/agents/proposal.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/make/agents/proposal.py
+#  Pathway   : WARP3/warp2/make/agents/proposal.py
 #  Used by   : warp2/make/levels.py (what the proposal level makes).
 #  Uses      : warp2/chat_learning/asking.py (json_in).
 #  Description:
@@ -16,14 +16,14 @@ from __future__ import annotations
 
 import json
 
-from warp2.chat_learning.asking import json_in
 
 PROMPT = (
     "The system that asked you this builds and trains itself. It is weak here: {what}\n\n"
     "What is known:\n{known}\n\n"
-    "Propose one project that would make it stronger here. Answer only with one JSON object: "
-    '{{"project": "a_short_snake_case_name", "for": "what the project is for, in one plain sentence", '
-    '"areas": [{{"name": "a_short_snake_case_name", "for": "the one small thing this area builds"}}]}}')
+    "Propose one project that would make it stronger here. Answer only with tags, one a line: "
+    "[[project <a_short_snake_case_name>] proposal], [[for \"<what the project is for, in one plain sentence>\"] "
+    "<the project's name>], and for each area [[area <a_short_snake_case_name>] <the project's name>] and "
+    "[[for \"<the one small thing this area builds>\"] <the area's name>].")
 
 
 def ask(fleet, model: str, what: str, known: str, refused: str = "") -> tuple:
@@ -33,11 +33,24 @@ def ask(fleet, model: str, what: str, known: str, refused: str = "") -> tuple:
         said = fleet.ask(model, PROMPT.format(what=what, known=known or "(nothing yet)") + extra)
     except Exception as exc:
         return "", f"{type(exc).__name__}: {exc}"
-    found = json_in(str(said or ""), "{", "}")
-    if not isinstance(found, dict):
-        return "", "it gave no proposal as JSON"
+    found = _from_tags(str(said or ""))
+    if not found:
+        return "", "it gave no proposal as tags"
     text = json.dumps(found, sort_keys=True)
     return (text, "") if not read(text)[1] else ("", read(text)[1])
+
+
+def _from_tags(said: str) -> dict:
+    """Intention (BUILD_LOG 1657c): the proposal read out of the dehydrated tags it came back as - {} when none."""
+    from warp2.tags.dehydrate import parse
+    facts = [f for f in parse(said) if f.get("attr")]
+    said_of = lambda subject, attr: [f["value"] for f in facts if f["subject"] == subject and f["attr"] == attr]
+    projects = said_of("proposal", "project")
+    if not projects:
+        return {}
+    project = projects[0]
+    return {"project": project, "for": (said_of(project, "for") or [""])[0],
+            "areas": [{"name": area, "for": (said_of(area, "for") or [""])[0]} for area in said_of(project, "area")]}
 
 
 def _name(text) -> str:

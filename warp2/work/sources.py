@@ -1,7 +1,7 @@
-# WARP2/warp2/work/sources.py
+# WARP3/warp2/work/sources.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/sources.py
+#  Pathway   : WARP3/warp2/work/sources.py
 #  Used by   : the loop, which derives work and offers it to the queue.
 #  Uses      : warp2/store/store.py (every gap is a question the store answers),
 #              warp2/store/index.py (what defines and calls what),
@@ -132,7 +132,7 @@ def untested_intentions(store, limit: int = 50) -> list:
 def unproven_runtime_components(store, limit: int = 50) -> list:
     """Raise proof work for indexed runtime modules that have a real test file.
 
-    The existing project detector proves project artifacts, but core WARP2
+    The existing project detector proves project artifacts, but core WARP3
     modules with matching tests were only indexed and never entered the proof
     queue. This detector supplies candidates; the normal shadow/proof path
     remains the only authority that can close them.
@@ -351,7 +351,10 @@ def unanswered_needs(needs, limit: int = 50, store=None, projects=None) -> list:
     out = []
     store = store or getattr(needs, "store", None)
 
-    for row in needs.open_needs():
+    # Intention (2026-11-22): the open needs are read one at a time and the reading stops at the limit (each_open_need),
+    # where every open need's facts used to be read first. A stand-in without it gives its list.
+    each = getattr(needs, "each_open_need", None)
+    for row in (each() if callable(each) else needs.open_needs()):
         if len(out) >= limit:
             break
         about = str(row.get("about") or "")
@@ -665,22 +668,25 @@ def derive(store, queue, overgraph=None, receipts=None, gateway=None,
     # the open research items are re-ranked before anything is asked, and so
     # is every one raised below.
     from warp2.work.research_lift import lift, rerank, waiting_on
-    research_weight = lift(needs)
+    # Intention (2026-11-22, measured on the PC: a derive_work pass took 41 s while its timed detectors added up to
+    # 0.09 s): the reads before the detectors are timed too, so the receipt names where a pass's time goes.
+    research_weight = timed("research_lift", lambda: lift(needs))
     # Intention (Andrew, 2026-10-08: "More research turns"): questions the
     # make cycle's jobs are blocked on go first, by how many jobs wait.
-    waiting = waiting_on(Path(store.state).parent) if getattr(store, "state", None) is not None else {}
+    waiting = (timed("waiting_on", lambda: waiting_on(Path(store.state).parent))
+               if getattr(store, "state", None) is not None else {})
     # Intention: `wanted(kind)` says which kinds THIS PROCESS may take
     # (warp2/work/lanes.py); a detector for kinds another lane owns is not
     # asked here — that lane asks it. None means every kind, as before.
     takes = wanted or (lambda kind: True)
-    report["research_reranked"] = (rerank(store, queue, research_weight, waiting)
+    report["research_reranked"] = (timed("rerank", lambda: rerank(store, queue, research_weight, waiting))
                                    if needs is not None and takes("research") else 0)
     # Intention: THE PROOFS STILL OWED come first — an accepted build's proof
     # is the one step between it and closing (warp2/work/prove_next.py).
     if takes("test"):
         from warp2.work.prove_next import owed
         report["proofs_owed"] = timed("proofs_owed", lambda: owed(store, queue))
-    open_by = Counter(item["kind"] for item in queue.open_items())
+    open_by = timed("open_items", lambda: Counter(item["kind"] for item in queue.open_items()))
     report["skipped"] = []
 
     def room(*kinds) -> bool:

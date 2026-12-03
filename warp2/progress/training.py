@@ -1,7 +1,7 @@
-# WARP2/warp2/progress/training.py
+# WARP3/warp2/progress/training.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/progress/training.py
+#  Pathway   : WARP3/warp2/progress/training.py
 #  Used by   : warp2/progress/gather.py.
 #  Uses      : warp2/progress/{files,trend}.py; reads
 #              state/training/round_ledger.jsonl (warp2/train/runner.py).

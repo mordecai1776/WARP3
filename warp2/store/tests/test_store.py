@@ -1,7 +1,7 @@
-# WARP2/warp2/store/tests/test_store.py
+# WARP3/warp2/store/tests/test_store.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/store/tests/test_store.py
+#  Pathway   : WARP3/warp2/store/tests/test_store.py
 #  Used by   : pytest.
 #  Uses      : warp2/store/store.py and, through it, schema, projection, the
 #              fact lane and the evidence lane.
@@ -140,13 +140,17 @@ def test_text_search_finds_what_neither_a_lookup_nor_a_walk_would(tmp_path):
     assert found == ["intention_1"]
 
 
-def test_destroying_the_view_loses_nothing(tmp_path):
+def test_the_kg_is_only_the_record(tmp_path):
     """THE WIPE TEST.
 
     Intention: WARP's worst incident reduced the graph to three nodes and took
-    a recovery from two archives. Here the same event is a rebuild, because the
-    view was never the original.
+    a recovery from two archives. Here there is nothing to lose but the
+    record: (BUILD_LOG 1656c) the store keeps no view - it answers from the
+    record held small and the lane as written - so opening it again, with the
+    small KG's pages taken away, gives every answer back.
     """
+    import shutil
+    from warp2.store.small_kg.layout import folder
     s = _store(tmp_path)
     s.assert_fact("a.py", "depends_on", "b.py", confidence=800)
     s.assert_fact("a.py", "has", attr="status", value="NEEDS_BUILD")
@@ -154,63 +158,46 @@ def test_destroying_the_view_loses_nothing(tmp_path):
     key = s.assert_fact("old.py", "contains", "gone.py")
     s.invalidate(key, reason="deleted")
     before = s.history("a.py")
+    s.close()
+    shutil.rmtree(folder(s.state), ignore_errors=True)
 
-    s.view.close()
-    s.view.path.unlink()
-
-    # AND IT HEALS ITSELF ON THE WAY IN. Reopening finds a view that does not
-    # match the lane and rebuilds it before anybody asks a question — because a
-    # projection that outlives its record does not become empty, it becomes a
-    # LIE, and a caller has no way to tell those apart.
     reopened = _store(tmp_path)
     assert [f["value"] for f in reopened.current(subject="a.py", attr="status")] == ["BUILT"]
-    # Six lane entries, not five: promoting the status to BUILT also wrote the
-    # invalidation that ended NEEDS_BUILD. Every state change is an entry.
-    assert reopened.rebuild() == 6
+    # Four facts made: the status promoted to BUILT ended NEEDS_BUILD, which stays a fact, ended.
+    assert reopened.rebuild() == 4
     assert reopened.history("a.py") == before
     assert [f["value"] for f in reopened.current(subject="a.py", attr="status")] == ["BUILT"]
     assert reopened.current(subject="old.py") == []
 
 
-def test_a_view_of_a_lane_that_is_gone_is_rebuilt_not_believed(tmp_path):
+def test_two_state_folders_never_share_what_they_know(tmp_path):
     """THE DEFECT A FORTY-PASS SOAK FOUND, AND NOTHING ELSE WOULD HAVE.
 
-    Intention: the view lives outside the tree on purpose — it is volatile
-    runtime state and must not be in a synced folder. So the state folder can
-    be deleted while the view survives, and then the store reads twelve open
-    work items out of a projection of a lane that no longer exists. It reported
-    32 facts and answered questions about 5,000. A projection is only true of
-    the thing it projects, and it checks at open, which is the one moment
-    rebuilding costs nothing that was not already going to be paid.
+    Intention: a view kept outside the tree once outlived its state folder and
+    answered questions about a lane that no longer existed. (BUILD_LOG 1656c)
+    There is no view to outlive anything now: each store reads its own record,
+    so a second state folder knows nothing of the first.
     """
     from warp2.store.store import Store
-    view = tmp_path / "view.sqlite3"
-    first = Store(tmp_path / "one", run="a", view_path=view)
+    first = Store(tmp_path / "one", run="a")
     first.assert_fact("from-the-first-lane.py", "has", attr="status", value="BUILT")
     assert first.current(subject="from-the-first-lane.py")
-    first.view.close()
-
-    # A different lane, the same view file — which is what deleting a state
-    # folder and keeping the runtime folder amounts to.
-    second = Store(tmp_path / "two", run="b", view_path=view)
+    second = Store(tmp_path / "two", run="b")
     assert second.current(subject="from-the-first-lane.py") == []
     second.assert_fact("from-the-second-lane.py", "has", attr="status", value="BUILT")
     assert second.current(subject="from-the-second-lane.py")
 
 
-def test_a_view_that_missed_some_of_its_lane_catches_up(tmp_path):
-    # Intention: the other half of the same rule. A view that belongs to this
-    # lane but has seen less of it is behind, not wrong — and it is caught up
-    # by the same check, at the same moment, without a person asking.
+def test_a_store_sees_what_another_wrote(tmp_path):
+    # Intention: two stores on one lane (two processes of the warp) - what one writes the other answers with at
+    # its next question, as the shared view did; only what was written since its last look is read.
     from warp2.store.store import Store
-    view = tmp_path / "view.sqlite3"
-    store = Store(tmp_path / "state", run="a", view_path=view)
-    store.assert_fact("a.py", "has", attr="status", value="BUILT")
-    store.view.db.execute("INSERT OR REPLACE INTO meta(name, value) VALUES('applied','0')")
-    store.view.db.commit()
-    store.view.close()
-    reopened = Store(tmp_path / "state", run="a", view_path=view)
-    assert [f["value"] for f in reopened.current(subject="a.py", attr="status")] == ["BUILT"]
+    reader = Store(tmp_path / "state", run="a")
+    writer = Store(tmp_path / "state", run="b")
+    writer.assert_fact("a.py", "has", attr="status", value="BUILT")
+    assert [f["value"] for f in reader.current(subject="a.py", attr="status")] == ["BUILT"]
+    writer.assert_fact("a.py", "has", attr="status", value="TESTED")
+    assert [f["value"] for f in reader.current(subject="a.py", attr="status")] == ["TESTED"]
 
 
 def test_the_lane_is_tamper_evident_like_every_other_lane(tmp_path):
@@ -251,14 +238,14 @@ def test_two_writers_on_one_lane_do_not_leave_two_live_answers(tmp_path):
     store already promises — a thing has one status at a time — is true of what
     a reader gets even when the record underneath it is not tidy.
     """
-    one = Store(tmp_path / "store", run="one", view_path=tmp_path / "view_one.sqlite3")
-    two = Store(tmp_path / "store", run="two", view_path=tmp_path / "view_two.sqlite3")
+    one = Store(tmp_path / "store", run="one")
+    two = Store(tmp_path / "store", run="two")
     one.assert_fact("work:x", "has", attr="attempts", value="1")
     two.assert_fact("work:x", "has", attr="attempts", value="2")
     one.assert_fact("work:x", "has", attr="attempts", value="3")
 
-    # A third view built from the one true lane sees everything both wrote.
-    rebuilt = Store(tmp_path / "store", run="three", view_path=tmp_path / "view_three.sqlite3")
+    # A third store over the one true lane sees everything both wrote.
+    rebuilt = Store(tmp_path / "store", run="three")
     answers = rebuilt.current(subject="work:x", attr="attempts")
     assert [fact["value"] for fact in answers] == ["3"]
     # Both spellings readers use in this tree agree, which is the point.
@@ -270,7 +257,7 @@ def test_everything_about_a_subject_is_still_everything(tmp_path):
     true about this thing" is a different question and every live row there is
     a real row of the record — `retire_empty` walks exactly those to invalidate
     a term's edges, and hiding one would leave it live for ever."""
-    store = Store(tmp_path / "store", run="s", view_path=tmp_path / "view.sqlite3")
+    store = Store(tmp_path / "store", run="s")
     store.assert_fact("thing", "has", attr="colour", value="red")
     store.assert_fact("thing", "has", attr="size", value="big")
     store.assert_fact("thing", "depends_on", "other")
@@ -281,59 +268,11 @@ def test_a_superseded_value_is_still_readable_as_history(tmp_path):
     """Intention: dehydrate, never delete. The collapse is a reading, not a
     removal — what was believed earlier stays answerable, which is the whole
     reason this store is temporal."""
-    store = Store(tmp_path / "store", run="s", view_path=tmp_path / "view.sqlite3")
+    store = Store(tmp_path / "store", run="s")
     store.assert_fact("thing", "has", attr="state", value="open")
     store.assert_fact("thing", "has", attr="state", value="done")
     assert [f["value"] for f in store.current(subject="thing", attr="state")] == ["done"]
     assert "open" in [f["value"] for f in store.history("thing")]
-
-
-def test_a_view_at_the_head_is_current_even_if_it_holds_fewer_entries(tmp_path):
-    """Intention: MEASURED 2026-09-11 on a copy of the live lane with its
-    archive absent — applied 46,302 against entries 1,346,835, `catch_up`
-    refusing, and the WHOLE projection rebuilt on EVERY call. Writes went from
-    1 ms to 913 ms, 944 times slower, and the only thing said about it was a
-    string on a path nobody reads.
-
-    `entries` comes from the last entry's GLOBAL sequence; the projection holds
-    what the files present could produce. Those two cannot be made to agree
-    when archived segments are missing, so the head is the test of whether the
-    view is current, and the count is reported rather than acted on."""
-    store = Store(tmp_path / "state")
-    for index in range(5):
-        store.assert_fact(f"thing:{index}", "has", attr="note", value=f"number {index}")
-    assert store._match_view_to_lane()["why"] == ""
-
-    # The shape an absent archive produces: at the head, holding fewer entries.
-    applied = store.view.belongs_to()[1]
-    store.view.db.execute("INSERT OR REPLACE INTO meta(name, value) VALUES('applied', ?)",
-                          (str(applied - 3),))
-    store.view.db.commit()
-
-    seen = store._match_view_to_lane()
-    assert seen["rebuilt"] == 0, "it rebuilt the whole projection instead of trusting the head"
-    assert seen["short"] is True
-    assert "archived segments are missing or unreadable" in seen["why"]
-
-    # And it still reads and writes, rather than being slow for ever.
-    store.assert_fact("thing:5", "has", attr="note", value="number 5")
-    assert [f["value"] for f in store.current(subject="thing:5", attr="note")] == ["number 5"]
-    store.close()
-
-
-def test_a_view_behind_the_head_still_catches_up(tmp_path):
-    """Intention: trusting the head must not become trusting anything. A view
-    whose head is NOT the lane's last entry is genuinely behind, and that is
-    what catch-up and rebuild are for."""
-    store = Store(tmp_path / "state")
-    for index in range(4):
-        store.assert_fact(f"thing:{index}", "has", attr="note", value=f"number {index}")
-    store.view.db.execute("INSERT OR REPLACE INTO meta(name, value) VALUES('head', 'not-the-head')")
-    store.view.db.commit()
-    seen = store._match_view_to_lane()
-    assert seen["rebuilt"] or seen["caught_up"], seen
-    assert store._match_view_to_lane()["why"] == ""
-    store.close()
 
 
 def _lane_entries(tmp_path):
@@ -431,11 +370,11 @@ def test_the_state_folder_and_the_store_folder_name_one_store(tmp_path):
     there was nothing to correct.
     """
     state = tmp_path / "state"
-    first = Store(state, view_path=tmp_path / "view.sqlite3")
+    first = Store(state)
     first.assert_fact("thing:a", "has", attr="kind", value="same")
     first.close()
 
-    second = Store(state / "store", view_path=tmp_path / "view.sqlite3")
+    second = Store(state / "store")
     assert second.current(subject="thing:a", attr="kind")[0]["value"] == "same"
     second.close()
 
@@ -458,7 +397,7 @@ def test_the_narrow_door_hands_back_real_tuples(tmp_path):
     which unpacks like a tuple and is not one — it will not sort and is never
     equal to a tuple. Every caller that only unpacked was fine, and the first
     one to compare got a TypeError from a line that reads correctly."""
-    store = Store(tmp_path / "state", view_path=tmp_path / "v.sqlite3")
+    store = Store(tmp_path / "state")
     store.assert_fact("thing/a.py", "has", attr="kind", value="file")
     store.assert_fact("thing/b.py", "has", attr="kind", value="file")
     store.assert_fact("thing/a.py", "derives", "thing/b.py")

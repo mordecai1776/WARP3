@@ -1,19 +1,19 @@
-# WARP2/warp2/control/bat_request.py
+# WARP3/warp2/control/bat_request.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/control/bat_request.py
+#  Pathway   : WARP3/warp2/control/bat_request.py
 #  Used by   : warp2/control/watcher.py (each look),
 #              warp2/control/tests/test_the_watcher_runs_a_bat_it_is_asked_to.py.
 #  Uses      : warp2/control/files.py (ControlFiles), warp2/util.py
 #              (atomic_write_bytes); stdlib json, os, subprocess, time.
 #  Description:
-#    The watcher runs one of the WARP2 folder's own .bat files when asked:
+#    The watcher runs one of the WARP3 folder's own .bat files when asked:
 #    write the .bat's name (only a name, no folder) into
 #    state/control/bat.request. The .bat is started on its own, with no
 #    keyboard (so a closing `pause` ends at once), its words go to
 #    state/diagnostics/bat_<name>_<time>.txt, and what was started is written
 #    to state/control/bat.last.json. The watcher never waits on it.
-#    Only a .bat that sits directly in the WARP2 folder is run; anything else
+#    Only a .bat that sits directly in the WARP3 folder is run; anything else
 #    is refused and the refusal written down.
 #  User intention (Andrew, 2026-11-02 00:21): "I need you to have the warp run
 #    that bat." Andrew, 2026-10-16: "I will only run a bat only put things
@@ -33,7 +33,7 @@ DETACHED = 0x00000008 | 0x00000200
 
 
 class BatAsk:
-    """What was asked: one .bat name, checked against the WARP2 folder.
+    """What was asked: one .bat name, checked against the WARP3 folder.
 
     Intention: the name is the only thing read from the request, and it must
     be a plain file name ending in .bat that exists in the root, so nothing
@@ -51,11 +51,11 @@ class BatAsk:
         if not self.name:
             return "no .bat name in the request"
         if Path(self.name).name != self.name or "/" in self.name or "\\" in self.name:
-            return f"only a name in the WARP2 folder, not a path: {self.name}"
+            return f"only a name in the WARP3 folder, not a path: {self.name}"
         if not self.name.lower().endswith(".bat"):
             return f"not a .bat: {self.name}"
         if not (self.root / self.name).is_file():
-            return f"no such .bat in the WARP2 folder: {self.name}"
+            return f"no such .bat in the WARP3 folder: {self.name}"
         return ""
 
     def path(self) -> Path:

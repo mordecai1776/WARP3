@@ -1,7 +1,7 @@
-# WARP2/warp2/store/helped.py
+# WARP3/warp2/store/helped.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/store/helped.py
+#  Pathway   : WARP3/warp2/store/helped.py
 #  Used by   : warp2/work/loop.py (after each unit is settled, every tag that
 #              brought something into its context is credited),
 #              warp2/store/context.py (a tag that has helped brings a little
@@ -27,11 +27,11 @@ from warp2.settings import fraction
 
 # Intention: the same easing the tag network's readings use — trust a new
 # number at first, the accumulated picture later, and never freeze.
-MAX_ALPHA = fraction("WARP2_HELPED_MAX_ALPHA", 0.5, minimum=0.01)
-MIN_ALPHA = fraction("WARP2_HELPED_MIN_ALPHA", 0.05, minimum=0.001)
+MAX_ALPHA = fraction("WARP3_HELPED_MAX_ALPHA", 0.5, minimum=0.01)
+MIN_ALPHA = fraction("WARP3_HELPED_MIN_ALPHA", 0.05, minimum=0.001)
 # Intention: how many uses a record needs before its lift is believed at
 # half strength — the calibration's and tag network's prior of three.
-PRIOR = fraction("WARP2_HELPED_PRIOR", 3.0, minimum=0.0)
+PRIOR = fraction("WARP3_HELPED_PRIOR", 3.0, minimum=0.0)
 
 # Intention: the one subject that holds how each kind of work goes overall,
 # which every tag's record is compared against.

@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/pairs/tests/test_the_eye_owns_its_network_settings.py
+# WARP3/projects/behemoth_eye/pairs/tests/test_the_eye_owns_its_network_settings.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/pairs/tests/test_the_eye_owns_its_network_settings.py
+#  Pathway   : WARP3/projects/behemoth_eye/pairs/tests/test_the_eye_owns_its_network_settings.py
 #  Used by   : pytest.
 #  Uses      : projects/behemoth_eye/pairs/pop_source.py (TESTED_RUN).
 #  Description:

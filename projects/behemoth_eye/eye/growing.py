@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/growing.py
+# WARP3/projects/behemoth_eye/eye/growing.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/growing.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/growing.py
 #  Used by   : eye/eye.py (Eye.grow).
 #  Uses      : growth/gaps.py, growth/retire.py, growth/close.py
 #              (merge_close), growth/meta.py (moved),

@@ -1,7 +1,7 @@
-# WARP2/warp2/store/karma.py
+# WARP3/warp2/store/karma.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/store/karma.py
+#  Pathway   : WARP3/warp2/store/karma.py
 #  Used by   : warp2/run.py (`run karma`); warp2/store/webs.py names the web.
 #  Uses      : warp2/train/mistakes.py (Mistakes — the one tally of refusals),
 #              warp2/store/store.py (read only).

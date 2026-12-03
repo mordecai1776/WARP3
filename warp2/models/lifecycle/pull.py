@@ -1,7 +1,7 @@
-# WARP2/warp2/models/lifecycle/pull.py
+# WARP3/warp2/models/lifecycle/pull.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/models/lifecycle/pull.py
+#  Pathway   : WARP3/warp2/models/lifecycle/pull.py
 #  Used by   : warp2/models/lifecycle/tend.py, which starts it as its own
 #              process and reads what it writes.
 #  Uses      : warp2/models/lifecycle/{ollama,cold}.py; stdlib json, sys.

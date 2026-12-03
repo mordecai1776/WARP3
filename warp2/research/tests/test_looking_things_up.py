@@ -1,7 +1,7 @@
-# WARP2/warp2/research/tests/test_looking_things_up.py
+# WARP3/warp2/research/tests/test_looking_things_up.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/research/tests/test_looking_things_up.py
+#  Pathway   : WARP3/warp2/research/tests/test_looking_things_up.py
 #  Used by   : pytest.
 #  Uses      : warp2/research/{need,look}.py, warp2/store/store.py.
 #  Description:
@@ -17,7 +17,7 @@ from __future__ import annotations
 import pytest
 
 from warp2.record.evidence import Evidence
-from warp2.research.look import MOST_CONFIDENCE, Look
+from warp2.research.look import Look
 from warp2.research.need import Needs, NotAQuestion, phrase
 from warp2.store.store import Store
 
@@ -146,7 +146,10 @@ def test_a_finding_can_never_stand_as_high_as_a_proof(tmp_path):
     look.about(need["need"])
     found = look.findings("pkg/thing.py")
     assert len(found) == 1
-    assert found[0]["confidence"] == int(MOST_CONFIDENCE)
+    # Intention (BUILD_LOG 2510): this used to be the setting that said 700 for everything. A finding is written
+    # "not known" on purpose - a search alone stands behind it - so it carries the bottom step of the ladder across
+    # the range, (1 + 0) / (1 + 5) x 1000 = 167, and it rises only when enough judges agree on the same bytes.
+    assert found[0]["confidence"] == 167
     assert found[0]["confidence"] < 1000
     assert found[0]["sources"] == [GOOD["url"]]
 

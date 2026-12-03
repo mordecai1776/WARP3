@@ -1,7 +1,7 @@
-# WARP2/warp2/train/front.py
+# WARP3/warp2/train/front.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/front.py
+#  Pathway   : WARP3/warp2/train/front.py
 #  Used by   : warp2/train/worst_first.py; warp2/work/side/turns.py;
 #              warp2/work/side/true_image_choice.py;
 #              warp2/train/tests/test_worst_first.py.

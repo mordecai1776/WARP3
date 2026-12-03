@@ -1,9 +1,11 @@
-# WARP2/warp2/house/held_small/filled.py
+# WARP3/warp2/house/held_small/filled.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/house/held_small/filled.py
-#  Used by   : warp2/house/held_small/{text_base,reader_base}.py, tests/.
-#  Uses      : accelerate (set_module_tensor_to_device), torch.
+#  Pathway   : WARP3/warp2/house/held_small/filled.py
+#  Used by   : warp2/house/held_small/{text_base,reader_base,small_fill}.py, tests/.
+#  Uses      : accelerate (set_module_tensor_to_device), torch; what it is
+#              handed as `small` (warp2/house/held_small/small_fill.py) is
+#              asked `take` for each kept tensor.
 #  Description:
 #    A MODEL BUILT EMPTY AND FILLED FROM THE BOOK, ONE TENSOR AT A TIME. Each
 #    tensor is read from its place and put straight where it belongs (the
@@ -41,8 +43,10 @@ class Filled:
         """Intention: the door the tensors are read through."""
         self.door = door
 
-    def fill(self, model, tensors: dict, kind, device_map: dict) -> int:
-        """Intention: every kept tensor put where it belongs, as `kind` when it holds fractions; how many."""
+    def fill(self, model, tensors: dict, kind, device_map: dict, small=None) -> int:
+        """Intention: every kept tensor put where it belongs, as `kind` when it holds fractions; how many. With
+        `small` (small_fill.py, BUILD_LOG 1600c), a layer whose weight the book keeps as distinct rows is put in as a
+        layer run from those rows, and its weight is not made whole."""
         from accelerate.utils import set_module_tensor_to_device
         known = set(model.state_dict().keys())
         # Intention (BUILD_LOG 1567, found on the real picture reader: its weight file holds two position counters the
@@ -56,6 +60,8 @@ class Filled:
         for name, kept in tensors.items():
             if name in own:
                 continue
+            if small is not None and small.take(name, kept):
+                continue
             value = self.door.tensor(kept)
             set_module_tensor_to_device(model, name, device_of(name, device_map), value=value,
                                         dtype=kind if value.is_floating_point() else None)
@@ -64,6 +70,7 @@ class Filled:
     @staticmethod
     def whole(model) -> None:
         """Intention: no part of the model left empty - said, with the first part, when one is."""
-        empty = [name for name, value in model.state_dict().items() if value.is_meta]
+        # Intention: validation must not ask streamed layers to export every dense checkpoint weight at once.
+        empty = [name for name, value in (*model.named_parameters(), *model.named_buffers()) if value.is_meta]
         if empty:
             raise NotFilled(f"{len(empty)} parts of the model were not filled (first: {empty[0]})")

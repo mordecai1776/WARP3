@@ -1,7 +1,7 @@
-# WARP2/warp2/progress/tests/test_progress_readings.py
+# WARP3/warp2/progress/tests/test_progress_readings.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/progress/tests/test_progress_readings.py
+#  Pathway   : WARP3/warp2/progress/tests/test_progress_readings.py
 #  Used by   : pytest (RUN_TESTS.bat, CHECK_FIXES.bat).
 #  Uses      : warp2/progress/* (every reader, the trend, the verdict, the gather).
 #  Description:
@@ -98,11 +98,12 @@ def test_health_reads_beats_restart_and_memory(tmp_path):
     lanes.mkdir()
     (control / "watcher.beat").write_text("4100 1792199322.4 watching")
     (lanes / "card.beat").write_text("x")
-    (lanes / "web.log").write_text("[WARP2] Low free RAM (381 MB); waiting\n[WARP2] RAM recovered (1700 MB free); resuming.\n")
+    (lanes / "web.log").write_text("[WARP3] Low free RAM (381 MB); waiting\n[WARP3] RAM recovered (1700 MB free); resuming.\n")
     (control / "restart.last.json").write_text(json.dumps({"when": "t", "why": "w", "outcome": "restarted"}))
     got = Health(tmp_path).read()
     assert got["runner_alive"] and got["watcher"]["state"] == "watching" and got["watcher"]["alive"]
-    assert got["memory_said"] == {"waits": 1, "lowest_mb": 381, "last": {"free_mb": 1700, "waiting": False}}
+    assert got["memory_said"] == {"waits": 1, "lowest_mb": 381,
+                                  "last": {"free_mb": 1700, "waiting": False, "tight": False}}
     assert got["restart"]["why"] == "w" and got["memory_measured"]["free_mb"] is None
 
 

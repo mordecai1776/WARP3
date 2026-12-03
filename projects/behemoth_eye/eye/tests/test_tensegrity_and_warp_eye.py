@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_tensegrity_and_warp_eye.py
+# WARP3/projects/behemoth_eye/eye/tests/test_tensegrity_and_warp_eye.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/tests/test_tensegrity_and_warp_eye.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/tests/test_tensegrity_and_warp_eye.py
 #  Used by   : pytest.
 #  Uses      : projects/behemoth_eye/eye (tensegrity, synthetic, Eye.learn_raw,
 #              painter, warp_eye, warp_pictures), projects/behemoth_eye/pairs;

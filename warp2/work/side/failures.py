@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/failures.py
+# WARP3/warp2/work/side/failures.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/failures.py
+#  Pathway   : WARP3/warp2/work/side/failures.py
 #  Used by   : warp2/work/side/turns.py (SideTurns — one per sitting),
 #              warp2/work/cadence.py (Cadence.wait and Cadence.due ask it).
 #  Uses      : the receipts lane (state/receipts/receipts.jsonl), read backwards
@@ -104,6 +104,7 @@ class StepFailures:
         """
         open_verbs = set(self.verbs)
         settled: dict = {}
+        room_refused: set[str] = set()
         for raw in lines_backwards(path):
             if not open_verbs:
                 break
@@ -117,6 +118,13 @@ class StepFailures:
             kind = entry.get("kind")
             key = str(entry.get("key") or "")
             if kind == "receipt":
+                # Intention: admission is the machine's condition, not a try
+                # by this step. Keep earlier failures and their cadence mark.
+                effect = entry.get("effect")
+                if (entry.get("outcome") == "incomplete" and isinstance(effect, dict)
+                        and effect.get("refused_for") == "room"):
+                    room_refused.add(key)
+                    continue
                 if entry.get("outcome") == "ok":
                     open_verbs.discard(verb)
                     continue
@@ -128,6 +136,9 @@ class StepFailures:
                 # when no try that ended on its own has said how long it took.
                 settled[key] = (KILLED, _seconds(entry.get("ts")))
             elif kind == "intent":
+                if key in room_refused:
+                    room_refused.remove(key)
+                    continue
                 began = _seconds(entry.get("ts"))
                 if not self.began[verb]:
                     self.began[verb] = began

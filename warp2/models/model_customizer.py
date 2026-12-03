@@ -1,7 +1,7 @@
-# WARP2/warp2/models/model_customizer.py
+# WARP3/warp2/models/model_customizer.py
 #
 # =======================================================================
-#  Pathway   : WARP2/warp2/models/model_customizer.py
+#  Pathway   : WARP3/warp2/models/model_customizer.py
 #  Used by   : warp2/train/learned_weight.py (get_fingerprint: the model's own
 #              flaws and pass rate, and the judged blocks it reads).
 #  Uses      : warp2/models/analysis.py, warp2/train/training_blocks.py.

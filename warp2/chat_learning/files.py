@@ -1,7 +1,7 @@
-# WARP2/warp2/chat_learning/files.py
+# WARP3/warp2/chat_learning/files.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/chat_learning/files.py
+#  Pathway   : WARP3/warp2/chat_learning/files.py
 #  Used by   : chat-learning ledgers, shelves, and durable model state.
 #  Uses      : stdlib JSON, os, time, pathlib; warp2.util atomic writes.
 #  Description:

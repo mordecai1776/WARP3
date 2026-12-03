@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/warp_pictures.py
+# WARP3/projects/behemoth_eye/eye/warp_pictures.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/warp_pictures.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/warp_pictures.py
 #  Used by   : warp2/ask/media.py (get_or_load_eye_model), warp2/ask/visual.py
 #              (through media), warp2/ask/picture_round.py (train_example with
 #              side=False, then teach_side), projects/centering_image/experiment.py;
@@ -15,6 +15,8 @@
 #              eye/augment.py (pictures made again for the concept blocks),
 #              heads (PictureReader), pairs/pop_pair.py (a held painter put
 #              back); numpy, torch, PIL; (stdlib) io, json, os, pathlib, time.
+#              eye/picture_files.py (is_there, bytes_of, digest_of - asked of the
+#              warp's small form; BUILD_LOG 1596c);
 #  Description:
 #    Pictures through the WARP's one Eye, in place of the stand-in picture
 #    pairs, answering every call the WARP makes of an image model:
@@ -58,6 +60,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
+from . import picture_files
 from .painter import looks_by_level
 from .picture_codes import drawn_from, with_code
 from .whole_lessons import whole_lesson
@@ -85,6 +88,33 @@ FULL = -1
 # groups of at most this many pixels (two such pictures), one group after
 # another — still full size, never shrunk.
 GROUP_PIXELS = 900_000
+
+
+class FrozenRead:
+    """The frozen evaluation snapshots this process actually read (or made), each by digest and path.
+
+    Intention (2026-11-23, BUILD_LOG 2204, Codex 574 via Muse 2232): a practice receipt names the frozen snapshot
+    it really read - its sha256 and the path in this state folder - so a test passing (2202) and a live round
+    recovering are told apart. Only snapshots whose bytes were checked against their digest are listed.
+    """
+
+    def __init__(self) -> None:
+        """Intention: nothing read yet in this process."""
+        self.items: list = []
+
+    def add(self, subject, digest, path, how: str) -> None:
+        """Intention: one snapshot, checked by its bytes, as read ("read") or written new ("made"); each once."""
+        item = {"subject": str(subject), "digest": str(digest), "path": str(path), "how": how}
+        if item not in self.items:
+            self.items.append(item)
+
+    def taken(self) -> list:
+        """Intention: what was read since the last call, handed to the receipt, and the list started again."""
+        items, self.items = self.items, []
+        return items
+
+
+FROZEN_READ = FrozenRead()
 
 
 class EyePictures:
@@ -150,7 +180,7 @@ class EyePictures:
         """Intention: a picture file as the picture head reads it, and as 0..1 RGB for the painter."""
         from PIL import Image
         data, meta = self.eye.heads.readers["picture"].read(path)
-        with Image.open(path) as image:
+        with _open_picture(path) as image:
             rgb = np.asarray(image.convert("RGB").resize(self._drawn(image.size, longest)), dtype=np.float64) / 255.0
         return self.eye.heads.take("picture", data, meta), rgb.transpose(2, 0, 1)
 
@@ -241,7 +271,10 @@ class EyePictures:
                 from warp2.util import atomic_write_bytes
                 root = self.state / "transactions" / "painter-eval"
                 for source in sources:
-                    raw = Path(source).read_bytes()
+                    # Intention (BUILD_LOG 1596c): the picture's own bytes, asked of the small form.
+                    raw = picture_files.bytes_of(source)
+                    if raw is None:
+                        raise ValueError(f"frozen painter evaluation picture is not there: {source}")
                     digest = hashlib.sha256(raw).hexdigest()
                     snapshot = root / f"{digest}.image"
                     if snapshot.exists():
@@ -250,6 +283,7 @@ class EyePictures:
                     else:
                         atomic_write_bytes(snapshot, raw)
                     frozen.append(str(snapshot))
+                    FROZEN_READ.add(subject, digest, snapshot, "made")
                 self.frozen_eval[subject] = frozen
         else:
             # The checkpoint stores private content-addressed snapshots. Never
@@ -259,9 +293,10 @@ class EyePictures:
                 expected = file.stem
                 if not file.is_file() or hashlib.sha256(file.read_bytes()).hexdigest() != expected:
                     raise ValueError(f"frozen painter evaluation snapshot is missing or corrupt: {file}")
+                FROZEN_READ.add(subject, expected, file, "read")
         frozen_digests = {Path(path).stem for path in frozen}
-        available = [path for path in paths if Path(path).is_file()
-                     and hashlib.sha256(Path(path).read_bytes()).hexdigest() not in frozen_digests]
+        available = [path for path in paths
+                     if picture_files.digest_of(path) not in (frozen_digests | {None})]
         return {"training_size": side,
                 "validation_paths": validation_paths(available, round_no),
                 "frozen_paths": list(frozen)}
@@ -288,20 +323,31 @@ class EyePictures:
         """Intention: the words a picture is asked for by, as the Eye reads words — the same piece when learning and when drawing."""
         from .heads import Origin
         from .heads.web import WEB
+        from .heads import words_as_trees
         tag_name = tag.get("name", subject) if isinstance(tag, dict) else str(tag or subject)
-        words = [tag_name]
+        held, said = [], []
         if isinstance(tag, dict):
             for k in ("parts", "tags", "concept_tags", "description", "details"):
                 v = tag.get(k)
                 if isinstance(v, list):
-                    words.extend(str(item) for item in v if item)
+                    held.extend(str(item) for item in v if item)
                 elif isinstance(v, str) and v.strip():
-                    words.append(v.strip())
-        prompt_text = " ".join(dict.fromkeys(words))
+                    said.append(v.strip())
         if WEB in self.eye.heads.readers:
+            # Intention (Andrew, 2026-11-13: "everything should run from dehydrated forms"; BUILD_LOG 1601c): THE WORDS
+            # A PICTURE IS ASKED BY REACH THE EYE AS A TAG, NOT AS A LINE OF TEXT. The tag was flattened to one string
+            # ("cat whiskers fur a small animal") and read as text - each word a token of kind "word". It is now
+            # handed over as what it is: the tag, holding its parts as tags, and what is said of it as a tag tree
+            # (heads/words_as_trees.py) - the door every other formed tag in the warp comes through (BUILD_LOG 1598c).
+            # The same piece when learning and when drawing, as before; what was learned from the text form of a
+            # prompt is learned again from this one as the lessons go on.
+            formed = [{"name": tag_name, "weight": 1.0, "says": " ".join(dict.fromkeys(said)),
+                       "holds": [{"name": name, "weight": 1.0, "holds": []}
+                                 for name in dict.fromkeys(held) if name != tag_name]}]
             data, meta = self.eye.heads.readers[WEB].read(
-                prompt_text, origin=Origin(maker="the WARP", how="prompt"))
+                words_as_trees.tree_formed(formed), origin=Origin(maker="the WARP", how="prompt"))
             return self.eye.heads.take(WEB, data, meta)
+        prompt_text = " ".join(dict.fromkeys([tag_name, *held, *said]))
         data, meta = self.eye.heads.readers["text"].read(
             prompt_text.encode("utf-8"), origin=Origin(maker="the WARP", how="prompt"))
         return self.eye.heads.take("text", data, meta)
@@ -399,7 +445,7 @@ class EyePictures:
         that teaches them as a block (EyePictures.block_lesson, build log 252).
         """
         path = (example or {}).get("image_path")
-        if not path or not Path(path).is_file():
+        if not path or not picture_files.is_there(path):
             return {"trained": 0, "why": "nothing to read in this example"}
         if whole is None:
             if "whole" in (example or {}):
@@ -570,7 +616,7 @@ class EyePictures:
         read = {}
         for paths in pictures.values():
             for path in paths:
-                if path not in read and path and Path(path).is_file():
+                if path not in read and path and picture_files.is_there(path):
                     read[path] = self.eye.lesson(self._picture(path, longest)[0])
         # Intention (Andrew, 2026-10-04: "we need augmentation for the
         # training. The standard size change with background and rotation and
@@ -636,7 +682,7 @@ class EyePictures:
         picture come one after another); a new picture replaces it, so
         nothing old piles up.
         """
-        if not path or not Path(path).is_file():
+        if not path or not picture_files.is_there(path):
             return {"trained": 0, "why": "nothing to read in this example"}
         key = (str(path), int(longest))
         if getattr(self, "_side_picture", (None,))[0] != key:
@@ -678,9 +724,8 @@ class EyePictures:
 
         def is_frozen(path):
             """Intention: exclude held evaluation pictures by their recorded path or content digest."""
-            return str(path) in held or (bool(frozen_digests) and Path(path).is_file()
-                                         and hashlib.sha256(Path(path).read_bytes()).hexdigest()
-                                         in frozen_digests)
+            return str(path) in held or (bool(frozen_digests)
+                                         and picture_files.digest_of(path) in frozen_digests)
 
         sources = sources or {}
         said = {"master": self.warp.master_practice.practice(self.eye.master, seconds=seconds)}
@@ -708,7 +753,7 @@ class EyePictures:
 
         taught_fresh, items = [], []
         for path, weight, gap in (fresh or []):
-            if is_frozen(path) or not Path(path).is_file():
+            if is_frozen(path) or not picture_files.is_there(path):
                 continue
             name = named(str(path))
             taken, rgb = self._picture(path, FULL)
@@ -725,7 +770,7 @@ class EyePictures:
         # to the most recent/relevant samples (up to 32) rather than backpropping
         # through thousands of historical pictures on every round, which previously
         # caused 20+ minute turn freezes. The full corpus is fitted via block lessons.
-        practice_bound = int(os.environ.get("WARP2_PRACTICE_SAMPLE", "32"))
+        practice_bound = int(os.environ.get("WARP3_PRACTICE_SAMPLE", "32"))
         seen_subject = [p for p in self.seen.get(subject, []) if p not in taught_fresh]
         chosen = seen_subject[-practice_bound:] if subject else []
         turn = self.updates
@@ -734,7 +779,7 @@ class EyePictures:
                 chosen.append(paths[turn % len(paths)])
         again = []
         for path in chosen:
-            if is_frozen(path) or str(path) in taught_fresh or not Path(path).is_file():
+            if is_frozen(path) or str(path) in taught_fresh or not picture_files.is_there(path):
                 continue
             name = named(path)
             taken, rgb = self._picture(path, FULL)
@@ -764,7 +809,7 @@ class EyePictures:
     def loss_example(self, example) -> float:
         """Intention: how far the subject's concept is from calling this picture what it would be taught as."""
         path = (example or {}).get("image_path")
-        if not path or not Path(path).is_file():
+        if not path or not picture_files.is_there(path):
             return float("nan")
         subject = self._concept(self.subject_of((example or {}).get("tag")))
         yes = float((example or {}).get("score", 1.0)) > 0.0
@@ -800,6 +845,15 @@ class EyePictures:
         code_path = reference_code or drawn_from(self.seen.get(subject, []), seed)
         conditioning = with_code(conditioning, code_path)
         made = self.paint(tag, wide, high, seed=int(seed), conditioning=conditioning)
+        # Intention (Andrew 2026-11-22 16:50: "we need to get the action side fixed"): the WARP drew this subject, so
+        # the Eye's draw action is answered and taught that drawing was right for it, the subject read as words.
+        teach = getattr(self.warp, "answer_an_ask", None)
+        if callable(teach):
+            try:
+                teach(str(subject), "draw")
+            except Exception as exc:  # noqa: BLE001 - a lesson that cannot be given never stops the drawing
+                logging.getLogger(__name__).warning("EyePictures.generate: draw action not taught: %s: %s",
+                                                    type(exc).__name__, exc)
         health = {}
         try:
             from .diagnostics import measure_canvas_health
@@ -958,8 +1012,8 @@ class EyePictures:
             wide, high = measured, measured
         pictures = []
         for path in paths:
-            if path and Path(path).is_file():
-                with Image.open(path) as image:
+            if path and picture_files.is_there(path):
+                with _open_picture(path) as image:
                     pictures.append(np.asarray(image.convert("RGB").resize((wide, high)), dtype=np.float64) / 255.0)
         if not pictures:
             return None
@@ -1016,11 +1070,22 @@ class EyePictures:
         note = json.loads(source.read_text(encoding="utf-8"))
         if note.get("model_id") != cls.model_id:
             raise ValueError(f"{source} holds {note.get('model_id')}, not {cls.model_id}")
-        home = Path(note["state"]) if note.get("state") else source.parent.parent
+        # Intention (2026-11-23, Andrew: "so you left out shit"; measured that night): THE EYE IS THE STATE FOLDER'S
+        # OWN - the one the note is in (<state>/models/picture_eye.json). The note also kept the folder it was saved
+        # from, as a full path, and that was read first: after the move to WARP3 it still said WARP2\state, so every
+        # picture step since 2026-11-22 04:07 (depth lessons, drawing) taught a new, near-empty Eye made in WARP2's
+        # folder, and WARP3's own Eye never got those lessons (its depth action stayed at did 0). The kept path is
+        # now only used to move the pictures it names to this folder.
+        home = source.parent.parent
         made = cls(home, longest=int(note.get("longest", DRAWN)))
         made.updates = int(note.get("updates", 0))
-        made.seen = {str(k): list(v) for k, v in dict(note.get("seen", {})).items()}
-        made.frozen_eval = {str(k): list(v) for k, v in dict(note.get("frozen_eval", {})).items()}
+        made.seen = {str(k): [_moved_here(p, note.get("state"), home) for p in v]
+                     for k, v in dict(note.get("seen", {})).items()}
+        # Intention (2026-11-23, BUILD_LOG 2202): a frozen evaluation picture is this state folder's own copy, named by
+        # its bytes. After the move the note still named WARP2's copy, which is gone, so every practice round of that
+        # subject stopped ("snapshot is missing or corrupt", 11:36 UTC) though WARP3 holds the same file.
+        made.frozen_eval = {str(k): [_own_snapshot(p, home) for p in v]
+                            for k, v in dict(note.get("frozen_eval", {})).items()}
         # Earlier errors were pixel-only and sometimes measured at different
         # sizes before/after. Recalibrate curriculum statistics, retaining all
         # learned networks and reference history.
@@ -1028,6 +1093,44 @@ class EyePictures:
             made.size_trials = {str(k): int(v) for k, v in dict(note.get("size_trials", {})).items()}
             made.size_errors = {str(k): float(v) for k, v in dict(note.get("size_errors", {})).items()}
         return made
+
+
+def _own_snapshot(path: str, home: Path) -> str:
+    """Intention (2026-11-23, BUILD_LOG 2202): a frozen evaluation snapshot named as this state folder's own copy
+    (<home>/transactions/painter-eval/<sha256>.image) when that copy is here; else the path as it was, so a missing
+    one still stops the round (it is checked by its bytes before use, never made again)."""
+    name = str(path).replace("\\", "/").rsplit("/", 1)[-1]
+    here = Path(home) / "transactions" / "painter-eval" / name
+    return str(here) if here.is_file() else str(path)
+
+
+def _moved_here(path: str, was, home: Path) -> str:
+    """Intention (2026-11-23): a picture kept under the state folder the note was saved from, named under this one
+    when it is here; any other path as it was.
+
+    (BUILD_LOG 2203) Also a picture named under ANOTHER warp's state folder (WARP2's, before the move): the same place
+    after the last "state" folder in its path. Seen live: the note was saved again from WARP3, so its "state" said
+    WARP3 while all 75 "seen" pictures still named WARP2's folder - none matched, and all were kept by the old name,
+    which is nowhere. And "here" is asked of the small form (picture_files.is_there), not the disk: those pictures
+    went to deep storage, so the file is not there though the picture is."""
+    text = str(path)
+    rest = None
+    if was:
+        try:
+            rest = Path(text).relative_to(Path(str(was)))
+        except ValueError:
+            old = str(was).rstrip("\\/")
+            if text.lower().startswith(old.lower()):
+                rest = Path(*[part for part in text[len(old):].replace("\\", "/").split("/") if part])
+    if rest is None:
+        parts = [part for part in text.replace("\\", "/").split("/") if part]
+        lowered = [part.lower() for part in parts]
+        if "state" not in lowered[:-1]:
+            return text
+        at = len(lowered) - 1 - lowered[::-1].index("state")
+        rest = Path(*parts[at + 1:])
+    here = Path(home) / rest
+    return str(here) if picture_files.is_there(here) else text
 
 
 def _groups_by_pixels(items: list, most: int) -> list:
@@ -1044,3 +1147,16 @@ def _groups_by_pixels(items: list, most: int) -> list:
     if group:
         groups.append(group)
     return groups
+
+
+def _open_picture(source):
+    """Intention (Andrew, 2026-11-13: "everything should run from dehydrated forms"; BUILD_LOG 1592c): a picture is
+    opened from its small form first when the warp is beside this code (warp2/tags/media/pictures.py); the project on
+    its own, with no warp beside it, opens the file as before. Looked up at each call, so the order things are loaded
+    in cannot leave this reading files for good."""
+    try:
+        from warp2.tags.media.pictures import open_picture
+    except ImportError:  # fault: ok - the project alone, with no warp beside it, opens the file itself
+        from PIL import Image
+        return Image.open(source)
+    return open_picture(source)

@@ -1,11 +1,12 @@
-# WARP2/warp2/app/feed.py
+# WARP3/warp2/app/feed.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/app/feed.py
-#  Used by   : warp2/app/window.py (one feed for the whole window).
+#  Pathway   : WARP3/warp2/app/feed.py
+#  Used by   : warp2/app/window.py (one feed for the whole window; each page
+#              takes it only while shown - warp2/app/lean/slot.py).
 #  Uses      : PySide6.QtCore (QObject, QThread, Signal), warp2/ui/snapshot.py
 #              (ObserverSnapshot — the same read-only gather the old cockpit
-#              used), warp2/ask/doing.py (what the warp is on now),
+#              used; PARTS, read_part, compose - each part on its own clock), warp2/ask/doing.py (what the warp is on now),
 #              warp2/record/stop.py (Halt), warp2/record/processes.py (is the runner up),
 #              warp2/control/inside.py (what the window holds, when asked),
 #              warp2/control/overdue.py (step_in_flight - the main runner's step now),
@@ -24,6 +25,11 @@
 #    "can't tell" instead of "not running" or freezing the rest.
 #    2026-11-09 (BUILD_LOG 1479): the floor is read paced by its own cost
 #    (parts/paced.py) - it walks every process on the machine.
+#    2026-11-14 (BUILD_LOG 1644c): each part of the full reading is read on
+#    its own clock (its own cost times COST_TIMES) and passed on as soon as it
+#    is read, the parts not read yet kept from the last reading and named, so
+#    the window no longer waits minutes on its slowest part; the saved copy is
+#    written paced by its own cost.
 #  User intention (Andrew): "a check to make sure it is still running", runs
 #    "show visual cues", and the old lesson: a window that reads on a fast
 #    timer freezes the thing it is watching.
@@ -60,6 +66,8 @@ class Reader(QThread):
         self.root, self.state = Path(root), Path(state)
         self.running = True
         self.asked = False
+        # Intention (BUILD_LOG 1644c): the last reading the window saved - what a part not yet read is shown as.
+        self.base: dict = {}
 
     def ask_now(self) -> None:
         """Intention: the next full reading is taken at once (a page wants it)."""
@@ -129,20 +137,46 @@ class Reader(QThread):
         return self.__dict__.get("floor_last")
 
     def run(self) -> None:
-        """Intention: full readings with a cost-based pause; live readings run independently."""
-        from warp2.ui.snapshot import ObserverSnapshot
+        """Intention (BUILD_LOG 1644c): EACH PART OF THE FULL READING ON ITS OWN CLOCK. A part is read again after its own
+        cost times COST_TIMES (never under LEAST_PAUSE), cheapest first, and the reading is passed on after every
+        part - the parts not read yet kept from the last reading and named in "from_last" - so the window shows a cheap
+        part within seconds instead of waiting on the slowest (the knowledge graph took over four minutes in a new
+        process, 2026-11-14) and a slow part no longer holds the others back."""
+        from warp2.ui.snapshot import PARTS, ObserverSnapshot
+        snap = ObserverSnapshot(self.root, self.state)
+        clocks = {name: PartClock() for name in PARTS}
+        found: dict = {}
         while self.running:
-            began = time.monotonic()
-            try:
-                self.gathered.emit(ObserverSnapshot(self.root, self.state).gather())
-            except Exception as exc:
-                self.failed.emit(f"{type(exc).__name__}: {exc}")
-            cost = time.monotonic() - began
-            until = time.monotonic() + max(LEAST_PAUSE, COST_TIMES * cost)
+            due = [name for name in PARTS if self.asked or name not in found or clocks[name].due()]
             self.asked = False
-            while self.running and not self.asked and time.monotonic() < until:
+            due.sort(key=lambda name: clocks[name].cost)
+            if due:
+                snap.begin()
+                try:
+                    for name in due:
+                        if not self.running:
+                            break
+                        began = time.monotonic()
+                        try:
+                            found[name] = snap.read_part(name)
+                        except Exception as exc:
+                            self.failed.emit(f"{name}: {type(exc).__name__}: {exc}")
+                        clocks[name].ended(time.monotonic() - began)
+                        self.gathered.emit(self.whole(snap, found))
+                finally:
+                    snap.end()
+            while self.running and not self.asked and not any(clocks[name].due() for name in PARTS):
                 self.msleep(100)
                 self._memory_if_asked()
+
+    def whole(self, snap, found: dict) -> dict:
+        """Intention (BUILD_LOG 1644c): the whole reading from the parts read in this window's life, the rest kept from
+        the last reading (self.base, what the window last saved) - and which parts those are, so the window can say so."""
+        from warp2.ui.snapshot import PARTS
+        parts = {name: found[name] if name in found else self.base.get(name) for name in PARTS}
+        out = snap.compose(parts)
+        out["from_last"] = [name for name in PARTS if name not in found]
+        return out
 
     def _memory_if_asked(self) -> None:
         """Intention (2026-10-02): what the window holds, when asked (warp2/control/inside.py) — measured that day at 21.5 GB two minutes after it opened. Looked at once a second."""
@@ -159,6 +193,25 @@ class Reader(QThread):
     def stop(self) -> None:
         """Intention: the thread ends at its next look."""
         self.running = False
+
+
+class PartClock:
+    """Intention (BUILD_LOG 1644c): when one part of the full reading is next due - after its own last cost times
+    COST_TIMES, never under LEAST_PAUSE; a part never read is due at once and costs nothing yet."""
+
+    def __init__(self) -> None:
+        """Intention: not read yet."""
+        self.cost = 0.0
+        self.at = None
+
+    def ended(self, cost: float) -> None:
+        """Intention: a reading of the part ended now, having taken `cost` seconds."""
+        self.cost = cost
+        self.at = time.monotonic()
+
+    def due(self) -> bool:
+        """Intention: whether the part's own pause since its last reading has passed."""
+        return self.at is None or time.monotonic() - self.at >= max(LEAST_PAUSE, COST_TIMES * self.cost)
 
 
 class History:
@@ -213,6 +266,8 @@ class Feed(QObject):
             except Exception:
                 self.last = {}
         self.reader = Reader(self.root, self.state)
+        self.reader.base = self.last
+        self.cache_clock = PartClock()
         self.reader.gathered.connect(self._gathered)
         self.reader.quick.connect(self._quick)
         self.reader.failed.connect(self.trouble.emit)
@@ -237,7 +292,7 @@ class Feed(QObject):
             """Intention: the quick reading failed — allow the next check and report the words as trouble."""
             self._checking = False
             self.trouble.emit(words)
-        later(self.reader._quick, received, failed)
+        later(self.reader._quick, received, failed, quick=True)
 
     def start(self) -> None:
         """Intention: reading begins; emit cached snapshot immediately so GUI is populated on first frame."""
@@ -262,12 +317,17 @@ class Feed(QObject):
         self.history.add("done", ledger.get("done"))
         self.history.add("open", ledger.get("open"))
         self.history.add("sunk", ledger.get("sunk"))
-        try:
-            from warp2.util import atomic_write_bytes
-            import json
-            atomic_write_bytes(self.cache_file, json.dumps(snap).encode("utf-8"))
-        except Exception as exc:
-            noted("warp2/app/feed.py:Feed._gathered", exc)
+        # Intention (BUILD_LOG 1644c): the reading now comes after every part, so it is saved for the next window paced
+        # by what saving it costs (times COST_TIMES, never under LEAST_PAUSE), not every time.
+        if self.cache_clock.due():
+            began = time.monotonic()
+            try:
+                from warp2.util import atomic_write_bytes
+                import json
+                atomic_write_bytes(self.cache_file, json.dumps(snap).encode("utf-8"))
+            except Exception as exc:
+                noted("warp2/app/feed.py:Feed._gathered", exc)
+            self.cache_clock.ended(time.monotonic() - began)
         self.snapshot.emit(snap)
 
     def _quick(self, stand: dict) -> None:

@@ -1,11 +1,11 @@
-# WARP2/warp2/models/roster.py
+# WARP3/warp2/models/roster.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/models/roster.py
+#  Pathway   : WARP3/warp2/models/roster.py
 #  Used by   : the loop, which asks for a worker at boot and gets one if this
 #              machine has models; Andrew, who writes the roster file;
 #              warp2/work/side/chat_child.py (the chat turn's child: models only).
-#  Uses      : warp2/models/patience.py, warp2/record/heartbeat.py,
+#  Uses      : warp2/models/patience.py, warp2/models/turn_wait.py, warp2/record/heartbeat.py,
 #              warp2/models/{fleet,worker,backends,legacy}.py, warp2/util.py,
 #              warp2/parts/ (the worker builds new files in parts;
 #              warp2/parts/reliable_size.py — how big an answer each model
@@ -25,12 +25,18 @@
 #    19:05: "a system that holds models like ollama and comfy could inside the
 #    warp" - an entry with "how": "house" is asked through the WARP's own
 #    model house (warp2/house/; BUILD_LOG 1484).
+#    2026-09-24: "if there really has to be one make it adaptive" - a house
+#    ask waits its model's learned patience, like every model (BUILD_LOG 2177);
+#    a house yes/no (chance) ask waits it too (BUILD_LOG 2179).
+#    BUILD_LOG 2250: a house ask keeps the id of its last attempt
+#    (.last_request_id) and an Unreachable it raises carries it (.request_id).
 # ============================================================================
 from __future__ import annotations
 
 import json
 import os
 import sys
+import time
 from pathlib import Path
 
 from warp2.models.backends import command_model, direct_model, discover, http_model
@@ -196,7 +202,10 @@ def assemble(root, tagnet, deadlines=None, gate=None, stop=None, proving=None,
             if Shelf.kind(entry["path"]) != "text":
                 skipped.append({"entry": name, "why": "held by the house to draw or read pictures, not to answer"})
                 continue
-            ask = _house(root, state, name, entry)
+            ask = _house(root, state, name, entry, patience)
+            # Intention (BUILD_LOG 1706; Andrew item f): the house holds the model itself, so a yes/no question is
+            # answered as the chance of "yes" from its token chances - the judges read fixed options, not words.
+            chance = _house_chance(root, state, name, patience)
         elif how in ("airllm", "ollama") and entry.get("path"):
             ask = _isolated(entry, name, stop, patience)
             # Intention (item f, 2026-10-17): an Ollama model can also answer a
@@ -210,6 +219,13 @@ def assemble(root, tagnet, deadlines=None, gate=None, stop=None, proving=None,
         else:
             skipped.append({"entry": name, "why": f"cannot reach it: how={how!r}"})
             continue
+        # Intention (Andrew, 2026-11-20 16:43): nanny LLMs keep their LoRAs but are given full forms directly
+        # instead of being forced through the dehydrated tag door (the dehydrated tag system is for storage and the
+        # Eye). Any model entry explicitly marked `"tag_door": true` still goes through `tag_door`.
+        if entry.get("tag_door"):
+            from warp2.models.tag_door import through_the_door, chance_through_the_door
+            ask = through_the_door(ask, name, state)
+            chance = chance_through_the_door(chance) if chance is not None else None
         # Intention: CARRY WHAT THE ENTRY ALREADY SAYS. `context_budget` and
         # `max_tokens` were written in the roster from the first day and read
         # by the cockpit's display alone — so the prompt builder had no idea
@@ -316,20 +332,110 @@ def _isolated(entry, name, stop, patience=None, chance=False):
     return answer
 
 
-def _house(root, state, name, entry):
-    """Intention (BUILD_LOG 1484): an answer from the WARP's own model house; the house unreachable is Unreachable."""
+def _house(root, state, name, entry, patience=None):
+    """Intention (BUILD_LOG 1484): an answer from the WARP's own model house; the house unreachable is Unreachable.
+
+    Intention (BUILD_LOG 2177): the house ask is watched by the same learned patience as every other model (Andrew,
+    2026-09-24: "if there really has to be one make it adaptive"): it may wait the model's call budget; an answer
+    that has not come by then ends the ask as Unreachable and doubles that model's room for next time; an answer
+    keeps the room that worked. Before this, a house ask had no clock and held the runner for over two hours.
+    """
     from warp2.house.client import HouseClient, HouseUnreachable
+    from warp2.house.house import ANSWER_TOKENS
     from warp2.models.backends import Unreachable
+    if patience is None:
+        from warp2.models.patience import Patience
+        patience = Patience()
     client = HouseClient(root, state if state is not None else Path(root) / "state")
-    tokens = int(entry.get("max_tokens") or 0)
+    # Intention (BUILD_LOG 1705): an entry with no "max_tokens" asks for the house's full answer length, not 0 - the
+    # house already running reads 0 as one token until it is started again.
+    tokens = int(entry.get("max_tokens") or 0) or ANSWER_TOKENS
 
     def answer(prompt):
-        """Intention: one prompt to the house's model."""
+        """Intention: one prompt to the house's model, waited for as long as its learned patience allows."""
+        # Intention (BUILD_LOG 2423): where the asking work keeps its asks to its turn (turn_wait.py), the wait is
+        # no longer than what is left of the turn, and an ask after the turn's end is not sent.
+        from warp2.models.turn_wait import TurnWait
+        wait = TurnWait(patience.call_budget(name))
+        if wait.spent():
+            answer.last_request_id = ""
+            ended = Unreachable(f"{name}: not asked - the turn it was asked in is spent")
+            ended.request_id = ""
+            raise ended
+        client.wait = wait.seconds
+        began = time.monotonic()
         try:
-            return client.chat(name, prompt, tokens)
+            said = client.chat(name, prompt, tokens)
+        except TimeoutError as exc:
+            # Intention (BUILD_LOG 2342): an answer cut while the house itself had no room is not the model being
+            # slow - its wait is not doubled for it; nor (BUILD_LOG 2423) one cut at the turn's end
+            if not getattr(exc, "short_of_room", False) and not wait.by_turn:
+                patience.ran_out(name)
+            raise _with_id(Unreachable(f"{name}: no answer from the house in its {client.wait:.0f}s; "
+                                       f"its next allowance is {patience.call_budget(name):.0f}s"),
+                           answer, client, exc) from exc
         except (HouseUnreachable, OSError) as exc:
-            raise Unreachable(f"{name}: {exc}") from exc
+            if isinstance(getattr(exc, "reason", None), TimeoutError) and not wait.by_turn:
+                patience.ran_out(name)
+            raise _with_id(Unreachable(f"{name}: {exc}"), answer, client, exc) from exc
+        # Intention (BUILD_LOG 2342): how long the answer was waited for, so the wait comes back to what worked
+        patience.answered(name, time.monotonic() - began)
+        # Intention (BUILD_LOG 2250): the id of the attempt that answered, for the asker's record.
+        answer.last_request_id = client.last_request_id
+        return said
+    answer.last_request_id = ""
     return answer
+
+
+def _with_id(ended, asked, client, cause):
+    """Intention (BUILD_LOG 2250): `ended` carrying the house attempt's id, also kept as `asked`'s last id.
+
+    The id the house client minted for this one attempt (BUILD_LOG 2249) is carried up past the roster: on the
+    Unreachable the asker sees (.request_id) and on the ask itself (.last_request_id), so a timeout or an error in
+    the asker's record (ask_why, the oracle's tried lines) joins the house's residency line by the id alone.
+    """
+    sent = str(getattr(cause, "request_id", "") or client.last_request_id or "")
+    ended.request_id = sent
+    asked.last_request_id = sent
+    return ended
+
+
+def _house_chance(root, state, name, patience=None):
+    """Intention (BUILD_LOG 1706): a house model's chance of "yes" (None when it gave none); the house unreachable is
+    Unreachable, so a judge that could not be asked is skipped, not charged with an unreadable verdict.
+
+    Intention (BUILD_LOG 2179; Andrew 2026-09-24: "if there really has to be one make it adaptive"): a yes/no ask
+    waits the same learned patience as the model's chat asks (BUILD_LOG 2177) - before this it had no clock, so a
+    chance queued behind a long house answer could hold the runner without end. No answer in time is Unreachable and
+    doubles the room; an answer keeps it.
+    """
+    from warp2.house.client import HouseClient, HouseUnreachable
+    from warp2.models.backends import Unreachable
+    if patience is None:
+        from warp2.models.patience import Patience
+        patience = Patience()
+    client = HouseClient(root, state if state is not None else Path(root) / "state")
+
+    def chance_of(prompt):
+        """Intention: one yes/no question to the house's model, waited for as long as its learned patience allows."""
+        client.wait = patience.call_budget(name)
+        try:
+            found = client.chance(name, prompt)
+        except TimeoutError as exc:
+            patience.ran_out(name)
+            raise _with_id(Unreachable(f"{name}: no chance from the house in its {client.wait:.0f}s; "
+                                       f"its next allowance is {patience.call_budget(name):.0f}s"),
+                           chance_of, client, exc) from exc
+        except (HouseUnreachable, OSError) as exc:
+            if isinstance(getattr(exc, "reason", None), TimeoutError):
+                patience.ran_out(name)
+            raise _with_id(Unreachable(f"{name}: {exc}"), chance_of, client, exc) from exc
+        patience.answered(name)
+        # Intention (BUILD_LOG 2250): the id of the attempt that answered, for the asker's record.
+        chance_of.last_request_id = client.last_request_id
+        return found
+    chance_of.last_request_id = ""
+    return chance_of
 
 
 def _isolated_chance(entry, name, stop, patience=None):

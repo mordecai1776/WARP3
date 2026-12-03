@@ -1,7 +1,7 @@
-# WARP2/warp2/models/tests/test_sizing.py
+# WARP3/warp2/models/tests/test_sizing.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/models/tests/test_sizing.py
+#  Pathway   : WARP3/warp2/models/tests/test_sizing.py
 #  Used by   : pytest.
 #  Uses      : warp2/models/sizing.py and warp2/run.py.
 #  Description:

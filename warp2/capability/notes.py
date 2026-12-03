@@ -1,7 +1,7 @@
-# WARP2/warp2/capability/notes.py
+# WARP3/warp2/capability/notes.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/capability/notes.py
+#  Pathway   : WARP3/warp2/capability/notes.py
 #  Used by   : warp2/work/side/capability.py, warp2/capability/trial.py,
 #              warp2/capability/project_maker.py, warp2/capability/tests.
 #  Uses      : stdlib json, pathlib, time.

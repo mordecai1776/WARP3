@@ -1,11 +1,12 @@
-# WARP2/warp2/tags/dehydrated/lane_source.py
+# WARP3/warp2/tags/dehydrated/lane_source.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/tags/dehydrated/lane_source.py
+#  Pathway   : WARP3/warp2/tags/dehydrated/lane_source.py
 #  Used by   : warp2/record/journal.py (a closed segment whose original is not
-#              on disk is read from here), the tests.
-#  Uses      : warp2/tags/dehydrated/{book,segment_reader}.py; (stdlib) json,
-#              threading, pathlib.
+#              on disk is read from here; handed_on - the count of the ways
+#              entries were handed on, BUILD_LOG 1601c), the tests.
+#  Uses      : warp2/tags/dehydrated/{book,segment_reader,small_bytes}.py;
+#              (stdlib) json, threading, pathlib.
 #  Description:
 #    THE WARP READS THE LANE IN ITS SMALL FORM. A lane's closed segments that
 #    were written small (whole_lane.py, into <lane folder>/dehydrated/) are
@@ -15,6 +16,8 @@
 #    the original is read and nothing here is used.
 #    The book (every signature and web form, kept once) is read in once and
 #    kept, and read again only when more segments have been written small.
+#    A segment whose own small file is gone is read from the KG's corpus of
+#    tags beside the book (small_bytes.py, BUILD_LOG 1621c) - the same bytes.
 #  User intention (Andrew, 2026-11-10 20:00): "Now we need to get everything
 #    training and working on the dehydrated forms." (20:03): "It should not
 #    change what it sees just make it all in dehydrated tag forms."
@@ -29,6 +32,7 @@ from pathlib import Path
 
 from warp2.tags.dehydrated.book import Book
 from warp2.tags.dehydrated.segment_reader import SegmentReader
+from warp2.tags.dehydrated.small_bytes import segment_bytes
 
 FOLDER = "dehydrated"
 RECORD = "done.json"
@@ -49,6 +53,8 @@ class LaneSource:
         self._book_pages = 0
         self._last = None
         self._tagged = None if home is not None else LaneSource(lane_folder, self.home / "web_tagged")
+        # Intention (BUILD_LOG 1601c): how many entries this process was handed from here, by the way they were handed.
+        self.handed = {"lines": 0, "whole": 0, "dehydrated": 0}
 
     def _which(self, path):
         """Intention: the source that holds this segment - the web-tagged form first, else the first form."""
@@ -64,7 +70,8 @@ class LaneSource:
         except OSError:  # fault: ok no record means no segment is held small; the files are read as they are
             return {}
         if at != self._record_at:
-            self._record = json.loads(path.read_text(encoding="utf-8"))  # fault: ok a record that cannot be read raises; nothing is guessed
+            from warp2.equation_book import kept_files
+            self._record = json.loads(kept_files.read(path).decode("utf-8"))  # fault: ok a record that cannot be read raises; nothing is guessed
             self._record_at = at
         return self._record
 
@@ -104,7 +111,7 @@ class LaneSource:
         with self._lock:
             book = self._whole_book()
             kept = self.record()[name]
-            raw = (self.home / kept["small"]).read_bytes()
+            raw = segment_bytes(self.home, kept["small"])   # Intention (1621c): its file, else its anchor in the corpus
         return SegmentReader(book, raw, kept["entries"], kept["first_prev"], kept.get("format", 1))
 
     def lines(self, path):
@@ -114,6 +121,7 @@ class LaneSource:
             yield from source.lines(path)
             return
         for line in self._reader(path).lines():
+            self.handed["lines"] += 1
             yield line.decode("utf-8")
 
     def read(self, path):
@@ -124,6 +132,7 @@ class LaneSource:
             yield from source.read(path)
             return
         for entry in self._reader(path).read():
+            self.handed["whole" if isinstance(entry, dict) else "lines"] += 1
             yield entry if isinstance(entry, dict) else entry.decode("utf-8")
 
     def dehydrated(self, path):
@@ -132,7 +141,20 @@ class LaneSource:
         if source is not self:
             yield from source.dehydrated(path)
             return
-        yield from self._reader(path).dehydrated()
+        for entry in self._reader(path).dehydrated():
+            self.handed["dehydrated"] += 1
+            yield entry
+
+    def handed_on(self) -> dict:
+        """Intention (BUILD_LOG 1601c): how many of the lane's entries this process has been handed from the small
+        form, by the way: `lines` - written out again as text; `whole` - rebuilt as whole entries (what the store
+        reads its facts from); `dehydrated` - in their web-tag and tag-tree form, nothing rebuilt. The number that
+        says how much of the reading still makes entries whole."""
+        mine = dict(self.handed)
+        if self._tagged is not None:
+            for way, many in self._tagged.handed_on().items():
+                mine[way] += many
+        return mine
 
     def last(self, path) -> str:
         """Intention (BUILD_LOG 1565): the segment's last line, without reading the segment. A closed segment never

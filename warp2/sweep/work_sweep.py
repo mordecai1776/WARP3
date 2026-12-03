@@ -1,7 +1,7 @@
-# WARP2/warp2/sweep/work_sweep.py
+# WARP3/warp2/sweep/work_sweep.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/sweep/work_sweep.py
+#  Pathway   : WARP3/warp2/sweep/work_sweep.py
 #  Used by   : warp2/work/side/doctor.py, warp2/run.py (`sweep`).
 #  Uses      : warp2/gate/owed.py (the project files, and each file's kind),
 #              warp2/gate/contracts.py (the rules), warp2/gate/calls_exist.py
@@ -25,6 +25,8 @@
 #    Slop is archived and made again (archive.py).
 #  User intention (Andrew, 2026-09-24): "we might need to have a doctor sweep of
 #    the work and the kg to get rid of slop." Chose: archive and remake.
+#  2026-11-17 (BUILD_LOG 1714): the judges see the state here, as everywhere
+#    else they judge.
 # ============================================================================
 from __future__ import annotations
 
@@ -122,8 +124,10 @@ def by_models(root, state, store, queue, fleet, ledger, projects) -> dict:
         if not seen.fresh(path, looks):
             continue
         what = _intention(projects, path) or f"the file {path}"
-        verdict = Judges(fleet, ledger).judge("whole", what, code, ["it does what it is for, and really works"],
-                                             everyone=True, target=str(path))
+        # Intention (BUILD_LOG 1714): the judges see the state, as everywhere else they judge (1713), so each
+        # judge's sight (1708) counts in this verdict.
+        verdict = Judges(fleet, ledger, state_dir=state).judge(
+            "whole", what, code, ["it does what it is for, and really works"], everyone=True, target=str(path))
         slop = bool(verdict["by"]) and not verdict["passed"] and verdict["right"] < 0.5
         seen.looked(path, looks, f"score {verdict['score']}, right {verdict['right']}")
         seen.save()

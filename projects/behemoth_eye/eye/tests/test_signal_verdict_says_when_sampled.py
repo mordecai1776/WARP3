@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_signal_verdict_says_when_sampled.py
+# WARP3/projects/behemoth_eye/eye/tests/test_signal_verdict_says_when_sampled.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/tests/test_signal_verdict_says_when_sampled.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/tests/test_signal_verdict_says_when_sampled.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : eye/signal_carried.py (SignalCarried), eye/errors/error_concept.py (MEASURE),
 #              eye/space.py (names_vector, SPACE_WIDTH); torch.

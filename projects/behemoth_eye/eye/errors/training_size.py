@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/errors/training_size.py
+# WARP3/projects/behemoth_eye/eye/errors/training_size.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/errors/training_size.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/errors/training_size.py
 #  Used by   : warp2/work/side/true_image_lessons.py (the size each lesson's
 #              truth is taught at), eye/errors/tests/test_training_size.py.
 #  Uses      : eye/errors/lesson_well.py (_smaller); numpy.

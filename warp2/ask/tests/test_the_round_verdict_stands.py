@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/tests/test_the_round_verdict_stands.py
+# WARP3/warp2/ask/tests/test_the_round_verdict_stands.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/tests/test_the_round_verdict_stands.py
+#  Pathway   : WARP3/warp2/ask/tests/test_the_round_verdict_stands.py
 #  Used by   : pytest.
 #  Uses      : warp2/ask/media.py (make_project_image), warp2/ask/until.py
 #              (Until, stubbed), warp2/train/dataset_curator.py (stubbed),
@@ -78,7 +78,7 @@ def test_nothing_trained_is_zero_updates(tmp_path, monkeypatch):
 @pytest.fixture
 def _inline(monkeypatch):
     """Intention: the asked step's own logic, in this process."""
-    monkeypatch.setenv("WARP2_ASKED_INLINE", "1")
+    monkeypatch.setenv("WARP3_ASKED_INLINE", "1")
 
 
 def test_the_asked_step_does_not_approve_what_the_round_refused(tmp_path, monkeypatch, _inline):

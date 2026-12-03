@@ -1,4 +1,4 @@
-# Path: WARP2/projects/adaptive_layers_by_attention/front_rig/fronts.py
+# Path: WARP3/projects/adaptive_layers_by_attention/front_rig/fronts.py
 #
 # Intention: the two fronts under test share one head and one training loop, so
 # the only difference measured is the front. CircleFront is Andrew's design made

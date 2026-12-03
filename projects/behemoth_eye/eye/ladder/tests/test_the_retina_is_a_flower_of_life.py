@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/ladder/tests/test_the_retina_is_a_flower_of_life.py
+# WARP3/projects/behemoth_eye/eye/ladder/tests/test_the_retina_is_a_flower_of_life.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/ladder/tests/test_the_retina_is_a_flower_of_life.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/ladder/tests/test_the_retina_is_a_flower_of_life.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : ladder/glimpse.py (_grid), ladder/flower.py, ladder/looks.py,
 #              heads/shapes.py, eye/painter.py (Painter._laid); numpy.
@@ -81,7 +81,10 @@ def test_a_web_link_grid_keeps_its_exact_grid():
     assert sorted(set(points[:, 0].tolist())) == [float(v) for v in range(8)]
 
 
-def test_only_a_picture_side_is_read_through_the_flower():
-    """Intention: the cascade's reader asks for the flower for picture data only."""
+def test_only_picture_and_video_sides_are_read_through_the_flower():
+    """Intention: the cascade's reader asks for the flower for picture data and, since BUILD_LOG 2211 (Andrew
+    2026-11-23 11:53: "so no. Fix it"), a video's frames - nothing else (a web link grid is read on its grid)."""
+    from behemoth_eye.eye.ladder.flower import FLOWER_MODALITIES
     source = Path(__file__).resolve().parents[2].joinpath("concept_cycle.py").read_text(encoding="utf-8")
-    assert 'flower=side.modality == "picture"' in source
+    assert source.count("flower=sees_by_flower(side.modality)") == 2
+    assert FLOWER_MODALITIES == ("picture", "video")

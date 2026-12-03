@@ -1,7 +1,7 @@
-# WARP2/projects/game_builder/library.py
+# WARP3/projects/game_builder/library.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/game_builder/library.py
+#  Pathway   : WARP3/projects/game_builder/library.py
 #  Used by   : projects/game_player/coded_arena.py (which games can be
 #              played), projects/game_player/coded_session.py, warp2/ask/window.py.
 #  Uses      : projects/game_builder/interface.py, stdlib importlib.
@@ -27,7 +27,7 @@ class Library:
     """Coded games, loaded and checked once per version of each file."""
 
     def __init__(self, root) -> None:
-        """Intention: `root` is WARP2/; the games folder is found from it."""
+        """Intention: `root` is WARP3/; the games folder is found from it."""
         self.home = Path(root) / GAMES
         self._seen: dict = {}
 

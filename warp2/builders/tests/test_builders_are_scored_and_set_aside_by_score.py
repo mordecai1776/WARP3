@@ -1,7 +1,7 @@
-# WARP2/warp2/builders/tests/test_builders_are_scored_and_set_aside_by_score.py
+# WARP3/warp2/builders/tests/test_builders_are_scored_and_set_aside_by_score.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/builders/tests/test_builders_are_scored_and_set_aside_by_score.py
+#  Pathway   : WARP3/warp2/builders/tests/test_builders_are_scored_and_set_aside_by_score.py
 #  Used by   : pytest.
 #  Uses      : warp2/builders/ (entries, marks, scores, ability, last_good, triage),
 #              warp2/integrity/source_watch.py.
@@ -46,7 +46,7 @@ Build 10 reverted: the rule was Codex's own. Changed `warp2/a.py`.
 
 
 def _tree(tmp_path: Path) -> tuple:
-    root, state = tmp_path / "WARP2", tmp_path / "WARP2" / "state"
+    root, state = tmp_path / "WARP3", tmp_path / "WARP3" / "state"
     (root / "docs").mkdir(parents=True)
     (root / "warp2").mkdir()
     (root / "docs" / "BUILD_LOG.md").write_text(LOG, encoding="utf-8")
@@ -137,9 +137,14 @@ def test_a_changed_file_with_no_good_copy_is_left_in_place(tmp_path):
     root, state = _tree(tmp_path)
     from warp2.integrity.source_watch import SourceWatch
     watch = SourceWatch(root, state)
-    watch.remember(watch.now())
+    # Intention (codex-475): keep the actual file lists, mtimes and sizes on a
+    # failure; an isolated pass does not explain the combined-suite failure.
+    before = watch.now()
+    watch.remember(before)
     (root / "warp2" / "b.py").write_text("B = 3\n", encoding="utf-8")
+    after = watch.now()
     report = Triage(root, state).run(lambda: False)
-    assert report["passed"] is False and report["set_aside"] == []
-    assert report["skipped"] and report["skipped"][0]["file"] == "warp2/b.py"
-    assert (root / "warp2" / "b.py").read_text(encoding="utf-8") == "B = 3\n"
+    diagnostic = {"before": before, "after": after, "report": report}
+    assert report["passed"] is False and report["set_aside"] == [], diagnostic
+    assert report["skipped"] and report["skipped"][0]["file"] == "warp2/b.py", diagnostic
+    assert (root / "warp2" / "b.py").read_text(encoding="utf-8") == "B = 3\n", diagnostic

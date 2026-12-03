@@ -1,7 +1,7 @@
-# WARP2/warp2/store/learned.py
+# WARP3/warp2/store/learned.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/store/learned.py
+#  Pathway   : WARP3/warp2/store/learned.py
 #  Used by   : warp2/models/fleet.py (what a model has learned decides what it
 #              is given), warp2/run.py (`learned`), and later the training row.
 #  Uses      : warp2/store/store.py, warp2/util.py, warp2/settings.py.
@@ -29,29 +29,29 @@ from warp2.util import now_iso
 # The scale, the same 1..1000 everything else uses. A model starts at 0 on a
 # tag rather than at neutral: not knowing a thing is a fact, and pretending
 # otherwise is what makes a curriculum start in the wrong place.
-CEILING = number("WARP2_LEARNED_CEILING", 1000, minimum=2)
+CEILING = number("WARP3_LEARNED_CEILING", 1000, minimum=2)
 
 # How much one test moves the score. Half: recent evidence matters most, and a
 # long history cannot make a model unteachable.
-ALPHA = fraction("WARP2_LEARNED_ALPHA", 0.5, minimum=0.01)
+ALPHA = fraction("WARP3_LEARNED_ALPHA", 0.5, minimum=0.01)
 
 # What counts as passing one test.
-PASS_MARK = number("WARP2_LEARNED_PASS_MARK", 700, minimum=1)
+PASS_MARK = number("WARP3_LEARNED_PASS_MARK", 700, minimum=1)
 
 # Mastery, in Andrew's numbers and in ONE place. WARP had these in two.
-MASTERY_SCORE = number("WARP2_MASTERY_SCORE", 900, minimum=1)
-MASTERY_STREAK = number("WARP2_MASTERY_STREAK", 3, minimum=1)
+MASTERY_SCORE = number("WARP3_MASTERY_SCORE", 900, minimum=1)
+MASTERY_STREAK = number("WARP3_MASTERY_STREAK", 3, minimum=1)
 
 # And the decay WARP declared and never applied. A tenth of the remaining
 # score per day since the last test, so a thing untested for a fortnight reads
 # as something the model probably no longer knows — which is the only way
 # "still knows it" can mean anything months later.
-DECAY_PER_DAY = fraction("WARP2_LEARNED_DECAY", 0.1, minimum=0.0)
+DECAY_PER_DAY = fraction("WARP3_LEARNED_DECAY", 0.1, minimum=0.0)
 
 # Below this, a decayed score is treated as stale rather than as a reading. A
 # score that has faded to nothing is not evidence the model has forgotten; it
 # is evidence nobody has checked, and those are different things.
-STALE_BELOW = number("WARP2_LEARNED_STALE_BELOW", 100, minimum=0)
+STALE_BELOW = number("WARP3_LEARNED_STALE_BELOW", 100, minimum=0)
 
 
 class Learned:

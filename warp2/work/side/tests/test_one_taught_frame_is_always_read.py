@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/tests/test_one_taught_frame_is_always_read.py
+# WARP3/warp2/work/side/tests/test_one_taught_frame_is_always_read.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/tests/test_one_taught_frame_is_always_read.py
+#  Pathway   : WARP3/warp2/work/side/tests/test_one_taught_frame_is_always_read.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : warp2/work/side/true_image_lessons.py (NoughtOrder, TrueNought,
 #              ReadBudget, GuaranteedOverrun); numpy.

@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/__init__.py
+# WARP3/projects/behemoth_eye/__init__.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/__init__.py
+#  Pathway   : WARP3/projects/behemoth_eye/__init__.py
 #  Used by   : Python's importer — makes `behemoth_eye` one package, so the
 #              Eye's parts (eye/) can reach the pairs (pairs/) by relative
 #              import however they are loaded, the test runner included.

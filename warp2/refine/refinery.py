@@ -1,7 +1,7 @@
-# WARP2/warp2/refine/refinery.py
+# WARP3/warp2/refine/refinery.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/refine/refinery.py
+#  Pathway   : WARP3/warp2/refine/refinery.py
 #  Used by   : warp2/work/side/refine.py (RefineStep), warp2/refine/__init__.py.
 #  Uses      : warp2/refine/{sources,merge,groups,proxy,value,curve,ledger,
 #              block,rows,built}.py (built — a dataset made from examples

@@ -1,7 +1,7 @@
-# WARP2/warp2/research/need.py
+# WARP3/warp2/research/need.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/research/need.py
+#  Pathway   : WARP3/warp2/research/need.py
 #  Used by   : warp2/research/look.py, which only looks when one of these says
 #              to; the loop, which raises them.
 #  Uses      : warp2/store/store.py; stdlib re.
@@ -27,13 +27,13 @@ from warp2.util import now_iso, sha256_hex
 
 # The shortest and longest a question may be. Short enough to be a fragment,
 # long enough to be a paste — both are the shape of a question nobody wrote.
-LEAST_WORDS = number("WARP2_NEED_LEAST_WORDS", 4, minimum=2)
-MOST_WORDS = number("WARP2_NEED_MOST_WORDS", 40, minimum=5)
+LEAST_WORDS = number("WARP3_NEED_LEAST_WORDS", 4, minimum=2)
+MOST_WORDS = number("WARP3_NEED_MOST_WORDS", 40, minimum=5)
 
 # How many times a need may come back with nothing before it is set down. A
 # question that cannot be answered this way is a real answer about the
 # question, not a reason to keep asking it.
-MOST_ATTEMPTS = number("WARP2_NEED_MOST_ATTEMPTS", 3, minimum=1)
+MOST_ATTEMPTS = number("WARP3_NEED_MOST_ATTEMPTS", 3, minimum=1)
 
 # The shapes that mean somebody's error message became somebody's question.
 # Taken from the real one WARP asked, which contained every single one.
@@ -141,17 +141,25 @@ class Needs:
         """Intention: every need still open, with its question, what it is about, who raised it and how often it
         was tried.
         """
-        out = []
-        for fact in self.store.current(attr="state"):
+        return list(self.each_open_need())
+
+    def each_open_need(self):
+        """Intention (2026-11-22, measured: unanswered_needs was 25.6 s of every derive_work pass): the open needs one
+        at a time, in the same order - a caller that wants only the first few (sourcing asks for 25) reads only
+        those, not four facts of every open need."""
+        # Intention (2026-11-22, measured on the PC: current(attr="state") took 15-33 s a pass, 92 s cold, building
+        # every thing's whole row to keep the open needs): who says which state is read from the attribute's own two
+        # columns (store.said_now - 0.03 s warm, 5.5 s cold), the newest statement for each, in the same order.
+        from warp2.store.store import said_now_of
+        for fact in said_now_of(self.store, "state"):
             subject = fact["subject"]
             if fact["value"] != OPEN or not str(subject).startswith("need:"):
                 continue
-            out.append({"need": subject,
-                        "question": _text(self.store, subject, "question"),
-                        "about": _object(self.store, subject, "derives"),
-                        "seeded_by": _text(self.store, subject, "seeded_by"),
-                        "attempts": _count(self.store, subject, "attempts")})
-        return out
+            yield {"need": subject,
+                   "question": _text(self.store, subject, "question"),
+                   "about": _object(self.store, subject, "derives"),
+                   "seeded_by": _text(self.store, subject, "seeded_by"),
+                   "attempts": _count(self.store, subject, "attempts")}
 
     def attempted(self, need: str, found: bool, why: str = "") -> dict:
         """One attempt at a need, and what it produced.
@@ -188,7 +196,11 @@ class Needs:
         number, in the place the ledger and the gate's scoreboard already are.
         """
         states: dict = {}
-        for fact in self.store.current(attr="state"):
+        # Intention (2026-11-22, as each_open_need): the states are read from the attribute's own columns
+        # (store.said_now), not as whole rows - every work item and need has a state, and derive_work read them all
+        # on every pass (a 41 s pass whose timed parts added to 0.09 s).
+        from warp2.store.store import said_now_of
+        for fact in said_now_of(self.store, "state"):
             if not str(fact["subject"]).startswith("need:"):
                 continue
             states[fact["value"]] = states.get(fact["value"], 0) + 1

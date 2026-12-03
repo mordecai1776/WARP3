@@ -1,7 +1,7 @@
-# WARP2/warp2/store/action/synthesis.py
+# WARP3/warp2/store/action/synthesis.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/store/action/synthesis.py
+#  Pathway   : WARP3/warp2/store/action/synthesis.py
 #  Used by   : warp2/store/action/memory.py, and through it warp2/work/loop.py
 #              where skills are discovered.
 #  Uses      : warp2/store/action/{graph,terms}.py.

@@ -1,7 +1,7 @@
-# WARP2/warp2/models/lifecycle/cold.py
+# WARP3/warp2/models/lifecycle/cold.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/models/lifecycle/cold.py
+#  Pathway   : WARP3/warp2/models/lifecycle/cold.py
 #  Used by   : warp2/models/lifecycle/{tend,pull}.py.
 #  Uses      : warp2/record/stop.py (runtime_dir — off OneDrive), warp2/util.py;
 #              stdlib gzip, json, shutil, pathlib.

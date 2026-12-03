@@ -1,7 +1,7 @@
-# WARP2/warp2/gate/owed.py
+# WARP3/warp2/gate/owed.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/gate/owed.py
+#  Pathway   : WARP3/warp2/gate/owed.py
 #  Used by   : warp2/work/side/gate_candles.py (after each new version of the
 #              gate, every project file is swept for the rules it does not
 #              meet yet), warp2/work/truth.py (`_update_done` — does the file

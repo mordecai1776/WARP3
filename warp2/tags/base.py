@@ -1,7 +1,7 @@
-# WARP2/warp2/tags/base.py
+# WARP3/warp2/tags/base.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/tags/base.py
+#  Pathway   : WARP3/warp2/tags/base.py
 #  Used by   : warp2/tags/{tree,facts,types,families,dehydrate}.py.
 #  Uses      : warp2/tags/ids.py.
 #  Description:

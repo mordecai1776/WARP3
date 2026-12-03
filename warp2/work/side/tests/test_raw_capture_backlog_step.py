@@ -1,4 +1,4 @@
-# WARP2/warp2/work/side/tests/test_raw_capture_backlog_step.py
+# WARP3/warp2/work/side/tests/test_raw_capture_backlog_step.py
 # Pathway   : side step / the raw capture backlog, settled by the Warp itself.
 # Used by   : pytest (targeted; small fixtures only).
 # Uses      : warp2/work/side/raw_capture_backlog.py, warp2/store/raw_captures.py, warp2/work/side/turns.py (ORDER),
@@ -61,8 +61,16 @@ def test_what_the_live_capture_just_wrote_and_what_memory_cannot_hold_both_wait(
     assert len(raw_captures.backlog_order(state / "archive" / "raw_capture")) == 2
 
 
-def test_the_step_is_one_of_the_warps_own_turns_and_the_concept_pairs_stay_last():
+def test_the_step_is_one_of_the_warps_own_turns_and_the_concept_pairs_stay_last_of_the_web():
+    """Intention: what actually matters is that the concept pairs come after every OTHER WEB STEP, which is where
+    Andrew's design test reads them (BUILD_LOG 895). This used to assert they were the last thing in ORDER
+    altogether, which stopped being true the moment a side step was added after them - SentenceRolesStep (2482)
+    and then DehydratedLessonsStep (2483), neither of them a web step. Pinning the literal end of ORDER made
+    adding any side step at all break a test about the web lane, which is not what it was for."""
+    from warp2.work.lanes import WEB_STEPS
     from warp2.work.side.concept_datasets_step import ConceptDatasetsStep
     from warp2.work.side.turns import ORDER
-    assert RawCaptureBacklogStep in ORDER and ORDER[-1] is ConceptDatasetsStep
+    assert RawCaptureBacklogStep in ORDER
+    web = [step for step in ORDER if step.verb in WEB_STEPS]
+    assert web and web[-1] is ConceptDatasetsStep
     assert RawCaptureBacklogStep.learning is False  # the cadence's ordinary share, not training's

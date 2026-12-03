@@ -1,7 +1,7 @@
-# WARP2/warp2/record/tests/test_processes.py
+# WARP3/warp2/record/tests/test_processes.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/record/tests/test_processes.py
+#  Pathway   : WARP3/warp2/record/tests/test_processes.py
 #  Used by   : pytest.
 #  Uses      : warp2/record/processes.py; stdlib subprocess, for real processes.
 #  Description:
@@ -25,7 +25,7 @@ from warp2.record.processes import GONE, NOT_OURS, RUNNING, STOPPED, Processes, 
 
 @pytest.fixture(autouse=True)
 def _own_runtime(tmp_path, monkeypatch):
-    monkeypatch.setenv("WARP2_RUNTIME_DIR", str(tmp_path / "runtime"))
+    monkeypatch.setenv("WARP3_RUNTIME_DIR", str(tmp_path / "runtime"))
     from warp2.record.locks import close_handles
     close_handles()
     yield

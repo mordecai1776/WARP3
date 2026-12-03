@@ -1,5 +1,5 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_name_projection.py
-# Pathway   : WARP2 / Eye / shared name projection.
+# WARP3/projects/behemoth_eye/eye/tests/test_name_projection.py
+# Pathway   : WARP3 / Eye / shared name projection.
 # Used by   : pytest.
 # Uses      : eye/space.py, pairs/fronts.py, torch, pytest, hashlib.
 # Description: exact output and fallback behavior of the CPU projection.

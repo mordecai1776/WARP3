@@ -1,7 +1,7 @@
-# WARP2/warp2/improve/promote.py
+# WARP3/warp2/improve/promote.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/improve/promote.py
+#  Pathway   : WARP3/warp2/improve/promote.py
 #  Used by   : warp2/work/loop.py (a proven candidate is put on the waiting
 #              list and a restart is asked for),
 #              warp2/run.py (at the start of a run, before anything is built,

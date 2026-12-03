@@ -1,7 +1,7 @@
-# WARP2/warp2/webs/held_small.py
+# WARP3/warp2/webs/held_small.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/webs/held_small.py
+#  Pathway   : WARP3/warp2/webs/held_small.py
 #  Used by   : warp2/webs/home.py (db - every connection to the connection KG).
 #  Uses      : stdlib sqlite3.
 #  Description:

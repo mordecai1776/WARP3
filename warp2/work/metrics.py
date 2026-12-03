@@ -1,7 +1,7 @@
-# WARP2/warp2/work/metrics.py
+# WARP3/warp2/work/metrics.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/metrics.py
+#  Pathway   : WARP3/warp2/work/metrics.py
 #  Used by   : warp2/work/ (run comparison metrics)
 #  Uses      : stdlib only.
 #  Description:

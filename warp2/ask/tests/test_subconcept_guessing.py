@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/tests/test_subconcept_guessing.py
+# WARP3/warp2/ask/tests/test_subconcept_guessing.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/tests/test_subconcept_guessing.py
+#  Pathway   : WARP3/warp2/ask/tests/test_subconcept_guessing.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : warp2/ask/subconcepts.py, warp2/ask/subconcept_tries.py,
 #              warp2/ask/picture_round.py; (stdlib) json, types, pathlib.

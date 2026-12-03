@@ -1,8 +1,9 @@
-# Pathway: projects/behemoth_eye/eye/tests/test_nested_saves_release_each_relation.py
-# Used by: pytest, CHECK_FIXES.bat.
-# Uses: eye/piece_json.py, eye/hierarchy/summary.py; json, torch.
-# Description: Nested hierarchy relations are serialized individually without changing their bytes.
-# User intention: Andrew, 2026-11-11: memory saved in the moment, in smaller parts.
+# WARP3/projects/behemoth_eye/eye/tests/test_nested_saves_release_each_relation.py
+#  Pathway   : projects/behemoth_eye/eye/tests/test_nested_saves_release_each_relation.py
+#  Used by   : pytest, CHECK_FIXES.bat.
+#  Uses      : eye/piece_json.py, eye/hierarchy/summary.py; json, torch.
+#  Description: Nested hierarchy relations are serialized individually without changing their bytes.
+#  User intention: Andrew, 2026-11-11: memory saved in the moment, in smaller parts.
 import json
 import importlib
 from types import SimpleNamespace

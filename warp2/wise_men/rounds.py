@@ -1,10 +1,10 @@
-# WARP2/warp2/wise_men/rounds.py
+# WARP3/warp2/wise_men/rounds.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/wise_men/rounds.py
+#  Pathway   : WARP3/warp2/wise_men/rounds.py
 #  Used by   : warp2/work/side/wise_men.py (WiseMenStep).
 #  Uses      : warp2/wise_men/{judges,ballot,tally,book,blocks}.py,
-#              warp2/chat_learning/asking.py (ask, one_line),
+#              warp2/chat_learning/asking.py (ask, ask_why, one_line),
 #              warp2/chat_learning/ledger.py (Ledger — each learner's trust),
 #              warp2/chat_learning/files.py (read_json, write_json).
 #  Description:
@@ -26,6 +26,10 @@
 #    no result, moves no trust, and is tried again next turn (fix 6.2).
 #    State: state/wise_men/{round.json, questions.json, ledger.json,
 #    rounds.jsonl}.
+#    BUILD_LOG 2277: judge, choose and weigh results (and rounds.jsonl) carry
+#    "sent" - each voter's house request id - to join the house's lines.
+#    BUILD_LOG 2278: they also carry "heard" - per voter, whether its answer
+#    was read, came but could not be read, or never came (and why).
 #  User intention (Andrew, 2026-10-08):
 #    "Each model gives a question and all models vote to see what question is
 #    best in as many categories as it can determine. All of that is tagged to
@@ -41,7 +45,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from warp2.chat_learning.asking import ask, one_line
+from warp2.chat_learning.asking import ask, ask_why, one_line
 from warp2.chat_learning.files import read_json, write_json
 from warp2.chat_learning.ledger import TAGGING, Ledger
 from warp2.wise_men.ballot import PROMPT, vote_read
@@ -95,6 +99,10 @@ class WiseRound:
         ballots = {v: r["ballot"] for v, r in read.items()}
         counted = count(ballots, weights, len(items))
         counted["paths"] = {v: r["path"] for v, r in read.items()}
+        # Intention (BUILD_LOG 2277): each voter's house request id, so a lost vote joins the house's line by id.
+        counted["sent"] = {v: r["sent"] for v, r in read.items() if r.get("sent")}
+        # Intention (BUILD_LOG 2278): how each voter's answer was heard, so a parse rejection is told from a cut.
+        counted["heard"] = {v: r.get("heard", "") for v, r in read.items()}
         counted["quorum"] = heard_enough(counted, weights)
         counted["asked"] = len(voters)
         if counted["quorum"]:
@@ -108,7 +116,7 @@ class WiseRound:
         """Intention: what a stage says when too few voted — how many did — and that it stays to be tried again."""
         return {"stage": stage, "did": f"no quorum: {len(counted['voters'])} of {counted['asked']} voted; "
                                       "tried again next turn", "voters": counted["voters"],
-                "paths": counted.get("paths", {})}
+                "paths": counted.get("paths", {}), "sent": counted.get("sent", {}), "heard": counted.get("heard", {})}
 
     def _room(self) -> int:
         """Intention: the smallest prompt room any voter declares, in characters; 0 when none declares one."""
@@ -162,7 +170,7 @@ class WiseRound:
         self._save()
         self._next(CHOOSE)
         return {"stage": JUDGE, "judged": len(keys), "categories": sorted(counted["categories"]),
-                "voters": counted["voters"], "paths": counted["paths"]}
+                "voters": counted["voters"], "paths": counted["paths"], "sent": counted.get("sent", {}), "heard": counted.get("heard", {})}
 
     def _choose(self) -> dict:
         """Intention: every model votes on which known question to try; the winner goes to be answered."""
@@ -184,7 +192,11 @@ class WiseRound:
         self.book.tried(chosen)
         self.book.save()
         self._next(ANSWER, question=chosen)
-        return {"stage": CHOOSE, "from": len(keys), "question": self.book.text(chosen)}
+        chose = {"stage": CHOOSE, "from": len(keys), "question": self.book.text(chosen)}
+        if len(keys) > 1:
+            chose["sent"] = counted.get("sent", {})  # Intention (BUILD_LOG 2277): the voters' house request ids.
+            chose["heard"] = counted.get("heard", {})  # Intention (BUILD_LOG 2278): how each answer was heard.
+        return chose
 
     def _answer(self) -> dict:
         """Intention: every model answers the chosen question; the answers go to be weighed."""
@@ -192,13 +204,18 @@ class WiseRound:
         if key not in self.book.questions:
             self._next(CHOOSE)
             return {"stage": ANSWER, "did": "the chosen question is gone"}
-        answers = {}
+        answers, why = {}, {}
         for model in self.judges.all():
-            text = ask(self.fleet, model, ANSWERING.format(question=self.book.text(key))).strip()
+            text, reason = ask_why(self.fleet, model, ANSWERING.format(question=self.book.text(key)))
             if text:
                 answers[model] = text
+            else:
+                why[model] = reason
         if not answers:
-            return {"stage": ANSWER, "did": "no model answered"}
+            # Intention (2026-11-20): say why each model gave nothing, so the
+            # stall is seen in the talk log and not only counted.
+            told = "; ".join(f"{m}: {r}" for m, r in sorted(why.items())) or "no models in the fleet"
+            return {"stage": ANSWER, "did": f"no model answered ({told})", "why": why}
         self._next(WEIGH, question=key, answers=answers)
         return {"stage": ANSWER, "answers": len(answers)}
 
@@ -228,7 +245,7 @@ class WiseRound:
         record = {"question": question, "best_by": makers[best - 1],
                   "best_overall": round(counted["overall"][best], 4),
                   "categories": sorted(counted["categories"]), "voters": counted["voters"],
-                  "paths": counted["paths"], "legacy": self.judges.legacy(),
+                  "paths": counted["paths"], "sent": counted.get("sent", {}), "heard": counted.get("heard", {}), "legacy": self.judges.legacy(),
                   "answers": [{"by": maker, "text": answers[maker], "overall": round(counted["overall"][at], 4),
                                "categories": per_item(counted, at)} for at, maker in enumerate(makers, 1)]}
         self.home.mkdir(parents=True, exist_ok=True)

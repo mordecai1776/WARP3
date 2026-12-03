@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/tests/test_depth_parts_carry_intention_notes.py
+# WARP3/warp2/work/side/tests/test_depth_parts_carry_intention_notes.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/tests/test_depth_parts_carry_intention_notes.py
+#  Pathway   : WARP3/warp2/work/side/tests/test_depth_parts_carry_intention_notes.py
 #  Used by   : CHECK_FIXES.bat; run_tests.py (full run).
 #  Uses      : warp2/ask/depth_frames.py, warp2/work/side/depth_lessons.py
 #              (read as text, never run); (stdlib) ast, pathlib.

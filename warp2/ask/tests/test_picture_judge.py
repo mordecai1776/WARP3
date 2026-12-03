@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/tests/test_picture_judge.py
+# WARP3/warp2/ask/tests/test_picture_judge.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/tests/test_picture_judge.py
+#  Pathway   : WARP3/warp2/ask/tests/test_picture_judge.py
 #  Used by   : pytest.
 #  Uses      : warp2/ask/picture_round.py (PictureRound._judge, _held_before,
 #              _HELD) with a stand-in picture model; no Eye, no GPU.

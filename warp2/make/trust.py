@@ -1,7 +1,7 @@
-# WARP2/warp2/make/trust.py
+# WARP3/warp2/make/trust.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/make/trust.py
+#  Pathway   : WARP3/warp2/make/trust.py
 #  Used by   : warp2/make/{judges,stage,ladder}.py — every guard reads it.
 #  Uses      : warp2/make/ledger.py.
 #  Description:

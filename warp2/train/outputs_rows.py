@@ -1,7 +1,7 @@
-# WARP2/warp2/train/outputs_rows.py
+# WARP3/warp2/train/outputs_rows.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/outputs_rows.py
+#  Pathway   : WARP3/warp2/train/outputs_rows.py
 #  Used by   : warp2/train/runner.py (TrainingRunner.run_training — every
 #              graded answer joins the round's examples), warp2/refine/
 #              sources.py (Sources.outputs — the same rows, so the refinery

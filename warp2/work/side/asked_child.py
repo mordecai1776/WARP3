@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/asked_child.py
+# WARP3/warp2/work/side/asked_child.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/asked_child.py
+#  Pathway   : WARP3/warp2/work/side/asked_child.py
 #  Used by   : warp2/work/side/asked.py (AskedImageStep.child / after_child),
 #              warp2/work/side/tests/test_asked_child.py.
 #  Uses      : warp2/work/side/asked.py (AskedImageStep — the same body, run

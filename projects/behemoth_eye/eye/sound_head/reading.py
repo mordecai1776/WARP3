@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/sound_head/reading.py
+# WARP3/projects/behemoth_eye/eye/sound_head/reading.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/sound_head/reading.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/sound_head/reading.py
 #  Used by   : sound_head/plug.py (reading, state, local), sound_head/tests.
 #  Uses      : eye/errors/picture_reading.py (METADATA — the same room for
 #              metadata numbers every head keeps); numpy, torch.

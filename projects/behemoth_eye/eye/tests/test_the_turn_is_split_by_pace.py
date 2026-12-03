@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_the_turn_is_split_by_pace.py
+# WARP3/projects/behemoth_eye/eye/tests/test_the_turn_is_split_by_pace.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/tests/test_the_turn_is_split_by_pace.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/tests/test_the_turn_is_split_by_pace.py
 #  Used by   : pytest.
 #  Uses      : eye/turn_split.py, eye/warp_eye.py (WarpEye.claims),
 #              eye/tensegrity/trainable.py (PairTrainable.watched_right).

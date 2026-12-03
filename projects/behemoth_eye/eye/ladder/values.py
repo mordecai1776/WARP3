@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/ladder/values.py
+# WARP3/projects/behemoth_eye/eye/ladder/values.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/ladder/values.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/ladder/values.py
 #  Used by   : ladder/levels.py (its coarse view), ladder/glimpse.py (its
 #              rungs), ladder/looks.py (how deep a value goes), eye/eye.py,
 #              ladder/tests.

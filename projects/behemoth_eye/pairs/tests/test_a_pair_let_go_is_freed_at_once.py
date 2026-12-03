@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/pairs/tests/test_a_pair_let_go_is_freed_at_once.py
+# WARP3/projects/behemoth_eye/pairs/tests/test_a_pair_let_go_is_freed_at_once.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/pairs/tests/test_a_pair_let_go_is_freed_at_once.py
+#  Pathway   : WARP3/projects/behemoth_eye/pairs/tests/test_a_pair_let_go_is_freed_at_once.py
 #  Used by   : pytest (and a plain runner on the VM); CHECK_FIXES.bat.
 #  Uses      : projects/behemoth_eye/pairs (PopNet, PopPair, task_guard,
 #              compensate); torch; (stdlib) copy, gc, weakref.

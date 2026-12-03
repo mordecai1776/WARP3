@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/picture_measures.py
+# WARP3/projects/behemoth_eye/eye/picture_measures.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/picture_measures.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/picture_measures.py
 #  Used by   : eye/warp_eye.py (EyePart.learn, for every part; the changed
 #              copies only for a picture part).
 #  Uses      : eye/concept_cycle.py (sides, looks, rows), eye/space.py
@@ -421,7 +421,8 @@ class PictureMeasures:
 
     def _align(self, array: np.ndarray, modality: str, label: str, on: dict) -> dict:
         """Intention: both reads of a picture's first looks taught, each on its own, to land where its class is."""
-        taken = self.part.warp.piece(array, modality)
+        # Intention (BUILD_LOG 2512): one of the Eye's own kept examples, read back in the form it was taken in.
+        taken = self.part.warp.piece(array, modality, not_dehydrated=True)
         sides = sides_of(taken)
         side = sides["data"]
         rows = [line_of(side, look) for look in first_looks(sides) if look.side == "data"]

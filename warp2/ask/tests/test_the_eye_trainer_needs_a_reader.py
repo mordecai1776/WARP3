@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/tests/test_the_eye_trainer_needs_a_reader.py
+# WARP3/warp2/ask/tests/test_the_eye_trainer_needs_a_reader.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/tests/test_the_eye_trainer_needs_a_reader.py
+#  Pathway   : WARP3/warp2/ask/tests/test_the_eye_trainer_needs_a_reader.py
 #  Used by   : pytest.
 #  Uses      : warp2/ask/eye_trainer.py (EyePersistentTrainer).
 #  Description:

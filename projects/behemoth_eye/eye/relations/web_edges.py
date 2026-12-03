@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/relations/web_edges.py
+# WARP3/projects/behemoth_eye/eye/relations/web_edges.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/relations/web_edges.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/relations/web_edges.py
 #  Used by   : eye/concept_web_parts.py (WebParts.edges); eye/tests.
 #  Uses      : numpy, torch.
 #  Description:
@@ -15,6 +15,8 @@
 #    each_edge_of gives the same edges one at a time, so a save can write
 #    each and let it go (BUILD_LOG 1574; Andrew, 2026-11-11 21:31: "It works
 #    in chunks of time and not in the moment"); edges_of is all of them.
+#  User intention (Andrew, 2026-11-11 21:31): "It works in chunks of time and
+#    not in the moment" - the web's edges are read and saved in the moment.
 # ============================================================================
 """The concept web's edges, read once from a relation book's tables."""
 

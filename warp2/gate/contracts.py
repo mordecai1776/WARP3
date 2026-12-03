@@ -1,7 +1,7 @@
-# WARP2/warp2/gate/contracts.py
+# WARP3/warp2/gate/contracts.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/gate/contracts.py
+#  Pathway   : WARP3/warp2/gate/contracts.py
 #  Used by   : warp2/gate/guard.py; the models piece, which asks what a kind of
 #              work is obliged to do before it does any.
 #  Uses      : warp2/gate/clause.py, warp2/gate/checks.py, warp2/gate/watches.py.

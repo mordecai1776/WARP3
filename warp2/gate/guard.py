@@ -1,7 +1,7 @@
-# WARP2/warp2/gate/guard.py
+# WARP3/warp2/gate/guard.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/gate/guard.py
+#  Pathway   : WARP3/warp2/gate/guard.py
 #  Used by   : the loop, which builds one and hands it to the pathway as the
 #              single guard the door consults.
 #  Uses      : warp2/gate/contracts.py, warp2/gate/scoreboard.py,

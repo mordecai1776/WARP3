@@ -1,7 +1,7 @@
-# WARP2/warp2/train/code_front.py
+# WARP3/warp2/train/code_front.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/code_front.py
+#  Pathway   : WARP3/warp2/train/code_front.py
 #  Used by   : warp2/train/rule_scores.py, warp2/work/truth.py (what a
 #              refused attempt failed), warp2/work/reopen.py (the order
 #              learned units come back), warp2/train/tests/test_code_front.py.

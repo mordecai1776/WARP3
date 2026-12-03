@@ -1,7 +1,7 @@
-# WARP2/warp2/seed/tests/test_three_ways_to_start_from_a_seed.py
+# WARP3/warp2/seed/tests/test_three_ways_to_start_from_a_seed.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/seed/tests/test_three_ways_to_start_from_a_seed.py
+#  Pathway   : WARP3/warp2/seed/tests/test_three_ways_to_start_from_a_seed.py
 #  Used by   : pytest.
 #  Uses      : warp2/seed/{grow,card,parts,ways,start,bloom}.py, warp2/share/{home,trust}.py.
 #  Description:
@@ -44,8 +44,8 @@ def _tree(root):
 @pytest.fixture
 def seed(tmp_path, monkeypatch):
     """Intention: a seed grown by a maker whose share folder is the test's own."""
-    monkeypatch.delenv("WARP2_SHARE_DIR", raising=False)
-    maker = _tree(tmp_path / "maker" / "WARP2")
+    monkeypatch.delenv("WARP3_SHARE_DIR", raising=False)
+    maker = _tree(tmp_path / "maker" / "WARP3")
     state = maker / "state"
     said = SeedGrower(maker, state, slicer=lambda eye, out: {"exported": False, "why": "no eye"}).turn()
     return {"zip": state / "seed" / "warp_seed.zip", "said": said, "state": state, "maker": maker,
@@ -71,7 +71,7 @@ def test_a_grown_seed_carries_its_makers_signed_card(seed):
     assert seed["said"]["card"] == "signed" and seed["said"]["light_eye"]["why"] == "no eye.pt yet"
     card = json.loads(zipfile.ZipFile(seed["zip"]).read("seed_card.json"))
     assert card["maker"]["fingerprint"] == seed["fingerprint"] and card["parts"]["beta"] == ["gamma"]
-    assert card["share"]["folder"].endswith("WARP2_SHARE") and "key" in card["maker"] and "private" not in str(card)
+    assert card["share"]["folder"].endswith("WARP3_SHARE") and "key" in card["maker"] and "private" not in str(card)
     assert "Maker's fingerprint: " + seed["fingerprint"] in listing(seed["zip"])
     assert "The core always comes, with: alpha\n" in listing(seed["zip"])
 
@@ -95,7 +95,7 @@ def test_building_on_the_maker_ties_one_link_only_on_its_fingerprint(seed, tmp_p
     home = ShareHome(tmp_path / "on", tmp_path / "on" / "state")
     maker = got["tied"]["maker"]
     assert Peers(home).known[maker]["state"] == TRUSTED and len(Peers(home).known) == 1
-    assert home.dir == tmp_path / "maker" / "WARP2_SHARE"
+    assert home.dir == tmp_path / "maker" / "WARP3_SHARE"
     assert (home.own_feed() / "key.pub").is_file() and home.machine != maker
 
 

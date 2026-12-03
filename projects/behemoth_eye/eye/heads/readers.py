@@ -1,10 +1,13 @@
-# WARP2/projects/behemoth_eye/eye/heads/readers.py
+# WARP3/projects/behemoth_eye/eye/heads/readers.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/heads/readers.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/heads/readers.py
 #  Used by   : heads/registry.py, heads/tests.
 #  Uses      : heads/shapes.py, heads/metadata.py; numpy, torch (the
-#              spectrogram), Pillow (pictures); (stdlib) json, wave.
+#              spectrogram), Pillow (pictures); (stdlib) json, wave;
+#              warp2/tags/media/pictures.py (read_small) and
+#              warp2/tags/media/clips.py (small_clip - sound read from the
+#              small form first, BUILD_LOG 2209), when the warp is beside it.
 #  Description:
 #    One small reader per modality. Each turns its data into a
 #    (channels, *axes) array of one of the seven shapes, with its metadata
@@ -41,8 +44,27 @@ class PictureReader:
     camera = True
 
     def read(self, path, origin: Origin | None = None) -> tuple:
-        """Intention: decode the file (or its small form in MediaDoor when the file was sent to deep storage); the
-        array is the picture, the record says what and whence."""
+        """Intention (Andrew, 2026-11-13 00:08: "Everything should be dehydrated and everything should run from
+        that"; BUILD_LOG 1587): THE SMALL FORM FIRST. A picture that is kept small is read from the tensor book, with
+        what was said beside it when it was kept, whether or not its file is still in the warp. Its file is read only
+        when it is not kept small yet, or was changed since. The Eye stays whole on its own: with no warp beside it
+        (the import fails) it reads files as before."""
+        small = None
+        try:
+            from warp2.tags.media import pictures
+            small = pictures.read_small(path)
+        except ImportError:
+            pass
+        if small is not None:
+            if origin is not None:
+                small[1].origin = origin
+            return small
+        return self.read_file(path, origin)
+
+    def read_file(self, path, origin: Origin | None = None) -> tuple:
+        """Intention: decode the file itself (or its small form in MediaDoor when the file was sent to deep storage);
+        the array is the picture, the record says what and whence. Asked for by name where the file is the point: to
+        keep a picture small, and to check that its small form is the same picture."""
         if not Path(path).is_file():
             try:
                 from warp2.tags.media.door import MEDIA_DOORS
@@ -138,7 +160,19 @@ class SoundSamplesReader:
 
     def read(self, path, origin: Origin | None = None) -> tuple:
         """Intention: every channel, every sample, at the file's own rate and bit depth (or from MediaDoor when the
-        WAV file is in deep storage)."""
+        WAV file is in deep storage). Intention (BUILD_LOG 2209; Andrew 2026-11-23: "warp2 has a system to make
+        images dehydrated tags"): THE SMALL FORM FIRST, as the picture head - a sound kept small is read from the
+        tensor book with the record said beside it; its file only when it is not kept small yet, or changed since.
+        With no warp beside the Eye (the import fails) the file is read as before."""
+        try:
+            from warp2.tags.media.clips import small_clip
+            small = small_clip(path)
+        except ImportError:  # fault: ok - the Eye stands alone without the warp; it reads files then
+            small = None
+        if small is not None and small[1].modality == self.modality:
+            if origin is not None:
+                small[1].origin = origin
+            return small
         if not Path(path).is_file():
             try:
                 from warp2.tags.media.door import MEDIA_DOORS

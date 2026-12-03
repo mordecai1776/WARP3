@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/picture_datasets.py
+# WARP3/warp2/ask/picture_datasets.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/picture_datasets.py
+#  Pathway   : WARP3/warp2/ask/picture_datasets.py
 #  Used by   : warp2/ask/picture_round.py (the search part pulls a page of a
 #              labelled dataset for the subject each round it is not yet
 #              approved).

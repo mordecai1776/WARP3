@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/make_eye.py
+# WARP3/warp2/work/side/make_eye.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/make_eye.py
+#  Pathway   : WARP3/warp2/work/side/make_eye.py
 #  Used by   : warp2/work/side/turns.py.
 #  Uses      : warp2/make/eye_lessons.py (teach), warp2/work/side/step.py.
 #  Description:

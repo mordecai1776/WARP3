@@ -1,7 +1,7 @@
-# WARP2/warp2/wise_men/tests/__init__.py
+# WARP3/warp2/wise_men/tests/__init__.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/wise_men/tests/__init__.py
+#  Pathway   : WARP3/warp2/wise_men/tests/__init__.py
 #  Used by   : pytest (marks the test package).
 #  Uses      : nothing.
 #  Description:

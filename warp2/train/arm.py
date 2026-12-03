@@ -1,7 +1,7 @@
-# WARP2/warp2/train/arm.py
+# WARP3/warp2/train/arm.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/arm.py
+#  Pathway   : WARP3/warp2/train/arm.py
 #  Used by   : warp2/train/runner.py (which arm this training round is in).
 #  Uses      : warp2/settings.py, warp2.util (sha256_hex); stdlib random.
 #  Description:
@@ -46,7 +46,7 @@ CONTROL = "control"
 # weeks of running, while three rounds in four still spend their training on
 # the weighting that is meant to help. Set to 0 to stop measuring and just use
 # the weights; set to 0.5 for the fastest answer and the slowest learning.
-CONTROL_SHARE = fraction("WARP2_CONTROL_SHARE", 0.25, minimum=0.0)
+CONTROL_SHARE = fraction("WARP3_CONTROL_SHARE", 0.25, minimum=0.0)
 
 # How hard to try for a derangement before settling for a rotation. A seeded
 # shuffle lands on a derangement about a third of the time, so twenty tries

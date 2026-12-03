@@ -1,7 +1,7 @@
-# WARP2/design/tests/test_andrews_design.py
+# WARP3/design/tests/test_andrews_design.py
 #
 # ============================================================================
-#  Pathway   : WARP2/design/tests/test_andrews_design.py
+#  Pathway   : WARP3/design/tests/test_andrews_design.py
 #  Used by   : run_tests.py (PREFLIGHT_TESTS — the warp does not start if one
 #              fails); CHECK_FIXES.bat.
 #  Uses      : design/ANDREW_DESIGN.md (his words); projects/behemoth_eye/
@@ -69,7 +69,9 @@ def test_three_flower_points_at_different_angles_on_both_ends():
     folded = [np.sort(np.mod(np.arctan2(*(points[f + 1:f + 7] - points[f]).T), np.pi / 3)) for f in firsts]
     assert not np.allclose(folded[0], folded[1]) and not np.allclose(folded[1], folded[2]), "on different angles"
     assert "_grid(look, PICTURE, flower=True)" in _text(EYE / "painter.py"), "the way out lays the same points"
-    assert 'flower=side.modality == "picture"' in _text(EYE / "concept_cycle.py"), "the way in reads them"
+    # BUILD_LOG 2211: the way in reads them for pictures and a video's frames (flower.FLOWER_MODALITIES).
+    assert "flower=sees_by_flower(side.modality)" in _text(EYE / "concept_cycle.py"), "the way in reads them"
+    assert flower.sees_by_flower("picture") and flower.sees_by_flower("video"), "pictures and video frames"
 
 def test_every_network_is_born_with_one_node():
     """Andrew (muse-540): "It should never start off with more than a single node." """
@@ -95,7 +97,8 @@ def test_pictures_are_seen_through_a_rotated_flower_of_life():
     a = np.sort(np.arctan2(points[1:7, 0] - points[0, 0], points[1:7, 1] - points[0, 1]))
     b = np.sort(np.arctan2(inner[1:7, 0] - inner[0, 0], inner[1:7, 1] - inner[0, 1]))
     assert not np.allclose(a, b, atol=1e-6), "each closer level is rotated"
-    assert 'flower=side.modality == "picture"' in _text(EYE / "concept_cycle.py"), "the Eye reads pictures that way"
+    # BUILD_LOG 2211 (Andrew 2026-11-23 11:53): and each frame of a video the same way.
+    assert "flower=sees_by_flower(side.modality)" in _text(EYE / "concept_cycle.py"), "the Eye reads pictures that way"
     assert "flower=True" in _text(EYE / "painter.py"), "and paints them that way"
 
 
@@ -706,10 +709,12 @@ def test_nothing_is_kept_for_what_is_not_running_and_the_eye_reads_its_pairs_fro
         "a program that is not running now has nothing kept for it"
     assert "max(0, self.most - size)" in owed, "while it runs, only what it may still grow by is kept"
     keeping = _text(EYE / "keeping.py")
-    # four since BUILD_LOG 1570: the three places a pair file is written, and the master and activation layers held apart
-    assert keeping.count("keep_beside(target, data)") == 4, "every place a pair file is written keeps it small beside it"
-    assert "keep_home(path, whole" in keeping and "saved = read_home(path)" in keeping, \
-        "the Eye's own file is kept small beside it and read from the tensor book while it matches (BUILD_LOG 1570)"
+    # four since BUILD_LOG 1570: the three places a pair is written, and the master and activation layers held apart;
+    # since 2026-11-21 ("then do so" - the Eye from its book alone) each is kept ONLY small, with no file
+    assert keeping.count("keep_beside_only(target, ") == 4, "every place a pair is written keeps it only small"
+    assert "torch.save(" not in keeping, "no pair, layer or Eye file is written whole any more"
+    assert "keep_home_only(path, whole" in keeping and "saved = read_home(path)" in keeping, \
+        "the Eye's own file is kept only small and read from the tensor book (BUILD_LOG 1570; 2026-11-21)"
     warp_eye = _text(EYE / "warp_eye.py")
     assert "lambda p: torch.save(" not in warp_eye.replace("_atomic(path, lambda p: torch.save(data, p))", ""), \
         "every torch file the warp's Eye writes goes through _atomic_torch, which keeps it small (BUILD_LOG 1570)"
@@ -839,3 +844,145 @@ def test_ram_adaptation_and_dehydrated_models_and_kg_are_in_and_working():
     assert "small_home=small_home(self.state)" in _text(ROOT / "warp2" / "house" / "tag_lora.py")
 
 
+def test_his_words_on_patterns_grouped_bases_and_the_provable_best_are_kept():
+    """Andrew, 2026-11-13 15:48-17:27: bases and differences "at the node levels and in clusters ... do it all over
+    again until there is no more gain form the system"; "it should be a set of grouped bases"; "the method is just the
+    base we will start with"; "try to get in place the provable best"; "make sure it all goes in the kg". Intention: his
+    words kept; the finder takes a SET of patterns and ends only when a step gains nothing (no depth set); the grouped
+    bases are there; the lane form (the provable best for trained weights, by ZipNN and DFloat11) is a form of the book
+    and the epochs try it before the set-group form. BUILD_LOG 1611c, 1612c, 1613c."""
+    design = _text(ROOT / "design" / "ANDREW_DESIGN.md")
+    for said in ("do it all over again until there is no more gain form the system",
+                 "it should be a set of grouped bases my bad I should have said that",
+                 "You should also have crosses between all of these levels to add further reductions",
+                 "Also the pattern should go over what is already there as well",
+                 "we are looking for patterns to reduce space the method is just the base we will start with",
+                 "try to get in place the provable best",
+                 "ok make sure it all goes in the kg and keep going"):
+        assert said in design, said
+    small = ROOT / "projects" / "behemoth_eye" / "eye" / "held_small"
+    finder = _text(small / "patterns" / "finder.py")
+    assert "def base_patterns() -> list:" in finder and "def find(self, table: Table) -> Found:" in finder
+    assert "if size >= best.size or self.clock.over():" in finder and "depth" not in finder.split("def find")[1]
+    assert "def groups_of(" in _text(small / "patterns" / "grouped_values.py")
+    assert "Lanes.number: Lanes()," in _text(small / "forms.py")
+    # BUILD_LOG 2234 (Andrew 2026-11-24: the warp's own compression; 2026-11-19: no zip anywhere): the lane coder's
+    # place is taken by form 7, tried before the set group in the order a kind starts from.
+    assert "Own.number: Own()," in _text(small / "forms.py")
+    epochs = _text(small / "epochs.py")
+    assert epochs.index("Own.number: lambda: OwnTry(") < epochs.index("SetGroup.number: lambda: self._try_set_group(")
+
+
+def test_the_seed_has_the_whole_eye_and_the_public_kg():
+    """Andrew, 2026-11-25: "It should have the current eye and the public kg"; "I have never said to limit the eye
+    nor not the kg on the public side." Intention: his words kept; the seed turn carries every file of the Eye (the
+    whole models/eye folder - no list of what to leave out) and the whole public feed, signed; a start plants them.
+    BUILD_LOG 2243."""
+    design = _text(ROOT / "design" / "ANDREW_DESIGN.md")
+    assert "It should have the current eye and the public kg" in design
+    assert "I have never said to limit the eye nor not the kg on the public side." in design
+    seed = ROOT / "warp2" / "seed"
+    carried = _text(seed / "carried.py")
+    assert 'EyeCarry(self.state / "models" / "eye"' in carried and "home.feed_of(home.machine)" in carried
+    assert "def files(self) -> list:" in carried and "rglob(\"*\")" in carried
+    assert "def plant(self, root, state, maker: dict, way: str" in carried
+    assert "self._carry()" in _text(seed / "grow.py") and "planted = self._plant()" in _text(seed / "start.py")
+    assert "Code only" not in _text(seed / "publish.py")
+
+
+def test_a_blind_judge_gives_its_tags_at_the_final_evaluation():
+    """Andrew, 2026-11-26: "Then lets go with your decision on 6 and get it like that." (the decision: granite, sight
+    0, gives its tags only at the final evaluation - his 2026-10-16 "the tag phase should be more shifted to the end in
+    one big lump"). Intention: his words kept; a judge with kept sight 0 is not asked its text unless everyone is
+    asked. BUILD_LOG 2256."""
+    design = _text(ROOT / "design" / "ANDREW_DESIGN.md")
+    assert "Then lets go with your decision on 6 and get it like that." in design
+    judges = _text(ROOT / "warp2" / "make" / "judges.py")
+    assert "tags_later = [] if everyone else self._blind(judges)" in judges
+    assert "if model in tags_later and sure is not None:" in judges
+    assert "def _blind(self, judges: list) -> list:" in judges
+
+
+def test_a_folder_to_the_kg_for_the_new_ones_from_this_side():
+    """Andrew, 2026-11-26: "Let's build a folder for all the new ones from this side to go and dehydrated and
+    compressed to the kg from there." Intention: his words kept; WARP3/to_the_kg/ brought into the KG each turn
+    through the warp's own door, proved before it is taken out, his design sent in each time it changes. BUILD_LOG
+    2257."""
+    design = _text(ROOT / "design" / "ANDREW_DESIGN.md")
+    assert "Let's build a folder for all the new ones from this side to go and dehydrated and compressed to the kg from there." in design
+    step = _text(ROOT / "warp2" / "work" / "side" / "to_the_kg.py")
+    assert 'FOLDER = "to_the_kg"' in step and "from warp2.corpus.convert.outside import bring_in" in step
+    assert 'DESIGN = Path("design") / "ANDREW_DESIGN.md"' in step
+    turns = _text(ROOT / "warp2" / "work" / "side" / "turns.py")
+    assert "         ToTheKgStep,\n" in turns
+
+
+def test_always_dehydrated_then_compressed_never_just_compressed():
+    """Andrew, 2026-11-26: "Always dehydrated then compressed never just compressed". Intention: his words kept; the
+    door from outside (and so the folder to the KG) dehydrates every file by the text keeper first and sends nothing
+    to the keeper of what is not text alone. BUILD_LOG 2258."""
+    design = _text(ROOT / "design" / "ANDREW_DESIGN.md")
+    assert "Always dehydrated then compressed never just compressed" in design
+    outside = _text(ROOT / "warp2" / "corpus" / "convert" / "outside.py")
+    assert "every_file=True" in outside and "KindsTurn" not in outside and "def not_text" not in outside
+    keeper = _text(ROOT / "warp2" / "corpus" / "convert" / "state_text.py")
+    assert 'kept = ("bytes", raw, 0)' in keeper and 'if kind not in ("text", "bytes"):' in keeper
+
+
+def test_memory_adapts_moment_to_moment():
+    """Andrew, 2026-11-26: "the ram use should be adaptive and all the models should all be spread out like air llm
+    it should not ever have to paws for ram"; "The memory should be able to be adaptive moment to moment".
+    Intention: his words kept; the part already built is checked - what a process holds and can work out again is
+    told to one keeper (warp2/room/lets_go.py), looked at on every beat (warp2/work/card_beat.py) and let go before
+    any wait (warp2/room/give_back.py). "never pause" is not yet true and is not asserted here. BUILD_LOG 2296, 2297."""
+    design = _text(ROOT / "design" / "ANDREW_DESIGN.md")
+    assert "it should not ever have to paws for ram" in design
+    assert "The memory should be able to be adaptive moment to moment" in design
+    keeper = _text(ROOT / "warp2" / "room" / "lets_go.py")
+    assert "class Holdings" in keeper and "def let_go(" in keeper and "def moment(" in keeper
+    beat = _text(ROOT / "warp2" / "work" / "card_beat.py")
+    assert "from warp2.room.lets_go import moment" in beat
+    give = _text(ROOT / "warp2" / "room" / "give_back.py")
+    assert "from warp2.room.lets_go import HOLDINGS" in give and "HOLDINGS.let_go(" in give   # 2302: let_go(calm=True) - the calm ones go here too
+
+
+def test_nothing_goes_into_the_kg_unless_it_is_dehydrated_and_the_upkeep_checks():
+    """Andrew, 2026-11-28 14:23: "We need to keep the warp files dehydrated."; 14:43: "Everything in the kg should be
+    dehydrated nothing should be able to go into it unless it is dehydrated and there should be a check for
+    nondehydrated things in the upkeep step of the warp"; 15:03: "do it all". Intention: his words kept; the parts
+    built are checked - the upkeep step makes the look for things not dehydrated (BUILD_LOG 2379) and the evidence
+    door keeps nothing with zlib, only a dehydrated part (BUILD_LOG 2381). The gate on the live fact lane is not yet
+    built and is not asserted here."""
+    design = _text(ROOT / "design" / "ANDREW_DESIGN.md")
+    for said in ("We need to keep the warp files dehydrated. Is everything being dehydrated?",
+                 "Everything in the kg should be dehydrated nothing should be able to go into it unless it is dehydrated "
+                 "and there should be a check for nondehydrated things in the upkeep step of the warp",
+                 "(15:03) \"do it all\""):
+        assert said in design, said
+    look = _text(ROOT / "warp2" / "store" / "not_dehydrated.py")
+    assert "def look(state, seconds" in look
+    upkeep = _text(ROOT / "warp2" / "work" / "side" / "keep_kg_small.py")
+    assert "def _check_the_kg(self, clock)" in upkeep and "self._check_the_kg(clock)" in upkeep
+    door = _text(ROOT / "warp2" / "record" / "evidence.py")
+    assert "from warp2.record.evidence_small import kept" in door
+    assert "zlib.compress(" not in door
+    small = _text(ROOT / "warp2" / "record" / "evidence_small.py")
+    assert "class NotDehydrated" in small and "def kept(" in small
+
+
+def test_the_warp_does_not_pause_for_memory_it_adapts_to_what_is_there():
+    """Andrew, 2026-11-29 19:00: "why does it say it was pawsed for memory the memory should not work like that it
+    should adapt to what is there with what it is doing."
+    Intention: his words kept; what was built on them (BUILD_LOG 2439) is checked - the gate between passes never
+    sleeps (no sleep and no while loop in fit_to_the_room), the loop calls it, and a tight turn goes to the steps that
+    size their own work. BUILD_LOG 2490."""
+    design = _text(ROOT / "design" / "ANDREW_DESIGN.md")
+    assert "it should adapt to what is there with what it is doing" in design
+    gate = _text(ROOT / "warp2" / "work" / "memory_gate.py")
+    at = gate.index("def fit_to_the_room(")
+    end = gate.find("\ndef ", at + 1)
+    fit = gate[at:end if end > 0 else len(gate)]
+    loops = [line for line in fit.splitlines() if line.strip().startswith(("while ", "for "))]
+    assert "sleep(" not in fit and not loops, "the gate between passes never waits for memory"
+    assert "from warp2.work.memory_gate import fit_to_the_room" in _text(ROOT / "warp2" / "work" / "loop.py")
+    assert "def _fits_the_room(" in _text(ROOT / "warp2" / "work" / "side" / "turns.py")

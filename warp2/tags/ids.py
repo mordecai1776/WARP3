@@ -1,7 +1,7 @@
-# WARP2/warp2/tags/ids.py
+# WARP3/warp2/tags/ids.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/tags/ids.py
+#  Pathway   : WARP3/warp2/tags/ids.py
 #  Used by   : warp2/tags/{base,tree}.py.
 #  Uses      : warp2/util.py (canonical, sha256_hex).
 #  Description:

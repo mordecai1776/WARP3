@@ -1,7 +1,7 @@
-# WARP2/warp2/train/scratch_state.py
+# WARP3/warp2/train/scratch_state.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/scratch_state.py
+#  Pathway   : WARP3/warp2/train/scratch_state.py
 #  Used by   : warp2/train/centroid_cluster_training.py, projects/master/until.py,
 #              projects/behemoth_eye/eye/warp_eye.py.
 #  Uses      : tempfile, pathlib.
@@ -10,7 +10,7 @@
 #    lives outside the tree, one per process, and is never the real state.
 #  User intention (Andrew, 2026-09-18): "when fixing loose ends, build the
 #    prevention into the system so they cannot recur" — a part with no state
-#    folder wrote into WARP2/state through a bare "state" path.
+#    folder wrote into WARP3/state through a bare "state" path.
 # ============================================================================
 from __future__ import annotations
 

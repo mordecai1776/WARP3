@@ -1,7 +1,7 @@
-# WARP2/warp2/make/step_trust.py
+# WARP3/warp2/make/step_trust.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/make/step_trust.py
+#  Pathway   : WARP3/warp2/make/step_trust.py
 #  Used by   : warp2/make/stage.py (_record — after every judged step),
 #              warp2/make/judges.py (pool, judge — how far a judge is trusted),
 #              warp2/make/tests/test_step_trust.py.

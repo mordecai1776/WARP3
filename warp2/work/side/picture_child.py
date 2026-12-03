@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/picture_child.py
+# WARP3/warp2/work/side/picture_child.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/picture_child.py
+#  Pathway   : WARP3/warp2/work/side/picture_child.py
 #  Used by   : warp2/work/side/images.py (ImagesStep.child / after_child),
 #              warp2/work/side/true_image_lessons.py
 #              (TrueImageLessonsStep.child / after_child),
@@ -13,6 +13,8 @@
 #              projects/behemoth_eye/eye/turn_clock.py (turn — the turn's
 #              clock, opened where the work is), warp2/work/side/eye_facts.py
 #              (TrueImageFacts — written by the runner, into its own store).
+#              projects/behemoth_eye/eye/warp_pictures.py (FROZEN_READ - the
+#              frozen snapshots a practice round read, for its receipt).
 #  Description:
 #    Image practice (practice_centering) and the true-image lessons
 #    (learn_true_image) run in a child process of their own, the same way the
@@ -35,6 +37,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from warp2.record.swallowed import noted
+from warp2.record.child_startup import ChildStartup
 from warp2.work.side.asked_child import ChildShared
 
 
@@ -72,17 +75,26 @@ class PracticeInChild:
     def __init__(self, root, state, seconds: float) -> None:
         """Intention: only paths and the turn's time, so it can be sent to a spawned child."""
         self.root, self.state, self.seconds = str(root), str(state), float(seconds)
+        self.child_startup = ChildStartup(state)
 
     def __call__(self) -> dict:
         """Intention: the very same body the runner ran inline, inside its turn clock, and what it noted handed back."""
+        self.child_startup.mark("child_entry")
         from projects.behemoth_eye.eye.turn_clock import turn
         from warp2.work.side.images import ImagesStep
+        from projects.behemoth_eye.eye.picture_observation import PictureObservation
         shared = PracticeShared(self.root, self.state)
-        with turn(self.seconds):
-            said = ImagesStep(shared).body()
+        with self.child_startup, PictureObservation() as observation:
+            with turn(self.seconds):
+                said = ImagesStep(shared).body()
         notes = shared.loop.mistakes
+        # Intention (BUILD_LOG 2204, Codex 574): the receipt names the frozen evaluation snapshots this round really
+        # read (digest and path, checked by bytes), so a live recovery is told apart from a test passing.
+        from projects.behemoth_eye.eye.warp_pictures import FROZEN_READ
         return {**said, "blocks": shared.ingestor.visual, "mistake_notes": notes.notes,
-                "accepted_notes": notes.accepted, "in_child": True}
+                "accepted_notes": notes.accepted, "in_child": True,
+                "picture_observation": observation.kept(), "frozen_read": FROZEN_READ.taken(),
+                "picture_startup": self.child_startup.kept()}
 
 
 class TrueImageInChild:

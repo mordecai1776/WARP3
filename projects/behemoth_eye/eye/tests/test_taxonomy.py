@@ -1,4 +1,4 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_taxonomy.py
+# WARP3/projects/behemoth_eye/eye/tests/test_taxonomy.py
 """Tests for ConceptTaxonomy, AbilityBalancer, competence gating, and dedicated network verification."""
 import pytest
 from pathlib import Path

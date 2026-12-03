@@ -1,4 +1,4 @@
-# Path: WARP2/projects/adaptive_layers_by_attention/front_rig/wall_matrix.py
+# Path: WARP3/projects/adaptive_layers_by_attention/front_rig/wall_matrix.py
 #
 # Intention (Andrew, 16:36): every grid x every fixed front x every reader, at every
 # data amount, one after another on the one GPU under one dated id. All-data runs go

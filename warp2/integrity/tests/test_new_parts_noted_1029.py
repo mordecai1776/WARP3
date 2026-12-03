@@ -1,7 +1,7 @@
-# WARP2/warp2/integrity/tests/test_new_parts_noted_1029.py
+# WARP3/warp2/integrity/tests/test_new_parts_noted_1029.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/integrity/tests/test_new_parts_noted_1029.py
+#  Pathway   : WARP3/warp2/integrity/tests/test_new_parts_noted_1029.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : warp2/integrity/discipline.py (check: headers and notes).
 #  Description:

@@ -1,7 +1,7 @@
-# WARP2/warp2/decide/standing.py
+# WARP3/warp2/decide/standing.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/decide/standing.py
+#  Pathway   : WARP3/warp2/decide/standing.py
 #  Used by   : warp2/decide/decider.py.
 #  Uses      : stdlib math.
 #  Description:

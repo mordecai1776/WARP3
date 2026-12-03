@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/thread.py
+# WARP3/warp2/ask/thread.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/thread.py
+#  Pathway   : WARP3/warp2/ask/thread.py
 #  Used by   : warp2/ask/window.py, warp2/ask/talk.py, warp2/ask/visual.py
 #              (practice reports go to the image feed).
 #  Uses      : warp2/util.py (ensure_dir, now_iso, atomic_write_bytes),
@@ -155,7 +155,7 @@ class Thread:
         """
         turns = self.load_archive(archive_path) if archive_path else self.recent(limit=1000)
         lines = [
-            "# WARP2 Conversation Export",
+            "# WARP3 Conversation Export",
             f"*Generated: {now_iso()}*\n",
             "---",
         ]

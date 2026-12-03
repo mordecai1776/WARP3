@@ -1,7 +1,7 @@
-# WARP2/warp2/train/synthetic_inflator.py
+# WARP3/warp2/train/synthetic_inflator.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/synthetic_inflator.py
+#  Pathway   : WARP3/warp2/train/synthetic_inflator.py
 #  Used by   : warp2/run.py, warp2/models/model_customizer.py,
 #              warp2/train/dataset.py, warp2/ui/snapshot.py.
 #  Uses      : warp2/train/training_blocks.py, warp2/util.py,

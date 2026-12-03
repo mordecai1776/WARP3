@@ -1,7 +1,7 @@
-# WARP2/warp2/research/tests/test_reading_when_stuck_or_free.py
+# WARP3/warp2/research/tests/test_reading_when_stuck_or_free.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/research/tests/test_reading_when_stuck_or_free.py
+#  Pathway   : WARP3/warp2/research/tests/test_reading_when_stuck_or_free.py
 #  Used by   : pytest.
 #  Uses      : warp2/research/wonder.py, warp2/research/need.py,
 #              warp2/work/queue.py, warp2/store/store.py.

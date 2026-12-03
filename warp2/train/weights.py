@@ -1,7 +1,7 @@
-# WARP2/warp2/train/weights.py
+# WARP3/warp2/train/weights.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/weights.py
+#  Pathway   : WARP3/warp2/train/weights.py
 #  Used by   : warp2/train/runner.py (what each example is worth before the
 #              dataset is written), warp2/train/arm.py (which shuffles them).
 #  Uses      : warp2/train/mistakes.py, warp2/settings.py, warp2/parts/blame.py,
@@ -52,35 +52,35 @@ from warp2.train.mistakes import Mistakes
 # How much a mistake may lift one example above an unremarkable one. Three is
 # the top of the range: a repeatedly refused file ends up worth four ordinary
 # examples, which is a priority and not a replacement of the corpus.
-MISTAKE_LIFT = fraction("WARP2_WEIGHT_MISTAKE_LIFT", 3.0, minimum=0.0)
+MISTAKE_LIFT = fraction("WARP3_WEIGHT_MISTAKE_LIFT", 3.0, minimum=0.0)
 
 # How quickly what is known stops being recent. Seventy-two hours: long enough
 # that a weekend does not erase the week, short enough that this run's evidence
 # outweighs a fortnight-old file.
-HALF_LIFE_HOURS = fraction("WARP2_WEIGHT_HALF_LIFE_HOURS", 72.0, minimum=0.1)
+HALF_LIFE_HOURS = fraction("WARP3_WEIGHT_HALF_LIFE_HOURS", 72.0, minimum=0.1)
 
 # How far age may push an example down. Never to nothing: an old proven file is
 # still true, and a corpus that forgets everything older than a weekend is a
 # corpus that unlearns what it has already been taught.
-OLDEST_WORTH = fraction("WARP2_WEIGHT_OLDEST_WORTH", 0.5, minimum=0.05)
+OLDEST_WORTH = fraction("WARP3_WEIGHT_OLDEST_WORTH", 0.5, minimum=0.05)
 
 # What being about the task in hand is worth, by how close the example is to it.
-SAME_FILE = fraction("WARP2_WEIGHT_SAME_FILE", 4.0, minimum=1.0)
-SAME_FOLDER = fraction("WARP2_WEIGHT_SAME_FOLDER", 2.0, minimum=1.0)
-ELSEWHERE = fraction("WARP2_WEIGHT_ELSEWHERE", 0.5, minimum=0.01)
+SAME_FILE = fraction("WARP3_WEIGHT_SAME_FILE", 4.0, minimum=1.0)
+SAME_FOLDER = fraction("WARP3_WEIGHT_SAME_FOLDER", 2.0, minimum=1.0)
+ELSEWHERE = fraction("WARP3_WEIGHT_ELSEWHERE", 0.5, minimum=0.01)
 
 # How much each round of having already been taught takes off. A file the model
 # has now seen five times is not the thing standing between it and the task.
-TAUGHT_DECAY = fraction("WARP2_WEIGHT_TAUGHT_DECAY", 0.25, minimum=0.0)
-TAUGHT_FLOOR = fraction("WARP2_WEIGHT_TAUGHT_FLOOR", 0.4, minimum=0.05)
+TAUGHT_DECAY = fraction("WARP3_WEIGHT_TAUGHT_DECAY", 0.25, minimum=0.0)
+TAUGHT_FLOOR = fraction("WARP3_WEIGHT_TAUGHT_FLOOR", 0.4, minimum=0.05)
 
 # The attribute that counts how many training rounds an example has been in.
 TAUGHT = "taught_rounds"
 
 # The outer edges of one example's weight, so no single reading can silence the
 # corpus or drown it.
-LEAST = fraction("WARP2_WEIGHT_LEAST", 0.1, minimum=0.001)
-MOST = fraction("WARP2_WEIGHT_MOST", 8.0, minimum=1.0)
+LEAST = fraction("WARP3_WEIGHT_LEAST", 0.1, minimum=0.001)
+MOST = fraction("WARP3_WEIGHT_MOST", 8.0, minimum=1.0)
 
 
 def _when(stamp):

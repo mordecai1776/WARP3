@@ -1,7 +1,7 @@
-# WARP2/warp2/tags/dehydrated/entry_form.py
+# WARP3/warp2/tags/dehydrated/entry_form.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/tags/dehydrated/entry_form.py
+#  Pathway   : WARP3/warp2/tags/dehydrated/entry_form.py
 #  Used by   : warp2/tags/dehydrated/{segment_writer,segment_reader}.py.
 #  Uses      : warp2/tags/dehydrated/{book,time_value}.py; warp2/record/chain.py;
 #              warp2/util.py (canonical, sha256_hex - the chain's own digest); (stdlib) json.

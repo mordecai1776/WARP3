@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_looks_are_read_together.py
+# WARP3/projects/behemoth_eye/eye/tests/test_looks_are_read_together.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/tests/test_looks_are_read_together.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/tests/test_looks_are_read_together.py
 #  Used by   : pytest (warp2/run_tests.py); CHECK_FIXES.bat.
 #  Uses      : eye/tags.py (TagLayer.seen_by_many, _read_many), eye/overlap.py (contributing_many), eye/ladder/looks.py.
 #  Description: many looks of one side read together give the one-look read's numbers exactly — vector and present —

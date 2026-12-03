@@ -1,5 +1,5 @@
-# WARP2/warp2/train/focus.py
-# Pathway   : WARP2/warp2/train/focus.py
+# WARP3/warp2/train/focus.py
+# Pathway   : WARP3/warp2/train/focus.py
 # Used by   : train/runner.py, work/side/step.py, Eye image integration.
 # Uses      : stdlib json/pathlib.
 # Description: reversible, live-read human training focus; no model deletion.

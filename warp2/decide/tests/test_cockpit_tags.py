@@ -1,7 +1,7 @@
-# WARP2/warp2/decide/tests/test_cockpit_tags.py
+# WARP3/warp2/decide/tests/test_cockpit_tags.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/decide/tests/test_cockpit_tags.py
+#  Pathway   : WARP3/warp2/decide/tests/test_cockpit_tags.py
 #  Used by   : pytest, or the plain runner (no fixtures needed).
 #  Uses      : warp2/decide/gate_features.py (features, cockpit_tags),
 #              warp2/work/loop.py (Loop._history_of).

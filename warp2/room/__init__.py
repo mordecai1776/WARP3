@@ -1,7 +1,7 @@
-# WARP2/warp2/room/__init__.py
+# WARP3/warp2/room/__init__.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/room/__init__.py
+#  Pathway   : WARP3/warp2/room/__init__.py
 #  Used by   : warp2/record/supervisor.py (each step's child is fitted to the
 #              room), anything that asks how much memory the WARP may use.
 #  Uses      : warp2/room/{held,budget,peaks,fence,wait}.py.

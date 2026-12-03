@@ -1,7 +1,7 @@
-# WARP2/warp2/builders/entries.py
+# WARP3/warp2/builders/entries.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/builders/entries.py
+#  Pathway   : WARP3/warp2/builders/entries.py
 #  Used by   : warp2/builders/marks.py, warp2/builders/scores.py,
 #              warp2/builders/triage.py, warp2/builders/tests/.
 #  Uses      : docs/BUILD_LOG.md (read); (stdlib) re, datetime, pathlib.
@@ -25,7 +25,9 @@ from pathlib import Path
 
 LOG = "docs/BUILD_LOG.md"
 # Intention: "## 997. Title - 2026-10-30 (Antigravity)" — the number, the title, the date, the author.
-HEADING = re.compile(r"^## (\d+)\.\s+(.*?)\s*(?:[-–—]\s*)?(\d{4}-\d{2}-\d{2})?\s*(?:\(([^()]+)\))?\s*$")
+# Intention (BUILD_LOG 1641c): a builder's own series is written with a letter after the number ("## 1638c."); the
+# number is read without it. Unread, every file such an entry named was "unknown" to the gate (2026-11-14 12:05).
+HEADING = re.compile(r"^## (\d+)[a-z]?\.\s+(.*?)\s*(?:[-–—]\s*)?(\d{4}-\d{2}-\d{2})?\s*(?:\(([^()]+)\))?\s*$")
 # Intention: a path the entry names — a file of the tree, in backticks or bare.
 PATH = re.compile(r"`?((?:warp2|projects|design|docs|eye)/[A-Za-z0-9_./-]+\.(?:py|md|bat|json))`?")
 # Intention: the Eye's files are often named from their own package ("eye/errors/makers.py").
@@ -78,7 +80,7 @@ class LogEntries:
     """Intention: the whole log, entry by entry, oldest first."""
 
     def __init__(self, root) -> None:
-        """Intention: `root` is WARP2/."""
+        """Intention: `root` is WARP3/."""
         self.path = Path(root) / LOG
 
     def all(self) -> list:
@@ -105,3 +107,16 @@ class LogEntries:
     def since(self, number: int) -> list:
         """Intention: the entries after a given number."""
         return [e for e in self.all() if e.number > int(number)]
+
+    def after_line(self, line: int) -> list:
+        """Intention (BUILD_LOG 1641c): the entries written below a given line of the log - the builders number their
+        entries in series of their own that interleave (1650 is written after 1638c), so where an entry stands in the
+        log, not its number, says whether it came after the last good start."""
+        return [e for e in self.all() if e.line > int(line)]
+
+    def lines(self) -> int:
+        """Intention (BUILD_LOG 1641c): how many lines the log has now - where the next entry will start."""
+        try:
+            return len(self.path.read_text(encoding="utf-8", errors="replace").splitlines())
+        except OSError:  # fault: ok no log to count - nothing is in it, so the next entry starts at line 0
+            return 0

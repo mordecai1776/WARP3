@@ -1,7 +1,7 @@
-# WARP2/warp2/webs/proof.py
+# WARP3/warp2/webs/proof.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/webs/proof.py
+#  Pathway   : WARP3/warp2/webs/proof.py
 #  Used by   : warp2/webs/{builder,order,arbiter,oracle}.py.
 #  Uses      : warp2/store/store.py (read only), warp2/webs/home.py,
 #              warp2/tags/grounding.py (the one ladder every fact is graded on).

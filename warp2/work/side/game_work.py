@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/game_work.py
+# WARP3/warp2/work/side/game_work.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/game_work.py
+#  Pathway   : WARP3/warp2/work/side/game_work.py
 #  Used by   : warp2/work/side/games.py (GamesStep, each turn),
 #              warp2/work/side/tests/test_the_game_turn_reads_measures_and_chooses.py.
 #  Uses      : projects/game_builder/{cards,fetch_copy,game_spec,game_measure,

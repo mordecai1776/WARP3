@@ -1,7 +1,7 @@
-# WARP2/warp2/ui/tests/test_ui.py
+# WARP3/warp2/ui/tests/test_ui.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ui/tests/test_ui.py
+#  Pathway   : WARP3/warp2/ui/tests/test_ui.py
 #  Used by   : pytest
 #  Uses      : warp2.ui.*
 #  Description:
@@ -26,7 +26,7 @@ def test_theme_mappings():
 
 
 def test_observer_snapshot_gather(tmp_path: Path, monkeypatch):
-    monkeypatch.setenv("WARP2_RUNTIME_DIR", str(tmp_path / "runtime"))
+    monkeypatch.setenv("WARP3_RUNTIME_DIR", str(tmp_path / "runtime"))
     root = tmp_path / "root"
     state = tmp_path / "state"
     root.mkdir(parents=True)
@@ -77,7 +77,7 @@ def test_the_cockpit_reads_off_the_ui_thread(tmp_path: Path):
         "the painter is gathering again — that is the freeze")
     assert "_latest" in body["_refresh"], "the painter is not using the reading"
     # Intention: WHAT "MOST OF THE TABS ARE EMPTY" WAS (2026-09-20). The code
-    # map builds a second WARP2 machine on the same store the loop is
+    # map builds a second WARP3 machine on the same store the loop is
     # writing to. It was built on the reader's thread, so when it waited, the
     # readings stopped and every tab kept showing the first moment of the
     # run. The map has its own thread now, and does not run while the worker
@@ -116,7 +116,7 @@ def test_cockpit_visual_huds_and_equalizers(tmp_path: Path, monkeypatch):
     import pytest
     from warp2.ui.observer import ObserverWindow
 
-    monkeypatch.setenv("WARP2_RUNTIME_DIR", str(tmp_path / "runtime"))
+    monkeypatch.setenv("WARP3_RUNTIME_DIR", str(tmp_path / "runtime"))
     root = tmp_path / "root"
     state = tmp_path / "state"
     root.mkdir(parents=True)
@@ -237,7 +237,7 @@ def test_cockpit_visual_huds_and_equalizers(tmp_path: Path, monkeypatch):
         app.tree_proj.selection_set(proj_items[0])
         app._on_proj_select()
         assert app._selected_proj_name == "warp2"
-        assert "WARP2" in app.lbl_proj_card_name.cget("text")
+        assert "WARP3" in app.lbl_proj_card_name.cget("text")
 
         # Test project focus in system map
         app._on_proj_focus_map_clicked()

@@ -1,19 +1,22 @@
-# WARP2/warp2/room/tests/test_a_process_short_of_room_gives_its_own_back_first.py
+# WARP3/warp2/room/tests/test_a_process_short_of_room_gives_its_own_back_first.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/room/tests/test_a_process_short_of_room_gives_its_own_back_first.py
+#  Pathway   : WARP3/warp2/room/tests/test_a_process_short_of_room_gives_its_own_back_first.py
 #  Used by   : pytest.
 #  Uses      : warp2/room/give_back.py (OwnMemory); warp2/work/memory_gate.py
 #              (wait_for_headroom).
 #  Description:
-#    A process short of room gives its own memory back before it waits: when
-#    that makes the room it does not wait at all; when it does not, it waits
-#    and gives back again at each look; with room there to begin with, nothing
-#    is given back. A real process that held memory it no longer points at
-#    holds less in RAM after giving back.
+#    A process short of room gives its own memory back first: when that makes
+#    the room it says so and the pass goes on; WHEN IT DOES NOT, IT STILL DOES
+#    NOT WAIT (BUILD_LOG 2439) - it says the room is tight and the pass goes on
+#    with the work that sizes itself to the room. With room there to begin
+#    with, nothing is given back. A real process that held memory it no longer
+#    points at holds less in RAM after giving back.
 #  User intention (Andrew, 2026-11-10 04:14): "Why does the gui show it is
 #    waiting for memory it should be adaptive" - 04:18: "Fix it".
-#    (BUILD_LOG 1493.)
+#    (BUILD_LOG 1493.) 2026-11-29 19:00: "why does it say it was pawsed for
+#    memory the memory should not work like that it should adapt to what is
+#    there with what it is doing" (BUILD_LOG 2439).
 # ============================================================================
 from __future__ import annotations
 
@@ -47,41 +50,56 @@ def _gate(monkeypatch, machine: dict, floor: int) -> None:
     monkeypatch.setattr(memory_gate.time, "sleep", lambda seconds: None)
 
 
-def test_giving_back_that_makes_the_room_means_no_wait(monkeypatch, capsys):
+def test_giving_back_that_makes_the_room_says_so_and_the_pass_goes_on(monkeypatch, capsys):
     machine = {"free": 2343 * MB}
     _gate(monkeypatch, machine, 2698 * MB)
     own = Giver(machine, 839 * MB)
-    assert memory_gate.wait_for_headroom(SimpleNamespace(raised=lambda: False), own=own) == ""
+    assert memory_gate.fit_to_the_room(SimpleNamespace(raised=lambda: False), own=own) == ""
     said = capsys.readouterr().out
     assert own.times == 1
-    assert "Low free RAM (2343 MB)" in said and "gave back 839 MB of its own, which made the room" in said
-    assert "RAM recovered (3182 MB free)" in said
+    assert "Room was tight (2343 MB free RAM against 2698 MB" in said
+    assert "gave back 839 MB of its own, which made the room; the pass goes on." in said
+    assert "waiting" not in said
 
 
-def test_still_short_it_waits_and_gives_back_again_at_each_look(monkeypatch, capsys):
+def test_still_short_it_does_not_wait_the_pass_goes_on_with_what_fits(monkeypatch, capsys):
+    # Intention (Andrew, 2026-11-29 19:00): THIS IS THE WHOLE CHANGE. The room is short, giving back did not make
+    # it, and the process does not sleep on memory that is not its own to give: it says the room is tight and the
+    # pass takes the steps that size themselves to it (warp2/work/side/turns.py:_fits_the_room).
     machine = {"free": 500 * MB}
     _gate(monkeypatch, machine, 2000 * MB)
-    monkeypatch.setattr(memory_gate, "BOUNDARY_SECONDS", 0.0)
-    own = Giver(machine, 400 * MB)
-    assert memory_gate.wait_for_headroom(SimpleNamespace(raised=lambda: False), boundary=lambda: "", own=own) == ""
+    own = Giver(machine, 100 * MB)
+    slept = []
+    monkeypatch.setattr(memory_gate.time, "sleep", lambda seconds: slept.append(seconds))
+    assert memory_gate.fit_to_the_room(SimpleNamespace(raised=lambda: False), boundary=lambda: "", own=own) == ""
     said = capsys.readouterr().out
-    assert "still short, so waiting" in said
-    assert own.times > 1 and machine["free"] >= 2000 * MB
-    assert "RAM recovered" in said
+    assert slept == [] and own.times == 1                      # one giving back, and no sleeping at all
+    assert "Room is tight (600 MB free against 2000 MB" in said
+    assert "the pass runs the work that sizes itself to the room." in said
+    assert "waiting" not in said and "Paused" not in said
+
+
+def test_a_reload_asked_for_while_the_room_is_made_is_taken_up(monkeypatch, capsys):
+    machine = {"free": 500 * MB}
+    _gate(monkeypatch, machine, 2000 * MB)
+    assert memory_gate.fit_to_the_room(SimpleNamespace(raised=lambda: False), boundary=lambda: "reload",
+                                       own=Giver(machine, 0)) == "reload"
 
 
 def test_with_room_there_nothing_is_given_back(monkeypatch, capsys):
     machine = {"free": 3000 * MB}
     _gate(monkeypatch, machine, 2000 * MB)
     own = Giver(machine, 400 * MB)
-    assert memory_gate.wait_for_headroom(SimpleNamespace(raised=lambda: False), own=own) == ""
+    assert memory_gate.fit_to_the_room(SimpleNamespace(raised=lambda: False), own=own) == ""
     assert own.times == 0 and capsys.readouterr().out == ""
 
 
-def test_a_stop_still_ends_the_wait(monkeypatch):
+def test_a_stop_still_ends_the_pass_loop(monkeypatch):
     machine = {"free": 100 * MB}
     _gate(monkeypatch, machine, 2000 * MB)
-    assert memory_gate.wait_for_headroom(SimpleNamespace(raised=lambda: True), own=Giver(machine, 0)) == "ALL_STOP is raised"
+    assert memory_gate.fit_to_the_room(SimpleNamespace(raised=lambda: True), own=Giver(machine, 0)) == "ALL_STOP is raised"
+    # Intention: the old name still works, and does the new thing (BUILD_LOG 2439).
+    assert memory_gate.wait_for_headroom is memory_gate.fit_to_the_room
 
 
 def test_a_real_process_says_what_it_held_before_and_after():

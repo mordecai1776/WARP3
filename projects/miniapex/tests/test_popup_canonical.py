@@ -1,5 +1,5 @@
-# WARP2/projects/miniapex/tests/test_popup_canonical.py
-# Pathway   : WARP2/projects/miniapex/tests/test_popup_canonical.py
+# WARP3/projects/miniapex/tests/test_popup_canonical.py
+# Pathway   : WARP3/projects/miniapex/tests/test_popup_canonical.py
 # Used by   :
 # Uses      :
 # Description: Canonical tests ensuring the popup block behaves as expected within the ApexSystem.

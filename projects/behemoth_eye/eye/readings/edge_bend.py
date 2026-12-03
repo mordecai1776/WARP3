@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/readings/edge_bend.py
+# WARP3/projects/behemoth_eye/eye/readings/edge_bend.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/readings/edge_bend.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/readings/edge_bend.py
 #  Used by   : eye/picture_head/head_readings.py (on the shared shelf as
 #              "edge bend"), readings/tests/test_edge_bend.py.
 #  Uses      : numpy, eye/errors/lens_bending.py (_read — bilinear reads).

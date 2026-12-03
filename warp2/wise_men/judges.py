@@ -1,7 +1,7 @@
-# WARP2/warp2/wise_men/judges.py
+# WARP3/warp2/wise_men/judges.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/wise_men/judges.py
+#  Pathway   : WARP3/warp2/wise_men/judges.py
 #  Used by   : warp2/wise_men/rounds.py (WiseRound).
 #  Uses      : the fleet it is given (names), the roster entries it is given
 #              (warp2/models/roster.py read), the ledger it is given

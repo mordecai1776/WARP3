@@ -1,7 +1,7 @@
-# WARP2/warp2/record/tests/test_late_stacks_are_read_safely.py
+# WARP3/warp2/record/tests/test_late_stacks_are_read_safely.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/record/tests/test_late_stacks_are_read_safely.py
+#  Pathway   : WARP3/warp2/record/tests/test_late_stacks_are_read_safely.py
 #  Used by   : pytest (CHECK_FIXES.bat).
 #  Uses      : warp2/record/supervisor.py (Supervisor, LateStacks);
 #              warp2/record/tests/test_supervisor.py (_supervisor).

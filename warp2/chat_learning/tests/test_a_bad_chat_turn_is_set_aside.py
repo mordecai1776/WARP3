@@ -1,7 +1,7 @@
-# WARP2/warp2/chat_learning/tests/test_a_bad_chat_turn_is_set_aside.py
+# WARP3/warp2/chat_learning/tests/test_a_bad_chat_turn_is_set_aside.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/chat_learning/tests/test_a_bad_chat_turn_is_set_aside.py
+#  Pathway   : WARP3/warp2/chat_learning/tests/test_a_bad_chat_turn_is_set_aside.py
 #  Used by   : pytest.
 #  Uses      : warp2/chat_learning/{turns,learning}.py.
 #  Description:

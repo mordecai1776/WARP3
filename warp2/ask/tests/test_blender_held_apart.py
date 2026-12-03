@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/tests/test_blender_held_apart.py
+# WARP3/warp2/ask/tests/test_blender_held_apart.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/tests/test_blender_held_apart.py
+#  Pathway   : WARP3/warp2/ask/tests/test_blender_held_apart.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : warp2/ask/blender_held_apart.py, warp2/ask/all_pictures.py,
 #              projects/behemoth_eye/eye/errors/faint_held_apart.py; PIL.

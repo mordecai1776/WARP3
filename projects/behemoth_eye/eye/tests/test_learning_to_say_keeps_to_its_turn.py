@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_learning_to_say_keeps_to_its_turn.py
+# WARP3/projects/behemoth_eye/eye/tests/test_learning_to_say_keeps_to_its_turn.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/tests/test_learning_to_say_keeps_to_its_turn.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/tests/test_learning_to_say_keeps_to_its_turn.py
 #  Used by   : pytest (CHECK_FIXES.bat).
 #  Uses      : projects/behemoth_eye/eye/warp_eye.py (WarpEye: learn_to_say,
 #              _within_turn, _recheck), eye/eye.py (Eye.within — the turn's
@@ -9,9 +9,10 @@
 #  Description:
 #    Teaching the Eye to say an answer works out a quiet look per word of
 #    every answer it still cannot say. Inside a turn whose time has run out,
-#    only the new answer is worked out and taught; the kept answers not
-#    reached keep their lessons and go to the front of the set, so the next
-#    lesson reaches them. With no turn, every answer is taught, as before.
+#    only the shortest answer it cannot say is worked out and taught
+#    (BUILD_LOG 2470: shortest first, not newest first); the rest keep their
+#    lessons and wait their turn. With no turn, every answer is taught.
+#  2026-12-02 (BUILD_LOG 2533): the first test brought into line with 2470.
 #  User intention (Andrew, 2026-10-02): "long waits for a possible failure
 #    are not acceptable — split work into more small directed parts".
 #    Measured 2026-11-02: one train_chat turn ran past two hours inside
@@ -67,18 +68,19 @@ def _prompt(warp):
     return warp.piece([{"name": "user", "weight": 1.0, "says": "hi there", "holds": []}], WEB)
 
 
-def test_a_turn_that_has_ended_teaches_only_the_new_answer():
+def test_a_turn_that_has_ended_teaches_only_the_shortest_answer():
+    # Intention (BUILD_LOG 2470, then 2533): the shortest answer it still cannot say goes first, not the newest.
+    # Inside a turn that has ended, only that one is worked out and taught; the rest, the new answer among them,
+    # keep their lessons and wait their turn. Nothing is thrown away.
     warp, speaker = _warp()
     prompt = _prompt(warp)
     with warp.eye.within(1e-6):
         time.sleep(0.1)  # Intention: past the clock on any machine (Windows reads time.monotonic in ~16 ms ticks).
         warp.learn_to_say(prompt, ["hello", "friend"])
-    assert warp.built == [("hello", "friend")]
-    assert speaker.taught[:2] == ["hello", "friend"] and "one" not in speaker.taught
+    assert warp.built == [("one",)]
+    assert speaker.taught[:1] == ["one"] and "hello" not in speaker.taught
     kept = {tuple(e["words"]): e["lessons"] for e in warp.to_say}
-    assert kept == {("one",): 4, ("two", "words"): 3, ("three",): 2, ("hello", "friend"): 1}
-    # Intention: the answers not reached are first now, so the next lesson starts with them.
-    assert [e["words"] for e in warp.to_say][:3] == [["one"], ["two", "words"], ["three"]]
+    assert kept == {("one",): 5, ("two", "words"): 3, ("three",): 2, ("hello", "friend"): 0}
 
 
 def test_with_no_turn_every_answer_is_taught_as_before():

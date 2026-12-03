@@ -1,7 +1,7 @@
-# WARP2/warp2/record/tests/test_cascade.py
+# WARP3/warp2/record/tests/test_cascade.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/record/tests/test_cascade.py
+#  Pathway   : WARP3/warp2/record/tests/test_cascade.py
 #  Used by   : pytest.
 #  Uses      : warp2/record/cascade.py, warp2/record/stop.py.
 #  Description:
@@ -153,7 +153,7 @@ def test_the_ceiling_stops_a_runaway_before_the_stack_does():
 
 
 def test_nothing_emits_under_a_halt(tmp_path, monkeypatch):
-    monkeypatch.setenv("WARP2_RUNTIME_DIR", str(tmp_path / "runtime"))
+    monkeypatch.setenv("WARP3_RUNTIME_DIR", str(tmp_path / "runtime"))
     stop = Stop(mirror=tmp_path / "stop.flag")
     cascade = Cascade(stop=stop)
     seen, run = _counting()

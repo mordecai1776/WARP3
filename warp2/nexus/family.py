@@ -1,7 +1,7 @@
-# WARP2/warp2/nexus/family.py
+# WARP3/warp2/nexus/family.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/nexus/family.py
+#  Pathway   : WARP3/warp2/nexus/family.py
 #  Used by   : warp2/nexus/{coins,here}.py, warp2/nexus/tests/.
 #  Uses      : warp2/nexus/levels.py (Standing, level_named), warp2/util.py
 #              (atomic_write_bytes); cryptography (Ed25519); stdlib json.

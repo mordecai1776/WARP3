@@ -1,5 +1,5 @@
-# WARP2/warp2/research/tests/test_papers.py
-# Pathway   : WARP2/warp2/research/tests/test_papers.py
+# WARP3/warp2/research/tests/test_papers.py
+# Pathway   : WARP3/warp2/research/tests/test_papers.py
 # Used by   : pytest.
 # Uses      : academic providers, research pipeline, temporary store.
 # Description: Provider failure, metadata and budget regression coverage.

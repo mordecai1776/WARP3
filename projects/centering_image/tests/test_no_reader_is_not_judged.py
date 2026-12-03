@@ -1,7 +1,7 @@
-# WARP2/projects/centering_image/tests/test_no_reader_is_not_judged.py
+# WARP3/projects/centering_image/tests/test_no_reader_is_not_judged.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/centering_image/tests/test_no_reader_is_not_judged.py
+#  Pathway   : WARP3/projects/centering_image/tests/test_no_reader_is_not_judged.py
 #  Used by   : pytest (the centering_image test run).
 #  Uses      : projects/centering_image/readers.py (test_searched_image).
 #  Description:

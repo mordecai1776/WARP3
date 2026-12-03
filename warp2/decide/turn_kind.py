@@ -1,7 +1,7 @@
-# WARP2/warp2/decide/turn_kind.py
+# WARP3/warp2/decide/turn_kind.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/decide/turn_kind.py
+#  Pathway   : WARP3/warp2/decide/turn_kind.py
 #  Used by   : warp2/ask/talk.py.
 #  Uses      : stdlib re.
 #  Description:

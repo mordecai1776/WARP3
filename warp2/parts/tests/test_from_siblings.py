@@ -1,7 +1,7 @@
-# WARP2/warp2/parts/tests/test_from_siblings.py
+# WARP3/warp2/parts/tests/test_from_siblings.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/parts/tests/test_from_siblings.py
+#  Pathway   : WARP3/warp2/parts/tests/test_from_siblings.py
 #  Used by   : pytest.
 #  Uses      : warp2/parts/{from_siblings,patterns,builder,skeleton}.py.
 #  Description:

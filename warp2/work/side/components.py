@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/components.py
+# WARP3/warp2/work/side/components.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/components.py
+#  Pathway   : WARP3/warp2/work/side/components.py
 #  Used by   : warp2/work/side/turns.py (ORDER).
 #  Uses      : warp2/capability/components.py (ComponentBook, ComponentSearch), projects/behemoth_eye/eye/grown.py
 #              (Grown), projects/behemoth_eye/eye/warp_eye.py (EyeBook), warp2/work/side/step.py,

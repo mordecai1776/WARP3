@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/hierarchy/summary.py
+# WARP3/projects/behemoth_eye/eye/hierarchy/summary.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/hierarchy/summary.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/hierarchy/summary.py
 #  Used by   : eye/warp_eye.py (WarpEye.save writes it beside the Eye, as
 #              state/models/eye/hierarchy.json), state/diagnostics/probes/
 #              eye_hierarchy_probe.py, warp2/app/pages/eye_tree.py (reads the
@@ -31,6 +31,13 @@
 #    Each write now works out mixes, oldest first, for no longer than the
 #    time since the last write's mixes ended, so mixes never take more than
 #    half the time; the rest wait their turn and the last ones found are shown.
+#    ONLY THE NAMES THAT MOVED (2026-11-18, BUILD_LOG 1721): when the sets
+#    move, only names whose own count of looks moved since their mix was
+#    worked out come due — not every name.
+#    KEPT WHEN NOTHING MOVED (2026-11-23, BUILD_LOG 2214): given `kept`
+#    (hierarchy/kept_relations.py), a side's relations are copied from the
+#    last hierarchy.json when their key is the same - 452 MB made again in
+#    ~100 s of every save while the book had not moved.
 #  User intention (Andrew, 2026-09-25): "Add an Eye tree tab" — "The shown
 #    data needs to be pruned out to what is needed to understand with more
 #    of a visuals centered concept".
@@ -58,30 +65,68 @@ def each_standing(book):
             yield [names[i], names[j], round(float(table["value"][i, j]), 4), round(float(table["shared"][i, j]), 1)]
 
 
-def mixes(book, before: dict = None, clock=time.time) -> dict:
+def looks_of(book) -> dict:
+    """How many looks each name has taken in (learned-from plus held-back): {name: count}; None when the book cannot say.
+
+    Intention (2026-11-18, BUILD_LOG 1721): a name's own relations are
+    written only in the sets of looks it was in, and each such set adds to
+    its count — so a count that has not moved since its mix was worked out
+    says its own relations have not moved either.
+    """
+    out = {}
+    for gram in (book.train, getattr(book, "held", None)):
+        single = getattr(gram, "single", None) if gram is not None else None
+        index = getattr(gram, "index", None) if gram is not None else None
+        if single is None or index is None or "n" not in single:
+            return None
+        counts = single["n"].tolist()
+        for name, i in index.items():
+            out[name] = round(out.get(name, 0.0) + float(counts[i]), 4)
+    return out
+
+
+def mixes(book, before: dict = None, clock=time.time, work: bool = True) -> dict:
     """Each name's proven mix, {name: {part: weight}} with how much of the held-back looks it explains, and which names wait their turn.
 
-    Returns {"mixes", "mixes_sets", "mixes_left", "mixes_ended"}. Intention
+    Returns {"mixes", "mixes_sets", "mixes_left", "mixes_ended",
+    "mixes_looks", "mixes_due", "mixes_seconds"}. Intention
     (Andrew, 2026-11-08: "It says its still not running fix it"; BUILD_LOG
     1445): carried over while the relations are unchanged. When they have
-    moved, every name is due again: names still waiting keep their place at
-    the front, the ones just worked out go to the back, so every name comes
+    moved, the names whose own looks moved since their mix was worked out
+    are due again (BUILD_LOG 1721, 2026-11-18: before, EVERY name came due
+    whenever any set moved — about 3,555 names, 6 of 11 samples of a
+    37-minute save; that was a builder's rule, not Andrew's word, muse-1975).
+    A name never worked out under a count, or a book that cannot say its
+    counts, is due as before. Names still waiting keep their place at the
+    front, the ones just worked out go to the back, so every due name comes
     round. One write works on them only as long as the time since the last
     write's mixes ended (at least one name) — a calculable share, never a
     set number — so the Eye's save hands control back instead of holding the
-    runner for hours. `clock` is how time is read, so a test can say it.
+    runner for hours. `mixes_due` and `mixes_seconds` say how many came due
+    this write and how long the mixes took, so a slow save shows its share.
+    `clock` is how time is read, so a test can say it.
     """
     before = before or {}
     names = list(book.train.names)
     here = set(names)
     out = {n: v for n, v in (before.get("mixes") or {}).items() if n in here}
     left = [n for n in before.get("mixes_left", []) if n in here]
+    counts = looks_of(book)
+    seen = {n: c for n, c in (before.get("mixes_looks") or {}).items() if n in here}
+    due = 0
     if before.get("mixes_sets", before.get("sets")) != book.sets:
         waiting = set(left)
-        left = left + [n for n in names if n not in waiting]
+        moved = [n for n in names if n not in waiting
+                 and (counts is None or n not in seen or seen[n] != counts.get(n))]
+        due = len(moved)
+        left = left + moved
     ended = before.get("mixes_ended")
-    if not left:
-        return {"mixes": out, "mixes_sets": book.sets, "mixes_left": [], "mixes_ended": ended}
+    # Intention (BUILD_LOG 2135; 2026-11-20 06:31 exit_stacks.txt): `work` False when the process is ending - no
+    # new mix is worked out, every due name keeps its place for the next process, so the ending write never holds
+    # the runner past the watcher's patience (it was still in combined_corr 120 s after the run ended).
+    if not left or not work:
+        return {"mixes": out, "mixes_sets": book.sets, "mixes_left": left, "mixes_ended": ended,
+                "mixes_looks": seen, "mixes_due": due, "mixes_seconds": 0.0}
     started = clock()
     allowance = started - float(ended) if ended else 0.0
     while left:
@@ -92,16 +137,26 @@ def mixes(book, before: dict = None, clock=time.time) -> dict:
                          "held": round(found["held"], 4)}
         else:
             out.pop(name, None)
+        if counts is not None and name in counts:
+            seen[name] = counts[name]
         if clock() - started >= allowance:
             break
-    return {"mixes": out, "mixes_sets": book.sets, "mixes_left": left, "mixes_ended": clock()}
+    finished = clock()
+    return {"mixes": out, "mixes_sets": book.sets, "mixes_left": left, "mixes_ended": finished,
+            "mixes_looks": seen, "mixes_due": due, "mixes_seconds": round(finished - started, 3)}
 
 
-def side(book, hierarchy, before: dict = None, streamed: bool = False) -> dict:
-    """Intention: one side's tree, relations, mixes and steadiness."""
+def side(book, hierarchy, before: dict = None, streamed: bool = False, work: bool = True, kept=None,
+         name: str = "") -> dict:
+    """Intention: one side's tree, relations, mixes and steadiness; `work` False carries the mixes over unworked;
+    `kept` (BUILD_LOG 2214) gives a streamed side's relations copied from the last write when nothing moved."""
+    if streamed and kept is not None:
+        relations = kept.of(name, book)
+    else:
+        relations = each_standing(book) if streamed else standing(book)
     return {"tree": hierarchy.tree.as_dict() if hierarchy.tree is not None else None,
-            "relations": each_standing(book) if streamed else standing(book),
-            **mixes(book, before),
+            "relations": relations,
+            **mixes(book, before, work=work),
             "sets": book.sets, "gap": book.gaps.get("mean", 0.0),
             "builds": hierarchy.rebuild.builds, "moved": hierarchy.rebuild.moved,
             "pairs_made": sum(1 for n in hierarchy.tree.walk() if n.pair) if hierarchy.tree is not None else 0}
@@ -123,13 +178,15 @@ def space(eye, before: dict = None) -> dict:
             "current": True, "deferred_pairs": 0, "measured_at": time.time()}
 
 
-def summary(eye, before: dict = None, streamed: bool = False) -> dict:
-    """Intention: both sides, as the window reads them, the scale, each model's link to the layer, and when it was written."""
+def summary(eye, before: dict = None, streamed: bool = False, work: bool = True, kept=None) -> dict:
+    """Intention: both sides, as the window reads them, the scale, each model's link to the layer, and when it was
+    written; `work` False (the process is ending) works out no new mix; `kept` as in side()."""
     before = before or {}
-    concepts = side(eye.concept_relations, eye.concept_hierarchy, before.get("concepts"), streamed)
+    concepts = side(eye.concept_relations, eye.concept_hierarchy, before.get("concepts"), streamed, work, kept,
+                    "concepts")
     concepts["space"] = space(eye, (before.get("concepts") or {}).get("space"))
     concepts["link"] = links(eye.concept_link)
-    actions = side(eye.action_relations, eye.action_hierarchy, before.get("actions"), streamed)
+    actions = side(eye.action_relations, eye.action_hierarchy, before.get("actions"), streamed, work, kept, "actions")
     link = getattr(eye, "action_link", None)
     actions["link"] = links(link) if link is not None else {}
     return {"written": time.time(), "concepts": concepts, "actions": actions, "tasks": tasks_of(eye)}

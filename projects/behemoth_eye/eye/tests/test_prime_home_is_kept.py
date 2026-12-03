@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_prime_home_is_kept.py
+# WARP3/projects/behemoth_eye/eye/tests/test_prime_home_is_kept.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/tests/test_prime_home_is_kept.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/tests/test_prime_home_is_kept.py
 #  Used by   : CHECK_FIXES.bat; pytest.
 #  Uses      : eye/prime_space.py; torch.
 #  Description:

@@ -1,7 +1,7 @@
-# WARP2/warp2/tags/dehydrated/tests/test_the_warp_reads_the_small_form_first.py
+# WARP3/warp2/tags/dehydrated/tests/test_the_warp_reads_the_small_form_first.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/tags/dehydrated/tests/test_the_warp_reads_the_small_form_first.py
+#  Pathway   : WARP3/warp2/tags/dehydrated/tests/test_the_warp_reads_the_small_form_first.py
 #  Used by   : pytest.
 #  Uses      : warp2/record/journal.py, warp2/tags/lane.py,
 #              warp2/tags/dehydrated/{lane_source,segment_reader,book,

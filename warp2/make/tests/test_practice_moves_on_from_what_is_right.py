@@ -1,7 +1,7 @@
-# WARP2/warp2/make/tests/test_practice_moves_on_from_what_is_right.py
+# WARP3/warp2/make/tests/test_practice_moves_on_from_what_is_right.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/make/tests/test_practice_moves_on_from_what_is_right.py
+#  Pathway   : WARP3/warp2/make/tests/test_practice_moves_on_from_what_is_right.py
 #  Used by   : pytest.
 #  Uses      : warp2/make/practice.py (eye, turn), warp2/make/ledger.py;
 #              projects/behemoth_eye/eye/warp_eye.py (EyeBook, stubbed).

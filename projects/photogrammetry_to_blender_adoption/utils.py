@@ -1,7 +1,7 @@
-# WARP2/projects/photogrammetry_to_blender_adoption/utils.py
+# WARP3/projects/photogrammetry_to_blender_adoption/utils.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/photogrammetry_to_blender_adoption/utils.py
+#  Pathway   : WARP3/projects/photogrammetry_to_blender_adoption/utils.py
 #  Used by   : uncertainty_visualization.py, validation_and_roundtrip.py, tests.
 #  Uses      : json, math, pathlib, typing.
 #  Description:

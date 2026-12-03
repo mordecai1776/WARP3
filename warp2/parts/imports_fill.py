@@ -1,7 +1,7 @@
-# WARP2/warp2/parts/imports_fill.py
+# WARP3/warp2/parts/imports_fill.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/parts/imports_fill.py
+#  Pathway   : WARP3/warp2/parts/imports_fill.py
 #  Used by   : warp2/parts/builder.py (after the parts are joined).
 #  Uses      : warp2/gate/checks.py (which names have no source),
 #              warp2/gate/mend.py (the one import each can only mean).

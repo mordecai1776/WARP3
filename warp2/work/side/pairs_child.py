@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/pairs_child.py
+# WARP3/warp2/work/side/pairs_child.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/pairs_child.py
+#  Pathway   : WARP3/warp2/work/side/pairs_child.py
 #  Used by   : warp2/work/side/pairs.py (PairsStep.child).
 #  Uses      : warp2/train/block_pairs.py (BlockPairs.teach).
 #  Description:

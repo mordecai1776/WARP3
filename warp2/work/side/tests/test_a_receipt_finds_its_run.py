@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/tests/test_a_receipt_finds_its_run.py
+# WARP3/warp2/work/side/tests/test_a_receipt_finds_its_run.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/tests/test_a_receipt_finds_its_run.py
+#  Pathway   : WARP3/warp2/work/side/tests/test_a_receipt_finds_its_run.py
 #  Used by   : pytest; CHECK_FIXES.bat; the Linux runner (no pytest needed).
 #  Uses      : warp2/work/side/picture_device.py (run_of_receipt, ledger_path).
 #  Description:

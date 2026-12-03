@@ -1,7 +1,7 @@
-# WARP2/warp2/research/tests/test_sources.py
+# WARP3/warp2/research/tests/test_sources.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/research/tests/test_sources.py
+#  Pathway   : WARP3/warp2/research/tests/test_sources.py
 #  Used by   : pytest.
 #  Uses      : warp2/research/sources.py (gather, PLACES).
 #  Description:

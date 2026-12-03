@@ -1,7 +1,7 @@
-# WARP2/projects/image_video_to_blender/eye_model.py
+# WARP3/projects/image_video_to_blender/eye_model.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/image_video_to_blender/eye_model.py
+#  Pathway   : WARP3/projects/image_video_to_blender/eye_model.py
 #  Used by   : projects/image_video_to_blender/random_training.py,
 #              projects/photogrammetry_to_blender_adoption/random_materials.py.
 #  Uses      : projects/behemoth_eye/eye/warp_pictures.py (EyePictures — the

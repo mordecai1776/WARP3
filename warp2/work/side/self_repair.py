@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/self_repair.py
+# WARP3/warp2/work/side/self_repair.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/self_repair.py
+#  Pathway   : WARP3/warp2/work/side/self_repair.py
 #  Used by   : warp2/work/side/turns.py (SideTurns._run, after a side step fails).
 #  Uses      : warp2/work/queue.py (WorkQueue.offer, Refused), the loop's store
 #              (assert_fact), warp2/work/side/shared.py (tell),

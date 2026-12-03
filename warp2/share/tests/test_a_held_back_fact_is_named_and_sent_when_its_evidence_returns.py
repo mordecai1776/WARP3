@@ -1,7 +1,7 @@
-# WARP2/warp2/share/tests/test_a_held_back_fact_is_named_and_sent_when_its_evidence_returns.py
+# WARP3/warp2/share/tests/test_a_held_back_fact_is_named_and_sent_when_its_evidence_returns.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/share/tests/test_a_held_back_fact_is_named_and_sent_when_its_evidence_returns.py
+#  Pathway   : WARP3/warp2/share/tests/test_a_held_back_fact_is_named_and_sent_when_its_evidence_returns.py
 #  Used by   : CHECK_FIXES.bat; pytest.
 #  Uses      : warp2/share/feed.py (FeedWriter), warp2/share/held.py (HeldBack),
 #              warp2/share/home.py (ShareHome), warp2/share/sides_view.py
@@ -51,7 +51,7 @@ class _Lane:
 
 def test_a_held_back_fact_is_named_then_sent_once_its_evidence_is_back(tmp_path):
     """Intention: held and named on the first turn, sent whole on the turn after the blob returns, then not again."""
-    home = ShareHome(tmp_path / "WARP2", tmp_path / "state", machine="a", share_dir=tmp_path / "share")
+    home = ShareHome(tmp_path / "WARP3", tmp_path / "state", machine="a", share_dir=tmp_path / "share")
     sides = ShareSides({"concept:cat": PUBLIC})
     lane = _Lane()
     first = FeedWriter(lane, home, sides=sides).write(3600.0)

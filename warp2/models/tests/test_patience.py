@@ -1,7 +1,7 @@
-# WARP2/warp2/models/tests/test_patience.py
+# WARP3/warp2/models/tests/test_patience.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/models/tests/test_patience.py
+#  Pathway   : WARP3/warp2/models/tests/test_patience.py
 #  Used by   : pytest (RUN_TESTS.bat).
 #  Uses      : warp2/models/patience.py, warp2/models/still_here.py,
 #              warp2/models/backends.py (command_model), warp2/models/inference.py.

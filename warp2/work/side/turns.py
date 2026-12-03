@@ -1,18 +1,21 @@
-# WARP2/warp2/work/side/turns.py
+# WARP3/warp2/work/side/turns.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/turns.py
+#  Pathway   : WARP3/warp2/work/side/turns.py
 #  Used by   : warp2/work/loop.py (Loop.run, once per pass).
-#  Uses      : warp2/work/side/{shared,asked,depth_lessons,true_image_lessons,images,triage,games,code,make_code,house_steps,logic,maths,fleet,
-#              proofs,pairs,eye,chat,wise_men,inflate,builds,models_life,gate_candles,break_down,refine,turn_book,blender,capability,make_eye,tag_catchup,practice,doctor,assemble_webs,tag_types,keep_outputs,raw_capture_backlog,seed,share,picture_concepts,picture_pull}.py, warp2/work/cadence.py (via the
+#  Uses      : warp2/work/side/{shared,asked,eye_book_small,depth_lessons,sound_lessons,video_lessons,true_image_lessons,images,triage,games,code,make_code,house_steps,logic,maths,fleet,
+#              proofs,pairs,eye,chat,wise_men,inflate,builds,models_life,gate_candles,break_down,refine,turn_book,blender,capability,make_eye,tag_catchup,practice,doctor,assemble_webs,tag_types,keep_outputs,raw_capture_backlog,dehydrate_rest,to_the_kg,pieces_book,whole_papers,research_reliability,seed,share,picture_concepts,picture_pull}.py, warp2/work/cadence.py (via the
 #              loop), warp2/ask/waiting.py, warp2/record/pathway.py (act),
 #              warp2/work/lanes.py (which steps this process's lane owns),
+#              warp2/control/reload_waiting.py (a round makes way for a reload, BUILD_LOG 2537),
 #              warp2/work/side/failures.py (StepFailures — spacing a step that
 #              keeps failing), warp2/work/side/self_repair.py (SelfRepair),
 #              warp2/work/side/repair_temperature.py (the step history a
 #              repair is read against),
 #              warp2/work/side/progress.py (learning progress and the shares
 #              worked out from it).
+#              warp2/work/loop.py (take_what_was_asked - what a person asked
+#              for, taken between the steps of a training round).
 #  Description:
 #    Gives the side steps their turns inside Loop.run. At most one side step a
 #    pass, chosen in rotation from the ones the cadence says are due, and each
@@ -22,6 +25,12 @@
 #    "First we need to make sure all of the parts are hooked up inside of it."
 #    Chose: hook them into Loop.run, not keep the hand-made loop.
 #    2026-11-09 19:05 (BUILD_LOG 1484): the model house's two turns.
+#    2026-11-13 17:27 (BUILD_LOG 1614c): "ok make sure it all goes in the kg and
+#    keep going" - a training round takes what was asked for between its steps.
+#    (BUILD_LOG 2290) A step refused for no room on the machine is not failed:
+#    its turn is given back (train_eye, 2026-11-26 16:46 UTC, refused in 5 s,
+#    then waited out a whole spacing with a failure streak on top).
+#  2026-11-30 (BUILD_LOG 2447): a step's line carries the turn it was given (turn_seconds).
 # ============================================================================
 from __future__ import annotations
 
@@ -43,6 +52,9 @@ from warp2.work.side.builds import BuildRecord
 from warp2.work.side.chat import ChatStep
 from warp2.work.side.code import CodeStep
 from warp2.work.side.depth_lessons import DepthLessonsStep
+# Intention (Andrew, 2026-11-23 10:57): the Eye taught real sound and real video, as the depth lessons teach photos.
+from warp2.work.side.sound_lessons import SoundLessonsStep
+from warp2.work.side.video_lessons import VideoLessonsStep
 from warp2.work.side.true_image_lessons import TrueImageLessonsStep
 from warp2.work.side.doctor import DoctorSweepStep
 from warp2.work.side.eye import EyeStep
@@ -67,6 +79,15 @@ from warp2.work.side.proofs import ProofStep
 from warp2.work.side.refine import RefineStep
 from warp2.work.side.publish import PublishStep
 from warp2.work.side.keep_kg_small import KeepKgSmallStep
+from warp2.work.side.dehydrate_rest import DehydrateRestStep
+from warp2.work.side.to_the_kg import ToTheKgStep
+from warp2.work.side.eye_book_small import KeepEyeBookSmallStep
+from warp2.work.side.lab_mine import MineTheLabStep
+from warp2.work.side.mine_lessons import MineLessonsStep
+from warp2.work.side.needs_tags import NeedsTagsStep
+from warp2.work.side.pieces_book import PiecesBookStep
+from warp2.work.side.whole_papers import WholePapersStep
+from warp2.work.side.research_reliability import ResearchReliabilityStep
 from warp2.work.side.seed import SeedStep
 from warp2.work.side.share import ShareStep
 from warp2.work.side.self_repair import SelfRepair
@@ -75,6 +96,10 @@ from warp2.work.side.webs import WebsStep
 from warp2.work.side.wise_men import WiseMenStep
 from warp2.work.side.triage import TriageStep
 from warp2.work.side.turn_book import TurnBook
+from warp2.work.side.dehydrated_lessons import DehydratedLessonsStep
+from warp2.work.side.kg_checks import KgChecksStep
+from warp2.work.side.kg_own_layers import KgCombineStep, KgOwnNotesStep
+from warp2.work.side.sentence_roles import SentenceRolesStep
 from warp2.record.swallowed import noted
 
 
@@ -112,7 +137,7 @@ class _AdaptiveShare(float):
 # Intention: the dataset step first among equals (Andrew, 2026-09-24: "lets
 # do that just to test it to see what it looks for") — a step never run goes
 # first in list order (turn_book.py), so first here means it runs next.
-ORDER = (RefineStep, DoctorSweepStep, MakeEyeStep, TagCatchUpStep, PracticeStep, CapabilityStep, ComponentsStep, ImageFeedbackStep, AskedImageStep, DepthLessonsStep, TrueImageLessonsStep, ImagesStep, TriageStep, GamesStep,
+ORDER = (RefineStep, DoctorSweepStep, MakeEyeStep, TagCatchUpStep, PracticeStep, CapabilityStep, ComponentsStep, ImageFeedbackStep, AskedImageStep, DepthLessonsStep, SoundLessonsStep, VideoLessonsStep, TrueImageLessonsStep, ImagesStep, TriageStep, GamesStep,
          # Intention (Andrew, 2026-11-08 20:44: code "should be looking for new types of code ... different ways to
          # write different types of codes ... looking for examples as well"; BUILD_LOG 1466): tasks with tests and
          # examples found, written, fixed and written other ways (warp2/work/side/make_code.py).
@@ -134,6 +159,43 @@ ORDER = (RefineStep, DoctorSweepStep, MakeEyeStep, TagCatchUpStep, PracticeStep,
          # BUILD_LOG 1504): the warp keeps its own knowledge graph dehydrated with web tags, each closed segment read
          # back before it counts (warp2/work/side/keep_kg_small.py).
          KeepKgSmallStep,
+         # Intention (Andrew, 2026-11-14 22:25: "a system to look for nondehydrated things and dehydrates them and puts
+         # them in the smaller kg"; BUILD_LOG 1651c): everything else the warp holds that is not in its small form yet -
+         # the KG's new facts, the state's text, the connection web - found and kept small inside the turn, what is
+         # still waiting (and what has no small form yet) said (warp2/work/side/dehydrate_rest.py).
+         DehydrateRestStep,
+         # Intention (Andrew, 2026-11-26: "Let's build a folder for all the new ones from this side to go and dehydrated
+         # and compressed to the kg from there."; BUILD_LOG 2257): WARP3/to_the_kg/ brought into the KG each turn, every
+         # file proved byte for byte first, his design sent in each time it changes (warp2/work/side/to_the_kg.py).
+         ToTheKgStep,
+         # Intention (Andrew, 2026-11-23 18:25-18:28: "it should not be possible for the tag system to produce things
+         # bigger than they were before" - "then fix it"; BUILD_LOG 2218): the Eye's tensor book swept, its room given
+         # back and its tensors made smaller, every turn it gets (warp2/work/side/eye_book_small.py).
+         KeepEyeBookSmallStep,
+         # Intention (Andrew, 2026-11-27 23:02: "make this lab a continued space to mine for better configurations";
+         # 2026-11-28 13:10: "so it is not done finish it"; BUILD_LOG 2374): the lab's mine for the Eye's concept pairs is
+         # the warp's own step - its next readings each turn, in a child, off the card (warp2/work/side/lab_mine.py).
+         MineTheLabStep,
+         # Intention (Andrew, 2026-11-29 15:19: "we need to get a part of the eye learning on both of them to
+         # internalize their results to the eye in case we need them in the future"; BUILD_LOG 2428): one part of
+         # the Eye is taught what BOTH mines found - the lab's settings and the compression knobs - so what they
+         # read is inside the Eye and not only in their records (warp2/mines/lessons.py).
+         MineLessonsStep,
+         # Intention (Andrew, 2026-11-18 16:03: "have it mine a little each run and a little each time it saves
+         # something"; BUILD_LOG 1600w): one more of the warp's own files mapped onto the pieces book's shelves each
+         # turn, or a shelf kept again or dug into; the files themselves are only read (warp2/work/side/pieces_book.py).
+         PiecesBookStep,
+         # Intention (0250n, Andrew 2026-11-20 02:47): a short look, each turn, for what is not dehydrated yet and
+         # what has no tag yet; it changes nothing, it keeps the list (warp2/work/side/needs_tags.py).
+         NeedsTagsStep,
+         # Intention (Andrew, 2026-11-19 17:23: "if it doesn't keep the whole paper it keeps a link to it ... we
+         # should be able to handle keeping the whole paper now"; BUILD_LOG 1800p): every paper given a link to the
+         # whole of it, and the arXiv ones fetched as their source text and kept (warp2/work/side/whole_papers.py).
+         WholePapersStep,
+         # Intention (Andrew, 2026-11-19 17:43: "a degree of reliability to research when it is not the main source
+         # that we can get form all the models that touch it with a reason"; BUILD_LOG 1845r): one model asked about
+         # one source a turn; joined on the source when all have said (warp2/work/side/research_reliability.py).
+         ResearchReliabilityStep,
          # Intention (Andrew, 2026-11-02: "we need to get it building the warp seed"; BUILD_LOG 1073): the warp grows
          # its own seed from the tree when the tree moved (warp2/work/side/seed.py).
          SeedStep,
@@ -147,7 +209,30 @@ ORDER = (RefineStep, DoctorSweepStep, MakeEyeStep, TagCatchUpStep, PracticeStep,
          PublishStep,
          # Intention (Andrew, 2026-10-28; BUILD_LOG 868): the concept pairs fed by the dataset generation system.
          # (BUILD_LOG 895: kept last, where Andrew's design test reads it.)
-         ConceptDatasetsStep)
+         ConceptDatasetsStep,
+         # Intention (Andrew, 2026-12-01 01:20: "then lets get the sentence parts in"; BUILD_LOG 2482): the parts
+         # of a sentence, found from where words sit in the warp's own prose and kept, so text can be tagged by
+         # what KIND of word a word is - the half code has had since 2026-09-23 (warp2/parts/atoms.py).
+         SentenceRolesStep,
+         # Intention (Andrew, 2026-12-01 04:37: "have the eye training on the dehydrated form"; BUILD_LOG 2483):
+         # one segment of the record a turn, its web tags broken into the smaller things they are built from, and
+         # the Eye taught which of the dehydration's ways will say the next part. Once it can call that, the Eye
+         # is one more way in the mixture, where a way that earns no weight costs the record nothing.
+         DehydratedLessonsStep,
+         # Intention (Andrew, 2026-12-01: the layered KG; BUILD_LOG 2500): the inference web, in the order it
+         # has to run in. A note on each source first, because there is nothing to read together until there
+         # are notes; then the layer above, which stops by itself when the web stops getting deeper; then the
+         # logic, maths and common-error passes, which read what the other two wrote and write what they find
+         # as contenders in the same KG.
+         # Intention (BUILD_LOG 2534, Andrew 2026-12-02 15:14: "the warp should use the tools it already has to
+         # combine parts of previous layers to make the new layers"): THE LAYERS ARE BUILT BY THE WARP'S OWN TOOLS
+         # NOW - the first note read out of the store and its grades, every layer above made by combining the
+         # parts of the layers below. The two turns that ASKED A MODEL for them (kg_notes.py, kg_insight.py) are
+         # out of the order, kept in their files with their tests: measured 2026-12-02, one ask took 498 seconds
+         # and gave the asking's own line back, and all fifteen notes a model ever wrote were that line.
+         KgOwnNotesStep,
+         KgCombineStep,
+         KgChecksStep)
 
 # Intention (Andrew, 2026-10-25: "focus on getting the depth map going and
 # then the eye will have a semi 3d view to work off of"; BUILD_LOG 669): the
@@ -161,6 +246,19 @@ ORDER = (RefineStep, DoctorSweepStep, MakeEyeStep, TagCatchUpStep, PracticeStep,
 # the step was no longer "untrained" and waited its longest-waiting turn —
 # no lesson from 04:18 to 05:55 UTC (it had taught every ~10 minutes).
 FOCUS_FIRST = ("learn_depth", "learn_true_image")
+
+
+def refused_for_room(done) -> bool:
+    """Intention (BUILD_LOG 2290): whether a turn was refused by the supervisor because the machine had no room for
+    the step's child (warp2/record/supervisor.py: outcome "refused", run isolated, its memory says nought room) -
+    the machine's state, not anything the step did. Read from the journal entry the pathway hands back."""
+    if not isinstance(done, dict) or done.get("outcome") != "refused":
+        return False
+    entry = done.get("entry") if isinstance(done.get("entry"), dict) else done
+    if not entry.get("isolated"):
+        return False
+    memory = entry.get("memory")
+    return isinstance(memory, dict) and "needed_mb" in memory and memory.get("room_mb") == 0
 
 
 class SideTurns:
@@ -195,6 +293,8 @@ class SideTurns:
         # the round) never share a receipt key and the second is never handed
         # the first one's answer instead of running.
         self.turns_given = 0
+        # Intention (BUILD_LOG 2261): the steps that had a turn in the round being taken (none outside a round).
+        self._round_ran: set = set()
         # Intention: EACH STEP'S FAILURE STREAK, FROM THE RECORD. Read once
         # here so a restart does not make a broken step's next turn free. See
         # warp2/work/side/failures.py for what was measured.
@@ -386,6 +486,7 @@ class SideTurns:
             return self._run(urgent[0], cadence, occurrence)
         if self.someone_waiting() and not self._fair_while_waiting(mine, cadence):
             return None
+        mine = self._fits_the_room(mine)
         by_verb = {step.verb: step for step in mine}
         # Intention (Andrew, 2026-10-26: "Set training as priaiorty if things
         # are untrained"; BUILD_LOG 671): a learning step whose work is still
@@ -399,10 +500,102 @@ class SideTurns:
         # Intention (BUILD_LOG 903): the steps that are not training keep their own order — longest waiting first.
         # (BUILD_LOG 900 sorted them "closest first", which put every step that is not training in front of the
         # training it meant to bring back.) Training is chosen above, by worst times front.
+        fallen = self._behind_first(mine, cadence)
+        if fallen is not None:
+            return self._run(fallen, cadence, occurrence)
         for verb in self.book.longest_waiting([step.verb for step in mine]):
             if cadence.due(verb):
                 return self._run(by_verb[verb], cadence, occurrence)
         return None
+
+    def _fits_the_room(self, mine: list) -> list:
+        """The steps that may take this turn, given the room there is right now.
+
+        Intention (Andrew, 2026-11-29 19:00: "the memory should not work like that it should adapt to what is
+        there with what it is doing"): WHEN THE ROOM IS SHORT THE WORK NARROWS, IT DOES NOT WAIT. The warp used to
+        sleep between passes until the rest of the machine gave memory back (warp2/work/memory_gate.py) and say
+        "Paused for memory" in the window. Now a short room means the turn goes to a step that sizes its own work
+        to the room, piece by piece, as it goes (`Step.sizes_itself`) - the dehydration, the tag finding, the
+        mines' lessons - all of which have real work waiting at any size. With room again, every step is back in
+        the running on its own order, and nothing here changes what a person asked for: that is chosen above.
+        A machine that cannot say what is free is never narrowed (warp2/room/tight.py).
+        """
+        try:
+            from warp2.room.tight import tight
+            if not tight():
+                return mine
+        except Exception as exc:  # noqa: BLE001 - a room that cannot be read leaves every step in the running
+            noted("warp2/work/side/turns.py:SideTurns._fits_the_room", exc)
+            return mine
+        fits = [step for step in mine if getattr(step, "sizes_itself", False)]
+        return fits or mine
+
+    def _behind_first(self, mine: list, cadence=None):
+        """Intention (2026-11-22): of the steps that are not training, the one that has waited longest among those
+        whose upkeep has fallen behind (Step.behind), or None. A step that cannot tell, or whose telling breaks,
+        is not behind.
+        Intention (BUILD_LOG 2261): ONCE A ROUND. A step that has already had a turn in this round (`take_round`) is not
+        put first again in it. Measured 2026-11-26: three steps that stay behind (the Eye's book, the shared feed, the
+        folder to the KG) took every turn that was not training, a round ends when a step comes round again, and 20
+        steps had not run for 48 to 55 hours.
+        Intention (BUILD_LOG 2274): EVERY OTHER SLOT. Measured 2026-11-26 15:50 UTC, after 2261: the same steps had
+        still not run (59 to 64 hours) - a live round has only a few slots that are not training before a training
+        step comes round again, and the four steps that stay behind (the Eye's book, the KG kept small, the shared
+        feed, the folder to the KG) filled them every round. So right after a behind step had the slot, the next
+        slot goes to the longest-waiting step as usual; the behind steps still go first every other time. Like 2261,
+        this holds inside a round (`take_round`); a lone `take` before any round is as it was."""
+        if getattr(self, "_in_round", False) and getattr(self, "_gave_behind", False):
+            self._gave_behind = False
+            return None
+        ran = getattr(self, "_round_ran", None) or set()
+        by_verb = {step.verb: step for step in mine if not step.learning and step.verb not in ran}
+        behind = []
+        for verb in self.book.longest_waiting(list(by_verb)):
+            try:
+                if by_verb[verb].behind():
+                    behind.append(verb)
+            except Exception as exc:  # noqa: BLE001 - a step that cannot say keeps its usual place
+                noted("warp2/work/side/turns.py:SideTurns._behind_first", exc)
+        if not behind:
+            return None
+        # Intention (BUILD_LOG 2481, measured 2026-12-01): BEING BEHIND IS A CLAIM, NOT A TRUMP. 2261 gave the
+        # behind steps one slot a round and 2274 every other slot, and the same starvation was measured a third
+        # time: the KG-keeping family (share_public_kg, weigh_the_gate, bring_the_folder_to_the_kg,
+        # keep_the_kg_small, keep_eye_book_small) had all run within the hour while fourteen other steps had
+        # waited 33 to 65 hours - keep_papers_whole and say_how_reliable_research_is 65 h, the seed and the public
+        # KG 33 h. Maintenance steps are behind BY NATURE, so a flag that always wins always wins.
+        # Both claims are now weighed the same dimensionless way: HOW MANY OF ITS OWN WAITS A STEP HAS WAITED,
+        # waited(verb) / cadence.wait(verb) - its cost over its share of the machine, which is already measured for
+        # every step. The greatest claim goes. A step behind by a little loses to one that has waited a thousand
+        # times its own gap; a step badly behind still beats one that just ran. No number is chosen anywhere.
+        best_behind = max(behind, key=lambda v: self._claim(v, cadence))
+        if cadence is not None:
+            over = [step.verb for step in mine if not step.learning and step.verb not in ran
+                    and step.verb not in behind and cadence.due(step.verb)]
+            if over and max(self._claim(v, cadence) for v in over) > self._claim(best_behind, cadence):
+                # Intention: the slot goes to that step instead - the caller's own longest-waiting-and-due loop
+                # picks it up, which is where a step that is not behind is chosen.
+                return None
+        self._gave_behind = True
+        return by_verb[best_behind]
+
+    def _claim(self, verb: str, cadence) -> float:
+        """How strong this step's claim on the next turn is: how many of its own waits it has waited.
+
+        Intention (BUILD_LOG 2481): `waited / wait` - dimensionless, so a four-second step ignored for 65 hours
+        and an hour-long one ignored for three can be set against each other without a number being picked for
+        either. A step that has never run, or whose wait cannot be measured, has waited forever and goes first.
+        """
+        waited = self.book.waited(verb)
+        gap = None
+        if cadence is not None:
+            try:
+                gap = float(cadence.wait(verb))
+            except Exception as exc:  # noqa: BLE001 - a step whose wait cannot be measured is taken as overdue
+                noted("warp2/work/side/turns.py:SideTurns._claim", exc)
+        if not gap or gap <= 0.0:
+            return float("inf")
+        return waited / gap
 
     def _untrained_first(self, mine: list, by_verb: dict, cadence):
         """Intention: the training step to run now — the worst at its job, weighted by how near the front it is
@@ -419,10 +612,22 @@ class SideTurns:
         wise men had not run in 10 to 20 days and did not run in the five hours after 900.
         """
         training = [step for step in mine if step.learning]
+        # Intention (BUILD_LOG 2484, measured 2026-12-01): A ROUND IS EVERY DUE STEP ONCE (take_round), SO A TRAINING
+        # STEP THAT HAS HAD ITS TURN THIS ROUND IS OUT OF THE POOL UNTIL THE NEXT ONE. Before, the worst training step
+        # was picked again after the round's first list had already run it; the round saw the repeat and ended. So
+        # each round gave the steps that are not training exactly ONE slot, and the worst picture step a second turn
+        # it was not due - which is why keep_papers_whole and the others still waited 70 h after 2481.
+        if getattr(self, "_in_round", False):
+            ran = getattr(self, "_round_ran", None) or set()
+            training = [step for step in training if step.verb not in ran]
         if not training:
             self.gave_untrained_turn = False
             return None
         if getattr(self, "gave_untrained_turn", False):
+            fallen = self._behind_first(mine, cadence)
+            if fallen is not None:
+                self.gave_untrained_turn = False
+                return fallen
             for verb in self.book.longest_waiting([s.verb for s in mine if not s.learning]):
                 if cadence.due(verb):
                     self.gave_untrained_turn = False
@@ -543,6 +748,11 @@ class SideTurns:
         a round of every side step that is due, not one.
         """
         ran, seen = [], set()
+        # Intention (BUILD_LOG 2261): the steps that had a turn in this round - a step fallen behind goes first once a
+        # round, not every other turn (`_behind_first`).
+        self._round_ran = seen
+        # Intention (BUILD_LOG 2274): inside a round a behind step goes first every other slot (`_behind_first`).
+        self._in_round, self._gave_behind = True, False
         # Intention: Andrew's focus (FOCUS_FIRST) leads, then the needs below.
         from warp2.train.closeness import closest_first
         first = tuple(closest_first(FOCUS_FIRST)) + tuple(verb for verb in first if verb not in FOCUS_FIRST)
@@ -551,22 +761,111 @@ class SideTurns:
         # due, before the rest of the round in its usual order.
         by_verb = {step.verb: step for step in self.steps}
         lane = getattr(self.loop, "lane", None)
+        # Intention (Andrew, 2026-12-02 16:40: "can you improve it"; BUILD_LOG 2537): A RELOAD DOES NOT WAIT OUT THE
+        # ROUND. Measured 2026-12-02: a reload asked at 21:41 UTC was still waiting at 22:05 behind a round begun at
+        # 19:59, because the reload door is only looked at between passes and a round is one pass. Between its steps
+        # the round asks whether a reload is waiting and ends there, once for each asking
+        # (warp2/control/reload_waiting.py); the loop then reaches its boundary and the door takes the reload as it
+        # always has. `made_way_for_reload` tells the loop not to start the long training turn after such a round.
+        self.made_way_for_reload = False
         for verb in first:
+            if self._makes_way_for_a_reload():
+                break
             step = by_verb.get(verb)
             if (step is not None and verb not in seen and cadence.due(verb)
                     and (lane is None or lane.takes_step(verb))):
                 seen.add(verb)
                 ran.append(self._run(step, cadence, occurrence))
+                self._take_what_was_asked(occurrence)
+                # Intention (BUILD_LOG 2540): the front list shares its turns one each with the rest.
+                if step.learning and not self._makes_way_for_a_reload():
+                    other = self._one_for_the_rest(cadence, occurrence, seen)
+                    if other is not None:
+                        ran.append(other)
+                        self._take_what_was_asked(occurrence)
         while not self.loop.pathway.stop.raised():
+            if self.made_way_for_reload or self._makes_way_for_a_reload():
+                break
             done = self.take(cadence, occurrence=occurrence)
             verb = str((done or {}).get("verb") or "") if isinstance(done, dict) else ""
             if done is None or (verb and verb in seen):
                 break
             seen.add(verb)
             ran.append(done)
+            self._take_what_was_asked(occurrence)
             if len(ran) >= len(self.steps):
                 break
+        self._in_round = False
         return ran
+
+    def _one_for_the_rest(self, cadence, occurrence: str, seen: set):
+        """Intention (Andrew, 2026-12-02 16:50: "then get started and do them all"; BUILD_LOG 2540): TURNS GO ONE EACH
+        IN THE FRONT LIST TOO. The round opens with a list of training steps (Andrew's focus, then what needs
+        training most) and ran all of it before anything else. Measured over 30 hours, 2026-12-01/02: the runner was
+        started 18 times, so most rounds ended inside that list - the same ten training steps ran round after round
+        (104 training turns to 46 for the 32 steps that are not training, one turn each every 34 hours; the judging
+        waited 32). After each training step of the front list, the step that is not training, is due, and has waited
+        longest - a step fallen behind first, by the same rule as the rest of the round (`_behind_first`) - gets one
+        turn. The rule is the one the rest of the round already goes by (BUILD_LOG 671); the order of the front list
+        is not changed. While a person waits, their work is not held up for this. What ran, or None."""
+        if self.loop.pathway.stop.raised() or self.someone_waiting():
+            return None
+        lane = getattr(self.loop, "lane", None)
+        from warp2.train.focus import step_paused
+        state = getattr(getattr(self, "shared", None), "state", None)
+        rest = [step for step in self.steps if not step.learning and step.verb not in seen
+                and (lane is None or lane.takes_step(step.verb)) and not step_paused(state, step.verb)]
+        rest = self._fits_the_room(rest)
+        chosen = self._behind_first(rest, cadence)
+        if chosen is None:
+            by_verb = {step.verb: step for step in rest}
+            chosen = next((by_verb[verb] for verb in self.book.longest_waiting(list(by_verb)) if cadence.due(verb)),
+                          None)
+        if chosen is None:
+            return None
+        seen.add(chosen.verb)
+        return self._run(chosen, cadence, occurrence)
+
+    def _makes_way_for_a_reload(self) -> bool:
+        """Intention (BUILD_LOG 2537): True when a reload is asked for and this is the first round to meet that asking;
+        the round ends here. Only the runner's own lane does this - the reload door is the runner's (warp2/run.py),
+        the web lane has none. A look that breaks is said and the round goes on."""
+        lane = getattr(self.loop, "lane", None)
+        if lane is not None and getattr(lane, "web", False):
+            return False
+        # Intention: a stand-in with no shared things (a test's lane) has no state folder, so no reload door.
+        if getattr(self, "shared", None) is None:
+            return False
+        try:
+            if getattr(self, "_reload_waiting", None) is None:
+                from warp2.control.reload_waiting import ReloadWaiting
+                self._reload_waiting = ReloadWaiting(self.shared.state)
+            if self._reload_waiting.ends_the_round():
+                self.made_way_for_reload = True
+        except Exception as exc:  # noqa: BLE001 - a look that breaks must never stop the round
+            noted("warp2/work/side/turns.py:SideTurns._makes_way_for_a_reload", exc)
+        return bool(self.made_way_for_reload)
+
+    def _take_what_was_asked(self, occurrence: str) -> None:
+        """What a person asked for, taken after each step of a training round (the card lane's; the web lane takes none).
+
+        Intention (Andrew, 2026-11-13 17:27: "ok make sure it all goes in the kg and keep going"; BUILD_LOG 1614c):
+        the round takes every due step, and on 2026-11-13 one round ran from 17:01 past 18:20 - research put in the
+        inbox at 17:19 and 17:32 waited the whole round, because what was asked for was taken only when a phase
+        began. Taking it between the steps costs next to nothing (it took 0 s on each of its turns that day) and
+        nothing waits a whole round. Each take is its own attempt (the turn number in its occurrence), so the door
+        does not hand back the last one's answer.
+        """
+        lane = getattr(self.loop, "lane", None)
+        if lane is not None and getattr(lane, "web", False):
+            return
+        if getattr(self.loop, "taking", None) is None:
+            return
+        from warp2.work.loop import take_what_was_asked
+        try:
+            take_what_was_asked(self.loop, f"{occurrence}:asked:{self.turns_given}")
+        except Exception as exc:                 # what was asked for must never stop the round
+            noted("warp2/work/side/turns.py:SideTurns._take_what_was_asked", exc)
 
     def _run(self, step, cadence, occurrence: str) -> dict:
         """Intention: one step through the one door, with its cost measured."""
@@ -575,6 +874,12 @@ class SideTurns:
             # A human pause is neither productive progress nor a failure.
             # Do not consume cadence, make a child, or alter a failure streak.
             return {"did": "paused", "verb": step.verb, "why": "Andrew's Eye/images focus"}
+        # Intention (BUILD_LOG 2311): a step being done right now as an odd job in spare memory
+        # (warp2/room/side_step_jobs.py) is not also given a turn here - two at once would write the same things.
+        from warp2.room.side_step_jobs import running_as_odd_job
+        state_folder = getattr(getattr(self, "shared", None), "state", None)
+        if state_folder is not None and running_as_odd_job(state_folder, step.verb):
+            return {"did": "being done as an odd job", "verb": step.verb}
         # Intention (2026-10-09, fix 4.9): the step is told its share of the
         # machine, so a step that sizes its own turn sizes it by that share.
         share_for = getattr(cadence, "share_for", None)
@@ -588,8 +893,13 @@ class SideTurns:
         # while it works. The step lets go of what it must before, and takes
         # back what it must after (warp2/work/side/step.py child).
         body = step.child()
+        # Intention (BUILD_LOG 2415; Muse-2686): THE PUT-DOWN IS ON THE STEP'S LINE, apart from its own seconds. The
+        # runner's save of its Eye before a child once took 4,357 s on no line (eye_debt.py); now the line says what it
+        # cost and which steps left it held back. A step run here notes whether it held the Eye's save back.
+        debt = self._eye_debt()
+        put_down = None
         if body is not None:
-            step.before_child()
+            put_down = debt.put_down(step)
             # Intention (Andrew, 2026-11-10 17:10: "Put it in everywhere"; BUILD_LOG 1499): EVERY CHILD BODY RUNS
             # INSIDE ITS STEP'S TURN. A step run here already does (`_turn_of`); a child body did only when it opened
             # a clock itself, and train_pairs' did not (it ran 6 hours). A step that opens its own turn once what it
@@ -601,11 +911,27 @@ class SideTurns:
         # with the turn (eye/turn_clock.py). The turn is the step's own measure when it has one (`turn_seconds` or
         # `_earned`), else the one-turn cap the trainers share, by this step's share of the machine. A child body
         # opens its own clock in the child (blender_turn).
+        on_line = {"put_down": put_down} if put_down is not None else {}
+        # Intention (BUILD_LOG 2447; Codex 710): THE TURN THE STEP WAS GIVEN IS ON ITS LINE, so its seconds are read
+        # against what it was given, not against its usual. None when the step opens its own turn (it says its own).
+        given = self._turn_given(step)
+        if given is not None:
+            on_line["turn_seconds"] = round(given, 3)
+            # Intention (BUILD_LOG 2517): the turn given is also said on disk, so the status can time a step with no
+            # measured usual yet against it (warp2/control/overdue.py); the notes turn held the runner 4,220 s unseen.
+            state_now = getattr(getattr(self, "shared", None), "state", None)
+            if state_now is not None:
+                from warp2.control.turn_given import note_turn_given
+                note_turn_given(state_now, step.verb, given)
+        if body is None:
+            debt.before()
         with self._turn_of(step, body is not None):
             done = self.loop.pathway.act(
                 step.verb, body if body is not None else step, target=step.target, mutating=True,
                 score=self.score, basis="side step, spaced by its measured cost",
-                occurrence=occ, isolate=body is not None, produced=step.produced)
+                occurrence=occ, isolate=body is not None, produced=step.produced, **on_line)
+        if body is None:
+            debt.after(step.verb)
         if body is not None:
             step.after_child((done or {}).get("value"))
         # Intention: the turn says which step it was, so a round can stop when
@@ -613,9 +939,27 @@ class SideTurns:
         # answer does not carry the verb).
         if isinstance(done, dict):
             done.setdefault("verb", step.verb)
+        # Intention (BUILD_LOG 2290): a step refused because the machine had no room for it did none of its work -
+        # it is not the step's failure (no streak, no repair offered, no gain of nought in its progress) and it has
+        # served none of its wait, so its turn is given back. It still goes to the back of the waiting line
+        # (`book.ran` above), so the other steps have their turns before it is tried again.
+        if refused_for_room(done):
+            give_back = getattr(cadence, "give_back", None)
+            if give_back is not None:
+                give_back(step.verb)
+            done["turn_given_back"] = "no room on the machine: not the step's failure"
+            return done
         spent = cadence.that_took(step.verb)
         self._learn_from(step, done, spent)
         return done
+
+    def _eye_debt(self):
+        """Intention (BUILD_LOG 2415): this lane's record of who left the runner's Eye held back, made on first use."""
+        debt = getattr(self, "eye_debt", None)
+        if debt is None:
+            from warp2.work.side.eye_debt import EyeDebt
+            debt = self.eye_debt = EyeDebt()
+        return debt
 
     @staticmethod
     def _turn_of(step, in_child: bool):
@@ -629,6 +973,14 @@ class SideTurns:
             return nullcontext()
         from projects.behemoth_eye.eye.turn_clock import turn
         return turn(SideTurns._turn_seconds(step))
+
+    @staticmethod
+    def _turn_given(step) -> float | None:
+        """Intention (BUILD_LOG 2447): the seconds this lane clocks the step's turn at, here or in its child
+        (`_turn_of`, ClockedChild) - None for a step that opens its own turn, as no clock is opened for it here."""
+        if getattr(step, "opens_its_turn", False) is True:
+            return None
+        return SideTurns._turn_seconds(step)
 
     @staticmethod
     def _turn_seconds(step) -> float:

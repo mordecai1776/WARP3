@@ -1,7 +1,7 @@
-# WARP2/warp2/make/library.py
+# WARP3/warp2/make/library.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/make/library.py
+#  Pathway   : WARP3/warp2/make/library.py
 #  Used by   : warp2/make/{eye_makers,eye_lessons,stage}.py.
 #  Uses      : warp2/make/{home,repeats}.py; stdlib json.
 #  Description:

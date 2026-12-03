@@ -1,7 +1,7 @@
-# WARP2/warp2/research/tests/test_alternatives_research.py
+# WARP3/warp2/research/tests/test_alternatives_research.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/research/tests/test_alternatives_research.py
+#  Pathway   : WARP3/warp2/research/tests/test_alternatives_research.py
 #  Used by   : pytest.
 #  Uses      : warp2/research/look.py, warp2/research/wonder.py,
 #              warp2/work/loop.py, warp2/store/store.py.
@@ -146,3 +146,23 @@ def test_the_question_names_its_subject_once():
     new = wonder.alternatives_of("area:image_video_to_blender/material_generation",
                                  "generate PBR materials from photographs")
     assert "to generate PBR materials from photographs" in new
+
+
+def test_a_subject_found_asked_is_not_read_from_the_kg_again(tmp_path):
+    """Intention (2026-11-22, measured: 6,478 frontier passes asked nothing and took 40 hours in four days): once a
+    subject's alternatives are found asked, a later pass answers from what this process knows, without the KG."""
+    store, overgraph, needs, queue, look, wonder = _env(tmp_path)
+    assert wonder.alternatives_of("warp2/db/store.py", intention="persist temporal facts")
+    assert wonder._already_asked_alternatives("warp2/db/store.py")
+    reads = []
+    current = store.current
+
+    def counted(*args, **kwargs):
+        reads.append(kwargs)
+        return current(*args, **kwargs)
+
+    store.current = counted
+    assert wonder._already_asked_alternatives("warp2/db/store.py")
+    assert wonder.alternatives_of("warp2/db/store.py") == ""
+    assert reads == []
+    assert not wonder._already_asked_alternatives("warp2/db/other.py") and reads

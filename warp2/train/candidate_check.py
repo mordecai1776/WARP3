@@ -1,7 +1,7 @@
-# WARP2/warp2/train/candidate_check.py
+# WARP3/warp2/train/candidate_check.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/candidate_check.py
+#  Pathway   : WARP3/warp2/train/candidate_check.py
 #  Used by   : warp2/work/loop.py (Loop.prove_model, when a training round
 #              hands it the adapter it just made), which warp2/train/runner.py
 #              (TrainingRunner.graduated) calls after every finished round;
@@ -70,12 +70,12 @@ class SingleModel:
     def ask(self, name: str, prompt: str) -> str:
         """Intention: say that a job started and ended, so a silent child is a stuck one."""
         from warp2.train.held_out import the_answer
-        print("WARP2_CHECK_ASK start", flush=True)
+        print("WARP3_CHECK_ASK start", flush=True)
         # Intention: THE SAME READING FOR EVERY JOB. The held-out jobs dropped a
         # model's thinking before reading its file, and the three fixed jobs did
         # not — so one benchmark read two ways. Now both read the answer alone.
         said = the_answer(self._ask(prompt))
-        print("WARP2_CHECK_ASK done", flush=True)
+        print("WARP3_CHECK_ASK done", flush=True)
         if self.outputs is not None:
             try:
                 self.outputs.keep(self.name, prompt, said, kind="check")
@@ -129,7 +129,7 @@ def run_here(state_dir: str, base_model: str, adapter: str) -> dict:
         return {"status": "error", "reason": f"no base weights found for {base_model}"}
     bare = adapter == BARE
     label = f"{base_model}{'' if bare else '+' + Path(adapter).name}"
-    print("WARP2_CHECK_ASK loading", flush=True)
+    print("WARP3_CHECK_ASK loading", flush=True)
     from warp2.train.held_out import answer_tokens
     ask = direct_model(path, name=base_model, adapter_path="" if bare else adapter, bare=bare,
                        max_tokens=answer_tokens(state_dir), watched=True)

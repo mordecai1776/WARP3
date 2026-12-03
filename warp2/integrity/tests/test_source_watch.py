@@ -1,7 +1,7 @@
-# WARP2/warp2/integrity/tests/test_source_watch.py
+# WARP3/warp2/integrity/tests/test_source_watch.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/integrity/tests/test_source_watch.py
+#  Pathway   : WARP3/warp2/integrity/tests/test_source_watch.py
 #  Used by   : pytest.
 #  Uses      : warp2/integrity/source_watch.py, warp2/integrity/discipline.py,
 #              warp2/ask/thread.py.
@@ -17,7 +17,7 @@ from __future__ import annotations
 from warp2.ask.thread import Thread
 from warp2.integrity.source_watch import ChangedSourceCheck
 
-GOOD = ('# WARP2/warp2/pkg/good.py\n#  Pathway   : x\n#  Used by   : x\n#  Uses      : x\n'
+GOOD = ('# WARP3/warp2/pkg/good.py\n#  Pathway   : x\n#  Used by   : x\n#  Uses      : x\n'
         '#  Description: x\n#  User intention: x\n\n\ndef hold(n):\n    """Intention: keep it."""\n    return n\n')
 
 
@@ -34,8 +34,8 @@ class _Queue:
 
 
 def _tree(tmp_path):
-    """Intention: a WARP2-shaped folder with one good file and a build log."""
-    root = tmp_path / "WARP2"
+    """Intention: a WARP3-shaped folder with one good file and a build log."""
+    root = tmp_path / "WARP3"
     (root / "warp2" / "pkg").mkdir(parents=True)
     (root / "warp2" / "pkg" / "good.py").write_text(GOOD, encoding="utf-8")
     (root / "docs").mkdir()

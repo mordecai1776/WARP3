@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/piece_json.py
+# WARP3/projects/behemoth_eye/eye/piece_json.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/piece_json.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/piece_json.py
 #  Used by   : projects/behemoth_eye/eye/warp_eye.py (WarpEye._json_if_changed:
 #              every JSON file beside the Eye); eye/concept_web_parts.py
 #              (Sections); eye/save_pace.py (ChangedFiles.write_pieces takes
@@ -18,6 +18,10 @@
 #    once it is written. The bytes are exactly those json.dumps gives.
 #    Sections is a file whose sections are MADE one at a time too: each is
 #    asked for when its turn comes and let go after it.
+#    Raw (BUILD_LOG 2214) is a member whose JSON bytes are already made - a
+#    section kept from the last write - given out as they are; it is told
+#    where in the file its bytes began and how many there were, so the next
+#    write can find them again.
 #  User intention (Andrew, 2026-11-11 21:31): "I am noticing that the ram
 #    save does not come from a smooth premise. It works in chunks of time and
 #    not in the moment and that can cost so much over time. We need to work
@@ -52,12 +56,27 @@ class Sections:
         self.makers = list(makers)
 
 
+class Raw:
+    """A member whose JSON bytes are already made, given out as they are.
+
+    Intention (BUILD_LOG 2214; save_phases.jsonl 2026-11-23: hierarchy.json's 452 MB of relations made again in
+    ~100 s of every save while the relations had not moved): `chunks` gives the bytes, in order, exactly as the
+    member's JSON; `told(start, length)` is called once they are all out, with where in the file they began.
+    """
+
+    def __init__(self, chunks, told=None) -> None:
+        """Intention: the bytes to give out, and who to tell where they went (or no one)."""
+        self.chunks = chunks
+        self.told = told
+
+
 class PieceJson:
     """One value's JSON, a piece at a time."""
 
     def __init__(self, value) -> None:
-        """Intention: the value to write; nothing is made yet."""
+        """Intention: the value to write; nothing is made yet. `at` counts the bytes given out so far."""
         self.value = value
+        self.at = 0
 
     @property
     def once(self) -> bool:
@@ -65,11 +84,22 @@ class PieceJson:
         return isinstance(self.value, Sections)
 
     def pieces(self):
-        """Intention: the bytes of the file, in order - its sections, and each member of a section, one by one."""
-        if isinstance(self.value, Sections):
-            yield from self._sections(self.value)
-        else:
-            yield from self._of(self.value, members=True)
+        """Intention: the bytes of the file, in order - its sections, and each member of a section, one by one;
+        `at` counted as they go (BUILD_LOG 2214), so a Raw member knows where it began."""
+        self.at = 0
+        inner = self._sections(self.value) if isinstance(self.value, Sections) else self._of(self.value, members=True)
+        for piece in inner:
+            self.at += len(piece)
+            yield piece
+
+    def _raw(self, value: Raw):
+        """Intention (BUILD_LOG 2214): made bytes given out as they are; then told where they began and how long."""
+        start, length = self.at, 0
+        for chunk in value.chunks:
+            length += len(chunk)
+            yield chunk
+        if value.told is not None:
+            value.told(start, length)
 
     def _sections(self, sections: Sections):
         """Intention: each section made, written member by member, and let go before the next is made."""
@@ -84,7 +114,9 @@ class PieceJson:
     def _of(self, value, members: bool):
         """Intention: a dict or a list written one member at a time (its members' own members too when `members`);
         anything else whole."""
-        if isinstance(value, Sections):
+        if isinstance(value, Raw):
+            yield from self._raw(value)
+        elif isinstance(value, Sections):
             yield from self._sections(value)
         elif isinstance(value, dict):
             yield b"{"

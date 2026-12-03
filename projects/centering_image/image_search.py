@@ -1,7 +1,7 @@
-# WARP2/projects/centering_image/image_search.py
+# WARP3/projects/centering_image/image_search.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/centering_image/image_search.py
+#  Pathway   : WARP3/projects/centering_image/image_search.py
 #  Used by   : projects/centering_image/experiment.py; warp2/ask/media.py,
 #              visual.py, eye_trainer.py, dedup.py;
 #              warp2/train/dataset_curator.py; and their tests.
@@ -240,16 +240,16 @@ class LocalCatalogSearch:
         found: list[dict[str, Any]] = []
 
         for base_dir in self.search_dirs:
-            if not base_dir.is_dir():
-                continue
-            for img_file in base_dir.glob("*.*"):
+            # Intention (BUILD_LOG 1601c): the folder's pictures as the small form names them - its files and the
+            # ones whose originals were sent to deep storage.
+            for img_file in _pictures_in(base_dir):
                 if img_file.suffix.lower() not in (".png", ".jpg", ".jpeg", ".webp"):
                     continue
                 name_lower = img_file.stem.lower().replace("_", " ").replace("-", " ")
                 matches = sum(tok in name_lower for tok in tokens) if tokens else 1
                 if matches > 0:
                     try:
-                        with Image.open(img_file) as im:
+                        with _open_picture(img_file) as im:
                             w, h = im.size
                         found.append({
                             "image_path": str(img_file.resolve()),
@@ -335,7 +335,7 @@ class MultiSourceSearch:
             if item.get("error") or not item.get("image_path"):
                 continue
             p = Path(item["image_path"])
-            if not p.is_file():
+            if not _is_there(p):
                 continue
 
             # Check min resolution filter
@@ -375,3 +375,37 @@ class MultiSourceSearch:
                 logging.getLogger(__name__).warning("fetch: %s: %s", type(exc).__name__, exc)
 
         return valid_items[:self.limit]
+
+
+def _is_there(path) -> bool:
+    """Intention (BUILD_LOG 1601c): whether there is such a picture - asked of the small form when the warp is beside
+    this code (its file, or what is kept small after its original went to deep storage); the project on its own
+    asks its file as before."""
+    try:
+        from warp2.tags.media.pictures import is_there
+    except ImportError:  # fault: ok - the project alone, with no warp beside it, has only its file to ask
+        return Path(path).is_file()
+    return is_there(path)
+
+
+def _pictures_in(folder) -> list:
+    """Intention (BUILD_LOG 1601c): a folder's pictures - asked of the small form when the warp is beside this code
+    (the files there and the ones whose originals were sent away); the project on its own lists its files."""
+    try:
+        from warp2.tags.media.pictures import pictures_in
+    except ImportError:  # fault: ok - the project alone, with no warp beside it, lists the folder itself
+        return sorted(Path(folder).glob("*.*")) if Path(folder).is_dir() else []
+    return pictures_in(folder)
+
+
+def _open_picture(source):
+    """Intention (Andrew, 2026-11-13: "everything should run from dehydrated forms"; BUILD_LOG 1592c): a picture is
+    opened from its small form first when the warp is beside this code (warp2/tags/media/pictures.py); the project on
+    its own, with no warp beside it, opens the file as before. Looked up at each call, so the order things are loaded
+    in cannot leave this reading files for good."""
+    try:
+        from warp2.tags.media.pictures import open_picture
+    except ImportError:  # fault: ok - the project alone, with no warp beside it, opens the file itself
+        from PIL import Image
+        return Image.open(source)
+    return open_picture(source)

@@ -1,7 +1,7 @@
-# WARP2/warp2/record/tests/test_receipts_and_resume.py
+# WARP3/warp2/record/tests/test_receipts_and_resume.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/record/tests/test_receipts_and_resume.py
+#  Pathway   : WARP3/warp2/record/tests/test_receipts_and_resume.py
 #  Used by   : pytest.
 #  Uses      : warp2/record/receipts.py, warp2/record/resume.py,
 #              warp2/record/evidence.py, warp2/record/stamp.py.

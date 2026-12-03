@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/errors/error_activation.py
+# WARP3/projects/behemoth_eye/eye/errors/error_activation.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/errors/error_activation.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/errors/error_activation.py
 #  Used by   : warp2/work/side/true_image_lessons.py (taught every lesson,
 #              its cascade run on the picture shown each preview),
 #              eye/errors/tests/test_error_activation.py.

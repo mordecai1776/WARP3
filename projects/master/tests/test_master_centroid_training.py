@@ -1,7 +1,7 @@
-# WARP2/projects/master/tests/test_master_centroid_training.py
+# WARP3/projects/master/tests/test_master_centroid_training.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/master/tests/test_master_centroid_training.py
+#  Pathway   : WARP3/projects/master/tests/test_master_centroid_training.py
 #  Used by   : pytest, master verification suite.
 #  Uses      : projects/master/until.py, projects/master/runner.py,
 #              projects/master/batches.py, projects/master/selection.py.

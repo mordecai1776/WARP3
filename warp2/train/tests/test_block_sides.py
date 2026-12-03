@@ -1,7 +1,7 @@
-# WARP2/warp2/train/tests/test_block_sides.py
+# WARP3/warp2/train/tests/test_block_sides.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/tests/test_block_sides.py
+#  Pathway   : WARP3/warp2/train/tests/test_block_sides.py
 #  Used by   : pytest (RUN_TESTS.bat).
 #  Uses      : warp2/train/block_sides.py, warp2/train/training_blocks.py,
 #              warp2/record/evidence.py, warp2/train/block_pairs.py.
@@ -20,6 +20,12 @@ from warp2.train.block_sides import RIGHT, WRONG, grade_of, is_answer_block, sid
 from warp2.train.training_blocks import TrainingBlock
 
 
+def _words(tag) -> str:
+    """Intention (BUILD_LOG 1593c): the words a tag holds as a tag tree, read back; "" when it holds none."""
+    from warp2.tags.dehydrated.text_tree import text_of
+    return "".join(text_of(inner["dehydrated_tags"]) for inner in tag.get("holds", []) if "dehydrated_tags" in inner)
+
+
 def _answer_block(evidence, passed=None, weight=0.8):
     prompt = evidence.put("Write a function that keeps a floor on a number.")
     answer = evidence.put("def hold(n):\n    return max(1, n)\n")
@@ -34,7 +40,7 @@ def test_an_answer_blocks_digests_become_the_words_and_its_grade_the_label(tmp_p
     block = _answer_block(evidence, passed=True)
     assert is_answer_block(block) and grade_of(block) is True
     tags = side_tags(block, "positive", evidence)
-    says = {t["name"]: t.get("says") for t in tags if t.get("says")}
+    says = {t["name"]: _words(t) for t in tags if _words(t)}
     assert "floor on a number" in says["prompt"] and "max(1, n)" in says["answer"]
     assert not any(len(str(t["name"])) > 60 for t in tags), "no digest is read as a word"
     assert [(label, weight) for _t, label, weight in sides(block, evidence)] == [(RIGHT, 0.8)]
@@ -90,7 +96,7 @@ def test_the_pairs_step_teaches_from_the_words_and_skips_the_ungraded(tmp_path, 
     pairs.train_step()
     vectors, labels, weights = taught["blocks: code"]
     assert labels == [WRONG] and len(vectors) == 1
-    assert any("max(1, n)" in str(t.get("says", "")) for t in vectors[0])
+    assert any("max(1, n)" in _words(t) for t in vectors[0])
 
 
 def test_dehydrated_kg_entries_and_web_tags_on_a_block_stay_dehydrated_in_side_tags():

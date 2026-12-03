@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/tests/test_true_nought_under_read_budget.py
+# WARP3/warp2/work/side/tests/test_true_nought_under_read_budget.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/tests/test_true_nought_under_read_budget.py
+#  Pathway   : WARP3/warp2/work/side/tests/test_true_nought_under_read_budget.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : warp2/work/side/true_image_lessons.py (TrueNought, ReadBudget);
 #              numpy.

@@ -1,7 +1,7 @@
-# WARP2/warp2/share/tests/test_the_share_trusts_nothing_unproven.py
+# WARP3/warp2/share/tests/test_the_share_trusts_nothing_unproven.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/share/tests/test_the_share_trusts_nothing_unproven.py
+#  Pathway   : WARP3/warp2/share/tests/test_the_share_trusts_nothing_unproven.py
 #  Used by   : pytest (RUN_TESTS.bat, CHECK_FIXES.bat).
 #  Uses      : warp2/share/ (ShareHome, FeedWriter, FeedReader),
 #              warp2/share/trust.py (MachineKey, Peers, fingerprint, undo_from),
@@ -33,7 +33,7 @@ def _machine(tmp_path, name):
     """Intention: one machine — its own store, state and key, the shared folder."""
     state = tmp_path / name / "state"
     store = Store(state, view_path=tmp_path / name / "view.sqlite3")
-    home = ShareHome(tmp_path / name / "WARP2", state, machine=name, share_dir=tmp_path / "share")
+    home = ShareHome(tmp_path / name / "WARP3", state, machine=name, share_dir=tmp_path / "share")
     MachineKey(home).publish()
     return store, home
 

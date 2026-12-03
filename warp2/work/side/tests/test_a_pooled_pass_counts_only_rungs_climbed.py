@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/tests/test_a_pooled_pass_counts_only_rungs_climbed.py
+# WARP3/warp2/work/side/tests/test_a_pooled_pass_counts_only_rungs_climbed.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/tests/test_a_pooled_pass_counts_only_rungs_climbed.py
+#  Pathway   : WARP3/warp2/work/side/tests/test_a_pooled_pass_counts_only_rungs_climbed.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : warp2/work/side/true_image_lessons.py (NotRealPassed,
 #              PooledSizes, RungClimbed);

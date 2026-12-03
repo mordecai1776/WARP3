@@ -1,7 +1,7 @@
-# WARP2/warp2/record/tests/test_stepped_past_is_on_the_record.py
+# WARP3/warp2/record/tests/test_stepped_past_is_on_the_record.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/record/tests/test_stepped_past_is_on_the_record.py
+#  Pathway   : WARP3/warp2/record/tests/test_stepped_past_is_on_the_record.py
 #  Used by   : pytest (and the tiny runner on the Linux VM).
 #  Uses      : warp2/record/swallowed.py (noted, snapshot, since, joined),
 #              warp2/record/supervisor.py (Supervisor.run),

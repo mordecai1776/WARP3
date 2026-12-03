@@ -1,7 +1,7 @@
-# WARP2/warp2/record/bytecode.py
+# WARP3/warp2/record/bytecode.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/record/bytecode.py
+#  Pathway   : WARP3/warp2/record/bytecode.py
 #  Used by   : warp2/run.py (doctor, and the startup reading), and
 #              warp2/record/tests/test_bytecode.py.
 #  Uses      : stdlib only (importlib.util, marshal, struct, sys).
@@ -70,7 +70,7 @@ from pathlib import Path
 # redirects its bytecode cache outside the source tree to prevent stale .pyc shadowing.
 if sys.pycache_prefix is None:
     import os
-    _external = Path(os.environ.get("LOCALAPPDATA", tempfile.gettempdir())) / "WARP2" / "pycache"
+    _external = Path(os.environ.get("LOCALAPPDATA", tempfile.gettempdir())) / "WARP3" / "pycache"
     try:
         _external.mkdir(parents=True, exist_ok=True)
         sys.pycache_prefix = str(_external)
@@ -209,7 +209,7 @@ def standing(root, prefix: str = "warp2", deep: bool = False) -> dict:
                f"source has been seen to shadow an edited file, so what is "
                f"running may not be what is written. Set PYTHONPYCACHEPREFIX "
                f"outside the tree and delete the {count} __pycache__ "
-               f"folder(s) — WARP2.bat does both.")
+               f"folder(s) — WARP3.bat does both.")
     elif wrong:
         why = (f"{len(wrong)} cache(s) disagree with their own source and are "
                f"still on disk. Nothing loaded from them this run, but the "

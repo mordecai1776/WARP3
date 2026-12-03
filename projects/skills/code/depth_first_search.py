@@ -1,7 +1,7 @@
-# WARP2/projects/skills/code/depth_first_search.py
+# WARP3/projects/skills/code/depth_first_search.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/skills/code/depth_first_search.py
+#  Pathway   : WARP3/projects/skills/code/depth_first_search.py
 #  Used by   : nothing yet; written for its work unit
 #  Uses      : typing
 #  Description:

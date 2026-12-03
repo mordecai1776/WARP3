@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/graduation.py
+# WARP3/projects/behemoth_eye/eye/graduation.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/graduation.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/graduation.py
 #  Used by   : eye/eye.py (Eye.propose_name), eye/keeping.py; eye/tests.
 #  Uses      : nothing.
 #  Description:

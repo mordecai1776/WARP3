@@ -1,7 +1,7 @@
-# WARP2/warp2/train/held_out_guard.py
+# WARP3/warp2/train/held_out_guard.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/held_out_guard.py
+#  Pathway   : WARP3/warp2/train/held_out_guard.py
 #  Used by   : warp2/train/runner.py (run_training, right after the dataset
 #              split is written), warp2/train/tests/test_held_out_guard.py.
 #  Uses      : warp2/train/held_out.py (jobs), the store it is given

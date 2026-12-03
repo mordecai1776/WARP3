@@ -1,7 +1,7 @@
-# WARP2/warp2/projects/acting.py
+# WARP3/warp2/projects/acting.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/projects/acting.py
+#  Pathway   : WARP3/warp2/projects/acting.py
 #  Used by   : projects/centering_image/experiment.py (warp_hand), other projects,
 #              warp2/projects/tests/test_acting.py.
 #  Uses      : warp2/record/pathway.py (Pathway),

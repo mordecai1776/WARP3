@@ -1,7 +1,7 @@
-# WARP2/warp2/models/patience.py
+# WARP3/warp2/models/patience.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/models/patience.py
+#  Pathway   : WARP3/warp2/models/patience.py
 #  Used by   : warp2/models/roster.py (hands one to each model it enlists),
 #              warp2/models/backends.py `command_model` (asks it how long to
 #              wait, and tells it how the wait ended).
@@ -16,6 +16,24 @@
 #    ways, the wait it gets next time doubles. When it answers, the wait that
 #    worked is kept. Kept in state/models/patience.json so it survives a
 #    restart.
+#    THE REACH GROWS TOO (BUILD_LOG 2247). One call may wait no longer than
+#    the model's reach - 600 s to start (MAX_CALL_SECONDS), so no call holds
+#    the live loop for hours at once. A model ended AT its reach gets twice
+#    the reach next time, and the reach that worked is kept. Before, the
+#    reach was a fixed 600 s: granite-4.1-3b needs ~610-700 s from a cold
+#    load and was cut at 600 s on 30 asks (its whole had doubled to 2e13 s,
+#    unused), so its answer was lost every time, 10 minutes each.
+#    AND IT COMES BACK DOWN TO WHAT WORKED (BUILD_LOG 2342). Before, the
+#    reach only ever doubled: granite-4.1-3b's stood at 4800 s after 35
+#    misses (most while the house had no room to hold it), and on 2026-11-27
+#    the runner waited on one ask from 17:04 until it was restarted at 17:42.
+#    Now each answer says how long it took; the longest wait that ever ended
+#    in an answer is kept (`worked`), and the reach is twice that, doubled
+#    again for each miss in a row since the last answer - so it grows while
+#    the model keeps missing and is back at what the model really needs as
+#    soon as it answers. A model with no measured answer yet keeps the old
+#    reach. A miss while the house itself was short of room is not the
+#    model being slow and is not counted (warp2/models/roster.py).
 #  User intention (Andrew):
 #    2026-09-24: "there should not be a time out, just a check to make sure it
 #    is still running — and if there really has to be one make it adaptive, so
@@ -36,8 +54,32 @@ GROWTH = 2.0
 
 # Intention: learning patience, never machine-sized. The adaptive record can
 # keep growing, but no single model call may hold the live loop for hours.
-MAX_CALL_SECONDS = fraction("WARP2_MODEL_MAX_CALL_SECONDS", 600.0, minimum=30.0)
-MAX_SILENCE_SECONDS = fraction("WARP2_MODEL_MAX_SILENCE_SECONDS", 300.0, minimum=10.0)
+# BUILD_LOG 2247: this is where each model's reach STARTS; a model ended at its
+# reach doubles it (Andrew, 2026-09-24: "more and more time until something
+# does not fail").
+MAX_CALL_SECONDS = fraction("WARP3_MODEL_MAX_CALL_SECONDS", 600.0, minimum=30.0)
+MAX_SILENCE_SECONDS = fraction("WARP3_MODEL_MAX_SILENCE_SECONDS", 300.0, minimum=10.0)
+
+
+def reach_of(row: dict) -> float:
+    """Intention (BUILD_LOG 2247): a row's reach - where every model starts (MAX_CALL_SECONDS) until it has learned
+    one; a row written before the reach was kept has none yet. BUILD_LOG 2342: once an answer's time has been
+    measured the reach is by that - twice the longest wait that ended in an answer (never under where every model
+    starts), doubled again for each miss in a row since the last answer."""
+    worked = float(row.get("worked") or 0.0)
+    if worked > 0:
+        return max(float(MAX_CALL_SECONDS), worked * GROWTH) * GROWTH ** int(row.get("in_a_row") or 0)
+    return float(row.get("reach") or MAX_CALL_SECONDS)
+
+
+def ran_out_row(row: dict) -> None:
+    """Intention (BUILD_LOG 2247): one model's row after a call ran out - its whole doubles; its reach doubles only
+    when the call was ended at the reach (the whole was at or past it), so the room that was too small grows."""
+    reach = reach_of(row)
+    if float(row["whole"]) >= reach:
+        row["reach"] = reach * GROWTH
+    row.update(whole=float(row["whole"]) * GROWTH, missed=int(row["missed"]) + 1,
+               in_a_row=int(row.get("in_a_row") or 0) + 1)
 
 
 class Patience:
@@ -91,9 +133,15 @@ class Patience:
             self._rows = self._read()
         return self._row(name)
 
+    def reach(self, name: str) -> float:
+        """Intention (BUILD_LOG 2247): the longest one call to this model may wait now - where every model starts
+        (MAX_CALL_SECONDS), doubled each time the model was ended at it, kept when it answers."""
+        with self._lock:
+            return reach_of(self._now(name))
+
     def call_budget(self, name: str) -> float:
-        """The learned patience, bounded so one live pass can recover."""
-        return min(self.whole(name), float(MAX_CALL_SECONDS))
+        """The learned patience, bounded by the model's own learned reach (BUILD_LOG 2247)."""
+        return min(self.whole(name), self.reach(name))
 
     def silence_budget(self, name: str) -> float:
         """The learned silence allowance, bounded independently of call time."""
@@ -105,13 +153,20 @@ class Patience:
                                                   missed=int(row["missed"]) + 1))
 
     def ran_out(self, name: str) -> None:
-        """Intention: it passed the whole bound while still working — double that."""
-        self._change(name, lambda row: row.update(whole=float(row["whole"]) * GROWTH,
-                                                  missed=int(row["missed"]) + 1))
+        """Intention: it passed the whole bound while still working — double that. BUILD_LOG 2247: when the call
+        was ended at the model's reach (its whole was at or past it), the reach doubles as well, so the next call
+        may wait longer; otherwise the reach is left as it was."""
+        self._change(name, ran_out_row)
 
-    def answered(self, name: str) -> None:
-        """Intention: the room that worked is kept; only the count moves."""
-        self._change(name, lambda row: row.update(answered=int(row["answered"]) + 1))
+    def answered(self, name: str, took: float | None = None) -> None:
+        """Intention: the room that worked is kept; the count moves. BUILD_LOG 2342: with `took` (how long this
+        answer was waited for) the longest wait that ended in an answer is kept and the misses in a row end, so
+        the reach comes back to what the model needs (reach_of)."""
+        def change(row: dict) -> None:
+            row.update(answered=int(row["answered"]) + 1)
+            if took is not None and float(took) > 0:
+                row.update(worked=max(float(row.get("worked") or 0.0), float(took)), in_a_row=0)
+        self._change(name, change)
 
     def _change(self, name: str, change) -> None:
         """One model's row changed on what is on disk NOW, then written.

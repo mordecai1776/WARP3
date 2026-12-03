@@ -1,7 +1,7 @@
-# WARP2/warp2/refine/recipe.py
+# WARP3/warp2/refine/recipe.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/refine/recipe.py
+#  Pathway   : WARP3/warp2/refine/recipe.py
 #  Used by   : warp2/train/runner.py (each round trains on the recipe's weights
 #              for its run, and writes what the round reached back into it).
 #  Uses      : warp2/refine/block.py (BlockFiles — the refinement's groups and
@@ -35,10 +35,10 @@ from warp2.settings import fraction, number
 from warp2.util import atomic_write_bytes
 
 # How many runs a recipe has before it is judged whole — the "set amount".
-RUNS = number("WARP2_RECIPE_RUNS", 5, minimum=1)
+RUNS = number("WARP3_RECIPE_RUNS", 5, minimum=1)
 # The ability a recipe aims at: the share of the benchmark's points. All of it
 # unless Andrew sets another.
-TARGET = fraction("WARP2_RECIPE_TARGET", 1.0, minimum=0.0)
+TARGET = fraction("WARP3_RECIPE_TARGET", 1.0, minimum=0.0)
 
 
 class Recipe:

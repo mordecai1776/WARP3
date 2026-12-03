@@ -1,7 +1,7 @@
-# WARP2/warp2/research/governor.py
+# WARP3/warp2/research/governor.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/research/governor.py
+#  Pathway   : WARP3/warp2/research/governor.py
 #  Used by   : warp2/research/look.py, warp2/research/wonder.py,
 #              warp2/work/sources.py, warp2/work/loop.py.
 #  Uses      : warp2/store/store.py, warp2/settings.py, warp2/util.py.
@@ -30,11 +30,11 @@ from warp2.record.swallowed import noted
 
 # Cooldown window in seconds before a frequently researched subject can be
 # queried directly again.
-COOLDOWN_SECONDS = number("WARP2_RESEARCH_COOLDOWN_SECONDS", 1800, minimum=60)
+COOLDOWN_SECONDS = number("WARP3_RESEARCH_COOLDOWN_SECONDS", 1800, minimum=60)
 
 # How many attempts on a single subject trigger a cooldown if no new findings
 # arrive.
-MAX_ATTEMPTS_BEFORE_COOLDOWN = number("WARP2_RESEARCH_MAX_ATTEMPTS", 3, minimum=1)
+MAX_ATTEMPTS_BEFORE_COOLDOWN = number("WARP3_RESEARCH_MAX_ATTEMPTS", 3, minimum=1)
 
 
 # Known domain concept maps to seed rich neighboring KG exploration when
@@ -166,7 +166,8 @@ class ResearchGovernor:
 
         needs = Needs(self.store)
         closed = []
-        for fact in self.store.current(attr="state"):
+        from warp2.store.store import said_now_of
+        for fact in said_now_of(self.store, "state"):   # 2026-11-22: two columns, not every row whole
             if fact.get("value") != OPEN:
                 continue
             need = str(fact.get("subject") or "")
@@ -339,7 +340,12 @@ class ResearchGovernor:
         about = _object(self.store, need, "derives") or concept
         if about and about != concept_id:
             self.store.assert_fact(concept_id, "derives", about)
-            self.store.assert_fact(concept_id, "supports", about, confidence=700)
+            # Intention (BUILD_LOG 2510): this was 700 - a magnitude typed here, saying nothing about the
+            # concept. It is what the concept's own grounding supports now, and it rises only when enough judges
+            # have agreed on the same bytes (warp2/store/sureness.py).
+            from warp2.store import sureness
+            self.store.assert_fact(concept_id, "supports", about,
+                                   confidence=sureness.unjudged(self.store, concept_id))
 
         return concept_id
 

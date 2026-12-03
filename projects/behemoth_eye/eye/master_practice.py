@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/master_practice.py
+# WARP3/projects/behemoth_eye/eye/master_practice.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/master_practice.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/master_practice.py
 #  Used by   : eye/warp_eye.py (kept with the Eye; practised every training
 #              turn), eye/warp_pictures.py (each picture and its words added).
 #  Uses      : eye/space_pair.py (the master's learn/read); eye/keep_if_better.py (the best state kept); pairs/pop_pair.py

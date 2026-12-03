@@ -1,5 +1,5 @@
-# WARP2/warp2/research/tests/test_governor.py
-# Pathway   : WARP2/warp2/research/tests/test_governor.py
+# WARP3/warp2/research/tests/test_governor.py
+# Pathway   : WARP3/warp2/research/tests/test_governor.py
 # Used by   : pytest.
 # Uses      : research governor, look, needs, wonder, store and work queue.
 # Description: Regression checks for bounded, useful research.

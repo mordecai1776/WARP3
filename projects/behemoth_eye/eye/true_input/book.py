@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/true_input/book.py
+# WARP3/projects/behemoth_eye/eye/true_input/book.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/true_input/book.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/true_input/book.py
 #  Used by   : eye/sound_head/book.py (the sound head's book), the books of
 #              every head to come; eye/picture_head/book.py is the same shape
 #              (its HeadBook came first; it moves onto this one next).

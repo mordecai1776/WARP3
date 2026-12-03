@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/tests/test_thread_writes_safely.py
+# WARP3/warp2/ask/tests/test_thread_writes_safely.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/tests/test_thread_writes_safely.py
+#  Pathway   : WARP3/warp2/ask/tests/test_thread_writes_safely.py
 #  Used by   : pytest.
 #  Uses      : warp2/ask/thread.py, warp2/record/locks.py.
 #  Description:

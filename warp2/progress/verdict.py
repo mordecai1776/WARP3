@@ -1,7 +1,7 @@
-# WARP2/warp2/progress/verdict.py
+# WARP3/warp2/progress/verdict.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/progress/verdict.py
+#  Pathway   : WARP3/warp2/progress/verdict.py
 #  Used by   : warp2/progress/gather.py, warp2/app/pages/improving.py.
 #  Uses      : nothing — it reads the readings gather.py made.
 #  Description:

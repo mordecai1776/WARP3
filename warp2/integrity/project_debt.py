@@ -1,7 +1,7 @@
-# WARP2/warp2/integrity/project_debt.py
+# WARP3/warp2/integrity/project_debt.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/integrity/project_debt.py
+#  Pathway   : WARP3/warp2/integrity/project_debt.py
 #  Used by   : warp2/integrity/source_watch.py (ChangedSourceCheck — one listed
 #              file offered to be mended each sitting, and the list settled),
 #              warp2/tests/test_project_files_keep_the_rule.py (the suite).

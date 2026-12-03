@@ -1,11 +1,11 @@
-# WARP2/warp2/store/inherit.py
+# WARP3/warp2/store/inherit.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/store/inherit.py
+#  Pathway   : WARP3/warp2/store/inherit.py
 #  Used by   : warp2/run.py (`inherit`), which prepares the batches and then
 #              takes them one at a time.
 #  Uses      : warp2/store/contributions.py (THE ONE TRANSLATOR of a foreign
-#              graph into WARP2 facts — this file does not have its own),
+#              graph into WARP3 facts — this file does not have its own),
 #              warp2/store/store.py, warp2/settings.py, warp2/util.py;
 #              stdlib json, pathlib, time.
 #  Description:
@@ -54,7 +54,7 @@ BATCHES = "inherit"
 # the carry. A merge has to fit inside one guarded step with a deadline, and
 # 78,883 nodes in one contribution is the 1,092-second action the 2026-09-04
 # run measured, in a different costume.
-PER_BATCH = number("WARP2_INHERIT_BATCH", 1000, minimum=1)
+PER_BATCH = number("WARP3_INHERIT_BATCH", 1000, minimum=1)
 
 # What the old graph called the things that are worth having first. Intention:
 # "useful part first" is Andrew's ordering and this is what it means in the
@@ -112,7 +112,7 @@ class Inheritance:
         from warp2.record.stop import runtime_dir
         self.store = store
         # Intention: one home per tree, named from where that tree's state is,
-        # so two WARP2 trees on one machine never read each other's batches.
+        # so two WARP3 trees on one machine never read each other's batches.
         tag = sha256_hex(str(Path(state).resolve()).encode("utf-8"))[:12]
         self.home = ensure_dir(runtime_dir() / BATCHES / tag)
 

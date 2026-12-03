@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/organic_scale.py
+# WARP3/projects/behemoth_eye/eye/organic_scale.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/organic_scale.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/organic_scale.py
 #  Used by   : eye/warp_pictures.py, eye/reactive_policy.py.
 #  Uses      : numpy, math; (stdlib) typing.
 #  Description:

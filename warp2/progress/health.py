@@ -1,7 +1,7 @@
-# WARP2/warp2/progress/health.py
+# WARP3/warp2/progress/health.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/progress/health.py
+#  Pathway   : WARP3/warp2/progress/health.py
 #  Used by   : warp2/progress/gather.py.
 #  Uses      : warp2/progress/files.py; reads state/control/{watcher.beat,
 #              restart.last.json, status.json}, state/lanes/{card.beat,
@@ -22,22 +22,39 @@ from pathlib import Path
 
 from warp2.progress import files
 
-# Intention: the runner's own words when it waits for memory and when it has it back.
+# Intention: the runner's own words about memory. `_TIGHT` is what it says now (BUILD_LOG 2439): the room is
+# short, so the pass runs work that sizes itself - it is NOT waiting and must not be shown as paused. `_LOW` is
+# what it said while it still waited, kept so a log from before this reads right. `_BACK` and `_MADE` are the room
+# coming back.
+_TIGHT = re.compile(r"Room is tight \((\d+) MB free")
 _LOW = re.compile(r"Low free (?:RAM|commit headroom) \((\d+) MB\)")
 _BACK = re.compile(r"(?:RAM|Commit headroom) recovered \((\d+) MB free\)")
+_MADE = re.compile(r"Room was tight \((\d+) MB free")
+# Intention (BUILD_LOG 2295): the line a lane writes when it starts. A wait said before it was said by a lane that
+# has since been started again - that wait ended with that process, whatever its last line was.
+_STARTED = re.compile(r"lane running:")
 # Intention: a beat older than this is a lane that stopped beating — the same
 # 120 s the cockpit's snapshot uses (warp2/ui/snapshot.py).
 FRESH_SECONDS = 120.0
 
 
 def _memory_said(log: str) -> dict:
-    """Intention: how often the runner waited for memory, and the last free figure it said."""
-    lows = _LOW.findall(log)
+    """Intention: how often the runner waited for memory, and the last free figure it said. Only what the lane
+    that is running now has said counts as its last word: a lane stopped while it waited never writes that the
+    memory came back, and its "waiting" stood in the window for hours after the restart (measured 2026-11-26:
+    "Paused for memory" from a line written at 16:13, shown at 21:24 with the runner working)."""
+    lows = _LOW.findall(log) + _TIGHT.findall(log)
     last = None
     for line in reversed(log.splitlines()):
-        found = _LOW.search(line) or _BACK.search(line)
+        if _STARTED.search(line):
+            break
+        found = _TIGHT.search(line) or _LOW.search(line) or _BACK.search(line) or _MADE.search(line)
         if found:
-            last = {"free_mb": int(found.group(1)), "waiting": bool(_LOW.search(line))}
+            # Intention (BUILD_LOG 2439): tight and waiting are not the same thing. Tight means the room is short
+            # and the pass is running the work that fits it; waiting only ever comes from a log written before the
+            # warp stopped waiting at all.
+            last = {"free_mb": int(found.group(1)), "waiting": bool(_LOW.search(line)),
+                    "tight": bool(_TIGHT.search(line))}
             break
     return {"waits": len(lows), "lowest_mb": min((int(x) for x in lows), default=None), "last": last}
 

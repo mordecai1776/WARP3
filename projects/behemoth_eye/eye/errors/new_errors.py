@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/errors/new_errors.py
+# WARP3/projects/behemoth_eye/eye/errors/new_errors.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/errors/new_errors.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/errors/new_errors.py
 #  Used by   : eye/errors/tests/test_new_errors.py only. KEPT OUT of the live
 #              training (warp2/work/side/true_image_lessons.py does not use
 #              it) until Andrew says the system is trained enough.

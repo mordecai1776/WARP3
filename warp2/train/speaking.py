@@ -1,7 +1,7 @@
-# WARP2/warp2/train/speaking.py
+# WARP3/warp2/train/speaking.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/speaking.py
+#  Pathway   : WARP3/warp2/train/speaking.py
 #  Used by   : warp2/train/finetune.py (around the cluster expansion inside a
 #              training round).
 #  Uses      : warp2/settings.py; stdlib threading, time.
@@ -28,7 +28,7 @@ from warp2.settings import fraction
 
 # How often a busy child says it is still working. Intention: well inside the
 # parent's 300 s silence bound (runner.TRAIN_QUIET_SECONDS), cheap to print.
-EVERY_SECONDS = fraction("WARP2_TRAIN_SPEAK_EVERY_SECONDS", 30.0, minimum=0.05)
+EVERY_SECONDS = fraction("WARP3_TRAIN_SPEAK_EVERY_SECONDS", 30.0, minimum=0.05)
 
 
 class Speaking:
@@ -50,7 +50,7 @@ class Speaking:
 
     def line(self) -> str:
         """Intention: one plain line naming the work and its seconds so far."""
-        return f"WARP2_TRAIN_BUSY what={self.what} seconds={time.monotonic() - self.began:.0f}"
+        return f"WARP3_TRAIN_BUSY what={self.what} seconds={time.monotonic() - self.began:.0f}"
 
     def _speak(self) -> None:
         """Intention: the thread body — speak every `every` seconds until told to stop."""

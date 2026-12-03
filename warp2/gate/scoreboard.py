@@ -1,7 +1,7 @@
-# WARP2/warp2/gate/scoreboard.py
+# WARP3/warp2/gate/scoreboard.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/gate/scoreboard.py
+#  Pathway   : WARP3/warp2/gate/scoreboard.py
 #  Used by   : warp2/gate/guard.py, which records every judgement it makes;
 #              the loop, which reads the health report each pass.
 #  Uses      : warp2/store/store.py (a clause's standing is a fact like any
@@ -24,11 +24,11 @@ from warp2.util import now_iso
 # How many complaints a clause may raise without one of them ever being fixed
 # before it is called out. Small on purpose: the cost of a clause nothing can
 # satisfy is every attempt it refuses, and that cost is paid per attempt.
-UNREPAIRED_BEFORE_DOUBT = number("WARP2_GATE_UNREPAIRED_BEFORE_DOUBT", 5, minimum=1)
+UNREPAIRED_BEFORE_DOUBT = number("WARP3_GATE_UNREPAIRED_BEFORE_DOUBT", 5, minimum=1)
 
 # How many judgements a clause may sit through without ever complaining before
 # it is called out as possibly inert.
-QUIET_BEFORE_DOUBT = number("WARP2_GATE_QUIET_BEFORE_DOUBT", 50, minimum=1)
+QUIET_BEFORE_DOUBT = number("WARP3_GATE_QUIET_BEFORE_DOUBT", 50, minimum=1)
 
 
 class Scoreboard:

@@ -1,12 +1,13 @@
-# WARP2/warp2/app/pages/capability.py
+# WARP3/warp2/app/pages/capability.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/app/pages/capability.py
-#  Used by   : warp2/app/window.py (one of these for every capability the warp
+#  Pathway   : WARP3/warp2/app/pages/capability.py
+#  Used by   : warp2/app/lean/parts.py (one of these for every capability the warp
 #              has, made as each is found).
 #  Uses      : warp2/app/capabilities.py (what the capability is and every run
 #              of it), warp2/app/parts/{page,cards,table,worker}.py,
-#              PySide6, qfluentwidgets.
+#              warp2/app/lean/last_read.py (its last answer, drawn at once
+#              when shown again - 1643c), PySide6, qfluentwidgets.
 #  Description:
 #    One capability, all of it: what it is and what its code says it is for,
 #    how it stands (runs, how they ended, how long they take, when it last
@@ -106,6 +107,11 @@ class CapabilityPage(Page):
         self.graded_panel.setVisible(cap["kind"] == "work")
         self.shown_runs: dict = {}
         self._asked = False
+        # Intention (BUILD_LOG 1643c): shown again, the tab draws the runs it last read at once
+        # (warp2/app/lean/last_read.py); the record is read afresh behind it.
+        from warp2.app.lean.last_read import last
+        if last(f"capability:{cap['key']}") is not None:
+            self._fill(last(f"capability:{cap['key']}"))
 
     def draw(self, snapshot: dict) -> None:
         """Intention: a new reading while it is showing — the record read again, off the window's thread."""
@@ -128,6 +134,8 @@ class CapabilityPage(Page):
 
     def _fill(self, got: dict) -> None:
         """Intention: every part drawn from one reading."""
+        from warp2.app.lean.last_read import keep
+        keep(f"capability:{self.cap['key']}", got)
         self._asked = False
         cap, standing, runs = self.cap, got["standing"], got["runs"]
         self.facts.set([("Kind", cap["kind"]), ("Its code", cap.get("code", "")),

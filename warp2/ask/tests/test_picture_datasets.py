@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/tests/test_picture_datasets.py
+# WARP3/warp2/ask/tests/test_picture_datasets.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/tests/test_picture_datasets.py
+#  Pathway   : WARP3/warp2/ask/tests/test_picture_datasets.py
 #  Used by   : pytest.
 #  Uses      : warp2/ask/picture_datasets.py, warp2/ask/hub_pictures.py (_same)
 #              with a stand-in hub (no network).

@@ -1,7 +1,7 @@
-# WARP2/warp2/train/block_pairs.py
+# WARP3/warp2/train/block_pairs.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/block_pairs.py
+#  Pathway   : WARP3/warp2/train/block_pairs.py
 #  Used by   : warp2/work/side/shared.py (Shared.pairs), warp2/work/side/pairs.py,
 #              warp2/train/tests/test_block_pairs.py.
 #  Uses      : projects/behemoth_eye/eye/warp_eye.py (EyeBook — each domain is
@@ -52,7 +52,7 @@ from warp2.train.refined_sampling import RefinedDistributionSampler
 from warp2.util import atomic_write_bytes
 
 # Intention: how many blocks one turn teaches. Each block is two examples.
-BLOCKS_PER_TURN = number("WARP2_BLOCKS_PER_TURN", 16, minimum=1)
+BLOCKS_PER_TURN = number("WARP3_BLOCKS_PER_TURN", 16, minimum=1)
 
 # Intention: the two classes every block task answers in.
 RIGHT, WRONG = "right", "wrong"
@@ -196,6 +196,7 @@ class BlockPairs:
         from projects.behemoth_eye.pairs.fronts import VECTOR
         book = self.book
         taught: list = []
+        lessons: dict = {}
         for domain, (vectors, labels, weights) in sorted(by_domain.items()):
             # Intention (Andrew, 2026-11-10 17:10: "Put it in everywhere"; BUILD_LOG 1500): A DOMAIN IS NOT STARTED
             # ONCE THE TURN IS OVER. Its blocks keep their place in the walk's history (`note` marks only what was
@@ -203,14 +204,18 @@ class BlockPairs:
             if taught and self._turn_is_over():
                 break
             taught.append(domain)
-            book.learn(f"blocks: {domain}", list(vectors), labels,
-                       [RIGHT, WRONG], VECTOR, weights=weights)
+            said = book.learn(f"blocks: {domain}", list(vectors), labels,
+                              [RIGHT, WRONG], VECTOR, weights=weights)
+            lessons[domain] = (said or {}).get("task") or {}
             # Intention (Andrew, 2026-11-08 20:24: "Make sure when it stops training that it keeps the training it had
             # already done"; BUILD_LOG 1453): saved after each domain when a save is due - a turn stopped part way (its
             # deadline, a restart, the machine reset) keeps every domain saved before it. Paced by the save's own
             # measured cost, so it costs no more than saving already does.
             book.save()
-        return {domain: book.pair(f"blocks: {domain}", [RIGHT, WRONG], VECTOR).check() for domain in taught}
+        # Intention (2026-11-22): each domain's check, with what its lesson did (steps, their seconds, rows) beside it
+        # (EyePart.learn), so a part held at one answer can be seen to get too few steps.
+        return {domain: dict(book.pair(f"blocks: {domain}", [RIGHT, WRONG], VECTOR).check(),
+                             lesson=lessons.get(domain, {})) for domain in taught}
 
     @staticmethod
     def _turn_is_over() -> bool:

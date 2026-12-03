@@ -1,7 +1,7 @@
-# WARP2/warp2/wise_men/book.py
+# WARP3/warp2/wise_men/book.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/wise_men/book.py
+#  Pathway   : WARP3/warp2/wise_men/book.py
 #  Used by   : warp2/wise_men/rounds.py (WiseRound).
 #  Uses      : warp2/chat_learning/files.py (read_json, write_json),
 #              warp2/util.py (sha256_hex, now_iso).

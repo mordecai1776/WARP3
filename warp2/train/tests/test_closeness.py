@@ -1,7 +1,7 @@
-# WARP2/warp2/train/tests/test_closeness.py
+# WARP3/warp2/train/tests/test_closeness.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/tests/test_closeness.py
+#  Pathway   : WARP3/warp2/train/tests/test_closeness.py
 #  Used by   : CHECK_FIXES.bat, pytest.
 #  Uses      : warp2/train/closeness.py, warp2/train/focus.py,
 #              warp2/work/side/turns.py (SideTurns.take); stdlib.

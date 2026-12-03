@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/pairs/tests/test_a_probe_holds_little.py
+# WARP3/projects/behemoth_eye/pairs/tests/test_a_probe_holds_little.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/pairs/tests/test_a_probe_holds_little.py
+#  Pathway   : WARP3/projects/behemoth_eye/pairs/tests/test_a_probe_holds_little.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : pairs/pop_net.py (learn, PROBE_ROWS, probe),
 #              pairs/ability_probe.py (EACH).

@@ -1,10 +1,11 @@
-# WARP2/warp2/work/session.py
+# WARP3/warp2/work/session.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/session.py
+#  Pathway   : WARP3/warp2/work/session.py
 #  Used by   : warp2/run.py, which opens one around every run; the loop, which
 #              runs inside it.
-#  Uses      : warp2/record/{pathway,processes}.py, warp2/work/loop.py.
+#  Uses      : warp2/record/{pathway,processes}.py, warp2/work/loop.py,
+#              warp2/work/host_at_end.py (the host at an OSError ending).
 #  Description:
 #    The boundary of one sitting: health, then the work, then a seal — one
 #    entry saying what the whole of it did, written as the last link in the
@@ -30,7 +31,7 @@ SEALED = "sealed"
 
 # What ending a sitting is worth as a reason. One emission's worth: the tidying
 # and nothing that would want to follow it.
-SEAL_ENERGY = fraction("WARP2_SEAL_ENERGY", 0.5, minimum=0.001)
+SEAL_ENERGY = fraction("WARP3_SEAL_ENERGY", 0.5, minimum=0.001)
 
 
 class Session:
@@ -82,7 +83,14 @@ class Session:
         # A session that ends by crashing is exactly the one whose boundary
         # somebody will need most, and it is the one an ordinary close would
         # never write.
-        self.seal(why=f"{kind.__name__}: {value}" if kind else self.ended_because)
+        # Intention (BUILD_LOG 2174; Codex-554 via Muse-2156): a sitting that ends on an operating system error
+        # keeps what the host looked like at that moment (warp2/work/host_at_end.py) in its seal.
+        # Intention (BUILD_LOG 2175; Codex-555 via Muse-2158): the reading says its lag from this moment.
+        import time
+        ending_at = time.time()
+        from warp2.work.host_at_end import HostAtEnd
+        host = HostAtEnd().read(ending_at) if HostAtEnd.wanted(kind) else None
+        self.seal(why=f"{kind.__name__}: {value}" if kind else self.ended_because, host=host)
         return False
 
     # -- the beginning -------------------------------------------------------
@@ -148,7 +156,7 @@ class Session:
 
     # -- the end -------------------------------------------------------------
 
-    def seal(self, why: str = "") -> dict:
+    def seal(self, why: str = "", host: dict | None = None) -> dict:
         """Write what the whole sitting did, as the last link in the chain.
 
         Intention: a hand closes by writing what it did. The seal is what makes
@@ -179,6 +187,9 @@ class Session:
                                      else "nothing ran"),
             "note": self.note,
         }
+        # Intention (BUILD_LOG 2174): the host reading, only when the sitting ended on an OSError.
+        if host is not None:
+            summary["host_at_end"] = host
         entry = self.machine.pathway.journal.append({
             "verb": "seal_session", "outcome": SEALED, **summary})
         # Intention: THE TIDYING IS HUNG ON THE SEAL, not called by it. Locks

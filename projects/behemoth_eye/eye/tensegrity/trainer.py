@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/tensegrity/trainer.py
+# WARP3/projects/behemoth_eye/eye/tensegrity/trainer.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/tensegrity/trainer.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/tensegrity/trainer.py
 #  Used by   : tensegrity/__init__.py, eye/eye.py, eye/warp_eye.py.
 #  Uses      : tensegrity/{counts,influence,level,groups,field_map,
 #              objective}.py; torch.

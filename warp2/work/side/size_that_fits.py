@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/size_that_fits.py
+# WARP3/warp2/work/side/size_that_fits.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/size_that_fits.py
+#  Pathway   : WARP3/warp2/work/side/size_that_fits.py
 #  Used by   : warp2/work/side/true_image_lessons.py (the rung a turn works
 #              at, and whether that rung is the top of the ladder for now).
 #  Uses      : stdlib statistics.

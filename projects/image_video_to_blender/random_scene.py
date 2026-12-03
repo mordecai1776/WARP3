@@ -1,7 +1,7 @@
-# WARP2/projects/image_video_to_blender/random_scene.py
+# WARP3/projects/image_video_to_blender/random_scene.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/image_video_to_blender/random_scene.py
+#  Pathway   : WARP3/projects/image_video_to_blender/random_scene.py
 #  Used by   : projects/image_video_to_blender/random_training.py,
 #              projects/photogrammetry_to_blender_adoption/random_materials.py,
 #              projects/image_video_to_blender/tests.

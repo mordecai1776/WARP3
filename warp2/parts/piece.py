@@ -1,7 +1,7 @@
-# WARP2/warp2/parts/piece.py
+# WARP3/warp2/parts/piece.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/parts/piece.py
+#  Pathway   : WARP3/warp2/parts/piece.py
 #  Used by   : warp2/parts/builder.py.
 #  Uses      : stdlib dataclasses.
 #  Description:

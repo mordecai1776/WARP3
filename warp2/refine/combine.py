@@ -1,7 +1,7 @@
-# WARP2/warp2/refine/combine.py
+# WARP3/warp2/refine/combine.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/refine/combine.py
+#  Pathway   : WARP3/warp2/refine/combine.py
 #  Used by   : warp2/work/side/refine.py (one combining step a turn, after the
 #              refining), warp2/train/runner.py (an accepted combination that
 #              holds the warp's own work adds the other skills' rows).

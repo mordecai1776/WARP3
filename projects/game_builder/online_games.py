@@ -9,7 +9,7 @@ import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
 
-USER_AGENT = "WARP2GameResearch/0.2 (local experimental game recreation engine)"
+USER_AGENT = "WARP3GameResearch/0.2 (local experimental game recreation engine)"
 
 
 @dataclass

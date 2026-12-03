@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/tests/test_eye_step.py
+# WARP3/warp2/work/side/tests/test_eye_step.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/tests/test_eye_step.py
+#  Pathway   : WARP3/warp2/work/side/tests/test_eye_step.py
 #  Used by   : pytest.
 #  Uses      : warp2/work/side/eye.py (EyeStep), projects/behemoth_eye/eye/
 #              warp_eye.py (EyeBook, WarpEye); torch.
@@ -52,7 +52,9 @@ def test_the_warp_trains_its_eye_and_saves_it(tmp_path):
         assert len(book.warp.pending.get("everything: vector", [])) < before
     # Intention: the map decides which decisions stay in the set (#113).
     assert len(book.warp.pending.get("decide: test", [])) <= 4
-    assert (state / "models" / "eye" / "eye.pt").is_file()
+    # Intention (2026-11-22): the Eye is kept only in its book since 2026-11-21, so it is read back from there.
+    from behemoth_eye.eye.held_small.door import read_home
+    assert read_home(state / "models" / "eye" / "eye.pt") is not None
     assert shared.told and shared.told[0].startswith("Eye:")
     WarpEye.forget(state)
     assert "decide: test: yes" in EyeBook(state).warp.eye.concepts.pairs

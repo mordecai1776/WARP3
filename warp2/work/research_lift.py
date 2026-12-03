@@ -1,7 +1,7 @@
-# WARP2/warp2/work/research_lift.py
+# WARP3/warp2/work/research_lift.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/research_lift.py
+#  Pathway   : WARP3/warp2/work/research_lift.py
 #  Used by   : warp2/work/sources.py (derive — once a derivation, before the
 #              detectors are asked, and on every research item it raises).
 #  Uses      : warp2/research/weak_spots.py (boost — a weak spot's lift),

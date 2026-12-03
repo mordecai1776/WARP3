@@ -1,7 +1,7 @@
-# WARP2/warp2/vault/verify.py
+# WARP3/warp2/vault/verify.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/vault/verify.py
+#  Pathway   : WARP3/warp2/vault/verify.py
 #  Used by   : run by hand against the real vault; later, an automated action.
 #  Uses      : warp2/vault/reader.py; stdlib time.
 #  Description:

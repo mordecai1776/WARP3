@@ -1,17 +1,23 @@
-# WARP2/warp2/work/memory_gate.py
+# WARP3/warp2/work/memory_gate.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/memory_gate.py
+#  Pathway   : WARP3/warp2/work/memory_gate.py
 #  Used by   : warp2/work/loop.py (waits between work passes),
 #              warp2/work/memory_floor.py (the same floor, checked inside the picture work,
 #              against free RAM and free commit — free_commit_bytes).
 #  Uses      : warp2/settings.py; warp2/room/give_back.py (OwnMemory);
 #              stdlib ctypes, os, time.
 #  Description:
-#    Keep the runner from starting another pass when Windows is already low
-#    on physical RAM or commit headroom. Waiting happens between passes, so the current step
-#    can finish and its receipt can be written. ALL_STOP and clean reloads
-#    remain responsive while it waits.
+#    THE MACHINE'S OWN MEMORY READINGS, AND WHAT THE RUNNER DOES WHEN THE ROOM
+#    IS SHORT: IT NARROWS THE WORK, IT DOES NOT WAIT (BUILD_LOG 2439). Between
+#    passes the process gives back its own unused memory; if what is short is
+#    its own grown memory it asks for a fresh start; and then THE PASS GOES ON.
+#    When the room is short the pass takes a step that sizes its own work to
+#    the room (warp2/room/tight.py, warp2/work/side/turns.py), so the warp is
+#    always doing something and never sleeps on another program's memory.
+#    Before this it slept between passes until the rest of the machine gave
+#    memory back, and the window said "Paused for memory" while it did - which
+#    Andrew asked for to be gone twice (2026-11-26 20:36, 2026-11-29 19:00).
 #    Each "Low free" and "recovered" line carries the local time it was written
 #    (BUILD_LOG 865).
 #    Before it waits, and at each look while it waits, the process gives back
@@ -33,7 +39,7 @@ import time
 
 from warp2.settings import number
 
-MIN_FREE_MB = number("WARP2_MIN_FREE_MEMORY_MB", 1536, minimum=0)
+MIN_FREE_MB = number("WARP3_MIN_FREE_MEMORY_MB", 1536, minimum=0)
 CHECK_SECONDS = 2.0
 BOUNDARY_SECONDS = 15.0
 
@@ -153,18 +159,55 @@ class WaitTally:
             self.last_after = int(after)
 
     def row(self) -> str:
-        """Intention: the row's words, in MB and seconds, the way the other memory lines say them."""
-        return (f"gave back {self.gave / 2**20:.0f} MB in all, took back {self.took_back / 2**20:.0f} MB while "
-                f"waiting, waited {time.monotonic() - self.started:.0f} s")
+        """Intention: the row's words, in MB and seconds, the way the other memory lines say them. They no longer
+        say "while waiting" (BUILD_LOG 2439), because nothing waits: it is what one making of room came to."""
+        return (f"gave back {self.gave / 2**20:.0f} MB in all, took back {self.took_back / 2**20:.0f} MB of it, "
+                f"in {time.monotonic() - self.started:.0f} s")
 
 
-def wait_for_headroom(stop, boundary=None, own=None) -> str:
-    """Wait between passes for both known memory reserves; return why it ended.
+# Intention (BUILD_LOG 2300): how many times this process has come to the gate, and its own memory the first time.
+_SEEN = {"calls": 0, "first_private": None}
 
-    Intention (Andrew, 2026-11-10 04:14: "it should be adaptive"; BUILD_LOG 1493): GIVE BACK FIRST, WAIT ONLY FOR THE
-    REST. A process that is short of room gives its own unused memory back before it waits for anyone else's, and
-    again at each look while it waits - a waiting process is touching nothing, so all it holds in RAM is free to go.
+
+def _own_private():
+    """Intention: the memory that is this process's alone (what a fresh start of it would give back), in bytes; None
+    when it cannot be read."""
+    try:
+        import psutil
+        info = psutil.Process(os.getpid()).memory_info()
+        return int(getattr(info, "private", None) or info.vms)
+    except Exception:  # fault: ok - a machine that cannot be read is never started fresh for memory; it waits as before
+        return None
+
+
+def own_memory_is_what_is_short(free: int, floor: int, private=None) -> bool:
+    """Intention (BUILD_LOG 2300; Andrew 2026-11-26 20:36: "it should not ever have to paws for ram"): is the memory
+    the machine is short of this process's own - has it grown, since it first came to the gate, by at least what is
+    short? Then waiting can never end (measured 2026-11-26: the runner held 16 GB of its own on a 16 GB machine and
+    waited for memory only it could give), and a fresh start of it gives the room back. Never on its first time at
+    the gate, so a process that starts short waits as before and cannot start itself over and over."""
+    private = _own_private() if private is None else private
+    if private is None:
+        return False
+    if _SEEN["first_private"] is None:
+        _SEEN["first_private"] = private
+        return False
+    return _SEEN["calls"] > 1 and (private - _SEEN["first_private"]) >= (floor - free)
+
+
+def fit_to_the_room(stop, boundary=None, own=None, start_fresh=None) -> str:
+    """Make room between passes, and say what ended the pass loop - "" to go straight on.
+
+    Intention (Andrew, 2026-11-29 19:00: "the memory should not work like that it should adapt to what is there
+    with what it is doing"; BUILD_LOG 2439): THIS NEVER WAITS. Short of room, the process first gives back its own
+    unused memory (BUILD_LOG 1493), and if what is still short is its own grown memory it asks for a fresh start
+    (BUILD_LOG 2300). Then it returns, and the pass goes on with work that fits the room it actually has
+    (warp2/room/tight.py says how much that is; warp2/work/side/turns.py chooses by it). `stop` is still read, so
+    ALL_STOP ends the pass loop as it always did.
     """
+    _SEEN["calls"] += 1
+    if _SEEN["first_private"] is None:
+        _SEEN["first_private"] = _own_private()
     floor = floor_bytes()
     if floor <= 0:
         return ""
@@ -180,24 +223,45 @@ def wait_for_headroom(stop, boundary=None, own=None) -> str:
     was, short = free, kind
     free, kind = _headroom()
     covered = free is None or free >= floor
-    then = "which made the room" if covered else "still short, so waiting"
-    print(f"[WARP2] {_now()} Low free {short} ({was / 2**20:.0f} MB) against {floor / 2**20:.0f} MB (room for the "
-          f"rest of the machine); gave back {gave['freed'] / 2**20:.0f} MB of its own, {then} before starting more "
-          f"work.", flush=True)
-    next_boundary = time.monotonic()
-    while free is not None and free < floor:
-        if stop.raised():
-            return "ALL_STOP is raised"
-        if boundary is not None and time.monotonic() >= next_boundary:
-            ending = boundary()
-            if ending:
-                return str(ending)
-            tally.add(own.give_back())
-            next_boundary = time.monotonic() + BOUNDARY_SECONDS
-        time.sleep(CHECK_SECONDS)
-        free, kind = _headroom()
-    if free is not None:
-        label = "RAM" if kind == "RAM" else kind.capitalize()
-        print(f"[WARP2] {_now()} {label} recovered ({free / 2**20:.0f} MB free); {tally.row()}; resuming.",
-              flush=True)
+    # Intention (BUILD_LOG 2439): the words say what now happens, and nothing in them says the warp stopped.
+    # The window reads these lines (warp2/progress/health.py), so the words and what is true are one thing.
+    if covered:
+        print(f"[WARP3] {_now()} Room was tight ({was / 2**20:.0f} MB free {short} against {floor / 2**20:.0f} MB "
+              f"of room for the rest of the machine); gave back {gave['freed'] / 2**20:.0f} MB of its own, which "
+              f"made the room; the pass goes on.", flush=True)
+    # Intention (BUILD_LOG 2300): still short after giving back, and what is short is this process's own grown
+    # memory - it asks for its own fresh start through the reload door (`start_fresh` raises the ask, `boundary`
+    # takes it up as any reload), between passes, so no step is cut. Anything going wrong here leaves the old wait.
+    if not covered and start_fresh is not None and boundary is not None:
+        try:
+            if own_memory_is_what_is_short(free, floor):
+                start_fresh()
+                ending = boundary()
+                if ending:
+                    print(f"[WARP3] {_now()} What is short is this process's own memory; starting fresh between "
+                          f"passes instead of waiting ({ending}).", flush=True)
+                    return str(ending)
+        except Exception as exc:  # fault: ok - the fresh start is an offer; failing at it, the pass narrows instead
+            print(f"[WARP3] {_now()} could not ask for a fresh start ({type(exc).__name__}: {exc}); the pass runs "
+                  f"what fits the room instead.", flush=True)
+    # Intention: the room is short and it is not this process's to give - so the pass goes on and takes work that
+    # sizes itself to what is there. The words say exactly that, and the window reads them (warp2/progress/
+    # health.py): nothing says "paused" any more, because nothing pauses.
+    if not covered:
+        print(f"[WARP3] {_now()} Room is tight ({(free or 0) / 2**20:.0f} MB free against "
+              f"{floor / 2**20:.0f} MB of room for the rest of the machine); {tally.row()}; "
+              f"the pass runs the work that sizes itself to the room.", flush=True)
+    if stop.raised():
+        return "ALL_STOP is raised"
+    # Intention: a reload asked for while the room was being made is taken up here, between passes, as it was
+    # while this waited (BUILD_LOG 865): the pass loop ends on it and the new code starts the next pass.
+    if boundary is not None:
+        ending = boundary()
+        if ending:
+            return str(ending)
     return ""
+
+
+# Intention: the name this was called by before it stopped waiting (BUILD_LOG 2439), kept so nothing that asks for
+# it by the old name breaks. It does the new thing: it fits the work to the room and returns.
+wait_for_headroom = fit_to_the_room

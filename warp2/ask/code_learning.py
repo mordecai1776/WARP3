@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/code_learning.py
+# WARP3/warp2/ask/code_learning.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/code_learning.py
+#  Pathway   : WARP3/warp2/ask/code_learning.py
 #  Used by   : warp2/ask/tests/test_code_learning.py,
 #              warp2/work/side/code.py
 #  Uses      : the standard library only
@@ -26,7 +26,7 @@ from typing import Any, Callable
 from warp2.record.swallowed import noted
 
 
-USER_AGENT = "WARP2CodeLearning/0.3 (autonomous programming and algorithmic skill learning engine)"
+USER_AGENT = "WARP3CodeLearning/0.3 (autonomous programming and algorithmic skill learning engine)"
 
 
 @dataclass

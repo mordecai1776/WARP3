@@ -1,7 +1,7 @@
-# WARP2/warp2/chat_learning/shelf.py
+# WARP3/warp2/chat_learning/shelf.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/chat_learning/shelf.py
+#  Pathway   : WARP3/warp2/chat_learning/shelf.py
 #  Used by   : warp2/chat_learning/learning.py; tests.
 #  Uses      : (stdlib) base64, gzip, hashlib, json, os, pathlib.
 #  Description:

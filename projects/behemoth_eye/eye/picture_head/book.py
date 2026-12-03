@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/picture_head/book.py
+# WARP3/projects/behemoth_eye/eye/picture_head/book.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/picture_head/book.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/picture_head/book.py
 #  Used by   : picture_head/head.py.
 #  Uses      : eye/concepts.py (ConceptBook, ConceptPair, IS, IS_NOT),
 #              eye/errors/picture_reading.py (WIDTH), pairs/pop_pair.py.

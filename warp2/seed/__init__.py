@@ -1,7 +1,7 @@
-# WARP2/warp2/seed/__init__.py
+# WARP3/warp2/seed/__init__.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/seed/__init__.py
+#  Pathway   : WARP3/warp2/seed/__init__.py
 #  Used by   : warp2/run.py, warp2/seed/bloom.py, warp2/seed/tests/test_seed_bloom.py.
 #  Uses      : warp2/seed/bloom.py.
 #  Description:

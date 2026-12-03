@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/relations/gram.py
+# WARP3/projects/behemoth_eye/eye/relations/gram.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/relations/gram.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/relations/gram.py
 #  Used by   : eye/relations/book.py (RelationBook — one Gram for what is
 #              learned from, one for what is held back), eye/relations/
 #              four_way.py and mixes.py (read from it), eye/keeping.py
@@ -33,6 +33,9 @@ PAIRWISE = ("ii", "in", "nn", "c")
 SINGLE = ("si", "sn", "qi", "qn", "n")
 
 
+from .spilled import SpilledTables  # noqa: E402
+
+
 def parts_of(strengths: torch.Tensor) -> tuple:
     """Intention: a strength's "is" part (how far above 0) and "is not" part (how far below)."""
     s = strengths.float()
@@ -47,7 +50,17 @@ class Gram:
         self.device = str(device) or "cpu"
         self.names: list = []
         self.index: dict = {}
-        self.pairwise = {k: torch.zeros(0, 0, device=self.device) for k in PAIRWISE}
+        # Intention (BUILD_LOG 2299; Andrew 2026-11-26 21:36: memory "adaptive moment to moment"): the pairwise
+        # sums are as wide as the names squared (86 MB each at 4,700 concepts, four to a Gram). They are held as
+        # tables that can leave memory and come back (relations/spilled.py), and the warp's room is told of them:
+        # when memory is short, sums nobody is using are written to this process's own folder and read back,
+        # exactly, when next touched. The Eye stays whole on its own: with no warp beside it nothing is told.
+        self.pairwise = SpilledTables({k: torch.zeros(0, 0, device=self.device) for k in PAIRWISE})
+        try:
+            from warp2.room.lets_go import HOLDINGS
+            HOLDINGS.hold(self, lambda g: g.pairwise.bytes_idle(), lambda g: g.pairwise.spill(), "relation sums")
+        except ImportError:
+            pass
         self.single = {k: torch.zeros(0, device=self.device) for k in SINGLE}
         # Intention: the names whose spoiled (NaN) sums were started over when read back (clear_unreadable).
         self.cleared: list = []
@@ -60,14 +73,15 @@ class Gram:
         """
         new = [str(n) for n in dict.fromkeys(names) if str(n) not in self.index]
         if new:
-            for name in new:
-                self.index[name] = len(self.names)
-                self.names.append(name)
-            grow = len(new)
-            for k, m in self.pairwise.items():
-                self.pairwise[k] = torch.nn.functional.pad(m, (0, grow, 0, grow))
-            for k, v in self.single.items():
-                self.single[k] = torch.nn.functional.pad(v, (0, grow))
+            with self.pairwise.busy:
+                for name in new:
+                    self.index[name] = len(self.names)
+                    self.names.append(name)
+                grow = len(new)
+                for k, m in list(self.pairwise.items()):
+                    self.pairwise[k] = torch.nn.functional.pad(m, (0, grow, 0, grow))
+                for k, v in self.single.items():
+                    self.single[k] = torch.nn.functional.pad(v, (0, grow))
         return torch.tensor([self.index[str(n)] for n in names], dtype=torch.long, device=self.device)
 
     def add(self, names: list, strengths: torch.Tensor, weight: float = 1.0) -> None:
@@ -92,17 +106,20 @@ class Gram:
             s = s[finite]
             if not names:
                 return
-        where = self.join(names)
         i, n = parts_of(s)
         w = float(weight)
         looks = float(s.shape[1])
-        # Intention: every two names' sums added in one step per sum — the
-        # places in the flat matrix, and the amounts, all at once.
-        size = len(self.names)
-        flat = (where.unsqueeze(1) * size + where.unsqueeze(0)).reshape(-1)
-        for key, amount in (("ii", i @ i.T), ("in", i @ n.T), ("nn", n @ n.T),
-                            ("c", torch.full((len(names), len(names)), looks, device=self.device))):
-            self.pairwise[key].view(-1).index_add_(0, flat, (w * amount).reshape(-1))
+        # Intention (BUILD_LOG 2299): the sums are changed in place, so the tables are held busy from the join to
+        # the last sum - they are never written out of memory half changed.
+        with self.pairwise.busy:
+            where = self.join(names)
+            # Intention: every two names' sums added in one step per sum — the
+            # places in the flat matrix, and the amounts, all at once.
+            size = len(self.names)
+            flat = (where.unsqueeze(1) * size + where.unsqueeze(0)).reshape(-1)
+            for key, amount in (("ii", i @ i.T), ("in", i @ n.T), ("nn", n @ n.T),
+                                ("c", torch.full((len(names), len(names)), looks, device=self.device))):
+                self.pairwise[key].view(-1).index_add_(0, flat, (w * amount).reshape(-1))
         self.single["si"][where] += w * i.sum(dim=1)
         self.single["sn"][where] += w * n.sum(dim=1)
         self.single["qi"][where] += w * (i * i).sum(dim=1)
@@ -115,7 +132,8 @@ class Gram:
         at = torch.tensor([self.index[str(n)] for n in names], dtype=torch.long, device=self.device)
         out.names = [str(n) for n in names]
         out.index = {n: i for i, n in enumerate(out.names)}
-        out.pairwise = {k: m.index_select(0, at).index_select(1, at) for k, m in self.pairwise.items()}
+        out.pairwise = SpilledTables({k: m.index_select(0, at).index_select(1, at)
+                                      for k, m in list(self.pairwise.items())})
         out.single = {k: v[at] for k, v in self.single.items()}
         return out
 
@@ -165,9 +183,10 @@ class Gram:
                 bad |= ~torch.isfinite(v)
         if not bool(bad.any()):
             return []
-        for k, m in self.pairwise.items():
-            m[bad, :] = 0.0
-            m[:, bad] = 0.0
+        with self.pairwise.busy:
+            for k, m in list(self.pairwise.items()):
+                m[bad, :] = 0.0
+                m[:, bad] = 0.0
         for k, v in self.single.items():
             v[bad] = 0.0
         return [self.names[i] for i in bad.nonzero().reshape(-1).tolist()]

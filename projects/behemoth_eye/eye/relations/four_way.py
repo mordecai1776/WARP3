@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/relations/four_way.py
+# WARP3/projects/behemoth_eye/eye/relations/four_way.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/relations/four_way.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/relations/four_way.py
 #  Used by   : eye/relations/book.py (RelationBook.table, gap), eye/tests/
 #              test_relations.py.
 #  Uses      : eye/relations/gram.py (the sums); torch.

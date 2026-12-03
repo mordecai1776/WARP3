@@ -1,7 +1,7 @@
-# WARP2/projects/game_player/policy.py
+# WARP3/projects/game_player/policy.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/game_player/policy.py
+#  Pathway   : WARP3/projects/game_player/policy.py
 #  Used by   : projects/game_player/evaluator.py
 #              projects/game_player/interactive.py
 #              projects/game_player/tests/test_player.py

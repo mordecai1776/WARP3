@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/tags.py
+# WARP3/projects/behemoth_eye/eye/tags.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/tags.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/tags.py
 #  Used by   : eye/concept_cycle.py, eye/eye.py, synthetic/converging.py.
 #  Uses      : eye/space.py, eye/overlap.py (also its CUT_WEIGHT temperature
 #              and CutGuard, BUILD_LOG 641), ladder/looks.py, heads/shapes.py; numpy, torch;

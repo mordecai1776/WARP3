@@ -1,5 +1,5 @@
-# WARP2/warp2/train/tests/test_measurement_blocks_do_not_train.py
-# Pathway   : WARP2/warp2/train/tests/test_measurement_blocks_do_not_train.py
+# WARP3/warp2/train/tests/test_measurement_blocks_do_not_train.py
+# Pathway   : WARP3/warp2/train/tests/test_measurement_blocks_do_not_train.py
 # Used by   : pytest (warp2/run_tests.py).
 # Uses      : block_sides, training_blocks, outputs_web; isolated records only.
 # Description: only a held-out check stays out of training; candidate checks, benchmark checks and fleet trials are

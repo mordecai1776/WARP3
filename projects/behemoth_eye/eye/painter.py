@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/painter.py
+# WARP3/projects/behemoth_eye/eye/painter.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/painter.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/painter.py
 #  Used by   : eye/warp_pictures.py; eye/tests.
 #  Uses      : pairs/pop_pair.py, eye/plain_pair.py, pairs/fronts.py, eye/space.py,
 #              eye/step_room.py (room for a step: learn_many's groups and steps),
@@ -36,10 +36,14 @@ from __future__ import annotations
 import numpy as np
 import torch
 
+from projects.behemoth_eye.eye.picture_observation import loaded_code_sha256, note_canvas
+
+_LOADED_CODE_SHA256 = loaded_code_sha256()
+
 from ..pairs.fronts import VECTOR
 from ..pairs.pop_pair import PopPair
 from .heads.shapes import Shape
-from .ladder.glimpse import place, place_width, sample
+from .ladder.glimpse import place, place_width, sample_many
 from .ladder.levels import Levels
 from .ladder.looks import children, first_look
 from .space import SPACE_WIDTH, identity
@@ -108,9 +112,12 @@ class Painter:
         """Intention: for each look, the subject / conditioned vector, where the look is, and what the canvas shows there."""
         rows = []
         who = self._who(subject, conditioning)
-        for look in looks:
-            shown = np.concatenate([sample(levels, look, PICTURE, ch, flower=True) for ch in range(self.channels)])
-            rows.append(np.concatenate([who, place(look, PICTURE, size, 1), shown]))
+        # Intention (2026-11-14): every look's canvas values read together
+        # (ladder/glimpse.py sample_many) — the same numbers `sample` gave
+        # look by look, about eight times sooner on a full-size picture.
+        shown = sample_many(levels, looks, PICTURE, self.channels, flower=True)
+        for look, seen in zip(looks, shown):
+            rows.append(np.concatenate([who, place(look, PICTURE, size, 1), seen]))
         return torch.from_numpy(np.stack(rows)).float()
 
     def learn(self, subject: str, picture: np.ndarray, rate: float = 1.0, conditioning=None,
@@ -298,12 +305,15 @@ class Painter:
         size and over lessons every look is taught. The canvas is still laid
         with every look, so each taught look sees what a drawing would.
         """
+        note_canvas("training", size, _LOADED_CODE_SHA256, sample_many.__globals__.get("_LOADED_CODE_SHA256"))
         rng = np.random.default_rng(seed)
         start = rng.normal(0.0, 0.1, size=(self.channels,) + tuple(size))
         canvas, out = start, []
         for looks in looks_by_level(size):
-            values = np.stack([np.concatenate([sample(levels, look, PICTURE, ch, flower=True) for ch in range(self.channels)])
-                               for look in looks])
+            # Intention (2026-11-14, measured live: practice_centering past 80
+            # minutes, every stack dump here, one `sample` call per look and
+            # channel): a level's looks are read together, same numbers.
+            values = sample_many(levels, looks, PICTURE, self.channels, flower=True)
             chosen = np.arange(len(looks))
             if most and len(looks) > int(most):
                 chosen = np.sort(rng.choice(len(looks), int(most), replace=False))
@@ -328,6 +338,7 @@ class Painter:
         rng = np.random.default_rng(int(seed) % (2**32))
         canvas = rng.normal(0.0, 0.1, size=(self.channels, int(high), int(wide)))
         size = (int(high), int(wide))
+        note_canvas("output", size, _LOADED_CODE_SHA256, sample_many.__globals__.get("_LOADED_CODE_SHA256"))
         levels = looks_by_level(size)
         for looks in levels:
             values = self.pair.read_values(self._rows(subject, Levels(canvas), looks, size, conditioning=conditioning)).numpy()

@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/ladder/looks.py
+# WARP3/projects/behemoth_eye/eye/ladder/looks.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/ladder/looks.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/ladder/looks.py
 #  Used by   : ladder/glimpse.py, eye/tags.py, eye/cascade.py, eye/eye.py,
 #              ladder/tests.
 #  Uses      : heads/shapes.py; (stdlib) dataclasses, itertools, math.

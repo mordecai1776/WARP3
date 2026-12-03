@@ -1,7 +1,7 @@
-# WARP2/warp2/chat_learning/scenario.py
+# WARP3/warp2/chat_learning/scenario.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/chat_learning/scenario.py
+#  Pathway   : WARP3/warp2/chat_learning/scenario.py
 #  Used by   : warp2/chat_learning/{simulate,learning}.py; tests.
 #  Uses      : warp2/chat_learning/asking.py; (stdlib) dataclasses.
 #  Description:

@@ -1,7 +1,7 @@
-# WARP2/warp2/gate/placeholder_notes.py
+# WARP3/warp2/gate/placeholder_notes.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/gate/placeholder_notes.py
+#  Pathway   : WARP3/warp2/gate/placeholder_notes.py
 #  Used by   : warp2/gate/checks.py (the clause NO_PLACEHOLDER_NOTES).
 #  Uses      : stdlib io, re, tokenize, ast.
 #  Description:

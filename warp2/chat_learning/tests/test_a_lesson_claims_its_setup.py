@@ -1,7 +1,7 @@
-# WARP2/warp2/chat_learning/tests/test_a_lesson_claims_its_setup.py
+# WARP3/warp2/chat_learning/tests/test_a_lesson_claims_its_setup.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/chat_learning/tests/test_a_lesson_claims_its_setup.py
+#  Pathway   : WARP3/warp2/chat_learning/tests/test_a_lesson_claims_its_setup.py
 #  Used by   : CHECK_FIXES.bat; pytest.
 #  Uses      : warp2/chat_learning/lesson_share.py,
 #              projects/behemoth_eye/eye/turn_clock.py.

@@ -1,7 +1,7 @@
-# WARP2/warp2/make/repeats.py
+# WARP3/warp2/make/repeats.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/make/repeats.py
+#  Pathway   : WARP3/warp2/make/repeats.py
 #  Used by   : warp2/make/stage.py (an answer already failed is a fail).
 #  Uses      : stdlib hashlib, re.
 #  Description:

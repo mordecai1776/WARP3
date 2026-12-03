@@ -1,7 +1,7 @@
-# WARP2/warp2/train/skills.py
+# WARP3/warp2/train/skills.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/skills.py
+#  Pathway   : WARP3/warp2/train/skills.py
 #  Used by   : warp2/train/runner.py, warp2/train/__init__.py, callers.
 #  Uses      : (stdlib) json, pathlib; warp2.util.
 #  Description:

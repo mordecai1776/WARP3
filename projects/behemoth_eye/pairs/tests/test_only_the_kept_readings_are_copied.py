@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/pairs/tests/test_only_the_kept_readings_are_copied.py
+# WARP3/projects/behemoth_eye/pairs/tests/test_only_the_kept_readings_are_copied.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/pairs/tests/test_only_the_kept_readings_are_copied.py
+#  Pathway   : WARP3/projects/behemoth_eye/pairs/tests/test_only_the_kept_readings_are_copied.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : pairs/pop_pair.py (PopPair.read, SET_ASIDE), pairs/fronts.py; torch.
 #  Description:

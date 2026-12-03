@@ -1,7 +1,7 @@
-# WARP2/warp2/parts/skeleton.py
+# WARP3/warp2/parts/skeleton.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/parts/skeleton.py
+#  Pathway   : WARP3/warp2/parts/skeleton.py
 #  Used by   : warp2/parts/builder.py.
 #  Uses      : warp2/work/patch.py (the spans of functions and methods, and
 #              splicing one in), stdlib ast.

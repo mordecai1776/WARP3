@@ -1,7 +1,7 @@
-# WARP2/warp2/work/tests/test_session.py
+# WARP3/warp2/work/tests/test_session.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/tests/test_session.py
+#  Pathway   : WARP3/warp2/work/tests/test_session.py
 #  Used by   : pytest.
 #  Uses      : warp2/work/session.py, warp2/work/loop.py.
 #  Description:

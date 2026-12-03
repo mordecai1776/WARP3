@@ -1,9 +1,9 @@
-# WARP2/projects/behemoth_eye/eye/heads/registry.py
+# WARP3/projects/behemoth_eye/eye/heads/registry.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/heads/registry.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/heads/registry.py
 #  Used by   : eye/eye.py; heads/tests; eye/tests.
-#  Uses      : heads/readers.py, heads/shapes.py, heads/metadata.py,
+#  Uses      : heads/readers.py, heads/video.py (VideoReader), heads/shapes.py, heads/metadata.py,
 #              heads/web.py; numpy.
 #  Description:
 #    The heads the Eye has, by modality, and the one door every piece of data
@@ -59,8 +59,10 @@ class Heads:
     def __init__(self) -> None:
         """Intention: the first heads — pictures, text, previous actions, both sound heads, and tags (the Eye's tokens)."""
         self.readers: dict = {}
+        # Intention (Andrew, 2026-11-23 10:57; heads/video.py): the video head - pictures through time - is one of them.
+        from .video import VideoReader
         for reader in (PictureReader(), TextReader(), ActionsReader(),
-                       SoundSamplesReader(), SoundSpectrumReader(), WebReader()):
+                       SoundSamplesReader(), SoundSpectrumReader(), WebReader(), VideoReader()):
             self.add(reader)
 
     def add(self, reader) -> None:

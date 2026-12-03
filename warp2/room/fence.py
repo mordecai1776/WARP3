@@ -1,7 +1,7 @@
-# WARP2/warp2/room/fence.py
+# WARP3/warp2/room/fence.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/room/fence.py
+#  Pathway   : WARP3/warp2/room/fence.py
 #  Used by   : warp2/record/supervisor.py (each step's child is fenced to the
 #              room it was given, and its peak read after).
 #  Uses      : stdlib ctypes (Windows job objects); psutil (elsewhere).

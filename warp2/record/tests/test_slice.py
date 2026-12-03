@@ -1,7 +1,7 @@
-# WARP2/warp2/record/tests/test_slice.py
+# WARP3/warp2/record/tests/test_slice.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/record/tests/test_slice.py
+#  Pathway   : WARP3/warp2/record/tests/test_slice.py
 #  Used by   : pytest.
 #  Uses      : warp2/record/slice.py.
 #  Description:

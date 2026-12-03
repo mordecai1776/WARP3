@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/heads/camera_record.py
+# WARP3/projects/behemoth_eye/eye/heads/camera_record.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/heads/camera_record.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/heads/camera_record.py
 #  Used by   : heads/readers.py (PictureReader.read); heads/tests.
 #  Uses      : Pillow (EXIF, JPEG quantisation tables and sampling).
 #  Description:

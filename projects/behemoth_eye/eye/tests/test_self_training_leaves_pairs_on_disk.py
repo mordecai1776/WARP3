@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_self_training_leaves_pairs_on_disk.py
+# WARP3/projects/behemoth_eye/eye/tests/test_self_training_leaves_pairs_on_disk.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/tests/test_self_training_leaves_pairs_on_disk.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/tests/test_self_training_leaves_pairs_on_disk.py
 #  Used by   : pytest.
 #  Uses      : projects/behemoth_eye/eye/training/stages.py (self_train),
 #              eye/concepts.py (ConceptPair's deferred load).

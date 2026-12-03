@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/blender.py
+# WARP3/warp2/work/side/blender.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/blender.py
+#  Pathway   : WARP3/warp2/work/side/blender.py
 #  Used by   : warp2/work/side/turns.py.
 #  Uses      : projects/image_video_to_blender/random_training.py
 #              (RandomTraining — shapes and colours),
@@ -68,10 +68,10 @@ class BlenderStep(Step):
         Intention (2026-10-09, check R1): BLENDER NEVER HOLDS THE RUNNER.
         The render and the Eye's lesson run in a child of their own, so the
         runner keeps beating and the other steps keep their turns. A stand-in
-        loop with no state, or WARP2_BLENDER_INLINE=1, runs it here instead.
+        loop with no state, or WARP3_BLENDER_INLINE=1, runs it here instead.
         """
         import os
-        if os.environ.get("WARP2_BLENDER_INLINE") == "1" or getattr(self.shared, "state", None) is None:
+        if os.environ.get("WARP3_BLENDER_INLINE") == "1" or getattr(self.shared, "state", None) is None:
             return None
         from warp2.work.side.blender_child import BlenderInChild
         return BlenderInChild(self.shared.root, self.shared.state, self._earned())

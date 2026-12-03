@@ -1,7 +1,7 @@
-# WARP2/warp2/make/cycle.py
+# WARP3/warp2/make/cycle.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/make/cycle.py
+#  Pathway   : WARP3/warp2/make/cycle.py
 #  Used by   : warp2/work/loop.py (work that makes a new Python file is done
 #              through it: one step each pass, then the finished file is
 #              handed back to be written, gated, proven and settled like any
@@ -140,16 +140,19 @@ class MakeCycle:
             job.row["state"] = HANDED
             return self._handed(job)
         woke = stage.wake(ctx, job)
+        # Intention (BUILD_LOG 1718, Grok-610): a wake from a blind wait is written in this step's
+        # journal line, so it is seen in the same cycle as the wake.
+        seen = "".join(f"make cycle: {w} | " for w in job.row.get("woke", []))
         node = job.movable()
         if node is not None:
             said = stage.step(ctx, job, node)
-            return {"model": "", "said": f"make cycle: {node['level']} — {said}", "reached": True,
+            return {"model": "", "said": f"{seen}make cycle: {node['level']} — {said}", "reached": True,
                     "woke": woke, "node": node["id"]}
         if job.all_parts_done():
             return self._finish(ctx, job)
         waiting = job.waiting()
         return {"model": "", "reached": True,
-                "said": "make cycle: waiting — " + "; ".join(n["why"] for n in waiting[:3])}
+                "said": seen + "make cycle: waiting — " + "; ".join(n["why"] for n in waiting[:3])}
 
     def _finish(self, ctx, job) -> dict:
         """Intention: the parts put together and evaluated whole; handed over only when it passes."""

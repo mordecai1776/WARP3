@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/tests/test_interactive_playable_games.py
+# WARP3/warp2/ask/tests/test_interactive_playable_games.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/tests/test_interactive_playable_games.py
+#  Pathway   : WARP3/warp2/ask/tests/test_interactive_playable_games.py
 #  Used by   : pytest
 #  Uses      : projects/game_builder/generator.py,
 #              projects/game_builder/reference_game.py,

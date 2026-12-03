@@ -1,7 +1,7 @@
-# WARP2/projects/recursive_self_improvement_lab/rollback_and_recovery.py
+# WARP3/projects/recursive_self_improvement_lab/rollback_and_recovery.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/recursive_self_improvement_lab/rollback_and_recovery.py
+#  Pathway   : WARP3/projects/recursive_self_improvement_lab/rollback_and_recovery.py
 #  Used by   : nothing yet — it is new.
 #  Uses      : projects.recursive_self_improvement_lab.snapshot, projects.recursive_self_improvement_lab.receipt, projects.recursive_self_improvement_lab.recovery.
 #  Description:

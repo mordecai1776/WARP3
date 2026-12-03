@@ -1,7 +1,7 @@
-# WARP2/projects/image_video_to_blender/multiscale_physics_simulation.py
+# WARP3/projects/image_video_to_blender/multiscale_physics_simulation.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/image_video_to_blender/multiscale_physics_simulation.py
+#  Pathway   : WARP3/projects/image_video_to_blender/multiscale_physics_simulation.py
 #  Used by   : nothing yet — it is new.
 #  Uses      : numpy, image_video_to_blender.common, image_video_to_blender.microscopic, image_video_to_blender.coarse, image_video_to_blender.physical.
 #  Description:

@@ -1,7 +1,7 @@
-# WARP2/projects/game_builder/cards.py
+# WARP3/projects/game_builder/cards.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/game_builder/cards.py
+#  Pathway   : WARP3/projects/game_builder/cards.py
 #  Used by   : projects/game_builder/commission.py, warp2/work/side/games.py,
 #              warp2/run.py (`game find`).
 #  Uses      : projects/game_builder/online_games.py (the known classics and

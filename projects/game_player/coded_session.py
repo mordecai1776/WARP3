@@ -1,7 +1,7 @@
-# WARP2/projects/game_player/coded_session.py
+# WARP3/projects/game_player/coded_session.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/game_player/coded_session.py
+#  Pathway   : WARP3/projects/game_player/coded_session.py
 #  Used by   : warp2/ask/window.py (play a coded game by hand in the game panel).
 #  Uses      : projects/game_builder/library.py, projects/game_player/learner.py.
 #  Description:

@@ -1,7 +1,7 @@
-# WARP2/projects/image_video_to_blender/batch_pace.py
+# WARP3/projects/image_video_to_blender/batch_pace.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/image_video_to_blender/batch_pace.py
+#  Pathway   : WARP3/projects/image_video_to_blender/batch_pace.py
 #  Used by   : random_training.py (RandomTraining.turn — how many scenes a
 #              turn makes, and how long Blender may take for them).
 #  Uses      : stdlib json, math, pathlib.

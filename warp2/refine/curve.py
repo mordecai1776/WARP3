@@ -1,7 +1,7 @@
-# WARP2/warp2/refine/curve.py
+# WARP3/warp2/refine/curve.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/refine/curve.py
+#  Pathway   : WARP3/warp2/refine/curve.py
 #  Used by   : warp2/refine/refinery.py.
 #  Uses      : warp2/refine/proxy.py (any learner with fit and score);
 #              stdlib math.

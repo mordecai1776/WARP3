@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/tests/test_readers_see_a_real_picture.py
+# WARP3/warp2/ask/tests/test_readers_see_a_real_picture.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/tests/test_readers_see_a_real_picture.py
+#  Pathway   : WARP3/warp2/ask/tests/test_readers_see_a_real_picture.py
 #  Used by   : pytest.
 #  Uses      : warp2/ask/picture_round.py (PictureRound._read),
 #              warp2/ask/visual.py (VisualLearning, its ledger).

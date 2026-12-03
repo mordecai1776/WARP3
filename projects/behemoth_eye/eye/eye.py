@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/eye.py
+# WARP3/projects/behemoth_eye/eye/eye.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/eye.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/eye.py
 #  Used by   : eye/__init__.py, eye/keeping.py, eye/warp_eye.py,
 #              eye/producer.py, eye/growing.py, training/stages.py,
 #              growth/measure.py; eye/tests.
@@ -9,7 +9,7 @@
 #              eye/concepts.py, eye/activation.py, eye/prime_space.py,
 #              eye/space_pair.py, eye/actions.py, eye/dependencies.py,
 #              eye/hidden_finder.py, eye/count_finder.py, eye/needs.py,
-#              eye/tags.py, eye/concept_cycle.py, eye/action_cycle.py,
+#              eye/tags.py, eye/concept_cycle.py, eye/action_cycle.py, eye/master_order.py (BUILD_LOG 2279),
 #              eye/space.py, eye/keeping.py, eye/growing.py,
 #              eye/producer.py, growth/cycle.py, growth/meta.py,
 #              ladder/looks.py, synthetic/ (made data, converging),
@@ -54,6 +54,8 @@
 #    tensegrity training with synthetic data (train_set, learn_raw), saves
 #    and loads whole (keeping.py), and is the WARP's one Eye (warp_eye.py).
 #    What is still open is in eye/NOTES.md.
+#    2026-11-22: train_held also retrains, first, any pair the master used that
+#    holds a kept token piece (used_by_master, set by warp_eye.py), and pays it.
 #  User intention (Andrew, 2026-09-19):
 #    "After the adapters it should go to the continual activation system
 #    that will tag all the smaller parts in repeating cycles along with the
@@ -77,7 +79,8 @@ import torch
 
 from .action_cycle import ActionCycle
 from .actions import ActionBook
-from .activation import REST, ActivationLayer
+from .master_order import MasterOrder
+from .activation import REST, ActivationLayer, ActivationNodes, NodeStore
 from .adapters import Adapters
 from .concept_cycle import KNOWN_KINDS, ConceptCycle, first_looks, sides_of
 from .concepts import IS, IS_NOT, ConceptBook
@@ -97,7 +100,7 @@ from .prime_space import PrimeSpace
 from .relations import RelationBook
 from .relations.link import Link
 from .concept_web_parts import WebParts
-from .space import SPACE_WIDTH, names_vector
+from .space import SPACE_WIDTH, identity, names_vector
 from .space_pair import SpacePair
 from .synthetic.converging import Convergence
 from .tags import TagLayer
@@ -208,6 +211,10 @@ class Seen:
     carried: dict = field(default_factory=dict)
     # Intention (BUILD_LOG 891): each side's passes (the first cascade, then its re-runs) and what the re-runs did.
     passes: dict = field(default_factory=dict)
+    # Intention (BUILD_LOG 2253): the concepts woken on the action side, after the master (each pair usable on both sides).
+    concepts_used: list = field(default_factory=list)
+    # Intention (BUILD_LOG 2279): the members of the action side in the order they went (the master's order).
+    action_order: list = field(default_factory=list)
 
 
 def looks_seen(layer, looks: list, shape_of, device) -> torch.Tensor:
@@ -238,8 +245,14 @@ class Eye:
         self.concepts = ConceptBook(device)
         self.actions = ActionBook(device)
         state_width = 2 * SPACE_WIDTH + int(slots) * SPACE_WIDTH
-        self.concept_activation = ActivationLayer("concepts", state_width, device)
-        self.action_activation = ActivationLayer("actions", state_width, device)
+        # Intention (BUILD_LOG 2253; Andrew 2026-11-25 18:27): each pair activated by its own detached node, one store
+        # of them for both sides of the master. (BUILD_LOG 2279; Andrew 2026-11-26 15:05): a concept has its node
+        # before the master only - on the action side the master's order places it; the actions and the action
+        # side's hidden and synthetic networks have their own nodes there.
+        self.activation_nodes = NodeStore(state_width, device)
+        self.concept_activation = ActivationNodes("concepts", state_width, device, self.activation_nodes)
+        self.action_activation = ActivationNodes("actions", state_width, device, self.activation_nodes)
+        self.master_order = MasterOrder()
         self.prime = PrimeSpace(slots)
         self.action_prime = self.prime
         self.master = None if _restoring else SpacePair("master", int(slots) * SPACE_WIDTH + SPACE_WIDTH, device)
@@ -282,6 +295,10 @@ class Eye:
         # (keeping.py), so only pairs that have learned are written again.
         self.written: dict = {}
         self.untrained: set = set()
+        # Intention (Andrew, muse-468: "when the master uses the subnetwork, of any kind it should retrain that
+        # network"; 2026-11-22): the WARP's record of what the master used (warp_eye.py sets it; None alone). A held
+        # pair the master used is retrained from its own tokens by `train_held`, and its debt paid there.
+        self.used_by_master = None
         # Intention: what each synthetic holder's training has bought —
         # its gain a second (pace.py) and what each amount of made data has
         # bought (made.py), so the next round spends its time where the
@@ -315,7 +332,9 @@ class Eye:
         # None outside a turn. Set by `within`; the cascade reads it.
         self.clock = None
         self.action_cycle = ActionCycle(self.actions, self.action_activation,
-                                        self.action_prime, self.action_dependencies, self.settings)
+                                        self.action_prime, self.action_dependencies, self.settings,
+                                        concepts=self.concepts, master_order=self.master_order,
+                                        on_gap=self._action_gap)
 
     def save(self, path) -> None:
         """Intention: the whole Eye to one file (keeping.py); action effects are given back by `need_action`."""
@@ -399,6 +418,7 @@ class Eye:
         if name in self.concepts.pairs and name != candidate:
             from .growth.retire import merge
 
+            # Intention: the graduation as one trial change: merge the candidate into the named concept and point its tokens there, so the trial can take it back.
             def change(a=candidate, b=name, tokens=held):
                 merge(self, a, b)
                 for token in tokens:
@@ -434,11 +454,51 @@ class Eye:
         self.concept_link.rename(old, new)
 
     def need_action(self, name: str, choices: list, effect=None):
-        """Intention: an action pair for a need, made the first time; the action side can then activate it."""
+        """Intention: an action pair for a need, made the first time; the action side can then activate it. A hidden
+        or synthetic network of that name becomes the action (BUILD_LOG 2279) and keeps its node and its place."""
         action, made = self.actions.need(name, choices, effect)
         if made:
             self.action_activation.join(action.name)
         return action
+
+    def synthetic_action(self, name: str, by: str):
+        """Intention (BUILD_LOG 2279; Andrew 2026-11-26 15:08-15:09): a step of the action side that is named but
+        has no network of its own yet - it gets one that only works inside the Eye (no effect), its own activation
+        node, and its place, so the master's order can hold it before it is defined (`need_action` defines it)."""
+        action, made = self.actions.synthetic(name)
+        if made:
+            self.action_activation.join(action.name)
+            self.growth.record("action", action.name, f"synthetic, named by {by}")
+        return action
+
+    def name_hidden_action(self, hidden: str, name: str, by: str):
+        """Intention: a person names a hidden network the Eye made on the action side; it keeps what it learned,
+        its node and its place."""
+        action = self.actions.rename(hidden, name)
+        self.action_activation.rename(hidden, action.name)
+        self.growth.record("action", action.name, f"hidden action {hidden!r} named by {by}")
+        return action
+
+    def _action_gap(self, place, inputs, state) -> None:
+        """Intention (BUILD_LOG 2279): the master's order kept pointing at a place where no member is - a hidden
+        network is made there, with its own activation node, taught that this is where it goes. It has no effect
+        outside the Eye; it writes at its place for the members after it."""
+        action = self.actions.hidden(place)
+        self.action_activation.join(action.name)
+        action.learn(inputs.reshape(1, -1), ["is"])
+        self.action_activation.settle(state.reshape(1, -1), action.name)
+        self.growth.record("action", action.name, "made at a gap in the master's order")
+
+    def teach_order(self, master: torch.Tensor, names: list) -> int:
+        """Intention (BUILD_LOG 2279): the master's order taught one order that worked - the members of the action
+        side (actions, concepts, hidden and synthetic networks) in the order they go after this master answer, and
+        then rest. Gives how many places were taught."""
+        def place_of(name: str) -> torch.Tensor:
+            """Intention: a member's place - an action-side network's own, or the place a concept's name gives."""
+            action = self.actions.pairs.get(name)
+            return action.where() if action is not None else identity(name)
+        known = [str(n) for n in names if str(n) in self.actions.pairs or str(n) in self.concepts.pairs]
+        return self.master_order.teach(master, known, place_of) if known else 0
 
     # -- seeing ----------------------------------------------------------------
 
@@ -549,7 +609,9 @@ class Eye:
         # — added into the same pooled reading, so its input width is unchanged.
         master_in = torch.cat([settled.reshape(-1), (tags.pooled() + tags.node_pooled()).to(settled.device)])
         master = self.master.read(master_in.reshape(1, -1))[0]
-        acted = self.action_cycle.run(master)
+        # Intention (BUILD_LOG 2253): the looks the concepts fired on go with the master to the action side, so a
+        # concept woken there reads what was seen - every concept usable on both sides of the master.
+        acted = self.action_cycle.run(master, rows=list(run.rows.values()))
         if not quiet:
             self._relate_actions(acted)
         self.history.extend({"action": st["action"], "choice": st["choice"],
@@ -571,7 +633,9 @@ class Eye:
                     carried=run.carried.summary() if hasattr(run, "carried") else {},
                     passes={"concepts": dict(getattr(run, "passes", {}) or {}), "actions": dict(acted.get("passes") or {}),
                             "concept rerun cycles": list(getattr(run, "rerun_cycles", [])),
-                            "action rerun steps": list(acted.get("rerun_steps") or [])})
+                            "action rerun steps": list(acted.get("rerun_steps") or [])},
+                    concepts_used=list(acted.get("concepts_used") or []),
+                    action_order=list(acted.get("order") or []))
 
     def stream(self, pieces) -> list:
         """Continual input from a source, in stages (continual.py).
@@ -744,6 +808,7 @@ class Eye:
 
     def teach_looks(self, name: str, sides: dict, here: list, away: list, tags=None) -> dict:
         """Intention: a concept pair taught looks where it is and looks where it is not; the activation layer taught to activate it."""
+        self._take_refined(name)
         tags = tags if tags is not None else TagLayer()
         looks = here + away
         adapted, _ = self.concept_cycle.read_looks(sides, looks)
@@ -896,6 +961,10 @@ class Eye:
                  if (self.concepts.pairs.get(n) is not None
                      and self.concepts.pairs[n].kind == "synthetic")]
         names.sort(key=lambda n: -Pace.of(self.paces.get(n, {})).first())
+        # Intention (Andrew, muse-468; 2026-11-22): a pair of any kind the master used, holding tokens whose pieces are
+        # kept, is owed a retrain from them - first, and whether or not its pace says it is worth it, as a part is.
+        owed = self._owed_held()
+        names = owed + [n for n in names if n not in owed]
         trained = 0
         for name in names:
             left = (float(seconds) - (time.monotonic() - started)) if seconds else 0.0
@@ -904,7 +973,7 @@ class Eye:
             holder = self.concepts.pairs.get(name)
             known = self.paces.setdefault(name, {})
             pace = Pace.of(known)
-            if not pace.worth():
+            if name not in owed and not pace.worth():
                 continue
             tokens = [t for t in sorted(holder.holds) if t in self.token_pieces]
             if not tokens:
@@ -935,6 +1004,8 @@ class Eye:
             trained += 1
             if taken >= len(tokens):
                 self.untrained.discard(name)
+            if name in owed:
+                self.used_by_master.paid(name, path="held", seconds=spent)
             done.append({"synthetic": name, "tokens": taken, "of": len(tokens),
                          "chosen": knowledge["chosen"], "made": amount,
                          "right_before": knowledge["right_before"],
@@ -942,6 +1013,16 @@ class Eye:
             if late:
                 break
         return done
+
+    def _owed_held(self) -> list:
+        """Intention (2026-11-22): the pairs owed a retrain for the master's use that can be retrained here - any kind,
+        so long as they hold a token whose piece is kept. Most owed first, so the most used are paid first."""
+        used = self.used_by_master
+        if used is None:
+            return []
+        names = [n for n in used.owed(list(self.concepts.pairs))
+                 if any(t in self.token_pieces for t in getattr(self.concepts.pairs[n], "holds", {}) or {})]
+        return sorted(names, key=lambda n: -int(used.rows.get(n, {}).get("used", 0)))
 
     def _synthetic_from(self, sides: dict, tags, given: list) -> list:
         """A synthetic pair for every token given with no concept for it.
@@ -1097,7 +1178,7 @@ class Eye:
         adapted, _ = self.concept_cycle.read_looks(sides, looks)
         return self.concept_cycle.state(adapted, self.token_layer(taken, sides)[0], [])
 
-    def readings(self, taken: Taken, names: list = None, part: str = "") -> tuple:
+    def readings(self, taken: Taken, names: list = None, part: str = "", aside: bool = True) -> tuple:
         """Every concept's strength on the whole of a piece, and which the activation layer would activate.
 
         Intention: the Eye's first answer on a piece, by its current
@@ -1115,6 +1196,9 @@ class Eye:
         own concepts read it. The group arose from the master's cascades,
         so no layer is needed per token; the group's pair is its small
         model. `self.last_company` says who was brought in.
+
+        Intention (BUILD_LOG 2489; Andrew's law: a self-test is a measure and a store, never a training input):
+        with `aside` False the read only measures - no pair sets its reading aside for self-training.
         """
         sides = sides_of(taken)
         looks = [look for look in first_looks(sides) if look.side == "data"]
@@ -1122,7 +1206,7 @@ class Eye:
         empty = self.token_layer(taken, sides)[0]
         data = sides["data"]
         own = [n for n in (names or []) if n in self.concepts.pairs]
-        self.last_company = self._company_in(adapted, empty, looks, data, own, bool(part))
+        self.last_company = self._company_in(adapted, empty, looks, data, own, bool(part), aside)
         inputs = torch.cat([adapted, looks_seen(empty, looks, lambda look: data.shape, adapted.device)], dim=1)
         state = self.concept_cycle.state(adapted, empty, [])
         shares = self.concept_activation.shares(state)
@@ -1140,7 +1224,7 @@ class Eye:
         # Intention (Andrew, 2026-11-05 19:11): no cap - a read with no class list reads every pair the activation
         # layer's rule woke.
         wanted = candidates
-        strengths = {name: float(self.concepts.pairs[name].strength(inputs).mean()) for name in wanted}
+        strengths = {name: float(self.concepts.pairs[name].strength(inputs, aside=aside).mean()) for name in wanted}
         if part:
             self._tell({"kind": "part", "part": str(part), "own": own, "brought": list(self.last_company),
                         "strengths": {n: round(v, 3) for n, v in strengths.items()}})
@@ -1154,7 +1238,7 @@ class Eye:
 
     # -- small sets: tensegrity training and raw concepts -----------------------
 
-    def _company_in(self, adapted, empty, looks, data, own: list, part: bool) -> list:
+    def _company_in(self, adapted, empty, looks, data, own: list, part: bool, aside: bool = True) -> list:
         """The company read into `empty` for these concepts; the names brought, in order.
 
         Intention (Andrew, 2026-11-05, "number 2"; 19:07; 19:11): the whole tree of parts under the concepts
@@ -1179,7 +1263,8 @@ class Eye:
                 continue
             if seen_now is None:
                 seen_now = torch.cat([adapted, looks_seen(empty, looks, lambda look: data.shape, adapted.device)], dim=1)
-            strength = self.concepts.pairs[other].strength(seen_now)
+            # Intention (BUILD_LOG 2489): a measuring read sets nothing aside, the company's pairs included.
+            strength = self.concepts.pairs[other].strength(seen_now, aside=aside)
             for i, look in enumerate(looks):
                 fires = (self.concept_activation.fires(before, other, self.settings["activation_point"])
                          if other in parts else float(strength[i]) > self.settings["fire_point"])
@@ -1224,6 +1309,46 @@ class Eye:
             out.append((self.heads.take(taken.modality, array, meta), is_it))
         return out
 
+    def _take_refined(self, name: str) -> None:
+        """Intention (Andrew, 2026-11-27 22:51: "have the internals of the eyes concept pairs update with the current
+        best from the lab and have the lab as a way to refine concept pairs"; eye/refined_intake.py): a network the
+        lab refined for this concept's pair is taken in here, before the pair is taught - only if it holds on the
+        pair's own held-back rows it never saw, the network it replaces kept. Every teaching calls this first (2026-
+        11-28: only train_set did, and the three proposals waiting were for pairs taught another way, so none was
+        ever judged). With nothing waiting for this pair it costs one look at the inbox folder and does nothing."""
+        home = getattr(self.concept_cycle, "observation_home", None)
+        if home is None:
+            return
+        from .refined_intake import mark_of, take, waiting
+        held = self.concepts.pairs.get(self.named(name))
+        if held is None or mark_of(f"{held.kind}:{held.name}") not in waiting(home):
+            return
+        take(home, held.pair)              # what was done is written to the intake's own ledger (refined_ledger.jsonl)
+
+    def take_every_refined_waiting(self) -> dict:
+        """Intention (BUILD_LOG 2407): EVERY PROPOSAL THE LAB LEFT IS JUDGED, NOT ONLY ONE FOR A PAIR BEING TAUGHT
+        NOW. `_take_refined` asks for the pair in hand, so a proposal for a pair that is not taught again waits for
+        ever - three waited 23 hours (left 2026-11-28 06:35..07:10, still there 2026-11-29 06:39), and the lab's
+        work with them. This walks the pairs this Eye holds and takes in any whose proposal is waiting; the judging
+        itself is unchanged (it holds only if it is better on the pair's own held-back rows, and the network it
+        replaces is kept). {judged, waiting, left} - `left` are proposals for pairs this Eye does not hold, which
+        are nobody's to judge here and are left where they are."""
+        home = getattr(self.concept_cycle, "observation_home", None)
+        if home is None:
+            return {"judged": 0, "waiting": 0, "left": 0}
+        from .refined_intake import mark_of, take, waiting
+        marks = set(waiting(home))
+        if not marks:
+            return {"judged": 0, "waiting": 0, "left": 0}
+        judged, mine = 0, 0
+        for held in list(self.concepts.pairs.values()):
+            if held is None or mark_of(f"{held.kind}:{held.name}") not in marks:
+                continue
+            mine += 1
+            if take(home, held.pair) is not None:
+                judged += 1
+        return {"judged": judged, "waiting": len(marks), "left": len(marks) - mine}
+
     def train_set(self, name: str, pieces: list, made: int = 0, most: int = 0, limit: int = 0, seconds: float = 0.0) -> dict:
         """A concept trained on a small set by tensegrity training.
 
@@ -1247,6 +1372,8 @@ class Eye:
         from .tensegrity import PairTrainable, Tensegrity
         name = self.named(name)
         pair = self.concepts.pairs[name]
+        self._take_refined(name)
+        home = getattr(self.concept_cycle, "observation_home", None)
         everything = list(pieces)
         if made:
             for taken, is_it in pieces:
@@ -1284,6 +1411,17 @@ class Eye:
         held_rows = int(trainable.watched_inputs.size(0)) if getattr(trainable, "watched_inputs", None) is not None else 0
         noise = share_noise(watched_before, held_rows) if watched_before is not None else None
         start = snapshot(pair.pair) if noise is not None else None
+        # Intention (Andrew, 2026-11-27 22:51; eye/live_best.py): a pair already alive is given the lab's proven
+        # settings here - AFTER it was copied above - so this training is their trial: if the held-back share falls
+        # the copy goes back and the old settings with it. Only a pair that can be judged (it was copied) is offered
+        # them. With nothing proven, or nothing new for this pair, this does nothing.
+        live_offer = None
+        if start is not None and home is not None:
+            from .live_best import offer
+            try:
+                live_offer = offer(home, pair.pair)
+            except Exception as exc:  # noqa: BLE001 - fault: ok settings that cannot be set must never stop a training; it is said in the log
+                logging.getLogger(__name__).warning("live best: %s could not be offered the lab's settings: %s: %s", name, type(exc).__name__, exc)
         best_read, best_state, best_round = watched_before, start, 0
         rounds = []
         prior = self.knowledge.get(name)
@@ -1323,6 +1461,9 @@ class Eye:
                 else:
                     gate = "kept (could not restore)"
         knowledge["held_out_gate"], knowledge["held_out_noise"] = gate, noise
+        if live_offer is not None:
+            from .live_best import settle
+            knowledge["live_best"] = settle(home, live_offer, gate)     # also a line in lab_best_live.jsonl
         knowledge["watched_right_before"], knowledge["watched_right_after"] = watched_before, watched_after
         knowledge["keep"] = self._worth_keeping(len(pieces), of_piece, knowledge)
         knowledge["pieces"] = self._teaching(len(pieces), of_piece, knowledge)
@@ -1571,6 +1712,7 @@ class Eye:
         trains this lesson stands for (a weight on it).
         """
         name = self.named(name)
+        self._take_refined(name)
         count = self.taught.get(name, 0) + 1
         self.taught[name] = count
         if holdable and count % HOLD_EVERY == 0:
@@ -1583,6 +1725,10 @@ class Eye:
             said = {"concept": self.concepts.pairs[name].learn(read["inputs"], [bool(is_it)] * read["looks"], rate)}
         if is_it:
             said["activation"] = self.concept_activation.learn(read["state"], [name])
+        elif hasattr(self.concept_activation, "refuse"):
+            # Intention (BUILD_LOG 2253): a detached node has no "rest" to lose to, so it is told "no" where its pair
+            # is not - the old layer learned that through the share it split; a node must be taught it.
+            said["activation"] = self.concept_activation.refuse(read["state"], [name])
         return said
 
     def small_pairs(self) -> list:
@@ -1619,6 +1765,7 @@ class Eye:
         two records in one step were told apart in 60).
         """
         name = self.named(name)
+        self._take_refined(name)
         pair = self.concepts.pairs[name]
         base = [1.0] * len(is_it) if weights is None else [float(x) for x in weights]
         # Intention (2026-11-07, design/plans/POPNET_REVIEW_2026-11-07.md 2-4): one row in HOLD_EVERY of EACH SIDE is
@@ -1650,13 +1797,16 @@ class Eye:
         """Intention: a machine piece held back from a concept for measuring (never a person's word)."""
         self.held.setdefault(self.named(name), deque(maxlen=HELD_PIECES)).append((taken, bool(is_it)))
 
-    def teach_action(self, name: str, seen: Seen, choice: str) -> dict:
+    def teach_action(self, name: str, seen: Seen, choice: str, again: int = 0) -> dict:
         """One action taught: after this master answer, with nothing yet done, this is the choice.
 
         Intention: choosing rest teaches it to do nothing; any other choice
         also teaches the action side's layer to activate it.
         """
-        return self.teach_action_on(name, seen.master, choice)
+        # Intention (BUILD_LOG 2279): the order that worked on this look, for the master to build again - the
+        # concepts that fired on it, in the order they fired, then this action.
+        fired = list(dict.fromkeys(n for c in seen.cycles for n in c.get("fired", []) if n in self.concepts.pairs))
+        return self.teach_action_on(name, seen.master, choice, before=fired, again=again)
 
     def company_steps(self, name: str, master: torch.Tensor) -> list:
         """The actions of an action's group that load before it, taken now as they would have been.
@@ -1684,15 +1834,22 @@ class Eye:
                 steps.append({"action": other, "choice": picked, "strength": strength})
         return steps
 
-    def teach_action_on(self, name: str, master: torch.Tensor, choice: str) -> dict:
-        """Intention: the same, from a master answer alone — how an action met by need is taught the answers it missed, with what its group takes before it in the master."""
+    def teach_action_on(self, name: str, master: torch.Tensor, choice: str, before: list = (),
+                        again: int = 0) -> dict:
+        """Intention: the same, from a master answer alone — how an action met by need is taught the answers it missed, with what its group takes before it in the master.
+        `again` (BUILD_LOG 2384): more steps of the action pair alone on this same state, so a seldom choice is taught
+        as often as rest; the activation layer and the order are taught once."""
         action = self.actions.pairs[name]
         inputs = torch.cat([master, self.action_cycle.taken_vector(
             self.company_steps(name, master)).to(master.device)]).reshape(1, -1)
         said = {"action": action.learn(inputs, [choice])}
+        if again > 0:
+            said["again"] = action.learn_again(inputs, [choice], again)
         if str(choice) != REST:
             state = self.action_cycle.state(master, [], [])
             said["activation"] = self.action_activation.learn(state.reshape(1, -1), [name])
+            # Intention (BUILD_LOG 2279): the master's order learns where this action goes (`before`: what went first).
+            said["order"] = self.teach_order(master, list(before) + [name])
         return said
 
     # -- growing, needs and making things --------------------------------------

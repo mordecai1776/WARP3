@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/make_code.py
+# WARP3/warp2/work/side/make_code.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/make_code.py
+#  Pathway   : WARP3/warp2/work/side/make_code.py
 #  Used by   : warp2/work/side/turns.py (ORDER),
 #              warp2/work/side/tests/test_the_code_turn_finds_writes_and_rewrites.py.
 #  Uses      : warp2/makers/{asker,code_tasks,code_choice,code_loop,code_ways}.py,

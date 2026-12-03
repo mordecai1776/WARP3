@@ -1,7 +1,7 @@
-# WARP2/warp2/record/tests/test_sandbox.py
+# WARP3/warp2/record/tests/test_sandbox.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/record/tests/test_sandbox.py
+#  Pathway   : WARP3/warp2/record/tests/test_sandbox.py
 #  Used by   : pytest.
 #  Uses      : warp2/record/sandbox.py, warp2/record/writes.py, warp2/store/store.py,
 #              warp2/gate/proof.py.
@@ -30,7 +30,7 @@ def _setup(tmp_path):
     (root / "projects" / "uhe").mkdir(parents=True)
     state = tmp_path / "state"
     runtime = tmp_path / "runtime"
-    os.environ["WARP2_RUNTIME_DIR"] = str(runtime)
+    os.environ["WARP3_RUNTIME_DIR"] = str(runtime)
 
     permits = lambda kind, rel: ""
     writes = Writes(root, state / "writes", permits=permits)

@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/small_device.py
+# WARP3/projects/behemoth_eye/eye/small_device.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/small_device.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/small_device.py
 #  Used by   : eye/concepts.py (where new concept pairs are made),
 #              eye/keeping.py (where saved concept pairs are read back).
 #  Uses      : pairs (PopPair, VECTOR, targets), eye/concepts.py

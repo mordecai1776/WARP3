@@ -1,8 +1,8 @@
-# WARP2/projects/behemoth_eye/pairs/tests/test_a_whole_set_network_ends_its_epoch_by_its_probe.py
+# WARP3/projects/behemoth_eye/pairs/tests/test_a_whole_set_network_ends_its_epoch_by_its_probe.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/pairs/tests/test_a_whole_set_network_ends_its_epoch_by_its_probe.py
-#  Used by   : pytest; WARP2/CHECK_FIXES.bat.
+#  Pathway   : WARP3/projects/behemoth_eye/pairs/tests/test_a_whole_set_network_ends_its_epoch_by_its_probe.py
+#  Used by   : pytest; WARP3/CHECK_FIXES.bat.
 #  Uses      : projects/behemoth_eye/pairs (PopNet, PopPair, BATCHES_PER_EPOCH); torch.
 #  Description:
 #    A network taught its whole set in every step ends an epoch when its

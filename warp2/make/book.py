@@ -1,7 +1,7 @@
-# WARP2/warp2/make/book.py
+# WARP3/warp2/make/book.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/make/book.py
+#  Pathway   : WARP3/warp2/make/book.py
 #  Used by   : warp2/make/cycle.py.
 #  Uses      : warp2/make/{home,job}.py, warp2/util.py (atomic_write_bytes);
 #              stdlib json.

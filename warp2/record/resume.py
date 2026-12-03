@@ -1,7 +1,7 @@
-# WARP2/warp2/record/resume.py
+# WARP3/warp2/record/resume.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/record/resume.py
+#  Pathway   : WARP3/warp2/record/resume.py
 #  Used by   : warp2/record/pathway.py (wraps every step that must not be paid
 #              for twice).
 #  Uses      : warp2/record/receipts.py (what has already been done),
@@ -97,7 +97,16 @@ class Resume:
             raise
         succeeded = ok_if(value) if ok_if else True
         effect = effect_of(value) if effect_of else {}
-        self.receipts.receipt(key, verb, target, "ok" if succeeded else "incomplete",
-                              effect=effect, value=value if succeeded else None)
+        try:
+            self.receipts.receipt(key, verb, target, "ok" if succeeded else "incomplete",
+                                  effect=effect, value=value if succeeded else None)
+        except ValueError as exc:
+            # Intention (2026-11-20, BUILD_LOG 2143): a value that cannot be kept exactly (a tuple, a non-string key)
+            # is THIS STEP's error, not the runner's end. 11:47 UTC the whole warp stopped because one side step's
+            # answer held a tuple. The receipt is written as an error with the reason, nothing is remembered as
+            # done, and the caller is told why ("unkept") so it records the step as failed and goes on.
+            why = f"its answer could not be kept exactly: {exc}"
+            self.receipts.receipt(key, verb, target, "error", effect={**effect, "error": why})
+            return {"outcome": "unkept", "key": key, "value": value, "effect": effect, "error": why}
         return {"outcome": "ok" if succeeded else "incomplete", "key": key,
                 "value": value, "effect": effect}

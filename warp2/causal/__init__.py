@@ -1,7 +1,7 @@
-# WARP2/warp2/causal/__init__.py
+# WARP3/warp2/causal/__init__.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/causal/__init__.py
+#  Pathway   : WARP3/warp2/causal/__init__.py
 #  Used by   : any module performing causal discovery or do-calculus reasoning.
 #  Uses      : warp2.causal.*
 #  Description:

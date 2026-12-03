@@ -1,7 +1,7 @@
-# WARP2/warp2/causal/independence.py
+# WARP3/warp2/causal/independence.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/causal/independence.py
+#  Pathway   : WARP3/warp2/causal/independence.py
 #  Used by   : warp2/causal/discovery.py, warp2/causal/judo.py
 #  Uses      : stdlib only (math, statistics, dataclasses, typing).
 #  Description:

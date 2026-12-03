@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/pairs/importance.py
+# WARP3/projects/behemoth_eye/pairs/importance.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/pairs/importance.py
+#  Pathway   : WARP3/projects/behemoth_eye/pairs/importance.py
 #  Used by   : pairs/pop_net.py (read after every step; at every epoch turn the
 #              least important nodes are offered for removal, through the guard).
 #  Uses      : pairs/signed_model.py (keeps each step's node outputs with their

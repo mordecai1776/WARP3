@@ -1,13 +1,13 @@
-# WARP2/warp2/control/tests/test_the_runner_keeps_the_watcher_up.py
+# WARP3/warp2/control/tests/test_the_runner_keeps_the_watcher_up.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/control/tests/test_the_runner_keeps_the_watcher_up.py
+#  Pathway   : WARP3/warp2/control/tests/test_the_runner_keeps_the_watcher_up.py
 #  Used by   : pytest (CHECK_FIXES.bat); also runs with a plain runner.
 #  Uses      : warp2/control/watcher_alive.py; warp2/run.py (_Reload).
 #  Description:
 #    With no watcher beating, the runner asks the watcher's task to start (at
 #    most once per RETRY_EVERY) and a watcher-started runner does not leave
-#    for a reload; with a fresh beat, or under WARP2.bat, the reload goes on
+#    for a reload; with a fresh beat, or under WARP3.bat, the reload goes on
 #    as before. Seen 2026-10-18: the runner left for a reload at 00:05 while
 #    the watcher was gone, and the warp stayed down until a PC restart.
 #  User intention (Andrew, 2026-10-16): the catastrophic failure is the whole

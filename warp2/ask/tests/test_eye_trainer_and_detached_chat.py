@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/tests/test_eye_trainer_and_detached_chat.py
+# WARP3/warp2/ask/tests/test_eye_trainer_and_detached_chat.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/tests/test_eye_trainer_and_detached_chat.py
+#  Pathway   : WARP3/warp2/ask/tests/test_eye_trainer_and_detached_chat.py
 #  Used by   : pytest.
 #  Uses      : warp2/ask/eye_trainer.py, warp2/ask/window.py, warp2/ask/media.py.
 #  Description:

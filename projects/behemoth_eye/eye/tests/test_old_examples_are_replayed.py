@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_old_examples_are_replayed.py
+# WARP3/projects/behemoth_eye/eye/tests/test_old_examples_are_replayed.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/tests/test_old_examples_are_replayed.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/tests/test_old_examples_are_replayed.py
 #  Used by   : pytest.
 #  Uses      : projects/behemoth_eye/eye/replay.py (Replay),
 #              eye/warp_eye.py (WarpEye.keep, train_pending, save).

@@ -1,8 +1,8 @@
-# WARP2/warp2/app/pages/system.py
+# WARP3/warp2/app/pages/system.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/app/pages/system.py
-#  Used by   : warp2/app/window.py.
+#  Pathway   : WARP3/warp2/app/pages/system.py
+#  Used by   : warp2/app/lean/parts.py.
 #  Uses      : projects/warp_overview_maps/canonical_architecture_graph.py (the
 #              same flowcharts the old System Map drew, and their live state),
 #              warp2/app/parts/{page,cards,flow,worker}.py.

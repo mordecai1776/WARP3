@@ -1,7 +1,7 @@
-# WARP2/projects/centering_image/generator.py
+# WARP3/projects/centering_image/generator.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/centering_image/generator.py
+#  Pathway   : WARP3/projects/centering_image/generator.py
 #  Used by   : projects/centering_image/experiment.py
 #              projects/centering_image/tests/test_concept_seeding.py
 #              projects/centering_image/tests/test_curriculum.py

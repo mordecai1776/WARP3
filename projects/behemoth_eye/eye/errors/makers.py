@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/errors/makers.py
+# WARP3/projects/behemoth_eye/eye/errors/makers.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/errors/makers.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/errors/makers.py
 #  Used by   : eye/errors/lesson_well.py (KINDS, each lesson made),
 #              eye/errors/tests/test_makers.py.
 #  Uses      : eye/true_input/makers.py (Maker, seeded — the frame every

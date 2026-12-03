@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/readings/use.py
+# WARP3/projects/behemoth_eye/eye/readings/use.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/readings/use.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/readings/use.py
 #  Used by   : eye/picture_head/head_readings.py, readings/tests/
 #              test_readings.py.
 #  Uses      : eye/activation.py (ActivationLayer, REST — the layer the

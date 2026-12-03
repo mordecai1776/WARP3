@@ -1,13 +1,14 @@
-# WARP2/warp2/ask/eye_trainer.py
+# WARP3/warp2/ask/eye_trainer.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/eye_trainer.py
+#  Pathway   : WARP3/warp2/ask/eye_trainer.py
 #  Used by   : warp2/ask/window.py, warp2/ask/media.py, CLI, autonomous loop.
 #  Uses      : projects/behemoth_eye/eye/warp_pictures.py (EyePictures),
 #              projects/centering_image/readers.py (OllamaReader, test_searched_image),
 #              warp2/train/dataset_curator.py (DatasetCurator),
 #              warp2/ask/media.py, warp2/ask/reference.py (Worth),
 #              warp2/ask/visual.py (READ_VERB), warp2/record/deadline.py (Deadlines).
+#              warp2/tags/media/pictures.py (is_there, bytes_of - asked of the small form; BUILD_LOG 1596c);
 #  Description:
 #    In-place continuous trainer for the WARP Eye vision model.
 #    Generates an image (or video frame sequence), scores it via vision
@@ -27,6 +28,8 @@ import sys
 import time
 import uuid
 from pathlib import Path
+
+from warp2.tags.media import pictures
 from typing import Any, Callable, Dict, List, Optional
 from warp2.record.swallowed import noted
 
@@ -292,7 +295,7 @@ class EyePersistentTrainer:
                     # passed are this subject — failed rounds were taught as it too.
                     all_thing_data = [
                         {"id": h["image_path"], "image_path": h["image_path"], "score": h["score"], "certainty": h["score"]}
-                        for h in history if h.get("passed") and Path(h.get("image_path", "")).is_file()
+                        for h in history if h.get("passed") and pictures.is_there(h.get("image_path", ""))
                     ]
                     c_engine.process_dataset(label=clean_subject, dataset=all_thing_data)
                 except Exception as exc:
@@ -390,7 +393,7 @@ def main():
     parser.add_argument("--subject", "-s", type=str, required=True, help="Visual subject or prompt to train on")
     parser.add_argument("--target", "-t", type=float, default=0.85, help="Target recognition score to reach (default: 0.85)")
     parser.add_argument("--rounds", "-r", type=int, default=25, help="Maximum retraining rounds (default: 25)")
-    parser.add_argument("--root", type=str, default=".", help="Root directory of APEX/WARP2")
+    parser.add_argument("--root", type=str, default=".", help="Root directory of APEX/WARP3")
     parser.add_argument("--state", type=str, default="state", help="State directory")
     parser.add_argument("--video", action="store_true", help="Train for video sequence")
 

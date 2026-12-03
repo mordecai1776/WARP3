@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/errors/lesson_well.py
+# WARP3/projects/behemoth_eye/eye/errors/lesson_well.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/errors/lesson_well.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/errors/lesson_well.py
 #  Used by   : eye/errors/tests/test_lesson_well.py, eye/errors/error_concept.py
 #              (the error concepts learn from its lessons), warp2/work/side/
 #              true_image_lessons.py.

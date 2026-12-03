@@ -1,14 +1,15 @@
-# WARP2/warp2/app/main.py
+# WARP3/warp2/app/main.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/app/main.py
-#  Used by   : warp2/app/__main__.py, warp2/run.py (`cockpit`, `ask`), WARP2.bat.
+#  Pathway   : WARP3/warp2/app/main.py
+#  Used by   : warp2/app/__main__.py, warp2/run.py (`cockpit`, `ask`), WARP3.bat.
 #  Uses      : PySide6 (QApplication), warp2/app/theme.py, warp2/app/window.py,
 #              warp2/control/inside.py (what the window holds, when asked),
 #              warp2/room/own_fence.py (the window's own fence, BUILD_LOG 1485).
 #  Description:
 #    Starts the one window: sharp on high-resolution screens, the dark Fluent
-#    theme, Windows 11's Mica backdrop where it is there, and the window.
+#    theme, and the one window, each page made only while it is shown
+#    (BUILD_LOG 1640c, 1642c).
 #  User intention (Andrew): one launcher, one window.
 #    2026-11-09 17:45: "adapt this to the gui" - the window is fenced to its
 #    own room, moved every two seconds (BUILD_LOG 1485).
@@ -38,7 +39,7 @@ def launch(root=".", state=None) -> int:
     from PySide6.QtWidgets import QApplication
     QApplication.setHighDpiScaleFactorRoundingPolicy(Qt.HighDpiScaleFactorRoundingPolicy.PassThrough)
     app = QApplication.instance() or QApplication(sys.argv)
-    app.setApplicationName("WARP2")
+    app.setApplicationName("WARP3")
     root_path = Path(root).resolve()
     state_path = Path(state) if state else root_path / "state"
     _report_memory_when_asked(state_path)
@@ -86,6 +87,11 @@ def _report_memory_when_asked(state) -> None:
                 answer_memory(state, "window")
                 if fenced is not None:
                     fenced.again()
+                # Intention (BUILD_LOG 2302; Andrew 2026-11-26 21:36: memory "adaptive moment to moment"): the
+                # window looks at the room on the same beat; if the machine is short, what the window holds and
+                # can get back (the relation tables it reads for its summaries) is let go now.
+                from warp2.work.card_beat import _room_moment
+                _room_moment()
             except Exception as exc:
                 noted("warp2/app/main.py:_report_memory_when_asked.looking", exc)
             _time.sleep(2.0)

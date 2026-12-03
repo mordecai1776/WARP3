@@ -1,7 +1,7 @@
-# WARP2/warp2/chat_learning/certainty.py
+# WARP3/warp2/chat_learning/certainty.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/chat_learning/certainty.py
+#  Pathway   : WARP3/warp2/chat_learning/certainty.py
 #  Used by   : warp2/chat_learning/{ledger,simulate,speaker}.py; tests.
 #  Uses      : (stdlib) math.
 #  Description:

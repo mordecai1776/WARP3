@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/pace.py
+# WARP3/projects/behemoth_eye/eye/pace.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/pace.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/pace.py
 #  Used by   : eye/warp_eye.py (WarpEye.train_pending).
 #  Uses      : (stdlib) math.
 #  Description:

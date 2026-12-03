@@ -1,7 +1,7 @@
-# WARP2/warp2/seed/tests/test_a_phone_is_a_golem_however_strong.py
+# WARP3/warp2/seed/tests/test_a_phone_is_a_golem_however_strong.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/seed/tests/test_a_phone_is_a_golem_however_strong.py
+#  Pathway   : WARP3/warp2/seed/tests/test_a_phone_is_a_golem_however_strong.py
 #  Used by   : pytest.
 #  Uses      : warp2/seed/bloom.py (is_phone, probe_hardware, fit_hardware).
 #  Description:

@@ -1,7 +1,7 @@
-# WARP2/warp2/house/held_small/tests/test_an_adapter_is_put_on_within_the_models_limits.py
+# WARP3/warp2/house/held_small/tests/test_an_adapter_is_put_on_within_the_models_limits.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/house/held_small/tests/test_an_adapter_is_put_on_within_the_models_limits.py
+#  Pathway   : WARP3/warp2/house/held_small/tests/test_an_adapter_is_put_on_within_the_models_limits.py
 #  Used by   : pytest.
 #  Uses      : warp2/house/text_runner.py, warp2/house/held_small/{text_base,
 #              adapter_on}.py, warp2/room/split_load.py (stood in for).

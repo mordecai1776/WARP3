@@ -1,7 +1,7 @@
-# WARP2/warp2/store/tests/test_carry.py
+# WARP3/warp2/store/tests/test_carry.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/store/tests/test_carry.py
+#  Pathway   : WARP3/warp2/store/tests/test_carry.py
 #  Used by   : pytest.
 #  Uses      : warp2/store/carry.py, warp2/store/store.py.
 #  Description:
@@ -152,7 +152,7 @@ def test_a_corrected_intention_supersedes_the_wrong_one_without_erasing_it(tmp_p
 
 
 def test_warps_project_cards_are_read_as_projects(tmp_path):
-    """THE LAST THING WARP HOLDS THAT WARP2 CANNOT DERIVE: WHAT IT WAS BUILDING.
+    """THE LAST THING WARP HOLDS THAT WARP3 CANNOT DERIVE: WHAT IT WAS BUILDING.
 
     Intention: the card is the readable face in both trees, so the carry is a
     read of the face rather than an excavation of a 25 GB vault. And a card

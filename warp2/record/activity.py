@@ -1,7 +1,7 @@
-# WARP2/warp2/record/activity.py
+# WARP3/warp2/record/activity.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/record/activity.py
+#  Pathway   : WARP3/warp2/record/activity.py
 #  Used by   : warp2/run.py (`did`), warp2/observer.py, and later anything that
 #              wants to ask the record a question.
 #  Uses      : warp2/record/journal.py (read only), warp2/util.py,
@@ -39,16 +39,16 @@ FAILED = "failed"
 # line and is named. WARP's overall rate was 17.8% and hid two verbs at 79.2%
 # and 89.3% — an average that hides its own worst case is a number that
 # prevented the finding rather than producing it.
-OUT_OF_LINE = fraction("WARP2_ACTIVITY_OUT_OF_LINE", 2.0, minimum=1.0)
+OUT_OF_LINE = fraction("WARP3_ACTIVITY_OUT_OF_LINE", 2.0, minimum=1.0)
 
 # How much of one score may sit at the ceiling before the score is called a
 # formality rather than a judgement. WARP had 80.4% of 45,533 events at exactly
 # 1000 — including the stall quoted above, which scored full marks.
-MOSTLY_CEILING = fraction("WARP2_ACTIVITY_MOSTLY_CEILING", 0.6, minimum=0.01)
-CEILING = number("WARP2_ACTIVITY_CEILING", 1000, minimum=1)
+MOSTLY_CEILING = fraction("WARP3_ACTIVITY_MOSTLY_CEILING", 0.6, minimum=0.01)
+CEILING = number("WARP3_ACTIVITY_CEILING", 1000, minimum=1)
 
 # How few distinct values a score may take before it is not a measurement.
-FEW_VALUES = number("WARP2_ACTIVITY_FEW_VALUES", 5, minimum=2)
+FEW_VALUES = number("WARP3_ACTIVITY_FEW_VALUES", 5, minimum=2)
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS event (

@@ -1,7 +1,7 @@
-# WARP2/warp2/seed/tests/test_seed_bloom.py
+# WARP3/warp2/seed/tests/test_seed_bloom.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/seed/tests/test_seed_bloom.py
+#  Pathway   : WARP3/warp2/seed/tests/test_seed_bloom.py
 #  Used by   : pytest (RUN_TESTS.bat, CHECK_FIXES.bat).
 #  Uses      : warp2/seed/bloom.py, warp2/store/store.py.
 #  Description:

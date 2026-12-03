@@ -1,7 +1,7 @@
-# WARP2/projects/photogrammetry_to_blender_adoption/reusable_blender_tools.py
+# WARP3/projects/photogrammetry_to_blender_adoption/reusable_blender_tools.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/photogrammetry_to_blender_adoption/reusable_blender_tools.py
+#  Pathway   : WARP3/projects/photogrammetry_to_blender_adoption/reusable_blender_tools.py
 #  Used by   : Blender asset workflows, CLI runners, and pipeline tests.
 #  Uses      : json, os, pathlib, typing. (bpy when running inside Blender)
 #  Description:

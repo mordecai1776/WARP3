@@ -1,7 +1,7 @@
-# WARP2/warp2/train/refined_sampling.py
+# WARP3/warp2/train/refined_sampling.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/refined_sampling.py
+#  Pathway   : WARP3/warp2/train/refined_sampling.py
 #  Used by   : warp2/train/block_pairs.py, warp2/train/training_blocks.py.
 #  Uses      : warp2/util.py (now_iso, sha256_hex); stdlib dataclasses, json,
 #              math, random.

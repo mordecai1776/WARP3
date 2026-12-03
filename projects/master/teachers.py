@@ -1,7 +1,7 @@
-# WARP2/projects/master/teachers.py
+# WARP3/projects/master/teachers.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/master/teachers.py
+#  Pathway   : WARP3/projects/master/teachers.py
 #  Used by   : projects/master/tests/test_teachers.py; later, the master's
 #              distillation, which is where new capability actually comes from.
 #  Uses      : stdlib only (dataclasses). NOTHING from warp2 — the fleet's real

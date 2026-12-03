@@ -1,7 +1,7 @@
-# WARP2/warp2/work/settled.py
+# WARP3/warp2/work/settled.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/settled.py
+#  Pathway   : WARP3/warp2/work/settled.py
 #  Used by   : warp2/work/queue.py, which records the shape of a target's
 #              evidence at the moment it sets an item down; and
 #              warp2/work/sources.py, which asks here before offering the same

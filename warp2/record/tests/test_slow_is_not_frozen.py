@@ -1,7 +1,7 @@
-# WARP2/warp2/record/tests/test_slow_is_not_frozen.py
+# WARP3/warp2/record/tests/test_slow_is_not_frozen.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/record/tests/test_slow_is_not_frozen.py
+#  Pathway   : WARP3/warp2/record/tests/test_slow_is_not_frozen.py
 #  Used by   : pytest.
 #  Uses      : warp2/record/working.py, run_tests.py (Watch),
 #              warp2/control/commands.py (StillFor, CommandLane, Commands).

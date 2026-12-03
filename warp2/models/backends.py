@@ -1,7 +1,7 @@
-# WARP2/warp2/models/backends.py
+# WARP3/warp2/models/backends.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/models/backends.py
+#  Pathway   : WARP3/warp2/models/backends.py
 #  Used by   : whoever assembles the fleet on a machine that has models —
 #              the launcher (piece 8), and Andrew by hand.
 #  Uses      : warp2/settings.py, warp2/record/children.py, warp2/models/inference.py
@@ -41,17 +41,17 @@ from warp2.settings import fraction, number
 # model failed 97.3% of its attempts and its recorded complaint was a deadline
 # overrun of 1,176 seconds — a number that large is not a timeout, it is a
 # decision to wait forever with extra steps.
-ASK_SECONDS = fraction("WARP2_MODEL_ASK_SECONDS", 180.0, minimum=1.0)
+ASK_SECONDS = fraction("WARP3_MODEL_ASK_SECONDS", 180.0, minimum=1.0)
 
 # The most a model may produce in one answer. A file is a file; an answer ten
 # times that size is a model that has not stopped.
-MAX_CHARS = number("WARP2_MODEL_MAX_CHARS", 24000, minimum=200)
+MAX_CHARS = number("WARP3_MODEL_MAX_CHARS", 24000, minimum=200)
 
 # How strongly a local model is pushed away from repeating itself. 1.0 is no
 # push at all. Intention: a setting to be measured on the held-out benchmark
 # (warp2/train/held_out.py), not a guess — the 1.15 that was here, with a ban on
 # repeating any three tokens, was measured to garble the names code must repeat.
-REPEAT_PENALTY = fraction("WARP2_MODEL_REPEAT_PENALTY", 1.0, minimum=1.0)
+REPEAT_PENALTY = fraction("WARP3_MODEL_REPEAT_PENALTY", 1.0, minimum=1.0)
 
 
 # Where trained LoRA checkpoints live. `Path("state")` was read here for
@@ -208,7 +208,7 @@ def _listening(url: str, seconds: float) -> bool:
 # How much of one answer to take off the socket at a time. Big enough that a
 # whole ordinary answer is one or two reads, small enough that the clock below
 # is looked at often.
-BITE = number("WARP2_MODEL_READ_BYTES", 65536, minimum=1024)
+BITE = number("WARP3_MODEL_READ_BYTES", 65536, minimum=1024)
 
 
 def _read_by(answer, seconds: float) -> bytes:

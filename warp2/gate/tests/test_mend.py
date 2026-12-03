@@ -1,7 +1,7 @@
-# WARP2/warp2/gate/tests/test_mend.py
+# WARP3/warp2/gate/tests/test_mend.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/gate/tests/test_mend.py
+#  Pathway   : WARP3/warp2/gate/tests/test_mend.py
 #  Used by   : pytest.
 #  Uses      : warp2/gate/mend.py, warp2/gate/checks.py (the real refusals).
 #  Description:
@@ -25,7 +25,7 @@ def _project(tmp_path):
     return tmp_path
 
 
-RULES = ('# WARP2/projects/game/rules.py\n"""Rules."""\nfrom __future__ import annotations\n\n\n'
+RULES = ('# WARP3/projects/game/rules.py\n"""Rules."""\nfrom __future__ import annotations\n\n\n'
          'def legal(grid: Grid, move: Any) -> bool:\n    return grid is not None and move is not None\n')
 
 
@@ -37,7 +37,7 @@ def test_the_grid_refusal_from_09_17_is_mended(tmp_path):
     assert got["by"] == ["import"]
     assert "from projects.game.grid import Grid" in got["content"]
     assert "from typing import Any" in got["content"]
-    assert got["content"].splitlines()[0] == "# WARP2/projects/game/rules.py"
+    assert got["content"].splitlines()[0] == "# WARP3/projects/game/rules.py"
     assert _names_come_from_somewhere(got["content"], {}) == ""
 
 
@@ -66,7 +66,7 @@ def test_a_refusal_code_cannot_fix_changes_nothing(tmp_path):
 
 
 def test_a_path_outside_the_tree_is_never_mended(tmp_path):
-    """Intention: the mend only ever touches files under WARP2/."""
+    """Intention: the mend only ever touches files under WARP3/."""
     said = _names_come_from_somewhere(RULES, {})
     assert Mend(tmp_path / "tree").mend(str(tmp_path / "elsewhere.py"), RULES, said) is None
 

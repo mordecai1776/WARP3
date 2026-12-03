@@ -1,7 +1,7 @@
-# WARP2/warp2/tags/apply.py
+# WARP3/warp2/tags/apply.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/tags/apply.py
+#  Pathway   : WARP3/warp2/tags/apply.py
 #  Used by   : warp2/store/store.py (after each fact — "write" and "stated"),
 #              warp2/work/loop.py (after each settled unit — "use", "check"),
 #              warp2/research/look.py (a finding — "research"),
@@ -20,6 +20,12 @@
 from __future__ import annotations
 
 from warp2.tags import rules as rule_forms
+
+
+def _asks_tags(kind: dict) -> bool:
+    """Intention (BUILD_LOG 2264): whether a tag type's rule looks at the tags its thing already has."""
+    when = (kind.get("rule") or {}).get("when") or {}
+    return "has_tag" in when or "lacks_tag" in when
 
 
 class Applier:
@@ -133,8 +139,14 @@ class Applier:
                     subject = str(one.get("subject") or "")
                     if not subject:
                         continue
-                    present = self._present_tags(subject)
-                    for kind in self.book.by_family(family):
+                    kinds = self.book.by_family(family)
+                    # Intention (BUILD_LOG 2264, measured: assemble_webs' "tags" 2,600-4,566 s a turn, about 1.7 s for
+                    # each edge it wrote): the thing's present tags are read - every fact it stands under, thousands
+                    # for a web's tag - only when a rule of this family asks about tags (has_tag / lacks_tag). No
+                    # other rule reads them, so which rules match is the same; a write no such rule looks at no
+                    # longer reads the whole thing back.
+                    present = self._present_tags(subject) if any(_asks_tags(kind) for kind in kinds) else set()
+                    for kind in kinds:
                         rule = kind["rule"]
                         if not rule_forms.matches(rule, one, present_tags=present):
                             continue

@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/tests/test_images_stay_out_of_the_chat.py
+# WARP3/warp2/ask/tests/test_images_stay_out_of_the_chat.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/tests/test_images_stay_out_of_the_chat.py
+#  Pathway   : WARP3/warp2/ask/tests/test_images_stay_out_of_the_chat.py
 #  Used by   : pytest.
 #  Uses      : warp2/ask/thread.py (image_feed), warp2/ask/window.py.
 #  Description:

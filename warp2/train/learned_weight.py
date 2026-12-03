@@ -1,7 +1,7 @@
-# WARP2/warp2/train/learned_weight.py
+# WARP3/warp2/train/learned_weight.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/learned_weight.py
+#  Pathway   : WARP3/warp2/train/learned_weight.py
 #  Used by   : warp2/train/runner.py (one more reading on each example's
 #              weight, from a trained model).
 #  Uses      : warp2/train/weigher.py (Weigher — the trained pair),

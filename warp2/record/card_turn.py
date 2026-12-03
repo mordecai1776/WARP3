@@ -1,7 +1,7 @@
-# WARP2/warp2/record/card_turn.py
+# WARP3/warp2/record/card_turn.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/record/card_turn.py
+#  Pathway   : WARP3/warp2/record/card_turn.py
 #  Used by   : warp2/record/supervisor.py (a step's child takes the warp's share of the card),
 #              run_tests.py (the start gate asks for the card and holds it alone).
 #  Uses      : warp2/record/heartbeat.py (SILENT_SECONDS: how old a mark may be before its holder is taken as gone);
@@ -34,7 +34,7 @@ from warp2.record import heartbeat
 
 # Intention: a child of a step that holds the card is part of that step; it does not ask again (it would wait for
 # itself). The supervisor's child sets this, and the gate sets it for its pytest, so nothing under a holder waits.
-INSIDE_ENV = "WARP2_CARD_TURN_HELD"
+INSIDE_ENV = "WARP3_CARD_TURN_HELD"
 
 _COUNT = itertools.count(1)
 

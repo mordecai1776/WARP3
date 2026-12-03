@@ -1,14 +1,14 @@
-# WARP2/warp2/store/tests/test_contributions.py
+# WARP3/warp2/store/tests/test_contributions.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/store/tests/test_contributions.py
+#  Pathway   : WARP3/warp2/store/tests/test_contributions.py
 #  Used by   : pytest.
 #  Uses      : warp2/store/contributions.py and warp2/store/store.py.
 #  Description:
 #    Holds the restored Loom merge function to preview, signature, validation,
 #    lossless legacy-edge and idempotence rules.
 #  User intention (Andrew, 2026-08-29):
-#    Get all functions from WARP and the previous Loom into WARP2.
+#    Get all functions from WARP and the previous Loom into WARP3.
 # ============================================================================
 from __future__ import annotations
 

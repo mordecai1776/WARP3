@@ -1,7 +1,7 @@
-# WARP2/warp2/share/sides_view.py
+# WARP3/warp2/share/sides_view.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/share/sides_view.py
+#  Pathway   : WARP3/warp2/share/sides_view.py
 #  Used by   : warp2/share/feed.py (FeedWriter — only the public leaves).
 #  Uses      : warp2/graph_play/sides.py (side_by_kind, PUBLIC, SIDE).
 #  Description:

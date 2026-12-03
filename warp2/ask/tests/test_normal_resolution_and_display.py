@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/tests/test_normal_resolution_and_display.py
+# WARP3/warp2/ask/tests/test_normal_resolution_and_display.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/tests/test_normal_resolution_and_display.py
+#  Pathway   : WARP3/warp2/ask/tests/test_normal_resolution_and_display.py
 #  Used by   : pytest.
 #  Uses      : warp2/ask/picture_round.py,
 #              projects/behemoth_eye/eye/organic_scale.py.

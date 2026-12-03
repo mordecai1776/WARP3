@@ -1,7 +1,7 @@
-# WARP2/warp2/train/teach_order.py
+# WARP3/warp2/train/teach_order.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/teach_order.py
+#  Pathway   : WARP3/warp2/train/teach_order.py
 #  Used by   : warp2/train/finetune.py (LoRATrainer.train_epoch — the order
 #              each epoch visits every example in).
 #  Uses      : stdlib math, random.

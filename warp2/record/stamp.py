@@ -1,7 +1,7 @@
-# WARP2/warp2/record/stamp.py
+# WARP3/warp2/record/stamp.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/record/stamp.py
+#  Pathway   : WARP3/warp2/record/stamp.py
 #  Used by   : warp2/record/pathway.py (stamps every entry), and any comparison
 #              of two records taken at different times.
 #  Uses      : warp2/record/quiet.py (no console window, 2026-10-08),

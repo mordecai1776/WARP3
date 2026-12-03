@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/maths.py
+# WARP3/warp2/work/side/maths.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/maths.py
+#  Pathway   : WARP3/warp2/work/side/maths.py
 #  Used by   : warp2/work/side/turns.py (ORDER), warp2/work/side/logic.py
 #              (MathStep.owns — logic leaves maths claims to this step).
 #  Uses      : warp2/ask/math_learning.py (MathLearning.learn_pass,

@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/ladder/flower_attention.py
+# WARP3/projects/behemoth_eye/eye/ladder/flower_attention.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/ladder/flower_attention.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/ladder/flower_attention.py
 #  Used by   : eye/ladder/tests/test_flower_attention.py (first; the Eye's
 #              reading and drawing next).
 #  Uses      : eye/ladder/flower_areas.py (FlowerLattice, CircleAverages,

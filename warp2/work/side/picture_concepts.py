@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/picture_concepts.py
+# WARP3/warp2/work/side/picture_concepts.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/picture_concepts.py
+#  Pathway   : WARP3/warp2/work/side/picture_concepts.py
 #  Used by   : warp2/work/side/turns.py (one of the side steps).
 #  Uses      : warp2/ask/concept_worth.py, warp2/ask/visual.py
 #              (VisualLearning: the references and the picture model),

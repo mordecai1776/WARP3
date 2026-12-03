@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/hidden_finder.py
+# WARP3/projects/behemoth_eye/eye/hidden_finder.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/hidden_finder.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/hidden_finder.py
 #  Used by   : eye/eye.py (two finders: unexplained places, and
 #              overlapping firing), eye/keeping.py.
 #  Uses      : torch.

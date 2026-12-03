@@ -1,7 +1,7 @@
-# WARP2/warp2/work/tests/test_queue.py
+# WARP3/warp2/work/tests/test_queue.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/tests/test_queue.py
+#  Pathway   : WARP3/warp2/work/tests/test_queue.py
 #  Used by   : pytest.
 #  Uses      : warp2/work/queue.py, warp2/store/store.py.
 #  Description:
@@ -439,6 +439,15 @@ def test_owed_proofs_read_the_areas_once(tmp_path, monkeypatch):
             reads["n"] += 1
         return real(*args, **kwargs)
     monkeypatch.setattr(store, "current", counted)
+    # Intention (2026-11-22): the areas' artifacts are read from the attribute's own columns now (store.said_now_of);
+    # that read is counted the same way.
+    real_columns = store.attributed
+
+    def counted_columns(attr):
+        if attr == "artifact":
+            reads["n"] += 1
+        return real_columns(attr)
+    monkeypatch.setattr(store, "attributed", counted_columns)
     asked = prove_next.owed(store, q)
     assert sorted(asked) == [f"area:p/a{n}" for n in range(6)]
     assert reads["n"] == 1

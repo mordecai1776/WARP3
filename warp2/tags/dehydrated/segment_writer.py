@@ -1,7 +1,7 @@
-# WARP2/warp2/tags/dehydrated/segment_writer.py
+# WARP3/warp2/tags/dehydrated/segment_writer.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/tags/dehydrated/segment_writer.py
+#  Pathway   : WARP3/warp2/tags/dehydrated/segment_writer.py
 #  Used by   : warp2/tags/dehydrated/whole_lane.py.
 #  Uses      : warp2/tags/dehydrated/{book,entry_form,varint}.py.
 #  Description:
@@ -29,17 +29,24 @@ from warp2.tags.dehydrated.web_tagger import WebTagger
 class SegmentWriter:
     """Intention: lines in, the segment's small bytes out; the book grows as it goes."""
 
-    def __init__(self, book, form: int = 1, tagger=None) -> None:
+    def __init__(self, book, form: int = 1, tagger=None, resume=None) -> None:
         """Intention: the book this segment's signatures, web forms and web tags go in; the form it is written in
         (1: each entry against its web form; 2, BUILD_LOG 1504: each entry against its web tag); the web tagger the
-        lane shares across its segments."""
+        lane shares across its segments. `resume` (BUILD_LOG 2399) carries a segment already part written - its
+        bytes, how many lines are in them, and the order number and time the next line steps from - so the live
+        segment goes on being written small across a restart instead of being written again from its first line."""
         self.book = book
         self.format = int(form)
         self.tagger = tagger if tagger is not None else WebTagger(book)
-        self.raw = bytearray()
-        self.entries = 0
-        self._seq = 0
-        self._time = 0
+        self.raw = bytearray(resume["raw"] if resume else b"")
+        self.entries = int(resume["entries"]) if resume else 0
+        self._seq = int(resume["seq"]) if resume else 0
+        self._time = int(resume["time"]) if resume else 0
+
+    def where(self) -> dict:
+        """Intention (BUILD_LOG 2399): what a later writer needs to go on from here - everything but the bytes,
+        which the caller already holds."""
+        return {"entries": self.entries, "seq": self._seq, "time": self._time}
 
     def add(self, line: bytes) -> None:
         """Intention: one line of the lane, added."""

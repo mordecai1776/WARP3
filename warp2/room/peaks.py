@@ -1,7 +1,7 @@
-# WARP2/warp2/room/peaks.py
+# WARP3/warp2/room/peaks.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/room/peaks.py
+#  Pathway   : WARP3/warp2/room/peaks.py
 #  Used by   : warp2/record/supervisor.py (what a step needs before it starts;
 #              its peak kept after).
 #  Uses      : warp2/record/kept_file.py.

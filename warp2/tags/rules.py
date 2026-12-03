@@ -1,7 +1,7 @@
-# WARP2/warp2/tags/rules.py
+# WARP3/warp2/tags/rules.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/tags/rules.py
+#  Pathway   : WARP3/warp2/tags/rules.py
 #  Used by   : warp2/tags/{types,apply,proposals}.py.
 #  Uses      : warp2/tags/families.py.
 #  Description:

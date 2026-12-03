@@ -1,7 +1,7 @@
-# WARP2/warp2/vault/tests/test_recovering_a_packed_project.py
+# WARP3/warp2/vault/tests/test_recovering_a_packed_project.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/vault/tests/test_recovering_a_packed_project.py
+#  Pathway   : WARP3/warp2/vault/tests/test_recovering_a_packed_project.py
 #  Used by   : pytest.
 #  Uses      : warp2/vault/recover.py.
 #  Description:

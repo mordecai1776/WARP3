@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/tasks.py
+# WARP3/projects/behemoth_eye/eye/tasks.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/tasks.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/tasks.py
 #  Used by   : eye/eye.py (Eye.tasks), eye/warp_eye.py (EyePart — each part is
 #              a task: made, read and taught through here), eye/keeping.py,
 #              eye/hierarchy/summary.py (each task for the window),

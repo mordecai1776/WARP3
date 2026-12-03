@@ -1,3 +1,19 @@
+# WARP3/projects/centering_image/tests/test_readers.py
+#
+# ============================================================================
+#  Pathway   : WARP3/projects/centering_image/tests/test_readers.py
+#  Used by   : nothing yet; written for its work unit
+#  Uses      : json
+#              tempfile
+#              pathlib
+#              unittest
+#              PIL
+#              readers
+#  Description:
+#    bring a test up to a rule it was made before
+#  User intention:
+#    bring a test up to a rule it was made before (from: practice)
+# ============================================================================
 import json
 import tempfile
 from pathlib import Path

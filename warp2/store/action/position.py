@@ -1,7 +1,7 @@
-# WARP2/warp2/store/action/position.py
+# WARP3/warp2/store/action/position.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/store/action/position.py
+#  Pathway   : WARP3/warp2/store/action/position.py
 #  Used by   : warp2/store/action/memory.py, and through it warp2/work/loop.py.
 #  Uses      : nothing.
 #  Description:

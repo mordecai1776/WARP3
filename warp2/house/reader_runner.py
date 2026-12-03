@@ -1,11 +1,13 @@
-# WARP2/warp2/house/reader_runner.py
+# WARP3/warp2/house/reader_runner.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/house/reader_runner.py
+#  Pathway   : WARP3/warp2/house/reader_runner.py
 #  Used by   : warp2/house/house.py (a picture reader the house holds).
 #  Uses      : torch, transformers (CLIPModel, CLIPProcessor), PIL - only when
 #              the model is loaded; warp2/room/split_load.py (loaded_bytes,
 #              card_free).
+#              warp2/tags/media/pictures.py (open_picture - a picture is opened
+#              from its small form first; BUILD_LOG 1591c);
 #  Description:
 #    ONE PICTURE READER (a CLIP model), HELD BY THE HOUSE - the WARP's own eyes
 #    on a picture, in place of Ollama's vision models. It answers the one
@@ -23,6 +25,7 @@
 # ============================================================================
 """One picture reader held by the house: the chance a picture shows a subject, by the model's own measure."""
 from __future__ import annotations
+from warp2.tags.media.pictures import open_picture
 
 from pathlib import Path
 
@@ -80,7 +83,7 @@ class ReaderRunner:
         """Intention: each picture's direction in the model's space, length one."""
         import torch
         from PIL import Image
-        opened = [Image.open(p).convert("RGB") for p in paths]
+        opened = [open_picture(p).convert("RGB") for p in paths]
         device = next(self.model.parameters()).device
         with torch.no_grad():
             got = self.model.get_image_features(**self.processor(images=opened, return_tensors="pt").to(device))

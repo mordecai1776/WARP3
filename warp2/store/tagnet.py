@@ -1,7 +1,7 @@
-# WARP2/warp2/store/tagnet.py
+# WARP3/warp2/store/tagnet.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/store/tagnet.py
+#  Pathway   : WARP3/warp2/store/tagnet.py
 #  Used by   : warp2/store/overgraph.py (a search runs under a configuration);
 #              the loop, which records whether what came back was any use.
 #  Uses      : warp2/store/store.py (configurations are facts like everything
@@ -33,35 +33,35 @@ from warp2.settings import fraction, number
 # The scale every score in WARP uses: 1..1000, neutral in the middle. A new
 # configuration starts here — neither trusted nor doubted — so its first few
 # uses decide its standing rather than a number somebody picked.
-NEUTRAL = number("WARP2_TAGNET_NEUTRAL", 500, minimum=1)
-FLOOR = number("WARP2_TAGNET_FLOOR", 1, minimum=1)
-CEILING = number("WARP2_TAGNET_CEILING", 1000, minimum=2)
+NEUTRAL = number("WARP3_TAGNET_NEUTRAL", 500, minimum=1)
+FLOOR = number("WARP3_TAGNET_FLOOR", 1, minimum=1)
+CEILING = number("WARP3_TAGNET_CEILING", 1000, minimum=2)
 
 # How sharply the choice favours the leader. 1.0 is proportional to weight;
 # higher exploits harder, lower explores more. A setting, because how much
 # exploration is worth paying for is a judgement about the work.
-SHARPNESS = fraction("WARP2_TAGNET_SHARPNESS", 2.0, minimum=0.1)
+SHARPNESS = fraction("WARP3_TAGNET_SHARPNESS", 2.0, minimum=0.1)
 
 # The slowest the running average may move, so a configuration with a thousand
 # uses behind it can still be corrected by a run of failures.
-MIN_ALPHA = fraction("WARP2_TAGNET_MIN_ALPHA", 0.05, minimum=0.001)
+MIN_ALPHA = fraction("WARP3_TAGNET_MIN_ALPHA", 0.05, minimum=0.001)
 
 # How much neutral prior a reading is judged against before its own record
 # outweighs it. Three trials' worth: enough that two lucky searches cannot
 # crown a configuration, small enough that a reading proves itself quickly.
-PRIOR_TRIALS = fraction("WARP2_TAGNET_PRIOR_TRIALS", 3.0, minimum=0.0)
+PRIOR_TRIALS = fraction("WARP3_TAGNET_PRIOR_TRIALS", 3.0, minimum=0.0)
 
 # What a use is worth when the work that followed it FAILED. A quarter, not a
 # half: an answer that led somewhere wrong is worth less than a correct answer
 # that came third, and at a half the ordering came out the other way round.
-FAILURE_FACTOR = fraction("WARP2_TAGNET_FAILURE_FACTOR", 0.25, minimum=0.0)
+FAILURE_FACTOR = fraction("WARP3_TAGNET_FAILURE_FACTOR", 0.25, minimum=0.0)
 
 # And the FASTEST it may move, which the first version got wrong: at 2/(n+1)
 # the very first use has weight 1.0, so one lucky search crowned a
 # configuration outright and threw the neutral prior away. Measured: a config
 # jumped 500 -> 900 on a single observation and never left, so its weight had
 # no trajectory to read. Half is the most any one use may be worth.
-MAX_ALPHA = fraction("WARP2_TAGNET_MAX_ALPHA", 0.5, minimum=0.01)
+MAX_ALPHA = fraction("WARP3_TAGNET_MAX_ALPHA", 0.5, minimum=0.01)
 
 
 # The knobs. Each one changes what a search actually returns, which is the only

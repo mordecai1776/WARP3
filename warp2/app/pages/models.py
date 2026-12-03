@@ -1,8 +1,8 @@
-# WARP2/warp2/app/pages/models.py
+# WARP3/warp2/app/pages/models.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/app/pages/models.py
-#  Used by   : warp2/app/window.py.
+#  Pathway   : WARP3/warp2/app/pages/models.py
+#  Used by   : warp2/app/lean/parts.py.
 #  Uses      : warp2/app/parts/{page,cards,table}.py, warp2/app/theme.py.
 #  Description:
 #    The model fleet: every model, whether it is on, what it does, how it

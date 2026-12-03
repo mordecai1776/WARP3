@@ -1,7 +1,7 @@
-# WARP2/warp2/webs/part_times.py
+# WARP3/warp2/webs/part_times.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/webs/part_times.py
+#  Pathway   : WARP3/warp2/webs/part_times.py
 #  Used by   : warp2/webs/builder.py (turn), warp2/webs/tests/test_webs_turn_times_each_part.py.
 #  Uses      : the standard library only.
 #  Description:

@@ -1,10 +1,11 @@
-# WARP2/warp2/work/side/tests/test_every_step_runs.py
+# WARP3/warp2/work/side/tests/test_every_step_runs.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/tests/test_every_step_runs.py
+#  Pathway   : WARP3/warp2/work/side/tests/test_every_step_runs.py
 #  Used by   : pytest.
 #  Uses      : warp2/work/loop.py, warp2/work/side/turns.py (ORDER, SideTurns),
-#              warp2/ask/media.py (stubbed: no pictures are made or trained).
+#              warp2/ask/media.py (stubbed: no pictures are made or trained),
+#              warp2/chat_learning/datasets.py (stubbed: the hub has nothing).
 #  Description:
 #    Every side step Loop.run can hand a turn to is run once, for real, on a
 #    small tree. None may raise. A step that raises on every turn looks, from
@@ -41,6 +42,13 @@ def test_every_side_step_runs_without_raising(tmp_path, monkeypatch, verb):
     import warp2.ask.media as media
     monkeypatch.setattr(media, "make_project_image", lambda *a, **k: {})
     monkeypatch.setattr(media, "train_on_image", lambda *a, **k: {"trained": True})
+    # Intention: THE HUB IS STOOD IN FOR (2026-11-27, BUILD_LOG 2293). The
+    # dataset search (warp2/refine/sources.py Sources.get) reached
+    # huggingface.co, so refine_datasets failed here on every machine kept
+    # offline by conftest.py. A hub that has nothing is the stand-in: the
+    # step then builds from what the warp already holds, as it does live.
+    from warp2.chat_learning import datasets
+    monkeypatch.setattr(datasets, "get_json", lambda *a, **k: [])
     root = tmp_path / "tree"
     (root / "pkg").mkdir(parents=True)
     (root / "pkg" / "thing.py").write_text("# Intention: x.\ndef hold(n):\n    return n\n",

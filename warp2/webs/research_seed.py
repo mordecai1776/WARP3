@@ -1,7 +1,7 @@
-# WARP2/warp2/webs/research_seed.py
+# WARP3/warp2/webs/research_seed.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/webs/research_seed.py
+#  Pathway   : WARP3/warp2/webs/research_seed.py
 #  Used by   : warp2/webs/builder.py (its first turn), run.py (`seed_webs`).
 #  Uses      : warp2/store/store.py (assert_fact — the one door),
 #              warp2/research/need.py (Needs), warp2/webs/proof.py (GIVEN).
@@ -118,10 +118,10 @@ IDEAS = (
      ("warp2/webs/web_tags.py",)),
     ("z sets",
      "sets with whole-number weights, plus one for added and minus one for taken away, so every change is a small sum",
-     ("https://arxiv.org/pdf/2203.16684",), ("warp2/tags/lane.py", "warp2/store/projection.py")),
+     ("https://arxiv.org/pdf/2203.16684",), ("warp2/tags/lane.py", "warp2/store/small_kg/edge.py")),
     ("dbsp incremental view maintenance",
      "a view kept up to date from the stream of changes alone, by lifting and delaying, never computed again whole",
-     ("https://www.vldb.org/pvldb/vol16/p1601-budiu.pdf",), ("warp2/store/projection.py", "warp2/webs/order.py")),
+     ("https://www.vldb.org/pvldb/vol16/p1601-budiu.pdf",), ("warp2/store/small_kg/edge.py", "warp2/webs/order.py")),
     ("semiotic dynamics of tagging",
      "how shared tags grow from use: new tags are made less and less often as the ones used before are used again",
      ("https://ar5iv.arxiv.org/html/cs/0605015",), ("warp2/tags/proposals.py", "warp2/webs/web_tags.py")),

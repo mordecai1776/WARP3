@@ -1,7 +1,7 @@
-# WARP2/warp2/chat_learning/datasets.py
+# WARP3/warp2/chat_learning/datasets.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/chat_learning/datasets.py
+#  Pathway   : WARP3/warp2/chat_learning/datasets.py
 #  Used by   : warp2/chat_learning/learning.py; tests.
 #  Uses      : (stdlib) json, pathlib, re, time, urllib. Web research's fetcher
 #              (warp2/research/look.py web_fetcher) is given by the caller.
@@ -83,7 +83,7 @@ def get_json(url: str, timeout: float = 20.0, whole: float = WHOLE_SECONDS, most
     """Intention: one page as JSON; None when the hub answered no (an HTTP error), or the body took longer than
     `whole` seconds in all, was bigger than `most` bytes, or was not JSON. NotReached when the hub was not reached."""
     deadline = time.monotonic() + float(whole)
-    req = urllib.request.Request(url, headers={"User-Agent": "WARP2/2.0 (compatible; research-agent)"})
+    req = urllib.request.Request(url, headers={"User-Agent": "WARP3/2.0 (compatible; research-agent)"})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as answer:
             body = read_whole(answer, deadline, int(most))

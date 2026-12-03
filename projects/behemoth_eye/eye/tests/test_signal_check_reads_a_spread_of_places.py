@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_signal_check_reads_a_spread_of_places.py
+# WARP3/projects/behemoth_eye/eye/tests/test_signal_check_reads_a_spread_of_places.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/tests/test_signal_check_reads_a_spread_of_places.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/tests/test_signal_check_reads_a_spread_of_places.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : eye/signal_carried.py (SignalCarried, reads_for, spread), eye/errors/error_concept.py (MEASURE),
 #              eye/space.py (names_vector, SPACE_WIDTH); torch.

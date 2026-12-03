@@ -1,7 +1,7 @@
-# WARP2/warp2/seed/tests/test_the_warp_grows_its_own_seed.py
+# WARP3/warp2/seed/tests/test_the_warp_grows_its_own_seed.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/seed/tests/test_the_warp_grows_its_own_seed.py
+#  Pathway   : WARP3/warp2/seed/tests/test_the_warp_grows_its_own_seed.py
 #  Used by   : pytest (RUN_TESTS.bat, CHECK_FIXES.bat).
 #  Uses      : warp2/seed/grow.py (TreeFingerprint, SeedGrower),
 #              warp2/work/side/seed.py (SeedStep); (stdlib) json, os, types.

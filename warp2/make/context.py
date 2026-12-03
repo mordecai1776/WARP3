@@ -1,7 +1,7 @@
-# WARP2/warp2/make/context.py
+# WARP3/warp2/make/context.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/make/context.py
+#  Pathway   : WARP3/warp2/make/context.py
 #  Used by   : warp2/make/{cycle,stage,levels,final_eval}.py.
 #  Uses      : nothing — it only holds what a step needs.
 #  Description:

@@ -1,7 +1,7 @@
-# WARP2/warp2/causal/tests/test_causal.py
+# WARP3/warp2/causal/tests/test_causal.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/causal/tests/test_causal.py
+#  Pathway   : WARP3/warp2/causal/tests/test_causal.py
 #  Used by   : pytest
 #  Uses      : warp2.causal.*
 #  Description:

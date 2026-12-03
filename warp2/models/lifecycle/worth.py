@@ -1,7 +1,7 @@
-# WARP2/warp2/models/lifecycle/worth.py
+# WARP3/warp2/models/lifecycle/worth.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/models/lifecycle/worth.py
+#  Pathway   : WARP3/warp2/models/lifecycle/worth.py
 #  Used by   : warp2/models/lifecycle/tend.py.
 #  Uses      : warp2/models/fleet.py (Fleet.standing — each model's measured
 #              trials and performance for each kind of work).

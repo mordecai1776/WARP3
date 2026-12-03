@@ -1,7 +1,7 @@
-# WARP2/warp2/room/moving.py
+# WARP3/warp2/room/moving.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/room/moving.py
+#  Pathway   : WARP3/warp2/room/moving.py
 #  Used by   : warp2/record/supervisor.py (a step's child),
 #              warp2/record/children.py (a watched child: a model answering, a
 #              test, a command).

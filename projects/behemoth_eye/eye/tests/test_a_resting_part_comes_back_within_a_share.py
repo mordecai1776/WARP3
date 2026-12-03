@@ -1,4 +1,4 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_a_resting_part_comes_back_within_a_share.py
+# WARP3/projects/behemoth_eye/eye/tests/test_a_resting_part_comes_back_within_a_share.py
 #
 # Intention (Andrew, 2026-11-08 14:55; BUILD_LOG): a part not worth more time
 # rests, its rest doubling each time - but it never waits more turns than there

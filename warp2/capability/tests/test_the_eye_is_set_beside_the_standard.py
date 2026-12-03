@@ -1,7 +1,7 @@
-# WARP2/warp2/capability/tests/test_the_eye_is_set_beside_the_standard.py
+# WARP3/warp2/capability/tests/test_the_eye_is_set_beside_the_standard.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/capability/tests/test_the_eye_is_set_beside_the_standard.py
+#  Pathway   : WARP3/warp2/capability/tests/test_the_eye_is_set_beside_the_standard.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : warp2/capability/rate_check.py (RateCheck, clears_guessing, Words, LineFit),
 #              warp2/capability/trial.py (EyeTrial), warp2/capability/notes.py (TaskNotes); torch.

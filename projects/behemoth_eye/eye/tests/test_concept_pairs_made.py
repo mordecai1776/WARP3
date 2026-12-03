@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_concept_pairs_made.py
+# WARP3/projects/behemoth_eye/eye/tests/test_concept_pairs_made.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/tests/test_concept_pairs_made.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/tests/test_concept_pairs_made.py
 #  Used by   : pytest.
 #  Uses      : eye/warp_pictures.py (train_example).
 #  Description:
@@ -74,7 +74,10 @@ def test_readings_use_activation_to_choose_which_pairs_fire():
     assert eye.concepts.pairs["dog"].peek_pair() is None
 
 
-def test_whole_eye_caps_a_broad_activation_to_eight_pairs():
+def test_whole_eye_keeps_every_concept_of_a_broad_activation():
+    """Intention (Andrew, 2026-11-05): "There should never be a hard cap anywhere
+    ever it goes against the design principles." A broad activation of twelve
+    concepts reads and pairs all twelve; the old test held it to eight."""
     from behemoth_eye.eye import Eye
     from behemoth_eye.eye.activation import REST
     from behemoth_eye.eye.heads import Metadata
@@ -83,13 +86,13 @@ def test_whole_eye_caps_a_broad_activation_to_eight_pairs():
     names = [f"concept {i}" for i in range(12)]
     for name in names:
         eye.define(name, "test concept", "test")
-    eye.concept_activation.shares = lambda *args, **kwargs: {REST: 1 / 13,
-                                                              **{name: 1 / 13 for name in names}}
+    # Intention (BUILD_LOG 2253): each pair's own node says yes (no share split among them).
+    eye.concept_activation.shares = lambda *args, **kwargs: {name: 1.0 for name in names}
     taken = eye.heads.take("picture", np.zeros((3, 8, 8), np.uint8), Metadata("picture"))
     strengths, active = eye.readings(taken)
-    assert len(active) == 8
-    assert len(strengths) == 8
-    assert sum(pair.peek_pair() is not None for pair in eye.concepts.pairs.values()) == 8
+    assert set(active) == set(names)
+    assert len(strengths) == len(names)
+    assert sum(pair.peek_pair() is not None for pair in eye.concepts.pairs.values()) == len(names)
 
 
 def test_the_same_example_is_kept_once_with_its_newer_weight(tmp_path):

@@ -1,7 +1,7 @@
-# WARP2/warp2/record/tests/test_stamp.py
+# WARP3/warp2/record/tests/test_stamp.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/record/tests/test_stamp.py
+#  Pathway   : WARP3/warp2/record/tests/test_stamp.py
 #  Used by   : pytest.
 #  Uses      : warp2/record/stamp.py.
 #  Description:

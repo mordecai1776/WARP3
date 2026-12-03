@@ -1,7 +1,7 @@
-# WARP2/warp2/store/action/__init__.py
+# WARP3/warp2/store/action/__init__.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/store/action/__init__.py
+#  Pathway   : WARP3/warp2/store/action/__init__.py
 #  Used by   : warp2/store/procedural.py (the one public door), and through it
 #              warp2/store/context.py, warp2/work/loop.py, warp2/run.py.
 #  Uses      : nothing at import time, by design — one part of the action

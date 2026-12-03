@@ -1,7 +1,7 @@
-# WARP2/warp2/tags/__init__.py
+# WARP3/warp2/tags/__init__.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/tags/__init__.py
+#  Pathway   : WARP3/warp2/tags/__init__.py
 #  Used by   : warp2/store/store.py (the KG is written and read in tag form),
 #              warp2/store/context.py and warp2/store/formed.py (dehydrated
 #              tags for the models), warp2/webs/ (web tags), warp2/run.py.

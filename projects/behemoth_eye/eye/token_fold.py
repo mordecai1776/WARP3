@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/token_fold.py
+# WARP3/projects/behemoth_eye/eye/token_fold.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/token_fold.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/token_fold.py
 #  Used by   : eye/eye.py (Eye.named), eye/token_concepts.py,
 #              eye/growth/gaps.py (fold gaps); eye/tests.
 #  Uses      : (stdlib) re, unicodedata.

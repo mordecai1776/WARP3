@@ -1,7 +1,7 @@
-# WARP2/warp2/research/sources.py
+# WARP3/warp2/research/sources.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/research/sources.py
+#  Pathway   : WARP3/warp2/research/sources.py
 #  Used by   : warp2/research/look.py (web_fetcher — every look the WARP takes),
 #              warp2/research/tests/test_sources.py.
 #  Uses      : public APIs that need no key (Crossref, arXiv, OpenAlex,
@@ -40,7 +40,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 MOST_BYTES = 2 * 1024 * 1024
 # Intention: a record shorter than this is a title, not evidence.
 LEAST_CHARS = 80
-AGENT = {"User-Agent": "WARP2-Researcher/2.0 (research; contact via WARP2)"}
+AGENT = {"User-Agent": "WARP3-Researcher/2.0 (research; contact via WARP3)"}
 
 
 def _read(url: str, seconds: float, headers: dict | None = None) -> bytes:

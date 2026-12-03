@@ -1,7 +1,7 @@
-# WARP2/warp2/capability/staying.py
+# WARP3/warp2/capability/staying.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/capability/staying.py
+#  Pathway   : WARP3/warp2/capability/staying.py
 #  Used by   : warp2/capability/readable.py (Pick.order, Pick.choose - which task and dataset a capability turn
 #              goes to), warp2/capability/tests/test_the_step_stays_on_a_set_until_it_settles.py.
 #  Uses      : warp2/capability/notes.py (TaskNotes - every try so far).

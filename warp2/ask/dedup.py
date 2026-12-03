@@ -1,10 +1,14 @@
-# WARP2/warp2/ask/dedup.py
+# WARP3/warp2/ask/dedup.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/dedup.py
+#  Pathway   : WARP3/warp2/ask/dedup.py
 #  Used by   : warp2/ask/window.py, warp2/ask/media.py,
 #              projects/centering_image/image_search.py.
 #  Uses      : PIL (Image), hashlib, pathlib, typing.
+#              warp2/tags/media/pictures.py (open_picture - a picture is opened
+#              from its small form first; BUILD_LOG 1591c);
+#              warp2/tags/media/pictures.py (is_there, bytes_of - asked of the small form; BUILD_LOG 1596c;
+#              pictures_in - a folder's sent pictures too; BUILD_LOG 1601c);
 #  Description:
 #    Dual-tier image duplicate detection system:
 #    1. Exact matching via SHA-256 byte digest.
@@ -15,6 +19,8 @@
 #    "there needs to be a system to look for ducplicates"
 # ============================================================================
 from __future__ import annotations
+from warp2.tags.media import pictures
+from warp2.tags.media.pictures import open_picture
 
 import hashlib
 import os
@@ -29,14 +35,10 @@ def content_hash(source: Path | str | bytes) -> str:
     """Compute SHA-256 digest of image file bytes or byte buffer."""
     if isinstance(source, (bytes, bytearray)):
         return hashlib.sha256(source).hexdigest()
-    p = Path(source)
-    if not p.is_file():
-        return ""
-    hasher = hashlib.sha256()
-    with p.open("rb") as stream:
-        while chunk := stream.read(65536):
-            hasher.update(chunk)
-    return hasher.hexdigest()
+    # Intention (BUILD_LOG 1596c): the picture's own bytes are asked of the small form - the file when it is in the
+    # warp, else the very bytes it had - so a picture whose original went to deep storage still has its digest.
+    raw = pictures.bytes_of(source)
+    return "" if raw is None else hashlib.sha256(raw).hexdigest()
 
 
 def dhash(image_or_path: Path | str | Image.Image, hash_size: int = 8) -> str:
@@ -51,9 +53,9 @@ def dhash(image_or_path: Path | str | Image.Image, hash_size: int = 8) -> str:
     try:
         if isinstance(image_or_path, (str, Path)):
             p = Path(image_or_path)
-            if not p.is_file():
+            if not pictures.is_there(p):
                 return ""
-            img = Image.open(p)
+            img = open_picture(p)
             opened_here = True
         elif isinstance(image_or_path, Image.Image):
             img = image_or_path
@@ -122,19 +124,21 @@ class ImageDeduplicator:
     def inspect_image(self, path: Path | str) -> dict[str, Any] | None:
         """Extract metadata, SHA-256 digest, and perceptual dHash for an image file."""
         p = Path(path)
-        if not p.is_file():
+        if not pictures.is_there(p):
             return None
         try:
-            with Image.open(p) as img:
+            with open_picture(p) as img:
                 w, h = img.size
                 format_name = img.format or p.suffix.lstrip(".").upper()
                 dh = dhash(img)
-            stat = p.stat()
+            # Intention (BUILD_LOG 1596c): a picture whose original went to deep storage has no file to ask its size
+            # and time of; its size is that of its own bytes, and it has no time in the warp.
+            in_warp = p.stat() if p.is_file() else None
             return {
                 "path": str(p.resolve()),
                 "name": p.name,
-                "size_bytes": stat.st_size,
-                "modified_at": stat.st_mtime,
+                "size_bytes": in_warp.st_size if in_warp is not None else len(pictures.bytes_of(p) or b""),
+                "modified_at": in_warp.st_mtime if in_warp is not None else None,
                 "width": w,
                 "height": h,
                 "resolution": f"{w}x{h}",
@@ -159,14 +163,23 @@ class ImageDeduplicator:
         records = []
         for d in dirs:
             dir_path = Path(d)
-            if not dir_path.is_dir():
-                continue
-            for root, _, files in os.walk(dir_path):
-                for f in sorted(files):
-                    if f.lower().endswith(exts):
-                        rec = self.inspect_image(Path(root) / f)
-                        if rec and "error" not in rec:
-                            records.append(rec)
+            seen = set()
+            if dir_path.is_dir():
+                for root, _, files in os.walk(dir_path):
+                    for f in sorted(files):
+                        if f.lower().endswith(exts):
+                            seen.add(Path(root) / f)
+                            rec = self.inspect_image(Path(root) / f)
+                            if rec and "error" not in rec:
+                                records.append(rec)
+            # Intention (BUILD_LOG 1601c): AND THE PICTURES OF THIS FOLDER WHOSE ORIGINALS WERE SENT TO DEEP STORAGE, as
+            # the small form names them - a sent picture is still looked at for duplicates (it was passed over,
+            # because only the files lying in the folder were walked).
+            for sent in pictures.pictures_in(dir_path, deep=True):
+                if sent not in seen and sent.name.lower().endswith(exts):
+                    rec = self.inspect_image(sent)
+                    if rec and "error" not in rec:
+                        records.append(rec)
         return records
 
     def find_duplicates(self, paths: Sequence[Path | str] | None = None,
@@ -249,14 +262,14 @@ class ImageDeduplicator:
             import io
             cand_sha = hashlib.sha256(candidate).hexdigest()
             try:
-                with Image.open(io.BytesIO(candidate)) as raw:
+                with open_picture(io.BytesIO(candidate)) as raw:
                     cand_dh = dhash(raw)
             except Exception:
                 cand_dh = ""
             cand_name = "candidate_bytes"
         else:
             p = Path(candidate)
-            if not p.is_file():
+            if not pictures.is_there(p):
                 return False, None
             cand_sha = content_hash(p)
             cand_dh = dhash(p)
@@ -264,7 +277,7 @@ class ImageDeduplicator:
 
         for ep in existing_paths:
             ep_path = Path(ep)
-            if not ep_path.is_file():
+            if not pictures.is_there(ep_path):
                 continue
             # Check exact match
             ep_sha = content_hash(ep_path)

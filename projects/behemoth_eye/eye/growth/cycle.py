@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/growth/cycle.py
+# WARP3/projects/behemoth_eye/eye/growth/cycle.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/growth/cycle.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/growth/cycle.py
 #  Used by   : eye/eye.py (Eye.grow, and the record of every pair made from
 #              data), growth/__init__.py.
 #  Uses      : growth/fork.py, growth/measure.py; (stdlib) datetime.

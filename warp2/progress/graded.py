@@ -1,7 +1,7 @@
-# WARP2/warp2/progress/graded.py
+# WARP3/warp2/progress/graded.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/progress/graded.py
+#  Pathway   : WARP3/warp2/progress/graded.py
 #  Used by   : warp2/progress/gather.py.
 #  Uses      : warp2/progress/{files,trend}.py; reads state/training/outputs.jsonl
 #              (warp2/train/outputs.py — every answer, graded).

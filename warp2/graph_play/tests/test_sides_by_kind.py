@@ -1,7 +1,7 @@
-# WARP2/warp2/graph_play/tests/test_sides_by_kind.py
+# WARP3/warp2/graph_play/tests/test_sides_by_kind.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/graph_play/tests/test_sides_by_kind.py
+#  Pathway   : WARP3/warp2/graph_play/tests/test_sides_by_kind.py
 #  Used by   : pytest (RUN_TESTS.bat, CHECK_FIXES.bat).
 #  Uses      : warp2/graph_play/sides.py (kind_of, side_by_kind, Sides),
 #              warp2/store/store.py (Store).

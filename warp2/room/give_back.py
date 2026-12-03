@@ -1,7 +1,7 @@
-# WARP2/warp2/room/give_back.py
+# WARP3/warp2/room/give_back.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/room/give_back.py
+#  Pathway   : WARP3/warp2/room/give_back.py
 #  Used by   : warp2/work/memory_gate.py (wait_for_headroom: before a wait,
 #              and at each look while waiting).
 #  Uses      : psutil; stdlib ctypes, gc, os.
@@ -56,6 +56,13 @@ class OwnMemory:
         Intention: collected first, so what is handed over includes what was only waiting to be collected.
         """
         before = self.in_ram()
+        # Intention (BUILD_LOG 2296): first, everything this process holds and can get back is let go
+        # (room/lets_go.py) - what is collected and handed over next then includes it.
+        try:
+            from warp2.room.lets_go import HOLDINGS
+            HOLDINGS.let_go(calm=True)      # giving back is done between pieces of work: what needs calm goes too
+        except Exception:  # fault: ok - giving back is an offer; a holder that fails to let go leaves the rest as it was
+            pass
         gc.collect()
         try:
             self._hand_pages_over()

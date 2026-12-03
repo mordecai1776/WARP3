@@ -1,10 +1,10 @@
-# WARP2/warp2/work/prove_next.py
+# WARP3/warp2/work/prove_next.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/prove_next.py
+#  Pathway   : WARP3/warp2/work/prove_next.py
 #  Used by   : warp2/work/loop.py (right after a build's bytes are accepted),
 #              warp2/work/sources.py (derive: the proofs still owed).
-#  Uses      : warp2/work/sources.py (BASE_RANK, the order of kinds),
+#  Uses      : warp2/store/store.py (said_now_of), warp2/work/sources.py (BASE_RANK, the order of kinds),
 #              warp2/work/queue.py (offer with stands_for, wait_on, Refused),
 #              warp2/work/settled.py (held_down — a proof already tried on
 #              these same bytes is not raised again).
@@ -28,7 +28,9 @@ AHEAD = 0.05
 
 def areas_by_artifact(store) -> dict:
     """Intention: {artifact: area} for every area, read once and asked many times."""
-    return {str(f.get("value") or ""): str(f["subject"]) for f in store.current(attr="artifact")}
+    # Intention (2026-11-22): who has which artifact read from the attribute's own columns (store.said_now_of).
+    from warp2.store.store import said_now_of
+    return {str(f.get("value") or ""): str(f["subject"]) for f in said_now_of(store, "artifact")}
 
 
 def area_of(store, artifact: str, areas: dict | None = None) -> str:

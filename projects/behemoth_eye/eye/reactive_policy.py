@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/reactive_policy.py
+# WARP3/projects/behemoth_eye/eye/reactive_policy.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/reactive_policy.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/reactive_policy.py
 #  Used by   : eye/warp_pictures.py, pairs/value_loss.py, eye/painter.py,
 #              warp2/ask/picture_round.py.
 #  Uses      : numpy, json; stdlib pathlib.

@@ -1,13 +1,14 @@
-# WARP2/warp2/app/tests/test_app.py
+# WARP3/warp2/app/tests/test_app.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/app/tests/test_app.py
+#  Pathway   : WARP3/warp2/app/tests/test_app.py
 #  Used by   : pytest (run_tests.py, RUN_TESTS.bat).
 #  Uses      : warp2/app/* (with PySide6 drawing off screen), warp2/store/store.py,
 #              warp2/ask/thread.py.
 #  Description:
 #    The one window proven without a screen: it opens on a real (scratch)
-#    workspace, every page draws a reading without falling over, the chat
+#    workspace, every page draws a reading without falling over and only the
+#    page shown is held (BUILD_LOG 1642c), the chat
 #    shows the conversation and keeps what he typed, the layouts are the same
 #    every time, and the chart history thins without losing its ends.
 #  User intention (Andrew): every part proven before it goes live.
@@ -43,8 +44,9 @@ def _pump(app, seconds: float) -> None:
         time.sleep(0.02)
 
 
-def test_every_page_opens_and_draws_a_reading(app, tmp_path):
-    """Intention: the window opens on a real workspace and every page draws what the feed read."""
+def test_every_page_opens_and_draws_a_reading_and_only_the_page_shown_is_held(app, tmp_path):
+    """Intention: the window opens on a real workspace and every page draws what the feed read; (BUILD_LOG 1642c) a page
+    is made when its tab is shown and let go when another is - one page held at a time."""
     from pathlib import Path
 
     from warp2.app.window import WarpWindow
@@ -56,16 +58,21 @@ def test_every_page_opens_and_draws_a_reading(app, tmp_path):
     store.close()
     window = WarpWindow(Path("."), state)
     window.show()
-    for _ in range(100):
+    # Intention (1642c): the first full reading is waited for while the reader is at it - on the live machine it took
+    # past ten seconds beside the start's other readings.
+    for _ in range(600):
         _pump(app, 0.1)
-        if window.feed.last:
+        if window.feed.last or not window.feed.reader.isRunning():
             break
     assert window.feed.last, "the feed read the machine"
-    for name, page in window.pages.items():
-        window.switchTo(page)
+    for name, slot in window.pages.items():
+        window.switchTo(slot)
         _pump(app, 0.2)
-        assert page.isVisible(), name
+        assert slot.page is not None and slot.page.isVisible(), name
+        held = [key for key, other in window.pages.items() if other.page is not None]
+        assert held == [name], f"only the page shown is held, not {held}"
     window.close()
+    assert all(slot.page is None for slot in window.slots()), "closing the window lets every page go"
 
 
 def test_the_chat_shows_the_conversation(app, tmp_path):
@@ -108,7 +115,8 @@ def test_chart_history_thins_but_keeps_its_ends():
 
 
 def test_the_side_has_no_eye_panel_and_every_page_still_opens(app, tmp_path, monkeypatch):
-    """Intention (BUILD_LOG 1480): "lets get rid of the eye in use now" - the right side carries only what the warp does."""
+    """Intention (BUILD_LOG 1480): "lets get rid of the eye in use now" - the right side carries only what the warp does;
+    (BUILD_LOG 1642c) every opener still opens its tab, made when shown."""
     from pathlib import Path
     from warp2.app.feed import Feed
     from warp2.app.window import WarpWindow
@@ -118,17 +126,23 @@ def test_the_side_has_no_eye_panel_and_every_page_still_opens(app, tmp_path, mon
     window.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen)
     window.show()
     try:
-        assert not hasattr(window.now, "carry") and not hasattr(window.pages["eye_tree"], "now")
+        window.open_page("eye_tree")
+        _pump(app, 0.1)
+        assert not hasattr(window.now, "carry") and not hasattr(window.page("eye_tree"), "now")
         window.feed.standing.emit({"doing": "Warp working"})
         _pump(app, 0.1)
         assert window.now.doing.text() == "Warp working"
         window.open_cap("work:later")
         window._add_caps([{"key": "work:later", "name": "Later", "kind": "work"}])
+        _pump(app, 0.1)
         assert window.stackedWidget.currentWidget() is window.cap_pages["work:later"]
+        assert window.page("work:later") is not None and window.page("eye_tree") is None
         from warp2.app.parts.tiles import HeldTile
         for key in HeldTile.DESTINATIONS.values():
             window.open_page(key)
+            _pump(app, 0.05)
             assert window.stackedWidget.currentWidget() is window.pages[key]
+            assert window.page(key) is not None, key
         _pump(app, 0.6)
         window.grab().save(str(tmp_path / "side.png"))
     finally:
@@ -141,7 +155,7 @@ def test_live_feed_updates_while_full_snapshot_is_waiting(app, tmp_path, monkeyp
     from warp2.app.feed import Feed
     from warp2.ui.snapshot import ObserverSnapshot
     release = Event()
-    monkeypatch.setattr(ObserverSnapshot, "gather", lambda self: (release.wait(10), {})[1])
+    monkeypatch.setattr(ObserverSnapshot, "read_part", lambda self, name: (release.wait(10), {})[1])
     feed = Feed(tmp_path, tmp_path / "state")
     monkeypatch.setattr(feed.reader, "_quick", lambda: {"doing": "still working"})
     readings = []
@@ -155,4 +169,74 @@ def test_live_feed_updates_while_full_snapshot_is_waiting(app, tmp_path, monkeyp
         assert readings and readings[0]["doing"] == "still working"
     finally:
         release.set()
+        feed.close()
+
+
+def test_a_page_shown_again_draws_what_it_last_read_at_once(app, tmp_path, monkeypatch):
+    """Intention (BUILD_LOG 1643c): Capabilities, a capability's tab and Home's outline keep their last answer
+    (warp2/app/lean/last_read.py), so shown again after being let go they are filled at once, not empty until the whole
+    record is walked again."""
+    from pathlib import Path
+    from warp2.app.feed import Feed
+    from warp2.app.lean import last_read
+    from warp2.app.window import WarpWindow
+    monkeypatch.setattr(Feed, "start", lambda self: None)
+    cap = {"key": "work:later", "name": "Later", "kind": "work", "says": "work for later"}
+    standing = {"runs": 3, "ago": 60.0, "last": {"outcome": "ok"}, "outcomes": {"ok": 3}, "record": {"runs": 3}}
+    last_read.keep("capabilities", {"rows": [(cap, standing)], "held": []})
+    last_read.keep("home:outline", {"rows": [(cap, standing)], "held": []})
+    window = WarpWindow(Path("."), tmp_path / "state")
+    from PySide6.QtCore import Qt
+    window.setAttribute(Qt.WidgetAttribute.WA_DontShowOnScreen)
+    window.show()
+    try:
+        _pump(app, 0.1)
+        assert len(window.page("home").tiles.tiles) >= 1, "Home's outline drawn at once"
+        window.open_page("capabilities")
+        _pump(app, 0.1)
+        assert window.page("capabilities").table.rowCount() >= 1, "Capabilities drawn at once"
+    finally:
+        window.close()
+
+
+def test_each_part_of_the_reading_is_shown_as_soon_as_it_is_read(app, tmp_path, monkeypatch):
+    """Intention (BUILD_LOG 1644c): a slow part does not hold the others back - the cheap parts are read first and
+    arrive while it is still being read, the slow one is shown from the last reading and named as such until it ends."""
+    from threading import Event
+    from warp2.app.feed import Feed
+    from warp2.ui.snapshot import ObserverSnapshot
+    slow = Event()
+    reads: list = []
+
+    def read_part(self, name):
+        """Intention: every part cheap but the knowledge graph, which waits until the test lets it go."""
+        reads.append(name)
+        if name == "kg":
+            slow.wait(20)
+            return {"total_facts": 7}
+        return {"done": 3} if name == "ledger" else []
+    monkeypatch.setattr(ObserverSnapshot, "read_part", read_part)
+    feed = Feed(tmp_path, tmp_path / "state")
+    feed.reader.base = {"kg": {"total_facts": 1}}
+    readings = []
+    feed.snapshot.connect(readings.append)
+    feed.start()
+    try:
+        for _ in range(100):
+            _pump(app, 0.1)
+            if any(r.get("ledger", {}).get("done") == 3 for r in readings):
+                break
+        early = [r for r in readings if r.get("ledger", {}).get("done") == 3]
+        assert early, "the cheap parts arrived while the slow one was still being read"
+        assert early[-1]["kg"] == {"total_facts": 1} and "kg" in early[-1]["from_last"]
+        assert reads.index("kg") == len(reads) - 1, "the cheap parts are read first"
+        slow.set()
+        for _ in range(100):
+            _pump(app, 0.1)
+            if any((r.get("kg") or {}).get("total_facts") == 7 for r in readings):
+                break
+        last = [r for r in readings if (r.get("kg") or {}).get("total_facts") == 7]
+        assert last and last[-1]["from_last"] == []
+    finally:
+        slow.set()
         feed.close()

@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_save_pace.py
+# WARP3/projects/behemoth_eye/eye/tests/test_save_pace.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/tests/test_save_pace.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/tests/test_save_pace.py
 #  Used by   : pytest (RUN_TESTS.bat, CHECK_FIXES.bat).
 #  Uses      : projects/behemoth_eye/eye/save_pace.py (SavePace, ChangedFiles).
 #  Description:
@@ -46,7 +46,7 @@ def test_the_first_save_is_always_due():
 
 def test_a_costly_save_waits_in_proportion_to_its_cost(monkeypatch):
     """Intention: a 40 s save at a tenth share waits 360 s; a fast save is due at once."""
-    monkeypatch.delenv("WARP2_EYE_SAVE_SHARE", raising=False)
+    monkeypatch.delenv("WARP3_EYE_SAVE_SHARE", raising=False)
     clock = Clock()
     pace = save_pace.SavePace(clock)
     started = pace.began()

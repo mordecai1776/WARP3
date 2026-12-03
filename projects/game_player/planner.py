@@ -1,7 +1,7 @@
-# WARP2/projects/game_player/planner.py
+# WARP3/projects/game_player/planner.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/game_player/planner.py
+#  Pathway   : WARP3/projects/game_player/planner.py
 #  Used by   : projects/game_player/learner.py (Learner.episode — the move to
 #              make), projects/game_player/tests/test_the_player_looks_ahead.py.
 #  Uses      : stdlib copy, math, random, time.

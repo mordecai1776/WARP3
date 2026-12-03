@@ -1,7 +1,7 @@
-# WARP2/warp2/work/tests/test_hands.py
+# WARP3/warp2/work/tests/test_hands.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/tests/test_hands.py
+#  Pathway   : WARP3/warp2/work/tests/test_hands.py
 #  Used by   : pytest.
 #  Uses      : warp2/work/hands.py, warp2/store/*, warp2/record/*.
 #  Description:

@@ -1,7 +1,7 @@
-# WARP2/warp2/train/tests/test_weigher.py
+# WARP3/warp2/train/tests/test_weigher.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/tests/test_weigher.py
+#  Pathway   : WARP3/warp2/train/tests/test_weigher.py
 #  Used by   : pytest.
 #  Uses      : warp2/train/weigher.py.
 #  Description:

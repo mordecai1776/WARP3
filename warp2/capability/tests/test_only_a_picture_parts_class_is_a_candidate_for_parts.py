@@ -1,7 +1,7 @@
-# WARP2/warp2/capability/tests/test_only_a_picture_parts_class_is_a_candidate_for_parts.py
+# WARP3/warp2/capability/tests/test_only_a_picture_parts_class_is_a_candidate_for_parts.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/capability/tests/test_only_a_picture_parts_class_is_a_candidate_for_parts.py
+#  Pathway   : WARP3/warp2/capability/tests/test_only_a_picture_parts_class_is_a_candidate_for_parts.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : projects/behemoth_eye/eye/grown.py (Grown.since), warp2/capability/components.py (ComponentBook.saw).
 #  Description:

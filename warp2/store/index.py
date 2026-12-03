@@ -1,7 +1,7 @@
-# WARP2/warp2/store/index.py
+# WARP3/warp2/store/index.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/store/index.py
+#  Pathway   : WARP3/warp2/store/index.py
 #  Used by   : the loop (piece 3), to know what exists before it builds; any
 #              question of the form "where is this" or "what would break".
 #  Uses      : warp2/store/store.py (facts go through the one door),
@@ -284,7 +284,21 @@ class Indexer:
         instead: gone or set aside is the test, and nothing else is.
         """
         report = {"gone": [], "set_aside": [], "retired": 0}
-        for fact in self.store.current(attr=DIGEST_ATTR):
+        # Intention (2026-11-22, measured: the pass after the old archive was taken into WARP3's KG retired thousands
+        # of files' facts in 1,801 s, each end taking the lane alone): the ends are written as one batch - the same
+        # ends in the same order, only the lane's lock and disk sync shared (store.writing_many).
+        from warp2.store.store import writing_many
+        with writing_many(self.store):
+            self._forget_gone(report)
+        return report
+
+    def _forget_gone(self, report: dict) -> None:
+        """Intention: every known file that is gone or set aside has its facts ended, into `report`."""
+        # Intention (2026-11-22): which files have a digest is read from the attribute's own columns
+        # (store.said_now - every file's whole row was built each pass to read its name); a gone file's own statement
+        # is read when it is ended. A stand-in store without it gives current() as before.
+        from warp2.store.store import said_now_of
+        for fact in said_now_of(self.store, DIGEST_ATTR):
             relative = str(fact["subject"])
             # Intention: a web page read by research has a digest too, but it
             # was never a file in the tree, so it cannot be "gone" from it.
@@ -300,9 +314,9 @@ class Indexer:
             why = ("set aside: it lives in a folder whose name begins with _"
                    if _set_aside(Path(relative)) else "the file is gone")
             report["retired"] += self._retire(relative, why=why)
-            self.store.invalidate(fact["key"], reason=why)
-            report["retired"] += 1
-        return report
+            for standing in self.store.current(subject=relative, attr=DIGEST_ATTR):
+                self.store.invalidate(standing["key"], reason=why)
+                report["retired"] += 1
 
     @grounding.spoken(grounding.PROVEN)
     def _state(self, relative: str, digest: str, structure: dict, prev_digest: str = "") -> int:

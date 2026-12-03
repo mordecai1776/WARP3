@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/diagnostics.py
+# WARP3/projects/behemoth_eye/eye/diagnostics.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/diagnostics.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/diagnostics.py
 #  Used by   : eye/warp_pictures.py, eye/painter.py.
 #  Uses      : numpy, torch; (stdlib) math.
 #  Description:

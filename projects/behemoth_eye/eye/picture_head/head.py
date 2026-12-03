@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/picture_head/head.py
+# WARP3/projects/behemoth_eye/eye/picture_head/head.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/picture_head/head.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/picture_head/head.py
 #  Used by   : eye/eye.py (Eye.picture_head), eye/warp_eye.py (kept beside
 #              the Eye, picture_head.pt), warp2/work/side/true_image_lessons.py.
 #  Uses      : picture_head/book.py (HeadBook — the concepts), picture_head/

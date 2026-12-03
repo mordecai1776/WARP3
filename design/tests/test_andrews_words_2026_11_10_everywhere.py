@@ -1,7 +1,7 @@
-# WARP2/design/tests/test_andrews_words_2026_11_10_everywhere.py
+# WARP3/design/tests/test_andrews_words_2026_11_10_everywhere.py
 #
 # ============================================================================
-#  Pathway   : WARP2/design/tests/test_andrews_words_2026_11_10_everywhere.py
+#  Pathway   : WARP3/design/tests/test_andrews_words_2026_11_10_everywhere.py
 #  Used by   : CHECK_FIXES.bat.
 #  Uses      : design/ANDREW_DESIGN.md (his words); warp2/work/side/turns.py;
 #              projects/behemoth_eye/eye/warp_eye.py; warp2/train/block_pairs.py.

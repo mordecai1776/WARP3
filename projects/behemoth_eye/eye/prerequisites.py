@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/prerequisites.py
+# WARP3/projects/behemoth_eye/eye/prerequisites.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/prerequisites.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/prerequisites.py
 #  Used by   : eye/eye.py (Eye.prerequisites; readings - a concept's parts read as its company),
 #              eye/warp_eye.py (saved beside the Eye as prerequisites.json),
 #              warp2/capability/components.py (ComponentSearch links a whole to its parts).

@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/picture_head/through.py
+# WARP3/projects/behemoth_eye/eye/picture_head/through.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/picture_head/through.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/picture_head/through.py
 #  Used by   : picture_head/head.py (PictureHead.through), eye/eye.py (see,
 #              lesson).
 #  Uses      : picture_head/firing.py, picture_head/metadata_numbers.py,

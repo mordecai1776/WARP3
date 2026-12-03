@@ -1,7 +1,7 @@
-# WARP2/warp2/decide/__init__.py
+# WARP3/warp2/decide/__init__.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/decide/__init__.py
+#  Pathway   : WARP3/warp2/decide/__init__.py
 #  Used by   : warp2/work/loop.py (Loop.decisions), warp2/run.py (`decisions`).
 #  Uses      : warp2/decide/registry.py.
 #  Description:

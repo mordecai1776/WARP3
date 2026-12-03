@@ -1,7 +1,7 @@
-# WARP2/projects/single_point_of_truth/spot/analysis.py
+# WARP3/projects/single_point_of_truth/spot/analysis.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/single_point_of_truth/spot/analysis.py
+#  Pathway   : WARP3/projects/single_point_of_truth/spot/analysis.py
 #  Used by   : report.py (the verdict block), deep.py (end of run), tests.
 #              Anything that wants to make an INFERENTIAL claim about a run.
 #  Uses      : (stdlib) statistics, math; spot/report.py for row access.

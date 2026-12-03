@@ -1,7 +1,7 @@
-# WARP2/warp2/gate/self_import.py
+# WARP3/warp2/gate/self_import.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/gate/self_import.py
+#  Pathway   : WARP3/warp2/gate/self_import.py
 #  Used by   : warp2/gate/checks.py (NOT_ITSELF — the clause that refuses it),
 #              warp2/gate/mend.py (SelfImportMend — the mend that takes it out).
 #  Uses      : stdlib ast, pathlib.
@@ -129,7 +129,7 @@ class SelfImportMend:
     """Take out the imports of a file's own module."""
 
     def __init__(self, root) -> None:
-        """Intention: `root` is WARP2/, which the file's path is read from."""
+        """Intention: `root` is WARP3/, which the file's path is read from."""
         self.root = Path(root)
 
     def __call__(self, full, content: str, said: str) -> str | None:

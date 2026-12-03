@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/heads/metadata.py
+# WARP3/projects/behemoth_eye/eye/heads/metadata.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/heads/metadata.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/heads/metadata.py
 #  Used by   : heads/readers.py, heads/registry.py, eye/eye.py, heads/tests.
 #  Uses      : heads/shapes.py; numpy; (stdlib) dataclasses, json.
 #  Description:

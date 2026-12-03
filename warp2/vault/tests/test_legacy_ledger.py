@@ -1,7 +1,7 @@
-# WARP2/warp2/vault/tests/test_legacy_ledger.py
+# WARP3/warp2/vault/tests/test_legacy_ledger.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/vault/tests/test_legacy_ledger.py
+#  Pathway   : WARP3/warp2/vault/tests/test_legacy_ledger.py
 #  Used by   : pytest
 #  Uses      : warp2.vault.legacy_ledger
 #  Description:

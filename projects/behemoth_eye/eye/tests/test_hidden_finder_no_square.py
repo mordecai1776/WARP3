@@ -1,8 +1,8 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_hidden_finder_no_square.py
+# WARP3/projects/behemoth_eye/eye/tests/test_hidden_finder_no_square.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/tests/test_hidden_finder_no_square.py
-#  Used by   : pytest; WARP2/CHECK_FIXES.bat.
+#  Pathway   : WARP3/projects/behemoth_eye/eye/tests/test_hidden_finder_no_square.py
+#  Used by   : pytest; WARP3/CHECK_FIXES.bat.
 #  Uses      : projects/behemoth_eye/eye/hidden_finder.py; torch.
 #  Description:
 #    The hidden finder gives the same usual likeness, the same spread and the

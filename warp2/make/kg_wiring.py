@@ -1,7 +1,7 @@
-# WARP2/warp2/make/kg_wiring.py
+# WARP3/warp2/make/kg_wiring.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/make/kg_wiring.py
+#  Pathway   : WARP3/warp2/make/kg_wiring.py
 #  Used by   : warp2/work/loop.py (Loop.take_a_phase, the wiring phase).
 #  Uses      : warp2/make/{runner,levels}.py, warp2/make/agents/{wiring,
 #              kg_plan}.py, warp2/store/store.py (degrees: each concept's count of

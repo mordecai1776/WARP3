@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/tests/test_a_bend_across_two_heads_is_not_a_number.py
+# WARP3/warp2/work/side/tests/test_a_bend_across_two_heads_is_not_a_number.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/tests/test_a_bend_across_two_heads_is_not_a_number.py
+#  Pathway   : WARP3/warp2/work/side/tests/test_a_bend_across_two_heads_is_not_a_number.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : warp2/work/side/true_image_lessons.py (BlenderRouted,
 #              HeadsDiffer).

@@ -1,5 +1,5 @@
 # projects/warp_overview_maps/tests/test_raptor_workspace.py
-"""Unit tests for the authentic RAPTOR Flowchart Environment & Workspace for WARP2."""
+"""Unit tests for the authentic RAPTOR Flowchart Environment & Workspace for WARP3."""
 from __future__ import annotations
 
 import tkinter as tk

@@ -1,14 +1,17 @@
-# WARP2/warp2/models/worker.py
+# WARP3/warp2/models/worker.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/models/worker.py
+#  Pathway   : WARP3/warp2/models/worker.py
 #  Used by   : the loop, which calls it with a unit of work and its context.
 #  Uses      : warp2/models/fleet.py, warp2/gate/contracts.py (what the model
 #              is TOLD is what it will be judged by), warp2/settings.py; a `rank`
 #              handed in by warp2/work/loop.py (the gate_accepts action model);
 #              a PartsBuilder (warp2/parts/) and a ReliableSize
 #              (warp2/parts/reliable_size.py) handed in by warp2/models/roster.py;
-#              warp2/work/patch.py (merged_into — parts folded into their file).
+#              warp2/work/patch.py (merged_into — parts folded into their file);
+#              a Giver (warp2/given/giver.py) handed in by warp2/work/loop.py,
+#              and warp2/given/parts.py (the skill parts it may hold, and the
+#              sub-task a unit is).
 #  Description:
 #    The worker. Chooses a model by weight, builds the one thing that model
 #    sees — cut to the window the roster says it has — reads back the files it
@@ -22,13 +25,14 @@ from __future__ import annotations
 import re
 
 from warp2.gate.contracts import contract_for, obligations
+from warp2.given.parts import CODING_RULES, CONNECTION_WEB, RULE_HINT, SKILL_LINE, TEST_RULES, key_of
 from warp2.settings import number
 from warp2.record.swallowed import noted
 
 # How many files one answer may propose. A model that returns eleven files has
 # not understood the unit of work, and taking them all would put a burst
 # through the gate that nothing asked for.
-MAX_FILES = number("WARP2_WORKER_MAX_FILES", 3, minimum=1)
+MAX_FILES = number("WARP3_WORKER_MAX_FILES", 3, minimum=1)
 
 # The complaints that are worth a second model. Everything else is not: the
 # repair-rate measurements put name errors near 77% and syntax near 66%, but
@@ -105,6 +109,13 @@ class Worker:
         # Intention: BLAME THAT LANDS ON THE PART (warp2/parts/blame.py) —
         # every answer judged is counted part by part. None counts nothing.
         self.blame = None
+        # Intention: WHAT THE MODEL IS GIVEN WITH ITS WORK, CHOSEN AND
+        # MEASURED (Andrew, 2026-11-14: skills that a model has taken in, or
+        # that hurt it, must not keep being given). The loop hands in a Giver
+        # (warp2/given/giver.py): each skill part of the prompt is given or
+        # held for each try, and how the try went teaches it. None gives
+        # everything, as before.
+        self.given = None
 
     def _web_of(self, item: dict, sliced: dict) -> dict:
         """Intention: the web of the part this unit is about, when it is a part of a file that exists; {} otherwise."""
@@ -206,13 +217,18 @@ class Worker:
         if attempt is None:
             room = self._answer_room(first)
             parts = self._in_its_parts(kind, sliced, room)
-            prompt = self.prompt(item, sliced, room=self.fleet.room_for_prompt(first), parts_only=parts)
+            chose = []
+            prompt = self.prompt(item, sliced, room=self.fleet.room_for_prompt(first), parts_only=parts,
+                                 name=first, chose=chose)
             attempt = self._attempt(first, kind, prompt, expected_path=expected_path, sliced=sliced,
                                     parts_only=parts)
             attempt["answer_room"] = room
+            attempt["given"] = chose
             if fell:
                 attempt["parts_fell"] = fell
-        if attempt["files"] and self._acceptable(kind, attempt, sliced):
+        accepted = bool(attempt["files"]) and self._acceptable(kind, attempt, sliced)
+        self._told(attempt, accepted)
+        if accepted:
             return attempt
 
         if not self._worth_escalating(attempt):
@@ -222,13 +238,15 @@ class Worker:
             return attempt
         room = self._answer_room(second)
         parts = self._in_its_parts(kind, sliced, room)
+        chose_again = []
         again = self._attempt(second, kind,
                                self.prompt(item, sliced,
                                            room=self.fleet.room_for_prompt(second),
-                                           parts_only=parts),
+                                           parts_only=parts, name=second, chose=chose_again),
                                refused=attempt.get("issues", ()),
                                expected_path=expected_path, sliced=sliced, parts_only=parts)
         again["answer_room"] = room
+        again["given"] = chose_again
         again["escalated_from"] = first
         # Intention: WHAT THE FIRST RUNG DID STAYS ON THE RECORD. Only one
         # attempt is returned, so how the first model's file-in-parts went —
@@ -237,6 +255,7 @@ class Worker:
         again["first"] = {key: attempt[key] for key in ("model", "said", "issues", "parts", "parts_fell")
                           if attempt.get(key)}
         if not again["files"]:
+            self._told(again, False)
             return attempt
         # Intention: THE SECOND RUNG IS JUDGED TOO. It was not, and three
         # things followed from that. The escalated answer went to the door
@@ -250,6 +269,7 @@ class Worker:
         # rung that exists to rescue hard work was invisible to the weighting
         # that chooses who gets it.
         self._acceptable(kind, again, sliced)
+        self._told(again, not again.get("issues"))
         # Intention: AND THE BETTER ANSWER WINS, which is what "escalate only
         # when it plausibly helps" has to mean once both are measured. A tie
         # goes to the first: it was chosen by weight, and a second model that
@@ -304,12 +324,14 @@ class Worker:
 
     # -- the one thing the model sees ---------------------------------------
 
-    def prompt(self, item: dict, sliced: dict, room: int = 0, parts_only: bool = False) -> str:
+    def prompt(self, item: dict, sliced: dict, room: int = 0, parts_only: bool = False,
+               name: str = "", chose: list | None = None) -> str:
         """The obligations, the context, and the thing to do. In that order.
 
         `room` is how many characters this model said it can be given — see
         `Fleet.room_for_prompt`. 0 means it declared nothing and nothing is
-        imposed.
+        imposed. `name` is the model it is for and `chose` gathers what was
+        chosen to give it (warp2/given/); without them every part is given.
 
         Intention: EVERY LINE HERE IS A LINE THAT WILL BE MECHANICALLY CHECKED.
         No preamble, no courtesy, no explanation of why — the justification
@@ -356,13 +378,18 @@ class Worker:
 
         if parts_only:
             sliced = self._folded(item, sliced, room)
-        lines = self.head(item, sliced, room)
-        rules = [
-            "rules: write clean, executable Python code with standard imports and assertions; "
-            "do not make top-level function calls (like sys.path.append) or import imaginary packages.",
-        ]
+        lines = self.head(item, sliced, room, name=name, chose=chose)
+        # Intention (Andrew, 2026-11-14; warp2/given/parts.py): the general
+        # rules are skill text, so each is given or held for this model.
+        rules = []
+        coding = ("rules: write clean, executable Python code with standard imports and assertions; "
+                  "do not make top-level function calls (like sys.path.append) or import imaginary packages.")
+        if self._gives(item, CODING_RULES, coding, name, room, chose):
+            rules.append(coding)
         if kind in ("test", "design_test"):
-            rules.append("use standalone test functions: `def test_...(): assert ...` or a standard `class Test...(unittest.TestCase):`.")
+            testing = "use standalone test functions: `def test_...(): assert ...` or a standard `class Test...(unittest.TestCase):`."
+            if self._gives(item, TEST_RULES, testing, name, room, chose):
+                rules.append(testing)
         # Intention: A FILE TOO BIG TO WRITE BACK IS ANSWERED IN ITS PARTS
         # (see `_in_its_parts`). Only what changes is written; every part left
         # out stays exactly as it is, so nothing can be dropped by leaving it
@@ -405,24 +432,70 @@ class Worker:
         return dict(sliced, text=text + ("\n\n" + rest if rest else ""))
 
     @staticmethod
-    def _skill_said(context: dict) -> list:
-        """Intention: for practice, the skill's intention and what its examples mean; nothing for other work."""
+    def _skill_said(context: dict, gives=None) -> list:
+        """For practice, the skill's intention and what its examples mean; nothing for other work.
+
+        Intention: `gives(part, text)` says whether each line goes to this
+        model (warp2/given/); None gives both, as before.
+        """
         name = str(context.get("skill_name") or "")
         if not name:
             return []
-        said = [f"the skill: {name} — {str(context.get('proves_intention') or '').strip()}"]
+        said = []
+        line = f"the skill: {name} — {str(context.get('proves_intention') or '').strip()}"
+        if gives is None or gives(SKILL_LINE, line):
+            said.append(line)
         entry = str(context.get("entrypoint") or "")
         if entry:
-            said.append(f"the examples show what {entry} does for any input: find the rule they "
-                        f"follow and write that rule, not answers for these inputs alone")
-        return said + [""]
+            hint = (f"the examples show what {entry} does for any input: find the rule they "
+                    f"follow and write that rule, not answers for these inputs alone")
+            if gives is None or gives(RULE_HINT, hint):
+                said.append(hint)
+        return said + [""] if said else []
 
-    def head(self, item: dict, sliced: dict, room: int = 0) -> list:
+    def _gives(self, item: dict, part: str, text: str, name: str, room: int, chose) -> bool:
+        """Whether this skill part goes into this model's prompt now.
+
+        Intention (Andrew, 2026-11-14): always, unless a Giver is handed in
+        and the prompt is for a named model; then the Giver chooses, and its
+        ticket is gathered in `chose` to be told how the try went. A Giver
+        that fails gives the part - the old way, never a missing rule.
+        """
+        if self.given is None or not name or chose is None:
+            return True
+        try:
+            ticket = self.given.choose(key_of(item), part, name, len(text), room, item=item)
+        except Exception as exc:
+            noted("warp2/models/worker.py:Worker._gives", exc)
+            return True
+        chose.append(ticket)
+        return bool(ticket["given"])
+
+    def _told(self, attempt: dict, passed: bool) -> None:
+        """How the try went, told to the Giver that chose what the model was given.
+
+        Intention: a model that was never reached (`reached` is only set
+        when the ask itself failed) saw nothing, so its choices are let go
+        and nothing is counted.
+        """
+        chose = attempt.get("given") or []
+        if self.given is None or not chose:
+            return
+        try:
+            if "reached" in attempt:
+                self.given.dropped(chose)
+            else:
+                self.given.saw(chose, bool(passed))
+        except Exception as exc:
+            noted("warp2/models/worker.py:Worker._told", exc)
+
+    def head(self, item: dict, sliced: dict, room: int = 0, name: str = "", chose: list | None = None) -> list:
         """What the work is, where it goes, what binds it, and its context.
 
         Intention: the part of the prompt every ask about this unit shares —
         the whole file, its outline, or one of its parts — so a part is never
-        asked for with less than the file would have been told.
+        asked for with less than the file would have been told. With `name`
+        and `chose`, its skill parts are chosen for that model (`_gives`).
         """
         kind = str(item.get("kind") or "")
         target = str(item.get("target") or item.get("item") or "")
@@ -439,7 +512,8 @@ class Worker:
         # named only "skill:syntax" and three examples; the model answered
         # those three inputs with a constant. The skill's own intention, and
         # that the examples are the rule for every input, are said plainly.
-        lines += self._skill_said(sliced.get("context") or {})
+        lines += self._skill_said(sliced.get("context") or {},
+                                  lambda part, text: self._gives(item, part, text, name, room, chose))
         # Intention: AND WHY THE LAST ATTEMPT AT THIS WAS TURNED AWAY. The
         # second rung of one `do_work` has always been told this — see
         # `_attempt` — and across passes nothing was, so every new pass started
@@ -455,7 +529,7 @@ class Worker:
         # Intention: AND WHAT THE PART IS CONNECTED TO (warp2/parts/web.py), for
         # every unit about one part of a file that exists.
         web = self.web.says(self._web_of(item, sliced)) if self.web is not None else ""
-        if web:
+        if web and self._gives(item, CONNECTION_WEB, web, name, room, chose):
             lines += [web, ""]
         # Intention: A SPLIT (warp2/work/sources.py `parts_to_split`) says how
         # small the parts must be — the size a model has proven it can write.
@@ -557,8 +631,11 @@ class Worker:
             self.fleet.record(name, kind, answered=False, accepted=None)
             # Intention: `reached` False is a model server that was not there
             # — the loop leaves the unit open rather than charging it.
-            return {"model": name, "files": {}, "said": f"{type(exc).__name__}: {exc}",
-                    "issues": [], "seconds": round(time.monotonic() - started, 3),
+            # Intention: a failed ask has an issue even when the server was reached;
+            # keeping it only in said made a CUDA failure look like an issue-free result.
+            reason = f"{type(exc).__name__}: {exc}"
+            return {"model": name, "files": {}, "said": reason,
+                    "issues": [reason], "seconds": round(time.monotonic() - started, 3),
                     "reached": bool(getattr(exc, "reached", True))}
         seconds = round(time.monotonic() - started, 3)
         files = self.files(answer or "", expected_path=expected_path)

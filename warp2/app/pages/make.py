@@ -1,8 +1,8 @@
-# WARP2/warp2/app/pages/make.py
+# WARP3/warp2/app/pages/make.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/app/pages/make.py
-#  Used by   : warp2/app/window.py.
+#  Pathway   : WARP3/warp2/app/pages/make.py
+#  Used by   : warp2/app/lean/parts.py.
 #  Uses      : warp2/make/{book,stage,home}.py (read only),
 #              warp2/app/parts/{page,cards,table,worker}.py, warp2/app/theme.py.
 #  Description:

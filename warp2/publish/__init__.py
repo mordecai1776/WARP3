@@ -1,7 +1,7 @@
-# WARP2/warp2/publish/__init__.py
+# WARP3/warp2/publish/__init__.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/publish/__init__.py
+#  Pathway   : WARP3/warp2/publish/__init__.py
 #  Used by   : warp2/work/side/publish.py, warp2/publish/tests/.
 #  Uses      : warp2/publish/{compromising,public_seed,public_place,publisher}.py.
 #  Description:

@@ -1,7 +1,7 @@
-# WARP2/projects/centering_image/concept_seeding.py
+# WARP3/projects/centering_image/concept_seeding.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/centering_image/concept_seeding.py
+#  Pathway   : WARP3/projects/centering_image/concept_seeding.py
 #  Used by   : projects/centering_image/experiment.py,
 #              projects/centering_image/tests/test_concept_seeding.py.
 #  Uses      : projects/centering_image/concept_index.py (ConceptIndex,

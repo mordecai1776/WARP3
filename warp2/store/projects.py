@@ -1,7 +1,7 @@
-# WARP2/warp2/store/projects.py
+# WARP3/warp2/store/projects.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/store/projects.py
+#  Pathway   : WARP3/warp2/store/projects.py
 #  Used by   : the loop, which derives build work from the areas of a project;
 #              a person, through `python -m warp2.run projects`.
 #  Uses      : warp2/store/store.py (a project is facts like everything else),

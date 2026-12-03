@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/assemble_webs.py
+# WARP3/warp2/work/side/assemble_webs.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/assemble_webs.py
+#  Pathway   : WARP3/warp2/work/side/assemble_webs.py
 #  Used by   : warp2/work/side/turns.py.
 #  Uses      : warp2/webs/builder.py (turn), warp2/work/side/step.py.
 #  Description:

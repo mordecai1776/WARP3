@@ -1,7 +1,7 @@
-# WARP2/warp2/control/window.py
+# WARP3/warp2/control/window.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/control/window.py
+#  Pathway   : WARP3/warp2/control/window.py
 #  Used by   : warp2/control/watcher.py (when state/control/window.request
 #              appears).
 #  Uses      : warp2/control/windows.py (WindowsHands, WINDOW_COMMANDS);
@@ -9,7 +9,7 @@
 #  Description:
 #    Closes the WARP's window on request (an empty request), or opens it
 #    alone ({"open": true}), and leaves the runner and the web lane as they are. The window only shows things; the work goes on without it,
-#    and the next restart (or WARP2.bat) opens it again. Asked politely first,
+#    and the next restart (or WARP3.bat) opens it again. Asked politely first,
 #    then ended. The answer goes to state/control/window.json.
 #  User intention (Andrew, 2026-10-02): Claude keeps the warp running alone
 #    while he is away. (Measured that day: the window held 21.5 GB of a 16 GB

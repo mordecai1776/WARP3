@@ -1,7 +1,7 @@
-# WARP2/warp2/house/tests/test_the_house_reads_pictures.py
+# WARP3/warp2/house/tests/test_the_house_reads_pictures.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/house/tests/test_the_house_reads_pictures.py
+#  Pathway   : WARP3/warp2/house/tests/test_the_house_reads_pictures.py
 #  Used by   : pytest.
 #  Uses      : warp2/house/{shelf,house,keeper,reader_runner,picture_reader,
 #              fetch_model}.py, warp2/models/roster.py,

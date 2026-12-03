@@ -1,7 +1,7 @@
-# WARP2/warp2/seed/start.py
+# WARP3/warp2/seed/start.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/seed/start.py
+#  Pathway   : WARP3/warp2/seed/start.py
 #  Used by   : START_FROM_SEED.bat (beside the seed; this runs from inside the
 #              zip before anything is unpacked), warp2/seed/tests/
 #              test_three_ways_to_start_from_a_seed.py.
@@ -19,6 +19,9 @@
 #      4. fit    - the machine sized up and the plan recorded, as every bloom
 #                  does (bloom.py: probe, fit, record, spawn).
 #      5. tie    - what the way ties (only "build on" ties anything).
+#      5b. plant - the whole Eye and the whole public KG carried beside the
+#                  zip, each file checked against the maker's signature, put
+#                  in the new warp (warp2/seed/carried.py, BUILD_LOG 2243).
 #      6. record - state/seed/start.json: the way, the name given, where it
 #                  came from, the family line, the parts taken. The warp's own
 #                  seeds carry this line on (card.line_of).
@@ -123,10 +126,25 @@ class Start:
             tied = self.way.tie(self.target, self.state, card, self.fingerprint_said)
         except ValueError as exc:
             raise Refused(f"unpacked and fitted, but not tied: {exc}") from exc
+        planted = self._plant()
         record = self._record(manifest, taken)
         return {"started": True, "way": self.way.name, "name": self.name, "where": str(self.target),
                 "parts": taken, "files": len(files), "tier": fitted.get("tier", ""), "tied": tied,
-                "line": record["line"]}
+                "planted": planted, "line": record["line"]}
+
+    def _plant(self) -> dict:
+        """Intention (Andrew, 2026-11-25: "It should have the current eye and the public kg"; BUILD_LOG 2243): the
+        whole Eye and the whole public KG the seed folder carries, checked against the maker's signature and put in
+        the new warp. A seed folder that carries none is said; one whose carried files are not what the maker signed
+        refuses the start (the code is in place by then, and says so)."""
+        from warp2.seed.carried import Carried
+        carried = Carried(self.seed.path.parent)
+        if not carried.record:
+            return {"planted": False, "why": "the seed folder carries no Eye or public KG"}
+        try:
+            return dict(carried.plant(self.target, self.state, self.seed.maker(), self.way.name), planted=True)
+        except ValueError as exc:
+            raise Refused(f"unpacked, fitted and tied, but the Eye and public KG were not put in: {exc}") from exc
 
     def _unpack(self, files: list) -> None:
         """Intention: only the chosen files, and only inside the target - a path that leaves it refuses the start."""
@@ -186,7 +204,7 @@ def _asked(seed) -> dict:
         print(f"  {i}. {way.said}")
     pick = input("Which way (1, 2 or 3)? ").strip()
     way = list(WAYS)[int(pick) - 1] if pick in ("1", "2", "3") else "own"
-    said = {"way": way, "to": input("Where should the new warp go (a folder)? ").strip() or "WARP2_new",
+    said = {"way": way, "to": input("Where should the new warp go (a folder)? ").strip() or "WARP3_new",
             "name": input("A name for it (Enter for the folder's name): ").strip()}
     if way == "build_on":
         maker = SeedFile(seed).maker()
@@ -217,7 +235,7 @@ def main(argv=None) -> int:
         if args.list:
             print(listing(args.seed))
             return 0
-        said = _asked(args.seed) if args.ask else {"way": args.way, "to": args.to or "WARP2_new", "name": args.name,
+        said = _asked(args.seed) if args.ask else {"way": args.way, "to": args.to or "WARP3_new", "name": args.name,
                                                     "fingerprint": args.fingerprint, "share": args.share,
                                                     "parts": args.parts}
         got = Start(args.seed, said["to"], said["way"], chosen=str(said.get("parts", "")).replace(" ", "").split(","),
@@ -227,7 +245,7 @@ def main(argv=None) -> int:
         print(f"Not started: {exc}")
         return 1
     print(json.dumps(got, indent=1))
-    print(f"Started '{got['name']}' in {got['where']} ({got['way']}). Run RUN_TESTS.bat there, then WARP2.bat.")
+    print(f"Started '{got['name']}' in {got['where']} ({got['way']}). Run RUN_TESTS.bat there, then WARP3.bat.")
     return 0
 
 

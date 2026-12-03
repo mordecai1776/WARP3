@@ -1,7 +1,7 @@
-# WARP2/warp2/capability/tests/test_the_step_tries_only_what_can_be_read.py
+# WARP3/warp2/capability/tests/test_the_step_tries_only_what_can_be_read.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/capability/tests/test_the_step_tries_only_what_can_be_read.py
+#  Pathway   : WARP3/warp2/capability/tests/test_the_step_tries_only_what_can_be_read.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : warp2/capability/readable.py (WhyNot, Pick), warp2/capability/notes.py (TaskNotes),
 #              warp2/work/side/capability.py (CapabilityStep).

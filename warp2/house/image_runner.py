@@ -1,7 +1,7 @@
-# WARP2/warp2/house/image_runner.py
+# WARP3/warp2/house/image_runner.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/house/image_runner.py
+#  Pathway   : WARP3/warp2/house/image_runner.py
 #  Used by   : warp2/house/house.py (a picture model the house holds).
 #  Uses      : torch, diffusers (only when the model is loaded);
 #              warp2/room/split_load.py (card_free).

@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/publish.py
+# WARP3/warp2/work/side/publish.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/publish.py
+#  Pathway   : WARP3/warp2/work/side/publish.py
 #  Used by   : warp2/work/side/turns.py (ORDER).
 #  Uses      : warp2/publish/publisher.py (Publisher), warp2/work/side/step.py,
 #              warp2/work/side/shared.py (tell).

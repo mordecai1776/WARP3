@@ -1,7 +1,7 @@
-# WARP2/warp2/train/tests/test_block_teaching_stops_with_its_turn.py
+# WARP3/warp2/train/tests/test_block_teaching_stops_with_its_turn.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/tests/test_block_teaching_stops_with_its_turn.py
+#  Pathway   : WARP3/warp2/train/tests/test_block_teaching_stops_with_its_turn.py
 #  Used by   : pytest (run_tests.py).
 #  Uses      : warp2/train/block_pairs.py (BlockPairs.teach, note),
 #              projects/behemoth_eye/eye/turn_clock.py (turn).
@@ -92,3 +92,14 @@ def test_a_domain_not_reached_is_not_marked_taught(tmp_path, monkeypatch):
                      {"a": {"normal": {"accuracy": 1.0}}}, 2, 2)
     assert marked == ["a"]
     assert got.domains == ["a"]
+
+
+def test_each_domain_s_check_says_what_its_lesson_did(tmp_path, monkeypatch):
+    """Intention (2026-11-22): beside each domain's held-back check, what its lesson did - so a part that answers one
+    class because it gets one step a turn shows it."""
+    book = _Book(0.0)
+    book.learn = lambda name, *_a, **_k: {"task": {"taught": 1, "steps": 3, "fit_seconds": 0.5, "fit_rows": 4}}
+    monkeypatch.setattr(BlockPairs, "book", property(lambda self: book))
+    checked = BlockPairs(tmp_path, None).teach({"a": ROWS["a"]})
+    assert checked["a"]["normal"] == {"accuracy": 1.0}
+    assert checked["a"]["lesson"] == {"taught": 1, "steps": 3, "fit_seconds": 0.5, "fit_rows": 4}

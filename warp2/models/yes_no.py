@@ -1,7 +1,7 @@
-# WARP2/warp2/models/yes_no.py
+# WARP3/warp2/models/yes_no.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/models/yes_no.py
+#  Pathway   : WARP3/warp2/models/yes_no.py
 #  Used by   : warp2/models/inference.py (--chance: a yes/no question read
 #              from the token chances), warp2/make/judges.py through the
 #              fleet's `chance`.

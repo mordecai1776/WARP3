@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/plain_pair.py
+# WARP3/projects/behemoth_eye/eye/plain_pair.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/plain_pair.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/plain_pair.py
 #  Used by   : eye/painter.py (a painter made with plain=True; pair_back).
 #  Uses      : torch.
 #  Description:

@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/tests/test_picture_side.py
+# WARP3/warp2/ask/tests/test_picture_side.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/tests/test_picture_side.py
+#  Pathway   : WARP3/warp2/ask/tests/test_picture_side.py
 #  Used by   : pytest.
 #  Uses      : warp2/ask/picture_round.py (PictureRound._teach, _side) with a
 #              stand-in picture model; no Eye, no GPU.

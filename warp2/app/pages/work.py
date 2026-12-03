@@ -1,8 +1,8 @@
-# WARP2/warp2/app/pages/work.py
+# WARP3/warp2/app/pages/work.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/app/pages/work.py
-#  Used by   : warp2/app/window.py.
+#  Pathway   : WARP3/warp2/app/pages/work.py
+#  Used by   : warp2/app/lean/parts.py.
 #  Uses      : warp2/app/parts/{page,cards,table}.py, warp2/app/theme.py.
 #  Description:
 #    The work queue: how much is done, open and set down, and the open units

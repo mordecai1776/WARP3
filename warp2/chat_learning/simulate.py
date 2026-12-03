@@ -1,9 +1,10 @@
-# WARP2/warp2/chat_learning/simulate.py
+# WARP3/warp2/chat_learning/simulate.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/chat_learning/simulate.py
+#  Pathway   : WARP3/warp2/chat_learning/simulate.py
 #  Used by   : warp2/chat_learning/learning.py; tests.
-#  Uses      : warp2/chat_learning/{asking,tagging,ledger,certainty}.py.
+#  Uses      : warp2/chat_learning/{asking,tagging,ledger,certainty}.py;
+#              warp2/models/turn_wait.py (asks keep to the turn).
 #  Description:
 #    The models act out one scenario. The person's side is the real
 #    conversation's own lines when there is one, else one model plays the
@@ -134,7 +135,19 @@ def _answers(fleet, scenario, models: list, ledger, eye, turns: list, at: int, a
 
 
 def converse(fleet, scenario, models: list, ledger, eye=None) -> dict:
-    """Intention: the conversation as it went, and every answer given at every step with its tags; `eye(turns)` is the Eye's own answer, when it can speak."""
+    """Intention: the conversation as it went, and every answer given at every step with its tags; `eye(turns)` is the Eye's own answer, when it can speak.
+
+    Intention (BUILD_LOG 2423): every model ask inside it keeps to the turn it runs in (warp2/models/turn_wait.py).
+    The turn's end was looked at only between asks, so one ask of a model streamed from the book (581 s for 10
+    tokens, 2026-11-29) carried a 600 s train_chat turn past 40 minutes.
+    """
+    from warp2.models.turn_wait import asks_keep_to_the_turn
+    with asks_keep_to_the_turn():
+        return _converse(fleet, scenario, models, ledger, eye)
+
+
+def _converse(fleet, scenario, models: list, ledger, eye=None) -> dict:
+    """Intention: converse's body - the conversation as it went, every answer at every step with its tags."""
     persons = [m["content"] for m in scenario.reference if m.get("role") == "user"]
     answers = [m["content"] for m in scenario.reference if m.get("role") == "assistant"]
     person = _person(models, scenario.source)

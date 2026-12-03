@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/pairs/tests/test_nodes_stay_alive.py
+# WARP3/projects/behemoth_eye/pairs/tests/test_nodes_stay_alive.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/pairs/tests/test_nodes_stay_alive.py
+#  Pathway   : WARP3/projects/behemoth_eye/pairs/tests/test_nodes_stay_alive.py
 #  Used by   : pytest.
 #  Uses      : projects/behemoth_eye/pairs (PopNet, node_birth, revive); torch.
 #  Description:

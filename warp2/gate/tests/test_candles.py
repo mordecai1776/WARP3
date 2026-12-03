@@ -1,7 +1,7 @@
-# WARP2/warp2/gate/tests/test_candles.py
+# WARP3/warp2/gate/tests/test_candles.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/gate/tests/test_candles.py
+#  Pathway   : WARP3/warp2/gate/tests/test_candles.py
 #  Used by   : pytest.
 #  Uses      : warp2/gate/{candles,checks,watches}.py.
 #  Description:

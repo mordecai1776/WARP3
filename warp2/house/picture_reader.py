@@ -1,7 +1,7 @@
-# WARP2/warp2/house/picture_reader.py
+# WARP3/warp2/house/picture_reader.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/house/picture_reader.py
+#  Pathway   : WARP3/warp2/house/picture_reader.py
 #  Used by   : warp2/ask/visual.py (_readers: the readers that judge a picture
 #              when only internal models are used).
 #  Uses      : warp2/house/{client,shelf}.py; projects/centering_image/readers.py

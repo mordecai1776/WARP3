@@ -1,7 +1,7 @@
-# WARP2/warp2/train/tag_skill.py
+# WARP3/warp2/train/tag_skill.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/tag_skill.py
+#  Pathway   : WARP3/warp2/train/tag_skill.py
 #  Used by   : warp2/train/dataset.py (every dataset carries the tag skill).
 #  Uses      : warp2/tags/dehydrate.py, warp2/tags/grounding.py (rows weighted by
 #              how the fact is known), the store (live facts, read only).
@@ -36,10 +36,8 @@ def rows(store, count: int) -> list:
     """Intention: up to 2 × count checked rows from the newest live facts (terms and machinery left out)."""
     if store is None or count <= 0:
         return []
-    found = store.view.query(
-        "SELECT subject, relation, object, attr, value, proof FROM fact WHERE valid_to IS NULL "
-        "AND subject NOT LIKE 'point:%' AND subject NOT LIKE 'phrase:%' AND subject NOT LIKE 'tag:%' "
-        "AND (value IS NULL OR length(value) <= 120) ORDER BY id DESC LIMIT ?", (int(count),))
+    found = store.facts(subject_not_begins=("point:", "phrase:", "tag:"), value_most=120, newest_first=True,
+                        limit=int(count))   # Intention (BUILD_LOG 1656c): asked of the KG held small
     out = []
     for row in found:
         tag = fact(row["subject"], row["relation"], row.get("object"), row.get("attr"), row.get("value"))

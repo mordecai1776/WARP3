@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/tests/test_subconcepts_are_trained_and_kept.py
+# WARP3/warp2/ask/tests/test_subconcepts_are_trained_and_kept.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/tests/test_subconcepts_are_trained_and_kept.py
+#  Pathway   : WARP3/warp2/ask/tests/test_subconcepts_are_trained_and_kept.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : warp2/ask/subconcept_tries.py (SubconceptPictures),
 #              warp2/ask/picture_round.py (_weigh's sub-concept step, _blocks),

@@ -1,7 +1,7 @@
-# WARP2/projects/game_builder/fetch_copy.py
+# WARP3/projects/game_builder/fetch_copy.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/game_builder/fetch_copy.py
+#  Pathway   : WARP3/projects/game_builder/fetch_copy.py
 #  Used by   : warp2/work/side/games.py (GamesStep._commission, one card a
 #              turn), projects/game_builder/tests/test_a_copy_is_fetched_with_its_licence.py.
 #  Uses      : projects/game_builder/cards.py (CardShelf, GameCard, slug_of,
@@ -66,7 +66,7 @@ class Asker:
     def text(self, url: str) -> str:
         """Intention: the answer at `url`, as text."""
         ask = urllib.request.Request(url, headers={"Accept": "application/vnd.github+json",
-                                                   "User-Agent": "WARP2-game-builder"})
+                                                   "User-Agent": "WARP3-game-builder"})
         with self.opener(ask) as answer:
             return answer.read().decode("utf-8", errors="replace")
 

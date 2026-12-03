@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/raw_capture_backlog.py
+# WARP3/warp2/work/side/raw_capture_backlog.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/raw_capture_backlog.py
+#  Pathway   : WARP3/warp2/work/side/raw_capture_backlog.py
 #  Used by   : warp2/work/side/turns.py (ORDER);
 #              warp2/work/side/tests/test_raw_capture_backlog_step.py.
 #  Uses      : warp2/work/side/step.py (Step), warp2/store/raw_captures.py
@@ -29,7 +29,7 @@ from warp2.work.side.step import Step
 # times this (its share) before the next turn. Andrew (2026-11-01, 2:07 AM CST): ten-minute turns - measured that night,
 # the step got a turn only every two to three hours behind the other side steps, so 60 s turns would have taken about
 # twelve days. The memory floor is still read before every generation in the batch (raw_captures.py batch, _room_for).
-TURN_SECONDS = number("WARP2_RAW_CAPTURE_TURN_SECONDS", 600, minimum=1)
+TURN_SECONDS = number("WARP3_RAW_CAPTURE_TURN_SECONDS", 600, minimum=1)
 
 
 class RawCaptureBacklogStep(Step):

@@ -1,7 +1,7 @@
-# WARP2/warp2/webs/use_links.py
+# WARP3/warp2/webs/use_links.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/webs/use_links.py
+#  Pathway   : WARP3/warp2/webs/use_links.py
 #  Used by   : warp2/work/loop.py (Loop.tags_helped, after each settled unit),
 #              warp2/webs/{use_webs,builder}.py.
 #  Uses      : warp2/webs/home.py, warp2/webs/settings.py, warp2/webs/order.py,

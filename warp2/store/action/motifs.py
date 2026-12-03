@@ -1,7 +1,7 @@
-# WARP2/warp2/store/action/motifs.py
+# WARP3/warp2/store/action/motifs.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/store/action/motifs.py
+#  Pathway   : WARP3/warp2/store/action/motifs.py
 #  Used by   : warp2/store/action/memory.py.
 #  Uses      : warp2/store/action/{graph,edge,tags,terms}.py, warp2/util.py.
 #  Description:

@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_each_subconcept_connection_carries_its_signal.py
+# WARP3/projects/behemoth_eye/eye/tests/test_each_subconcept_connection_carries_its_signal.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/tests/test_each_subconcept_connection_carries_its_signal.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/tests/test_each_subconcept_connection_carries_its_signal.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : eye/signal_carried.py, eye/space.py, eye/eye.py (Eye.see,
 #              Seen.carried); torch.
@@ -93,7 +93,10 @@ def test_every_look_says_what_each_sub_concept_carried():
     assert isinstance(seen.carried, dict)
     for record in seen.carried.values():
         # BUILD_LOG 937: "places" — every place it could have been read on.
-        assert set(record) == {"fired", "readers", "reads", "places", "moved", "carries", "parents_fired_first"}
+        # 2026-11-26 (BUILD_LOG 2279): "sampled" is in every record (signal_carried.py as_dict) - this check only
+        # passed while nothing fired on a new Eye; with each pair's own activation node something does.
+        assert set(record) == {"fired", "readers", "reads", "places", "sampled", "moved", "carries",
+                               "parents_fired_first"}
 
 
 def test_a_parent_that_fired_first_is_named_and_cannot_be_served():

@@ -1,7 +1,7 @@
-# WARP2/projects/game_builder/tests/test_a_copy_is_fetched_with_its_licence.py
+# WARP3/projects/game_builder/tests/test_a_copy_is_fetched_with_its_licence.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/game_builder/tests/test_a_copy_is_fetched_with_its_licence.py
+#  Pathway   : WARP3/projects/game_builder/tests/test_a_copy_is_fetched_with_its_licence.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : projects/game_builder/{fetch_copy,cards}.py.
 #  Description:

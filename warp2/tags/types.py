@@ -1,7 +1,7 @@
-# WARP2/warp2/tags/types.py
+# WARP3/warp2/tags/types.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/tags/types.py
+#  Pathway   : WARP3/warp2/tags/types.py
 #  Used by   : warp2/tags/{apply,proposals}.py, warp2/run.py (`tag_type`),
 #              warp2/ui (read only).
 #  Uses      : warp2/record/journal.py (the tag system's own lane),
@@ -36,6 +36,12 @@ from warp2.tags.tree import Read, Tree
 # Their rule names the code that applies them, since that code IS the rule.
 BUILT_IN = (
     ("point", "write", "warp2/store/overgraph.py — a single word of a fact's text"),
+    # Intention (BUILD_LOG 2482; Andrew, 2026-12-01: "then lets get the sentence parts in"): the part a word plays
+    # in its sentence, FOUND and not declared - warp2/tags/sentences/ grows the roles from where words sit in the
+    # warp's own prose and names each by its commonest word, so a role reads `the`, `is`, `not`, `it`. Code has
+    # carried its kinds since 2026-09-23 (warp2/parts/atoms.py: FunctionDef, Assign, If); this is the same for
+    # words. Applied where `point` is, on the words of a thing's text.
+    ("role", "write", "warp2/tags/sentences/ — the part a word plays in its sentence, found from where it sits"),
     ("phrase", "write", "warp2/store/overgraph.py — a short phrase of a fact's text"),
     ("category", "write", "warp2/store/overgraph.py — a short value carried by many things (kind=, status=)"),
     ("old_web", "write", "warp2/webs/eat_old.py — which old web a thing's facts were in"),

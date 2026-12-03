@@ -1,7 +1,7 @@
-# WARP2/projects/image_video_to_blender/bounded_run.py
+# WARP3/projects/image_video_to_blender/bounded_run.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/image_video_to_blender/bounded_run.py
+#  Pathway   : WARP3/projects/image_video_to_blender/bounded_run.py
 #  Used by   : blender_training_bridge.py (BlenderTrainingBridge.render_scenes).
 #  Uses      : stdlib os, signal, subprocess, sys, tempfile, time.
 #  Description:

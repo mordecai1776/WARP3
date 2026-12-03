@@ -1,7 +1,7 @@
-# WARP2/warp2/train/concept_space.py
+# WARP3/warp2/train/concept_space.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/concept_space.py
+#  Pathway   : WARP3/warp2/train/concept_space.py
 #  Used by   : warp2/train/training_blocks.py, warp2/train/block_pairs.py,
 #              warp2/train/block_analyzer.py.
 #  Uses      : warp2/util.py (now_iso, sha256_hex); numpy (the pair table); stdlib base64, copy, dataclasses,

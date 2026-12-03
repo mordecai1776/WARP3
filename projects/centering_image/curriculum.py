@@ -1,4 +1,4 @@
-# WARP2/projects/centering_image/curriculum.py
+# WARP3/projects/centering_image/curriculum.py
 # Used by: experiment.py, curriculum tests; state travels with model checkpoints.
 # Uses: stdlib only.
 # Description: Progressive image standards and spaced fresh-output reviews.

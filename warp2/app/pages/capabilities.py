@@ -1,12 +1,13 @@
-# WARP2/warp2/app/pages/capabilities.py
+# WARP3/warp2/app/pages/capabilities.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/app/pages/capabilities.py
-#  Used by   : warp2/app/window.py (the Capabilities tab — every capability's
+#  Pathway   : WARP3/warp2/app/pages/capabilities.py
+#  Used by   : warp2/app/lean/parts.py (the Capabilities tab — every capability's
 #              own tab sits under it).
 #  Uses      : warp2/app/capabilities.py, warp2/app/pages/capability.py (ago,
 #              ENDED), warp2/app/parts/{page,cards,table,tiles,worker}.py,
-#              PySide6, qfluentwidgets.
+#              warp2/app/lean/last_read.py (its last answer, drawn at once
+#              when shown again - 1643c), PySide6, qfluentwidgets.
 #  Description:
 #    All it has and what it does: every capability in one table — what it
 #    is, how many runs, how the last one ended, when — and what the warp
@@ -126,6 +127,11 @@ class CapabilitiesPage(Page):
         self.body.addWidget(doing)
         self._asked = False
         self.snapshot: dict = {}
+        # Intention (BUILD_LOG 1643c): shown again, the page draws what it last read at once (warp2/app/lean/last_read.py);
+        # its reading walks every capability's runs and is taken afresh behind it.
+        from warp2.app.lean.last_read import last
+        if last("capabilities") is not None:
+            self._fill(last("capabilities"))
 
     def draw(self, snapshot: dict) -> None:
         """Intention: a new reading while showing — the holdings and every capability read again."""
@@ -147,7 +153,9 @@ class CapabilitiesPage(Page):
         later(gather, self._fill, lambda _w: setattr(self, "_asked", False))
 
     def _fill(self, got: dict) -> None:
-        """Intention: both parts drawn from one reading."""
+        """Intention: both parts drawn from one reading - and kept for when the page is shown again (1643c)."""
+        from warp2.app.lean.last_read import keep
+        keep("capabilities", got)
         self._asked = False
         # Intention: the tiles made again only when what it holds has changed.
         if got["held"] != self._held_was:

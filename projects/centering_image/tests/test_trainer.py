@@ -1,5 +1,5 @@
-# WARP2/projects/centering_image/tests/test_trainer.py
-# Pathway   : WARP2/projects/centering_image/tests/test_trainer.py
+# WARP3/projects/centering_image/tests/test_trainer.py
+# Pathway   : WARP3/projects/centering_image/tests/test_trainer.py
 # Used by   :
 # Uses      :
 # Description:

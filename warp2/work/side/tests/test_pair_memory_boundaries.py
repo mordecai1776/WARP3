@@ -1,4 +1,4 @@
-# WARP2/warp2/work/side/tests/test_pair_memory_boundaries.py
+# WARP3/warp2/work/side/tests/test_pair_memory_boundaries.py
 # Pathway   : picture child / per-pair boundary memory observations.
 # Used by   : pytest; CHECK_FIXES.bat.
 # Uses      : pair_memory.py, picture_device.py; pytest and stdlib fixtures.

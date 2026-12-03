@@ -1,5 +1,5 @@
 # projects/warp_overview_maps/canonical_architecture_graph.py
-"""Canonical Architecture Graph & RAPTOR-Style Flowchart Topology for WARP2.
+"""Canonical Architecture Graph & RAPTOR-Style Flowchart Topology for WARP3.
 
 Derives executable flowchart models representing the continuous WARP runner pipeline,
 subsystem dependencies, and decision gates using standardized RAPTOR flowchart primitives:
@@ -161,7 +161,7 @@ def build_warp_pipeline_flowchart(root_dir: Path | str, state_dir: Path | str) -
     state = Path(state_dir)
     graph = FlowchartGraph(
         name="warp_continuous_pipeline",
-        title="WARP2 Continuous Engine [main]",
+        title="WARP3 Continuous Engine [main]",
         description="RAPTOR algorithmic flowchart of the continuous runner, stages, selection gates, and loopback.",
     )
 
@@ -479,10 +479,10 @@ def build_warp_pipeline_flowchart(root_dir: Path | str, state_dir: Path | str) -
 
 
 def build_subsystems_flowchart(root_dir: Path | str, state_dir: Path | str) -> FlowchartGraph:
-    """Construct a high-level RAPTOR flowchart showing WARP2 core subsystem architecture and all alternative add-ons."""
+    """Construct a high-level RAPTOR flowchart showing WARP3 core subsystem architecture and all alternative add-ons."""
     graph = FlowchartGraph(
         name="warp_subsystems_architecture",
-        title="WARP2 Architecture & Add-ons Ecosystem",
+        title="WARP3 Architecture & Add-ons Ecosystem",
         description="Macro architectural flowchart connecting the WARP Continuous Engine to all alternative add-ons, storage, and interfaces.",
     )
 
@@ -683,7 +683,7 @@ def build_warp_core_system_map(root_dir: Path | str, state_dir: Path | str) -> F
     """Construct a mapped, simple RAPTOR representation of the WARP program itself."""
     graph = FlowchartGraph(
         name="warp_core_system_map",
-        title="WARP2 Program Map - Execution Loop",
+        title="WARP3 Program Map - Execution Loop",
         description="A mapped simple representation of the WARP program itself, its runtime loop, and rules.",
     )
     graph.add_node(FlowchartNode(

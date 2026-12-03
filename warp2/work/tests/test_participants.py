@@ -1,7 +1,7 @@
-# WARP2/warp2/work/tests/test_participants.py
+# WARP3/warp2/work/tests/test_participants.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/tests/test_participants.py
+#  Pathway   : WARP3/warp2/work/tests/test_participants.py
 #  Used by   : pytest.
 #  Uses      : warp2/work/participants.py, warp2/record/guards.py,
 #              warp2/models/leases.py, warp2/store/store.py.

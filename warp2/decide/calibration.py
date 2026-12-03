@@ -1,7 +1,7 @@
-# WARP2/warp2/decide/calibration.py
+# WARP3/warp2/decide/calibration.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/decide/calibration.py
+#  Pathway   : WARP3/warp2/decide/calibration.py
 #  Used by   : warp2/decide/decider.py.
 #  Uses      : nothing outside the standard library.
 #  Description:

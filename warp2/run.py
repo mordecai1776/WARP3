@@ -1,7 +1,7 @@
-# WARP2/warp2/run.py
+# WARP3/warp2/run.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/run.py
+#  Pathway   : WARP3/warp2/run.py
 #  Used by   : a person, from a shell:
 #                python -m warp2.run go     [--passes N] [--state DIR]
 #                python -m warp2.run web    (the web lane; go --continuous starts it)
@@ -98,7 +98,7 @@ def go(root: Path, state: Path, passes: int = 1) -> int:
     try:
         ownership.__enter__()
     except Held:
-        _say("WARP2 is already running for this workspace; no duplicate runner started.")
+        _say("WARP3 is already running for this workspace; no duplicate runner started.")
         return 0
     # Intention: AND THE RUNNER SAYS IT IS HERE. Nothing in this tree ever
     # called `register`, so the register ALL_STOP kills from was always empty —
@@ -142,9 +142,17 @@ def _go_owned(root: Path, state: Path, passes: int = 1) -> int:
     Loop.run (warp2/work/side/). The old body is in
     archive/2026-09-18_unhooked_runner/.
 
-    Returns 3 at a clean reload boundary, so WARP2.bat starts a fresh
+    Returns 3 at a clean reload boundary, so WARP3.bat starts a fresh
     interpreter; 0 otherwise.
     """
+    # Intention (BUILD_LOG 2551; Andrew, 2026-12-02 22:52): the runner stands behind the window for the processor,
+    # the disk and memory (warp2/room/priority.py); the children it starts take its standing.
+    try:
+        from warp2.room.priority import background
+        background()
+    except Exception as trouble:  # noqa: BLE001 - a standing that cannot be set must never stop the run
+        from warp2.record.swallowed import noted
+        noted("warp2/run.py:_go_owned.background", trouble)
     from warp2.record.stop import Halt
 
     # Intention (Andrew, 2026-10-08): A CONTINUOUS RUN STARTS ONLY ON THE RIGHT
@@ -213,7 +221,7 @@ def _go_owned(root: Path, state: Path, passes: int = 1) -> int:
         if not machine.fleet or not machine.fleet.names():
             _say("no models, so nothing can do the work — only the kinds code can decide will close.")
         with Session(machine, role="run") as sitting:
-            # Intention: EVERY CHANGE TO WARP2'S OWN SOURCE IS CHECKED HERE,
+            # Intention: EVERY CHANGE TO WARP3'S OWN SOURCE IS CHECKED HERE,
             # once, at the start of the sitting that first runs it. Andrew,
             # 2026-09-18: "build things into the right system to keep those
             # from happening again." See warp2/integrity/source_watch.py.
@@ -279,8 +287,7 @@ def eat_kg_into_tags(root: Path, state: Path) -> int:
             return 1
         else:
             convert.set_aside(home, say=_say)
-            _say("Building the view from the tags, so the warp opens straight onto them ...")
-            convert.build_view(home, say=_say)
+            # Intention (BUILD_LOG 1656c): no view is built - the KG is asked where the record holds it.
         convert.convert_use_log(state, say=_say)
         _say("Done. The KG is in the three tag types.")
     finally:
@@ -429,7 +436,7 @@ def _stop_notice(halt) -> None:
                 holding.append(str(where))
     for where in holding:
         _say(f"  the flag holding it: {where}")
-    _say("  lift it with:  WARP2.bat clear")
+    _say("  lift it with:  WARP3.bat clear")
 
 
 # Intention: WHAT IS DIFFERENT FROM THE LAST RUN, said before this one starts.
@@ -859,7 +866,7 @@ def analysis(root: Path, state: Path, words=()) -> int:
         _say("No enabled models in models.json.")
         return 1
 
-    _say("WARP2 Model Analysis & Fleet Competence:")
+    _say("WARP3 Model Analysis & Fleet Competence:")
     _say(f"{'Model':<34} {'Trials':<8} {'Success':<10} {'Syntax':<10} {'Gate':<10} {'Signature Flaws'}")
     _say("-" * 92)
     for m in models:
@@ -934,7 +941,7 @@ def problems(root: Path, state: Path, words=()) -> int:
 
     if words and words[0] in ("tree", "all", "taxonomy"):
         tree = pweb.get_tree()
-        _say("WARP2 Problem Web Taxonomy:")
+        _say("WARP3 Problem Web Taxonomy:")
         def _print_node(node, indent=0):
             """Intention: print one problem-tree node with its incident count, then its children indented."""
             prefix = "  " * indent + "|- " if indent > 0 else ""
@@ -952,7 +959,7 @@ def problems(root: Path, state: Path, words=()) -> int:
     # Default view: Hotspots and summary
     hotspots = pweb.get_hotspots(limit=8)
     tree = pweb.get_tree()
-    _say(f"WARP2 Problem Web (Total Recorded Incidents: {tree['total_incidents']})")
+    _say(f"WARP3 Problem Web (Total Recorded Incidents: {tree['total_incidents']})")
     _say("-" * 75)
     if not hotspots:
         _say("No recurring problem hotspots recorded yet.")
@@ -975,13 +982,13 @@ def problems(root: Path, state: Path, words=()) -> int:
 
 
 def merge(root: Path, state: Path, words=(), take: bool = False) -> int:
-    """Preview or merge a signed WARP2/THE_LOOM graph contribution.
+    """Preview or merge a signed WARP3/THE_LOOM graph contribution.
 
         merge <path>          validate and show what would be stated
         merge <path> --yes    state it through the guarded pathway
 
     Intention: restore THE_LOOM's canonical `kg_tool.py merge` function without
-    restoring its mutable `graph.json`. WARP2's append-only fact lane is both
+    restoring its mutable `graph.json`. WARP3's append-only fact lane is both
     the change history and the recovery source; the action record binds the
     merge to the exact contribution digest.
     """
@@ -1274,7 +1281,7 @@ def reset(root: Path, state: Path, words=(), take: bool = False) -> int:
         _say(f"they would go under {plan['kept_under']}")
         return 0
     if machine_is_running(state):
-        _say("WARP2 is running for this workspace — stop it first, or the reset "
+        _say("WARP3 is running for this workspace — stop it first, or the reset "
              "will take state out from under it.")
         return 2
     done = putting.take(words, why=" ".join(str(one) for one in words) or "asked for")
@@ -1490,7 +1497,7 @@ def did(root: Path, state: Path, words=()) -> int:
         did <verb>         the last things one verb did
         did rebuild        throw the view away and read the lanes again
 
-    Intention: WARP2's record was honest, append-only, and there was no way to
+    Intention: WARP3's record was honest, append-only, and there was no way to
     ask it a question. WARP's projection could be asked, and what it answered
     was that `source_work` stalled 79.2% of the time and `execute_work` 89.3%,
     with a stack naming the exact function — and the tree ran on for five more
@@ -2012,6 +2019,18 @@ def skills(root: Path, state: Path, words=()) -> int:
         _say(f"{learner} may work on: "
              + (", ".join(proving.proven(learner)) or "nothing yet")
              + f"; practise next: {practise}")
+    # Intention (Andrew, 2026-11-14): WHAT EACH MODEL IS GIVEN WITH ITS WORK,
+    # AND WHY (warp2/given/) - each skill part at each sub-task, how often it
+    # was tried given and held, both pass rates, its state, how often it is
+    # held now.
+    from warp2.given.giver import Giver
+    given = [row for row in Giver(state).says() if not learner or row["model"] == learner]
+    if given:
+        _say("skill parts given with the work (tries given/held, pass rate with/without, state, held now):")
+    for row in given:
+        _say(f"  {row['key']:20s} {row['part']:15s} {row['model']:22s} "
+             f"{row['given']:6.1f}/{row['held']:<6.1f} {row['with']:.2f}/{row['without']:.2f} "
+             f"{row['state']:12s} held {int(round(row['hold'] * 100))} in 100")
     return 0 if not health["undescribed"] else 1
 
 
@@ -2529,7 +2548,7 @@ def raptor_map(root: Path, state: Path, words=()) -> int:
         import tkinter as tk
         from projects.warp_overview_maps.raptor_workspace import RAPTORWorkspace
         root_win = tk.Tk()
-        root_win.title("RAPTOR - [WARP2 Algorithmic Flowchart Environment]")
+        root_win.title("RAPTOR - [WARP3 Algorithmic Flowchart Environment]")
         root_win.geometry("1100x750")
         workspace = RAPTORWorkspace(root_win, root_dir=root, state_dir=state)
         workspace.pack(fill=tk.BOTH, expand=True)

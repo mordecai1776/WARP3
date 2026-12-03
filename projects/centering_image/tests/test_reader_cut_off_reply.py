@@ -1,7 +1,7 @@
-# WARP2/projects/centering_image/tests/test_reader_cut_off_reply.py
+# WARP3/projects/centering_image/tests/test_reader_cut_off_reply.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/centering_image/tests/test_reader_cut_off_reply.py
+#  Pathway   : WARP3/projects/centering_image/tests/test_reader_cut_off_reply.py
 #  Used by   : pytest (the centering_image test run).
 #  Uses      : projects/centering_image/readers.py (OllamaReader, _cut_off_json).
 #  Description:

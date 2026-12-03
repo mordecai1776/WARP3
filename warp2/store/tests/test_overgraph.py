@@ -1,7 +1,7 @@
-# WARP2/warp2/store/tests/test_overgraph.py
+# WARP3/warp2/store/tests/test_overgraph.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/store/tests/test_overgraph.py
+#  Pathway   : WARP3/warp2/store/tests/test_overgraph.py
 #  Used by   : pytest.
 #  Uses      : warp2/store/overgraph.py, warp2/store/store.py.
 #  Description:
@@ -71,7 +71,11 @@ def test_the_layer_is_made_of_ordinary_facts(tmp_path):
     # Intention: Andrew's "tagged like all other parts" — nothing special-cased,
     # so validity, provenance and search apply to the overview as well.
     store, layer = _layer(tmp_path)
+    # Intention (BUILD_LOG 2501): a phrase is declared when it starts to use less data, which is at its SECOND
+    # carrier - so the same wording is covered twice here. What this test is about is unchanged: whatever the
+    # layer declares, it declares as ordinary facts.
     layer.cover("kg/store.py", "The single writer with the shrink guard")
+    layer.cover("kg/other.py", "The single writer with the shrink guard")
     kinds = {f["subject"]: f["value"] for f in store.current(relation="has", attr="kind")}
     assert kinds[point_id("shrink")] == "point"
     assert any(k.startswith("phrase:") and v == "phrase" for k, v in kinds.items())
@@ -82,7 +86,7 @@ def test_the_layer_is_made_of_ordinary_facts(tmp_path):
 def test_a_term_is_not_distilled_into_more_terms(tmp_path):
     # Intention: a layer that describes itself grows without end.
     store, layer = _layer(tmp_path)
-    assert layer.cover(point_id("writer"), "writer") == {"phrases": 0, "points": 0}
+    assert layer.cover(point_id("writer"), "writer") == {"phrases": 0, "points": 0, "waiting": 0}
 
 
 def test_the_words_a_person_would_use_find_the_thing(tmp_path):
@@ -113,9 +117,13 @@ def test_a_word_that_is_not_there_returns_nothing(tmp_path):
 
 def test_what_describes_a_thing_reads_both_ways(tmp_path):
     store, layer = _layer(tmp_path)
+    # Intention (BUILD_LOG 2501): the phrase is declared at its second carrier. The point is declared at the
+    # first, edged straight to the thing, which is what keeps a thing mentioned once findable by its words.
     layer.cover("a.py", "shrink guard")
-    assert "phrase:shrink-guard" in layer.terms_of("a.py")
     assert layer.things_of(point_id("shrink")) == ["a.py"]
+    layer.cover("b.py", "shrink guard")
+    assert "phrase:shrink-guard" in layer.terms_of("a.py")
+    assert layer.things_of(point_id("shrink")) == ["a.py", "b.py"]
 
 
 def test_a_work_ticket_about_a_thing_is_not_a_term_that_describes_it(tmp_path):
@@ -125,7 +133,9 @@ def test_a_work_ticket_about_a_thing_is_not_a_term_that_describes_it(tmp_path):
     store, layer = _layer(tmp_path)
     store.assert_fact("work:describe:a.py", "derives", "a.py")
     assert layer.terms_of("a.py") == []
+    # Intention (BUILD_LOG 2501): two carriers, because a phrase is declared when it starts to use less data.
     layer.cover("a.py", "shrink guard")
+    layer.cover("b.py", "shrink guard")
     assert "phrase:shrink-guard" in layer.terms_of("a.py")
 
 
@@ -216,11 +226,16 @@ def test_a_term_is_declared_once_however_often_the_word_recurs(tmp_path):
     # not, so a common word would append entries forever — the per-fact cost
     # rule broken by the very layer meant to make things cheaper to find.
     store, layer = _layer(tmp_path)
+    # Intention (BUILD_LOG 2501): the phrase is declared on the SECOND carrier now, so the count is taken from
+    # the second onwards - by then every term is declared and a further carrier adds only its edges. What this
+    # test is about is unchanged, and it is the thing that matters: a term's kind and text are said ONCE, so a
+    # common wording cannot append to the lane for ever.
     layer.cover("a.py", "shrink guard")
-    after_first = store.lane.weight()["next_seq"]
     layer.cover("b.py", "shrink guard")
-    added = store.lane.weight()["next_seq"] - after_first
-    # One derives-edge per phrase and per point for the new thing — and no
+    after_two = store.lane.weight()["next_seq"]
+    layer.cover("c.py", "shrink guard")
+    added = store.lane.weight()["next_seq"] - after_two
+    # One derives-edge per phrase and per point for the new thing - and no
     # second declaration of kind/text for words already known.
     assert added <= 4, f"{added} entries for a repeated wording"
 

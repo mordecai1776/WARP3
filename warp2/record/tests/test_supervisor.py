@@ -1,7 +1,7 @@
-# WARP2/warp2/record/tests/test_supervisor.py
+# WARP3/warp2/record/tests/test_supervisor.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/record/tests/test_supervisor.py
+#  Pathway   : WARP3/warp2/record/tests/test_supervisor.py
 #  Used by   : pytest.
 #  Uses      : warp2/record/supervisor.py, warp2/record/deadline.py,
 #              warp2/record/stop.py.
@@ -319,7 +319,7 @@ def test_ctrl_c_inside_an_inline_step_stops_the_run(tmp_path, monkeypatch):
 
     Intention: found 2026-10-09 (check F7). `_inline` caught BaseException, so
     Ctrl+C in an inline step was written down as an error and the loop went on
-    to its next step — the halt WARP2.bat offers did not halt.
+    to its next step — the halt WARP3.bat offers did not halt.
     """
     import pytest
     sup, _, _ = _supervisor(tmp_path, monkeypatch)

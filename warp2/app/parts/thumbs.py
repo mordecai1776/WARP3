@@ -1,9 +1,10 @@
-# WARP2/warp2/app/parts/thumbs.py
+# WARP3/warp2/app/parts/thumbs.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/app/parts/thumbs.py
+#  Pathway   : WARP3/warp2/app/parts/thumbs.py
 #  Used by   : warp2/app/pages/pictures.py.
 #  Uses      : PySide6 (QPixmap, QDesktopServices), qfluentwidgets.
+#              warp2/tags/media/pictures.py (is_there, bytes_of, where_file_is - asked of the small form; BUILD_LOG 1597c);
 #  Description:
 #    A picture card: the picture (click to open it full size), a line or two
 #    about it, and a row of buttons for what can be done with it.
@@ -18,6 +19,8 @@ from PySide6.QtGui import QDesktopServices, QPixmap
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout
 from qfluentwidgets import CaptionLabel, CardWidget, PushButton, StrongBodyLabel
 
+from warp2.tags.media import pictures
+
 
 _THUMB_CACHE: dict[tuple[str, int], QPixmap] = {}
 
@@ -28,10 +31,13 @@ def get_thumbnail(path: Path | str, size: int) -> QPixmap:
     cached = _THUMB_CACHE.get(key)
     if cached is not None and not cached.isNull():
         return cached
-    p = Path(path)
-    if not p.is_file():
+    # Intention (BUILD_LOG 1597c): the picture's own bytes are asked of the small form (the file when it is in the
+    # warp, else what is kept of it), so a picture whose original went to deep storage is still shown.
+    raw = pictures.bytes_of(path)
+    if raw is None:
         return QPixmap()
-    image = QPixmap(str(p))
+    image = QPixmap()
+    image.loadFromData(raw)
     if not image.isNull():
         scaled = image.scaled(size, size, Qt.AspectRatioMode.KeepAspectRatio,
                               Qt.TransformationMode.SmoothTransformation)
@@ -57,7 +63,10 @@ class PictureCard(CardWidget):
         picture.setAlignment(Qt.AlignmentFlag.AlignCenter)
         picture.setFixedHeight(size)
         picture.setCursor(Qt.CursorShape.PointingHandCursor)
-        picture.mousePressEvent = lambda _e: QDesktopServices.openUrl(QUrl.fromLocalFile(str(self.path)))
+        # Intention (BUILD_LOG 1597c): a person's viewer is handed the file from where it is now (the warp, or deep
+        # storage); nothing is brought back to be looked at.
+        picture.mousePressEvent = lambda _e: QDesktopServices.openUrl(
+            QUrl.fromLocalFile(str(pictures.where_file_is(self.path) or self.path)))
 
         # Non-blocking thumbnail load: return cached immediately or load in worker thread
         cached_pix = _THUMB_CACHE.get((str(self.path), size))
@@ -70,11 +79,11 @@ class PictureCard(CardWidget):
             def load_off_thread():
                 """Intention: load and shrink the picture off the window's thread; None if missing or unreadable."""
                 from PySide6.QtGui import QImage
-                p = Path(p_str)
-                if not p.is_file():
+                raw = pictures.bytes_of(p_str)
+                if raw is None:
                     return None
                 try:
-                    img = QImage(str(p))
+                    img = QImage.fromData(raw)
                     if img.isNull():
                         return None
                     return img.scaled(size, size, Qt.AspectRatioMode.KeepAspectRatio,

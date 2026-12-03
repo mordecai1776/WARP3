@@ -1,7 +1,7 @@
-# WARP2/warp2/models/sizing.py
+# WARP3/warp2/models/sizing.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/models/sizing.py
+#  Pathway   : WARP3/warp2/models/sizing.py
 #  Used by   : warp2/run.py `machine size|probe`; future direct-weight backend.
 #  Uses      : warp2/settings.py; stdlib json, math, pathlib. Torch is optional
 #              and imported only by `probe_cuda` when no test double is given.
@@ -24,10 +24,10 @@ from warp2.settings import fraction, number
 # Measured by WARP on this fleet at 1,024, 2,048 and 4,096 tokens. They remain
 # settings because another architecture or attention implementation can have a
 # different curve; what matters is that the number is visible and replaceable.
-LINEAR_MB = fraction("WARP2_MODEL_ACTIVATION_LINEAR", 0.170, minimum=0.0)
-QUADRATIC_MB = fraction("WARP2_MODEL_ACTIVATION_QUADRATIC", 1.403e-4, minimum=0.0)
-CUDA_CONTEXT_MB = number("WARP2_MODEL_CUDA_CONTEXT_MB", 400, minimum=0)
-KV_DTYPE_BYTES = number("WARP2_MODEL_KV_DTYPE_BYTES", 2, minimum=1)
+LINEAR_MB = fraction("WARP3_MODEL_ACTIVATION_LINEAR", 0.170, minimum=0.0)
+QUADRATIC_MB = fraction("WARP3_MODEL_ACTIVATION_QUADRATIC", 1.403e-4, minimum=0.0)
+CUDA_CONTEXT_MB = number("WARP3_MODEL_CUDA_CONTEXT_MB", 400, minimum=0)
+KV_DTYPE_BYTES = number("WARP3_MODEL_KV_DTYPE_BYTES", 2, minimum=1)
 
 _WEIGHTS = (".safetensors", ".bin", ".pt", ".pth", ".gguf")
 

@@ -1,8 +1,8 @@
-# WARP2/warp2/store/carry.py
+# WARP3/warp2/store/carry.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/store/carry.py
-#  Used by   : the one-time carry from WARP into WARP2; run again safely at any
+#  Pathway   : WARP3/warp2/store/carry.py
+#  Used by   : the one-time carry from WARP into WARP3; run again safely at any
 #              time, because asserting the same fact twice is one fact.
 #  Uses      : warp2/store/store.py (the door); stdlib json, re, time.
 #  Description:
@@ -213,7 +213,7 @@ def carry_header_intentions(store, root: Path, pattern: str = "**/*.py") -> dict
     return report
 
 
-# Intention: the last thing WARP holds that WARP2 cannot derive — WHAT IT WAS
+# Intention: the last thing WARP holds that WARP3 cannot derive — WHAT IT WAS
 # BUILDING. Seven project cards, written by hand, each one a name and a
 # sentence saying what it is. Everything else about those projects is in a
 # 25 GB vault or a 680 MB graph and can stay there; this is the part that has

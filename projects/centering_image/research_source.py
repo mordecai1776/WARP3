@@ -1,7 +1,7 @@
-# WARP2/projects/centering_image/research_source.py
+# WARP3/projects/centering_image/research_source.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/centering_image/research_source.py
+#  Pathway   : WARP3/projects/centering_image/research_source.py
 #  Used by   : projects/centering_image/experiment.py,
 #              projects/centering_image/research_curriculum.py,
 #              projects/centering_image/tests/test_research_source.py.

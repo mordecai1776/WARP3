@@ -1,7 +1,7 @@
-# WARP2/warp2/capability/tests/test_a_grown_concept_gets_its_parts_first.py
+# WARP3/warp2/capability/tests/test_a_grown_concept_gets_its_parts_first.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/capability/tests/test_a_grown_concept_gets_its_parts_first.py
+#  Pathway   : WARP3/warp2/capability/tests/test_a_grown_concept_gets_its_parts_first.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : projects/behemoth_eye/eye/grown.py (Grown), warp2/capability/components.py (ComponentBook,
 #              ComponentSearch, Prerequisites, parts_part), warp2/work/side/components.py (ComponentsStep,

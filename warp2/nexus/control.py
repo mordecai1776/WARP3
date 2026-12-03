@@ -1,7 +1,7 @@
-# WARP2/warp2/nexus/control.py
+# WARP3/warp2/nexus/control.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/nexus/control.py
+#  Pathway   : WARP3/warp2/nexus/control.py
 #  Used by   : warp2/nexus/coins.py (serves), warp2/nexus/tests/; the work
 #              lane between machines will ask may_direct before it sends work.
 #  Uses      : warp2/nexus/levels.py (Standing, PERSONAL).

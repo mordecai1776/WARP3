@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/tests/test_the_picture_device_is_a_trial.py
+# WARP3/warp2/work/side/tests/test_the_picture_device_is_a_trial.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/tests/test_the_picture_device_is_a_trial.py
+#  Pathway   : WARP3/warp2/work/side/tests/test_the_picture_device_is_a_trial.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : warp2/work/side/picture_device.py, warp2/work/side/asked_child.py.
 #  Description:

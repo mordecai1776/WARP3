@@ -1,7 +1,7 @@
-# WARP2/warp2/make/agents/questions.py
+# WARP3/warp2/make/agents/questions.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/make/agents/questions.py
+#  Pathway   : WARP3/warp2/make/agents/questions.py
 #  Used by   : warp2/make/agents/{research,socratic,common_problems}.py.
 #  Uses      : warp2/chat_learning/asking.py (ask, json_in),
 #              warp2/research/need.py (Needs.raise_need, NotAQuestion).

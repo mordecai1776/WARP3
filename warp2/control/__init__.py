@@ -1,7 +1,7 @@
-# WARP2/warp2/control/__init__.py
+# WARP3/warp2/control/__init__.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/control/__init__.py
+#  Pathway   : WARP3/warp2/control/__init__.py
 #  Used by   : warp2/control/watcher.py and its parts.
 #  Uses      : nothing.
 #  Description:

@@ -1,7 +1,7 @@
-# WARP2/warp2/refine/tests/test_refine.py
+# WARP3/warp2/refine/tests/test_refine.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/refine/tests/test_refine.py
+#  Pathway   : WARP3/warp2/refine/tests/test_refine.py
 #  Used by   : pytest.
 #  Uses      : warp2/refine/{rows,merge,groups,proxy,value,ledger,refinery,
 #              block}.py, warp2/train/runner.py (TrainingRunner.refined).

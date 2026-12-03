@@ -1,7 +1,7 @@
-# WARP2/warp2/work/tests/test_lanes.py
+# WARP3/warp2/work/tests/test_lanes.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/tests/test_lanes.py
+#  Pathway   : WARP3/warp2/work/tests/test_lanes.py
 #  Used by   : the test suite.
 #  Uses      : warp2/work/lanes.py, warp2/work/loop.py, warp2/work/sources.py,
 #              warp2/work/side/turns.py, warp2/work/web_lane.py (WebKeeper),
@@ -153,12 +153,12 @@ def test_two_processes_writing_one_store_leave_it_whole(tmp_path, monkeypatch):
 
     from warp2.record.locks import close_handles
     from warp2.store.store import Store, store_home
-    monkeypatch.setenv("WARP2_RUNTIME_DIR", str(tmp_path / "runtime"))
+    monkeypatch.setenv("WARP3_RUNTIME_DIR", str(tmp_path / "runtime"))
     close_handles()
     state = tmp_path / "state"
     tree = str(Path(__file__).resolve().parents[3])
     writer = ("import os, sys\n"
-              "os.environ['WARP2_RUNTIME_DIR'] = sys.argv[1]\n"
+              "os.environ['WARP3_RUNTIME_DIR'] = sys.argv[1]\n"
               "sys.path.insert(0, sys.argv[3])\n"
               "from warp2.store.store import Store, store_home\n"
               "s = Store(store_home(sys.argv[2]), run=sys.argv[4])\n"
@@ -242,3 +242,19 @@ def test_the_keeper_ends_a_live_child_that_has_stopped_beating(tmp_path, monkeyp
     keeper.next_try = time.monotonic() - 1.0
     keeper.check()
     assert started == [1], "then the start-again path"
+
+
+def test_the_research_reads_come_before_the_side_step_in_a_pass(tmp_path, monkeypatch):
+    """Intention (Andrew 2026-11-21 18:24, "do it all" - "Research gets its own turns"): in a pass that closed nothing,
+    the research reads run before the side step, so a side step that runs for hours never holds research back."""
+    from warp2.work.loop import Loop
+    from warp2.work.side import SideTurns
+    order = []
+    monkeypatch.setattr(SideTurns, "take", lambda self, cadence, occurrence="": order.append("side") or {})
+    machine = Loop(_tree(tmp_path), tmp_path / "state", run_id="web", lane=Lane("web", tmp_path / "state"))
+    try:
+        monkeypatch.setattr(machine, "_research_turn", lambda: order.append("research"))
+        machine.run(passes=1, index_first=False)
+        assert order[:2] == ["research", "side"]
+    finally:
+        machine.close()

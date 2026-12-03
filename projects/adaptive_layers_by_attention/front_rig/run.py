@@ -1,4 +1,4 @@
-# Path: WARP2/projects/adaptive_layers_by_attention/front_rig/run.py
+# Path: WARP3/projects/adaptive_layers_by_attention/front_rig/run.py
 #
 # Intention: one run = one set of choices, trained with repeats on CIFAR-10 the
 # same way the holographic project trained its conv stem (AdamW, cosine, 30

@@ -1,8 +1,8 @@
-# WARP2/warp2/app/pages/connections.py
+# WARP3/warp2/app/pages/connections.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/app/pages/connections.py
-#  Used by   : warp2/app/window.py (the Communications & connections tab).
+#  Pathway   : WARP3/warp2/app/pages/connections.py
+#  Used by   : warp2/app/lean/parts.py (the Communications & connections tab).
 #  Uses      : warp2/seed/bloom.py (probe_hardware, fit_hardware,
 #              recommend_for_device, record_bloom, spawn_instance),
 #              warp2/golem/surface.py (SurfaceGolem),

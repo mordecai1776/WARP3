@@ -1,7 +1,7 @@
-# WARP2/warp2/app/parts/health_card.py
+# WARP3/warp2/app/parts/health_card.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/app/parts/health_card.py
+#  Pathway   : WARP3/warp2/app/parts/health_card.py
 #  Used by   : warp2/app/parts/now_view.py (down the right, on every tab).
 #  Uses      : PySide6, qfluentwidgets, warp2/app/parts/{cards,tone,standing_words}.py
 #              (the memory floor the runner measures comes in the quick reading,

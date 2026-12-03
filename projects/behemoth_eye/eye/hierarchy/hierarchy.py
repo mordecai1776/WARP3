@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/hierarchy/hierarchy.py
+# WARP3/projects/behemoth_eye/eye/hierarchy/hierarchy.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/hierarchy/hierarchy.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/hierarchy/hierarchy.py
 #  Used by   : eye/eye.py (Eye.concept_hierarchy, Eye.action_hierarchy —
 #              updated after each cascade, read when a part is used alone),
 #              eye/keeping.py, warp2/app/pages/eye_tree.py (through the kept

@@ -1,7 +1,7 @@
-# WARP2/warp2/tags/dehydrated/nests.py
+# WARP3/warp2/tags/dehydrated/nests.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/tags/dehydrated/nests.py
+#  Pathway   : WARP3/warp2/tags/dehydrated/nests.py
 #  Used by   : warp2/tags/dehydrated/book.py (how a page holds its signatures).
 #  Uses      : warp2/tags/dehydrated/varint.py; (stdlib) re.
 #  Description:

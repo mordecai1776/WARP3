@@ -1,7 +1,7 @@
-# WARP2/warp2/tags/tests/test_grounding.py
+# WARP3/warp2/tags/tests/test_grounding.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/tags/tests/test_grounding.py
+#  Pathway   : WARP3/warp2/tags/tests/test_grounding.py
 #  Used by   : pytest (run_tests.py, RUN_TESTS.bat).
 #  Uses      : warp2/tags/grounding.py, warp2/store/store.py, warp2/store/context.py.
 #  Description:

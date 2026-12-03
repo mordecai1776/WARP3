@@ -1,7 +1,7 @@
-# WARP2/warp2/store/tests/test_context_reading.py
+# WARP3/warp2/store/tests/test_context_reading.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/store/tests/test_context_reading.py
+#  Pathway   : WARP3/warp2/store/tests/test_context_reading.py
 #  Used by   : pytest.
 #  Uses      : warp2/store/context_reading.py, warp2/store/tagnet.py,
 #              warp2/store/store.py.

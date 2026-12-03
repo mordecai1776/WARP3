@@ -1,7 +1,7 @@
-# WARP2/warp2/capability/tests/test_random_parts_takes_a_plain_concept.py
+# WARP3/warp2/capability/tests/test_random_parts_takes_a_plain_concept.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/capability/tests/test_random_parts_takes_a_plain_concept.py
+#  Pathway   : WARP3/warp2/capability/tests/test_random_parts_takes_a_plain_concept.py
 #  Used by   : pytest and CHECK_FIXES.bat.
 #  Uses      : warp2.capability.components (RandomParts.measure, RandomParts.try_).
 #  Description:

@@ -1,7 +1,7 @@
-# WARP2/warp2/parts/blame.py
+# WARP3/warp2/parts/blame.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/parts/blame.py
+#  Pathway   : WARP3/warp2/parts/blame.py
 #  Used by   : warp2/models/worker.py (every answer the gate judges is counted
 #              here, part by part), warp2/parts/web.py (a part's shape record
 #              and the parts it changes with), warp2/train/weights.py (a part

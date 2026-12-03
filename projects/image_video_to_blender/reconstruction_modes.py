@@ -1,7 +1,7 @@
-# WARP2/projects/image_video_to_blender/reconstruction_modes.py
+# WARP3/projects/image_video_to_blender/reconstruction_modes.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/image_video_to_blender/reconstruction_modes.py
+#  Pathway   : WARP3/projects/image_video_to_blender/reconstruction_modes.py
 #  Used by   : input_ingestion.py, photogrammetry_reconstruction.py, pipeline tests.
 #  Uses      : json, math, os, pathlib, typing.
 #  Description:

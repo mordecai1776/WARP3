@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_a_token_that_already_has_a_pair_is_taught_not_made_again.py
+# WARP3/projects/behemoth_eye/eye/tests/test_a_token_that_already_has_a_pair_is_taught_not_made_again.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/tests/test_a_token_that_already_has_a_pair_is_taught_not_made_again.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/tests/test_a_token_that_already_has_a_pair_is_taught_not_made_again.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : eye/token_concepts.py (TokenConcepts.spawn).
 #  Description:
@@ -45,7 +45,8 @@ class _Book:
 def _eye():
     taught, grown = [], []
     eye = SimpleNamespace(
-        concepts=_Book(), aliases={}, concept_hierarchy=SimpleNamespace(spread={}),
+        # Intention (BUILD_LOG 1595c): the stand-in has what the Eye has - a turn clock; None is outside any turn.
+        concepts=_Book(), aliases={}, clock=None, concept_hierarchy=SimpleNamespace(spread={}),
         concept_activation=SimpleNamespace(join=lambda name: None),
         named=lambda name: name,
         here_and_away=lambda sides, side, center, span: (["here"], ["away"]),

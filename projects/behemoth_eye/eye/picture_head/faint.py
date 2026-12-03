@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/picture_head/faint.py
+# WARP3/projects/behemoth_eye/eye/picture_head/faint.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/picture_head/faint.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/picture_head/faint.py
 #  Used by   : picture_head/head.py (PictureHead.read), picture_head/through.py.
 #  Uses      : eye/errors/makers.py (BY_NAME — how far an error moves pixels),
 #              eye/errors/training_size.py (SHOWS_PX); numpy.

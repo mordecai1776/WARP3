@@ -1,7 +1,7 @@
-# WARP2/warp2/parts/__init__.py
+# WARP3/warp2/parts/__init__.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/parts/__init__.py
+#  Pathway   : WARP3/warp2/parts/__init__.py
 #  Used by   : warp2/models/roster.py (hands the worker a PartsBuilder).
 #  Uses      : warp2/parts/builder.py.
 #  Description:

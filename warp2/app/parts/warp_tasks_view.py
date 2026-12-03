@@ -1,9 +1,9 @@
-# WARP2/warp2/app/parts/warp_tasks_view.py
+# WARP3/warp2/app/parts/warp_tasks_view.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/app/parts/warp_tasks_view.py
+#  Pathway   : WARP3/warp2/app/parts/warp_tasks_view.py
 #  Used by   : warp2/app/parts/now_view.py (below user tasks on the right side).
-#  Uses      : warp2/work/warp_tasks.py, warp2/app/theme.py,
+#  Uses      : warp2/work/warp_tasks.py, warp2/ui/snapshot.py (shared_store), warp2/app/theme.py,
 #              warp2/app/parts/worker.py (later), PySide6, qfluentwidgets.
 #  Description:
 #    Compact view for autonomous internal warp engine tasks (skills, splits,
@@ -30,6 +30,15 @@ from warp2.app import theme
 from warp2.app.parts.cards import Pill
 from warp2.app.parts.worker import later
 from warp2.work.warp_tasks import get_warp_tasks
+
+
+def tasks_now(state) -> list:
+    """Intention (BUILD_LOG 2550): up to 4 of the warp's own tasks, read from THE ONE STORE THE WINDOW ALREADY HOLDS
+    (warp2/ui/snapshot.py shared_store). Before, `self.feed._store` was asked for - the feed has no such thing - so
+    every read opened a whole store of its own and closed it: the store's book read again each time, on a thread of
+    the window, for as long as the card was on screen."""
+    from warp2.ui.snapshot import shared_store
+    return get_warp_tasks(state, store=shared_store(state), limit=4)
 
 
 class CompactWarpTaskRow(CardWidget):
@@ -141,8 +150,7 @@ class WarpTasksView(QFrame):
 
         def read():
             """Intention: the off-thread part — up to 4 of the warp's tasks from the store."""
-            store = getattr(self.feed, "_store", None)
-            return get_warp_tasks(state, store=store, limit=4)
+            return tasks_now(state)
 
         later(paced_read, self._fill, lambda _w: setattr(self, "_updating", False))
 

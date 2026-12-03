@@ -1,7 +1,7 @@
-# WARP2/warp2/seed/card.py
+# WARP3/warp2/seed/card.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/seed/card.py
+#  Pathway   : WARP3/warp2/seed/card.py
 #  Used by   : warp2/seed/grow.py (every seed grown gets its card),
 #              warp2/seed/start.py (a start reads and checks the card),
 #              warp2/seed/tests/test_three_ways_to_start_from_a_seed.py.

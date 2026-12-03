@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/relations/mixes.py
+# WARP3/projects/behemoth_eye/eye/relations/mixes.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/relations/mixes.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/relations/mixes.py
 #  Used by   : eye/relations/book.py (RelationBook.mix), eye/tests/
 #              test_relations.py.
 #  Uses      : eye/relations/gram.py (the sums); torch.

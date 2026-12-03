@@ -1,14 +1,14 @@
-# WARP2/warp2/work/side/tests/test_the_chat_turn_runs_in_a_child.py
+# WARP3/warp2/work/side/tests/test_the_chat_turn_runs_in_a_child.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/tests/test_the_chat_turn_runs_in_a_child.py
+#  Pathway   : WARP3/warp2/work/side/tests/test_the_chat_turn_runs_in_a_child.py
 #  Used by   : pytest (RUN_TESTS.bat, CHECK_FIXES.bat).
 #  Uses      : warp2/work/side/chat.py (ChatStep), warp2/work/side/chat_child.py
 #              (ChatInChild, ChildFleet, QuietTagnet), warp2/models/roster.py
 #              (read as text: with_worker).
 #  Description:
 #    The chat's learning turn runs in a child (BUILD_LOG 1078): the step hands
-#    back a child body with the seconds it earned, unless WARP2_CHAT_INLINE=1
+#    back a child body with the seconds it earned, unless WARP3_CHAT_INLINE=1
 #    or it has no state; in the child the turn uses the runner's seconds; the
 #    child's fleet is built by the roster with no coding worker and through a
 #    tag network that keeps nothing.
@@ -31,15 +31,15 @@ def _shared(tmp_path):
 
 def test_the_step_hands_back_a_child_body_with_its_seconds(tmp_path, monkeypatch):
     """Intention: a child body carrying root, state and the earned seconds; inline when asked, or with no state."""
-    monkeypatch.delenv("WARP2_CHAT_INLINE", raising=False)
+    monkeypatch.delenv("WARP3_CHAT_INLINE", raising=False)
     step = ChatStep(_shared(tmp_path))
     monkeypatch.setattr(step, "_earned", lambda: 123.0)
     body = step.child()
     assert isinstance(body, ChatInChild)
     assert (body.root, body.state, body.seconds) == (str(tmp_path), str(tmp_path / "state"), 123.0)
-    monkeypatch.setenv("WARP2_CHAT_INLINE", "1")
+    monkeypatch.setenv("WARP3_CHAT_INLINE", "1")
     assert step.child() is None
-    monkeypatch.delenv("WARP2_CHAT_INLINE")
+    monkeypatch.delenv("WARP3_CHAT_INLINE")
     assert ChatStep(SimpleNamespace(state=None)).child() is None
 
 

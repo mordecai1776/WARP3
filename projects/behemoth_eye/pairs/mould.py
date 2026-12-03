@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/pairs/mould.py
+# WARP3/projects/behemoth_eye/pairs/mould.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/pairs/mould.py
+#  Pathway   : WARP3/projects/behemoth_eye/pairs/mould.py
 #  Used by   : pairs/pop_net.py (PopNet.restore),
 #              pairs/tests/test_a_saved_network_comes_back_without_being_built_from_nothing.py.
 #  Uses      : torch; (stdlib) copy, json.

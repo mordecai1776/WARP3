@@ -1,12 +1,13 @@
-# WARP2/warp2/research/wonder.py
+# WARP3/warp2/research/wonder.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/research/wonder.py
+#  Pathway   : WARP3/warp2/research/wonder.py
 #  Used by   : warp2/work/loop.py — when it gives up on a unit, and when a pass
 #              closes nothing.
 #  Uses      : warp2/research/need.py (raising a need is how looking happens),
 #              warp2/work/queue.py through the store, warp2/settings.py,
-#              warp2/research/weak_spots.py (what the warp is bad at — asked first).
+#              warp2/research/weak_spots.py (what the warp is bad at — asked first),
+#              warp2/store/store.py (said_now_of - who has which name, two columns).
 #  Description:
 #    Two reasons to go and look something up: the loop is stuck, or the loop
 #    has nothing else to do.
@@ -33,7 +34,7 @@ from warp2.settings import number
 # otherwise fill the store with questions faster than it could ever answer
 # them. Small on purpose: the point is that the quiet time is used, not that it
 # is filled.
-WHILE_QUIET = number("WARP2_WONDER_WHILE_QUIET", 3, minimum=1)
+WHILE_QUIET = number("WARP3_WONDER_WHILE_QUIET", 3, minimum=1)
 
 
 def name_of(subject: str) -> str:
@@ -152,14 +153,38 @@ class Wonder:
         return got
 
     def _already_asked_alternatives(self, about: str) -> bool:
-        """Check if alternatives have already been asked or recorded for this subject."""
+        """Check if alternatives have already been asked or recorded for this subject.
+
+        Intention (2026-11-22, measured on the PC: 6,478 of 6,690 read_the_frontier passes asked nothing and took
+        144,548 s - 40 hours in four days; each read up to three KG questions for every one of 4,016 named concepts,
+        all long since asked): once a subject is found asked, that stays known in this process (`_asked_known`), so a
+        pass reads the KG only for subjects it has not yet found asked. Being asked is not undone, so the answer
+        stays true.
+        """
         if not about:
             return True
-        if self.store.current(subject=str(about), relation="has", attr="alternate_path"):
+        known = self._asked_known("alternatives")
+        if str(about) in known:
             return True
-        if str(about) in self._alternative_targets():
+        if self._asked_alternatives_now(str(about)):
+            known.add(str(about))
             return True
-        for fact in self.store.current(relation="derives", obj=str(about)):
+        return False
+
+    def _asked_known(self, kind: str) -> set:
+        """Intention (2026-11-22): the subjects this process has found already asked, by kind of asking."""
+        if not hasattr(self, "_asked_found"):
+            self._asked_found = {}
+        return self._asked_found.setdefault(kind, set())
+
+    def _asked_alternatives_now(self, about: str) -> bool:
+        """Intention: the KG read itself - an alternate path, a finding that is an alternative to it, or a need
+        asking for alternatives that derives from it."""
+        if self.store.current(subject=about, relation="has", attr="alternate_path"):
+            return True
+        if about in self._alternative_targets():
+            return True
+        for fact in self.store.current(relation="derives", obj=about):
             subj = str(fact.get("subject", ""))
             if subj.startswith("need:"):
                 for qf in self.store.current(subject=subj, relation="has", attr="question"):
@@ -310,12 +335,18 @@ class Wonder:
 
         # 4. If room still remains, explore alternatives for existing concepts in the graph
         if len(asked) < room:
-            for fact in self.store.current(relation="has", attr="name"):
+            # Intention (2026-11-22, measured on the PC: read_the_frontier took 80-117 s every few minutes and asked
+            # nothing; current(attr="name") alone was 20-28 s, building 4,016 whole rows to read two parts of each):
+            # who has which name is read from the attribute's own columns (store.said_now), newest for each, in the
+            # same order.
+            from warp2.store.store import said_now_of
+            for fact in said_now_of(self.store, "name"):
+                subject, value = fact["subject"], fact["value"]
                 if len(asked) >= room:
                     break
-                cid = str(fact.get("subject") or "")
+                cid = str(subject or "")
                 if cid.startswith("concept:") and not self._already_asked_alternatives(cid):
-                    cname = str(fact.get("value") or cid.replace("concept:", ""))
+                    cname = str(value or cid.replace("concept:", ""))
                     made = self.alternatives_of(cid, intention=cname)
                     if made:
                         asked.append(made)
@@ -375,7 +406,13 @@ class Wonder:
     # walk the same open items and the bound above would be spent re-asking
     # rather than on anything new.
     def _already_asked(self, about: str) -> bool:
+        """Intention: whether a need was raised about this subject; once found, kept known in this process
+        (2026-11-22, as `_already_asked_alternatives`)."""
+        known = self._asked_known("asked")
+        if str(about) in known:
+            return True
         for fact in self.store.current(relation="derives", obj=str(about)):
             if str(fact["subject"]).startswith("need:"):
+                known.add(str(about))
                 return True
         return False

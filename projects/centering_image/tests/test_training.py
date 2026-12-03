@@ -1,4 +1,4 @@
-# WARP2/projects/centering_image/tests/test_training.py
+# WARP3/projects/centering_image/tests/test_training.py
 # Used by: unittest discovery.
 # Uses: the real native model and training block; scripted readers isolate control flow.
 # Description: Verify learning, replay weighting, checkpoint continuity and bounded curriculum paths.

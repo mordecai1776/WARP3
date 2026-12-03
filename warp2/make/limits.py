@@ -1,7 +1,7 @@
-# WARP2/warp2/make/limits.py
+# WARP3/warp2/make/limits.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/make/limits.py
+#  Pathway   : WARP3/warp2/make/limits.py
 #  Used by   : warp2/make/stage.py (how many tries a node gets at one rung).
 #  Uses      : warp2/make/ledger.py (TRIES).
 #  Description:

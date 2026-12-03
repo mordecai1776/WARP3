@@ -1,7 +1,7 @@
-# WARP2/warp2/train/repair.py
+# WARP3/warp2/train/repair.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/repair.py
+#  Pathway   : WARP3/warp2/train/repair.py
 #  Used by   : warp2/work/loop.py (whether to train on a refusal and try the
 #              same unit again, and when to stop and hand it to another model),
 #              warp2/models/worker.py (which model not to use again).
@@ -32,7 +32,7 @@ from __future__ import annotations
 from warp2.settings import number
 
 # How many train-and-try-again rounds one model gets on one unit.
-ROUNDS = number("WARP2_REPAIR_ROUNDS", 3, minimum=1)
+ROUNDS = number("WARP3_REPAIR_ROUNDS", 3, minimum=1)
 
 # What the record calls these. One spelling, here.
 ROUNDS_AT = "repair_rounds"

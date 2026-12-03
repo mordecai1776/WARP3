@@ -1,7 +1,7 @@
-# WARP2/projects/recursive_self_improvement_lab/live_canary_integration.py
+# WARP3/projects/recursive_self_improvement_lab/live_canary_integration.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/recursive_self_improvement_lab/live_canary_integration.py
+#  Pathway   : WARP3/projects/recursive_self_improvement_lab/live_canary_integration.py
 #  Used by   : nothing yet — it is new.
 #  Uses      : projects.recursive_self_improvement_lab.
 #  Description:

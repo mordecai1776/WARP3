@@ -1,7 +1,7 @@
-# WARP2/warp2/train/example_features.py
+# WARP3/warp2/train/example_features.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/example_features.py
+#  Pathway   : WARP3/warp2/train/example_features.py
 #  Used by   : warp2/train/learned_weight.py (what the trained weigher is shown
 #              about one verified training example).
 #  Uses      : warp2/train/mistakes.py (the refusal tally),

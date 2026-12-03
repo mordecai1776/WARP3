@@ -1,7 +1,7 @@
-# WARP2/warp2/gate/header_mend.py
+# WARP3/warp2/gate/header_mend.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/gate/header_mend.py
+#  Pathway   : WARP3/warp2/gate/header_mend.py
 #  Used by   : warp2/gate/mend.py (Mend — tried after the other menders, when
 #              the refusal names a missing header and the loop handed in the
 #              unit's stated intention).
@@ -27,13 +27,33 @@ import ast
 from pathlib import Path
 
 MISSING_HEADER = "the file's header is missing"
+# Intention (2026-11-28, BUILD_LOG 2363): THE GATE'S OWN WORDS. Since fix 7.2
+# (2026-10-09) the header clause in warp2/gate/checks.py says "the file's
+# header: first line should be ...", not "the file's header is missing", so
+# this mend matched nothing and never ran: 12 header-only jobs were refused
+# and each cost the loop 1400-2800 s. Any reason that starts with the clause's
+# own prefix is the header.
+HEADER_SAID = "the file's header"
+# Intention: a resubmitted copy is refused as "byte-identical" too. The mend
+# changes the bytes, so that reason is answered by the mend itself; the gate
+# still judges the mended file again, every other clause included.
+UNCHANGED_SAID = "this is byte-identical to the file that was refused"
 RULE = "# " + "=" * 76
 
 
 def _imports(tree: ast.Module) -> list:
-    """Intention: the modules this file imports, in the order it imports them."""
+    """The modules this file imports, in the order it imports them.
+
+    Intention (2026-11-28, BUILD_LOG 2365): every import counts, wherever it
+    sits - inside a try/except, an if, or a function - because the header
+    must say what files the file uses (Andrew's header rule). Reading only the
+    top level left out `from centering_image.gui import ...` in a
+    try/except, so the mended header said "no imports" for a file that uses
+    another file.
+    """
     found = []
-    for node in tree.body:
+    nodes = [node for node in ast.walk(tree) if isinstance(node, (ast.Import, ast.ImportFrom))]
+    for node in sorted(nodes, key=lambda node: (node.lineno, node.col_offset)):
         if isinstance(node, ast.Import):
             found += [alias.name for alias in node.names]
         elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
@@ -106,14 +126,17 @@ def only_the_header(said: str) -> bool:
     reasons = [line[2:].strip() for line in str(said or "").splitlines() if line.startswith("- ")]
     if not reasons:
         reasons = [str(said or "").strip()]
-    return all(reason.startswith(MISSING_HEADER) for reason in reasons if reason)
+    reasons = [reason for reason in reasons if reason]
+    header = [reason for reason in reasons if reason.startswith((MISSING_HEADER, HEADER_SAID))]
+    return bool(header) and all(reason.startswith((MISSING_HEADER, HEADER_SAID, UNCHANGED_SAID))
+                                for reason in reasons)
 
 
 class HeaderMend:
     """Adds the required header to a file refused for lacking one."""
 
     def __init__(self, root) -> None:
-        """Intention: `root` is WARP2/, which every `# WARP2/...` path is written from."""
+        """Intention: `root` is WARP3/, which every `# WARP3/...` path is written from."""
         self.root = Path(root)
 
     def __call__(self, full: Path, content: str, said: str, context: dict | None = None) -> str | None:
@@ -132,7 +155,7 @@ class HeaderMend:
         uses = [_as_path(name, self.root) for name in _imports(tree)] or ["nothing; it has no imports"]
         users = _used_by(self.root / rel, self.root) or ["nothing yet; written for its work unit"]
         source = str((context or {}).get("intention_source") or "").strip()
-        header = [f"# WARP2/{rel}", "#", RULE, f"#  Pathway   : WARP2/{rel}"]
+        header = [f"# WARP3/{rel}", "#", RULE, f"#  Pathway   : WARP3/{rel}"]
         header += _wrapped("Used by", users) + _wrapped("Uses", uses)
         header += _paragraph("Description", doc or intention)
         header += _paragraph("User intention", intention + (f" (from: {source})" if source else ""))
@@ -140,9 +163,9 @@ class HeaderMend:
         lines = content.splitlines()
         # Intention: a first line that already names the file is the start of
         # the header a model tried to write, so it is replaced, not doubled.
-        # A whole comment block under a `# WARP2/` line is a partial header
+        # A whole comment block under a `# WARP3/` line is a partial header
         # the gate already judged incomplete, and it goes with that line.
-        if lines and lines[0].startswith("# WARP2/"):
+        if lines and lines[0].startswith("# WARP3/"):
             while lines and lines[0].startswith("#"):
                 lines = lines[1:]
         elif lines and lines[0].lstrip().startswith("#") and full.name in lines[0]:

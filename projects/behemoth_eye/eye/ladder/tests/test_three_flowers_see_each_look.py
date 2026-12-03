@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/ladder/tests/test_three_flowers_see_each_look.py
+# WARP3/projects/behemoth_eye/eye/ladder/tests/test_three_flowers_see_each_look.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/ladder/tests/test_three_flowers_see_each_look.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/ladder/tests/test_three_flowers_see_each_look.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : ladder/glimpse.py (_grid), ladder/flower.py, ladder/looks.py,
 #              heads/shapes.py, eye/painter.py (Painter._laid); numpy.

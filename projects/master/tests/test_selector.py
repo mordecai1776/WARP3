@@ -1,7 +1,7 @@
-# WARP2/projects/master/tests/test_selector.py
+# WARP3/projects/master/tests/test_selector.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/master/tests/test_selector.py
+#  Pathway   : WARP3/projects/master/tests/test_selector.py
 #  Used by   : pytest; the gate's proof runner.
 #  Uses      : projects/master/selector.py. Stdlib otherwise.
 #  Description:

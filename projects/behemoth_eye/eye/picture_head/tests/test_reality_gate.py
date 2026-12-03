@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/picture_head/tests/test_reality_gate.py
+# WARP3/projects/behemoth_eye/eye/picture_head/tests/test_reality_gate.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/picture_head/tests/test_reality_gate.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/picture_head/tests/test_reality_gate.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : eye/eye.py (Eye), eye/picture_head (PictureHead, reality_gate,
 #              through); numpy.

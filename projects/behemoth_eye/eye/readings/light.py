@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/readings/light.py
+# WARP3/projects/behemoth_eye/eye/readings/light.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/readings/light.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/readings/light.py
 #  Used by   : eye/picture_head/head_readings.py (on the shared shelf as
 #              "light sources" and "halos", real pictures only),
 #              readings/tests/test_light.py.

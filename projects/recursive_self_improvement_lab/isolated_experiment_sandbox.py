@@ -1,7 +1,7 @@
-# WARP2/projects/recursive_self_improvement_lab/isolated_experiment_sandbox.py
+# WARP3/projects/recursive_self_improvement_lab/isolated_experiment_sandbox.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/recursive_self_improvement_lab/isolated_experiment_sandbox.py
+#  Pathway   : WARP3/projects/recursive_self_improvement_lab/isolated_experiment_sandbox.py
 #  Used by   : nothing yet — it is new.
 #  Uses      : os, sys, logging, projects.recursive_self_improvement_lab.warp_copy.
 #  Description:

@@ -1,7 +1,7 @@
-# WARP2/warp2/wise_men/tests/test_the_panel_counts_only_when_it_votes.py
+# WARP3/warp2/wise_men/tests/test_the_panel_counts_only_when_it_votes.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/wise_men/tests/test_the_panel_counts_only_when_it_votes.py
+#  Pathway   : WARP3/warp2/wise_men/tests/test_the_panel_counts_only_when_it_votes.py
 #  Used by   : pytest.
 #  Uses      : warp2/wise_men/{rounds,judges,tally}.py, warp2/train/learners.py,
 #              warp2/train/training_blocks.py, warp2/store/store.py.

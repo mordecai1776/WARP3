@@ -1,7 +1,7 @@
-# WARP2/warp2/decide/model.py
+# WARP3/warp2/decide/model.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/decide/model.py
+#  Pathway   : WARP3/warp2/decide/model.py
 #  Used by   : warp2/decide/decider.py.
 #  Uses      : projects/behemoth_eye/eye/warp_eye.py (EyeBook — the WARP's one
 #              Eye; each decision is a part of it), projects/behemoth_eye/

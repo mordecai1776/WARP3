@@ -1,7 +1,7 @@
-# WARP2/projects/recursive_self_improvement_lab/candidate_catalog.py
+# WARP3/projects/recursive_self_improvement_lab/candidate_catalog.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/recursive_self_improvement_lab/candidate_catalog.py
+#  Pathway   : WARP3/projects/recursive_self_improvement_lab/candidate_catalog.py
 #  Used by   : nothing yet; written for its work unit
 #  Uses      : os
 #              sys

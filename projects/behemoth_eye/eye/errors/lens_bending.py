@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/errors/lens_bending.py
+# WARP3/projects/behemoth_eye/eye/errors/lens_bending.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/errors/lens_bending.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/errors/lens_bending.py
 #  Used by   : eye/errors/tests/test_lens_bending.py, eye/errors/lesson_well.py,
 #              eye/errors/error_concept.py (the lens-bending error concept;
 #              read_planes for every per-pixel read), eye/errors/origin_step.py,

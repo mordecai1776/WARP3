@@ -1,7 +1,7 @@
-# WARP2/warp2/seed/parts.py
+# WARP3/warp2/seed/parts.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/seed/parts.py
+#  Pathway   : WARP3/warp2/seed/parts.py
 #  Used by   : warp2/seed/card.py (the parts a seed carries), warp2/seed/ways.py
 #              (which parts a "build something different" start takes),
 #              warp2/seed/tests/test_three_ways_to_start_from_a_seed.py.

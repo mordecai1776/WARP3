@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/tests/test_confirm_does_not_freeze.py
+# WARP3/warp2/ask/tests/test_confirm_does_not_freeze.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/tests/test_confirm_does_not_freeze.py
+#  Pathway   : WARP3/warp2/ask/tests/test_confirm_does_not_freeze.py
 #  Used by   : pytest.
 #  Uses      : warp2/ask/visual.py (VisualLearning._save, _samples_out).
 #  Description:

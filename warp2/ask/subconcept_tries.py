@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/subconcept_tries.py
+# WARP3/warp2/ask/subconcept_tries.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/subconcept_tries.py
+#  Pathway   : WARP3/warp2/ask/subconcept_tries.py
 #  Used by   : warp2/ask/picture_round.py (the `parts` part).
 #  Uses      : warp2/ask/subconcepts.py (SubconceptGuesser, GuessBook);
 #              projects/behemoth_eye/eye/taxonomy.py (ConceptTaxonomy — the
@@ -9,6 +9,7 @@
 #              (VisualLearning._search — pictures found on the web for a name);
 #              warp2/ask/picture_datasets.py (PictureDatasets.pull — a labelled
 #              dataset page for a name); warp2/record/swallowed.py (noted).
+#              warp2/tags/media/pictures.py (is_there, bytes_of - asked of the small form; BUILD_LOG 1596c);
 #  Description:
 #    A guessed sub-concept is TRIED: it is made a network of its own in the
 #    Eye (born at one node, like every network), and it is given data — a
@@ -27,6 +28,7 @@
 from __future__ import annotations
 
 from warp2.record.swallowed import noted
+from warp2.tags.media import pictures
 
 # Intention: how many guesses one round tries. Each one is a web search and a
 # dataset page, and a round must still finish in minutes; the rest are tried
@@ -265,14 +267,13 @@ class SubconceptPictures:
 
     def pictures(self, subject: str, references: dict, taught: dict | None = None) -> dict:
         """Intention: {sub-concept: [usable picture paths]}, least trained first, capped per round."""
-        from pathlib import Path
         from warp2.ask.reference import usable
         taught = dict(taught or {}, **self.book.entry(subject).get("trained", {}))
         by_name = {}
         for name in self.names(subject):
             paths = [str(r["path"]) for r in references.values()
                      if isinstance(r, dict) and r.get("subject") == name and usable(r)
-                     and r.get("path") and Path(r["path"]).is_file()]
+                     and r.get("path") and pictures.is_there(r["path"])]
             if paths:
                 by_name[name] = paths[:PICTURES_PER_SUBCONCEPT]
         order = sorted(by_name, key=lambda n: int(taught.get(n, 0)))

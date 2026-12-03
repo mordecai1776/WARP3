@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/synthetic/__init__.py
+# WARP3/projects/behemoth_eye/eye/synthetic/__init__.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/synthetic/__init__.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/synthetic/__init__.py
 #  Used by   : eye/eye.py (train_set, learn_raw, made_from, tokens held by
 #              synthetic pairs), eye/keeping.py, eye/tests.
 #  Uses      : synthetic/making.py, synthetic/converging.py.

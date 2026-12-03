@@ -1,7 +1,7 @@
-# WARP2/warp2/nexus/tests/test_levels_families_and_coins.py
+# WARP3/warp2/nexus/tests/test_levels_families_and_coins.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/nexus/tests/test_levels_families_and_coins.py
+#  Pathway   : WARP3/warp2/nexus/tests/test_levels_families_and_coins.py
 #  Used by   : pytest (RUN_TESTS.bat, CHECK_FIXES.bat).
 #  Uses      : warp2/nexus/ (FamilyKey, FamilyHere, standing_of, may_direct,
 #              serves, CoinRecord), warp2/nexus/coins.py (receipt, sign_as),
@@ -117,7 +117,7 @@ def test_the_first_machine_starts_the_family_and_a_trusted_one_is_taken_in(tmp_p
     """Intention: Andrew's PC is the personal nexus; the stronger PC waits, is trusted, and joins as Layer 1 — one family."""
     from warp2.share import ShareHome
     from warp2.share.trust import MachineKey, Peers, fingerprint
-    homes = {name: ShareHome(tmp_path / name / "WARP2", tmp_path / name / "state", machine=name,
+    homes = {name: ShareHome(tmp_path / name / "WARP3", tmp_path / name / "state", machine=name,
                              share_dir=tmp_path / "share") for name in ("dave", "muscle")}
     for home in homes.values():
         MachineKey(home).publish()

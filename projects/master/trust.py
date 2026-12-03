@@ -1,7 +1,7 @@
-# WARP2/projects/master/trust.py
+# WARP3/projects/master/trust.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/master/trust.py
+#  Pathway   : WARP3/projects/master/trust.py
 #  Used by   : projects/master/tests/test_trust.py; later, the master's
 #              train-until-right loop, which may only retry against an
 #              evaluator this file says can be trusted to say no honestly.

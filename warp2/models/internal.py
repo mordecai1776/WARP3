@@ -1,7 +1,7 @@
-# WARP2/warp2/models/internal.py
+# WARP3/warp2/models/internal.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/models/internal.py
+#  Pathway   : WARP3/warp2/models/internal.py
 #  Used by   : warp2/models/roster.py (Ollama entries are not enlisted),
 #              warp2/models/lifecycle/tend.py (nothing is pulled into Ollama),
 #              warp2/ask/subconcepts.py (the guesses are asked of internal
@@ -25,7 +25,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-# Intention: the roster's file, at the WARP2 root.
+# Intention: the roster's file, at the WARP3 root.
 ROSTER = "models.json"
 
 # Intention: the ways of reaching a model that run outside the WARP's own processes.

@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/research_said.py
+# WARP3/warp2/ask/research_said.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/research_said.py
+#  Pathway   : WARP3/warp2/ask/research_said.py
 #  Used by   : warp2/work/side/asked.py (the loop's turn on a search &
 #              research someone asked for).
 #  Uses      : stdlib pathlib.

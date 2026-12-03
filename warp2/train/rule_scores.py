@@ -1,7 +1,7 @@
-# WARP2/warp2/train/rule_scores.py
+# WARP3/warp2/train/rule_scores.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/rule_scores.py
+#  Pathway   : WARP3/warp2/train/rule_scores.py
 #  Used by   : warp2/work/truth.py (the level a unit is set down at),
 #              warp2/work/reopen.py (has any model risen past it),
 #              warp2/train/tests/test_code_front.py.

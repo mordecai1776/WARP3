@@ -1,12 +1,12 @@
-# WARP2/warp2/work/side/skill_work.py
+# WARP3/warp2/work/side/skill_work.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/skill_work.py
+#  Pathway   : WARP3/warp2/work/side/skill_work.py
 #  Used by   : warp2/work/side/code.py, warp2/work/side/logic.py,
 #              warp2/work/side/maths.py.
 #  Uses      : warp2/store/projects.py (the loop's Projects board: open,
 #              add_area, names); the loop's store (verified_by, invalidate,
-#              view.query).
+#              facts - BUILD_LOG 1656c).
 #  Description:
 #    A topic the code, logic or maths step has no hand-written proof for
 #    becomes build work: an area of the `skills` project, whose artifact is
@@ -32,7 +32,7 @@ PROJECT_INTENTION = ("Code, logic and maths skills the machine can prove: each a
 
 # Intention: how many unbacked logic claims one turn takes back. Each is one
 # write to the lane, and writes in a loop are bounded on the writing.
-RETRACT_PER_TURN = number("WARP2_SKILL_RETRACT_PER_TURN", 50, minimum=1)
+RETRACT_PER_TURN = number("WARP3_SKILL_RETRACT_PER_TURN", 50, minimum=1)
 
 
 def _slug_of(topic: str) -> str:
@@ -109,11 +109,10 @@ class SkillWork:
         leave the live graph. Asked every turn, so a claim is taken back
         whenever the table behind it changes, not by a one-off clean-up.
         """
-        view = getattr(self.loop.store, "view", None)
-        if view is None:
+        if not callable(getattr(self.loop.store, "facts", None)):
             return 0
-        rows = view.query("SELECT key, subject, attr FROM fact WHERE valid_to IS NULL"
-                          " AND subject LIKE 'proof:%' AND attr LIKE 'logic:supports:concept:%'")
+        # Intention (BUILD_LOG 1656c): asked of the KG held small.
+        rows = self.loop.store.facts(subject_begins="proof:", attr_begins="logic:supports:concept:")
         ended = 0
         for row in rows:
             proof = str(row["subject"])[len("proof:"):]

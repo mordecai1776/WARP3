@@ -1,5 +1,5 @@
 # projects/warp_overview_maps/raptor_workspace.py
-"""Authentic RAPTOR Flowchart Programming Environment & Workspace for WARP2.
+"""Authentic RAPTOR Flowchart Programming Environment & Workspace for WARP3.
 
 Faithfully reproduces the layout and interactive workflow of the USAFA RAPTOR software:
   - Top Menu Bar & Toolbar (Run, Pause, Stop, Step, and Speed Slider)
@@ -135,7 +135,7 @@ class RAPTORWorkspace(tk.Frame):
 
         # Title
         lbl_title = tk.Label(
-            self.menu_frame, text="⚡ WARP2 ARCHITECTURE & REAL-TIME SYSTEM MAP",
+            self.menu_frame, text="⚡ WARP3 ARCHITECTURE & REAL-TIME SYSTEM MAP",
             font=("Segoe UI", 10, "bold"), bg=bg_col,
             fg="#0284c7" if is_classic else "#38bdf8"
         )

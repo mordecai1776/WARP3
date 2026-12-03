@@ -1,7 +1,7 @@
-# WARP2/warp2/vault/manifest.py
+# WARP3/warp2/vault/manifest.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/vault/manifest.py
+#  Pathway   : WARP3/warp2/vault/manifest.py
 #  Used by   : warp2/vault/check.py (the third stage of the deep check).
 #  Uses      : warp2/vault/reader.py (the index it is compared against);
 #              stdlib hashlib, json, zlib.

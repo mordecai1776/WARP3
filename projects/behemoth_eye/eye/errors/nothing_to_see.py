@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/errors/nothing_to_see.py
+# WARP3/projects/behemoth_eye/eye/errors/nothing_to_see.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/errors/nothing_to_see.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/errors/nothing_to_see.py
 #  Used by   : warp2/work/side/true_image_lessons.py (whether a lesson counts
 #              toward the pass streak), eye/errors/tests/test_nothing_to_see.py.
 #  Uses      : nothing outside the standard library.

@@ -1,7 +1,7 @@
-# WARP2/warp2/train/tests/test_competence.py
+# WARP3/warp2/train/tests/test_competence.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/tests/test_competence.py
+#  Pathway   : WARP3/warp2/train/tests/test_competence.py
 #  Used by   : pytest.
 #  Uses      : warp2/train/competence.py, warp2/train/mistakes.py,
 #              warp2/store/store.py.

@@ -1,7 +1,7 @@
-# WARP2/warp2/refine/value.py
+# WARP3/warp2/refine/value.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/refine/value.py
+#  Pathway   : WARP3/warp2/refine/value.py
 #  Used by   : warp2/refine/refinery.py.
 #  Uses      : warp2/refine/proxy.py, warp2/refine/rows.py; stdlib hashlib,
 #              math, random, statistics.

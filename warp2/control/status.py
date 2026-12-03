@@ -1,10 +1,10 @@
-# WARP2/warp2/control/status.py
+# WARP3/warp2/control/status.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/control/status.py
+#  Pathway   : WARP3/warp2/control/status.py
 #  Used by   : warp2/control/watcher.py (when state/control/status.request
 #              appears).
-#  Uses      : warp2/control/files.py, warp2/control/regions.py (when asked
+#  Uses      : warp2/record/doing_now.py (read_now - each lane's step, 2026-11-21), warp2/control/files.py, warp2/control/regions.py (when asked
 #              for "regions"), warp2/control/memory_samples.py; stdlib json, subprocess, time.
 #  Description:
 #    How the machine is doing, from outside it: free and total memory, how
@@ -60,6 +60,7 @@ def status(state=None) -> dict:
         from warp2.control.files import ControlFiles, beat_pid
         from warp2.record.processes import identity
         files = ControlFiles(Path(state))
+        listed = _pids_of(found)
         def lane(path):
             """Intention: one lane's beat read as pid, fresh (beat within 120 s) and alive, for the workload report."""
             pid = beat_pid(path)
@@ -67,7 +68,12 @@ def status(state=None) -> dict:
                 fresh = path.is_file() and time.time() - path.stat().st_mtime <= 120
             except OSError:
                 fresh = False
-            return {"pid": pid, "fresh": fresh, "alive": bool(pid and identity(pid))}
+            # Intention (2026-11-18, BUILD_LOG 1958): a pid in this same answer's own process list IS alive.
+            # Measured 17:52 UTC: the runner and web lane both beat fresh and both sat in the python rows, yet
+            # read "alive": false and the whole warp "critical" - the separate start-time ask (identity) had
+            # not answered under load. The list read a moment ago settles it; identity is asked only when the
+            # pid is not in it (the list can come back empty when PowerShell fails).
+            return {"pid": pid, "fresh": fresh, "alive": bool(pid and (pid in listed or identity(pid)))}
         runner, web = lane(files.runner_beat), lane(files.lane_beat)
         expected = files.expected.is_file()
         workload = {"expected": expected, "runner": runner, "web": web,
@@ -84,6 +90,10 @@ def status(state=None) -> dict:
                 workload["overall"] = "overdue"
         except Exception as exc:  # noqa: BLE001 — a reading that fails says so and changes nothing else
             workload["step"] = {"failed": type(exc).__name__}
+        # Intention (2026-11-21, "each lane says what step it's in"): every lane's own 'now' file beside it - the
+        # web lane (research) included, which the step in flight above does not cover (warp2/record/doing_now.py).
+        from warp2.record.doing_now import read_now
+        workload["lanes_now"] = {run: read_now(Path(state), run) for run in ("continuous", "web")}
     return {"when": time.strftime("%Y-%m-%d %H:%M:%S"),
             "memory_free_mb": round(int(system.get("FreePhysicalMemory") or 0) / 1024),
             "memory_total_mb": round(int(system.get("TotalVisibleMemorySize") or 0) / 1024),
@@ -113,6 +123,17 @@ def status(state=None) -> dict:
                                 "parent": p.get("ParentProcessId"),
                                 "command": str(p.get("CommandLine") or "")[:240]}
                                for p in others]}
+
+
+def _pids_of(rows) -> set:
+    """Intention: the process ids in one process-list answer, as whole numbers; rows without one are skipped."""
+    out = set()
+    for row in rows or []:
+        try:
+            out.add(int(row.get("ProcessId")))
+        except (TypeError, ValueError, AttributeError):
+            continue
+    return out
 
 
 def _starts() -> dict:

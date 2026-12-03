@@ -1,5 +1,5 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_whole_subject_tags_use_data_units.py
-# Pathway   : WARP2 / Eye / whole-piece lesson tags.
+# WARP3/projects/behemoth_eye/eye/tests/test_whole_subject_tags_use_data_units.py
+# Pathway   : WARP3 / Eye / whole-piece lesson tags.
 # Used by   : pytest; CHECK_FIXES.bat.
 # Uses      : eye/warp_pictures.py; numpy; pytest; stdlib types and pathlib.
 # Description: whole-piece labels cover all pixel/byte positions, without

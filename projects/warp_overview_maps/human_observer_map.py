@@ -1,5 +1,5 @@
 # projects/warp_overview_maps/human_observer_map.py
-"""RAPTOR-Style Visual Flowchart Renderer & Interactive Canvas Component for WARP2.
+"""RAPTOR-Style Visual Flowchart Renderer & Interactive Canvas Component for WARP3.
 
 Renders authentic geometric flowchart shapes and topology on a Tkinter Canvas:
   - Start / End (Green / Red Capsule Ovals)

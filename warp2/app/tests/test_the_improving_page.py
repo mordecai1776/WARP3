@@ -1,7 +1,7 @@
-# WARP2/warp2/app/tests/test_the_improving_page.py
+# WARP3/warp2/app/tests/test_the_improving_page.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/app/tests/test_the_improving_page.py
+#  Pathway   : WARP3/warp2/app/tests/test_the_improving_page.py
 #  Used by   : pytest (RUN_TESTS.bat, CHECK_FIXES.bat).
 #  Uses      : warp2/app/pages/improving.py, warp2/app/parts/health_card.py,
 #              warp2/progress/gather.py (with PySide6 drawing off screen).
@@ -62,7 +62,7 @@ def _state(tmp_path):
         json.dumps({"verb": "open_session", "ts": "2026-10-16T00:00:00+00:00"}) + "\n"
         + json.dumps({"verb": "make_asked_image", "outcome": "error", "error": "TypeError",
                       "dump": "C:\\x\\late.txt", "ts": "2026-10-16T00:01:00+00:00"}) + "\n")
-    (state / "lanes" / "web.log").write_text("[WARP2] Low free RAM (381 MB); waiting\n")
+    (state / "lanes" / "web.log").write_text("[WARP3] Low free RAM (381 MB); waiting\n")
     return state
 
 

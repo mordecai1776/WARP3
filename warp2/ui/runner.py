@@ -1,7 +1,7 @@
-# WARP2/warp2/ui/runner.py
+# WARP3/warp2/ui/runner.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ui/runner.py
+#  Pathway   : WARP3/warp2/ui/runner.py
 #  Used by   : warp2/ask/window.py and warp2/ui/observer.py (the Action Centre
 #              and cockpit Run/Resume controls call `start`).
 #  Uses      : subprocess, pathlib; warp2/record/stop.py (Halt, runtime_dir),
@@ -74,7 +74,7 @@ def main(argv: list[str] | None = None) -> int:
 
     root, state = map(Path, sys.argv[1:] if argv is None else argv)
     # Intention (2026-10-09, check F5): the window's Start runs the same
-    # prestart regression gate WARP2.bat runs; a failed gate starts nothing
+    # prestart regression gate WARP3.bat runs; a failed gate starts nothing
     # and says so where the crash notes go (warp2/control/preflight.py).
     from warp2.control.preflight import passes
     if not passes(root):

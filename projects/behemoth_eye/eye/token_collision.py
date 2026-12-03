@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/token_collision.py
+# WARP3/projects/behemoth_eye/eye/token_collision.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/token_collision.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/token_collision.py
 #  Used by   : eye/token_concepts.py (TokenConcepts.spawn - a held token whose
 #              name is already another pair's), eye/tests/
 #              test_two_pairs_claiming_one_token.py.
@@ -20,7 +20,11 @@
 #        kept only if the score did not drop (growth/cycle.py);
 #      * if the trial is undone, they are DIFFERENT: both stay as they are,
 #        the token stays with its holder, and the token is not tried again
-#        this run.
+#        this run. When the trial was MEASURED (pieces were held back and
+#        the score dropped) the answer is kept with the Eye
+#        (token_concepts.py kept/restore, BUILD_LOG 1595c), so the next
+#        turn - a new process - does not measure it again. Undone only
+#        because nothing was held back is no evidence, and is not kept.
 #    Every decision is a growth receipt (what was tried, the score before
 #    and after, how many pieces were held back, kept or undone).
 #    Not here yet: a separate NAME for the second of two different concepts
@@ -44,6 +48,8 @@ class TokenCollision:
     def __init__(self) -> None:
         """Intention: nothing settled yet; tokens found to be different concepts are remembered for this run."""
         self.apart: set = set()
+        # Intention (BUILD_LOG 1595c): the ones of `apart` that a held-back score decided - what is kept with the Eye.
+        self.measured: set = set()
         self.settled = 0
 
     def settle(self, eye, token: str, holder, sides: dict, here, away, tags) -> dict | None:
@@ -68,4 +74,6 @@ class TokenCollision:
         self.settled += 1
         if not str(receipt.get("decision", "")).startswith("kept"):
             self.apart.add(token)
+            if receipt.get("before") is not None and receipt.get("after") is not None:
+                self.measured.add(token)
         return receipt

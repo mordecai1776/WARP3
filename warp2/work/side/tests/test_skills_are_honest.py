@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/tests/test_skills_are_honest.py
+# WARP3/warp2/work/side/tests/test_skills_are_honest.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/tests/test_skills_are_honest.py
+#  Pathway   : WARP3/warp2/work/side/tests/test_skills_are_honest.py
 #  Used by   : pytest.
 #  Uses      : warp2/work/loop.py, warp2/work/side/{code,logic,skill_work,
 #              turns}.py, warp2/ask/{code,logic}_learning.py (web stubbed).

@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/knowing.py
+# WARP3/warp2/ask/knowing.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/knowing.py
+#  Pathway   : WARP3/warp2/ask/knowing.py
 #  Used by   : warp2/ask/talk.py, which answers out of this before it asks a
 #              model anything.
 #  Uses      : warp2/store/projects.py, warp2/store/store.py (read only),
@@ -22,6 +22,11 @@ from __future__ import annotations
 
 import re
 from warp2.record.swallowed import noted
+
+# Intention: how many matching facts are looked through for findings and for concepts - the bounds the old
+# questions had (15 and 10).
+FINDINGS_LOOKED_AT = 15
+CONCEPTS_LOOKED_AT = 10
 
 
 class Knowing:
@@ -154,7 +159,7 @@ class Knowing:
         # System Map / Flowchart query
         if any(m in clean for m in ("system map", "flowchart", "raptor map", "architecture map", "show map", "show flowchart")):
             return (
-                "WARP2 RAPTOR System Map:\n"
+                "WARP3 RAPTOR System Map:\n"
                 "The system map lays out the continuous engine as an authentic RAPTOR flowchart:\n"
                 "  • (●) Start Terminal: Pass loop initialization\n"
                 "  • [/] Input Block: Visual concept & user asks ingestion\n"
@@ -248,17 +253,20 @@ class Knowing:
 
         return ""
 
-    def _db(self):
-        """Safe access to the projection SQLite db if present."""
-        view = getattr(self.store, "view", None)
-        return getattr(view, "db", None) if view else None
+    def _first_value(self, subject: str, attr: str) -> str:
+        """Intention: the value of a live fact of this subject and attribute ("" when there is none)."""
+        found = self.store.current(subject=subject, attr=attr, limit=1)
+        return str(found[0].get("value") or "") if found else ""
 
-    def search_research(self, query: str, limit: int = 3) -> list:
-        """Search stored findings from web research matching terms."""
-        db = self._db()
-        if db is None:
-            return []
-        STOPWORDS = {
+    def _supporters(self, finding: str, most: int) -> list:
+        """Intention: the things that support a finding, at most `most` of them."""
+        return [str(row["subject"]) for row in self.store.facts(relation="supports", object=finding, limit=most)
+                if row.get("subject")]
+
+    @staticmethod
+    def _words(query: str) -> list:
+        """Intention: the words of a question worth looking for (three letters or more, not the common ones)."""
+        common = {
             "what", "is", "the", "how", "tell", "about", "for", "and", "can",
             "you", "are", "does", "did", "from", "with", "this", "that", "there",
             "which", "who", "whom", "whose", "why", "when", "where", "have", "has",
@@ -267,131 +275,79 @@ class Knowing:
             "nobody", "nothing", "anyone", "anything", "mention", "mentioned", "thing",
             "things", "please", "help", "know", "said", "say", "well", "like"
         }
-        words = [w for w in re.findall(r"\w+", str(query or "").lower())
-                 if len(w) >= 3 and w not in STOPWORDS]
+        return [w for w in re.findall(r"\w+", str(query or "").lower()) if len(w) >= 3 and w not in common]
+
+    def search_research(self, query: str, limit: int = 3) -> list:
+        """Search stored findings from web research matching terms.
+
+        Intention (BUILD_LOG 1656c): asked of the store's questions (the KG held small), not SQL on a view."""
+        words = self._words(query)
         if not words:
             return []
         try:
-            conds = " OR ".join(["f.value LIKE ?" for _ in words])
-            params = [f"%{w}%" for w in words]
-            sql = f"""
-                SELECT DISTINCT f.subject, f.attr, f.value
-                FROM fact f
-                WHERE f.valid_to IS NULL
-                  AND f.subject LIKE 'finding:%'
-                  AND f.attr IN ('summary', 'question')
-                  AND ({conds})
-                LIMIT 15
-            """
-            rows = db.execute(sql, params).fetchall()
-            findings_map = {}
+            rows = self.store.facts(subject_begins="finding:", attrs=("summary", "question"), value_has_any=words,
+                                    limit=FINDINGS_LOOKED_AT)
+            findings_map: dict = {}
             for r in rows:
-                subj = r["subject"]
-                findings_map.setdefault(subj, {})[r["attr"]] = r["value"]
-
+                findings_map.setdefault(r["subject"], {})[r["attr"]] = r["value"]
             out = []
             for fid, data in list(findings_map.items())[:limit]:
-                src_rows = db.execute(
-                    "SELECT subject FROM fact WHERE valid_to IS NULL AND relation = 'supports' AND object = ? LIMIT 5",
-                    (fid,)
-                ).fetchall()
-                sources = [dict(sr)["subject"] for sr in src_rows if dict(sr).get("subject")]
                 out.append({
                     "finding": fid,
                     "question": data.get("question", ""),
                     "summary": data.get("summary", ""),
-                    "sources": sources,
+                    "sources": self._supporters(fid, 5),
                 })
             return out
-        except Exception:
+        except Exception as exc:  # noqa: BLE001 — a store that cannot be asked answers nothing here, and says why
+            noted("warp2/ask/knowing.py:search_research", exc)
             return []
 
     def search_concepts(self, query: str, limit: int = 3) -> list:
-        """Search defined concepts in the Knowledge Graph matching terms."""
-        db = self._db()
-        if db is None:
-            return []
-        import re
-        STOPWORDS = {
-            "what", "is", "the", "how", "tell", "about", "for", "and", "can",
-            "you", "are", "does", "did", "from", "with", "this", "that", "there",
-            "which", "who", "whom", "whose", "why", "when", "where", "have", "has",
-            "had", "been", "being", "were", "was", "will", "would", "shall", "should",
-            "may", "might", "must", "could", "all", "any", "some", "someone", "something",
-            "nobody", "nothing", "anyone", "anything", "mention", "mentioned", "thing",
-            "things", "please", "help", "know", "said", "say", "well", "like"
-        }
-        words = [w for w in re.findall(r"\w+", str(query or "").lower())
-                 if len(w) >= 3 and w not in STOPWORDS]
+        """Search concepts whose definition or name holds one of the question's words.
+
+        Intention (BUILD_LOG 1656c): asked of the store's questions (the KG held small), not SQL on a view."""
+        words = self._words(query)
         if not words:
             return []
         try:
-            conds = " OR ".join(["f.value LIKE ?" for _ in words])
-            params = [f"%{w}%" for w in words]
-            sql = f"""
-                SELECT DISTINCT f.subject
-                FROM fact f
-                WHERE f.valid_to IS NULL
-                  AND f.subject LIKE 'concept:%'
-                  AND f.attr IN ('definition', 'name')
-                  AND ({conds})
-                LIMIT 10
-            """
-            rows = db.execute(sql, params).fetchall()
-            out = []
-            seen = set()
+            rows = self.store.facts(subject_begins="concept:", attrs=("definition", "name"), value_has_any=words,
+                                    limit=CONCEPTS_LOOKED_AT)
+            out, seen = [], set()
             for r in rows:
                 cid = r["subject"]
                 if cid in seen:
                     continue
                 seen.add(cid)
-                defn_row = db.execute(
-                    "SELECT value FROM fact WHERE valid_to IS NULL AND subject = ? AND attr = 'definition' LIMIT 1",
-                    (cid,)
-                ).fetchone()
-                name_row = db.execute(
-                    "SELECT value FROM fact WHERE valid_to IS NULL AND subject = ? AND attr = 'name' LIMIT 1",
-                    (cid,)
-                ).fetchone()
-                defn = dict(defn_row)["value"] if defn_row else ""
-                name = dict(name_row)["value"] if name_row else cid.replace("concept:", "").replace("_", " ").title()
+                defn = self._first_value(cid, "definition")
+                name = self._first_value(cid, "name") or cid.replace("concept:", "").replace("_", " ").title()
                 if defn or name:
                     out.append({"concept": cid, "name": name, "definition": defn})
                 if len(out) >= limit:
                     break
             return out
-        except Exception:
+        except Exception as exc:  # noqa: BLE001 — a store that cannot be asked answers nothing here, and says why
+            noted("warp2/ask/knowing.py:search_concepts", exc)
             return []
 
     def latest_findings(self, limit: int = 4) -> list:
-        """Return the most recent web research findings from the store."""
-        db = self._db()
-        if db is None:
-            return []
+        """Return the most recent web research findings from the store (newest first, by the fact's number)."""
         try:
-            rows = db.execute(
-                """
-                SELECT DISTINCT f.subject
-                FROM fact f
-                WHERE f.valid_to IS NULL AND f.subject LIKE 'finding:%' AND f.attr = 'summary'
-                ORDER BY f.rowid DESC
-                LIMIT ?
-                """,
-                (limit,)
-            ).fetchall()
-            out = []
-            for r in rows:
+            out, seen = [], set()
+            for r in self.store.facts(subject_begins="finding:", attr="summary", newest_first=True, limit=limit * 4):
                 fid = r["subject"]
-                q_row = db.execute("SELECT value FROM fact WHERE valid_to IS NULL AND subject = ? AND attr = 'question' LIMIT 1", (fid,)).fetchone()
-                s_row = db.execute("SELECT value FROM fact WHERE valid_to IS NULL AND subject = ? AND attr = 'summary' LIMIT 1", (fid,)).fetchone()
-                src_rows = db.execute("SELECT subject FROM fact WHERE valid_to IS NULL AND relation = 'supports' AND object = ? LIMIT 3", (fid,)).fetchall()
-                q = dict(q_row)["value"] if q_row else ""
-                s = dict(s_row)["value"] if s_row else ""
-                srcs = [dict(sr)["subject"] for sr in src_rows if dict(sr).get("subject")]
-                if s:
-                    out.append({"finding": fid, "question": q, "summary": s, "sources": srcs})
+                if fid in seen:
+                    continue
+                seen.add(fid)
+                summary = self._first_value(fid, "summary")
+                if summary:
+                    out.append({"finding": fid, "question": self._first_value(fid, "question"), "summary": summary,
+                                "sources": self._supporters(fid, 3)})
+                if len(out) >= limit:
+                    break
             return out
-        except Exception:
+        except Exception as exc:  # noqa: BLE001 — a store that cannot be asked answers nothing here, and says why
+            noted("warp2/ask/knowing.py:latest_findings", exc)
             return []
 
     def research_on_web(self, query: str, max_sources: int = 3) -> dict:

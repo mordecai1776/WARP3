@@ -1,7 +1,7 @@
-# WARP2/warp2/train/projects.py
+# WARP3/warp2/train/projects.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/projects.py
+#  Pathway   : WARP3/warp2/train/projects.py
 #  Used by   : warp2/train/runner.py, warp2/work/loop.py, callers.
 #  Uses      : (stdlib) hashlib, json, pathlib; warp2.util.
 #  Description:

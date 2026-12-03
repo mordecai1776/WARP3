@@ -1,7 +1,7 @@
-# WARP2/warp2/store/cookbook.py
+# WARP3/warp2/store/cookbook.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/store/cookbook.py
+#  Pathway   : WARP3/warp2/store/cookbook.py
 #  Used by   : warp2/store/context.py (a slice offers recipes alongside facts),
 #              warp2/work/loop.py (promotes what it proved, counts what served),
 #              warp2/run.py (`recipes`).
@@ -35,14 +35,14 @@ RECIPE = "recipe:"
 # What a recipe body may weigh. A recipe is an idiom, not a module — past this
 # it is a file somebody should read rather than a snippet somebody reaches for,
 # and offering it would spend a worker's whole window on one answer.
-MOST_BYTES = number("WARP2_RECIPE_MOST_BYTES", 8_000, minimum=1)
+MOST_BYTES = number("WARP3_RECIPE_MOST_BYTES", 8_000, minimum=1)
 
 # What a composite recipe body may weigh when combining multiple idioms into a pipeline.
-MOST_COMPOSITE_BYTES = number("WARP2_COMPOSITE_RECIPE_MOST_BYTES", 24_000, minimum=1)
+MOST_COMPOSITE_BYTES = number("WARP3_COMPOSITE_RECIPE_MOST_BYTES", 24_000, minimum=1)
 
 # How many recipes one slice may carry. Small on purpose: the point is the two
 # or three a worker would actually have reached for.
-OFFER_BUDGET = number("WARP2_RECIPE_OFFER_BUDGET", 3, minimum=1)
+OFFER_BUDGET = number("WARP3_RECIPE_OFFER_BUDGET", 3, minimum=1)
 
 # States a recipe can be in.
 SERVING = "serving"      # proven, and the bytes still match the proof

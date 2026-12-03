@@ -1,7 +1,7 @@
-# WARP2/warp2/makers/code_ways.py
+# WARP3/warp2/makers/code_ways.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/makers/code_ways.py
+#  Pathway   : WARP3/warp2/makers/code_ways.py
 #  Used by   : warp2/work/side/make_code.py (one new way tried a turn),
 #              warp2/makers/tests/test_code_is_fetched_written_tested_and_rewritten.py.
 #  Uses      : warp2/makers/{sandbox,code_tasks}.py; stdlib ast, time.

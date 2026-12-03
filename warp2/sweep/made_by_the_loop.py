@@ -1,7 +1,7 @@
-# WARP2/warp2/sweep/made_by_the_loop.py
+# WARP3/warp2/sweep/made_by_the_loop.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/sweep/made_by_the_loop.py
+#  Pathway   : WARP3/warp2/sweep/made_by_the_loop.py
 #  Used by   : warp2/sweep/work_sweep.py.
 #  Uses      : state/writes/writes/writes.jsonl (every write the loop made,
 #              with the bytes it left); stdlib hashlib, json, pathlib.

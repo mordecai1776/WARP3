@@ -1,7 +1,7 @@
-# WARP2/warp2/record/tests/test_bounds.py
+# WARP3/warp2/record/tests/test_bounds.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/record/tests/test_bounds.py
+#  Pathway   : WARP3/warp2/record/tests/test_bounds.py
 #  Used by   : pytest.
 #  Uses      : warp2/record/bounds.py, warp2/util.py.
 #  Description:
@@ -79,9 +79,9 @@ def test_bytes_and_text_condense_to_the_same_shape():
 def test_every_cap_can_be_set_by_the_user(monkeypatch):
     # Intention: Adaptive — a limit with no user setting behind it is the magic
     # number the file template forbids.
-    monkeypatch.setenv("WARP2_RECORD_MAX_VALUE_BYTES", "999")
-    assert bounds._cap("WARP2_RECORD_MAX_VALUE_BYTES", 4096) == 999
-    monkeypatch.setenv("WARP2_RECORD_MAX_VALUE_BYTES", "not a number")
-    assert bounds._cap("WARP2_RECORD_MAX_VALUE_BYTES", 4096) == 4096
-    monkeypatch.setenv("WARP2_RECORD_MAX_VALUE_BYTES", "4")
-    assert bounds._cap("WARP2_RECORD_MAX_VALUE_BYTES", 4096) == 256
+    monkeypatch.setenv("WARP3_RECORD_MAX_VALUE_BYTES", "999")
+    assert bounds._cap("WARP3_RECORD_MAX_VALUE_BYTES", 4096) == 999
+    monkeypatch.setenv("WARP3_RECORD_MAX_VALUE_BYTES", "not a number")
+    assert bounds._cap("WARP3_RECORD_MAX_VALUE_BYTES", 4096) == 4096
+    monkeypatch.setenv("WARP3_RECORD_MAX_VALUE_BYTES", "4")
+    assert bounds._cap("WARP3_RECORD_MAX_VALUE_BYTES", 4096) == 256

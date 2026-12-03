@@ -1,7 +1,7 @@
-# WARP2/projects/photogrammetry_to_blender_adoption/reconstruction_import.py
+# WARP3/projects/photogrammetry_to_blender_adoption/reconstruction_import.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/photogrammetry_to_blender_adoption/reconstruction_import.py
+#  Pathway   : WARP3/projects/photogrammetry_to_blender_adoption/reconstruction_import.py
 #  Used by   : nothing yet — it is new.
 #  Uses      : bpy, json, os, pathlib, shutil.
 #  Description:

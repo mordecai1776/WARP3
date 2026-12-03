@@ -1,4 +1,4 @@
-# WARP2/projects/centering_image/dedup.py
+# WARP3/projects/centering_image/dedup.py
 #
 # Mirror of warp2/ask/dedup.py for centering_image subsystem.
 from __future__ import annotations

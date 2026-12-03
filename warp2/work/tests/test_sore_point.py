@@ -1,7 +1,7 @@
-# WARP2/warp2/work/tests/test_sore_point.py
+# WARP3/warp2/work/tests/test_sore_point.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/tests/test_sore_point.py
+#  Pathway   : WARP3/warp2/work/tests/test_sore_point.py
 #  Used by   : pytest.
 #  Uses      : warp2/work/loop.py (sore_point), warp2/train/mistakes.py.
 #  Description:

@@ -1,7 +1,7 @@
-# WARP2/warp2/train/discovery.py
+# WARP3/warp2/train/discovery.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/discovery.py
+#  Pathway   : WARP3/warp2/train/discovery.py
 #  Used by   : warp2/work/loop.py (during quiet passes or after research/cooking),
 #              warp2/run.py (`skills discover`).
 #  Uses      : warp2/train/bible.py, warp2/store/store.py, warp2/util.py.
@@ -107,7 +107,7 @@ class SkillSeeker:
     def _discover_from_concepts(self, limit: int = 5) -> list[dict[str, Any]]:
         """Identify operational skills from verified research concepts and alternatives."""
         results: list[dict[str, Any]] = []
-        if self.store is None or getattr(self.store, "view", None) is None:
+        if self.store is None:
             return results
 
         # Intention: MASTERY FIRST, AND ONLY ON THE SOURCE THAT INVENTS.
@@ -130,12 +130,8 @@ class SkillSeeker:
 
         try:
             # Query concepts that carry a definition and are not already represented as skills
-            concept_rows = self.store.view.query(
-                "SELECT subject, value FROM fact "
-                "WHERE valid_to IS NULL AND subject LIKE 'concept:%' AND attr = 'definition' "
-                "ORDER BY id DESC "
-                "LIMIT 200"
-            )
+            concept_rows = self.store.facts(subject_begins="concept:", attr="definition", newest_first=True,
+                                            limit=200)   # fault: ok the newest 200, the bound the old reading had
         except Exception:
             return results
 
@@ -189,16 +185,12 @@ class SkillSeeker:
     def _discover_from_recipes(self, limit: int = 5) -> list[dict[str, Any]]:
         """Identify specialized idiom skills from proven cookbook recipes."""
         results: list[dict[str, Any]] = []
-        if self.store is None or getattr(self.store, "view", None) is None:
+        if self.store is None:
             return results
 
         try:
-            recipe_rows = self.store.view.query(
-                "SELECT subject, attr, value FROM fact "
-                "WHERE valid_to IS NULL AND subject LIKE 'recipe:%' "
-                "ORDER BY id DESC "
-                "LIMIT 200"
-            )
+            recipe_rows = self.store.facts(subject_begins="recipe:", newest_first=True,
+                                           limit=200)   # fault: ok the newest 200, the bound the old reading had
         except Exception:
             return results
 

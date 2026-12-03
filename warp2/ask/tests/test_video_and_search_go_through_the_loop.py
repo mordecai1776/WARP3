@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/tests/test_video_and_search_go_through_the_loop.py
+# WARP3/warp2/ask/tests/test_video_and_search_go_through_the_loop.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/tests/test_video_and_search_go_through_the_loop.py
+#  Pathway   : WARP3/warp2/ask/tests/test_video_and_search_go_through_the_loop.py
 #  Used by   : pytest.
 #  Uses      : warp2/ask/window.py (ActionCentre), warp2/ask/inbox.py,
 #              warp2/ask/taking.py, warp2/work/side/asked.py, warp2/work/loop.py,
@@ -80,7 +80,7 @@ def _loop_takes(tmp_path, monkeypatch, kind):
     from warp2.work.cadence import Cadence
     from warp2.work.loop import Loop
     from warp2.work.side.turns import SideTurns
-    monkeypatch.setenv("WARP2_ASKED_INLINE", "1")
+    monkeypatch.setenv("WARP3_ASKED_INLINE", "1")
     root = tmp_path / "tree"
     (root / "pkg").mkdir(parents=True)
     (root / "pkg" / "thing.py").write_text("# Intention: x.\ndef hold(n):\n    return n\n", encoding="utf-8")

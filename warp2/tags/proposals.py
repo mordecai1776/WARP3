@@ -1,7 +1,7 @@
-# WARP2/warp2/tags/proposals.py
+# WARP3/warp2/tags/proposals.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/tags/proposals.py
+#  Pathway   : WARP3/warp2/tags/proposals.py
 #  Used by   : warp2/work/side/tag_types.py (a turn in general training).
 #  Uses      : warp2/tags/{types,rules,families,dehydrate}.py,
 #              warp2/chat_learning/asking.py (ask, json_in),
@@ -31,6 +31,8 @@ from warp2.tags import rules as rule_forms
 from warp2.tags.families import FAMILIES
 
 ROLE = "tag_types"
+# Intention (BUILD_LOG 2471): how much of an unusable answer the proposals log keeps.
+ANSWER_KEPT = 2000
 
 ASK = (
     "A knowledge graph keeps everything as tags. Tag types are applied by code when their action happens.\n"
@@ -42,12 +44,33 @@ ASK = (
     "Answer only with JSON in this shape (fill in each <...>; do not copy the words in it):\n"
     '{{"name": "<a new name>", "family": "<one family above>", "when": {{"<a when word>": "<what it must be>"}}, '
     '"gives": {{"attr": "<the same new name>", "value": "<a value word>"}}, "why": "<what it helps find>"}}\n'
-    "The `when` words are exactly these five and no others: "
-    "attr (the attribute written, e.g. one named above), relation (the relation written, e.g. one named above), "
-    "subject_prefix (what the thing's name starts with, e.g. \"skill:\"), kind (the kind of event), "
-    "passed (true or false). Words like type, subject, value, context, related or similar are not allowed in `when`.\n"
-    "The `gives` value is exactly one of $value, $object, $attr, $kind, or a plain word or two; "
+    "The `when` words are exactly these and no others: {when_words}. Words like type, subject, context, related or "
+    "similar are not allowed in `when`.\n"
+    "The `gives` value is exactly one of {value_words}, or a plain word or two; "
     "nothing else that starts with $. A rule may not match the attribute it gives.")
+
+# Intention (2026-11-21, Claude's list item 8): what each `when` word means, said to the proposing model. The words
+# themselves come from rules.WHEN_KEYS - what code accepts - so the asking can never fall behind the rules again (it
+# had: build 1580 added operation, has_tag, lacks_tag, after, before and value, and the asking still named five).
+# A word with no meaning here is an error, never left out.
+WHEN_MEANINGS = {
+    "attr": "the attribute written, e.g. one named above",
+    "relation": "the relation written, e.g. one named above",
+    "value": "the value written",
+    "subject_prefix": "what the thing's name starts with, e.g. \"skill:\"",
+    "kind": "the kind of event",
+    "passed": "true or false",
+    "operation": "what was done to a file, e.g. create or modify (write means either)",
+    "has_tag": "a tag the thing already has",
+    "lacks_tag": "a tag the thing does not have",
+    "after": "a time the event is at or after",
+    "before": "a time the event is at or before",
+}
+
+
+def when_words() -> str:
+    """Intention: every `when` word code accepts, each with what it means."""
+    return ", ".join(f"{word} ({WHEN_MEANINGS[word]})" for word in rule_forms.WHEN_KEYS)
 
 JUDGE = (
     "A knowledge graph keeps everything as tags, applied by code. A model proposes this new tag type:\n{rule}\n"
@@ -72,12 +95,14 @@ def _after(store_dir) -> int:
 
 def seen(store, after: int) -> tuple:
     """Intention: (the attributes and relations written since `after`, with counts; the newest fact id)."""
-    rows = store.view.rows(
-        "SELECT COALESCE(attr, relation), COUNT(*), MAX(id) FROM fact WHERE id > ? AND valid_to IS NULL "
-        "AND subject NOT LIKE 'point:%' AND subject NOT LIKE 'phrase:%' AND subject NOT LIKE 'tag:%' "
-        "GROUP BY COALESCE(attr, relation) ORDER BY COUNT(*) DESC", (int(after),))
-    newest = max((int(r[2]) for r in rows), default=after)
-    return [(str(r[0]), int(r[1])) for r in rows], newest
+    # Intention (BUILD_LOG 1656c): asked of the KG held small - the live facts made after `after`, counted here.
+    counted: dict = {}
+    newest = int(after)
+    for row in store.facts(after_id=int(after), subject_not_begins=("point:", "phrase:", "tag:")):
+        name = str(row.get("attr") if row.get("attr") is not None else row.get("relation"))
+        counted[name] = counted.get(name, 0) + 1
+        newest = max(newest, int(row["id"]))
+    return sorted(counted.items(), key=lambda pair: -pair[1]), newest
 
 
 def most_of(got: list) -> list:
@@ -104,7 +129,8 @@ def ask_text(book, got: list) -> str:
     types = ", ".join(f"{t['name']} ({t['family']})" for t in book.types.values())
     return ASK.format(families="; ".join(f"{k}: {v}" for k, v in FAMILIES.items()), types=types,
                       taken=", ".join(sorted(book.types)) or "none",
-                      seen=", ".join(f"{name}: {n}" for name, n in most_of(got)))
+                      seen=", ".join(f"{name}: {n}" for name, n in most_of(got)),
+                      when_words=when_words(), value_words=", ".join(rule_forms.VALUES))
 
 
 def turn(store, fleet, book, ledger) -> dict:
@@ -124,10 +150,14 @@ def turn(store, fleet, book, ledger) -> dict:
     if not model:
         return {"did": "nothing", "why": "no model to propose"}
     types = ", ".join(f"{t['name']} ({t['family']})" for t in book.types.values())
-    said = json_in(ask(fleet, model, ask_text(book, got)), "{", "}")
+    answer = ask(fleet, model, ask_text(book, got))
+    said = json_in(answer, "{", "}")
     row = {"at_model": model, "after": newest}
     if not isinstance(said, dict) or not said.get("name"):
-        row.update(did="unusable", why="the answer was not a proposal")
+        # Intention (BUILD_LOG 2471): an unusable answer is kept as the model said it (its first ANSWER_KEPT
+        # characters), so why it was unusable can be measured - 13 of the last 20 turns were unusable and
+        # nothing showed what the model had said.
+        row.update(did="unusable", why="the answer was not a proposal", answer=str(answer or "")[:ANSWER_KEPT])
         played(ledger, ROLE, model, 0.0)
     else:
         name = "_".join(str(said["name"]).lower().split())

@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/picture_codes.py
+# WARP3/projects/behemoth_eye/eye/picture_codes.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/picture_codes.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/picture_codes.py
 #  Used by   : eye/warp_pictures.py (every painter lesson and every drawing).
 #  Uses      : numpy; (stdlib) hashlib.
 #  Description:

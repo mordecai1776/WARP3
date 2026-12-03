@@ -1,7 +1,7 @@
-# WARP2/warp2/make/agents/socratic.py
+# WARP3/warp2/make/agents/socratic.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/make/agents/socratic.py
+#  Pathway   : WARP3/warp2/make/agents/socratic.py
 #  Used by   : warp2/make/stage.py (the second step of every stage).
 #  Uses      : warp2/make/agents/{who,questions}.py.
 #  Description:

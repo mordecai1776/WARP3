@@ -1,7 +1,7 @@
-# WARP2/warp2/make/eye_lessons.py
+# WARP3/warp2/make/eye_lessons.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/make/eye_lessons.py
+#  Pathway   : WARP3/warp2/make/eye_lessons.py
 #  Used by   : warp2/work/side/make_eye.py (the general training phase).
 #  Uses      : warp2/make/{lessons,library,eye_makers}.py,
 #              projects/behemoth_eye/eye/warp_eye.py (EyeBook),
@@ -109,11 +109,17 @@ def teach(state_dir) -> dict:
         # taught is the judge's honest score, so it goes into the skills table, where practice finds it.
         if before and before["of"]:
             from warp2.makers.skills import note_skill
+            # Intention (BUILD_LOG 2494; Muse 2860): the table's judge rows name their series too, so the judge's
+            # standing is read from the measure-only rows alone, not one running number across the break.
             note_skill(state_dir, judge_name(level), "judge", before["right"] / before["of"],
-                       f"guessed {before['right']} of {before['of']} new stages right")
+                       f"guessed {before['right']} of {before['of']} new stages right", series=GUESS_SERIES)
         book.learn(judge_name(level), inputs, labels, list(VERDICTS), VECTOR, weights=weights)
         judged[level] = dict((v, labels.count(v)) for v in VERDICTS)
-        guesses[level] = {"before": before, "after": _guesses_right(book, judge_name(level), inputs, labels)}
+        # Intention (BUILD_LOG 2493; Muse 2858 "mark the break"): rows before 2491 were read with the asides on (the
+        # score taught the judge); from 2491 they are measure-only. Each row now names its series, so no one reads
+        # one line across the break. Old rows have no "series": they are the asides-on series.
+        guesses[level] = {"before": before, "after": _guesses_right(book, judge_name(level), inputs, labels),
+                          "series": GUESS_SERIES}
         # Intention (Andrew, 2026-11-08 20:24: "Make sure when it stops training that it keeps the training it had
         # already done"; BUILD_LOG 1453): kept after each level when a save is due by its measured cost.
         book.save()
@@ -152,6 +158,10 @@ def teach(state_dir) -> dict:
             "judge_guesses": guesses}
 
 
+# Intention (BUILD_LOG 2493): the name of the series the judge's before/after rows belong to since 2491.
+GUESS_SERIES = "measure_only_since_2491"
+
+
 def _guesses_right(book, part: str, inputs: list, labels: list) -> dict | None:
     """How many stages the judgement part guesses right: {"right", "of"}; None when it has no such part yet.
 
@@ -165,7 +175,9 @@ def _guesses_right(book, part: str, inputs: list, labels: list) -> dict | None:
     if tasks is None or part not in tasks():
         return None
     right = guessed = 0
-    for reading, label in zip(book.read(part, inputs), labels):
+    # Intention (BUILD_LOG 2491): counting guesses is a measure - the read sets nothing aside to teach the part.
+    from warp2.make.measure_read import measure_read
+    for reading, label in zip(measure_read(book, part, inputs), labels):
         yes, no = reading.get(VERDICTS[0]), reading.get(VERDICTS[1])
         if yes is None or no is None or (yes + no) <= 0:
             continue

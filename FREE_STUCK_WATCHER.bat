@@ -1,6 +1,6 @@
 @echo off
 REM ============================================================================
-REM  Pathway   : WARP2/FREE_STUCK_WATCHER.bat
+REM  Pathway   : WARP3/FREE_STUCK_WATCHER.bat
 REM  Used by   : Andrew, when Claude's report says the watcher is stuck.
 REM  Uses      : FREE_STUCK_WATCHER.ps1.
 REM  Description:
@@ -13,6 +13,6 @@ setlocal
 cd /d "%~dp0"
 PowerShell -NoProfile -ExecutionPolicy Bypass -File "%CD%\FREE_STUCK_WATCHER.ps1"
 echo.
-echo [WARP2] Done. You can close this window.
+echo [WARP3] Done. You can close this window.
 pause
 endlocal

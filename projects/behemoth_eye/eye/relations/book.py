@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/relations/book.py
+# WARP3/projects/behemoth_eye/eye/relations/book.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/relations/book.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/relations/book.py
 #  Used by   : eye/eye.py (Eye.concept_relations, Eye.action_relations —
 #              fed by both cascades, read when a part is used alone),
 #              eye/concept_cycle.py and eye/action_cycle.py (what fired how
@@ -78,6 +78,15 @@ class RelationBook:
         # Intention (2026-11-09): one read of both sets of sums for every mix
         # asked until something new is written (mixes.Readings).
         self._read = None
+        # Intention (BUILD_LOG 2296; Andrew 2026-11-26 21:36: memory "adaptive moment to moment"): the table and the
+        # readings are worked out from the sums and can be worked out again - 86 MB to 171 MB each at 4,700
+        # concepts, dozens in an open Eye (measured). The warp's room is told of them, so they are let go the
+        # moment memory is short. The Eye stays whole on its own: with no warp beside it, nothing is told.
+        try:
+            from warp2.room.lets_go import HOLDINGS
+            HOLDINGS.hold(self, RelationBook.worked_out_bytes, RelationBook.let_go_worked_out, "relation tables")
+        except ImportError:
+            pass
 
     def saw(self, strengths: dict, weight: float = 1.0, own: bool = False) -> float:
         """One set of looks: each active name's strength on each look. Its gap to what the Eye has, 0..1.
@@ -145,10 +154,35 @@ class RelationBook:
         return float((diff * weight).sum() / total) if total > 0 else 0.0
 
     def table(self) -> dict:
-        """Intention: every relation, read again only when something new has been written."""
-        if self._table is None:
-            self._table = readings(self.train)
-        return self._table
+        """Intention: every relation, read again only when something new has been written - or after it was let go
+        for memory (BUILD_LOG 2296). The table is taken once into a name of its own, so letting it go from another
+        thread in the middle never hands back nothing."""
+        table = self._table
+        if table is None:
+            table = readings(self.train)
+            self._table = table
+        return table
+
+    def worked_out_bytes(self) -> int:
+        """Intention (BUILD_LOG 2296): the bytes of what this book has worked out from its sums and can work out
+        again - the table of relations and the two readings."""
+        def size(thing, depth: int = 0) -> int:
+            if torch.is_tensor(thing):
+                return thing.element_size() * thing.nelement()
+            if depth > 3:
+                return 0
+            if isinstance(thing, dict):
+                return sum(size(v, depth + 1) for v in thing.values())
+            if isinstance(thing, (list, tuple)):
+                return sum(size(v, depth + 1) for v in thing)
+            return sum(size(v, depth + 1) for v in vars(thing).values()) if hasattr(thing, "__dict__") else 0
+        return size(self._table) + size(self._read)
+
+    def let_go_worked_out(self) -> None:
+        """Intention (BUILD_LOG 2296): what was worked out is dropped; the sums it came from are kept, and it is
+        worked out again the next time it is asked for."""
+        self._table = None
+        self._read = None
 
     def relation(self, a: str, b: str) -> dict:
         """Intention: every reading of how A goes with B, and which loads first; {} when they never shared a look."""
@@ -219,9 +253,11 @@ class RelationBook:
         The window's summary asks every name's mix in turn; before, each ask
         read both sets of sums again (2026-11-09).
         """
-        if self._read is None:
-            self._read = (Readings(self.train), Readings(self.held))
-        return self._read
+        read = self._read
+        if read is None:
+            read = (Readings(self.train), Readings(self.held))
+            self._read = read
+        return read
 
     def mix_each(self) -> dict:
         """Intention: every name's proven mix at once, from one read of the sums."""
@@ -257,6 +293,25 @@ class RelationBook:
             part.rename(old, new)
         self._table = None
         self._read = None
+
+    def only(self, names) -> list:
+        """Intention (BUILD_LOG 2292): the book holds only these names from now on; the names let go are given back.
+        Every relation among the names kept is kept exactly. For a side whose members changed: between BUILD_LOG
+        2253 and 2279 the action side's activation read every concept, so the action side's relations grew a row
+        and a column for each of ~4,700 concepts - 8 tables of 86 MB in every open Eye (measured in the runner,
+        2026-11-26) - for names that are not of that side."""
+        keep = {str(n) for n in names}
+        gone: list = []
+        for name in ("train", "held", "own", "order"):
+            part = getattr(self, name)
+            kept = [n for n in part.names if n in keep]
+            if len(kept) != len(part.names):
+                gone += [n for n in part.names if n not in keep]
+                setattr(self, name, part.block(kept))
+        if gone:
+            self._table = None
+            self._read = None
+        return sorted(set(gone))
 
     def kept(self) -> dict:
         """Intention: the whole book as plain data."""

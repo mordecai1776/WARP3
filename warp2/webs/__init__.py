@@ -1,7 +1,7 @@
-# WARP2/warp2/webs/__init__.py
+# WARP3/warp2/webs/__init__.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/webs/__init__.py
+#  Pathway   : WARP3/warp2/webs/__init__.py
 #  Used by   : warp2/work/side/assemble_webs.py, warp2/store/context.py, warp2/run.py,
 #              warp2/work/loop.py (use is recorded after each unit).
 #  Uses      : nothing itself — each file here is one small part.

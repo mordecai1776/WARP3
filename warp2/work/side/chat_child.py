@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/chat_child.py
+# WARP3/warp2/work/side/chat_child.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/chat_child.py
+#  Pathway   : WARP3/warp2/work/side/chat_child.py
 #  Used by   : warp2/work/side/chat.py (ChatStep.child),
 #              warp2/work/side/tests/test_the_chat_turn_runs_in_a_child.py.
 #  Uses      : warp2/models/roster.py (assemble — the same models the runner

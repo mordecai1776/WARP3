@@ -1,9 +1,11 @@
-# WARP2/warp2/work/side/capability.py
+# WARP3/warp2/work/side/capability.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/capability.py
+#  Pathway   : WARP3/warp2/work/side/capability.py
 #  Used by   : warp2/work/side/turns.py.
-#  Uses      : warp2/capability/tasks.py (ModelTasks — every task models are
+#  Uses      : warp2/capability/standing.py (the standing measure - a readable
+#              try re-measured at the same size, so there is a line to read),
+#              warp2/capability/tasks.py (ModelTasks — every task models are
 #              trained for), warp2/capability/trial.py (EyeTrial — one try),
 #              warp2/capability/notes.py (TaskNotes — how it did),
 #              warp2/capability/project_maker.py (a project when a task needs
@@ -21,7 +23,13 @@
 #    (warp2/capability/rate_check.py) goes to the KG too — the smallest
 #    standard that does the task, whether the Eye reaches it, how far behind,
 #    and what the Eye cost against it.
+#    (BUILD_LOG 2461) EVERY OTHER TURN IS A STANDING RE-MEASURE: the pair whose
+#    last measure is oldest, at the same examples, so each line fills in and
+#    the Eye's own curve can be read. Measured 2026-11-30: 177 tries, 51
+#    readable, nearly all on different datasets - 50 lines of one point each.
 #  User intention (Andrew):
+#    2026-11-30 16:25: "get it all done" - the first way to improve things was
+#    a standing measure, because without a line nothing else can be judged.
 #    2026-09-24: "it should look for anything a model has been trained to do
 #    and try to get the eye to do it and take notes on how it does" — and
 #    "if it needs to make a new project it should do so."
@@ -83,9 +91,9 @@ class CapabilityStep(Step):
         return (names[0] if names else ""), FIRST_TRY
 
     def body(self) -> dict:
-        """Intention: pick, try, note, tell the KG, open a project if it needs one, say what happened."""
+        """Intention: measure a standing pair again when one is due, else pick something new; then note it, tell
+        the KG, open a project if it needs one, and say what happened."""
         from warp2.capability.notes import TaskNotes
-        from warp2.capability.project_maker import needs_project, open_for
         from warp2.capability.tasks import ModelTasks
         from warp2.capability.trial import EyeTrial
         state = self.shared.state
@@ -95,6 +103,19 @@ class CapabilityStep(Step):
             return {"said": "the hub's list of tasks could not be had, and none was kept"}
         # Intention (2026-11-06; measured: 93 of 99 tries since 09-24 found no data): the first task with a dataset the
         # Eye can be shown (warp2/capability/readable.py); what was passed over is said once, not tried.
+        # Intention (BUILD_LOG 2461): a standing re-measure comes first when one is due - the same task, the same
+        # dataset, the same number of examples, so this measure can be set beside the last one. `due` alternates:
+        # it offers nothing when the last try on file was itself a re-measure, so new things keep being tried.
+        from warp2.capability import standing
+        again = standing.due(notes)
+        if again is not None:
+            task = {"id": again["task"], "label": again["task"]}
+            dataset, wanted = again["dataset"], int(again["wanted"])
+            note = EyeTrial(state, notes).run(task, dataset, wanted, seed=time.time_ns() % (2 ** 31))
+            note[standing.MARK] = True
+            note["line"] = standing.said(notes, again["task"], dataset, wanted)
+            note["rose"] = standing.rose(notes, again["task"], dataset, wanted)
+            return self._done(task, dataset, note, notes, standing_line=note["line"])
         from warp2.capability.readable import Pick
         pick = Pick(self, notes).choose(tasks)
         skipped = pick.get("skipped", [])
@@ -114,6 +135,14 @@ class CapabilityStep(Step):
                 note["settled"] = left
             if skipped:
                 note["passed_over"] = [f"{t} {d} ({w})" for t, d, w in skipped][:12]
+        return self._done(task, dataset, note, notes)
+
+    def _done(self, task: dict, dataset: str, note: dict, notes, standing_line: str = "") -> dict:
+        """Intention: what every try ends with, whichever way it was chosen (BUILD_LOG 2461) - the notes' summary,
+        the facts into the KG, a project when the task needs one, the line said in the thread, and what the step
+        hands back. `standing_line` is the pair's own curve, said when this try was a standing re-measure."""
+        from warp2.capability.project_maker import needs_project, open_for
+        state = self.shared.state
         summary = notes.summary(task["id"])
         loop = getattr(self.shared, "loop", None)
         store = getattr(loop, "store", None)
@@ -158,8 +187,10 @@ class CapabilityStep(Step):
             sg.sync_communications(relay_dir if relay_dir.is_dir() else (state / "relay_channel"))
         self.shared.tell(f"Eye on '{task.get('label') or task['id']}' ({dataset or 'no dataset'}): "
                          f"{note.get('said', '')}"
+                         + (f"; the line: {standing_line}" if standing_line else "")
                          + (f"; opened the project {made['project']}" if made.get("opened") else "")
                          + (f"; accepted {len(accepted_projects)} project capability(s)" if accepted_projects else ""),
                          task=task["id"])
         return {"task": task["id"], "dataset": dataset, "note": note, "summary": summary, "project": made,
-                "accepted_projects": accepted_projects}
+                "accepted_projects": accepted_projects,
+                "standing": bool(standing_line), "line": standing_line or None}

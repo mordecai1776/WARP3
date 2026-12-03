@@ -1,7 +1,7 @@
-# WARP2/warp2/models/still_here.py
+# WARP3/warp2/models/still_here.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/models/still_here.py
+#  Pathway   : WARP3/warp2/models/still_here.py
 #  Used by   : warp2/models/inference.py (the child that asks one model).
 #  Uses      : stdlib only (threading, time, urllib).
 #  Description:

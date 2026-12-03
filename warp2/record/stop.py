@@ -1,7 +1,7 @@
-# WARP2/warp2/record/stop.py
+# WARP3/warp2/record/stop.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/record/stop.py
+#  Pathway   : WARP3/warp2/record/stop.py
 #  Used by   : warp2/record/pathway.py (checked before every action),
 #              warp2/record/supervisor.py (a raised STOP kills the child).
 #  Uses      : warp2/util.py (atomic_write_bytes, ensure_dir, now_iso); stdlib
@@ -27,7 +27,7 @@ from pathlib import Path
 
 from warp2.util import atomic_write_bytes, ensure_dir, now_iso
 
-RUNTIME_ENV = "WARP2_RUNTIME_DIR"
+RUNTIME_ENV = "WARP3_RUNTIME_DIR"
 
 
 # Intention: the ONE resolver for volatile runtime state. Everything that is not
@@ -40,7 +40,7 @@ def runtime_dir() -> Path:
         return ensure_dir(Path(override))
     local = os.environ.get("LOCALAPPDATA")
     if local:
-        return ensure_dir(Path(local) / "WARP2")
+        return ensure_dir(Path(local) / "WARP3")
     return ensure_dir(Path(os.path.expanduser("~")) / ".local" / "state" / "warp2")
 
 

@@ -1,7 +1,7 @@
-# WARP2/warp2/research/look.py
+# WARP3/warp2/research/look.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/research/look.py
+#  Pathway   : WARP3/warp2/research/look.py
 #  Used by   : the loop, through a `research` unit of work.
 #  Uses      : warp2/research/need.py, warp2/record/evidence.py (the bytes that
 #              warp2/research/on_topic.py (how much a source is about its question, kept),
@@ -24,19 +24,24 @@ from warp2.research.need import Needs
 from warp2.settings import number
 from warp2.util import now_iso, sha256_hex
 from warp2.record.swallowed import noted
+from warp2.store import sureness
 
 # The most confidence a finding may carry. A verification receipt is the only
 # thing in this system that reaches the top, and research must not be able to
 # stand beside it — Andrew's rule, as a number rather than as a habit.
-MOST_CONFIDENCE = number("WARP2_RESEARCH_MOST_CONFIDENCE", 700, minimum=1)
+# Intention (BUILD_LOG 2510, Andrew 2026-12-01 21:27: "confidence should be measured not just size it should
+# be judged by many before and decisions"): THERE IS NO SETTING FOR HOW SURE A FINDING IS ANY MORE. This said
+# 700 for every source behind every finding and every concept drawn from one, judged or not, and it never
+# moved again. A new thing is now written at what its own grounding supports and not a step more
+# (warp2/store/sureness.py), and it rises only when enough judges have agreed on the same bytes.
 
 # How many sources one look may keep. WARP fetched 1,164 across 469 records and
 # 452 of them went to a registry of social-science trial pre-registrations.
-MOST_SOURCES = number("WARP2_RESEARCH_MOST_SOURCES", 5, minimum=1)
+MOST_SOURCES = number("WARP3_RESEARCH_MOST_SOURCES", 5, minimum=1)
 
 # The shortest a source's text may be and still be worth keeping. A page that
 # is a redirect, a cookie notice or an error is not a source.
-LEAST_CHARS = number("WARP2_RESEARCH_LEAST_CHARS", 400, minimum=1)
+LEAST_CHARS = number("WARP3_RESEARCH_LEAST_CHARS", 400, minimum=1)
 
 LIVE = "live"
 DEAD = "dead"
@@ -244,7 +249,7 @@ def _wikipedia_fetcher(question: str, max_results: int = 3, timeout: float = 3.0
               "gsrlimit": min(5, max(1, int(max_results))), "prop": "extracts|info",
               "exintro": 1, "explaintext": 1, "inprop": "url", "format": "json"}
     url = "https://en.wikipedia.org/w/api.php?" + _up.urlencode(params)
-    req = _ur.Request(url, headers={"User-Agent": "WARP2-Researcher/2.0"})
+    req = _ur.Request(url, headers={"User-Agent": "WARP3-Researcher/2.0"})
     try:
         with _ur.urlopen(req, timeout=timeout) as resp:
             data = _json.loads(resp.read(1024 * 1024).decode("utf-8", "replace"))
@@ -266,7 +271,7 @@ def _wikipedia_fetcher(question: str, max_results: int = 3, timeout: float = 3.0
         try:
             params["gsrsearch"] = q
             fallback_url = "https://en.wikipedia.org/w/api.php?" + _up.urlencode(params)
-            fallback_req = _ur.Request(fallback_url, headers={"User-Agent": "WARP2-Researcher/2.0"})
+            fallback_req = _ur.Request(fallback_url, headers={"User-Agent": "WARP3-Researcher/2.0"})
             with _ur.urlopen(fallback_req, timeout=timeout) as resp:
                 data = _json.loads(resp.read(1024 * 1024).decode("utf-8", "replace"))
             results = [{"url": page.get("fullurl", ""), "title": page.get("title", ""), "text": page.get("extract", "")}
@@ -537,7 +542,7 @@ class Look:
         # with 377,115 edges nobody can query.
         if about:
             self.store.assert_fact(finding, "supports", about,
-                                   confidence=int(MOST_CONFIDENCE))
+                                   confidence=sureness.unjudged(self.store, finding))
 
         # Intention: RESEARCH MUST SUBSTANTIVELY POPULATE THE KNOWLEDGE GRAPH.
         # Andrew: "it should be allowed to and want to do research that just
@@ -579,7 +584,7 @@ class Look:
             self.store.assert_fact(finding, "derives", cid)
             if about:
                 self.store.assert_fact(cid, "supports", about,
-                                       confidence=int(MOST_CONFIDENCE))
+                                       confidence=sureness.unjudged(self.store, cid))
                 if is_alternative:
                     self.store.assert_fact(cid, "has", attr="alternative_to", value=str(about))
 
@@ -588,12 +593,16 @@ class Look:
             for key in FIELDS:
                 if source.get(key):
                     self.store.assert_fact(source["url"], "has", attr=key, value=str(source[key]))
-            self.store.assert_fact(source["url"], "supports", finding,
-                                   confidence=int(MOST_CONFIDENCE))
             # The bytes that were actually read, by digest, so the claim can be
             # checked again without trusting anybody's memory of the page.
+            # Intention (2510): WRITTEN BEFORE THE EDGE, because the digest is what makes this source a proof on
+            # exact bytes - the grounding ladder reads content_digest as "proven" - and the edge's confidence is
+            # measured from what is known about the source at the moment it is written. Written after, the edge
+            # would have been measured against a source that had no bytes behind it yet.
             self.store.assert_fact(source["url"], "has", attr="content_digest",
                                    value=source.get("digest", ""))
+            self.store.assert_fact(source["url"], "supports", finding,
+                                   confidence=sureness.unjudged(self.store, source["url"]))
             # Intention (2026-09-25): how much the source is about the question
             # (on_topic.share), kept beside it for the review and for training.
             if source.get("on_topic") is not None:

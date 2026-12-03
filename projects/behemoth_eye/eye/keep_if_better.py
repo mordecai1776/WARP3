@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/keep_if_better.py
+# WARP3/projects/behemoth_eye/eye/keep_if_better.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/keep_if_better.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/keep_if_better.py
 #  Used by   : projects/behemoth_eye/eye/eye.py (Eye.train_set, Eye.block_set),
 #              projects/behemoth_eye/eye/warp_eye.py (the master's pass and
 #              practice in WarpEye.train_pending),

@@ -1,7 +1,7 @@
-# WARP2/warp2/gate/checks.py
+# WARP3/warp2/gate/checks.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/gate/checks.py
+#  Pathway   : WARP3/warp2/gate/checks.py
 #  Used by   : warp2/gate/contracts.py, which assembles them into contracts.
 #  Uses      : stdlib (ast, builtins, re); warp2/gate/clause.py;
 #              warp2/gate/{self_reads,placeholder_notes,calls_exist}.py (the
@@ -740,9 +740,9 @@ def _names_what_it_proves(code: str, ctx: dict) -> str:
 # week (`rerun_and_recovery.py` begins `import os`). A rule that is never
 # checked is a rule the machine cannot learn.
 def _the_target(ctx: dict) -> str:
-    """Intention: the path of the python file being written, from the WARP2 root; "" when no python file is named."""
+    """Intention: the path of the python file being written, from the WARP3 root; "" when no python file is named."""
     target = str((ctx or {}).get("target") or "").strip().replace("\\", "/")
-    target = target[len("WARP2/"):] if target.startswith("WARP2/") else target
+    target = target[len("WARP3/"):] if target.startswith("WARP3/") else target
     return target if target.endswith(".py") else ""
 
 
@@ -770,8 +770,8 @@ def _carries_its_header(code: str, ctx: dict) -> str:
 def _header_line(ctx: dict) -> str:
     """Intention: the clause SPEAKS the header to write, with this file's real path in it, in the tree's exact form."""
     target = _the_target(ctx) or "<this file's path>"
-    return (f"open the file with '# WARP2/{target}' on the first line, then a header comment "
-            f"with these fields: 'Pathway   : WARP2/{target}', 'Used by   :', 'Uses      :', "
+    return (f"open the file with '# WARP3/{target}' on the first line, then a header comment "
+            f"with these fields: 'Pathway   : WARP3/{target}', 'Used by   :', 'Uses      :', "
             "'Description:' and 'User intention'")
 
 
@@ -854,8 +854,8 @@ DOES_SOMETHING = Clause("returns_more_than_input",
 USES_PARAMETERS = Clause("uses_every_parameter", "use every parameter you declare",
                          _uses_every_parameter, passes=_GOOD,
                          fails="def hold(number, context):\n    return number + 1\n")
-_HEADER_EXAMPLE = ("# WARP2/projects/thing/hold.py\n#\n"
-                   "#  Pathway   : WARP2/projects/thing/hold.py\n"
+_HEADER_EXAMPLE = ("# WARP3/projects/thing/hold.py\n#\n"
+                   "#  Pathway   : WARP3/projects/thing/hold.py\n"
                    "#  Used by   : projects/thing/run.py.\n"
                    "#  Uses      : nothing.\n"
                    "#  Description: holds a number at one or above.\n"

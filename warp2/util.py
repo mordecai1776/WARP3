@@ -1,7 +1,7 @@
-# WARP2/warp2/util.py
+# WARP3/warp2/util.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/util.py
+#  Pathway   : WARP3/warp2/util.py
 #  Used by   : warp2/record/chain.py, warp2/record/bounds.py, and every other
 #              module that needs a timestamp, a canonical form, a digest, or a
 #              write that cannot leave a half-file behind.

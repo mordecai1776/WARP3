@@ -1,7 +1,7 @@
-# WARP2/warp2/store/action/graph.py
+# WARP3/warp2/store/action/graph.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/store/action/graph.py
+#  Pathway   : WARP3/warp2/store/action/graph.py
 #  Used by   : warp2/store/action/{memory,seeds,induction,motifs,validation,
 #              separation,persist}.py.
 #  Uses      : warp2/store/action/edge.py, warp2/util.py.

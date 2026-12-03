@@ -1,4 +1,4 @@
-# WARP2/warp2/train/tests/test_image_focus.py
+# WARP3/warp2/train/tests/test_image_focus.py
 # Pathway   : warp2/train/tests/test_image_focus.py
 # Used by   : pytest.
 # Uses      : training focus, TrainingRunner, Step; stdlib.

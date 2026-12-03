@@ -1,7 +1,7 @@
-# WARP2/warp2/app/chat_centre.py
+# WARP3/warp2/app/chat_centre.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/app/chat_centre.py
+#  Pathway   : WARP3/warp2/app/chat_centre.py
 #  Used by   : warp2/app/pages/{chat,pictures,games}.py.
 #  Uses      : warp2/ask/window.py (ActionCentre — every rule of the
 #              conversation, the approvals, the pictures and games, kept as

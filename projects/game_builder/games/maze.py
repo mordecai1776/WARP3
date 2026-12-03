@@ -1,7 +1,7 @@
-# WARP2/projects/game_builder/games/maze.py
+# WARP3/projects/game_builder/games/maze.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/game_builder/games/maze.py
+#  Pathway   : WARP3/projects/game_builder/games/maze.py
 #  Used by   : projects/game_builder/library.py, projects/game_player/coded_arena.py.
 #  Uses      : random.
 #  Description:
@@ -29,7 +29,7 @@ MAX_STEPS = 50
 
 
 class Game:
-    """Arcade maze game conforming strictly to the WARP2 game interface."""
+    """Arcade maze game conforming strictly to the WARP3 game interface."""
 
     def __init__(self, seed: int = 0) -> None:
         self._rng = random.Random(seed)

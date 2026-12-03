@@ -1,7 +1,7 @@
-# WARP2/warp2/record/receipts.py
+# WARP3/warp2/record/receipts.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/record/receipts.py
+#  Pathway   : WARP3/warp2/record/receipts.py
 #  Used by   : warp2/record/resume.py (asks what has already been done),
 #              warp2/record/pathway.py (records intent and effect around every
 #              mutation).

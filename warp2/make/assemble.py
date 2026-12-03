@@ -1,7 +1,7 @@
-# WARP2/warp2/make/assemble.py
+# WARP3/warp2/make/assemble.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/make/assemble.py
+#  Pathway   : WARP3/warp2/make/assemble.py
 #  Used by   : warp2/make/cycle.py (when every part has passed).
 #  Uses      : warp2/parts/{imports_fill,header_write}.py through the
 #              worker's PartsBuilder — the same imports and header the parts

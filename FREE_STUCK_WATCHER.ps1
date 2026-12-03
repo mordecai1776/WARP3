@@ -1,8 +1,8 @@
 # ============================================================================
-#  Pathway   : WARP2/FREE_STUCK_WATCHER.ps1
+#  Pathway   : WARP3/FREE_STUCK_WATCHER.ps1
 #  Used by   : FREE_STUCK_WATCHER.bat.
 #  Uses      : state/control/watcher.beat; Win32_Process; the scheduled task
-#              'WARP2 Restart Watcher' (INSTALL_RESTART_WATCHER.ps1); the
+#              'WARP3 Restart Watcher' (INSTALL_RESTART_WATCHER.ps1); the
 #              Task Scheduler and System event logs (why it may have gone),
 #              including low-memory rows, each process's chain of parents, and
 #              the task's overlap rule and triggers.
@@ -17,7 +17,7 @@
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path -LiteralPath $PSScriptRoot).Path
 $beat = Join-Path $root 'state\control\watcher.beat'
-$taskName = 'WARP2 Restart Watcher'
+$taskName = 'WARP3 Restart Watcher'
 
 # Intention: read the beat as (pid, age in seconds); a missing or broken beat reads as very old.
 function Read-Beat {

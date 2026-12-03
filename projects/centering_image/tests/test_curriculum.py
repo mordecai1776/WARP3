@@ -1,5 +1,5 @@
-# WARP2/projects/centering_image/tests/test_curriculum.py
-# Pathway   : WARP2/projects/centering_image/tests/test_curriculum.py
+# WARP3/projects/centering_image/tests/test_curriculum.py
+# Pathway   : WARP3/projects/centering_image/tests/test_curriculum.py
 # Used by   :
 # Uses      :
 # Description:

@@ -1,7 +1,7 @@
-# WARP2/warp2/tags/dehydrated/tests/test_dehydrated_lane.py
+# WARP3/warp2/tags/dehydrated/tests/test_dehydrated_lane.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/tags/dehydrated/tests/test_dehydrated_lane.py
+#  Pathway   : WARP3/warp2/tags/dehydrated/tests/test_dehydrated_lane.py
 #  Used by   : pytest (run_tests.py), CHECK_FIXES.bat.
 #  Uses      : warp2/tags/dehydrated/*; warp2/tags/lane.py (TagLane - a real
 #              lane to write small); warp2/tags/facts.py.
@@ -201,3 +201,18 @@ def test_web_tag_design_search_measures_gain_and_time_and_keeps_exact_winner(tmp
     by_name = {d["name"]: d for d in report["designs"]}
     assert by_name["near_commons"]["total_bytes"] <= by_name["settled_50"]["total_bytes"]
     assert chosen_design(tags)["name"] == report["chosen"]["name"]
+
+
+def test_a_run_with_a_segment_to_do_always_does_one_however_short_its_time(tmp_path):
+    """BUILD_LOG 2388: a turn shorter than the reading of the book wrote no segment at all - with 184 done the book
+    took about 50 s to read, the turn was 30 s, and two closed segments stayed plain for 39 hours (2026-11-27/28)."""
+    tags, originals = _lane(tmp_path)
+    first = WholeLane(tags, say=lambda text: None).run(seconds=1e-9)          # no time at all: still one segment
+    assert first["done"] == 1 and first["left"] == 2, first
+    second = WholeLane(tags, say=lambda text: None).run(seconds=1e-9)         # and the next turn the next one
+    assert second["done"] == 2 and second["left"] == 1, second
+    lane = WholeLane(tags, say=lambda text: None)
+    assert lane.run()["done"] == 3
+    for name, raw in originals.items():
+        assert b"".join(lane.read(name)) == raw
+

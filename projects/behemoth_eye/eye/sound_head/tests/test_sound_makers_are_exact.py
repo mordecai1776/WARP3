@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/sound_head/tests/test_sound_makers_are_exact.py
+# WARP3/projects/behemoth_eye/eye/sound_head/tests/test_sound_makers_are_exact.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/sound_head/tests/test_sound_makers_are_exact.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/sound_head/tests/test_sound_makers_are_exact.py
 #  Used by   : pytest (warp2/run_tests.py).
 #  Uses      : eye/sound_head/makers.py, eye/sound_head/reading.py, eye/sound_head/showing.py.
 #  Description: every sound maker makes a sound of the same shape, the same every time, different from the truth at

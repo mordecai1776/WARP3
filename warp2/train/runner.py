@@ -1,7 +1,7 @@
-# WARP2/warp2/train/runner.py
+# WARP3/warp2/train/runner.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/runner.py
+#  Pathway   : WARP3/warp2/train/runner.py
 #  Used by   : warp2/run.py (train commands), warp2/train/__init__.py, callers.
 #  Uses      : warp2.models.harvest (Harvest), warp2.util, warp2/models/free_card.py
 #              (Ollama puts its models down before a round),
@@ -46,7 +46,7 @@ DEFAULT_BASE = "qwen3-1.7b"
 # IMPORT — taking down everything that imports this module, the loop's own
 # `run()` among them. That is precisely what settings.py was built after: a
 # reader used for the wrong kind of number, silently.
-NEGATIVE_LOSS_CEILING = fraction("WARP2_NEGATIVE_LOSS_CEILING", 4.0, minimum=0.0)
+NEGATIVE_LOSS_CEILING = fraction("WARP3_NEGATIVE_LOSS_CEILING", 4.0, minimum=0.0)
 
 # Intention: TRAINING IS THE LONGEST THING THIS MACHINE DOES, AND IT IS NOT
 # BOUNDED BY A CLOCK. This was `TRAIN_SECONDS = 600`, a fixed timeout in a tree
@@ -65,7 +65,7 @@ NEGATIVE_LOSS_CEILING = fraction("WARP2_NEGATIVE_LOSS_CEILING", 4.0, minimum=0.0
 # printing steps is alive however long it takes; one that has printed nothing
 # for this long is stuck. That is a bound that cannot cut an honest run short,
 # which is the difference between a limit and a design.
-TRAIN_QUIET_SECONDS = fraction("WARP2_TRAIN_QUIET_SECONDS", 300.0, minimum=30.0)
+TRAIN_QUIET_SECONDS = fraction("WARP3_TRAIN_QUIET_SECONDS", 300.0, minimum=30.0)
 
 # How much of the benchmark a model must actually pass before it is let into
 # the roster.
@@ -92,7 +92,7 @@ TRAIN_QUIET_SECONDS = fraction("WARP2_TRAIN_QUIET_SECONDS", 300.0, minimum=30.0)
 # "we switched from a schema where it was proving them all to a schema where
 # it just used the best ones that it had." graduated() now promotes a round
 # that beat what it replaces; this is kept only so old settings still read.
-GRADUATE_AT = fraction("WARP2_GRADUATE_PASS_RATE", 1.0, minimum=0.0)
+GRADUATE_AT = fraction("WARP3_GRADUATE_PASS_RATE", 1.0, minimum=0.0)
 
 
 

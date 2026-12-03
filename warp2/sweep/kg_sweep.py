@@ -1,10 +1,19 @@
-# WARP2/warp2/sweep/kg_sweep.py
+# WARP3/warp2/sweep/kg_sweep.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/sweep/kg_sweep.py
+#  Pathway   : WARP3/warp2/sweep/kg_sweep.py
 #  Used by   : warp2/work/side/doctor.py, warp2/run.py (`sweep`).
 #  Uses      : warp2/store/store.py (current, pairs, invalidate — a fact is
-#              marked untrue with its reason, never deleted), warp2/make/
+#              marked untrue with its reason, never deleted),
+#              warp2/store/retiring.py (may_go — the gate: a user intention is
+#              never retired, gathered data only when it tells nothing others
+#              do not),
+#              warp2/store/calibration.py (reckon — what each judge said against
+#              what turned out to be true, onto that model's own score),
+#              warp2/store/sureness.py (grade_what_is_judged — the verdict put on
+#              the grade, which is what reaches a model's context; measure_again —
+#              the old unmeasured magnitudes restated),
+#              warp2/make/
 #              {judges,scoring,agents/*}.py (the prompts, and every model
 #              judging), warp2/sweep/seen.py.
 #  Description:
@@ -21,15 +30,22 @@
 #    record keeps them, and they can be put back.
 #  User intention (Andrew, 2026-09-24): "a doctor sweep of the work and the kg
 #    to get rid of slop." Chose: mark untrue, keep the history.
+#  2026-11-17 (BUILD_LOG 1714): the judges see the state here, as everywhere
+#    else they judge; a batch judged wrong is also noted as a mistake.
 # ============================================================================
 from __future__ import annotations
 
 import re
+import time
 
+from warp2.record.swallowed import noted
 from warp2.sweep.seen import Seen, looks_of
 
 # Intention: the relations a concept is linked by, as the KG agents write them.
 LINKS = ("contains", "depends_on", "supports", "contradicts", "defines", "triggers", "derives")
+
+# Intention: how many concepts a batch holds when nothing can say what the models can take - only then.
+A_HANDFUL = 10  # fault: ok no room could be read, so a few is the one honest guess
 
 
 # Intention: prompts the warp used before and no longer does — still its own
@@ -72,8 +88,14 @@ def _linked(store) -> set:
     return found
 
 
-def take_out(store, cid: str, why: str) -> int:
-    """Intention: every current fact about the concept, and every link to it, marked untrue."""
+def take_out(store, cid: str, why: str, say=None) -> int:
+    """Intention: every current fact about the concept, and every link to it, marked untrue - UNLESS THE RETIRING
+    GATE REFUSES IT (warp2/store/retiring.py, BUILD_LOG 2509). A user intention is never taken out, and gathered
+    data or research is taken out only when every statement it makes is also made by something else kept. A
+    refusal writes nothing and is stated on the thing itself, so the reason is in the KG."""
+    from warp2.store.retiring import may_go
+    if not may_go(store, cid, say):
+        return 0
     count = 0
     for fact in store.current(subject=cid) + store.current(obj=cid):
         store.invalidate(str(fact["key"]), reason=f"kg sweep: {why}")
@@ -96,13 +118,22 @@ def by_code(store, apply: bool = True) -> dict:
             echoes.append(cid)
         elif cid not in linked and not store.current(subject=cid, attr="definition"):
             orphans.append(cid)
-    taken = 0
+    taken, refused = 0, []
     if apply:
         for cid in echoes:
-            taken += take_out(store, cid, "an echo of the warp's own prompt, not a concept")
+            got = take_out(store, cid, "an echo of the warp's own prompt, not a concept")
+            taken += got
+            if not got:
+                refused.append(cid)
         for cid in orphans:
-            taken += take_out(store, cid, "an orphan: a name with no definition and no link")
-    return {"concepts": len(concepts), "echoes": echoes, "orphans": orphans, "facts_taken_out": taken}
+            got = take_out(store, cid, "an orphan: a name with no definition and no link")
+            taken += got
+            if not got:
+                refused.append(cid)
+    # Intention (2509): what the gate refused is said here too, so a sweep that took nothing says why rather than
+    # looking as though it found nothing.
+    return {"concepts": len(concepts), "echoes": echoes, "orphans": orphans, "facts_taken_out": taken,
+            "the_gate_refused": refused}
 
 
 def _line(store, cid: str, name: str) -> str:
@@ -114,11 +145,41 @@ def _line(store, cid: str, name: str) -> str:
             + (f" (links: {'; '.join(links[:6])})" if links else ""))
 
 
-def by_models(state, store, fleet, ledger, room: int = 0) -> dict:
-    """Intention: the newest unjudged concepts, a batch that fits the room, judged by every model."""
-    from warp2.make.judges import Judges
+def _keep_the_readings(store, batch: list, verdict: dict) -> int:
+    """Intention (2524): one judgement per judge per thing - its own sureness that THAT thing is right, and the
+    exact line it read. A judge that called the item wrong is recorded as that much UNsure of it; one that did not
+    is recorded at its own score. How many readings were written."""
+    from warp2.integrity.agree import Agreement
+    said = Agreement(store)
+    wrote = 0
+    for at, (cid, line) in enumerate(batch, start=1):
+        for model, score in (verdict.get("by") or {}).items():
+            called_wrong = at in set((verdict.get("wrong_by") or {}).get(model) or [])
+            sure = (1.0 - float(score)) if called_wrong else float(score)
+            try:
+                # Intention: the reason is given whole; how much of it is kept is agree.py's own rule, said in
+                # one place there and not again here.
+                said.judged(cid, model, int(round(sure * 1000.0)), saw=line.encode("utf-8"),
+                            why=(verdict.get("why") or {}).get(model, ""))
+                wrote += 1
+            except Exception as exc:  # fault: ok a judge that already scored these exact bytes is not recorded twice
+                noted("warp2/sweep/kg_sweep.py:_keep_the_readings", exc)
+    return wrote
+
+
+def waiting_to_be_judged(state, store) -> int:
+    """Intention (BUILD_LOG 2525): how many concepts have not been judged AS THEY LOOK NOW - what the step reads to
+    say whether its own work is piling up. Counted off the same two things the judging itself reads, so there is
+    one answer and not two."""
     seen = Seen(state, "kg_judged")
-    concepts = _concepts(store)
+    return sum(1 for cid, row in _concepts(store).items()
+               if seen.fresh(cid, looks_of(_line(store, cid, row["name"]))))
+
+
+def _a_batch(store, seen, concepts: dict, room: int) -> list:
+    """Intention: the next batch of concepts nobody has judged as they look now - as many as the room the models
+    can really take allows, newest first. The room comes from the models' own prompt window (doctor.py); only when
+    nothing can say what that is does it fall back to a handful."""
     batch, used = [], 0
     for cid, row in sorted(concepts.items(), key=lambda kv: kv[1]["at"], reverse=True):
         line = _line(store, cid, row["name"])
@@ -128,23 +189,88 @@ def by_models(state, store, fleet, ledger, room: int = 0) -> dict:
             break
         batch.append((cid, line))
         used += len(line) + 3
-        if not room and len(batch) >= 10:
+        if not room and len(batch) >= A_HANDFUL:
             break
-    if not batch:
-        return {"did": "nothing", "why": "every concept has been judged as it is"}
+    return batch
+
+
+def by_models(state, store, fleet, ledger, room: int = 0, seconds: float = 0.0) -> dict:
+    """Intention: the newest unjudged concepts judged by every model - BATCH AFTER BATCH WHILE THE TURN HAS TIME
+    (BUILD_LOG 2525).
+    WHY: measured 2026-12-02, the KG held 2,407 named concepts and this judged ONE batch per turn, on every OTHER
+    turn of a step that comes round about once a day. That is months to go over the KG once, and the judging is
+    what the grade, the confidence and every judge's own score all rest on. Nothing about one batch was wrong; one
+    batch was the whole of it. So the turn now keeps going while it has time, and the concepts are read ONCE for
+    the whole turn rather than once a batch. With no seconds given it does exactly one batch, as before."""
+    from warp2.make.judges import Judges
+    from warp2.store import calibration, sureness
+    began = time.monotonic()
+    seen = Seen(state, "kg_judged")
+    concepts = _concepts(store)
+    rounds, judged_now, taken_all, refused_all, readings = 0, 0, [], [], 0
+    while True:
+        batch = _a_batch(store, seen, concepts, room)
+        if not batch:
+            break
+        rounds += 1
+        judged_now += len(batch)
+        answer = _one_batch(state, store, fleet, ledger, seen, batch)
+        taken_all += answer["taken_out"]
+        refused_all += answer["the_gate_refused"]
+        readings += answer["readings"]
+        if seconds <= 0.0 or time.monotonic() - began >= float(seconds):
+            break
+    seen.save()
+    # Intention: the three upkeep jobs once for the whole turn, not once a batch - each is a read of the store.
+    reckoned = calibration.reckon(store, ledger, most=max(judged_now, 1))
+    graded = sureness.grade_what_is_judged(store, ledger, most=max(judged_now, 1))
+    remeasured = sureness.measure_again(store, ledger, most=max(judged_now, 1))
+    if not rounds:
+        return {"did": "nothing", "why": "every concept has been judged as it looks now", "reckoned": reckoned,
+                "graded": graded, "remeasured": remeasured}
+    return {"did": "judged", "judged": judged_now, "batches": rounds, "readings": readings,
+            "taken_out": taken_all, "the_gate_refused": refused_all, "reckoned": reckoned, "graded": graded,
+            "remeasured": remeasured, "seconds": round(time.monotonic() - began, 1)}
+
+
+def _one_batch(state, store, fleet, ledger, seen, batch: list) -> dict:
+    """Intention: one batch asked of every model, each judge's reading written down, and what the panel's weight
+    called wrong taken out (through the retiring gate). What it came to."""
+    from warp2.make.judges import Judges
+    # Intention (BUILD_LOG 2511, Andrew 2026-12-01 21:47: "confidence should be tested to reality and affect a
+    # models personal score"): THIS TURN PAYS FOR THE LAST VERDICTS BEFORE IT MAKES NEW ONES. Everything already
+    # judged whose reality has settled since - proven, or taken out of the KG with nothing true of it any more -
+    # is compared with what each judge said about it, and the difference goes on that model's own score. This is
+    # the right turn for it: the judges' own, already holding the store and the ledger.
+    # AS MANY AS THIS TURN IS ABOUT TO JUDGE, and at least one so the work always moves on. The two then run in
+    # step - a verdict made is a verdict paid for - and no number here is chosen. It is bounded at all because
+    # reading every judge of one thing is a read of the store, so a backlog paid in one go would be a scan a
+    # thing (agree.Agreement.on).
     answer = "\n".join(f"{at}. {line}" for at, (_cid, line) in enumerate(batch, start=1))
-    verdict = Judges(fleet, ledger).judge(
+    # Intention (BUILD_LOG 1714): the judges are given the state here too, as staging, the agents' review, the
+    # whole-file evaluation and practice give it (1713) - so each judge's sight (1708) counts in this verdict.
+    verdict = Judges(fleet, ledger, state_dir=state).judge(
         "kg", "concepts in the knowledge graph, each with its definition and links", answer,
         ["each item is a real concept, not a phrase copied from somewhere",
          "each definition is true", "each link is true"], everyone=True)
-    taken = []
+    # Intention (BUILD_LOG 2524, measured 2026-12-02): EACH JUDGE'S OWN READING OF EACH THING, WRITTEN DOWN.
+    # Until now the panel's verdict was used and thrown away: of 673 judgements in the live KG, every one was
+    # signed "twin", and all 196 things that had been judged rested on a SINGLE reading - so nothing in the store
+    # had ever been judged by many, agreement could never be measured, the grade could never be conferred and no
+    # judge could ever be scored against reality. The panel reads each thing's own line, so each judge's reading
+    # is recorded against THAT thing and against the bytes it actually read, which is what agree.py groups by.
+    readings = _keep_the_readings(store, batch, verdict)
+    taken, refused = [], []
     if verdict["by"]:
         for at in verdict["wrong_items"]:
             if 1 <= at <= len(batch):
                 cid = batch[at - 1][0]
-                take_out(store, cid, f"judged wrong by the models (item {at} of a batch of {len(batch)})")
-                taken.append(cid)
+                # Intention (2509): a judge calling something wrong is not enough to take out a user intention or a
+                # piece of gathered data that still tells something others do not. The gate answers first.
+                if take_out(store, cid, f"judged wrong by the models (item {at} of a batch of {len(batch)})"):
+                    taken.append(cid)
+                else:
+                    refused.append(cid)
     for cid, line in batch:
         seen.looked(cid, looks_of(line), "taken out" if cid in taken else "kept")
-    seen.save()
-    return {"did": "judged", "judged": len(batch), "taken_out": taken, "score": verdict["score"]}
+    return {"taken_out": taken, "the_gate_refused": refused, "readings": readings, "score": verdict["score"]}

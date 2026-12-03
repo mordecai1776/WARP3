@@ -1,7 +1,7 @@
-# WARP2/warp2/app/parts/chart.py
+# WARP3/warp2/app/parts/chart.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/app/parts/chart.py
+#  Pathway   : WARP3/warp2/app/parts/chart.py
 #  Used by   : warp2/app/pages/{home,activity,models}.py.
 #  Uses      : pyqtgraph (fast live plots, drawn on the GPU when OpenGL is
 #              there), warp2/app/theme.py.

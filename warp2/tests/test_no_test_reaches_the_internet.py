@@ -1,7 +1,7 @@
-# WARP2/warp2/tests/test_no_test_reaches_the_internet.py
+# WARP3/warp2/tests/test_no_test_reaches_the_internet.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/tests/test_no_test_reaches_the_internet.py
+#  Pathway   : WARP3/warp2/tests/test_no_test_reaches_the_internet.py
 #  Used by   : pytest (RUN_TESTS.bat).
 #  Uses      : conftest.py (the offline fixture every test runs under).
 #  Description:

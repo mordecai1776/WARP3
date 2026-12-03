@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/wise_men.py
+# WARP3/warp2/work/side/wise_men.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/wise_men.py
+#  Pathway   : WARP3/warp2/work/side/wise_men.py
 #  Used by   : warp2/work/side/turns.py (ORDER).
 #  Uses      : warp2/wise_men/rounds.py (WiseRound), warp2/models/roster.py
 #              (read — who is legacy), the loop's fleet, the shared

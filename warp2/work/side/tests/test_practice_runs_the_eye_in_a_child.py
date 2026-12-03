@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/tests/test_practice_runs_the_eye_in_a_child.py
+# WARP3/warp2/work/side/tests/test_practice_runs_the_eye_in_a_child.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/tests/test_practice_runs_the_eye_in_a_child.py
+#  Pathway   : WARP3/warp2/work/side/tests/test_practice_runs_the_eye_in_a_child.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : warp2/work/side/practice.py (PracticeStep), warp2/work/side/practice_child.py
 #              (EyeLevels, PracticeEyeInChild), warp2/make/practice.py (turn).
@@ -38,7 +38,7 @@ def world(tmp_path, monkeypatch):
                              loop=SimpleNamespace(store=None, fleet=None, queue=None),
                              tell=lambda text, **kw: told.append(text))
     monkeypatch.setattr(make_practice, "_passed_at", lambda state, level: [{"x": 1}] if level != "empty" else [])
-    monkeypatch.delenv("WARP2_PRACTICE_INLINE", raising=False)
+    monkeypatch.delenv("WARP3_PRACTICE_INLINE", raising=False)
     return SimpleNamespace(step=PracticeStep(shared), told=told, monkeypatch=monkeypatch)
 
 
@@ -103,7 +103,7 @@ def test_when_the_eye_had_nothing_the_runner_goes_on_with_the_rest(world):
 
 
 def test_the_old_way_still_runs_inline_when_asked(world):
-    """Intention: WARP2_PRACTICE_INLINE=1 keeps it all in the runner."""
+    """Intention: WARP3_PRACTICE_INLINE=1 keeps it all in the runner."""
     _needs(world.monkeypatch, [EYE])
-    world.monkeypatch.setenv("WARP2_PRACTICE_INLINE", "1")
+    world.monkeypatch.setenv("WARP3_PRACTICE_INLINE", "1")
     assert world.step.child() is None

@@ -1,7 +1,7 @@
-# WARP2/projects/image_video_to_blender/geometry_texture_validation.py
+# WARP3/projects/image_video_to_blender/geometry_texture_validation.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/image_video_to_blender/geometry_texture_validation.py
+#  Pathway   : WARP3/projects/image_video_to_blender/geometry_texture_validation.py
 #  Used by   : nothing yet — it is new.
 #  Uses      : math, typing.
 #  Description:

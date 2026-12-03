@@ -1,7 +1,7 @@
-# WARP2/warp2/models/tests/test_leases.py
+# WARP3/warp2/models/tests/test_leases.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/models/tests/test_leases.py
+#  Pathway   : WARP3/warp2/models/tests/test_leases.py
 #  Used by   : pytest.
 #  Uses      : warp2/models/leases.py, warp2/models/machine.py,
 #              warp2/store/store.py.

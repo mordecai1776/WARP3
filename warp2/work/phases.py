@@ -1,7 +1,7 @@
-# WARP2/warp2/work/phases.py
+# WARP3/warp2/work/phases.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/phases.py
+#  Pathway   : WARP3/warp2/work/phases.py
 #  Used by   : warp2/work/loop.py (Loop.run, the card lane, run continuously).
 #  Uses      : warp2/make/{ledger,trust}.py, warp2/util.py; stdlib hashlib, json.
 #  Description:
@@ -13,7 +13,11 @@
 #    things are going: the work is never passed over; training is passed over
 #    as the work gets right (one less training's share); research, wiring
 #    and self-improvement by their own trust. Trust never reaches 1, so no
-#    phase is passed over every time.
+#    phase is passed over every time. Each choice is written down, one line
+#    a pass, in state/work/phase_choices.jsonl: every phase looked at, its
+#    chance of being passed over, the draw, and whether it was (BUILD_LOG
+#    2176; Grok-705 via Muse-2158: a pause of training must be told apart
+#    from a silent skip).
 #  User intention (Andrew, 2026-09-24): "The action cycle should be check chat
 #    needed things do them, check what work is in que (done by the system that
 #    decides what is next) do task like described, then do random research
@@ -26,6 +30,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import time
 from pathlib import Path
 
 from warp2.make import trust
@@ -70,19 +75,27 @@ class Phases:
             return max(0.0, min(1.0, 1.0 - float(training_share)))
         return trust.of(self.ledger, PHASE, phase)
 
+    def _draw(self, phase: str) -> float:
+        """Intention: a steady draw for this turn, the same for the same phase and place in the cycle."""
+        return int(hashlib.sha256(f"{phase}|{self.at}".encode("utf-8")).hexdigest()[:8], 16) / 0xFFFFFFFF
+
     def _skipped(self, phase: str, training_share: float) -> bool:
         """Intention: a steady draw for this turn, below the phase's chance of being passed over."""
-        draw = int(hashlib.sha256(f"{phase}|{self.at}".encode("utf-8")).hexdigest()[:8], 16) / 0xFFFFFFFF
-        return draw < self._chance(phase, training_share)
+        return self._draw(phase) < self._chance(phase, training_share)
 
     def next(self, training_share: float = 1.0) -> str:
         """Intention: the next phase in order that is not passed over; the work phase always comes round."""
+        looked = []
         for _ in range(len(ORDER)):
             phase = ORDER[self.at % len(ORDER)]
+            draw, chance = self._draw(phase), self._chance(phase, training_share)
+            looked.append({"at": self.at, "phase": phase, "chance_passed_over": round(chance, 4),
+                           "draw": round(draw, 4), "passed_over": draw < chance})
             self.at += 1
-            if not self._skipped(phase, training_share):
+            if not draw < chance:
                 break
         self._save()
+        ChoiceRecord(self.place.parent).add(phase, training_share, looked)
         return phase
 
     def went(self, phase: str, moved: bool) -> None:
@@ -95,3 +108,26 @@ class Phases:
         from warp2.util import atomic_write_bytes
         self.place.parent.mkdir(parents=True, exist_ok=True)
         atomic_write_bytes(self.place, json.dumps({"at": self.at}).encode("utf-8"))
+
+
+class ChoiceRecord:
+    """Intention: one line a pass saying which phase ran and why the ones before it were passed over."""
+
+    def __init__(self, folder) -> None:
+        """Intention: the record lives beside phases.json, in state/work."""
+        self.place = Path(folder) / "phase_choices.jsonl"
+
+    def add(self, chosen: str, training_share: float, looked: list) -> bool:
+        """Intention: append the choice; a record that cannot be written never stops the pass (said as False)."""
+        try:
+            share = round(float(training_share), 4)
+        except (TypeError, ValueError):  # fault: ok a share that is not a number is written as None (said, not hidden); the choice is already made
+            share = None
+        row = {"when": round(time.time(), 3), "chosen": chosen, "training_share": share, "looked": looked}
+        try:
+            self.place.parent.mkdir(parents=True, exist_ok=True)
+            with open(self.place, "a", encoding="utf-8") as out:
+                out.write(json.dumps(row) + "\n")
+            return True
+        except OSError:  # fault: ok the record is a witness, not the work; a failed write is said as False and the pass goes on
+            return False

@@ -1,35 +1,42 @@
-# WARP2/warp2/store/reader.py
-# Pathway   : WARP2/warp2/store/reader.py
+# WARP3/warp2/store/reader.py
+# Pathway   : WARP3/warp2/store/reader.py
 # Used by   : warp2/external.py; external assistants reading the live graph.
 # Uses      : store schema, warp2/store/store.py (`store_home` — the one
-#             definition of where the store's bytes live), canonical runtime
-#             resolver, sqlite3, warp2/tags/lane.py (lane_path — which lane the KG is in).
-# Description: bounded, snapshot-consistent reads without store recovery or writes.
-# User intention: outside LLMs can use the graph without owning its writer.
+#             definition of where the store's bytes live), warp2/store/small_kg/kg.py
+#             (the KG as the record holds it small - BUILD_LOG 1656c),
+#             warp2/tags/lane.py (open_lane — the KG's record), warp2/record/evidence.py.
+# Description: bounded reads without store recovery or writes, answered from the
+#             dehydrated tag KG (no view file any more).
+# User intention: outside LLMs can use the graph without owning its writer. (Andrew,
+#             2026-11-15 13:59: "The KG should be the dehydrated tag one.")
 from __future__ import annotations
 
 import json
-import sqlite3
-import time
 from pathlib import Path
 
-from warp2.record.stop import runtime_dir
 from warp2.store.schema import RELATIONS
 from warp2.store.store import store_home
 from warp2.util import sha256_hex
 
 
 class GraphReader:
-    """One short read transaction per request, retaining every provenance field."""
+    """One bounded read per request, retaining every provenance field."""
 
     def __init__(self, state, view_path=None):
-        """Intention: settle the store folder and pick the view file for it (named from the folder) unless one is
-        given.
-        """
+        """Intention: settle the store folder; the KG is opened at the first read and kept (`view_path` is taken
+        for old callers and not used - there is no view)."""
         self.state = store_home(Path(state).resolve())
         self.identity = sha256_hex(str(self.state).encode("utf-8"))[:12]
-        self.path = Path(view_path) if view_path else (
-            runtime_dir() / "store" / f"view-{self.identity}.sqlite3")
+        self._kg = None
+
+    def kg(self):
+        """Intention: the small KG of this store, opened once, read only (nothing here writes the lane)."""
+        if self._kg is None:
+            from warp2.record.evidence import Evidence
+            from warp2.store.small_kg.kg import shared_kg
+            from warp2.tags.lane import open_lane
+            self._kg = shared_kg(self.state, open_lane(self.state), Evidence(self.state / "evidence"))
+        return self._kg
 
     def read(self, operation="info", subject="", text="", relation="",
              limit=40, after=0, snapshot="", backward=False):
@@ -48,60 +55,40 @@ class GraphReader:
             raise ValueError("a subject is required")
         if after and not snapshot:
             raise ValueError("continuation requires the previous snapshot")
-        db = sqlite3.connect(self.path.as_uri() + "?mode=ro", uri=True, timeout=2)
-        try:
-            db.row_factory = sqlite3.Row
-            db.execute("PRAGMA query_only=ON")
-            deadline = time.monotonic() + 2
-            db.set_progress_handler(lambda: int(time.monotonic() > deadline), 1000)
-            db.execute("BEGIN")
-            meta = dict(db.execute("SELECT name,value FROM meta"))
-            from warp2.tags.lane import lane_path
-            lane = str(lane_path(self.state).resolve())
-            if meta.get("lane") != lane or meta.get("replay_version") != "2":
-                raise ValueError("projection identity/version mismatch; recovery belongs to Warp")
-            head = meta.get("head", "")
+        kg = self.kg()
+        with kg._lock:
+            kg.catch_up()
+            head = str(kg.edge.lane._last_entry().get("hash") or "")
             if snapshot and snapshot != head:
                 raise ValueError("snapshot expired; restart the query")
-            result = {"graph_id": self.identity, "snapshot": head,
-                      "applied": int(meta.get("applied", 0)), "schema_version": 1,
-                      "freshness": "projection snapshot; journal may be ahead"}
+            from warp2.tags.lane import lane_path
+            result = {"graph_id": self.identity, "snapshot": head, "applied": int(kg.edge.seq) + 1,
+                      "schema_version": 1, "freshness": "the record as written, to its last entry",
+                      "lane": str(lane_path(self.state))}
             if operation == "info":
                 return {**result, "relations": RELATIONS, "read_only": True,
-                        "limits": {"rows": 200, "bytes": 65536, "seconds": 2,
-                                   "neighbor_depth": 1}}
-            where, params = ["f.id > ?"], [after]
-            if operation != "history":
-                where.extend(["f.valid_to IS NULL", "(f.attr IS NULL OR NOT EXISTS "
-                    "(SELECT 1 FROM fact n WHERE n.subject=f.subject AND n.attr=f.attr "
-                    "AND n.valid_to IS NULL AND n.id>f.id))"])
+                        "limits": {"rows": 200, "bytes": 65536, "seconds": 2, "neighbor_depth": 1}}
             if operation in ("entity", "history"):
-                where.append("f.subject=?")
-                params.append(subject)
-            if operation == "neighbors":
-                where.extend([f"f.{'object' if backward else 'subject'}=?", "f.object IS NOT NULL"])
-                params.append(subject)
-            if relation:
-                where.append("f.relation=?")
-                params.append(relation)
-            join = ""
-            if operation == "search":
+                found = kg.history(subject) if operation == "history" else kg.current(subject=subject)
+            elif operation == "neighbors":
+                found = [row for row in (kg.current(obj=subject) if backward else kg.current(subject=subject))
+                         if row.get("object") is not None]
+            else:
                 if not text.strip():
                     raise ValueError("search text is required")
-                # Literal phrase, not caller-controlled FTS operators or SQL.
-                if db.execute("SELECT 1 FROM sqlite_master WHERE name='fact_text'").fetchone():
-                    join = " JOIN fact_text ON fact_text.rowid=f.id"
-                    where.append("fact_text MATCH ?")
-                    params.append('"' + text.replace('"', '""') + '"')
-                else:
-                    literal = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-                    where.append("(f.subject LIKE ? ESCAPE '\\' OR f.value LIKE ? ESCAPE '\\')")
-                    params.extend([f"%{literal}%"] * 2)
-            rows = db.execute(f"SELECT f.* FROM fact f{join} WHERE " + " AND ".join(where)
-                              + " ORDER BY f.id LIMIT ?", (*params, limit + 1))
+                found = kg.search(text, limit=after + limit * 8 + 1)
+            if operation != "history":
+                newest: dict = {}
+                for row in found:
+                    if row.get("attr") is not None:
+                        pair = (row["subject"], row["attr"])
+                        newest[pair] = max(newest.get(pair, 0), int(row["id"]))
+                found = [row for row in found if row.get("attr") is None
+                         or newest[(row["subject"], row["attr"])] == int(row["id"])]
+            rows = sorted((row for row in found if int(row["id"]) > after
+                           and (not relation or row.get("relation") == relation)), key=lambda row: int(row["id"]))
             items, used, truncated = [], 0, False
-            for raw in rows:
-                fact = dict(raw)
+            for fact in rows:
                 size = len(json.dumps(fact, ensure_ascii=False).encode("utf-8"))
                 if len(items) >= limit or used + size > 60000:
                     truncated = True
@@ -112,5 +99,3 @@ class GraphReader:
                 raise ValueError("single fact exceeds response budget")
             return {**result, "items": items, "truncated": truncated,
                     "next_after": items[-1]["id"] if truncated else None}
-        finally:
-            db.close()

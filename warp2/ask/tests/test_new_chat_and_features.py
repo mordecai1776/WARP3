@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/tests/test_new_chat_and_features.py
+# WARP3/warp2/ask/tests/test_new_chat_and_features.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/tests/test_new_chat_and_features.py
+#  Pathway   : WARP3/warp2/ask/tests/test_new_chat_and_features.py
 #  Used by   : pytest.
 #  Uses      : warp2/ask/{window,thread}.py.
 #  Description:
@@ -60,7 +60,7 @@ def test_thread_markdown_export(tmp_path):
     thread.add(WARP, "Here is the mountain", image="test_img.png")
 
     md = thread.export_markdown()
-    assert "# WARP2 Conversation Export" in md
+    assert "# WARP3 Conversation Export" in md
     assert "You (Andrew)" in md
     assert "make a picture of a mountain" in md
     assert "WARP" in md

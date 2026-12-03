@@ -1,7 +1,7 @@
-# WARP2/warp2/work/tests/test_cellular_healing.py
+# WARP3/warp2/work/tests/test_cellular_healing.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/tests/test_cellular_healing.py
+#  Pathway   : WARP3/warp2/work/tests/test_cellular_healing.py
 #  Used by   : pytest.
 #  Uses      : warp2/work/loop.py, warp2/record/sandbox.py.
 #  Description:

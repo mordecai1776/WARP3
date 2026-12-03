@@ -1,7 +1,7 @@
-# WARP2/warp2/projects/card.py
+# WARP3/warp2/projects/card.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/projects/card.py
+#  Pathway   : WARP3/warp2/projects/card.py
 #  Used by   : warp2/projects/adopt.py, which reads a folder's card before the
 #              store overwrites it.
 #  Uses      : stdlib re.

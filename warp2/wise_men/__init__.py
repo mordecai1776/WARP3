@@ -1,7 +1,7 @@
-# WARP2/warp2/wise_men/__init__.py
+# WARP3/warp2/wise_men/__init__.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/wise_men/__init__.py
+#  Pathway   : WARP3/warp2/wise_men/__init__.py
 #  Used by   : warp2/work/side/wise_men.py (WiseMenStep), the package's tests.
 #  Uses      : nothing — marks the package.
 #  Description:

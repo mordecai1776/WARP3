@@ -1,7 +1,7 @@
-# WARP2/warp2/sweep/archive.py
+# WARP3/warp2/sweep/archive.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/sweep/archive.py
+#  Pathway   : WARP3/warp2/sweep/archive.py
 #  Used by   : warp2/sweep/work_sweep.py.
 #  Uses      : warp2/work/queue.py (reopen — the one writer of a unit's
 #              state); stdlib shutil, time, pathlib.

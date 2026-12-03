@@ -1,7 +1,7 @@
-# WARP2/warp2/decide/gate_features.py
+# WARP3/warp2/decide/gate_features.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/decide/gate_features.py
+#  Pathway   : WARP3/warp2/decide/gate_features.py
 #  Used by   : warp2/work/loop.py (put_down: the tags for "will the gate accept
 #              this file"; and `before_writing` to rank who writes, both
 #              with the case's cockpit history),

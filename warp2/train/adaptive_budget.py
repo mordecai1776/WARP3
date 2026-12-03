@@ -1,7 +1,7 @@
-# WARP2/warp2/train/adaptive_budget.py
+# WARP3/warp2/train/adaptive_budget.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/adaptive_budget.py
+#  Pathway   : WARP3/warp2/train/adaptive_budget.py
 #  Used by   : warp2/train/ (adaptive budget allocation)
 #  Uses      : stdlib only.
 #  Description:

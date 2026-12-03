@@ -1,7 +1,7 @@
-# WARP2/projects/game_player/tests/test_the_player_looks_ahead.py
+# WARP3/projects/game_player/tests/test_the_player_looks_ahead.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/game_player/tests/test_the_player_looks_ahead.py
+#  Pathway   : WARP3/projects/game_player/tests/test_the_player_looks_ahead.py
 #  Used by   : pytest (RUN_TESTS.bat, CHECK_FIXES.bat).
 #  Uses      : projects/game_player/planner.py (Lookahead, GameCopier, horizon),
 #              projects/game_player/learner.py (Learner), projects/game_player/

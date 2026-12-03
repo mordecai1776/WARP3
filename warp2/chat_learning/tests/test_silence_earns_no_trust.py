@@ -1,7 +1,7 @@
-# WARP2/warp2/chat_learning/tests/test_silence_earns_no_trust.py
+# WARP3/warp2/chat_learning/tests/test_silence_earns_no_trust.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/chat_learning/tests/test_silence_earns_no_trust.py
+#  Pathway   : WARP3/warp2/chat_learning/tests/test_silence_earns_no_trust.py
 #  Used by   : pytest (RUN_TESTS.bat, CHECK_FIXES.bat).
 #  Uses      : warp2/chat_learning/{tagging,ledger,datasets,simulate,learning}.py.
 #  Description:

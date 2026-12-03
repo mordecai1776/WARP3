@@ -1,7 +1,7 @@
-# WARP2/warp2/control/commands.py
+# WARP3/warp2/control/commands.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/control/commands.py
+#  Pathway   : WARP3/warp2/control/commands.py
 #  Used by   : warp2/control/watcher.py (each look — CommandLane.look),
 #              any model or builder that cannot reach a shell (Commands.send /
 #              result, or by writing the inbox file itself),
@@ -17,8 +17,8 @@
 #    JSON file into state/control/commands/inbox/:
 #        {"by": "Claude", "shell": "cmd" | "powershell" | "python",
 #         "run": "the command, or the Python program", "seconds": 120,
-#         "cwd": "a folder inside WARP2 (optional)"}
-#    Within seconds the watcher starts it as a child of its own, in the WARP2
+#         "cwd": "a folder inside WARP3 (optional)"}
+#    Within seconds the watcher starts it as a child of its own, in the WARP3
 #    folder (or the folder named inside it), with the same search path the
 #    window and the runner use, and no keyboard. Its words go to
 #    commands/out/<id>.txt. When it ends, or reaches its seconds (the whole
@@ -31,7 +31,7 @@
 #    already): a command must say who sent it, and the sender must be one the
 #    warp knows — a model in the roster, a builder in the builders' scores, or
 #    a name in commands/callers.json; it must have a deadline (the watcher's
-#    STALE when it gives none); and it runs inside the WARP2 folder.
+#    STALE when it gives none); and it runs inside the WARP3 folder.
 #    Commands.send / result do the same from Python for a model in the warp.
 #    A used id is refused without replacing its script, output or answer;
 #    the refusal has a fresh id and records requested_id in the journal.
@@ -169,7 +169,7 @@ class CommandAsk:
         if self.seconds <= 0:
             return "seconds must be more than nothing"
         if self.cwd != self.root and self.root not in self.cwd.parents:
-            return "cwd must be inside the WARP2 folder"
+            return "cwd must be inside the WARP3 folder"
         if not self.cwd.is_dir():
             return "cwd is not a folder"
         return ""

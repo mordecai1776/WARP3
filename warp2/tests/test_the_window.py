@@ -1,7 +1,7 @@
-# WARP2/warp2/tests/test_the_window.py
+# WARP3/warp2/tests/test_the_window.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/tests/test_the_window.py
+#  Pathway   : WARP3/warp2/tests/test_the_window.py
 #  Used by   : pytest.
 #  Uses      : warp2/observer.py.
 #  Description:

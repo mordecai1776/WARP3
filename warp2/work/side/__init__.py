@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/__init__.py
+# WARP3/warp2/work/side/__init__.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/__init__.py
+#  Pathway   : WARP3/warp2/work/side/__init__.py
 #  Used by   : warp2/work/loop.py (Loop.run takes the side steps' turns).
 #  Uses      : warp2/work/side/turns.py.
 #  Description:

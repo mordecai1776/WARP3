@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/tests/test_conversations_as_intentions.py
+# WARP3/warp2/ask/tests/test_conversations_as_intentions.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/tests/test_conversations_as_intentions.py
+#  Pathway   : WARP3/warp2/ask/tests/test_conversations_as_intentions.py
 #  Used by   : pytest.
 #  Uses      : warp2/ask/taking.py, warp2/ask/thread.py, warp2/ask/inbox.py,
 #              warp2/store/store.py, warp2/store/overgraph.py.

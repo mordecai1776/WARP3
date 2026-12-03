@@ -1,11 +1,12 @@
-# WARP2/projects/behemoth_eye/eye/ladder/glimpse.py
+# WARP3/projects/behemoth_eye/eye/ladder/glimpse.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/ladder/glimpse.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/ladder/glimpse.py
 #  Used by   : eye/adapters.py, eye/concept_cycle.py (glimpse_many for a
 #              cycle's looks), eye/painter.py, ladder/tests.
 #  Uses      : ladder/levels.py, ladder/values.py, ladder/looks.py,
-#              ladder/flower.py (the 2-D retina), heads/shapes.py; numpy.
+#              ladder/flower.py (the 2-D retina - a picture's, and each
+#              moment of a video's, BUILD_LOG 2211), heads/shapes.py; numpy.
 #  Description:
 #    What one look sees: its retina's points, each read between the data's
 #    points by multilinear weighting, from a level between two of the data's
@@ -26,6 +27,11 @@ from __future__ import annotations
 
 import itertools
 import math
+
+from projects.behemoth_eye.eye.picture_observation import loaded_code_sha256
+
+# Identity of this executing module, retained even if its source file changes later.
+_LOADED_CODE_SHA256 = loaded_code_sha256()
 
 import numpy as np
 
@@ -63,11 +69,13 @@ def _grid(look: Look, shape: Shape, flower: bool = False) -> tuple:
     # must be read exactly (measured 2026-10-25: with the flower on every 2-D
     # look, the Eye's speaking lesson never settled and the warp's start-up
     # tests hung for 15 minutes).
-    if flower and shape.axes == 2:
-        from .flower import level_of, offsets, window
-        unit = offsets(shape.retina, level_of(look.step))
+    # Intention (BUILD_LOG 2211; Andrew 2026-11-23 11:53): a VIDEO look (2-D in time) sees each of its moments
+    # through the same flowers - the flower over its two space axes, at each of its points along time.
+    if flower and shape.space == 2:
+        from .flower import level_of, unit_points
+        unit, win = unit_points(shape.retina, shape.timed, level_of(look.step[:2]))
         points = np.asarray(look.center, dtype=np.float64) + unit * np.asarray(look.step, dtype=np.float64)
-        return points, window(shape.retina, unit)
+        return points, win
     axes_points, axes_weights = [], []
     for n, c, s in zip(shape.retina, look.center, look.step):
         offsets = np.arange(n, dtype=np.float64) - (n - 1) / 2.0
@@ -150,12 +158,12 @@ class _FlowerGrids:
         self.shape, self.made = shape, {}
 
     def grid(self, look: Look) -> tuple:
-        """Intention: the look's points and window, exactly as `_grid(look, shape, True)` gives them."""
-        from .flower import level_of, offsets, window
-        level = level_of(look.step)
+        """Intention: the look's points and window, exactly as `_grid(look, shape, True)` gives them - a picture's,
+        or a video's flowers at each moment (BUILD_LOG 2211), turned by the level across space."""
+        from .flower import level_of, unit_points
+        level = level_of(look.step[:2])
         if level not in self.made:
-            unit = offsets(self.shape.retina, level)
-            self.made[level] = (unit, window(self.shape.retina, unit))
+            self.made[level] = unit_points(self.shape.retina, self.shape.timed, level)
         unit, win = self.made[level]
         points = np.asarray(look.center, dtype=np.float64) + unit * np.asarray(look.step, dtype=np.float64)
         return points, win
@@ -219,7 +227,7 @@ def glimpse_many(levels: Levels, rungs, looks: list, shape: Shape, flower: bool 
     came. Same numbers, same order (eye/ladder/tests/test_glimpse_many.py).
     """
     out = np.zeros((len(looks), glimpse_width(shape)))
-    flowers = _FlowerGrids(shape) if flower and shape.axes == 2 else None
+    flowers = _FlowerGrids(shape) if flower and shape.space == 2 else None
     groups: dict = {}
     for k, look in enumerate(looks):
         low, high = _rung0_mix(levels, look)[:2] if look.rung == 0 else (0, 0)
@@ -253,6 +261,43 @@ def sample(levels: Levels, look: Look, shape: Shape, channel: int, flower: bool 
         v, _ = _interpolate(levels.arrays[which][int(channel)], points / steps)
         seen += weight * v
     return seen
+
+
+def sample_many(levels: Levels, looks: list, shape: Shape, channels: int, flower: bool = False) -> np.ndarray:
+    """What many looks' retina points read, channel after channel: row k is exactly
+    np.concatenate([sample(levels, looks[k], shape, ch, flower) for ch in range(channels)]).
+
+    Intention (2026-11-14, measured live: practice_centering ran past 80
+    minutes, every 2-minute stack dump inside painter._lessons calling
+    `sample` once per look and channel): the painter reads every look of a
+    level of a full-size picture, thousands of looks, and one look at a time
+    spent its time in numpy's per-call cost. Looks that share their level
+    blend (the two levels and how far between) are read together in batches
+    of GLIMPSE_BATCH, by the same arithmetic point for point, so the numbers
+    are the very ones `sample` gives (ladder/tests/test_sample_many.py).
+    The picture is still read at full size; nothing is shrunk or skipped.
+    """
+    width = int(np.prod(shape.retina))
+    out = np.zeros((len(looks), int(channels) * width))
+    flowers = _FlowerGrids(shape) if flower and shape.space == 2 else None
+    groups: dict = {}
+    for k, look in enumerate(looks):
+        groups.setdefault(_rung0_mix(levels, look), []).append(k)
+    for (low, high, mix), where in groups.items():
+        for start in range(0, len(where), GLIMPSE_BATCH):
+            batch = where[start:start + GLIMPSE_BATCH]
+            points = np.stack([(flowers.grid(looks[k]) if flowers else _grid(looks[k], shape, flower))[0]
+                               for k in batch])
+            for ch in range(int(channels)):
+                seen = np.zeros(points.shape[:2])
+                for which, weight in ((low, 1.0 - mix), (high, mix)):
+                    if weight <= 0.0:
+                        continue
+                    steps = np.array(levels.steps[which])
+                    v, _ = _interpolate_many(levels.arrays[which][ch], points / steps)
+                    seen += weight * v
+                out[batch, ch * width:(ch + 1) * width] = seen
+    return out
 
 
 def place(look: Look, shape: Shape, size: tuple, channels: int) -> np.ndarray:

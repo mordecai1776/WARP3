@@ -1,7 +1,7 @@
-# WARP2/warp2/app/parts/kg_controls.py
+# WARP3/warp2/app/parts/kg_controls.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/app/parts/kg_controls.py
+#  Pathway   : WARP3/warp2/app/parts/kg_controls.py
 #  Used by   : warp2/app/pages/knowledge.py.
 #  Uses      : qfluentwidgets, PySide6, warp2/tags/grounding.py (NAMES).
 #  Description:

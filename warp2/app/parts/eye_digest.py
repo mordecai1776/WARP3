@@ -1,7 +1,7 @@
-# WARP2/warp2/app/parts/eye_digest.py
+# WARP3/warp2/app/parts/eye_digest.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/app/parts/eye_digest.py
+#  Pathway   : WARP3/warp2/app/parts/eye_digest.py
 #  Used by   : warp2/app/pages/eye_tree.py (the Eye tab reads the hierarchy
 #              through it), warp2/app/tests/test_eye_tree.py.
 #  Uses      : state/models/eye/hierarchy.json (written by the Eye),

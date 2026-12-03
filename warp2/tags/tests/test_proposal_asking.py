@@ -1,7 +1,7 @@
-# WARP2/warp2/tags/tests/test_proposal_asking.py
+# WARP3/warp2/tags/tests/test_proposal_asking.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/tags/tests/test_proposal_asking.py
+#  Pathway   : WARP3/warp2/tags/tests/test_proposal_asking.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : warp2/tags/proposals.py (ask_text), warp2/tags/rules.py.
 #  Description:
@@ -24,7 +24,7 @@ from warp2.tags import proposals, rules  # noqa: E402
 
 
 def test_the_model_is_told_the_taken_names_the_exact_words_and_no_name_to_copy():
-    """Intention: taken names listed as not to use; each of the five `when` words named; no example name to copy."""
+    """Intention: taken names listed as not to use; every `when` word code accepts named; no example name to copy."""
     book = SimpleNamespace(types={"tested_part": {"name": "tested_part", "family": "check"},
                                   "grouped_by": {"name": "grouped_by", "family": "use"}})
     said = proposals.ask_text(book, [("status", 12), ("supports", 3)])
@@ -38,9 +38,11 @@ def test_the_model_is_told_the_taken_names_the_exact_words_and_no_name_to_copy()
 
 
 def test_what_code_accepts_is_unchanged():
-    """Intention: the same five `when` words and four values; an invented word is still refused, a right rule still taken."""
-    assert rules.WHEN_KEYS == ("attr", "relation", "subject_prefix", "kind", "passed")
-    assert rules.VALUES == ("$value", "$object", "$attr", "$kind")
+    """Intention: the `when` words and values code accepts; an invented word is still refused, a right rule still taken."""
+    # Intention (2026-11-21): the words as build 1580 widened them (the specialty tag mechanisms).
+    assert rules.WHEN_KEYS == ("attr", "relation", "value", "subject_prefix", "kind", "passed", "operation", "has_tag",
+                               "lacks_tag", "after", "before")
+    assert rules.VALUES == ("$value", "$object", "$attr", "$kind", "$operation", "$after", "$before", "$at")
     bad = {"when": {"kind": "work", "related": True}, "gives": {"attr": "x_y", "value": "$kind"}}
     good = {"when": {"kind": "work"}, "gives": {"attr": "x_y", "value": "$kind"}}
     family = next(iter(proposals.FAMILIES))

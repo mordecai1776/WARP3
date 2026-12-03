@@ -1,17 +1,19 @@
-# WARP2/projects/behemoth_eye/eye/ladder/two_reads.py
+# WARP3/projects/behemoth_eye/eye/ladder/two_reads.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/ladder/two_reads.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/ladder/two_reads.py
 #  Used by   : eye/concept_cycle.py (line_of, lines_of), eye/adapters.py
 #              (the adapter's width).
-#  Uses      : ladder/glimpse.py; numpy.
+#  Uses      : ladder/glimpse.py, ladder/flower.py (sees_by_flower); numpy.
 #  Description:
 #    A PICTURE look is read two ways and both go to its adapter: the flower
 #    of life (the circles - steady when the picture turns or changes scale)
 #    and the square grid of the same place (the pixel read - the detail, and
 #    steady when the picture shifts). Every other kind of look is read once,
 #    as before. The adapter pair is the reader of both; it learns which to
-#    lean on.
+#    lean on. BUILD_LOG 2211: a VIDEO look is read the same two ways - each
+#    moment through the flowers, and on the square grid - as its frames are
+#    pictures.
 #  User intention (Andrew, 2026-11-08 00:18 / 01:57): "get the best we have
 #    in the places they need to be" ... "build it into the warp and the eye
 #    and let's get it up and running again training itself". Measured on the
@@ -28,8 +30,10 @@ from .glimpse import glimpse, glimpse_many, glimpse_width, place
 
 
 def two_ways(modality: str, shape) -> bool:
-    """Intention: only a 2-D picture look is read two ways; everything else is read once."""
-    return str(modality) == "picture" and getattr(shape, "axes", 0) == 2
+    """Intention: a 2-D look of a modality seen through the flower - a picture, or a video's moments (BUILD_LOG
+    2211) - is read two ways; everything else is read once."""
+    from .flower import sees_by_flower
+    return sees_by_flower(modality) and getattr(shape, "space", 0) == 2
 
 
 def reads_width(shape, modality: str) -> int:

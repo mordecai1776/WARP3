@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/concepts.py
+# WARP3/projects/behemoth_eye/eye/concepts.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/concepts.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/concepts.py
 #  Used by   : eye/concept_cycle.py, eye/eye.py, eye/keeping.py,
 #              eye/growing.py (holders), eye/warp_eye.py.
 #  Uses      : pairs/pop_pair.py, pairs/fronts.py, eye/space.py,
@@ -201,8 +201,11 @@ class ConceptBook:
         def load():
             # Read the current name and kind: a deferred synthetic part may be
             # renamed or defined before its first real use.
+            # Intention (Andrew, 2026-11-27 22:51; pairs/best_settings.py): a new concept pair is born with the
+            # settings the lab has proven so far - read now, so the newest best is used. None proven: as before.
+            from ..pairs.best_settings import born
             return PopPair(f"{made.kind}:{made.name}", [IS, IS_NOT], VECTOR,
-                           device, width=CONCEPT_INPUT)
+                           device, width=CONCEPT_INPUT, settings=born())
 
         made._pair_loader = load
         self.pairs[name] = made

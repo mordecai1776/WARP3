@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/eye.py
+# WARP3/warp2/work/side/eye.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/eye.py
+#  Pathway   : WARP3/warp2/work/side/eye.py
 #  Used by   : warp2/work/side/turns.py, warp2/work/side/progress.py
 #              (EyeStep.progress).
 #  Uses      : projects/behemoth_eye/eye/warp_eye.py (WarpEye — the WARP's one
@@ -10,7 +10,9 @@
 #              warp2/work/side/shared.py, warp2/work/side/eye_needs.py,
 #              warp2/work/side/eye_names.py, warp2/work/side/picture_child.py
 #              (EyeInChild - the turn in a child process), warp2/work/side/
-#              asked_child.py (put_down_picture_work); (stdlib) json, pathlib, time.
+#              asked_child.py (put_down_picture_work), projects/behemoth_eye/
+#              pairs/kept_once.py (examples held once in memory - their count
+#              in the watch line); (stdlib) json, pathlib, time.
 #  Description:
 #    One turn of the WARP training its Eye:
 #      1. raw concept training — the next picture a person confirmed as a
@@ -33,6 +35,9 @@
 #         actions matched what the WARP did (answers.json);
 #      7. its size and the turn's time are kept a line a turn (watch.jsonl)
 #         and said.
+#    2026-11-22: a raw concept the master used is learned again from its own
+#    confirmed picture (WarpEye.owed_raw, VisualLearning.first_reference
+#    subjects=), and its retrain debt paid.
 #  User intention (Andrew, 2026-09-19):
 #    "The eye will be trained by the warp and tensegrity training will be the
 #    system to use small inputs." "Now lets get that on all the parts that
@@ -130,7 +135,7 @@ class EyeStep(Step):
         from warp2.record.kept_file import read_kept
         path = Path(self.shared.state) / "models" / "eye" / "held_out.json"
         last = read_kept(path, dict)  # an unreadable file stops the turn; it is never written over
-        rights, slopes, weights, now = [], [], [], {}
+        rights, slopes, weights, now, apart, told = [], [], [], {}, [], []
         for row in parts or []:
             if not isinstance(row, dict) or "class" not in row:
                 continue
@@ -148,6 +153,12 @@ class EyeStep(Step):
             slopes.append(float(after) - float(was))
             weights.append(float(count))
             now[concept] = {"right": round(float(after), 6), "at": time.time()}
+            verdict = self._one_verdict(row.get("watched_verdicts"))
+            if verdict:
+                apart.append({"concept": concept, "verdict": verdict, "pieces": sum(row["watched_verdicts"].values()),
+                              "watched": int(count), "right": round(float(after), 6)})
+            else:
+                told.append((float(after), float(count)))
         if not weights:
             return None
         try:
@@ -159,7 +170,39 @@ class EyeStep(Step):
         return {"right": round(sum(r * w for r, w in zip(rights, weights)) / total, 6),
                 "slope": round(sum(d * w for d, w in zip(slopes, weights)) / total, 6),
                 "concepts": len(weights), "watched": int(total),
-                "from": "held-back pieces, never trained on"}
+                "from": "held-back pieces, never trained on",
+                # Intention (muse-2185, 2026-11-22): concepts whose held-back pieces all have one verdict stay in
+                # the score above and are said here apart, with how many watched rows of it rest on them.
+                "one_verdict": apart, "one_verdict_watched": sum(a["watched"] for a in apart),
+                # Intention (muse-2188, 2026-11-22): beside the headline, the share right over the concepts whose
+                # held-back pieces have both verdicts - so the gap shows at a glance; None when none are left.
+                "right_without_one_verdict": self._weighed(told)}
+
+    @staticmethod
+    def _weighed(pairs: list) -> float | None:
+        """The (share, weight) pairs' weighted share, rounded; None with no weight.
+
+        Intention (muse-2188, 2026-11-22): the second number beside the held-out headline.
+        """
+        total = sum(w for _, w in pairs)
+        return round(sum(r * w for r, w in pairs) / total, 6) if total else None
+
+    @staticmethod
+    def _one_verdict(verdicts) -> str | None:
+        """"all are it" or "none are it" when every held-back piece has that one verdict; else None (or unread).
+
+        Intention (muse-2185, 2026-11-22): such a concept reads right by giving its one answer alone.
+        """
+        if not isinstance(verdicts, dict):
+            return None
+        yes, no = verdicts.get("is"), verdicts.get("is_not")
+        if not all(isinstance(v, int) and not isinstance(v, bool) for v in (yes, no)) or yes + no == 0:
+            return None
+        if no == 0:
+            return "all are it"
+        if yes == 0:
+            return "none are it"
+        return None
 
     def _raw_pace_path(self) -> Path:
         """Intention: the raw concept's measured pace, beside the Eye (eye/pace.py), for its part of the turn."""
@@ -190,7 +233,44 @@ class EyeStep(Step):
         # claimant's share of the turn — enough for a round, never more than its share.
         if pace.rounds >= 1 and pace.each > 0.0:
             given = max(given, min(pace.each, left / (len(claims) + 1)))
+        # Intention (BUILD_LOG 2515; measured 2026-12-02 over 7 turns: given 0.5-9.1 s, 0 rounds every time, 10-18 s
+        # spent each turn on a training that never finished one round): the floor above is "an even claimant's share",
+        # and with ~140 parts claiming, that share is a few seconds - less than one raw round ever costs. So the raw
+        # concept is also given what a raw call that FINISHED a round cost (`_raw_floor`), found by doubling while
+        # none has; never more than a third of what is left (the turn does three kinds of work: the raw concept, the
+        # owed retrains, the parts), so the parts and the master are never starved again (Andrew, 2026-11-01).
+        floor = self._raw_floor(kept, left)
+        if floor:
+            given = max(given, floor)
         return given
+
+    @staticmethod
+    def _raw_floor(kept: dict, left: float) -> float:
+        """Intention (BUILD_LOG 2515): the seconds one raw round is known to need - what a call that finished a round
+        cost, or twice the most given to a call that finished none - capped at a third of what is left; 0 unknown."""
+        known = (kept or {}).get("round") or {}
+        each, short = float(known.get("each") or 0.0), float(known.get("short") or 0.0)
+        want = each if each > 0.0 else 2.0 * short
+        return min(want, max(0.0, float(left)) / 3.0) if want > 0.0 else 0.0
+
+    def _raw_round_kept(self, given: float, used: float, knowledge: dict) -> None:
+        """Intention (BUILD_LOG 2515): whether this raw call finished a round, kept beside its pace for `_raw_floor`:
+        a call that finished rounds keeps what one cost; a call that finished none keeps the seconds it was given as
+        too few. A call that does not say its rounds keeps nothing."""
+        from warp2.record.kept_file import read_kept, write_kept
+        rounds = (knowledge or {}).get("rounds")
+        if not isinstance(rounds, int) or isinstance(rounds, bool):
+            return
+        path = self._raw_pace_path()
+        kept = read_kept(path, dict)
+        known = dict(kept.get("round") or {})
+        if rounds >= 1:
+            known = {"each": round(float(used) / rounds, 3), "short": 0.0}
+        else:
+            known["short"] = round(max(float(known.get("short") or 0.0), float(given)), 3)
+        kept["round"] = known
+        path.parent.mkdir(parents=True, exist_ok=True)
+        write_kept(path, kept)
 
     def _raw_measured(self, seconds: float, knowledge: dict) -> None:
         """Intention: one raw picture's cost and gain, kept for the next turn's split."""
@@ -241,6 +321,11 @@ class EyeStep(Step):
         size = sum(f.stat().st_size for f in home.rglob("*") if f.is_file()) if home.is_dir() else 0
         row = {"when": time.strftime("%Y-%m-%dT%H:%M:%S"), "pieces": warp.eye.pieces,
                "pairs": sum(kinds.values()), "kinds": kinds, "megabytes": size / 1e6, "seconds": seconds}
+        # Intention (Andrew 2026-11-13 10:06, BUILD_LOG 1600c): how many of the pairs' kept examples this turn's
+        # process was handed as the one tensor it already held, and the megabytes that were not held twice
+        # (projects/behemoth_eye/pairs/kept_once.py) - what using the dehydrated form saved, as a number each turn.
+        from projects.behemoth_eye.pairs import kept_once
+        row["kept_once"] = kept_once.KEPT.said()
         if home.is_dir():
             with (home / "watch.jsonl").open("a", encoding="utf-8") as out:
                 out.write(json.dumps(row) + "\n")
@@ -277,10 +362,10 @@ class EyeStep(Step):
         """The turn as a child process can run it: the root, the state and the seconds this turn earned.
 
         Intention: the seconds are measured here, from the runner's own clock (`_earned`), so moving the turn changes
-        where it runs, not how long it has. A stand-in with no state, or WARP2_EYE_INLINE=1, runs it here instead.
+        where it runs, not how long it has. A stand-in with no state, or WARP3_EYE_INLINE=1, runs it here instead.
         """
         import os
-        if os.environ.get("WARP2_EYE_INLINE") == "1" or getattr(self.shared, "state", None) is None:
+        if os.environ.get("WARP3_EYE_INLINE") == "1" or getattr(self.shared, "state", None) is None:
             return None
         from warp2.work.side.picture_child import EyeInChild
         return EyeInChild(self.shared.root, self.shared.state, self._earned())
@@ -312,6 +397,60 @@ class EyeStep(Step):
         except Exception as exc:  # noqa: BLE001 - the child's training is saved and on the record; asking is extra
             from warp2.record.swallowed import noted
             noted("warp2/work/side/eye.py:EyeStep.after_child", exc)
+
+    def _owed_raw_row(self, warp):
+        """Intention (2026-11-22): the confirmed picture of a raw concept the master used and is owed a retrain for,
+        or None - only rows naming an owed concept are checked."""
+        reading = getattr(warp, "owed_raw", None)
+        owed = reading() if reading is not None else []
+        if not owed:
+            return None
+        from warp2.ask.visual import VisualLearning
+        return VisualLearning(self.shared.root, self.shared.state).first_reference(status="confirmed", subjects=owed)
+
+    def _retrain_owed_raw(self, warp, eye, said: dict, earned: float, trained: float) -> None:
+        """Intention (Andrew, muse-468: "when the master uses the subnetwork, of any kind it should retrain that
+        network"; 2026-11-22): the raw concepts the master used are learned again from their own confirmed pictures
+        and their debt paid. Measured 2026-11-22: 952 of the 1,066 owed retrains could never be paid - only parts'
+        classes were retrained.
+
+        Intention (Andrew, 2026-11-30 16:25: "get it all done" - of the ways to improve things, the retrain debt;
+        BUILD_LOG 2465): AS MANY AS THE TURN HAS TIME FOR, NOT ONE. Measured that day: 998 owed and 3 paid a turn,
+        with a turn every few hours - weeks of debt, growing. One retrain was measured at 26 seconds in a turn of
+        1,000, so the turn can pay dozens. The first is always paid; after that one more is paid only while what
+        is left of the turn still holds what the raw concept's own measured pace says one takes.
+        """
+        paid = []
+        while True:
+            left = earned - (time.monotonic() - trained)
+            given = self._raw_seconds(warp, max(1e-6, left))
+            if paid and left < given:
+                break
+            row = self._owed_raw_row(warp)
+            if row is None:
+                break
+            name = eye.named(str(row["subject"]).lower())
+            reader = eye.heads.readers["picture"]
+            data, meta = reader.read(row["path"])
+            meta.origin.maker, meta.origin.how = str(row["subject"]), "captured"
+            began = time.monotonic()
+            with eye.within(max(1e-6, given)):
+                knowledge = eye.learn_raw(name, eye.heads.take("picture", data, meta),
+                                          "a person's confirmed reference, again: the master used it",
+                                          seconds=max(1e-6, given))
+            self._raw_measured(time.monotonic() - began, knowledge)
+            self._raw_round_kept(given, time.monotonic() - began, knowledge)
+            warp.used_by_master.paid(name, path="raw", seconds=time.monotonic() - began)
+            paid.append({"concept": name, "goal_before": knowledge["goal_before"],
+                         "goal_after": knowledge["goal_after"],
+                         "seconds_used": round(time.monotonic() - began, 1)})
+        if paid:
+            # Intention: the last one is said where one used to be said, so nothing that reads this line breaks,
+            # with how many were paid and the first few beside it.
+            said["retrained_after_master_use"] = paid[-1]
+            said["retrained_after_master_use_count"] = len(paid)
+            said["retrained_after_master_use_each"] = paid[:20]   # fault: ok how many are named in the line;
+            # the count beside it is the whole, and a line that names a thousand is read by nobody
 
     def _ask(self, warp, eye, said: dict) -> None:
         """Intention: the Eye's needs asked of a person, and what it found named by the models and the web."""
@@ -347,11 +486,45 @@ class EyeStep(Step):
         # it stops at the turn's end where it can stop cleanly (eye/turn_clock.py). Measured 2026-10-30: the seconds
         # reached the training but one look at a dense tag side had no clock and ran 7 hours.
         from projects.behemoth_eye.eye.turn_clock import turn
+        owed_before = self._owed_count(warp)
         with turn(max(earned, 1e-6)), eye.within(earned):
-            return self._turn(warp, eye, said, earned, trained, started)
+            return self._owed_said(warp, owed_before, self._turn(warp, eye, said, earned, trained, started))
+
+    @staticmethod
+    def _owed_count(warp) -> dict:
+        """Intention (Andrew, muse-468: "when the master uses the subnetwork, of any kind it should retrain that
+        network"; 2026-11-27): how many networks the master used are owed a retrain, and how many retrains were ever
+        given - read before and after each turn, so whether the debt is being paid down is seen turn by turn.
+        Measured that day: 1,037 owed on the 26th, 1,028 on the 27th, only 10 paid in between."""
+        # Intention (Codex 640, BUILD_LOG 2319): no record is not the same as a record that says empty - an Eye
+        # without a used_by_master book reads "unavailable" with no counts, never a made-up zero.
+        rows = getattr(getattr(warp, "used_by_master", None), "rows", None)
+        if rows is None:
+            return {"owed": None, "retrained": None, "record": "unavailable"}
+        return {"owed": sum(1 for r in rows.values() if r.get("owed")),
+                "retrained": sum(int(r.get("retrained", 0)) for r in rows.values()),
+                "record": "read" if rows else "empty"}
+
+    def _owed_said(self, warp, before: dict, said: dict) -> dict:
+        """Intention (2026-11-27): the turn's line carries the master-use debt before and after it and what it paid."""
+        after = self._owed_count(warp)
+        known = before["retrained"] is not None and after["retrained"] is not None
+        said["owed_retrains"] = {"owed_before": before["owed"], "owed_after": after["owed"],
+                                 "paid_this_turn": after["retrained"] - before["retrained"] if known else None,
+                                 "record": {"before": before["record"], "after": after["record"]}}
+        return said
 
     def _turn(self, warp, eye, said: dict, earned: float, trained: float, started: float) -> dict:
         """Intention: the turn's steps, inside the turn clock `_body` set."""
+        # Intention (BUILD_LOG 2407): first, every proposal the lab left for a pair this Eye holds is judged -
+        # before this, one was judged only when its own pair was being taught, so a proposal for a pair not taught
+        # again waited for ever (three waited 23 hours). One look at the inbox folder when none waits.
+        from warp2.record.swallowed import noted
+        try:
+            said["refined_taken"] = eye.take_every_refined_waiting()
+        except Exception as trouble:  # noqa: BLE001 - the turn's training is what matters; this is said, not fatal
+            noted("warp2/work/side/eye.py:EyeStep._turn.take_every_refined_waiting", trouble)
+            said["refined_taken"] = {"error": f"{type(trouble).__name__}: {trouble}"}
         path = self._learned_raw()
         learned = set(json.loads(path.read_text(encoding="utf-8"))) if path.is_file() else set()
         row = self._next_raw(learned)
@@ -367,12 +540,14 @@ class EyeStep(Step):
                 knowledge = eye.learn_raw(str(row["subject"]).lower(), eye.heads.take("picture", data, meta),
                                           "a person's confirmed reference", seconds=max(1e-6, given))
             self._raw_measured(time.monotonic() - raw_began, knowledge)
+            self._raw_round_kept(given, time.monotonic() - raw_began, knowledge)
             learned.add(row["digest"])
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(json.dumps(sorted(learned)), encoding="utf-8")
             said["raw"] = {"subject": row["subject"], "rounds": knowledge.get("rounds"),
                            "goal_before": knowledge["goal_before"], "goal_after": knowledge["goal_after"],
                            "seconds_given": round(given, 1), "seconds_used": round(time.monotonic() - raw_began, 1)}
+        self._retrain_owed_raw(warp, eye, said, earned, trained)
         # Intention: ONE round per kept set a turn. A pass is small on purpose
         # (turns.py); every part is also taught its set in one step each time
         # it learns, so one tensegrity round a turn is the careful part, not

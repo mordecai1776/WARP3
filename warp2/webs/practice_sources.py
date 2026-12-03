@@ -1,7 +1,7 @@
-# WARP2/warp2/webs/practice_sources.py
+# WARP3/warp2/webs/practice_sources.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/webs/practice_sources.py
+#  Pathway   : WARP3/warp2/webs/practice_sources.py
 #  Used by   : warp2/webs/practice.py (PracticeWeb — what the practice web is
 #              made of), warp2/webs/tests/test_the_practice_web.py.
 #  Uses      : warp2/builders/entries.py (LogEntries — the build log, entry
@@ -47,7 +47,7 @@ NEAR_FIELDS = ("Used by", "Uses")
 FIELD = re.compile(r"^#\s+(Pathway|Used by|Uses|Description|User intention)\b")
 # Intention: a path a header names — from the tree's root or from the file's own package ("ladder/glimpse.py"),
 # braces allowed ("a/{b,c}.py"), ending in a code file.
-HEADER_PATH = re.compile(r"(?:WARP2/)?([A-Za-z0-9_][A-Za-z0-9_./-]*?(?:\{[A-Za-z0-9_,./-]+\}[A-Za-z0-9_./-]*?)?\.(?:py|bat))\b")
+HEADER_PATH = re.compile(r"(?:WARP3/)?([A-Za-z0-9_][A-Za-z0-9_./-]*?(?:\{[A-Za-z0-9_,./-]+\}[A-Za-z0-9_./-]*?)?\.(?:py|bat))\b")
 # Intention: a build that proved itself says its test failed on the old code and passed on the new.
 PROVEN_WORDS = re.compile(r"fail\w*\s+(?:on|with|against)\s+(?:the\s+)?old", re.I)
 DESIGN_TEST = "design/tests/test_andrews_design.py"
@@ -343,12 +343,12 @@ class TreeRules:
         from warp2.integrity.discipline import REQUIRED
         from warp2.webs import proof
         fields = ", ".join(f.split(":")[0].strip() for f in REQUIRED)
-        says = ("Every file starts with '# WARP2/<its path>' and its header has " + fields +
+        says = ("Every file starts with '# WARP3/<its path>' and its header has " + fields +
                 "; every function and class has an intention note (a docstring, or an 'Intention' comment right "
                 "above it). Code is complete, in the smallest practical classes, and only what was asked is changed.")
         digest = hashlib.sha256(says.encode("utf-8")).hexdigest()[:10]
         return Practice(pid=f"practice:tree:{digest}", kind="tree", says=says,
-                        example="# WARP2/warp2/webs/practice.py", evidence="warp2/integrity/discipline.py REQUIRED",
+                        example="# WARP3/warp2/webs/practice.py", evidence="warp2/integrity/discipline.py REQUIRED",
                         level=proof.STATED, origin=proof.GIVEN,
                         on={f: 1.0 for f in files if f.endswith(".py")})
 

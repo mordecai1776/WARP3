@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/progress.py
+# WARP3/warp2/work/side/progress.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/progress.py
+#  Pathway   : WARP3/warp2/work/side/progress.py
 #  Used by   : warp2/work/side/turns.py (SideTurns._record_gain, SideTurns.shares).
 #  Uses      : warp2/work/side/step.py (Step.progress and Step.level, read
 #              through the step).

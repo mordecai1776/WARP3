@@ -1,4 +1,4 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_training_is_spent_where_it_is_fastest.py
+# WARP3/projects/behemoth_eye/eye/tests/test_training_is_spent_where_it_is_fastest.py
 #
 # Intention (Andrew, 2026-11-08 09:55, "look for possible improvements"; BUILD_LOG
 # 1377): the Eye's small concept pairs live on whichever device this machine

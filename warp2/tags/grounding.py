@@ -1,7 +1,7 @@
-# WARP2/warp2/tags/grounding.py
+# WARP3/warp2/tags/grounding.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/tags/grounding.py
+#  Pathway   : WARP3/warp2/tags/grounding.py
 #  Used by   : warp2/store/store.py (every write is graded; a weaker write
 #              never replaces a stronger one), warp2/store/context.py (what a
 #              model is handed is weighted by it), warp2/train/dataset.py and

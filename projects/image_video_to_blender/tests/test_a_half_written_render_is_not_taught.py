@@ -1,7 +1,7 @@
-# WARP2/projects/image_video_to_blender/tests/test_a_half_written_render_is_not_taught.py
+# WARP3/projects/image_video_to_blender/tests/test_a_half_written_render_is_not_taught.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/image_video_to_blender/tests/test_a_half_written_render_is_not_taught.py
+#  Pathway   : WARP3/projects/image_video_to_blender/tests/test_a_half_written_render_is_not_taught.py
 #  Used by   : pytest (CHECK_FIXES.bat).
 #  Uses      : projects/image_video_to_blender/blender_training_bridge.py,
 #              bounded_run.py (stood in for), PIL.

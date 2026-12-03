@@ -1,7 +1,7 @@
-# WARP2/warp2/integrity/discipline.py
+# WARP3/warp2/integrity/discipline.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/integrity/discipline.py
+#  Pathway   : WARP3/warp2/integrity/discipline.py
 #  Used by   : warp2/integrity/source_watch.py (changed files, checked at the
 #              runner's start), warp2/tests/test_the_tree_keeps_its_discipline.py
 #              (the whole tree, checked by the suite), warp2/gate/checks.py
@@ -9,7 +9,7 @@
 #  Uses      : stdlib ast, pathlib; warp2/integrity/silence.py (silent_handlers —
 #              an error dropped without a word, fix 7.6).
 #  Description:
-#    The per-file rules every WARP2 source file keeps: the pathway on the first
+#    The per-file rules every WARP3 source file keeps: the pathway on the first
 #    line, the five header fields, and an intention note on every function
 #    and class, at any depth (methods and parts inside parts too). One copy of the rules, read by the test suite and by
 #    the running machine.
@@ -35,7 +35,7 @@ NOTE_REACH = 12
 
 
 def header_problems_text(text: str, rel: str) -> list:
-    """What is wrong with the header of a file's text, for a file at `rel` (its path from the WARP2 root).
+    """What is wrong with the header of a file's text, for a file at `rel` (its path from the WARP3 root).
 
     Intention (2026-10-09, fix 7.2, check D12): ONE HEADER RULE for the tree
     and for the gate, so a file the gate lets in is a file the tree passes.
@@ -43,7 +43,7 @@ def header_problems_text(text: str, rel: str) -> list:
     or only the file's name).
     """
     first = text.splitlines()[0] if text.strip() else ""
-    expected = "# WARP2/" + rel
+    expected = "# WARP3/" + rel
     if first.strip() != expected:
         return [f"{rel}: first line should be '{expected}'"]
     return [f"{rel}: header is missing '{field.strip()}'" for field in REQUIRED if field not in text]

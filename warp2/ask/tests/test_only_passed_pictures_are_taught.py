@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/tests/test_only_passed_pictures_are_taught.py
+# WARP3/warp2/ask/tests/test_only_passed_pictures_are_taught.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/tests/test_only_passed_pictures_are_taught.py
+#  Pathway   : WARP3/warp2/ask/tests/test_only_passed_pictures_are_taught.py
 #  Used by   : pytest.
 #  Uses      : warp2/ask/eye_trainer.py, warp2/ask/media.py,
 #              warp2/ask/picture_datasets.py, warp2/work/side/asked.py,
@@ -229,7 +229,7 @@ def _asked_step_with(tmp_path, monkeypatch, made):
     from warp2.work.cadence import Cadence
     from warp2.work.loop import Loop
     from warp2.work.side.turns import SideTurns
-    monkeypatch.setenv("WARP2_ASKED_INLINE", "1")
+    monkeypatch.setenv("WARP3_ASKED_INLINE", "1")
     learned = []
 
     class _Engine:

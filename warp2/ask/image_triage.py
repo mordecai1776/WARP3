@@ -1,13 +1,16 @@
-# WARP2/warp2/ask/image_triage.py
-# Pathway   : WARP2/warp2/ask/image_triage.py
+# WARP3/warp2/ask/image_triage.py
+# Pathway   : WARP3/warp2/ask/image_triage.py
 # Used by   : ask/window.py, run.py, ask/visual.py.
 # Uses      : PIL, training_blocks, util.
+#             warp2/tags/media/pictures.py (is_there, bytes_of - asked of the small form; BUILD_LOG 1596c);
 # Description: Automated triage and hypothesis engine for uncertain ("I don't know") images.
 # User intention (Andrew, 2026-09-17):
 #   "there needs to be a I dont know button for the images. It should also just add to
 #   something and not trigger a training at the moment I click the buttons. There also
 #   needs to be something to handel the I dont know images"
 from __future__ import annotations
+from warp2.tags.media import pictures
+from warp2.tags.media.pictures import open_picture
 
 import hashlib
 import json
@@ -190,10 +193,10 @@ class ImageTriageHandler:
         features: dict[str, Any] = {}
         hypotheses: list[dict[str, Any]] = []
 
-        if img_path.is_file():
+        if pictures.is_there(img_path):
             try:
                 from PIL import Image
-                with Image.open(img_path) as img:
+                with open_picture(img_path) as img:
                     w, h = img.size
                     aspect = round(w / max(1, h), 2)
                     features["width"] = w

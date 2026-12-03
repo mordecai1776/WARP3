@@ -1,7 +1,7 @@
-# WARP2/warp2/tags/dehydrated/web_tagger.py
+# WARP3/warp2/tags/dehydrated/web_tagger.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/tags/dehydrated/web_tagger.py
+#  Pathway   : WARP3/warp2/tags/dehydrated/web_tagger.py
 #  Used by   : warp2/tags/dehydrated/segment_writer.py (format 2).
 #  Uses      : warp2/tags/dehydrated/book.py; (stdlib) collections.
 #  Description:

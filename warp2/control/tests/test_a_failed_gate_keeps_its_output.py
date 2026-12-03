@@ -1,7 +1,7 @@
-# WARP2/warp2/control/tests/test_a_failed_gate_keeps_its_output.py
+# WARP3/warp2/control/tests/test_a_failed_gate_keeps_its_output.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/control/tests/test_a_failed_gate_keeps_its_output.py
+#  Pathway   : WARP3/warp2/control/tests/test_a_failed_gate_keeps_its_output.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : warp2/control/preflight.py (`passes`, `FailedGate`).
 #  Description:

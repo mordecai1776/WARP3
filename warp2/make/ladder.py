@@ -1,7 +1,7 @@
-# WARP2/warp2/make/ladder.py
+# WARP3/warp2/make/ladder.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/make/ladder.py
+#  Pathway   : WARP3/warp2/make/ladder.py
 #  Used by   : warp2/make/stage.py (who the models' maker is at this try).
 #  Uses      : warp2/make/ledger.py (RUNG — how each rung has done at a level);
 #              stdlib re.

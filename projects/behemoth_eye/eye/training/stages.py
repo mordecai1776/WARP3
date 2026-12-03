@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/training/stages.py
+# WARP3/projects/behemoth_eye/eye/training/stages.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/training/stages.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/training/stages.py
 #  Used by   : training/__init__.py; eye/growing.py (self-training each
 #              round of growth); eye/tests.
 #  Uses      : eye/eye.py (Eye), eye/space.py (names_vector), eye/concepts.py,

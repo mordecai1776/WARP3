@@ -1,7 +1,7 @@
-# WARP2/warp2/store/tests/test_tagnet.py
+# WARP3/warp2/store/tests/test_tagnet.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/store/tests/test_tagnet.py
+#  Pathway   : WARP3/warp2/store/tests/test_tagnet.py
 #  Used by   : pytest.
 #  Uses      : warp2/store/tagnet.py, warp2/store/overgraph.py,
 #              warp2/store/store.py.

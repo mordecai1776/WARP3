@@ -1,4 +1,4 @@
-# WARP2/projects/centering_image/tests/test_display_rule.py
+# WARP3/projects/centering_image/tests/test_display_rule.py
 # Used by: unittest and pytest discovery.
 # Uses: experiment.py end to end with scripted readers; no network, no Ollama.
 # Description: An image reaches the window only when every reader recognised it

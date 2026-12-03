@@ -1,7 +1,7 @@
-# WARP2/projects/image_video_to_blender/material_generation.py
+# WARP3/projects/image_video_to_blender/material_generation.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/image_video_to_blender/material_generation.py
+#  Pathway   : WARP3/projects/image_video_to_blender/material_generation.py
 #  Used by   : blender_material_pipeline.py, export_and_delivery.py, tests.
 #  Uses      : json, os, pathlib, typing. (bpy when running in Blender)
 #  Description:

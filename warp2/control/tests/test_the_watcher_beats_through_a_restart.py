@@ -1,7 +1,7 @@
-# WARP2/warp2/control/tests/test_the_watcher_beats_through_a_restart.py
+# WARP3/warp2/control/tests/test_the_watcher_beats_through_a_restart.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/control/tests/test_the_watcher_beats_through_a_restart.py
+#  Pathway   : WARP3/warp2/control/tests/test_the_watcher_beats_through_a_restart.py
 #  Used by   : pytest (CHECK_FIXES.bat).
 #  Uses      : warp2/control/{files,watcher,restart}.py; a stand-in Restart.
 #  Description:

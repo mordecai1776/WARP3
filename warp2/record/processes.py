@@ -1,7 +1,7 @@
-# WARP2/warp2/record/processes.py
+# WARP3/warp2/record/processes.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/record/processes.py
+#  Pathway   : WARP3/warp2/record/processes.py
 #  Used by   : warp2/record/stop.py (ALL_STOP terminates what is registered);
 #              warp2/record/{resume,pathway}.py (whose intent is it, is it alive);
 #              the launcher, which registers itself at boot.
@@ -33,7 +33,7 @@ from warp2.util import atomic_write_bytes, now_iso
 from warp2.record.quiet import quiet
 
 # How long a process gets to close its own files after being asked to stop.
-GRACE_SECONDS = fraction("WARP2_PROCESS_GRACE_SECONDS", 3.0, minimum=0.1)
+GRACE_SECONDS = fraction("WARP3_PROCESS_GRACE_SECONDS", 3.0, minimum=0.1)
 
 WINDOWS = os.name == "nt"
 

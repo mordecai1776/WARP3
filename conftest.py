@@ -1,7 +1,7 @@
-# WARP2/conftest.py
+# WARP3/conftest.py
 #
 # ============================================================================
-#  Pathway   : WARP2/conftest.py
+#  Pathway   : WARP3/conftest.py
 #  Used by   : pytest, for every test in the tree. Imported before any of them.
 #  Uses      : stdlib only (atexit, os, shutil, socket, tempfile) plus pytest for the
 #              per-test fixture; warp2.record.locks and warp2.ui.runner only
@@ -34,7 +34,7 @@
 #
 #    2026-09-18, Andrew: "build things into the right system to keep those
 #    from happening again." The session now also fails if a test left
-#    anything new in WARP2/ or warp2/ (see the end of this file).
+#    anything new in WARP3/ or warp2/ (see the end of this file).
 #
 #    2026-10-09 (fix 7.5): every test also runs offline — anything but this
 #    machine is refused at once (`_offline`).
@@ -53,7 +53,7 @@ import tempfile
 import pytest
 
 _SANDBOX = tempfile.mkdtemp(prefix="warp2-test-runtime-")
-os.environ["WARP2_RUNTIME_DIR"] = _SANDBOX
+os.environ["WARP3_RUNTIME_DIR"] = _SANDBOX
 
 
 @atexit.register
@@ -75,12 +75,12 @@ def _own_volatile_runtime(tmp_path_factory, monkeypatch):
     handle the next test's tidy closes underneath it. That is what "seek of
     closed file" was, eight times over, in the full-tree run.
     """
-    monkeypatch.setenv("WARP2_RUNTIME_DIR", str(tmp_path_factory.mktemp("runtime")))
+    monkeypatch.setenv("WARP3_RUNTIME_DIR", str(tmp_path_factory.mktemp("runtime")))
     # Intention (2026-10-25, BUILD_LOG 596): the Eye's in-flight capture writes
     # under the TREE's state/archive/raw_capture whatever state a test gave
     # it, so test cascades (child marks 6, 7, 14, and pytest pids) were filed
     # as live generations beside the warp's own. Each test gets its own.
-    monkeypatch.setenv("WARP2_RAW_CAPTURE_DIR", str(tmp_path_factory.mktemp("raw_capture")))
+    monkeypatch.setenv("WARP3_RAW_CAPTURE_DIR", str(tmp_path_factory.mktemp("raw_capture")))
     yield
 
 
@@ -156,8 +156,8 @@ def _no_real_runner(monkeypatch):
 
 # Intention: NOTHING A TEST DOES MAY BE LEFT IN THE TREE. Found 2026-09-18:
 # `MagicMock/`, `dummy_state/`, `test_tmp_state/`, `test_tmp_state2/` and
-# `test_tmp_tree/` sat in WARP2/ for eight days, left by tests that wrote
-# relative to the folder they ran in. This looks at WARP2/ itself and at the
+# `test_tmp_tree/` sat in WARP3/ for eight days, left by tests that wrote
+# relative to the folder they ran in. This looks at WARP3/ itself and at the
 # warp2/ package before and after the whole session, and fails the session
 # when something new appeared, naming it. `state/` is not watched here: the
 # running machine writes there. What keeps tests out of it is the discipline

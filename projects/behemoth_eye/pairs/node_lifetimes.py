@@ -1,4 +1,4 @@
-# WARP2/projects/behemoth_eye/pairs/node_lifetimes.py
+# WARP3/projects/behemoth_eye/pairs/node_lifetimes.py
 # Pathway   : Eye / pairs / explicit learned-connection node identities.
 # Used by   : opt-in connection callers and tests; not installed in the live loop.
 # Uses      : stdlib copy, re, uuid. No model, optimizer or Store imports.

@@ -1,7 +1,7 @@
-# WARP2/warp2/capability/components.py
+# WARP3/warp2/capability/components.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/capability/components.py
+#  Pathway   : WARP3/warp2/capability/components.py
 #  Used by   : warp2/work/side/components.py (ComponentsStep — a grown concept's parts searched and taught),
 #              warp2/capability/trial.py (EyeTrial — the known parts of a task's classes taught FIRST),
 #              warp2/capability/tests/test_a_grown_concept_gets_its_parts_first.py.
@@ -66,18 +66,21 @@ class ComponentBook:
             self._data = read_kept(self.path, dict)
         return self._data
 
-    def saw(self, eye, parts: dict | None = None) -> list:
+    def saw(self, eye, parts: dict | None = None, tally: dict | None = None) -> list:
         """Intention: the Eye looked at by whoever has it open: what grew among the picture parts' classes (the Eye's
-        parts, parts.json) is made pending, every count noted, saved."""
+        parts, parts.json) is made pending, every count noted, saved. `tally` (BUILD_LOG 2453) is filled with how the
+        pairs were sized (Grown.nodes)."""
         from projects.behemoth_eye.eye.grown import Grown
-        grown = Grown.since(eye, self.noted_nodes(), parts=parts)
+        # Intention (BUILD_LOG 2240): the Eye is sized once - every pair was read back twice before.
+        counted = Grown.nodes(eye) if tally is None else Grown.nodes(eye, tally)
+        grown = Grown.since(eye, self.noted_nodes(), parts=parts, nodes=counted)
         known = {row[0] for row in self.pending()}
         self.set_pending(self.pending() + [row for row in grown if row[0] not in known])
         # Intention (2026-11-06, Andrew: a flat count "would directly fly in the face of the adaptive concept"): a size
         # is the bigger pole of a pair ({normal, inverse}); anything else is an older grown module still loaded in
         # this process, and is said so, not papered over.
         sizes = {}
-        for name, s in Grown.nodes(eye).items():
+        for name, s in counted.items():
             if not isinstance(s, dict) or "normal" not in s or "inverse" not in s:
                 raise TypeError(f"{name}: a flat count {s!r} - an older grown module is loaded in this process; restart the child")
             sizes[name] = max(s.values())
@@ -397,7 +400,7 @@ class RandomParts:
         mine, others = [], []
         with torch.no_grad():
             for k in kept:
-                rows = eye.piece_rows(eye_book.warp.piece(k[0], k[1]), [concept], part=task)
+                rows = eye.piece_rows(eye_book.warp.piece(k[0], k[1], not_dehydrated=True), [concept], part=task)
                 (mine if str(k[2]) == label else others).append(float(pair.strength(rows, aside=False).mean()))
         if not mine or not others:
             return None
@@ -439,9 +442,19 @@ class Prerequisites:
         self.search = search or ComponentSearch(root, state)
 
     def first(self, eye_book, part: str, classes: list) -> dict:
-        """Intention: for each class whose parts are named but not all taught, those parts taught now; what was."""
+        """Intention: for each class whose parts are named but not all taught, those parts taught now; what was.
+
+        Intention (BUILD_LOG 2455; design/RULES_FOR_EVERY_WORKER.md rule 4 - a loop stops when the turn ends):
+        the classes are taught while the step's turn lasts; at least one class with parts to teach is taught per
+        turn, and the classes not reached keep their parts untaught, so the next try teaches them. MEASURED
+        2026-11-30: try_eye_on_tasks was given 16.95 s and ran 30+ minutes in this loop - a ten-class task, and
+        every class searched and built two picture sets after the turn had ended (teach stops between parts,
+        never between classes)."""
+        from projects.behemoth_eye.eye.turn_clock import over
         done = {}
         for c in classes:
+            if done and over(None):
+                break
             concept = f"{part}: {c}"
             todo = [p for p in self.search.book.untaught(concept)
                     if p in self.search.missing(eye_book, concept, [p])]

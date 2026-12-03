@@ -1,7 +1,7 @@
-# WARP2/warp2/progress/gather.py
+# WARP3/warp2/progress/gather.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/progress/gather.py
+#  Pathway   : WARP3/warp2/progress/gather.py
 #  Used by   : warp2/ui/snapshot.py (ObserverSnapshot._gather — the one
 #              reading the whole window draws from).
 #  Uses      : warp2/progress/{training,graded,steps,decisions,health,session,

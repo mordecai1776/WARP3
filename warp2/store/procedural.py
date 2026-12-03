@@ -1,7 +1,7 @@
-# WARP2/warp2/store/procedural.py
+# WARP3/warp2/store/procedural.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/store/procedural.py
+#  Pathway   : WARP3/warp2/store/procedural.py
 #  Used by   : warp2/store/context.py (offers action guidance into a slice),
 #              warp2/work/loop.py (seeds the actions, takes outcomes back,
 #              refines), warp2/run.py (the `procedural` command).

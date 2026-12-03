@@ -1,7 +1,7 @@
-# WARP2/warp2/train/part_examples.py
+# WARP3/warp2/train/part_examples.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/part_examples.py
+#  Pathway   : WARP3/warp2/train/part_examples.py
 #  Used by   : warp2/train/dataset.py (GroundTruthSynthesizer._verified_examples
 #              — every proven artifact gives its parts as examples beside the
 #              test that proves it).

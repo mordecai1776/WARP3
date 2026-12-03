@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/math_learning.py
+# WARP3/warp2/ask/math_learning.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/math_learning.py
+#  Pathway   : WARP3/warp2/ask/math_learning.py
 #  Used by   : warp2/work/side/math.py (MathStep — one pass a turn),
 #              warp2/ask/tests/test_math_learning.py.
 #  Uses      : the standard library only (fractions, itertools, json, math,
@@ -31,7 +31,7 @@ from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
-USER_AGENT = "WARP2MathLearning/0.1 (autonomous mathematics learning engine)"
+USER_AGENT = "WARP3MathLearning/0.1 (autonomous mathematics learning engine)"
 
 
 @dataclass

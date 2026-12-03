@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_pairs_leave_a_full_machine.py
+# WARP3/projects/behemoth_eye/eye/tests/test_pairs_leave_a_full_machine.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/tests/test_pairs_leave_a_full_machine.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/tests/test_pairs_leave_a_full_machine.py
 #  Used by   : pytest (or the plain runner).
 #  Uses      : projects/behemoth_eye/eye/keeping.py (machine, room,
 #              make_room, the deferred load); torch.

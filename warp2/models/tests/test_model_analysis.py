@@ -1,7 +1,7 @@
-# WARP2/warp2/models/tests/test_model_analysis.py
+# WARP3/warp2/models/tests/test_model_analysis.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/models/tests/test_model_analysis.py
+#  Pathway   : WARP3/warp2/models/tests/test_model_analysis.py
 #  Used by   : pytest.
 #  Uses      : warp2/models/analysis.py, warp2/store/store.py.
 #  Description:

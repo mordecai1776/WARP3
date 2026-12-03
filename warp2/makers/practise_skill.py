@@ -1,7 +1,7 @@
-# WARP2/warp2/makers/practise_skill.py
+# WARP3/warp2/makers/practise_skill.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/makers/practise_skill.py
+#  Pathway   : WARP3/warp2/makers/practise_skill.py
 #  Used by   : warp2/make/practice.py (turn: a skill from the skills table is
 #              the biggest need), warp2/makers/tests/test_skills_and_practice.py.
 #  Uses      : warp2/makers/{skills,asker,code_loop}.py,

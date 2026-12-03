@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/errors/error_concept.py
+# WARP3/projects/behemoth_eye/eye/errors/error_concept.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/errors/error_concept.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/errors/error_concept.py
 #  Used by   : warp2/work/side/true_image_lessons.py (the stage-1 step),
 #              eye/errors/tests/test_error_concept.py.
 #  Uses      : eye/errors/lens_bending.py (_read), eye/errors/lesson_well.py
@@ -150,7 +150,9 @@ class FlowerReader:
     def rows(self, picture: np.ndarray, where: np.ndarray) -> torch.Tensor:
         """Intention: one row per pixel (where = (n, 2) rows and columns) of a (channels, high, wide) picture."""
         channels, high, wide = picture.shape
-        planes = np.stack([picture[min(c, channels - 1)] for c in range(CHANNELS)])
+        # Intention: sample the existing planes before repeating channels. A sparse
+        # row chunk must not copy the whole picture each time it is read.
+        planes = picture[:CHANNELS]
         half = 0.5 * float(np.hypot(high - 1, wide - 1))
         seen = []
         for scale in SCALES:
@@ -160,6 +162,7 @@ class FlowerReader:
             # Intention (BUILD_LOG 1000): the three channels read at once at the same places — (channels, n, points)
             # laid out as the channel-by-channel rows were: each channel's points, channel after channel.
             got = read_planes(planes, r, c)
+            got = got[np.minimum(np.arange(CHANNELS), channels - 1)]
             seen.append(got.transpose(1, 0, 2).reshape(len(where), -1))
         seen = np.concatenate(seen, axis=1)
         y = (where[:, 0] - (high - 1) / 2.0) / half

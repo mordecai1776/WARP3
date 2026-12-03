@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/tests/test_logic_rules_are_proven_by_truth_table.py
+# WARP3/warp2/ask/tests/test_logic_rules_are_proven_by_truth_table.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/tests/test_logic_rules_are_proven_by_truth_table.py
+#  Pathway   : WARP3/warp2/ask/tests/test_logic_rules_are_proven_by_truth_table.py
 #  Used by   : pytest (RUN_TESTS.bat, CHECK_FIXES.bat).
 #  Uses      : warp2/ask/logic_rules.py, warp2/ask/logic_learning.py
 #              (LOGIC_DOMAINS, LogicProver), warp2/work/side/logic.py (LogicStep._backed).

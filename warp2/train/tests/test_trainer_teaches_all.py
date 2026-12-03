@@ -1,7 +1,7 @@
-# WARP2/warp2/train/tests/test_trainer_teaches_all.py
+# WARP3/warp2/train/tests/test_trainer_teaches_all.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/tests/test_trainer_teaches_all.py
+#  Pathway   : WARP3/warp2/train/tests/test_trainer_teaches_all.py
 #  Used by   : pytest.
 #  Uses      : warp2/train/teach_order.py, warp2/train/answer_loss.py,
 #              warp2/train/teach_example.py, warp2/train/finetune.py; torch

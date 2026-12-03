@@ -1,5 +1,5 @@
-# WARP2/warp2/store/tests/test_composite_code.py
-# Pathway   : WARP2/warp2/store/tests/test_composite_code.py
+# WARP3/warp2/store/tests/test_composite_code.py
+# Pathway   : WARP3/warp2/store/tests/test_composite_code.py
 # Used by   : pytest.
 # Uses      : warp2/store/cookbook.py, warp2/store/store.py, warp2/util.py.
 # Description: Verify composition of proven recipes and propagation of drift.

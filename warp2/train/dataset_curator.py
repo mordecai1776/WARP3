@@ -1,10 +1,13 @@
-# WARP2/warp2/train/dataset_curator.py
+# WARP3/warp2/train/dataset_curator.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/dataset_curator.py
+#  Pathway   : WARP3/warp2/train/dataset_curator.py
 #  Used by   : continuous loop, training runner, autonomous dataset discovery.
 #  Uses      : warp2.train.skills (prepare_skill_dataset), warp2.util, PIL,
 #              projects.behemoth_eye.eye.turn_clock (the readers look while the turn lasts).
+#              warp2/tags/media/pictures.py (open_picture - a picture is opened
+#              from its small form first; BUILD_LOG 1591c);
+#              warp2/tags/media/pictures.py (is_there, bytes_of - asked of the small form; BUILD_LOG 1596c);
 #  Description:
 #    Autonomous dataset search, quality curation ("keep the best"), and dynamic
 #    dataset generation for local models and the Eye. Searches web media
@@ -16,6 +19,8 @@
 #    images."
 # ============================================================================
 from __future__ import annotations
+from warp2.tags.media import pictures
+from warp2.tags.media.pictures import open_picture
 
 import hashlib
 import io
@@ -50,11 +55,11 @@ def compute_image_quality(image_path: Path | str) -> Dict[str, Any]:
     Returns a dict with quality score (0.0 to 1.0) and descriptive metrics.
     """
     p = Path(image_path)
-    if not p.is_file():
+    if not pictures.is_there(p):
         return {"score": 0.0, "reason": "file not found"}
 
     try:
-        with Image.open(p) as img:
+        with open_picture(p) as img:
             width, height = img.size
             mode = img.mode
 
@@ -62,7 +67,7 @@ def compute_image_quality(image_path: Path | str) -> Dict[str, Any]:
             img.verify()
 
         # Reopen for statistics (verify() closes or invalidates the image pointer)
-        with Image.open(p) as img:
+        with open_picture(p) as img:
             stat = ImageStat.Stat(img.convert("L"))
             variance = stat.var[0] if stat.var else 0.0
 
@@ -91,7 +96,7 @@ def compute_image_quality(image_path: Path | str) -> Dict[str, Any]:
             aspect_score = 1.0 if ratio <= 2.5 else (0.5 if ratio <= 4.0 else 0.2)
 
             composite_score = round(0.4 * res_score + 0.4 * contrast_score + 0.2 * aspect_score, 3)
-            digest = hashlib.sha256(p.read_bytes()).hexdigest()
+            digest = hashlib.sha256(pictures.bytes_of(p)).hexdigest()
             return {
                 "score": composite_score,
                 "width": width,
@@ -143,19 +148,19 @@ class DatasetCurator:
                         url = img_info.get("src") if isinstance(img_info, dict) else (img_info if isinstance(img_info, str) and img_info.startswith("http") else None)
                         if not url:
                             continue
-                        req = urllib.request.Request(url, headers={"User-Agent": "WARP2/1.0 (dataset curator)"})
+                        req = urllib.request.Request(url, headers={"User-Agent": "WARP3/1.0 (dataset curator)"})
                         with urllib.request.urlopen(req, timeout=8) as resp:
                             raw_bytes = resp.read(8_000_001)
                         if len(raw_bytes) > 8_000_000:
                             continue
-                        with Image.open(io.BytesIO(raw_bytes)) as test_img:
+                        with open_picture(io.BytesIO(raw_bytes)) as test_img:
                             w, h = test_img.size
                             if w < 64 or h < 64:
                                 continue
                             test_img.verify()
                         ident = hashlib.sha256(raw_bytes).hexdigest()[:20]
                         dest_file = dest_dir / f"hub_{ident}.png"
-                        with Image.open(io.BytesIO(raw_bytes)) as test_img:
+                        with open_picture(io.BytesIO(raw_bytes)) as test_img:
                             rgb = test_img.convert("RGBA").convert("RGB") if test_img.mode == "P" else test_img.convert("RGB")
                             rgb.save(dest_file)
                         results.append({
@@ -246,7 +251,7 @@ class DatasetCurator:
         """Extract representative frames from an animation or video."""
         frames = []
         try:
-            with Image.open(media_path) as img:
+            with open_picture(media_path) as img:
                 total_frames = getattr(img, "n_frames", 1)
                 step = max(1, total_frames // max_frames)
                 for i in range(0, total_frames, step):
@@ -299,9 +304,10 @@ class DatasetCurator:
         seen_hashes = set()
         for s in samples:
             fpath = Path(s.get("path", ""))
-            if not fpath.is_file():
+            raw = pictures.bytes_of(fpath) if s.get("path") else None
+            if raw is None:
                 continue
-            digest = hashlib.sha256(fpath.read_bytes()).hexdigest()
+            digest = hashlib.sha256(raw).hexdigest()
             if digest in seen_hashes:
                 continue
             seen_hashes.add(digest)
@@ -483,8 +489,7 @@ class DatasetCurator:
         subject: str,
     ) -> int:
         """Ingest curated dataset items directly into VisualLearning references and ConceptSeparationStore."""
-        import shutil
-        from warp2.ask.visual import VisualLearning, NORMAL_WEIGHT, _digest
+        from warp2.ask.visual import VisualLearning, NORMAL_WEIGHT
 
         learning = VisualLearning(self.root_dir, self.state_dir)
         data = learning._load()
@@ -494,16 +499,16 @@ class DatasetCurator:
         added = 0
         for s in curated_samples:
             src_path = Path(s.get("path") or s.get("image_path") or "")
-            if not src_path.is_file():
+            # Intention (BUILD_LOG 1596c): the sample's own bytes are asked of the small form (the file when it is in
+            # the warp, else the very bytes it had), and those bytes are what the reference is written from.
+            raw = pictures.bytes_of(src_path) if str(src_path) not in ("", ".") else None
+            if raw is None:
                 continue
 
-            digest = s.get("digest") or _digest(src_path)
+            digest = s.get("digest") or hashlib.sha256(raw).hexdigest()
             dest_file = ref_dir / f"{digest[:20]}.png"
             if not dest_file.is_file():
-                try:
-                    shutil.copy2(src_path, dest_file)
-                except Exception:
-                    atomic_write_bytes(dest_file, src_path.read_bytes())
+                atomic_write_bytes(dest_file, raw)
 
             ident = digest[:20]
             # Intention (2026-10-15, fix 7.7): A SAMPLE NO READER PASSED IS NOT

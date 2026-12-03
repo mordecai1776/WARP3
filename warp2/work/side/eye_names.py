@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/eye_names.py
+# WARP3/warp2/work/side/eye_names.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/eye_names.py
+#  Pathway   : WARP3/warp2/work/side/eye_names.py
 #  Used by   : warp2/work/side/eye.py (EyeStep); warp2/work/side/tests.
 #  Uses      : projects/behemoth_eye/eye (Eye.propose_name — graduation by
 #              agreement; heads.dominant), warp2/models/fleet.py (through
@@ -22,7 +22,9 @@
 #    pair graduates to that name. A found pair with nothing to describe it
 #    by is not asked about.
 #    Who was asked about what is kept beside the Eye
-#    (state/models/eye/names_asked.json).
+#    (state/models/eye/names_asked.json), as soon as each one answers.
+#    One source answers per turn (BUILD_LOG 2377): the asking holds the
+#    runner's main lane, so the votes gather a turn at a time.
 #  User intention (the KG, graduation): "Research results and model answers
 #    become tags and hypotheses, and when models and sources reach majority
 #    agreement, the cluster graduates to a canonical concept pair."
@@ -121,7 +123,14 @@ class EyeNames:
         return [(f"web:{s.get('url') or s.get('doi') or s.get('title')}", title_name(s)) for s in found]
 
     def run(self, eye) -> dict:
-        """Intention: the found pair with the most evidence not yet put to every model, asked of each model it was not."""
+        """Intention: the found pair with the most evidence not yet put to every model, asked of the next model it was not.
+
+        Intention (BUILD_LOG 2377): one source answers per turn, and who answered is kept at once. This runs in the
+        runner after the Eye's child turn, so every ask holds the main lane: measured 2026-11-27/28, the main lane
+        waited 614 s, 1,550 s and 2,137 s after train_eye (the last cut by a restart before anything was kept, so
+        the same models were asked again). The votes stay with the Eye, so agreement still comes, a turn at a time.
+        A source that fails does not count as answering; the next one is tried in the same turn.
+        """
         fleet = getattr(self.loop, "fleet", None)
         models = list(fleet.names()) if fleet is not None else []
         if self.look is not None:
@@ -145,6 +154,7 @@ class EyeNames:
                 votes.append({"model": model, "error": str(error)[:200]})
                 continue
             asked.setdefault(pair.name, []).append(model)
+            self._write(asked)
             for source, name in said:
                 if not name:
                     continue
@@ -153,7 +163,5 @@ class EyeNames:
                 if receipt is not None:
                     graduated = receipt
                     break
-            if graduated is not None:
-                break
-        self._write(asked)
+            break
         return {"pair": pair.name, "votes": votes, "graduated": graduated}

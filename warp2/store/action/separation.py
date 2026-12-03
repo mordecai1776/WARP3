@@ -1,7 +1,7 @@
-# WARP2/warp2/store/action/separation.py
+# WARP3/warp2/store/action/separation.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/store/action/separation.py
+#  Pathway   : WARP3/warp2/store/action/separation.py
 #  Used by   : warp2/store/action/{memory,motifs}.py, and through memory the
 #              context slice a worker is handed.
 #  Uses      : warp2/store/action/{tags,terms,graph}.py.

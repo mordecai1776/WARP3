@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/picture_head/metadata_numbers.py
+# WARP3/projects/behemoth_eye/eye/picture_head/metadata_numbers.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/picture_head/metadata_numbers.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/picture_head/metadata_numbers.py
 #  Used by   : picture_head/through.py; picture_head/tests.
 #  Uses      : heads/metadata.py (Metadata); (stdlib) math.
 #  Description:

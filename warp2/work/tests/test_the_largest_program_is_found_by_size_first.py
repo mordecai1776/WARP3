@@ -1,7 +1,7 @@
-# WARP2/warp2/work/tests/test_the_largest_program_is_found_by_size_first.py
+# WARP3/warp2/work/tests/test_the_largest_program_is_found_by_size_first.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/tests/test_the_largest_program_is_found_by_size_first.py
+#  Pathway   : WARP3/warp2/work/tests/test_the_largest_program_is_found_by_size_first.py
 #  Used by   : pytest.
 #  Uses      : warp2/work/background_room.py (OutsideLook.largest).
 #  Description:
@@ -41,7 +41,7 @@ class _Proc:
 
 def test_only_the_biggest_command_lines_are_read(monkeypatch):
     """Intention: the WARP's own big process is passed over, the next biggest is the answer, and small ones are never opened."""
-    procs = [_Proc(1, "tiny.exe", 10, ["tiny"]), _Proc(2, "python.exe", 900, ["python", "C:/x/WARP2/run"]),
+    procs = [_Proc(1, "tiny.exe", 10, ["tiny"]), _Proc(2, "python.exe", 900, ["python", "C:/x/WARP3/run"]),
              _Proc(3, "game.exe", 700, ["game"]), _Proc(4, "System", 5000, []),
              _Proc(os.getpid(), "me.exe", 9999, ["me"])]
     procs += [_Proc(10 + i, f"small{i}.exe", 50 + i, [f"s{i}"]) for i in range(200)]
@@ -54,6 +54,6 @@ def test_only_the_biggest_command_lines_are_read(monkeypatch):
 
 def test_nothing_outside_is_nothing(monkeypatch):
     """Intention: a machine with only the WARP on it has no outside program."""
-    procs = [_Proc(2, "python.exe", 900, ["C:/x/WARP2/a"])]
+    procs = [_Proc(2, "python.exe", 900, ["C:/x/WARP3/a"])]
     monkeypatch.setitem(sys.modules, "psutil", types.SimpleNamespace(process_iter=lambda attrs: iter(procs)))
     assert OutsideLook("c:/x/warp2").largest() == (0, "")

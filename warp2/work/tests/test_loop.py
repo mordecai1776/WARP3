@@ -1,7 +1,7 @@
-# WARP2/warp2/work/tests/test_loop.py
+# WARP3/warp2/work/tests/test_loop.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/tests/test_loop.py
+#  Pathway   : WARP3/warp2/work/tests/test_loop.py
 #  Used by   : pytest.
 #  Uses      : warp2/work/loop.py and everything it assembles.
 #  Description:
@@ -195,9 +195,15 @@ def test_the_reading_used_is_judged_by_how_the_work_went(tmp_path):
 # and a literal string would only restate today's fixture. Asked of the queue,
 # so the test moves with the data rather than with a copy of it.
 def report_target(machine, item: str) -> str:
+    """Intention: the target the queue holds for a work item, open or closed as learned (2026-11-21: a failed attempt
+    settles as "learned" since BUILD_LOG 911, so the item is no longer among the open ones; its target is the object
+    of its "derives" fact)."""
     for row in machine.queue.open_items():
         if row["item"] == item:
             return str(row.get("target") or item)
+    derived = machine.store.current(subject=item, relation="derives")   # the target, as the queue wrote it at offer
+    if derived:
+        return str(derived[0]["object"])
     facts = machine.store.current(subject=item, attr="target")
     return str(facts[0]["value"]) if facts else item
 
@@ -458,7 +464,7 @@ def test_the_gate_stops_bad_content_at_the_door_before_it_is_written(tmp_path):
 def test_an_area_of_a_project_is_built_and_the_unit_closes(tmp_path):
     """THE WHOLE SYSTEM, POINTED OUTWARD, IN ONE TEST.
 
-    Intention: this is the thing WARP2 exists to do, and every piece is in the
+    Intention: this is the thing WARP3 exists to do, and every piece is in the
     path — a project states an area and what it is for; sourcing raises it as
     build work above everything else; the loop tells the worker the obligations
     it will be judged by; the gate judges the content against them, including
@@ -480,9 +486,9 @@ def test_an_area_of_a_project_is_built_and_the_unit_closes(tmp_path):
         # in the tree's own form, and a note on its one part — the gate's
         # rule is the tree's rule since fix 7.2 (2026-10-15).
         return {"files": {item["target"]:
-                          f"# WARP2/{item['target']}\n"
+                          f"# WARP3/{item['target']}\n"
                           "#\n"
-                          f"#  Pathway   : WARP2/{item['target']}\n"
+                          f"#  Pathway   : WARP3/{item['target']}\n"
                           "#  Used by   : nothing yet.\n"
                           "#  Uses      : nothing.\n"
                           "#  Description: holds the shrink number at one.\n"
@@ -532,7 +538,9 @@ def test_a_model_that_writes_the_wrong_thing_does_not_close_the_area(tmp_path):
     machine.worker = elsewhere
     report = machine.pass_once(index=False)
     assert [entry["outcome"] for entry in report["wrote"]] == ["refused"]
-    assert report["settled"]["state"] == "open"
+    # Intention (2026-11-21): a failed attempt now settles as "learned" (Andrew 2026-10-29, BUILD_LOG 911 - closed as
+    # learned from, raised again when a model's score on its kind rises), never as done.
+    assert report["settled"]["state"] == "learned"
     assert machine.projects.state("APEX")["built"] == 0
     refusal = [e for e in machine.pathway.entries() if e["verb"] == "write_file"][0]
     assert "does not mention what it is for" in refusal["error"]
@@ -913,7 +921,9 @@ def test_a_unit_that_stayed_open_buys_no_follow_on_either(tmp_path):
     """
     machine = _loop(tmp_path, worker=lambda item, sliced: {"did": "nothing at all"})
     report = machine.pass_once(index=True)
-    assert report["settled"]["state"] == "open"
+    # Intention (2026-11-21): a failed attempt now settles as "learned" (Andrew 2026-10-29, BUILD_LOG 911 - closed as
+    # learned from, raised again when a model's score on its kind rises), never as done.
+    assert report["settled"]["state"] == "learned"
     assert report["fired"]["admitted"] is False
     assert report["fired"]["fired"] == []
     assert "refine_terms" not in [entry["verb"] for entry in machine.pathway.entries()]
@@ -966,7 +976,9 @@ def test_a_model_that_was_reached_and_failed_still_spends_one(tmp_path):
     machine = _loop(tmp_path, worker=lambda item, sliced: {
         "model": "some-model", "files": {}, "said": "RuntimeError: it fell over"})
     report = machine.pass_once(index=True)
-    assert report["settled"]["state"] == "open"
+    # Intention (2026-11-21): a failed attempt now settles as "learned" (Andrew 2026-10-29, BUILD_LOG 911 - closed as
+    # learned from, raised again when a model's score on its kind rises), never as done.
+    assert report["settled"]["state"] == "learned"
     assert report["settled"]["attempts"] == 1
 
 

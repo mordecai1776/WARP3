@@ -1,7 +1,7 @@
-# WARP2/warp2/gate/candles.py
+# WARP3/warp2/gate/candles.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/gate/candles.py
+#  Pathway   : WARP3/warp2/gate/candles.py
 #  Used by   : warp2/work/side/gate_candles.py (GateCandlesStep — weighs the
 #              gate once each time its code changes), warp2/gate/tests/
 #              test_candles.py.

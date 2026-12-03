@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/growth/meta.py
+# WARP3/projects/behemoth_eye/eye/growth/meta.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/growth/meta.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/growth/meta.py
 #  Used by   : eye/eye.py (Eye.grow), eye/keeping.py, growth/__init__.py.
 #  Uses      : pairs/pop_pair.py, pairs/fronts.py, eye/space.py,
 #              growth/measure.py; torch; (stdlib) math.

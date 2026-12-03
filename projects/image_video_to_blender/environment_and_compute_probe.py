@@ -1,7 +1,7 @@
-# WARP2/projects/image_video_to_blender/environment_and_compute_probe.py
+# WARP3/projects/image_video_to_blender/environment_and_compute_probe.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/image_video_to_blender/environment_and_compute_probe.py
+#  Pathway   : WARP3/projects/image_video_to_blender/environment_and_compute_probe.py
 #  Used by   : pipeline runners, diagnostics, and build checks.
 #  Uses      : os, pathlib, platform, psutil, shutil, subprocess, sys.
 #  Description:

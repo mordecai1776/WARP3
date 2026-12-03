@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/picture_head/known.py
+# WARP3/projects/behemoth_eye/eye/picture_head/known.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/picture_head/known.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/picture_head/known.py
 #  Used by   : picture_head/reality.py, picture_head/through.py,
 #              picture_head/tests/test_head_reality.py.
 #  Uses      : numpy, torch.

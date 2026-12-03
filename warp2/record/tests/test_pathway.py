@@ -1,7 +1,7 @@
-# WARP2/warp2/record/tests/test_pathway.py
+# WARP3/warp2/record/tests/test_pathway.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/record/tests/test_pathway.py
+#  Pathway   : WARP3/warp2/record/tests/test_pathway.py
 #  Used by   : pytest.
 #  Uses      : warp2/record/pathway.py and, through it, every other module of
 #              the record.

@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/sound_head/book.py
+# WARP3/projects/behemoth_eye/eye/sound_head/book.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/sound_head/book.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/sound_head/book.py
 #  Used by   : the sound head (its lessons and side step, coming); sound_head/tests.
 #  Uses      : eye/true_input/book.py (InputBook), sound_head/reading.py
 #              (WIDTH — a whole sound as numbers), sound_head/makers.py

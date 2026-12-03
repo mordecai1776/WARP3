@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/tests/test_image_removal_and_clean_chat.py
+# WARP3/warp2/ask/tests/test_image_removal_and_clean_chat.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/tests/test_image_removal_and_clean_chat.py
+#  Pathway   : WARP3/warp2/ask/tests/test_image_removal_and_clean_chat.py
 #  Used by   : pytest.
 #  Uses      : warp2/ask/{window,thread,dedup}.py.
 #  Description:

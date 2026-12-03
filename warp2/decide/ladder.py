@@ -1,7 +1,7 @@
-# WARP2/warp2/decide/ladder.py
+# WARP3/warp2/decide/ladder.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/decide/ladder.py
+#  Pathway   : WARP3/warp2/decide/ladder.py
 #  Used by   : warp2/ask/talk.py (the turn_kind decision),
 #              warp2/work/loop.py (which model is asked to write).
 #  Uses      : warp2/decide/decider.py (through what it is handed).

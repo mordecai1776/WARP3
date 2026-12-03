@@ -1,4 +1,4 @@
-# Path: WARP2/projects/adaptive_layers_by_attention/front_rig/circles.py
+# Path: WARP3/projects/adaptive_layers_by_attention/front_rig/circles.py
 #
 # Intention (Andrew, 07:49, "the average of Z circles ... overlapping ... angled from
 # a centralized point"): the picture is read as the area averages of circles laid

@@ -1,7 +1,7 @@
-# WARP2/warp2/app/capabilities.py
+# WARP3/warp2/app/capabilities.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/app/capabilities.py
+#  Pathway   : WARP3/warp2/app/capabilities.py
 #  Used by   : warp2/app/window.py (a tab for each capability, and new tabs
 #              as new ones appear), warp2/app/pages/capability.py (what one
 #              capability shows), warp2/app/pages/capabilities.py (all of

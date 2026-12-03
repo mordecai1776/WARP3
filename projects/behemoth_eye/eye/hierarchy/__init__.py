@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/hierarchy/__init__.py
+# WARP3/projects/behemoth_eye/eye/hierarchy/__init__.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/hierarchy/__init__.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/hierarchy/__init__.py
 #  Used by   : eye/eye.py, eye/keeping.py, eye/tests.
 #  Uses      : eye/hierarchy/{hierarchy,tree,split,placing,influence,
 #              rebuild,node_pairs,summary}.py.

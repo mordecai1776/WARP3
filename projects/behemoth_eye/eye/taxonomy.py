@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/taxonomy.py
+# WARP3/projects/behemoth_eye/eye/taxonomy.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/taxonomy.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/taxonomy.py
 #  Used by   : eye/warp_pictures.py, warp2/ask/picture_round.py.
 #  Uses      : numpy, json; stdlib pathlib, collections, re.
 #  Description:

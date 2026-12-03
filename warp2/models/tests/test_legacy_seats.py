@@ -1,7 +1,7 @@
-# WARP2/warp2/models/tests/test_legacy_seats.py
+# WARP3/warp2/models/tests/test_legacy_seats.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/models/tests/test_legacy_seats.py
+#  Pathway   : WARP3/warp2/models/tests/test_legacy_seats.py
 #  Used by   : pytest.
 #  Uses      : warp2/models/roster.py (find, legacy_seats), warp2/models/legacy.py.
 #  Description:

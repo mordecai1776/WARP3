@@ -1,7 +1,7 @@
-# WARP2/warp2/parts/atoms.py
+# WARP3/warp2/parts/atoms.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/parts/atoms.py
+#  Pathway   : WARP3/warp2/parts/atoms.py
 #  Used by   : warp2/parts/patterns.py (the shapes the whole tree is made of),
 #              warp2/parts/web.py (what one part connects to),
 #              warp2/work/side/break_down.py (the side step that keeps the

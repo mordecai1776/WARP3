@@ -1,7 +1,7 @@
-# WARP2/warp2/ui/__init__.py
+# WARP3/warp2/ui/__init__.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ui/__init__.py
+#  Pathway   : WARP3/warp2/ui/__init__.py
 #  Used by   : warp2/run.py, callers.
 #  Uses      : warp2.ui.snapshot, warp2.ui.observer.
 #  Description:

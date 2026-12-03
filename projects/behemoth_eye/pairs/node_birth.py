@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/pairs/node_birth.py
+# WARP3/projects/behemoth_eye/pairs/node_birth.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/pairs/node_birth.py
+#  Pathway   : WARP3/projects/behemoth_eye/pairs/node_birth.py
 #  Used by   : pairs/pop_source.py (as `reset_for_edits`), so pairs/pop_net.py
 #              calls it after every growth edit.
 #  Uses      : adaptive_layers trainer helpers (_reset_node_optimizer_state,

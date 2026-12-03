@@ -1,7 +1,7 @@
-# WARP2/warp2/train/tests/test_refined_sampling.py
+# WARP3/warp2/train/tests/test_refined_sampling.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/tests/test_refined_sampling.py
+#  Pathway   : WARP3/warp2/train/tests/test_refined_sampling.py
 #  Used by   : pytest.
 #  Uses      : warp2/train/refined_sampling.py, warp2/train/training_blocks.py,
 #              warp2/train/block_pairs.py, warp2/store/store.py.

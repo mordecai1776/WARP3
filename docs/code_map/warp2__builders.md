@@ -1,0 +1,78 @@
+# `warp2/builders`
+
+8 files of code (931 lines), 4 test files (325 lines). Made by `bench/code_map.py` from each file's own header.
+
+> The builders that change WARP3: their scores from the record, and the ability their scores give them.
+
+## Code
+
+### `warp2/builders/__init__.py` (17 lines)
+
+The builders that change WARP3 — Codex, Antigravity, Grok, Muse, the hourly Claude run, Claude — scored by what the record says of their changes, and given ability by their score: the gate proves a low-scoring builder's changes first and sets them aside when the start fails.
+
+- **Used by:** warp2/control/preflight.py, warp2/integrity/source_watch.py.
+- **Uses:** (nothing — a package marker).
+- **User intention:** "We need to start giving scores for the hourly models that make changes and reduce ability based of of said scores." BUILD_LOG 1005.
+
+### `warp2/builders/ability.py` (42 lines)
+
+What a builder's score lets it do, as a gradient and never a band: the share of its changes the gate proves first is (1 - score) / 2 — a builder at 1 is taken on its word, one at -1 has every change proven before the tree takes it — and when the start fails, the changes set aside first are the lowest-scoring builder's. Nothing is forbidden; a builder earns its way back by entries that hold.
+
+- **Used by:** warp2/builders/triage.py, warp2/builders/tests/.
+- **Uses:** (nothing but the scores handed in).
+- **User intention:** "reduce ability based of of said scores"; (2026-09-25) "the models must be able to improve ALL parts of the warp itself ... they just have to prove the new parts in a project first"; (2026-09-23) "the parts/size system should be smooth (gradient, not a hard switch)". BUILD_LOG 1005.
+
+### `warp2/builders/entries.py` (123 lines)
+
+The build log read as what it is: one entry per build, each with its number, its author (the name in brackets at the end of its heading; "Claude" when the heading names none, as the early entries were all Claude's), its date, the files it names, and the time its body says it was written. The record of who changed what, as the builders themselves wrote it.
+
+- **Used by:** warp2/builders/marks.py, warp2/builders/scores.py, warp2/builders/triage.py, warp2/builders/tests/.
+- **Uses:** docs/BUILD_LOG.md (read); (stdlib) re, datetime, pathlib.
+- **User intention:** "giving scores for the hourly models that make changes". BUILD_LOG 1005.
+
+### `warp2/builders/faults.py` (186 lines)
+
+The faults every worker keeps making, found by reading the code (design/plans/AUDIT_2026-11-07.md): except_default   - an error caught and a default returned or assigned in its place, with nothing said shape_default    - a wrong shape or a missing measure quietly replaced by a number ("x if isinstance(..) else 0", '.get("loss", 0.0)') set_number       - a cap or count standing in for a measurement (MOST_X = 8, [:50], range(100), limit=500) kept_file        - a kept JSON file read with json.loads(read_text) or written with write_text(json.dumps) instead of warp2/record/kept_file.py (only a missing file is a fresh start; writes whole) A fault is counted by file and kind.
+
+- **Used by:** design/tests/test_no_new_faults.py (every worker's CHECK_FIXES run and the start gate), warp2/improve/proof.py (a candidate file with more faults than the live one is not proven), `python -m warp2.builders.faults` (the report; --rebase writes the baseline).
+- **Uses:** design/plans/faults_baseline.json (the faults known on 2026-11-07, by file and kind); (stdlib) ast, json, pathlib, re, sys.
+- **User intention:** "make sure there's no more bullshit ... like that in there"; 2026-11-07 04:01: "set the automation for Claude to look for errors like these and other common errors that are being made within the construction of the warp ... make sure that all of the automations follow that."
+
+### `warp2/builders/last_good.py` (64 lines)
+
+A copy of each watched source file as it was the last time the gate let the warp start — the tree that is known to run. One copy per file, under state/builders/last_good/<path>, refreshed for the files that changed at every good start; bounded by the tree's own size. When a start fails, a set-aside change is put back to this.
+
+- **Used by:** warp2/integrity/source_watch.py (kept after every start the gate let through), warp2/builders/triage.py (restored when a start fails), warp2/builders/tests/.
+- **Uses:** warp2/util.py (atomic_write_bytes); (stdlib) pathlib, shutil.
+- **User intention:** "proven changes are swapped in at restart, never under a running warp"; (2026-10-31) "reduce ability based of of said scores". BUILD_LOG 1005.
+
+### `warp2/builders/marks.py` (158 lines)
+
+What the record says against a builder's entries — marks, each a thing that can be read off the record, never an opinion: * UNDONE — a later entry says this build was reverted, taken out or found not to be Andrew's; * FALSE HEALTH — the entry says the machine was healthy or advancing at a time when, by the receipts, a step had been open longer than it had ever taken to finish (state/deadlines.json `max`) with nothing out — motion reported as progress; * UNLOGGED — source changed with no entry naming it (recorded by the source watch as it finds it; the builder is "unknown").
+
+- **Used by:** warp2/builders/scores.py, warp2/builders/tests/.
+- **Uses:** warp2/builders/entries.py; state/receipts/receipts.jsonl and state/deadlines.json (read); (stdlib) json, re, datetime.
+- **User intention:** "giving scores for the hourly models that make changes and reduce ability based of of said scores". Measured 2026-10-30: ten hourly entries called a seven-hour step with no result "continuous Eye pipeline execution" and "sustained supervisor health". BUILD_LOG 1005.
+
+### `warp2/builders/scores.py` (108 lines)
+
+Each builder's score from the record: of its entries, how many held (no mark against them) and how many were marked — the score is the share held less the share marked, in -1..1, weighed by how much evidence there is (n of n + 1, so one entry is a whisper and a hundred is a voice). Written to state/builders/scores.json each sitting, with a line of history, so the builders and Andrew can read it, and the relay can carry it. Unlogged changes count against "unknown".
+
+- **Used by:** warp2/builders/triage.py, warp2/integrity/source_watch.py (refreshed every sitting), warp2/builders/tests/.
+- **Uses:** warp2/builders/entries.py, warp2/builders/marks.py, warp2/util.py (atomic_write_bytes); (stdlib) json, time.
+- **User intention:** "giving scores for the hourly models that make changes and reduce ability based of of said scores"; (2026-09-23) the gate measured "against the crowd of models that do not change, acting as a standard candle". BUILD_LOG 1005.
+
+### `warp2/builders/triage.py` (233 lines)
+
+When the start gate fails, the changes since the last good start are set aside builder by builder — the lowest-scoring builder's first — and the gate tried again, until it passes or nothing is left to set aside. A set-aside file is moved to archive/set_aside_by_gate/<when>/<builder>/ (nothing is deleted) and its last good copy put back; a file that was never kept good is left where it is (it cannot be put back). Who changed a file is the newest entry since the last good start that names it; a file no entry names is "unknown". Every set-aside is written to state/builders/set_aside.jsonl and to the build log, by the gate, so the builder sees what to prove again. NEVER WORSE (BUILD_LOG 1641c): a set-aside that leaves the gate failing worse than before it - more tests failing, or tests that can no longer be gathered at all - is put back at once, as it was, and the triage stops there.
+
+- **Used by:** warp2/control/preflight.py (when the gate fails), warp2/builders/tests/.
+- **Uses:** warp2/integrity/source_watch.py (SourceWatch — what changed since the last good start), warp2/builders/entries.py (who named the changed files), warp2/builders/scores.py, warp2/builders/ability.py, warp2/builders/last_good.py; docs/BUILD_LOG.md (an entry by the gate); state/diagnostics/tests.out.txt (how the gate failed - its own counts, BUILD_LOG 1641c); warp2/record/kept_file.py (read_kept - the last good start's line); (stdlib) json, re, shutil, time.
+- **User intention:** "reduce ability based of of said scores"; (2026-09-25) "they just have to prove the new parts in a project first ... proven changes are swapped in at restart". BUILD_LOG 1004.
+
+## Tests
+
+- `warp2/builders/tests/__init__.py` - Package marker. Empty on purpose.
+- `warp2/builders/tests/test_builders_are_scored_and_set_aside_by_score.py` - The record scores the builders and the gate acts on the scores: the log is read into entries with authors and files; a later entry undoing an earlier one, and a health claim made while a step was open longer than it had ever taken, are marks; the score is the share held less the share marked, weighed by evidence; the ability is a gradient; and a failed gate sets aside the lowest-scoring builder's changes first, puts their good copies back, keeps the set-aside files, and logs it.
+- `warp2/builders/tests/test_no_kept_bytecode_is_older_than_its_source.py` - NO KEPT BYTECODE IN THE TREE IS OLDER THAN THE CODE IT WAS MADE FROM.
+- `warp2/builders/tests/test_the_gate_never_makes_a_failed_start_worse.py` - A failed start is never made worse by the triage: a set-aside that leaves more tests failing, or tests that can no longer be gathered, is put back at once, as it was, and the triage stops; the gate's counts are read from its own output; an entry written in a builder's own series ("## 1638c.") is read, and what came after the last good start is read from where the log ended then, not from the numbers.

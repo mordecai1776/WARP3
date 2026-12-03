@@ -1,7 +1,7 @@
-# WARP2/warp2/parts/part_check.py
+# WARP3/warp2/parts/part_check.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/parts/part_check.py
+#  Pathway   : WARP3/warp2/parts/part_check.py
 #  Used by   : warp2/parts/builder.py (every written part, before it is kept).
 #  Uses      : warp2/gate/checks.py (the gate's own clauses), stdlib ast,
 #              textwrap.

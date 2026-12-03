@@ -1,7 +1,7 @@
-# WARP2/warp2/webs/web_tags.py
+# WARP3/warp2/webs/web_tags.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/webs/web_tags.py
+#  Pathway   : WARP3/warp2/webs/web_tags.py
 #  Used by   : warp2/webs/{use_webs,meaning_webs}.py (match), warp2/webs/builder.py (note).
 #  Uses      : warp2/webs/home.py, the store's one door (web tags in the KG).
 #  Description:
@@ -148,11 +148,11 @@ def note(state_dir, store, noted_kinds=("use", "meaning", "task", "practice"), s
     the whole loop silent since 12:42. And what it had written was only
     recorded at the very end, so a restart began it all again. Now each web's
     joins and leaves are recorded as they are written, and the note stops
-    after `seconds` (WARP2_WEB_NOTE_SECONDS, 300 when not set; 0 = no limit)
+    after `seconds` (WARP3_WEB_NOTE_SECONDS, 300 when not set; 0 = no limit)
     with "more_to_do", carrying on next turn from what it recorded. A note
     that finishes ends exactly as before: web_noted is what the webs hold now.
     """
-    budget = float(number("WARP2_WEB_NOTE_SECONDS", 300)) if seconds is None else float(seconds)
+    budget = float(number("WARP3_WEB_NOTE_SECONDS", 300)) if seconds is None else float(seconds)
     clock = clock or time.monotonic
     began = clock()
 

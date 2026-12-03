@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/chat.py
+# WARP3/warp2/work/side/chat.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/chat.py
+#  Pathway   : WARP3/warp2/work/side/chat.py
 #  Used by   : warp2/work/side/turns.py, warp2/work/side/progress.py
 #              (ChatStep.level).
 #  Uses      : warp2/chat_learning/learning.py (ChatLearning),
@@ -19,7 +19,7 @@
 #    only reached from a running loop; a step run on its own does not.
 #    (2026-11-02, BUILD_LOG 1078) The turn runs in a child process
 #    (warp2/work/side/chat_child.py), as train_eye does, on the seconds the
-#    runner measured; WARP2_CHAT_INLINE=1 runs it here.
+#    runner measured; WARP3_CHAT_INLINE=1 runs it here.
 #  User intention (Andrew, 2026-09-20): "Lets make the learning system for
 #    the chat. We need to make a simulation with the other models for it."
 # ============================================================================
@@ -83,7 +83,16 @@ class ChatStep(Step):
         self._since = time.monotonic()
         if "why" in said:
             return said
+        # Intention (BUILD_LOG 1948; Codex-511): the save's start, total seconds and each part's seconds go in this
+        # turn's receipt, so a long save shows which file write took the time (eye/save_phases.py).
+        from datetime import datetime, timezone
+        began, clock = datetime.now(timezone.utc).isoformat(), time.monotonic()
         warp.save()
+        phases = dict(getattr(warp, "save_phases", None) or {})
+        said["save"] = {"started": began, "seconds": round(time.monotonic() - clock, 3),
+                        "written": bool(phases), "phases": phases,
+                        # Intention (BUILD_LOG 1950; Codex-512): the mix work inside "hierarchy", per side, apart.
+                        "mixes": dict(getattr(warp, "save_mixes", None) or {})}
         if said.get("chat_turn") is not None:
             from warp2.chat_learning.turns import ChatTurns
             ChatTurns(self.shared.state).complete(said["chat_turn"])
@@ -100,10 +109,10 @@ class ChatStep(Step):
 
         Intention (Andrew, 2026-11-02: "do the fix"; BUILD_LOG 1078): the seconds are measured here, from the
         runner's own clock, so moving the turn changes where it runs, not how long it has. A stand-in with no state,
-        or WARP2_CHAT_INLINE=1, runs it here instead.
+        or WARP3_CHAT_INLINE=1, runs it here instead.
         """
         import os
-        if os.environ.get("WARP2_CHAT_INLINE") == "1" or getattr(self.shared, "state", None) is None:
+        if os.environ.get("WARP3_CHAT_INLINE") == "1" or getattr(self.shared, "state", None) is None:
             return None
         from warp2.work.side.chat_child import ChatInChild
         return ChatInChild(self.shared.root, self.shared.state, self._earned())

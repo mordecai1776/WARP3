@@ -1,8 +1,8 @@
-# WARP2/projects/behemoth_eye/pairs/tests/test_the_guard_checks_its_own_network.py
+# WARP3/projects/behemoth_eye/pairs/tests/test_the_guard_checks_its_own_network.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/pairs/tests/test_the_guard_checks_its_own_network.py
-#  Used by   : pytest; WARP2/CHECK_FIXES.bat.
+#  Pathway   : WARP3/projects/behemoth_eye/pairs/tests/test_the_guard_checks_its_own_network.py
+#  Used by   : pytest; WARP3/CHECK_FIXES.bat.
 #  Uses      : projects/behemoth_eye/pairs (PopNet, task_guard); torch;
 #              (stdlib) weakref.
 #  Description:

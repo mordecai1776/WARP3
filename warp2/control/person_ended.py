@@ -1,7 +1,7 @@
-# WARP2/warp2/control/person_ended.py
+# WARP3/warp2/control/person_ended.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/control/person_ended.py
+#  Pathway   : WARP3/warp2/control/person_ended.py
 #  Used by   : warp2/run.py (`_go_owned`: a continuous run says a person ended
 #              it — Ctrl+C or the console closed).
 #  Uses      : warp2/control/files.py (ControlFiles.expected); stdlib signal,
@@ -11,7 +11,7 @@
 #    taken down, so the restart watcher does not start a hidden runner again.
 #    A crash leaves the mark up, so the watcher still recovers from that.
 #  User intention (Andrew, 2026-10-08 and 10-09): "I closed it out" — closed
-#    means closed. Found 2026-10-09 (check F1): WARP2.bat writes
+#    means closed. Found 2026-10-09 (check F1): WARP3.bat writes
 #    state/control/run.expected and nothing removed it, so after Ctrl+C or a
 #    closed console the watcher restarted a hidden runner 10-15 s later.
 # ============================================================================

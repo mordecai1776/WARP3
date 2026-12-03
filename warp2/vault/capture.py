@@ -1,7 +1,7 @@
-# WARP2/warp2/vault/capture.py
+# WARP3/warp2/vault/capture.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/vault/capture.py
+#  Pathway   : WARP3/warp2/vault/capture.py
 #  Used by   : warp2/run.py (`vault capture` / `vault drift`).
 #  Uses      : warp2/vault/reader.py (the SAME format constants — see below),
 #              warp2/util.py; stdlib hashlib, json, os, sqlite3, struct, zlib.
@@ -37,11 +37,11 @@ from warp2.vault.reader import CODEC, HEADER, MAGIC, Vault, VaultError
 # How large one pack may grow before the next is started. Packs rather than one
 # file per object because 645,951 files in a directory is a filesystem problem
 # rather than an archive.
-PACK_BYTES = number("WARP2_VAULT_PACK_BYTES", 512 * 1024 * 1024, minimum=1024)
+PACK_BYTES = number("WARP3_VAULT_PACK_BYTES", 512 * 1024 * 1024, minimum=1024)
 
 # How much of a file is read at once. A bound, because an archive must be able
 # to swallow something larger than memory — WARP's largest root was 126 GB.
-BITE = number("WARP2_VAULT_BITE", 4 * 1024 * 1024, minimum=1024)
+BITE = number("WARP3_VAULT_BITE", 4 * 1024 * 1024, minimum=1024)
 
 # What a capture will not walk into.
 SKIP = {".git", "__pycache__", "node_modules", ".venv", ".mypy_cache"}

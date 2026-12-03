@@ -1,8 +1,8 @@
-# WARP2/warp2/tests/test_every_runtime_module_imports.py
+# WARP3/warp2/tests/test_every_runtime_module_imports.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/tests/test_every_runtime_module_imports.py
-#  Used by   : pytest, the full WARP2 suite.
+#  Pathway   : WARP3/warp2/tests/test_every_runtime_module_imports.py
+#  Used by   : pytest, the full WARP3 suite.
 #  Uses      : every non-test module under warp2; stdlib importlib and pkgutil.
 #  Description:
 #    The component tree is wired at its first boundary when every runtime
@@ -11,7 +11,7 @@
 #  User intention (Andrew): "make sure all of the parts of the warp are
 #    working" — a part that cannot load cannot be working.
 # ============================================================================
-"""Import smoke coverage for every WARP2 runtime component."""
+"""Import smoke coverage for every WARP3 runtime component."""
 from __future__ import annotations
 
 import importlib

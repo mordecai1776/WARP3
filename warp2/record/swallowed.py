@@ -1,7 +1,7 @@
-# WARP2/warp2/record/swallowed.py
+# WARP3/warp2/record/swallowed.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/record/swallowed.py
+#  Pathway   : WARP3/warp2/record/swallowed.py
 #  Used by   : the parts of warp2/, projects/behemoth_eye and
 #              projects/centering_image that step past an error on purpose
 #              (fix 7.6) — each says it here instead of dropping it.

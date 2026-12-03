@@ -1,4 +1,4 @@
-# WARP2/projects/centering_image/tests/test_research_pathway.py
+# WARP3/projects/centering_image/tests/test_research_pathway.py
 # Used by: unittest and pytest discovery.
 # Uses: experiment.py end to end with scripted readers and a search stub fed by
 #       tests/fixtures/commons_metadata.json; no network and no Ollama.

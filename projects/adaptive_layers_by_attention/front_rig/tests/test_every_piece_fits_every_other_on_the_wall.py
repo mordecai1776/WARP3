@@ -1,4 +1,4 @@
-# Path: WARP2/projects/adaptive_layers_by_attention/front_rig/tests/test_every_piece_fits_every_other_on_the_wall.py
+# Path: WARP3/projects/adaptive_layers_by_attention/front_rig/tests/test_every_piece_fits_every_other_on_the_wall.py
 #
 # Intention (BUILD_LOG 1370): the wall is only a wall if every grid takes every fixed
 # front and every reader, at any picture size, and every circumstance changes the

@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/taking.py
+# WARP3/warp2/ask/taking.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/taking.py
+#  Pathway   : WARP3/warp2/ask/taking.py
 #  Used by   : warp2/work/loop.py, once a pass, through the one door.
 #  Uses      : warp2/ask/inbox.py, warp2/store/projects.py,
 #              warp2/tags/grounding.py (its writes graded by who is speaking),
@@ -31,7 +31,7 @@ from warp2.tags import grounding
 
 from pathlib import Path
 
-from warp2.ask.inbox import COMMENT, FEEDBACK, FILE, IMAGE, PROJECT, REDO, RESEARCH, VIDEO, Inbox
+from warp2.ask.inbox import COMMENT, DISPUTE, FEEDBACK, FILE, IMAGE, PROJECT, REDO, RESEARCH, TAG, VIDEO, Inbox
 from warp2.ask.thread import ANDREW, Thread
 from warp2.util import now_iso, sha256_hex
 
@@ -271,7 +271,39 @@ class Taking:
             return self._pass_on_feedback(asked)
         if kind == REDO:
             return self._redo_a_task(asked)
+        if kind == TAG:
+            return self._take_a_tag(asked)
+        if kind == DISPUTE:
+            return self._take_a_dispute(asked)
         return {"how": "nothing knows how to take that", "made": ""}
+
+    # Intention (Andrew, 2026-11-19 16:48: "allow the user to add their own tags or dispute tags that were on
+    # something"; BUILD_LOG 1700L): a tag of the user's own is a tag thing like any other (tag:user=<words> derives
+    # the thing), said to be his.
+    def _take_a_tag(self, asked: dict) -> dict:
+        about, words = str(asked.get("about") or "").strip(), " ".join(str(asked.get("said") or "").split())
+        if not about or not words:
+            return {"how": "a tag needs a thing and the tag's words", "made": ""}
+        tag = f"tag:user={words}"
+        self.store.assert_fact(tag, "has", attr="kind", value="tag")
+        self.store.assert_fact(tag, "has", attr="text", value=words)
+        self.store.assert_fact(tag, "has", attr="made_by", value="user")
+        self.store.assert_fact(tag, "derives", about)
+        return {"how": "tagged it", "made": tag}
+
+    # Intention (BUILD_LOG 1700L): a dispute is kept beside the tag, not in place of it - the tag stays readable and
+    # so does what was said against it (the schema's own meaning of "contradicts"); what the warp does about a
+    # disputed tag is a later step.
+    def _take_a_dispute(self, asked: dict) -> dict:
+        about, tag, why = (str(asked.get(name) or "").strip() for name in ("about", "tag", "said"))
+        if not about or not tag:
+            return {"how": "a dispute needs a thing and the tag on it", "made": ""}
+        subject = f"asked:dispute:{asked.get('id') or sha256_hex((about + tag + why).encode('utf-8'))}"
+        self.store.assert_fact(subject, "has", attr="kind", value="tag_dispute")
+        self.store.assert_fact(subject, "has", attr="about", value=about)
+        self.store.assert_fact(subject, "has", attr=SAID, value=why or "disputed")
+        self.store.assert_fact(subject, "contradicts", tag)
+        return {"how": "kept the dispute beside the tag", "made": subject}
 
     # Intention (2026-10-09, check G5): "NOT DONE? REDO" REALLY REOPENS. The
     # window's button read a store and a queue the window does not have, so it

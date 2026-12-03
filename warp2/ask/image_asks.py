@@ -1,11 +1,12 @@
-# WARP2/warp2/ask/image_asks.py
+# WARP3/warp2/ask/image_asks.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/image_asks.py
+#  Pathway   : WARP3/warp2/ask/image_asks.py
 #  Used by   : warp2/ask/window.py (the image queue in the sidebar).
 #  Uses      : warp2/ask/inbox.py (what was asked), warp2/ask/request_folder.py
 #              (what the project did with it), state/images/catalog.jsonl
 #              (read again only when it changes).
+#              warp2/tags/media/pictures.py (is_there, bytes_of, where_file_is - asked of the small form; BUILD_LOG 1597c);
 #  Description:
 #    Where each picture a person asked for stands, read from the records the
 #    window and the loop already write. The window keeps no queue of its own.
@@ -21,6 +22,7 @@ from pathlib import Path
 from warp2.ask.inbox import IMAGE, Inbox
 from warp2.ask.request_folder import RequestFolder
 from warp2.record.swallowed import noted
+from warp2.tags.media import pictures
 
 # Intention: the four words the sidebar already draws icons for.
 PENDING, QUEUED, DONE, FAILED = "pending", "rendering", "completed", "failed"
@@ -53,7 +55,7 @@ def _catalog_image(cat_file: Path, subject: str) -> str:
             ent_sub = str(entry.get("subject") or "").strip().lower()
             if subject and (ent_sub == subject or subject in ent_sub):
                 img_p = entry.get("image_path")
-                if img_p and Path(img_p).is_file():
+                if img_p and pictures.is_there(img_p):
                     found = str(img_p)
                     break
     except Exception as exc:
@@ -146,7 +148,7 @@ class ImageAsks:
                 data = json.loads(req_file.read_text(encoding="utf-8"))
                 resume = data.get("resume") or {}
                 p = (resume.get("best") or {}).get("image_path") or (resume.get("part_state") or {}).get("image_path")
-                if p and Path(p).is_file():
+                if p and pictures.is_there(p):
                     return str(p)
             except Exception as exc:
                 noted("warp2/ask/image_asks.py:ImageAsks._latest_preview", exc)
@@ -155,7 +157,7 @@ class ImageAsks:
         cat_file = self.state / "images" / "catalog.jsonl"
         if cat_file.is_file():
             img_p = _catalog_image(cat_file, subject)
-            if img_p and Path(img_p).is_file():
+            if img_p and pictures.is_there(img_p):
                 return str(img_p)
 
         # 3. Check training_previews directory

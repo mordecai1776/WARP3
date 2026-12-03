@@ -1,7 +1,7 @@
-# WARP2/warp2/improve/proof.py
+# WARP3/warp2/improve/proof.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/improve/proof.py
+#  Pathway   : WARP3/warp2/improve/proof.py
 #  Used by   : warp2/work/loop.py (improve work: proven before it is kept).
 #  Uses      : warp2/record/sandbox.py (a copy of the warp to prove it in),
 #              warp2/record/children.py (run_watched — a run bounded by silence),

@@ -1,7 +1,7 @@
-# WARP2/warp2/parts/header_write.py
+# WARP3/warp2/parts/header_write.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/parts/header_write.py
+#  Pathway   : WARP3/warp2/parts/header_write.py
 #  Used by   : warp2/parts/builder.py (the last part of every file it builds).
 #  Uses      : stdlib ast, textwrap.
 #  Description:
@@ -57,11 +57,11 @@ class HeaderWrite:
         """Intention: every field from something known; nothing guessed."""
         used_by = "pytest." if kind in ("test", "design_test") else "nothing yet — it is new."
         told = f"{intention} (from {source})" if intention and source else intention
-        lines = [f"# WARP2/{path}", "#", RULE,
-                 f"#  Pathway   : WARP2/{path}",
+        lines = [f"# WARP3/{path}", "#", RULE,
+                 f"#  Pathway   : WARP3/{path}",
                  f"#  Used by   : {used_by}",
                  f"#  Uses      : {_uses(code)}.",
-                 "#  Description:"] + _wrapped(intention or "written by WARP2 for its work") + [
+                 "#  Description:"] + _wrapped(intention or "written by WARP3 for its work") + [
                  "#  User intention:"] + _wrapped(told or "not stated yet — best known practice was used") + [
                  RULE]
         return "\n".join(lines) + "\n" + _without_a_header(code).lstrip("\n")

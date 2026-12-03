@@ -1,7 +1,7 @@
-# WARP2/warp2/control/tests/test_restart.py
+# WARP3/warp2/control/tests/test_restart.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/control/tests/test_restart.py
+#  Pathway   : WARP3/warp2/control/tests/test_restart.py
 #  Used by   : pytest.
 #  Uses      : warp2/control/{files,restart,watcher}.py with a stand-in for
 #              Windows (no process is touched).
@@ -148,7 +148,7 @@ class Hands:
 
 
 def _setup(tmp_path, monkeypatch):
-    monkeypatch.setenv("WARP2_RUNTIME_DIR", str(tmp_path / "runtime"))
+    monkeypatch.setenv("WARP3_RUNTIME_DIR", str(tmp_path / "runtime"))
     state = tmp_path / "state"
     (state / "lanes").mkdir(parents=True)
     (state / "lanes" / "card.beat").write_text("11 0.0")
@@ -373,7 +373,7 @@ def test_explicit_restart_launcher_does_not_create_or_show_a_console(tmp_path, m
     monkeypatch.setattr(windows.subprocess, "Popen", spawn)
     assert windows.WindowsHands().launch(tmp_path, headless=False) == 456
     args, options = calls[0]
-    assert args == ["cmd.exe", "/d", "/c", "WARP2.bat"]
+    assert args == ["cmd.exe", "/d", "/c", "WARP3.bat"]
     assert options["creationflags"] & windows.QUIET
     assert not options["creationflags"] & 0x00000010  # CREATE_NEW_CONSOLE
     assert options["stdin"] == subprocess.DEVNULL
@@ -586,7 +586,7 @@ def test_automatic_recovery_leaves_user_windows_and_web_lane_alone(tmp_path, mon
 def test_batch_loop_retries_only_a_clean_reload(tmp_path):
     from pathlib import Path
 
-    bat = (Path(__file__).resolve().parents[3] / "WARP2.bat").read_text(encoding="utf-8")
+    bat = (Path(__file__).resolve().parents[3] / "WARP3.bat").read_text(encoding="utf-8")
     assert "if errorlevel 4 goto unexpected_runner_exit" in bat
     assert "if errorlevel 3 goto clean_reload" in bat
     assert "if errorlevel 1 goto unexpected_runner_exit" in bat

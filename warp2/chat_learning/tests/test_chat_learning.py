@@ -1,7 +1,7 @@
-# WARP2/warp2/chat_learning/tests/test_chat_learning.py
+# WARP3/warp2/chat_learning/tests/test_chat_learning.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/chat_learning/tests/test_chat_learning.py
+#  Pathway   : WARP3/warp2/chat_learning/tests/test_chat_learning.py
 #  Used by   : pytest.
 #  Uses      : warp2/chat_learning/*, warp2/ask/talk.py (the turn kept),
 #              projects/behemoth_eye/eye/warp_eye.py.

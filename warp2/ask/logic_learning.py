@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/logic_learning.py
+# WARP3/warp2/ask/logic_learning.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/logic_learning.py
+#  Pathway   : WARP3/warp2/ask/logic_learning.py
 #  Used by   : warp2/ask/tests/test_logic_learning.py,
 #              warp2/work/side/logic.py
 #  Uses      : warp2/ask/logic_rules.py (RuleProofs — a rule topic's own
@@ -27,7 +27,7 @@ from warp2.record.swallowed import noted
 
 
 
-USER_AGENT = "WARP2LogicLearning/0.4 (autonomous logic and formal reasoning engine)"
+USER_AGENT = "WARP3LogicLearning/0.4 (autonomous logic and formal reasoning engine)"
 
 
 @dataclass

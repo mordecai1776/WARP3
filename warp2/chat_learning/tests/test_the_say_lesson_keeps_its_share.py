@@ -1,8 +1,8 @@
-# WARP2/warp2/chat_learning/tests/test_the_say_lesson_keeps_its_share.py
+# WARP3/warp2/chat_learning/tests/test_the_say_lesson_keeps_its_share.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/chat_learning/tests/test_the_say_lesson_keeps_its_share.py
-#  Used by   : pytest; WARP2/CHECK_FIXES.bat.
+#  Pathway   : WARP3/warp2/chat_learning/tests/test_the_say_lesson_keeps_its_share.py
+#  Used by   : pytest; WARP3/CHECK_FIXES.bat.
 #  Uses      : warp2/chat_learning/{learning,lesson_share}.py,
 #              projects/behemoth_eye/eye/turn_clock.py.
 #  Description:

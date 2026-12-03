@@ -1,7 +1,7 @@
-# WARP2/warp2/store/action/tags.py
+# WARP3/warp2/store/action/tags.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/store/action/tags.py
+#  Pathway   : WARP3/warp2/store/action/tags.py
 #  Used by   : warp2/store/action/{memory,separation,motifs,persist}.py.
 #  Uses      : warp2/store/action/terms.py, warp2/store/overgraph.py,
 #              warp2/store/store.py.

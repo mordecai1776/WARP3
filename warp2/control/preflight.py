@@ -1,18 +1,18 @@
-# WARP2/warp2/control/preflight.py
+# WARP3/warp2/control/preflight.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/control/preflight.py
+#  Pathway   : WARP3/warp2/control/preflight.py
 #  Used by   : warp2/control/windows.py (`launch` — the watcher's automatic
 #              restart), warp2/ui/runner.py (`main` — the window's Start and
 #              Resume).
 #  Uses      : warp2/builders/triage.py (a failed gate, set right by score — BUILD_LOG 1005),
 #              run_tests.py (`--preflight` — the same fast regression gate
-#              WARP2.bat runs), warp2/record/quiet.py (no console window),
+#              WARP3.bat runs), warp2/record/quiet.py (no console window),
 #              warp2/run.py (`main` — the continuous run, after the gate);
 #              stdlib subprocess, sys, pathlib.
 #  Description:
 #    The prestart regression gate for every way a continuous run can start.
-#    WARP2.bat already runs it; a restart by the watcher and a Start from the
+#    WARP3.bat already runs it; a restart by the watcher and a Start from the
 #    window now run it too, and a failed gate means no runner.
 #    A gate that hangs is ended past its patience (BUILD_LOG 915): patience is
 #    a multiple of the gate's own last measured time (tests.out.txt), so one
@@ -171,10 +171,10 @@ class FailedGate:
                 n += 1
             dated.write_bytes(text)
             self.latest.write_bytes(text)
-            print(f"[WARP2] gate failed; its output is kept in {dated}", flush=True)
+            print(f"[WARP3] gate failed; its output is kept in {dated}", flush=True)
             return dated
         except OSError as exc:
-            print(f"[WARP2] gate failed; could not keep its output: {exc}", flush=True)
+            print(f"[WARP3] gate failed; could not keep its output: {exc}", flush=True)
             return None
 
 
@@ -197,12 +197,12 @@ def passes(root: Path, state: Path | None = None) -> bool:
         from warp2.builders.triage import Triage
         report = Triage(root, Path(state) if state else root / "state").run(lambda: _gate_once(root))
         if report.get("set_aside"):
-            print("[WARP2] gate: set aside " + "; ".join(
+            print("[WARP3] gate: set aside " + "; ".join(
                 f"{row['by']} ({', '.join(row['files'])})" for row in report["set_aside"])
                   + (" — gate passes now." if report["passed"] else " — gate still fails."), flush=True)
         return bool(report.get("passed"))
     except Exception as exc:  # noqa: BLE001 — the triage never makes a failed gate worse
-        print(f"[WARP2] gate triage could not run: {type(exc).__name__}: {exc}", flush=True)
+        print(f"[WARP3] gate triage could not run: {type(exc).__name__}: {exc}", flush=True)
         return False
 
 
@@ -236,12 +236,12 @@ def _waited(root: Path, process, patience: float, last_work=None) -> bool:
                 continue
             from warp2.record.working import compute_for
             if work.still_for() < patience and work.spent() < compute_for(patience):
-                print(f"[WARP2] the prestart gate is past its patience ({patience:.0f} s) and still working; "
+                print(f"[WARP3] the prestart gate is past its patience ({patience:.0f} s) and still working; "
                       "waiting on.", flush=True)
                 continue
             hung = Hung(root)
             hung.end(process)
-            print("[WARP2] " + hung.note(patience).strip(), flush=True)
+            print("[WARP3] " + hung.note(patience).strip(), flush=True)
             return False
 
 
@@ -254,7 +254,7 @@ def main(argv: list | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     root = Path(args[0]) if args else Path.cwd()
     if not passes(root):
-        print("[WARP2] Prestart regression failed. Runner was not started; "
+        print("[WARP3] Prestart regression failed. Runner was not started; "
               "see state\\diagnostics\\tests.failed.txt (first failure) "
               "and tests.out.txt (last try).", flush=True)
         return 1

@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/tests/test_self_confirmation.py
+# WARP3/warp2/ask/tests/test_self_confirmation.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/tests/test_self_confirmation.py
+#  Pathway   : WARP3/warp2/ask/tests/test_self_confirmation.py
 #  Used by   : pytest.
 #  Uses      : warp2/ask/media.py, warp2/ask/window.py, warp2/train/training_blocks.py.
 #  Description:

@@ -1,7 +1,7 @@
-# WARP2/warp2/work/tests/test_warp_tasks.py
+# WARP3/warp2/work/tests/test_warp_tasks.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/tests/test_warp_tasks.py
+#  Pathway   : WARP3/warp2/work/tests/test_warp_tasks.py
 #  Used by   : pytest.
 #  Uses      : warp2/work/warp_tasks.py, warp2/work/user_tasks.py,
 #              warp2/store/store.py, warp2/work/queue.py.
@@ -27,8 +27,6 @@ from warp2.work.warp_tasks import enforce_warp_task_stringency, get_warp_tasks
 
 def test_task_panel_releases_its_connection_but_not_a_borrowed_store(tmp_path, monkeypatch):
     """Intention: repeated panel reads release SQLite resources without breaking a shared store."""
-    import sqlite3
-    import pytest
     from warp2.work import warp_tasks
     state = tmp_path / "state"
     original = Store(state, view_path=tmp_path / "owned.sqlite3")
@@ -40,19 +38,17 @@ def test_task_panel_releases_its_connection_but_not_a_borrowed_store(tmp_path, m
         return store
     monkeypatch.setattr(warp_tasks, "Store", open_store)
     assert get_warp_tasks(state) == []
-    with pytest.raises(sqlite3.ProgrammingError):
-        opened[-1].view.db.execute("SELECT 1")
+    assert opened[-1].kg.closed, "the store the panel opened is closed"
     borrowed = open_store(state)
     try:
         assert get_warp_tasks(state, store=borrowed) == []
-        assert borrowed.view.db.execute("SELECT 1").fetchone()[0] == 1
+        assert not borrowed.kg.closed, "a borrowed store is left open"
     finally:
         borrowed.close()
 
 
 def test_task_panel_closes_owned_connection_when_the_read_fails(tmp_path, monkeypatch):
     """Intention: a failed task refresh must not leak a connection or conceal the read error."""
-    import sqlite3
     import pytest
     from warp2.work import warp_tasks
     state = tmp_path / "state"
@@ -68,8 +64,7 @@ def test_task_panel_closes_owned_connection_when_the_read_fails(tmp_path, monkey
     monkeypatch.setattr(WorkQueue, "open_items", failed_read)
     with pytest.raises(RuntimeError, match="read failed"):
         get_warp_tasks(state)
-    with pytest.raises(sqlite3.ProgrammingError):
-        opened[-1].view.db.execute("SELECT 1")
+    assert opened[-1].kg.closed, "the store the panel opened is closed"
 
 
 def test_warp_tasks_pathway_separation_and_stringency(tmp_path: Path) -> None:

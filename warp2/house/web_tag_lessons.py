@@ -1,11 +1,12 @@
-# WARP2/warp2/house/web_tag_lessons.py
+# WARP3/warp2/house/web_tag_lessons.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/house/web_tag_lessons.py
+#  Pathway   : WARP3/warp2/house/web_tag_lessons.py
 #  Used by   : warp2/house/tag_lessons.py (the house models' lessons).
 #  Uses      : warp2/tags/dehydrated/{book,whole_lane}.py (the knowledge
 #              graph held small, its web tags); warp2/house/tag_lessons.py
-#              (key); (stdlib) json, pathlib.
+#              (key); warp2/equation_book/kept_files.py (the record and pages
+#              read whether kept by function or not); (stdlib) json, pathlib.
 #  Description:
 #    THE MODELS LEARN THE KNOWLEDGE GRAPH'S OWN DEHYDRATED FORM. A web tag of
 #    the lane (a repeated group of tags, kept once) is one token, written
@@ -44,12 +45,15 @@ class WebTagLessons:
 
     def lessons(self) -> list:
         """Intention: [{key, prompt, answer, kind}] for every web tag on the newest page; none when nothing is held small."""
+        from warp2.corpus.convert.kg_book import page_bytes
+        from warp2.equation_book import kept_files
         from warp2.house.tag_lessons import key
         from warp2.tags.dehydrated.book import Book
         record = self.home / "done.json"
         if not record.is_file():
             return []
-        done = json.loads(record.read_text(encoding="utf-8"))  # fault: ok the record is written whole by whole_lane; one that cannot be read raises
+        # Intention (BUILD_LOG 1696): the record and its pages may be kept by function (1656c); they are unfolded as read.
+        done = json.loads(kept_files.read(record).decode("utf-8"))  # fault: ok the record is written whole by whole_lane; one that cannot be read raises
         if not done:
             return []
         book = Book(reading=True)
@@ -57,7 +61,8 @@ class WebTagLessons:
             book.read_page(self.home / done[name]["page"])
         first, last, newest_name = 0, 0, ""
         for name in reversed(sorted(done)):
-            page = json.loads((self.home / done[name]["page"]).read_text(encoding="utf-8"))  # fault: ok a page the record names is there; one that cannot be read raises
+            # Intention (BUILD_LOG 2478): a page whose own file is freed (2474) is read from the pages' corpus.
+            page = json.loads(page_bytes(self.home, done[name]["page"]).decode("utf-8"))  # fault: ok a page the record names is in its file or the corpus; one that is in neither raises
             if int(page.get("web_tags") or 0):
                 first = int(page.get("web_tags_from", 0))
                 last = first + int(page["web_tags"])

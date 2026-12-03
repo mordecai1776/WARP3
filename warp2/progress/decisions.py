@@ -1,7 +1,7 @@
-# WARP2/warp2/progress/decisions.py
+# WARP3/warp2/progress/decisions.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/progress/decisions.py
+#  Pathway   : WARP3/warp2/progress/decisions.py
 #  Used by   : warp2/progress/gather.py.
 #  Uses      : warp2/progress/files.py; reads state/decisions/<point>.jsonl
 #              (warp2/decide/ledger.py — every question a decision point was

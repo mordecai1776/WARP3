@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/hub_pictures.py
+# WARP3/warp2/ask/hub_pictures.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/hub_pictures.py
+#  Pathway   : WARP3/warp2/ask/hub_pictures.py
 #  Used by   : warp2/ask/picture_datasets.py (finding and reading labelled
 #              picture datasets for a subject).
 #  Uses      : (stdlib) json, re, urllib.
@@ -30,7 +30,7 @@ import urllib.request
 
 HUB = "https://huggingface.co/api/datasets"
 VIEWER = "https://datasets-server.huggingface.co"
-USER_AGENT = "WARP2 picture datasets (research)"
+USER_AGENT = "WARP3 picture datasets (research)"
 # Intention: the most rows the dataset viewer gives in one page (its own limit).
 PAGE = 100
 

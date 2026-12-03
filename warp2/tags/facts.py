@@ -1,8 +1,9 @@
-# WARP2/warp2/tags/facts.py
+# WARP3/warp2/tags/facts.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/tags/facts.py
-#  Used by   : warp2/tags/lane.py (every write to the KG), warp2/tags/convert.py.
+#  Pathway   : WARP3/warp2/tags/facts.py
+#  Used by   : warp2/tags/lane.py (every write to the KG), warp2/tags/convert.py,
+#              warp2/store/small_kg/roles.py (said: where each part of a fact sits).
 #  Uses      : warp2/tags/tree.py, warp2/store/schema.py (fact_key).
 #  Description:
 #    How the KG is written in the three types, and read back exactly.
@@ -180,3 +181,25 @@ def read(records: list, act: list) -> dict:
         if name in signed:
             row[name] = int(signed[name]) if name in ("confidence", "seq", "proof") else signed[name]
     return {"fact": "assert", "row": {k: v for k, v in row.items() if v not in (None, "")}}
+
+
+def said(records: list, act: list) -> dict:
+    """What one entry says, part by part, for every kind of entry alike.
+
+    Intention (BUILD_LOG 1656c; Andrew 2026-11-15 13:59: "The KG should be the dehydrated tag one"): the small KG
+    answers from the record's own tags, so it reads where each part of a fact sits in a web form - the fact's
+    subject, relation, object, attr and value for an end and a repeat too (`read` gives only their key), the time
+    or count the event holds, its signed details, and the key when it is signed on. A kept entry gives its one
+    signature; an end or repeat known only by its key gives the key and no row.
+    """
+    tree = Read(records)
+    kind, place = act[0], act[1]
+    if kind == KEPT:
+        return {"kind": KEPT, "raw": tree.value(tree.data(place))}
+    signed = tree.on(place)
+    at = tree.value(tree.data(tree.type(place)))
+    fact = tree.data(place)
+    if kind != STATED and tree.base(tree.type(fact)) == "key":
+        return {"kind": kind, "row": None, "key": tree.value(tree.data(fact)), "at": at, "signed": signed}
+    return {"kind": kind, "row": _read_fact(tree, fact), "key": signed.get("key"), "at": at, "signed": signed}
+

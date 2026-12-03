@@ -1,7 +1,7 @@
-# WARP2/warp2/make/tests/test_make_parts.py
+# WARP3/warp2/make/tests/test_make_parts.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/make/tests/test_make_parts.py
+#  Pathway   : WARP3/warp2/make/tests/test_make_parts.py
 #  Used by   : the test suite.
 #  Uses      : warp2/make/{judges,trust,limits,ladder,fires_before,ledger,
 #              research_review,self_improve}.py, warp2/work/phases.py.
@@ -113,8 +113,9 @@ def test_a_weak_spot_becomes_a_project_through_the_stage(tmp_path):
     class Proposer(Fleet):
         def ask(self, model, prompt):
             if "Propose one project" in prompt:
-                return json.dumps({"project": "header_help", "for": "help files carry their header",
-                                   "areas": [{"name": "header_writer", "for": "write the header"}]})
+                # Intention (BUILD_LOG 1657c): a model answers in dehydrated tags only.
+                return ('[[project header_help] proposal]\n[[for "help files carry their header"] header_help]\n'
+                        '[[area header_writer] header_help]\n[[for "write the header"] header_writer]')
             return super().ask(model, prompt)
 
     fleet = Proposer()
@@ -161,8 +162,8 @@ def test_the_kg_is_wired_by_a_plan_every_model_judges(tmp_path):
     class Wirer(Fleet):
         def ask(self, model, prompt):
             if "barely connected" in prompt:
-                return json.dumps([{"subject": "priority queue", "relation": "supports",
-                                    "object": "shortest path queue", "why": "it orders the frontier"}])
+                # Intention (BUILD_LOG 1657c): a model answers in dehydrated tags only - the plan as facts.
+                return '[[supports "shortest path queue"] "priority queue"]'
             return super().ask(model, prompt)
 
     fleet = Wirer()

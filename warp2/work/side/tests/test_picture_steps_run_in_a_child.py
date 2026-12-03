@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/tests/test_picture_steps_run_in_a_child.py
+# WARP3/warp2/work/side/tests/test_picture_steps_run_in_a_child.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/tests/test_picture_steps_run_in_a_child.py
+#  Pathway   : WARP3/warp2/work/side/tests/test_picture_steps_run_in_a_child.py
 #  Used by   : pytest.
 #  Uses      : warp2/work/side/images.py (ImagesStep), warp2/work/side/
 #              true_image_lessons.py (TrueImageLessonsStep), warp2/work/side/
@@ -64,22 +64,22 @@ def _shared(tmp_path):
 
 def test_both_turns_go_to_a_child_with_only_paths_and_their_time(tmp_path, monkeypatch):
     """Intention: the bodies cross a spawn boundary (plain values only); inline when asked or with no state."""
-    monkeypatch.delenv("WARP2_PRACTICE_INLINE", raising=False)
-    monkeypatch.delenv("WARP2_TRUE_IMAGE_INLINE", raising=False)
+    monkeypatch.delenv("WARP3_PRACTICE_INLINE", raising=False)
+    monkeypatch.delenv("WARP3_TRUE_IMAGE_INLINE", raising=False)
     practice = ImagesStep(_shared(tmp_path))
     practice.share = 0.5
     body = practice.child()
     assert isinstance(body, picture_child.PracticeInChild)
-    assert set(vars(body)) == {"root", "state", "seconds"} and body.seconds > 0
+    assert set(vars(body)) == {"root", "state", "seconds", "child_startup"} and body.seconds > 0
     assert isinstance(pickle.loads(pickle.dumps(body)), picture_child.PracticeInChild)
     lessons = TrueImageLessonsStep(_shared(tmp_path))
     body = lessons.child()
     assert isinstance(body, picture_child.TrueImageInChild) and set(vars(body)) == {"root", "state"}
     pickle.dumps(body)
-    monkeypatch.setenv("WARP2_PRACTICE_INLINE", "1")
-    monkeypatch.setenv("WARP2_TRUE_IMAGE_INLINE", "1")
+    monkeypatch.setenv("WARP3_PRACTICE_INLINE", "1")
+    monkeypatch.setenv("WARP3_TRUE_IMAGE_INLINE", "1")
     assert practice.child() is None and lessons.child() is None
-    monkeypatch.delenv("WARP2_PRACTICE_INLINE")
+    monkeypatch.delenv("WARP3_PRACTICE_INLINE")
     assert ImagesStep(SimpleNamespace(state=None)).child() is None
 
 

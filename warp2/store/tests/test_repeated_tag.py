@@ -1,9 +1,9 @@
-# WARP2/warp2/store/tests/test_repeated_tag.py
+# WARP3/warp2/store/tests/test_repeated_tag.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/store/tests/test_repeated_tag.py
+#  Pathway   : WARP3/warp2/store/tests/test_repeated_tag.py
 #  Used by   : pytest (RUN_TESTS.bat).
-#  Uses      : warp2/store/store.py, warp2/store/projection.py,
+#  Uses      : warp2/store/store.py, warp2/store/small_kg/ (BUILD_LOG 1656c),
 #              warp2/tags/{facts,lane}.py.
 #  Description:
 #    A fact said again is the same tag (one fact, no second copy in the

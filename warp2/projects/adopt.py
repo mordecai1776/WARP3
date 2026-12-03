@@ -1,7 +1,7 @@
-# WARP2/warp2/projects/adopt.py
+# WARP3/warp2/projects/adopt.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/projects/adopt.py
+#  Pathway   : WARP3/warp2/projects/adopt.py
 #  Used by   : warp2/work/loop.py, on the pass that re-reads the tree.
 #  Uses      : warp2/store/projects.py (the one owner of what a project is),
 #              warp2/projects/card.py (reads the face before the store rewrites

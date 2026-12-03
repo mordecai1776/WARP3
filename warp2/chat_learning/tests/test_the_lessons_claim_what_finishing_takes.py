@@ -1,7 +1,7 @@
-# WARP2/warp2/chat_learning/tests/test_the_lessons_claim_what_finishing_takes.py
+# WARP3/warp2/chat_learning/tests/test_the_lessons_claim_what_finishing_takes.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/chat_learning/tests/test_the_lessons_claim_what_finishing_takes.py
+#  Pathway   : WARP3/warp2/chat_learning/tests/test_the_lessons_claim_what_finishing_takes.py
 #  Used by   : CHECK_FIXES.bat; pytest.
 #  Uses      : warp2/chat_learning/lesson_share.py, warp2/chat_learning/learning.py,
 #              warp2/chat_learning/scenario.py, projects/behemoth_eye/eye/turn_clock.py.

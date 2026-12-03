@@ -1,14 +1,14 @@
-# WARP2/warp2/work/side/tests/test_the_eye_turn_runs_in_a_child.py
+# WARP3/warp2/work/side/tests/test_the_eye_turn_runs_in_a_child.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/tests/test_the_eye_turn_runs_in_a_child.py
+#  Pathway   : WARP3/warp2/work/side/tests/test_the_eye_turn_runs_in_a_child.py
 #  Used by   : pytest.
 #  Uses      : warp2/work/side/eye.py (EyeStep.child, after_child, _earned),
 #              warp2/work/side/picture_child.py (EyeInChild).
 #  Description:
 #    The Eye's training turn hands back a body that crosses into a child
 #    process with the seconds the runner measured; a stand-in with no state,
-#    or WARP2_EYE_INLINE=1, runs it in the runner. A turn in the child leaves
+#    or WARP3_EYE_INLINE=1, runs it in the runner. A turn in the child leaves
 #    asking and naming to the runner, which does them after the child, says
 #    the turn, and resets its own clock.
 #  User intention (Andrew, 2026-11-01): "if you see a problem fix a problem" -
@@ -40,7 +40,7 @@ def _step(tmp_path, share=0.5, state=_DEFAULT):
 def test_the_eye_turn_is_a_child_body_with_the_runners_seconds(tmp_path, monkeypatch):
     """Intention: only paths and the seconds cross over, and they are what the runner earned for the turn."""
     from warp2.work.side.picture_child import EyeInChild
-    monkeypatch.delenv("WARP2_EYE_INLINE", raising=False)
+    monkeypatch.delenv("WARP3_EYE_INLINE", raising=False)
     step = _step(tmp_path)
     body = step.child()
     assert isinstance(body, EyeInChild)
@@ -59,9 +59,9 @@ def test_the_child_spends_the_seconds_it_was_given(tmp_path):
 
 def test_inline_when_asked_or_with_no_state(tmp_path, monkeypatch):
     """Intention: the switch and a stand-in keep the old inline run."""
-    monkeypatch.setenv("WARP2_EYE_INLINE", "1")
+    monkeypatch.setenv("WARP3_EYE_INLINE", "1")
     assert _step(tmp_path).child() is None
-    monkeypatch.delenv("WARP2_EYE_INLINE", raising=False)
+    monkeypatch.delenv("WARP3_EYE_INLINE", raising=False)
     assert _step(tmp_path, state=None).child() is None
 
 

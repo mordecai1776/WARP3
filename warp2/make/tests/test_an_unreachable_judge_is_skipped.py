@@ -1,8 +1,8 @@
-# WARP2/warp2/make/tests/test_an_unreachable_judge_is_skipped.py
+# WARP3/warp2/make/tests/test_an_unreachable_judge_is_skipped.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/make/tests/test_an_unreachable_judge_is_skipped.py
-#  Used by   : pytest (and WARP2/CHECK_FIXES.bat).
+#  Pathway   : WARP3/warp2/make/tests/test_an_unreachable_judge_is_skipped.py
+#  Used by   : pytest (and WARP3/CHECK_FIXES.bat).
 #  Uses      : warp2/make/judges.py (Judges), warp2/make/ledger.py (make_ledger),
 #              warp2/models/backends.py (Unreachable).
 #  Description:

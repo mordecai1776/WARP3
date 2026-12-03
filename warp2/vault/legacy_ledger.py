@@ -1,7 +1,7 @@
-# WARP2/warp2/vault/legacy_ledger.py
+# WARP3/warp2/vault/legacy_ledger.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/vault/legacy_ledger.py
+#  Pathway   : WARP3/warp2/vault/legacy_ledger.py
 #  Used by   : warp2/run.py (legacy commands), warp2/vault/reader.py, tests.
 #  Uses      : (stdlib only) sqlite3, json, pathlib.
 #  Description:

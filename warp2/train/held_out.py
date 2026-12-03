@@ -1,7 +1,7 @@
-# WARP2/warp2/train/held_out.py
+# WARP3/warp2/train/held_out.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/held_out.py
+#  Pathway   : WARP3/warp2/train/held_out.py
 #  Used by   : warp2/train/candidate_check.py (run_here — every model a training
 #              round is judged by goes through these jobs as well as the three
 #              fixed ones).

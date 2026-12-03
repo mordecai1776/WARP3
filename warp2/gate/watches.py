@@ -1,7 +1,7 @@
-# WARP2/warp2/gate/watches.py
+# WARP3/warp2/gate/watches.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/gate/watches.py
+#  Pathway   : WARP3/warp2/gate/watches.py
 #  Used by   : warp2/gate/contracts.py, which attaches them to every kind of
 #              work a model does; warp2/models/worker.py hands in
 #              `reliable_chars` for the size watch.

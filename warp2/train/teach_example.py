@@ -1,7 +1,7 @@
-# WARP2/warp2/train/teach_example.py
+# WARP3/warp2/train/teach_example.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/teach_example.py
+#  Pathway   : WARP3/warp2/train/teach_example.py
 #  Used by   : warp2/train/finetune.py (LoRATrainer.train_epoch — one example
 #              taught, as many pieces as it takes).
 #  Uses      : warp2/train/answer_loss.py (pieces, weighted_loss); torch.

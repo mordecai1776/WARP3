@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/tests/test_every_reader_is_asked.py
+# WARP3/warp2/ask/tests/test_every_reader_is_asked.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/tests/test_every_reader_is_asked.py
+#  Pathway   : WARP3/warp2/ask/tests/test_every_reader_is_asked.py
 #  Used by   : pytest.
 #  Uses      : warp2/ask/visual.py (VisualLearning._readers),
 #              warp2/ask/eye_trainer.py (EyePersistentTrainer._get_readers),

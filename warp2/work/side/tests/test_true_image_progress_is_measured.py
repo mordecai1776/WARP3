@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/tests/test_true_image_progress_is_measured.py
+# WARP3/warp2/work/side/tests/test_true_image_progress_is_measured.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/tests/test_true_image_progress_is_measured.py
+#  Pathway   : WARP3/warp2/work/side/tests/test_true_image_progress_is_measured.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : warp2/work/side/true_image_lessons.py, warp2/work/side/progress.py,
 #              warp2/work/side/tests/test_true_image_lessons.py (_step).

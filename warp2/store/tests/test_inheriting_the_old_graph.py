@@ -1,7 +1,7 @@
-# WARP2/warp2/store/tests/test_inheriting_the_old_graph.py
+# WARP3/warp2/store/tests/test_inheriting_the_old_graph.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/store/tests/test_inheriting_the_old_graph.py
+#  Pathway   : WARP3/warp2/store/tests/test_inheriting_the_old_graph.py
 #  Used by   : pytest.
 #  Uses      : warp2/store/inherit.py, warp2/store/store.py.
 #  Description:
@@ -46,7 +46,7 @@ EDGE_ROWS = [
     {"from": "an_incident", "to": "a_built_file", "type": "supports",
      "summary": "the incident is evidence about the file"},
     {"from": "backlog_one", "to": "backlog_two", "type": "invented_relation",
-     "summary": "a relation WARP2 has no word for"},
+     "summary": "a relation WARP3 has no word for"},
 ]
 
 

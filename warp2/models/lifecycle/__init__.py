@@ -1,7 +1,7 @@
-# WARP2/warp2/models/lifecycle/__init__.py
+# WARP3/warp2/models/lifecycle/__init__.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/models/lifecycle/__init__.py
+#  Pathway   : WARP3/warp2/models/lifecycle/__init__.py
 #  Used by   : warp2/work/side/models_life.py (the loop's turn for it).
 #  Uses      : warp2/models/lifecycle/{ollama,worth,scout,cold,roster_edit,
 #              pull,tend}.py.

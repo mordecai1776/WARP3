@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/tag_types.py
+# WARP3/warp2/work/side/tag_types.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/tag_types.py
+#  Pathway   : WARP3/warp2/work/side/tag_types.py
 #  Used by   : warp2/work/side/turns.py.
 #  Uses      : warp2/tags/proposals.py (turn), warp2/make/ledger.py,
 #              warp2/work/side/step.py.

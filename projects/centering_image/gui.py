@@ -1,4 +1,4 @@
-# WARP2/projects/centering_image/gui.py
+# WARP3/projects/centering_image/gui.py
 # Used by: run_gui.pyw, python gui.py, tests/test_monitor.py.
 # Uses: monitor.py, tkinter; optional Pillow for resized image previews.
 # Description: Native live observer of image attempts, reader evidence, research and training.
@@ -323,7 +323,7 @@ class Observer:
             try:
                 from PIL import Image, ImageTk
                 path = image_path(self.snapshot['run_dir'], data['reference_image'])
-                with Image.open(path) as source:
+                with _open_picture(path) as source:
                     source.thumbnail((max(1,w-30), max(1,h-30)))
                     self.reference_picture = ImageTk.PhotoImage(source.convert('RGB'))
                 cv.create_image(w/2, h/2, image=self.reference_picture)
@@ -571,7 +571,7 @@ class Observer:
             try:
                 from PIL import Image,ImageTk
                 path=image_path(self.state,str(Path(self.space_image_selected).resolve()))
-                with Image.open(path) as source:
+                with _open_picture(path) as source:
                     source.thumbnail((max(1,w-20),max(1,h-20)))
                     self.space_picture=ImageTk.PhotoImage(source.convert('RGB'))
                 cv.create_image(w/2,h/2,image=self.space_picture)
@@ -640,7 +640,7 @@ class Observer:
             try:
                 path = image_path(self.snapshot['run_dir'], data['image'])
                 from PIL import Image, ImageTk
-                with Image.open(path) as source:
+                with _open_picture(path) as source:
                     source.thumbnail((max(1, width-24), max(1, height-52)))
                     self.picture = ImageTk.PhotoImage(source.convert('RGB'))
                 canvas.create_image(width/2, height/2-12, image=self.picture)
@@ -726,3 +726,16 @@ def main():
 
 if __name__ == '__main__':
     main()
+
+
+def _open_picture(source):
+    """Intention (Andrew, 2026-11-13: "everything should run from dehydrated forms"; BUILD_LOG 1592c): a picture is
+    opened from its small form first when the warp is beside this code (warp2/tags/media/pictures.py); the project on
+    its own, with no warp beside it, opens the file as before. Looked up at each call, so the order things are loaded
+    in cannot leave this reading files for good."""
+    try:
+        from warp2.tags.media.pictures import open_picture
+    except ImportError:  # fault: ok - the project alone, with no warp beside it, opens the file itself
+        from PIL import Image
+        return Image.open(source)
+    return open_picture(source)

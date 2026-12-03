@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_two_pairs_claiming_one_token.py
+# WARP3/projects/behemoth_eye/eye/tests/test_two_pairs_claiming_one_token.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/tests/test_two_pairs_claiming_one_token.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/tests/test_two_pairs_claiming_one_token.py
 #  Used by   : pytest.
 #  Uses      : eye/token_collision.py, eye/token_concepts.py, eye/growth/cycle.py.
 #  Description:

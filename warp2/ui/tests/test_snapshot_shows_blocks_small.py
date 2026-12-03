@@ -1,7 +1,7 @@
-# WARP2/warp2/ui/tests/test_snapshot_shows_blocks_small.py
+# WARP3/warp2/ui/tests/test_snapshot_shows_blocks_small.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ui/tests/test_snapshot_shows_blocks_small.py
+#  Pathway   : WARP3/warp2/ui/tests/test_snapshot_shows_blocks_small.py
 #  Used by   : pytest.
 #  Uses      : warp2/ui/snapshot.py (_shown).
 #  Description:

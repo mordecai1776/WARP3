@@ -1,6 +1,6 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_a_mix_solves_each_candidate_once.py
+# WARP3/projects/behemoth_eye/eye/tests/test_a_mix_solves_each_candidate_once.py
 #
-# Pathway: WARP2/projects/behemoth_eye/eye/tests/test_a_mix_solves_each_candidate_once.py
+# Pathway: WARP3/projects/behemoth_eye/eye/tests/test_a_mix_solves_each_candidate_once.py
 # Used by: CHECK_FIXES.bat.
 # Uses: RelationBook, the mix solver, pytest and torch.
 # Description: A held-back mix retains an accepted solve for the next residual.

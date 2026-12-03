@@ -1,5 +1,5 @@
-# WARP2/warp2/models/exchange.py
-# Pathway   : WARP2/warp2/models/exchange.py
+# WARP3/warp2/models/exchange.py
+# Pathway   : WARP3/warp2/models/exchange.py
 # Used by   : roster external backend; external MCP/CLI; loop guidance ingestion.
 # Uses      : atomic writes, cross-process locks, the stop flag; stdlib JSON/time.
 # Description: local durable work envelopes for tool-hosted outside models.

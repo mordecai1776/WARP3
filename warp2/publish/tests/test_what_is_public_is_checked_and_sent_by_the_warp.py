@@ -1,7 +1,7 @@
-# WARP2/warp2/publish/tests/test_what_is_public_is_checked_and_sent_by_the_warp.py
+# WARP3/warp2/publish/tests/test_what_is_public_is_checked_and_sent_by_the_warp.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/publish/tests/test_what_is_public_is_checked_and_sent_by_the_warp.py
+#  Pathway   : WARP3/warp2/publish/tests/test_what_is_public_is_checked_and_sent_by_the_warp.py
 #  Used by   : pytest.
 #  Uses      : warp2/publish/{compromising,public_seed,public_place,publisher}.py,
 #              warp2/work/side/{publish,turns}.py; git, with a folder on this

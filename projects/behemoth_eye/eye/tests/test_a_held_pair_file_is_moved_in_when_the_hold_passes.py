@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_a_held_pair_file_is_moved_in_when_the_hold_passes.py
+# WARP3/projects/behemoth_eye/eye/tests/test_a_held_pair_file_is_moved_in_when_the_hold_passes.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/tests/test_a_held_pair_file_is_moved_in_when_the_hold_passes.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/tests/test_a_held_pair_file_is_moved_in_when_the_hold_passes.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : eye/keeping.py (replace_patiently, REPLACE_REFUSED), eye/warp_eye.py (_atomic).
 #  Description:
@@ -82,4 +82,7 @@ def test_every_pair_file_move_in_keeping_waits_through_a_hold():
     from projects.behemoth_eye.eye import keeping
     text = Path(keeping.__file__).read_text(encoding="utf-8")
     assert text.count("os.replace(temporary, target)") == 1  # the one inside replace_patiently itself
-    assert text.count("replace_patiently(temporary, target)") == 4
+    # Intention (2026-11-21: the Eye from its book alone): keeping.py writes no pair, master or layer file at all now -
+    # each is kept only small (held_small/door.py keep_only) - so nothing in it is moved into place, and none is saved.
+    assert text.count("replace_patiently(temporary, target)") == 0
+    assert "torch.save(" not in text

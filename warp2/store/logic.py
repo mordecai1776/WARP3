@@ -1,7 +1,7 @@
-# WARP2/warp2/store/logic.py
+# WARP3/warp2/store/logic.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/store/logic.py
+#  Pathway   : WARP3/warp2/store/logic.py
 #  Used by   : warp2/store/webs.py (the Logic Web), warp2/work/side/logic.py
 #              (writes the tags); models, search, and gate
 #              asking how concepts connect logically and how truth/energy flows.
@@ -338,11 +338,9 @@ class LogicStore:
         logic tag network.
         """
         out: list[LogicTag] = []
-        if getattr(self.store, "view", None) is not None:
-            rows = self.store.view.query(
-                "SELECT subject, attr, value, evidence FROM fact "
-                "WHERE valid_to IS NULL AND attr LIKE 'logic:%'"
-            )
+        if callable(getattr(self.store, "facts", None)):
+            # Intention (BUILD_LOG 1656c): asked of the small KG - every live fact whose attr begins "logic:".
+            rows = self.store.facts(attr_begins="logic:")
             for r in rows:
                 source = str(r.get("subject") or "")
                 val_raw = r.get("value")

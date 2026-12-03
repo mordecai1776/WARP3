@@ -1,11 +1,13 @@
-# WARP2/warp2/webs/home.py
+# WARP3/warp2/webs/home.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/webs/home.py
+#  Pathway   : WARP3/warp2/webs/home.py
 #  Used by   : warp2/webs/{proof,use_links,use_webs,meaning_webs,task_trees,
 #              order,oracle,arbiter,builder,reader}.py.
 #  Uses      : warp2/webs/held_small.py (the largest tables held with every
-#              name kept once, BUILD_LOG 1506); stdlib sqlite3, pathlib.
+#              name kept once, BUILD_LOG 1506); warp2/corpus/convert/webs.py
+#              (the webs given back from their corpus form when their file
+#              is not there, BUILD_LOG 1638c); stdlib sqlite3, pathlib.
 #  Description:
 #    Where the connection KG lives: state/webs/ — one small database for the
 #    links, webs, members, readings and decisions, and the use record it is
@@ -68,7 +70,10 @@ def db(state_dir) -> sqlite3.Connection:
     largest tables are held with every name kept once (warp2/webs/held_small.py); under their old names they read
     and write as before. Their lines in SCHEMA are left out once they are held small."""
     from warp2.webs.held_small import HELD, held, hold_small
-    con = sqlite3.connect(str(folder(state_dir) / "webs.sqlite3"))
+    path = folder(state_dir) / "webs.sqlite3"
+    if not path.exists():
+        _given_back(state_dir)
+    con = sqlite3.connect(str(path))
     for line in SCHEMA:
         if any(f" {table} " in line and held(con, table) for table in HELD):
             continue
@@ -77,11 +82,26 @@ def db(state_dir) -> sqlite3.Connection:
     return con
 
 
+def _given_back(state_dir) -> None:
+    """Intention (Andrew, 2026-11-14 11:16: the connection web "will be there and working when we get the new kg into
+    the warp"; BUILD_LOG 1638c): a webs database that is not there is made again from its corpus form when a picture
+    of it is kept (warp2/corpus/convert/webs.py) - so the webs come back as they were kept, not empty."""
+    from warp2.corpus.convert.webs import give_back, kept_now
+    if not kept_now(state_dir):
+        return
+    try:
+        give_back(state_dir)
+    except FileExistsError:
+        pass  # Intention: another opener gave the webs back between the look and the giving - they are there
+
+
 # Intention: the kinds of web, and how a web's name starts — so a web that
 # brought context (its name as the `via`) is told apart from a tag.
 # Intention (2026-11-02, BUILD_LOG 1075): "practice" — one web per code file holding its practices
 # (warp2/webs/practice.py).
-WEB_KINDS = ("use", "meaning", "task", "old", "practice")
+# Intention (2026-11-15, BUILD_LOG 1654c): "conn" - what a notion of the focus is connected to (warp2/webs/connect/),
+# credited like a web, so how much each connection helps the work is counted.
+WEB_KINDS = ("use", "meaning", "task", "old", "practice", "conn")
 
 
 def is_web(name: str) -> bool:

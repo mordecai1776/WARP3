@@ -1,7 +1,7 @@
-# WARP2/warp2/make/agents/kg_plan.py
+# WARP3/warp2/make/agents/kg_plan.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/make/agents/kg_plan.py
+#  Pathway   : WARP3/warp2/make/agents/kg_plan.py
 #  Used by   : warp2/make/stage.py (after a stage passes).
 #  Uses      : warp2/make/agents/who.py, warp2/chat_learning/asking.py;
 #              warp2/store/schema.py through the store (its relation words),

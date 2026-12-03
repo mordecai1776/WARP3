@@ -1,7 +1,7 @@
-# WARP2/projects/master/nest.py
+# WARP3/projects/master/nest.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/master/nest.py
+#  Pathway   : WARP3/projects/master/nest.py
 #  Used by   : projects/master/tests/test_nest.py; projects/master/selector.py
 #              asks which slice to serve a concept at and this says what a
 #              slice IS; later, the trainer, which runs one.

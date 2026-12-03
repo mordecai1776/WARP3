@@ -1,7 +1,7 @@
-# WARP2/warp2/ui/tests/test_the_whole_table_counts_are_paced_by_their_cost.py
+# WARP3/warp2/ui/tests/test_the_whole_table_counts_are_paced_by_their_cost.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ui/tests/test_the_whole_table_counts_are_paced_by_their_cost.py
+#  Pathway   : WARP3/warp2/ui/tests/test_the_whole_table_counts_are_paced_by_their_cost.py
 #  Used by   : pytest.
 #  Uses      : warp2/ui/snapshot.py (ObserverSnapshot._read_kg, CostPace, _PACES).
 #  Description:

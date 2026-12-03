@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/tests/test_true_image_lessons.py
+# WARP3/warp2/work/side/tests/test_true_image_lessons.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/tests/test_true_image_lessons.py
+#  Pathway   : WARP3/warp2/work/side/tests/test_true_image_lessons.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : warp2/work/side/true_image_lessons.py, warp2/ask/depth_frames.py,
 #              warp2/ask/thread.py, warp2/ask/media.py; numpy, PIL.

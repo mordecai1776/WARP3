@@ -1,7 +1,7 @@
-# WARP2/projects/centering_image/tests/test_only_passed_drawings_are_taught.py
+# WARP3/projects/centering_image/tests/test_only_passed_drawings_are_taught.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/centering_image/tests/test_only_passed_drawings_are_taught.py
+#  Pathway   : WARP3/projects/centering_image/tests/test_only_passed_drawings_are_taught.py
 #  Used by   : pytest (the centering_image test run).
 #  Uses      : projects/centering_image/experiment.py (taught_if_passed).
 #  Description:

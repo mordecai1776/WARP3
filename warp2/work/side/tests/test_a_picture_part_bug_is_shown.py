@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/tests/test_a_picture_part_bug_is_shown.py
+# WARP3/warp2/work/side/tests/test_a_picture_part_bug_is_shown.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/tests/test_a_picture_part_bug_is_shown.py
+#  Pathway   : WARP3/warp2/work/side/tests/test_a_picture_part_bug_is_shown.py
 #  Used by   : pytest.
 #  Uses      : warp2/work/side/{asked,asked_child}.py, warp2/ask/media.py
 #              (make_project_image, replaced by a stand-in),

@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/step.py
+# WARP3/warp2/work/side/step.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/step.py
+#  Pathway   : WARP3/warp2/work/side/step.py
 #  Used by   : every step in warp2/work/side/, warp2/work/side/turns.py,
 #              warp2/work/side/progress.py (Step.progress).
 #  Uses      : warp2/work/side/shared.py (Shared), traceback (where a body
@@ -32,6 +32,12 @@ class Step:
     target = ""
     produced: tuple = ()
     learning = False
+    # Intention (Andrew, 2026-11-29 19:00: "it should adapt to what is there with what it is doing"; BUILD_LOG
+    # 2439): a step that sizes its own work to the room it has, piece by piece, as it goes - so it can take a turn
+    # in any room at all. When the room is short these are the steps that get the turns (warp2/work/side/turns.py),
+    # which is how the warp keeps working instead of waiting for memory. A step says this of itself only when its
+    # body really asks the room for every piece it takes on; the default is that it does not.
+    sizes_itself = False
 
     def __init__(self, shared) -> None:
         """Intention: every step reads the same shared ingestor, Eye and thread."""
@@ -73,6 +79,17 @@ class Step:
         A step that answers something a person asked for says so here, and it
         goes first — Andrew, 2026-09-12: "it is fine if it spends the entire
         process if it is a user need".
+        """
+        return False
+
+    def behind(self) -> bool:
+        """Whether this step's own upkeep has fallen behind what the machine needs now.
+
+        Intention (2026-11-22, measured: the knowledge graph's record was five segments ahead of its small form, so
+        every process held 349,361 facts as plain rows - about 2 GB each - and took 9 minutes to open the store, while
+        the step that folds them in waited 36 hours for its turn): a step whose work, left waiting, costs the whole
+        machine says so here, from what it can see; it is given the next turn that is not training. Most steps cannot
+        fall behind and say no.
         """
         return False
 

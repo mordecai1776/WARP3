@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/pairs/task_guard.py
+# WARP3/projects/behemoth_eye/pairs/task_guard.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/pairs/task_guard.py
+#  Pathway   : WARP3/projects/behemoth_eye/pairs/task_guard.py
 #  Used by   : pairs/pop_net.py (set as the growth controller's validation
 #              policy for every pop network).
 #  Uses      : adaptive_layers automation.QuickValidationGuard and

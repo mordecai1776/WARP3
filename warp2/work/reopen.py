@@ -1,10 +1,10 @@
-# WARP2/warp2/work/reopen.py
+# WARP3/warp2/work/reopen.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/reopen.py
+#  Pathway   : WARP3/warp2/work/reopen.py
 #  Used by   : warp2/work/loop.py (once at the start of every run; and
 #              reopen_learned each pass beside reopen_false_builds),
-#              WARP2/reopen_false_builds.py (the same answer, printed, by hand).
+#              WARP3/reopen_false_builds.py (the same answer, printed, by hand).
 #  Uses      : warp2/train/code_front.py, warp2/train/rule_scores.py,
 #              warp2/train/outputs.py (reopen_learned — BUILD_LOG 911),
 #              warp2/store/projects.py (`realises` — the ONE definition of

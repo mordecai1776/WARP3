@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_a_parts_concepts_end_epochs_by_their_probe.py
+# WARP3/projects/behemoth_eye/eye/tests/test_a_parts_concepts_end_epochs_by_their_probe.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/tests/test_a_parts_concepts_end_epochs_by_their_probe.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/tests/test_a_parts_concepts_end_epochs_by_their_probe.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : eye/warp_eye.py (EyeBook, EyePart), pairs/pop_pair.py (PopPair.whole_set), pairs/pop_net.py
 #              (PopNet._epoch_due), eye/turn_clock.py (turn); torch.

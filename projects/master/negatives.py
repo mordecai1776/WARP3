@@ -1,7 +1,7 @@
-# WARP2/projects/master/negatives.py
+# WARP3/projects/master/negatives.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/master/negatives.py
+#  Pathway   : WARP3/projects/master/negatives.py
 #  Used by   : projects/master/tests/test_negatives.py; later, the verifier's
 #              training, the preference signal, and the correction examples.
 #  Uses      : stdlib only (dataclasses, hashlib). NOTHING from warp2.

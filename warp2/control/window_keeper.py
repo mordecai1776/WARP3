@@ -1,7 +1,7 @@
-# WARP2/warp2/control/window_keeper.py
+# WARP3/warp2/control/window_keeper.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/control/window_keeper.py
+#  Pathway   : WARP3/warp2/control/window_keeper.py
 #  Used by   : warp2/control/watcher.py (each look),
 #              warp2/control/tests/test_the_window_is_kept_open_on_a_nexus.py.
 #  Uses      : warp2/control/windows.py (WINDOW_COMMANDS; WindowsHands.by_command
@@ -23,6 +23,9 @@
 #    BUILD_LOG 1251) is a look that found nothing to act on: it is written
 #    down and counted as a look, so the next read waits a STALE as any read
 #    does, instead of a raised error and a new 60 s read on every look.
+#    BUILD_LOG 1585: a window process that shows no window is not an open
+#    window. It is waited for (a STALE, doubled for each start that did not
+#    stay), then ended, and a new window is started.
 #  User intention (Andrew, 2026-11-02 01:01): "I always want the window open
 #    on a nexus."
 # ============================================================================
@@ -110,9 +113,22 @@ class WindowKeeper:
             self.record.write(row)
             return {"did": "process list too slow", "slow": row["slow"]}
         if running:
-            row.update({"seen": now, "failed": 0})
-            self.record.write(row)
-            return {"did": "open", "pids": running}
+            # Intention (BUILD_LOG 1585): A WINDOW PROCESS IS NOT A WINDOW. On 2026-11-12 one had run for 33 hours
+            # with nothing on the screen, and was counted as open the whole time. It is open when it can be seen.
+            if self._showing(running):
+                row.update({"seen": now, "failed": 0, "hidden_since": 0.0})
+                self.record.write(row)
+                return {"did": "open", "pids": running}
+            # Intention: a window just started has nothing to show yet, so one that cannot be seen is waited for -
+            # one STALE, doubled for each start that did not stay (the same wait a dying window gets) - then ended,
+            # and a new one is started below.
+            hidden_since = float(row.get("hidden_since") or 0.0) or now
+            patience = self.every() * (2 ** int(row["failed"]))
+            if now - hidden_since < patience:
+                row["hidden_since"] = hidden_since
+                self.record.write(row)
+                return {"did": "waiting for the window to show", "pids": running, "patience": patience}
+            row.update({"hidden_since": 0.0, "ended_unseen": self._end(running), "ended_unseen_at": now})
         # Intention: the last start did not stay when no window has been seen since it; it counts once, when the next
         # start is made, so the count is starts that did not stay, not looks.
         failed = int(row["failed"]) + (1 if float(row["started"]) > float(row["seen"]) else 0)
@@ -128,11 +144,31 @@ class WindowKeeper:
     def _windows(self) -> list:
         """Intention: the pids of window processes running now."""
         from warp2.control.windows import WINDOW_COMMANDS
-        hands = self.hands
-        if hands is None:
+        return list(self._hands().by_command(WINDOW_COMMANDS))
+
+    def _hands(self):
+        """Intention: the hands given, or the real ones."""
+        if self.hands is None:
             from warp2.control.windows import WindowsHands
-            hands = WindowsHands()
-        return list(hands.by_command(WINDOW_COMMANDS))
+            self.hands = WindowsHands()
+        return self.hands
+
+    def _showing(self, running: list) -> list:
+        """Intention: of the window processes, the ones with a window on the screen. Hands that cannot say (a
+        stand-in, or a machine that is not Windows) leave every running one counted as showing, as before."""
+        showing = getattr(self._hands(), "showing", None)
+        return list(showing(running)) if callable(showing) else list(running)
+
+    def _end(self, running: list) -> list:
+        """Intention: each window process that showed nothing ended, by force, with what it started; what was ended."""
+        ended = []
+        for pid in running:
+            try:
+                self._hands().end(int(pid), force=True, tree=True)
+                ended.append(int(pid))
+            except (OSError, subprocess.SubprocessError):
+                continue
+        return ended
 
     def _start(self) -> dict:
         """Intention: OPEN_WINDOW.bat started, as the watcher starts any .bat it is asked to run."""

@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/house_steps.py
+# WARP3/warp2/work/side/house_steps.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/house_steps.py
+#  Pathway   : WARP3/warp2/work/side/house_steps.py
 #  Used by   : warp2/work/side/turns.py (ORDER).
 #  Uses      : warp2/house/{client,shelf,tag_lora}.py, warp2/work/side/step.py,
 #              warp2/work/side/asked.py (_requests: where a person's asks wait),

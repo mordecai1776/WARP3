@@ -1,4 +1,4 @@
-# Pathway   : WARP2/projects/behemoth_eye/eye/tests/test_summary_keeps_pairs_deferred.py
+# Pathway   : WARP3/projects/behemoth_eye/eye/tests/test_summary_keeps_pairs_deferred.py
 # Used by   : pytest.
 # Uses      : eye/hierarchy/summary.py, eye/concepts.py.
 # Description: a display snapshot cannot wake the whole model bank during a checkpoint.

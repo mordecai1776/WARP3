@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/tests/test_blender_step.py
+# WARP3/warp2/work/side/tests/test_blender_step.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/tests/test_blender_step.py
+#  Pathway   : WARP3/warp2/work/side/tests/test_blender_step.py
 #  Used by   : pytest.
 #  Uses      : warp2/work/side/blender.py, warp2/work/side/blender_child.py.
 #  Description:
@@ -28,7 +28,7 @@ def _turn(self, seconds, wait, seed):
 
 
 def test_the_turn_goes_to_a_child_with_only_paths_and_its_time(tmp_path, monkeypatch):
-    monkeypatch.delenv("WARP2_BLENDER_INLINE", raising=False)
+    monkeypatch.delenv("WARP3_BLENDER_INLINE", raising=False)
     step = blender.BlenderStep(SimpleNamespace(root=tmp_path, state=tmp_path / "state", tell=lambda *a, **k: None))
     body = step.child()
     assert isinstance(body, BlenderInChild)
@@ -50,7 +50,7 @@ def test_the_child_body_is_the_same_turn_and_the_projects_take_turns(tmp_path, m
 def test_no_state_runs_it_here(tmp_path, monkeypatch):
     step = blender.BlenderStep(SimpleNamespace(root=tmp_path, state=None, tell=lambda *a, **k: None))
     assert step.child() is None
-    monkeypatch.setenv("WARP2_BLENDER_INLINE", "1")
+    monkeypatch.setenv("WARP3_BLENDER_INLINE", "1")
     step = blender.BlenderStep(SimpleNamespace(root=tmp_path, state=tmp_path, tell=lambda *a, **k: None))
     assert step.child() is None
 

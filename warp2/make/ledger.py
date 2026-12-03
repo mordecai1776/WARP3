@@ -1,7 +1,7 @@
-# WARP2/warp2/make/ledger.py
+# WARP3/warp2/make/ledger.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/make/ledger.py
+#  Pathway   : WARP3/warp2/make/ledger.py
 #  Used by   : warp2/make/{limits,trust,judges,ladder,final_eval}.py.
 #  Uses      : warp2/chat_learning/ledger.py (Ledger — running means with
 #              their spread, kept on disk), warp2/make/home.py.

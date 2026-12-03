@@ -1,7 +1,7 @@
-# WARP2/warp2/app/tests/test_the_window_reads_its_costly_parts_paced.py
+# WARP3/warp2/app/tests/test_the_window_reads_its_costly_parts_paced.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/app/tests/test_the_window_reads_its_costly_parts_paced.py
+#  Pathway   : WARP3/warp2/app/tests/test_the_window_reads_its_costly_parts_paced.py
 #  Used by   : pytest.
 #  Uses      : warp2/app/feed.py (Reader._floor_mb), warp2/app/parts/paced.py.
 #  Description:

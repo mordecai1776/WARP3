@@ -1,7 +1,7 @@
-# WARP2/warp2/work/tests/test_truth.py
+# WARP3/warp2/work/tests/test_truth.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/tests/test_truth.py
+#  Pathway   : WARP3/warp2/work/tests/test_truth.py
 #  Used by   : pytest.
 #  Uses      : warp2/work/truth.py, warp2/work/queue.py, warp2/store/*.
 #  Description:
@@ -150,6 +150,26 @@ def test_reconcile_closes_conditions_that_pass_without_spending_a_doer(tmp_path)
     assert report["closed"][0]["item"] == item
     assert q.open_items() == []
     assert store.current(subject=item, attr="closed_by")[0]["value"] == "check before work"
+
+
+def test_an_item_that_keeps_failing_is_checked_on_a_slope_and_still_closes(tmp_path):
+    """Intention (2026-11-22, measured: 7,670 settle passes closed 3 items in 41,674 s): with waits kept, a failing
+    item waits one pass more after each failed check, and is still closed once its reason clears."""
+    store, layer, q = _world(tmp_path)
+    item = _raise_test_item(q)
+    waits = {}
+    checked = []
+    for _ in range(10):
+        before = dict(waits.get(item, {}))
+        assert truth.reconcile(q, overgraph=layer, waits=waits)["count"] == 0
+        checked.append(waits[item]["failed"] != before.get("failed"))
+    # checked on passes 1, 3, 6, 10 (waits of 1, 2, 3 between): four checks in ten passes, not ten
+    assert checked == [True, False, True, False, False, True, False, False, False, True]
+    store.assert_fact("part0.py", "has", attr="verified_by", value="tests/test_part0.py")
+    for _ in range(5):
+        if truth.reconcile(q, overgraph=layer, waits=waits)["count"]:
+            break
+    assert q.open_items() == [] and waits == {}
 
 
 def test_a_method_connect_item_from_an_older_detector_reconciles_closed(tmp_path):

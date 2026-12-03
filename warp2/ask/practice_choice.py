@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/practice_choice.py
+# WARP3/warp2/ask/practice_choice.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/practice_choice.py
+#  Pathway   : WARP3/warp2/ask/practice_choice.py
 #  Used by   : warp2/ask/visual.py (VisualLearning.practice — which subject
 #              the Eye practises next).
 #  Uses      : stdlib only.

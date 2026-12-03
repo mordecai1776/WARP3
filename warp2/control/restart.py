@@ -1,7 +1,7 @@
-# WARP2/warp2/control/restart.py
+# WARP3/warp2/control/restart.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/control/restart.py
+#  Pathway   : WARP3/warp2/control/restart.py
 #  Used by   : warp2/control/watcher.py (one restart per request).
 #  Uses      : warp2/control/files.py (paths, beats); warp2/control/windows.py
 #              (the hands — or a stand-in in tests); warp2/record/stop.py
@@ -26,6 +26,19 @@
 #         whole wait (BUILD_LOG 875). That answer carries the first failed
 #         start-up test's name and how many more failed, read from
 #         tests.out.txt, so the receipt says why on its face (BUILD_LOG 879).
+#         A runner that passed its gate and is still opening its session is
+#         a start still coming up, not an ended one (BUILD_LOG 2164).
+#    A PLANNED RESTART WAITS FOR THE OPEN STEP (BUILD_LOG 2191, muse-2191).
+#    A restart that was asked for (not an automatic recovery) waits for the
+#    step now in flight to end, up to that step's measured usual time, before
+#    the runner is forced. Past that time it is forced, and the cut step is
+#    filed as its own receipt (state/control/restart_losses.jsonl): which step,
+#    how long it ran, its usual time, and why it was forced. A request may say
+#    "wait_for_open_step": false when it cannot wait.
+#    ONLY THE MAIN LANE'S STEP IS WAITED FOR (BUILD_LOG 2192, muse-2193). A
+#    side-lane step in flight is not waited for; the open step is read in
+#    every restart, so any forced cut - side lane, automatic recovery, or a
+#    request that cannot wait - is still filed with the reason it was cut.
 #    Every step is written into the answer with how long it took.
 #  User intention (Andrew, 2026-10-02): "a program that you can run from here
 #    that will cause a full restart ... I will be working away from home and
@@ -34,6 +47,7 @@
 """One full, polite-first restart of the warp."""
 from __future__ import annotations
 
+import json
 import re
 import time
 from pathlib import Path
@@ -61,11 +75,21 @@ LOOK_EVERY = 2.0
 # there ENDED_SEEN times running, with no new beat, means the start ended — the wait stops and the answer says so.
 ENDED_LOOK_EVERY = 20.0
 ENDED_SEEN = 2
+# Intention (BUILD_LOG 2164; restart.last.json 2026-11-21 21:49 CST): the start-up tests ran inside the launched start,
+# passed (132/132), and the runner went on to open its session - its first beat came ~8 minutes after the launch. The
+# look above saw no "-m warp2.control.preflight" process twice once the tests ended and answered "start_ended_no_beat"
+# at 103 s, so a good restart read as a failed one. A runner process (this command) that is there and not yet beating
+# is a start still coming up, not an ended one. Old runners are ended before the launch, so any found now is new.
+RUNNER_COMMANDS = ("-m warp2.run go",)
 # Intention (2026-10-23, Muse-435): the answer should name the new web lane
 # too, not only the runner. The runner starts the lane after its start-up
 # tests, so once the runner beats the lane is looked for a little longer.
 # The restart is already done by then; this only fills in the receipt.
 WAIT_LANE = 120.0
+# Intention (BUILD_LOG 2191; restart.log.jsonl 2026-11-22 21:15 UTC): a planned restart forced runner 22844 at 64 s
+# while train_chat was open, and that step's receipt was lost. Muse-2191: "wait up to usual time; force only past it;
+# never lose a receipt without filing the loss." The wait is the step's own measured usual time, never a number here.
+LOSSES_NAME = "restart_losses.jsonl"
 
 
 class Restart:
@@ -76,6 +100,7 @@ class Restart:
         self.root = Path(root)
         self.files = ControlFiles(state)
         self.hands = hands
+        self.who = None  # A legacy request has no measured requester identity.
         self.clock = clock
         self.sleep = sleep
         self.began = clock()
@@ -116,6 +141,7 @@ class Restart:
     def run(self, asked: dict) -> dict:
         """Do the restart; returns the answer."""
         why = str(asked.get("why", "") or "asked")
+        self.who = asked.get("who")
         automatic = bool(asked.get("automatic"))
         background = automatic or bool(asked.get("background"))
         if self._stopped():
@@ -132,7 +158,8 @@ class Restart:
         self._note("found", runners=runners, lanes=lanes, windows=windows, stray_lanes=stray_lanes)
         if not background:
             self._end_loops(runners)
-        self._end_runners(runners, float(asked.get("grace_seconds", GRACE_RUNNER)))
+        self._end_runners(runners, float(asked.get("grace_seconds", GRACE_RUNNER)),
+                          wait_step=not automatic and asked.get("wait_for_open_step", True) is not False)
         # Intention (BUILD_LOG 940): a stray lane — in the process list but off the register, so its run has ended
         # and only its process is left — is ended in every restart; a registered, working lane is left alone in an
         # automatic recovery (the new runner takes it up) and ended only when a person asked for the restart.
@@ -166,17 +193,82 @@ class Restart:
             self.hands.end(loop, force=True, tree=False)
         self._note("loops_ended", loops=loops)
 
-    def _end_runners(self, runners: list, grace: float) -> None:
-        """Intention: asked through the runner's own reload door, then forced only past the grace."""
+    def _end_runners(self, runners: list, grace: float, wait_step: bool = False) -> None:
+        """Intention: asked through the runner's own reload door, then forced only past the grace - or, for a planned
+        restart, only past the open step's measured usual time (BUILD_LOG 2191)."""
         if not runners:
             self._note("no_runner")
             return
         self.files.reload_flag.parent.mkdir(parents=True, exist_ok=True)
         atomic_write_bytes(self.files.reload_flag, b"full restart by control watcher\n")
-        left = self._wait_gone(runners, grace)
+        # Intention (muse-2193): the open step is always read, so a forced cut is filed whatever the restart; only a
+        # planned restart waits, and only for the main lane's step - a side-lane pass (assemble_webs, usual ~4 h)
+        # files its own receipt per pass and runs again, so waiting for it would turn "restart" into "some time tonight".
+        step = self._open_step()
+        waits = bool(wait_step and step and step.get("lane") == "main")
+        wait = max(grace, step.get("room_seconds", 0.0)) if waits else grace
+        if waits:
+            self._note("waiting_for_open_step", wait_s=round(wait, 1), **step)
+        elif step:
+            step["not_waited"] = self._why_not_waited(wait_step)
+            self._note("not_waiting_for_open_step", **step)
+        started = self.clock()
+        left = self._wait_gone(runners, wait)
         for pid in left:
             self.hands.end(pid, force=True, tree=True)
+        if left and step:
+            self._file_loss(step, waited=self.clock() - started, pids=left)
         self._note("runner_stopped", pids=runners, forced=left, still=self._wait_gone(left, 10.0))
+
+    @staticmethod
+    def _why_not_waited(wait_step: bool) -> str:
+        """Intention (muse-2193): the plain reason a step in flight was not waited for, for the answer and the loss."""
+        if wait_step:
+            return "a side-lane step; a planned restart waits only for the main lane's step"
+        return "an automatic recovery, or a request that cannot wait, keeps the short grace"
+
+    def _open_step(self) -> dict:
+        """Intention (BUILD_LOG 2191): the step in flight, with how long it still has before its measured usual time
+        ("room_seconds"; 0 when it is past it or has no measured usual time); {} when no step is known."""
+        seen = {}
+        try:
+            from warp2.control.overdue import step_in_flight
+            seen = step_in_flight(self.files.state)
+        except (ImportError, OSError, ValueError, TypeError, KeyError) as err:
+            # Intention: a step that cannot be read is no step to wait for; the reason is kept in the answer.
+            self._note("open_step_unread", error=f"{type(err).__name__}: {err}")
+        if not seen or not seen.get("verb"):
+            return {}
+        step = {k: seen.get(k) for k in ("verb", "lane", "running_seconds", "usual_seconds", "basis")}
+        measured = seen.get("basis") == "measured" and seen.get("usual_seconds") is not None
+        room = float(seen["usual_seconds"]) - float(seen.get("running_seconds") or 0.0) if measured else 0.0
+        step["room_seconds"] = round(max(0.0, room), 1)
+        return step
+
+    def _file_loss(self, step: dict, waited: float, pids: list) -> None:
+        """Intention (muse-2191): a step cut by a forced end is never a silent loss - its own receipt says which step,
+        how long it ran, its usual time, what was lost and why it was forced."""
+        ran = round(float(step.get("running_seconds") or 0.0) + waited, 1)
+        if step.get("not_waited"):
+            why = step["not_waited"]
+        elif step.get("room_seconds"):
+            why = "ran past its measured usual time"
+        elif step.get("basis") == "measured":
+            why = "already past its measured usual time when the restart began"
+        else:
+            why = "no measured usual time to wait for; forced past the grace"
+        loss = {"when": time.strftime("%Y-%m-%d %H:%M:%S"), "who": self.who, "verb": step.get("verb"),
+                "lane": step.get("lane"), "ran_seconds": ran, "usual_seconds": step.get("usual_seconds"),
+                "lost": "the step's receipt (its journal line was never written)", "why_forced": why,
+                "forced": pids}
+        self._note("open_step_cut", **{k: v for k, v in loss.items() if k not in ("when", "who")})
+        try:
+            path = self.files.state / "control" / LOSSES_NAME
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with path.open("a", encoding="utf-8") as handle:
+                handle.write(json.dumps(loss) + "\n")
+        except OSError:
+            pass  # the answer's own steps still carry the loss
 
     def _start(self, why: str, *, headless: bool = False) -> dict:
         """Intention: launch the warp again and wait until a new runner beat shows it really started, then answer."""
@@ -227,7 +319,8 @@ class Restart:
 
     def _answer(self, outcome: str, why: str) -> dict:
         """Intention: build the restart result with its steps, write it to the answer file, and return it."""
-        result = {"outcome": outcome, "why": why, "when": time.strftime("%Y-%m-%d %H:%M:%S"),
+        result = {"outcome": outcome, "why": why, "who": self.who,
+                  "when": time.strftime("%Y-%m-%d %H:%M:%S"),
                   "seconds": round(self.clock() - self.began, 1), "steps": self.steps}
         self.files.answer(result)
         return result
@@ -243,10 +336,26 @@ class StartEnded:
 
     def __init__(self, hands, clock) -> None:
         """Intention: the hands to ask, the clock, when it was last asked, and how many empty answers running."""
-        self.look = getattr(hands, "starting", None)
+        self.look = self._look_of(hands)
         self.clock = clock
         self.asked_at = clock()
         self.empty = 0
+
+    @staticmethod
+    def _look_of(hands):
+        """What to ask whether the start is still going: its gate, and a new runner not yet beating; None when the
+        hands cannot say (a stand-in without starting()), so the wait runs as before.
+
+        Intention (BUILD_LOG 2164): the gate ending is not the start ending - the runner it started is still opening
+        its session. Hands without by_command() are asked only about the gate, as before.
+        """
+        gate = getattr(hands, "starting", None)
+        if not callable(gate):
+            return None
+        runners = getattr(hands, "by_command", None)
+        if not callable(runners):
+            return gate
+        return lambda: list(gate()) + list(runners(RUNNER_COMMANDS))
 
     def seen(self) -> bool:
         """Intention: True once the start has been absent ENDED_SEEN looks running."""

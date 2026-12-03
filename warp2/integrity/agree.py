@@ -1,7 +1,7 @@
-# WARP2/warp2/integrity/agree.py
+# WARP3/warp2/integrity/agree.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/integrity/agree.py
+#  Pathway   : WARP3/warp2/integrity/agree.py
 #  Used by   : warp2/work/loop.py (a judgement is recorded through it),
 #              warp2/run.py (`agree`).
 #  Uses      : warp2/store/store.py, warp2/util.py, warp2/settings.py.
@@ -33,15 +33,15 @@ JUDGEMENT = "judgement:"
 # said not to agree. WARP's median was 815; anything near that is not a
 # difference of opinion, it is at least one judge measuring something other
 # than what it claims to.
-FAR_APART = number("WARP2_AGREE_FAR_APART", 300, minimum=1)
+FAR_APART = number("WARP3_AGREE_FAR_APART", 300, minimum=1)
 
 # How many judgements one thing needs before the spread means anything. Two is
 # the fewest that can disagree; the report says how many it rests on either way.
-ENOUGH_JUDGES = number("WARP2_AGREE_ENOUGH_JUDGES", 2, minimum=2)
+ENOUGH_JUDGES = number("WARP3_AGREE_ENOUGH_JUDGES", 2, minimum=2)
 
 # How many readings a judge needs before its distance from the others is a
 # fact about the judge rather than about one hard subject.
-ENOUGH_READINGS = number("WARP2_AGREE_ENOUGH_READINGS", 3, minimum=1)
+ENOUGH_READINGS = number("WARP3_AGREE_ENOUGH_READINGS", 3, minimum=1)
 
 
 class Disputed(Exception):

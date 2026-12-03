@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/proofs.py
+# WARP3/warp2/work/side/proofs.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/proofs.py
+#  Pathway   : WARP3/warp2/work/side/proofs.py
 #  Used by   : warp2/work/side/turns.py.
 #  Uses      : warp2/work/loop.py (Loop.recheck_proofs, Loop.proof, Loop.store),
 #              warp2/parts/reach.py (Reach — proofs a change elsewhere reached),

@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/tensegrity/trainable.py
+# WARP3/projects/behemoth_eye/eye/tensegrity/trainable.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/tensegrity/trainable.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/tensegrity/trainable.py
 #  Used by   : tensegrity/trainer.py, eye/eye.py, eye/warp_eye.py.
 #  Uses      : pairs/pop_pair.py, pairs/pop_net.py (each network's
 #              _keep_one, at the checkpoint), pairs/inverse_share.py (combine),

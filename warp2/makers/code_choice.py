@@ -1,7 +1,7 @@
-# WARP2/warp2/makers/code_choice.py
+# WARP3/warp2/makers/code_choice.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/makers/code_choice.py
+#  Pathway   : WARP3/warp2/makers/code_choice.py
 #  Used by   : warp2/work/side/make_code.py (which task is worked this turn),
 #              warp2/makers/tests/test_code_is_fetched_written_tested_and_rewritten.py.
 #  Uses      : warp2/makers/{code_tasks,skills}.py; stdlib re.

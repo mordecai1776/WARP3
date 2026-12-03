@@ -1,4 +1,4 @@
-# WARP2/projects/centering_image/trainer.py
+# WARP3/projects/centering_image/trainer.py
 # Used by: experiment.py; reusable with model adapters implementing train_example.
 # Uses: stdlib json, math, hashlib, pathlib.
 # Description: Persistent accumulated training block with exposure-aware weighting.

@@ -1,7 +1,7 @@
-# WARP2/warp2/improve/home.py
+# WARP3/warp2/improve/home.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/improve/home.py
+#  Pathway   : WARP3/warp2/improve/home.py
 #  Used by   : warp2/improve/{route,proof,promote}.py, warp2/record/guards.py
 #              (a path in the self project is not a governed path).
 #  Uses      : stdlib pathlib.

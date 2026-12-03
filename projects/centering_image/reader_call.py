@@ -1,7 +1,7 @@
-# WARP2/projects/centering_image/reader_call.py
+# WARP3/projects/centering_image/reader_call.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/centering_image/reader_call.py
+#  Pathway   : WARP3/projects/centering_image/reader_call.py
 #  Used by   : projects/centering_image/readers.py (OllamaReader — every
 #              question a vision reader is asked).
 #  Uses      : stdlib json, urllib.request.

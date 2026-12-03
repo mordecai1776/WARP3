@@ -1,7 +1,7 @@
-# WARP2/warp2/projects/retired.py
+# WARP3/warp2/projects/retired.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/projects/retired.py
+#  Pathway   : WARP3/warp2/projects/retired.py
 #  Used by   : warp2/work/loop.py (the index pass, after adoption),
 #              warp2/projects/tests/test_retired_areas.py.
 #  Uses      : warp2/store/projects.py (Projects.areas, retire_area),
@@ -28,7 +28,7 @@ from warp2.settings import number
 # Intention: how many areas and work units one pass may retire. Each is a few
 # writes to the lane, and writes in a loop are bounded on the writing; the
 # rest are retired on the next pass.
-RETIRE_PER_PASS = number("WARP2_RETIRE_PER_PASS", 200, minimum=1)
+RETIRE_PER_PASS = number("WARP3_RETIRE_PER_PASS", 200, minimum=1)
 
 # Intention: the manifest's name, inside any folder under archive/.
 MANIFEST = "RETIRED.json"

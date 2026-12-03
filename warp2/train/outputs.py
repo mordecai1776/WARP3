@@ -1,7 +1,7 @@
-# WARP2/warp2/train/outputs.py
+# WARP3/warp2/train/outputs.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/outputs.py
+#  Pathway   : WARP3/warp2/train/outputs.py
 #  Used by   : warp2/models/fleet.py (Fleet.ask — every answer any model
 #              gives is kept here), warp2/train/candidate_check.py
 #              (SingleModel.ask — the trained model under check),

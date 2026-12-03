@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/waiting.py
+# WARP3/warp2/ask/waiting.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/waiting.py
+#  Pathway   : WARP3/warp2/ask/waiting.py
 #  Used by   : warp2/ask/window.py (raises the mark while a person's job runs),
 #              warp2/work/loop.py (stands down from its own training while it
 #              is up).

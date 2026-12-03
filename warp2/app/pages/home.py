@@ -1,11 +1,13 @@
-# WARP2/warp2/app/pages/home.py
+# WARP3/warp2/app/pages/home.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/app/pages/home.py
-#  Used by   : warp2/app/window.py (the first page).
+#  Pathway   : WARP3/warp2/app/pages/home.py
+#  Used by   : warp2/app/lean/parts.py (the first page).
 #  Uses      : warp2/app/parts/{page,cards,chart,table,tiles,worker}.py, warp2/app/theme.py,
 #              warp2/app/capabilities.py, warp2/app/pages/{capabilities,capability}.py
 #              (holdings, ago, ENDED — the outline),
+#              warp2/app/lean/last_read.py (the outline it last read, drawn at
+#              once when shown again - 1643c),
 #              warp2/record/stop.py (Halt — the resume),
 #              warp2/record/all_stop.py (the Stop: flag, then kill),
 #              warp2/ui/runner.py (start — the runner asked for on Resume),
@@ -53,7 +55,7 @@ class HomePage(Page):
 
     def __init__(self, feed, parent=None) -> None:
         """Intention: the state line, the numbers, the chart and the latest actions."""
-        super().__init__("home", "WARP2", "What the machine is doing, and how it is going.", parent)
+        super().__init__("home", "WARP3", "What the machine is doing, and how it is going.", parent)
         self.feed = feed
         self.state_pill = Pill("● reading…", theme.QUIET)
         self.stop_button = PrimaryPushButton(FluentIcon.PAUSE, "Stop")
@@ -107,6 +109,11 @@ class HomePage(Page):
         self.recent_panel.add(self.recent)
         self.body.addWidget(self.recent_panel)
         feed.standing.connect(self.stand)
+        # Intention (BUILD_LOG 1643c): shown again, Home draws the outline it last read at once
+        # (warp2/app/lean/last_read.py); every capability's runs are read afresh behind it.
+        from warp2.app.lean.last_read import last
+        if last("home:outline") is not None:
+            self._outline_fill(last("home:outline"))
 
     def stand(self, stand: dict) -> None:
         """Intention: running, paused for memory, a long step, stopped or can't tell - and what it is on - shown within a second."""
@@ -168,6 +175,8 @@ class HomePage(Page):
     def _outline_fill(self, got: dict) -> None:
         """Intention: a tile for every capability, grouped by area — phases, work, steps, then its own running — and one for everything it holds."""
         from warp2.app.pages.capability import ENDED, ago
+        from warp2.app.lean.last_read import keep
+        keep("home:outline", got)
         self._outlining = False
         order = {"phase": 0, "work": 1, "step": 2, "running": 3}
         rows = sorted(got["rows"], key=lambda cs: (order.get(cs[0]["kind"], 9), cs[0]["name"]))
@@ -235,6 +244,8 @@ class HomePage(Page):
         self.recent.fill(rows, keys=[f"{r[0]}{r[1]}{r[2]}" for r in rows], colours=colours)
         missed = snap.get("could_not_read") or []
         self.sources.setText(f"read {local_time(snap.get('at'))}" + (" (from the last session)" if snap.get("cached") else "")
+                             + (f" (still from the last session: {', '.join(n.replace('_', ' ') for n in snap['from_last'])})"
+                                if snap.get("from_last") and not snap.get("cached") else "")
                              + " · "
                              + ("everything from the store" if not missed else
                                 f"all but {len(missed)} reading(s) from the store: " + "; ".join(m[:60] for m in missed)))

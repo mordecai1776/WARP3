@@ -1,7 +1,7 @@
-# WARP2/warp2/webs/settings.py
+# WARP3/warp2/webs/settings.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/webs/settings.py
+#  Pathway   : WARP3/warp2/webs/settings.py
 #  Used by   : warp2/webs/{use_links,use_webs,meaning_webs,order,builder}.py.
 #  Uses      : stdlib json, random; warp2/webs/home.py (folder).
 #  Description:

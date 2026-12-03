@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/true_image_choice.py
+# WARP3/warp2/work/side/true_image_choice.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/true_image_choice.py
+#  Pathway   : WARP3/warp2/work/side/true_image_choice.py
 #  Used by   : warp2/work/side/true_image_lessons.py (body: which kind this
 #              turn teaches; competence); warp2/work/side/tests/
 #              test_true_image_choice.py; design/tests/test_andrews_design.py.

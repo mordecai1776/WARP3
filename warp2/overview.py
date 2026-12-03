@@ -1,7 +1,7 @@
-# WARP2/warp2/overview.py
+# WARP3/warp2/overview.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/overview.py
+#  Pathway   : WARP3/warp2/overview.py
 #  Used by   : warp2/ui/observer.py
 #  Uses      : warp2/integrity/runtime_audit.py
 #  Description:
@@ -86,8 +86,8 @@ def build(root: Path, machine) -> dict:
 
 def pseudocode(data: dict, detail: int = 0) -> str:
     """Render a bounded model-readable map; detail 1 adds module summaries."""
-    lines = ["WARP2 CODE MAP / STANDARD PSEUDOCODE", "",
-             "SYSTEM: WARP2", "  source: warp2/", "  rule: source and KG define parts; receipts define proof", ""]
+    lines = ["WARP3 CODE MAP / STANDARD PSEUDOCODE", "",
+             "SYSTEM: WARP3", "  source: warp2/", "  rule: source and KG define parts; receipts define proof", ""]
     for package, stats in sorted(data["source"]["packages"].items()):
         lines += [f"PACKAGE {package}",
                   f"  files: {stats['files']} | symbols: {stats['symbols']}"]

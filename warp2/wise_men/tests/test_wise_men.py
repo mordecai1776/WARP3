@@ -1,7 +1,7 @@
-# WARP2/warp2/wise_men/tests/test_wise_men.py
+# WARP3/warp2/wise_men/tests/test_wise_men.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/wise_men/tests/test_wise_men.py
+#  Pathway   : WARP3/warp2/wise_men/tests/test_wise_men.py
 #  Used by   : pytest.
 #  Uses      : warp2/wise_men/{judges,ballot,tally,book,blocks,rounds}.py,
 #              warp2/work/side/{wise_men,turns}.py,

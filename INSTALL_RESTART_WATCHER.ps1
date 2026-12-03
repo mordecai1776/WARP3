@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path -LiteralPath $PSScriptRoot).Path
-$taskName = 'WARP2 Restart Watcher'
+$taskName = 'WARP3 Restart Watcher'
 $python = Get-Command pyw.exe -ErrorAction SilentlyContinue
 if (-not $python) {
     $python = Get-Command pythonw.exe -ErrorAction SilentlyContinue
@@ -25,11 +25,11 @@ $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -RestartCount 5 `
     -DontStopIfGoingOnBatteries -DontStopOnIdleEnd
 $principal = New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive -RunLevel Limited
 Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $trigger `
-    -Settings $settings -Principal $principal -Description 'Runs the WARP2 restart watcher and retries it after failures.' -Force | Out-Null
+    -Settings $settings -Principal $principal -Description 'Runs the WARP3 restart watcher and retries it after failures.' -Force | Out-Null
 
 # Replace the older Startup-folder launcher only when it exactly matches the
 # one this project previously installed; never remove an unrelated user file.
-$startupPath = Join-Path ([Environment]::GetFolderPath('Startup')) 'WARP2 restart watcher.bat'
+$startupPath = Join-Path ([Environment]::GetFolderPath('Startup')) 'WARP3 restart watcher.bat'
 $expectedStartup = '@call "' + (Join-Path $root 'RESTART_WATCHER.bat') + '"'
 if (Test-Path -LiteralPath $startupPath) {
     $startupContents = (Get-Content -LiteralPath $startupPath -Raw).Trim()

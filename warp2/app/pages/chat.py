@@ -1,8 +1,8 @@
-# WARP2/warp2/app/pages/chat.py
+# WARP3/warp2/app/pages/chat.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/app/pages/chat.py
-#  Used by   : warp2/app/window.py.
+#  Pathway   : WARP3/warp2/app/pages/chat.py
+#  Used by   : warp2/app/lean/parts.py.
 #  Uses      : warp2/app/chat_centre.py (QtCentre — the Action Centre's
 #              rules), warp2/ask/window.py (turn_is_shown), warp2/ask/thread.py
 #              (ANDREW), qfluentwidgets, warp2/app/theme.py.

@@ -1,7 +1,7 @@
-# WARP2/warp2/record/bounds.py
+# WARP3/warp2/record/bounds.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/record/bounds.py
+#  Pathway   : WARP3/warp2/record/bounds.py
 #  Used by   : warp2/record/journal.py (condenses every value it writes),
 #              warp2/record/receipts.py.
 #  Uses      : warp2/util.py (canonical, sha256_hex); stdlib os.
@@ -37,20 +37,20 @@ def _cap(name: str, default: int) -> int:
 # The largest a single value may be and still be ABOUT what happened rather than
 # BEING the thing that happened. Past this, a value is a payload, and a payload
 # belongs in the evidence lane addressed by its hash.
-MAX_VALUE_BYTES = _cap("WARP2_RECORD_MAX_VALUE_BYTES", 4096)
+MAX_VALUE_BYTES = _cap("WARP3_RECORD_MAX_VALUE_BYTES", 4096)
 
 # The ceiling on a finished entry, so that no NUMBER of individually legal
 # values adds up to a fat one. Sixteen full-size values; an entry needing more
 # is not recording an action.
-MAX_ENTRY_BYTES = _cap("WARP2_RECORD_MAX_ENTRY_BYTES", 65536)
+MAX_ENTRY_BYTES = _cap("WARP3_RECORD_MAX_ENTRY_BYTES", 65536)
 
 # The largest a value may be before we stop trying to hash the WHOLE of it.
 # Above this the digest is of a prefix and the record SAYS so, because a partial
 # hash presented as a whole one is worse than no hash at all.
-MAX_HASH_BYTES = _cap("WARP2_RECORD_MAX_HASH_BYTES", 8 * 1024 * 1024)
+MAX_HASH_BYTES = _cap("WARP3_RECORD_MAX_HASH_BYTES", 8 * 1024 * 1024)
 
 # How much of a value a person sees when reading the record with their eyes.
-PREVIEW_CHARS = _cap("WARP2_RECORD_PREVIEW_CHARS", 256)
+PREVIEW_CHARS = _cap("WARP3_RECORD_PREVIEW_CHARS", 256)
 
 
 # Intention: serialize AT MOST `cap` bytes of a value and say whether that was

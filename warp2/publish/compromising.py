@@ -1,7 +1,7 @@
-# WARP2/warp2/publish/compromising.py
+# WARP3/warp2/publish/compromising.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/publish/compromising.py
+#  Pathway   : WARP3/warp2/publish/compromising.py
 #  Used by   : warp2/publish/publisher.py, warp2/publish/tests/.
 #  Uses      : (stdlib) re.
 #  Description:

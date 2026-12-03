@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/tests/test_eye_facts.py
+# WARP3/warp2/work/side/tests/test_eye_facts.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/tests/test_eye_facts.py
+#  Pathway   : WARP3/warp2/work/side/tests/test_eye_facts.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : warp2/work/side/eye_facts.py; warp2/store (a real store in a
 #              temporary folder).

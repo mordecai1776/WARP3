@@ -1,7 +1,7 @@
-# WARP2/warp2/store/action/memory.py
+# WARP3/warp2/store/action/memory.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/store/action/memory.py
+#  Pathway   : WARP3/warp2/store/action/memory.py
 #  Used by   : warp2/store/procedural.py (the one public door), and through it
 #              warp2/store/context.py, warp2/work/loop.py, warp2/run.py.
 #  Uses      : warp2/store/action/{graph,position,tags,separation,induction,
@@ -41,12 +41,12 @@ from warp2.store.action.validation import ValidationGate
 # Intention: how many actions' worth of guidance a context slice may carry.
 # A budget on what is READ, which is the one thing a bound belongs on here —
 # everything else in this layer decides its own size from its own evidence.
-DEFAULT_BUDGET = number("WARP2_PROCEDURAL_BUDGET", 2, minimum=1)
+DEFAULT_BUDGET = number("WARP3_PROCEDURAL_BUDGET", 2, minimum=1)
 
 # Intention: how many pitfalls a transition reads aloud. Not a limit on what is
 # learned — the term counters keep everything — only on what is said, because
 # it is said into a context window somebody is paying for.
-MAX_PITFALLS = number("WARP2_PROCEDURAL_MAX_PITFALLS", 5, minimum=1)
+MAX_PITFALLS = number("WARP3_PROCEDURAL_MAX_PITFALLS", 5, minimum=1)
 
 # Intention: the relations that join one action to another. The store's own
 # words, so a workflow is walkable by anything that walks the store.

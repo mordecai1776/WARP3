@@ -1,7 +1,7 @@
-# WARP2/warp2/train/tests/test_logic_and_math_train.py
+# WARP3/warp2/train/tests/test_logic_and_math_train.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/tests/test_logic_and_math_train.py
+#  Pathway   : WARP3/warp2/train/tests/test_logic_and_math_train.py
 #  Used by   : pytest.
 #  Uses      : warp2/train/training_blocks.py (ingest_logic, ingest_math),
 #              warp2/train/dataset.py (GroundTruthSynthesizer._kg_block_examples),

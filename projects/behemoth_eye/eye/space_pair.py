@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/space_pair.py
+# WARP3/projects/behemoth_eye/eye/space_pair.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/space_pair.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/space_pair.py
 #  Used by   : eye/adapters.py (one per head side), eye/eye.py (the master).
 #  Uses      : pairs/pop_pair.py, pairs/fronts.py, pairs/inverse_share.py,
 #              eye/space.py; torch.

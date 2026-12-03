@@ -1,7 +1,7 @@
-# WARP2/projects/centering_image/concept_population.py
+# WARP3/projects/centering_image/concept_population.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/centering_image/concept_population.py
+#  Pathway   : WARP3/projects/centering_image/concept_population.py
 #  Used by   : projects/centering_image/concept_recurrence.py, generator.py.
 #  Uses      : projects/behemoth_eye/pairs/pop_net.py,
 #              projects/behemoth_eye/eye/tags.py,

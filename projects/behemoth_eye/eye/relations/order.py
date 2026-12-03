@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/relations/order.py
+# WARP3/projects/behemoth_eye/eye/relations/order.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/relations/order.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/relations/order.py
 #  Used by   : eye/relations/book.py (RelationBook — load order), eye/
 #              hierarchy/tree.py and influence.py (which side loads first),
 #              eye/tests/test_relations.py.
@@ -108,6 +108,16 @@ class Order:
             at = self.index.pop(old)
             self.index[new] = at
             self.names[at] = new
+
+    def block(self, names: list) -> "Order":
+        """Intention: the order sums of only these names (all already seen), as a small order of their own."""
+        out = Order(self.device)
+        at = torch.tensor([self.index[str(n)] for n in names], dtype=torch.long, device=self.device)
+        out.names = [str(n) for n in names]
+        out.index = {n: i for i, n in enumerate(out.names)}
+        out.before = self.before.index_select(0, at).index_select(1, at)
+        out.both = self.both.index_select(0, at).index_select(1, at)
+        return out
 
     def kept(self) -> dict:
         """Intention: the sums as plain data."""

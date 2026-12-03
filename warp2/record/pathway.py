@@ -1,13 +1,14 @@
-# WARP2/warp2/record/pathway.py
+# WARP3/warp2/record/pathway.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/record/pathway.py
-#  Used by   : everything in WARP2 that does anything. There is no other way in.
+#  Pathway   : WARP3/warp2/record/pathway.py
+#  Used by   : everything in WARP3 that does anything. There is no other way in.
 #  Uses      : warp2/record/stop.py, warp2/record/deadline.py,
 #              warp2/record/supervisor.py, warp2/record/journal.py,
 #              warp2/record/evidence.py, warp2/record/receipts.py,
 #              warp2/record/resume.py, warp2/record/stamp.py,
-#              warp2/record/processes.py (is an intent's writer still running).
+#              warp2/record/processes.py (is an intent's writer still running),
+#              warp2/record/doing_now.py (the lane's 'now' file - the step it is in, 2026-11-21).
 #              Each entry carries "stepped_past" when the body stepped past
 #              errors (warp2/record/swallowed.py, 2026-10-17).
 #              An isolated entry carries "child_pid" (2026-10-22).
@@ -29,7 +30,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import time
+
 from warp2.record.deadline import Deadlines
+from warp2.record.doing_now import DoingNow
 from warp2.record.evidence import Evidence
 from warp2.record.journal import Journal
 from warp2.record.receipts import Receipts
@@ -86,6 +90,8 @@ class Pathway:
         self.root = Path(root)
         self.state = ensure_dir(Path(state))
         self.run_id = run_id
+        # Intention (2026-11-21): what this run is doing now, said in state/lanes/<run>.now.json (doing_now.py).
+        self.now = DoingNow(state, run_id)
         # Intention: the lanes, separated — actions age, receipts are kept,
         # evidence is addressed by content, and the volatile stop lives outside
         # the tree entirely.
@@ -189,8 +195,15 @@ class Pathway:
                                              "error": str(refusal)})
 
         def _body():
-            """Intention: run the action's work under the supervisor, so it can be watched, isolated and timed."""
-            return self.supervisor.run(verb, fn, args=args, kwargs=kwargs, isolate=isolate)
+            """Intention: run the action's work under the supervisor, so it can be watched, isolated and timed; the
+            lane's 'now' file says it is in this step while it runs, and how it ended after (doing_now.py)."""
+            self.now.began(verb, target)
+            began, result = time.monotonic(), {}
+            try:
+                result = self.supervisor.run(verb, fn, args=args, kwargs=kwargs, isolate=isolate)
+                return result
+            finally:
+                self.now.ended(verb, (result or {}).get("outcome", "ended"), time.monotonic() - began)
 
         if not mutating:
             return self._record(action, _body())
@@ -215,6 +228,11 @@ class Pathway:
         result = dict(outcome["value"])
         result["receipt"] = outcome["key"]
         result["effect"] = outcome["effect"]
+        # Intention (2026-11-20, BUILD_LOG 2143): an answer the receipt could not keep makes this step an error, on
+        # the record with the reason; the runner goes on (warp2/record/resume.py "unkept").
+        if outcome["outcome"] == "unkept":
+            result["outcome"] = "error"
+            result["error"] = outcome.get("error", "")
         return self._record(action, result)
 
     # -- recording ----------------------------------------------------------
@@ -275,6 +293,22 @@ class Pathway:
 _DID_NOTHING = ("nothing", "paused", "skipped", "none")
 
 
+def _judged_any(value: dict) -> bool:
+    """Whether a body's answer says it taught its judgement parts at least one stage (`judged`: level -> counts).
+
+    Intention (Andrew, 2026-09-25: "the fails can be just as important as the pass"; BUILD 2181): a failed stage taught
+    as a failure is a lesson, so a turn that judged one is not a turn that taught nothing.
+    """
+    judged = value.get("judged")
+    if not isinstance(judged, dict):
+        return False
+    for counts in judged.values():
+        if isinstance(counts, dict) and any(isinstance(n, int) and not isinstance(n, bool) and n > 0
+                                            for n in counts.values()):
+            return True
+    return False
+
+
 def _judged(result: dict, deadlines, verb: str) -> dict:
     """Whether an "ok" body did its work, and whether it ran far past its usual time — {} when there is nothing to say.
 
@@ -290,7 +324,16 @@ def _judged(result: dict, deadlines, verb: str) -> dict:
         its spread), when a body took longer than that — a temperature, beside the outcome, not a verdict on it.
     """
     out: dict = {}
-    if not isinstance(result, dict) or result.get("outcome") != "ok":
+    if not isinstance(result, dict):
+        return out
+    # Intention: a child denied admission did no work. Keep its proven reason
+    # in the receipt too, so restarting does not turn it into a failed try.
+    memory = result.get("memory")
+    if (result.get("outcome") == "refused" and result.get("isolated")
+            and isinstance(memory, dict) and "needed_mb" in memory
+            and memory.get("room_mb") == 0):
+        return {"refused_for": "room"}
+    if result.get("outcome") != "ok":
         return out
     value = result.get("value")
     why = ""
@@ -300,7 +343,11 @@ def _judged(result: dict, deadlines, verb: str) -> dict:
             why = str(value.get("why") or f"did {did}")
         elif str(value.get("stop_reason") or "") == "out of time":
             why = "out of time"
-        elif "taught" in value and value.get("taught") in (0, [], {}, None):
+        elif "taught" in value and value.get("taught") in (0, [], {}, None) and not _judged_any(value):
+            # Intention (Andrew, 2026-09-25: "the fails can be just as important as the pass"; BUILD 2181):
+            # teach_eye_what_was_made teaches its judgement parts every stage, passed or failed (`judged`), even when
+            # no stage passed and `taught` is empty — measured 2026-11-22 seq 20074: two failed stages taught to
+            # `judge: task` and `judge: wiring`, filed "nothing taught". Judged stages are teaching.
             why = "nothing taught"
         elif isinstance(value.get("acted"), list) and value["acted"] and all(
                 isinstance(a, dict) and not a.get("taught") and not a.get("words_taught") and not a.get("held")

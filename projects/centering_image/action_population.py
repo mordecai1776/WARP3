@@ -1,7 +1,7 @@
-# WARP2/projects/centering_image/action_population.py
+# WARP3/projects/centering_image/action_population.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/centering_image/action_population.py
+#  Pathway   : WARP3/projects/centering_image/action_population.py
 #  Used by   : projects/centering_image/generator.py, experiment.py,
 #              projects/centering_image/visual_operations.py.
 #  Uses      : projects/behemoth_eye/eye/action_cycle.py,

@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_step_room.py
+# WARP3/projects/behemoth_eye/eye/tests/test_step_room.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/tests/test_step_room.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/tests/test_step_room.py
 #  Used by   : pytest.
 #  Uses      : eye/step_room.py, eye/painter.py.
 #  Description:

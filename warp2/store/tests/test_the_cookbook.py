@@ -1,7 +1,7 @@
-# WARP2/warp2/store/tests/test_the_cookbook.py
+# WARP3/warp2/store/tests/test_the_cookbook.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/store/tests/test_the_cookbook.py
+#  Pathway   : WARP3/warp2/store/tests/test_the_cookbook.py
 #  Used by   : pytest.
 #  Uses      : warp2/store/cookbook.py, warp2/store/context.py,
 #              warp2/store/store.py.

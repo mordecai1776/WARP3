@@ -1,7 +1,7 @@
-# WARP2/warp2/train/tests/test_dataset_curator.py
+# WARP3/warp2/train/tests/test_dataset_curator.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/tests/test_dataset_curator.py
+#  Pathway   : WARP3/warp2/train/tests/test_dataset_curator.py
 #  Used by   : pytest.
 #  Uses      : warp2/train/dataset_curator.py.
 #  Description:

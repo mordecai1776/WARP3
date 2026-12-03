@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/pairs/tests/test_the_negative_share_stays_bounded.py
+# WARP3/projects/behemoth_eye/pairs/tests/test_the_negative_share_stays_bounded.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/pairs/tests/test_the_negative_share_stays_bounded.py
+#  Pathway   : WARP3/projects/behemoth_eye/pairs/tests/test_the_negative_share_stays_bounded.py
 #  Used by   : pytest.
 #  Uses      : projects/behemoth_eye/pairs/inverse_share.py (InverseShare).
 #  Description:

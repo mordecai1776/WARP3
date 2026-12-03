@@ -1,8 +1,8 @@
-# WARP2/warp2/app/pages/webs.py
+# WARP3/warp2/app/pages/webs.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/app/pages/webs.py
-#  Used by   : warp2/app/window.py.
+#  Pathway   : WARP3/warp2/app/pages/webs.py
+#  Used by   : warp2/app/lean/parts.py.
 #  Uses      : warp2/webs/{home,settings,arbiter}.py and warp2/tags/types.py
 #              warp2/app/parts/kg_reads.py (a web's members),
 #              (read only), warp2/app/parts/{page,cards,table,worker}.py,

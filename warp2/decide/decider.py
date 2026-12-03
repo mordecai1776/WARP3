@@ -1,9 +1,10 @@
-# WARP2/warp2/decide/decider.py
+# WARP3/warp2/decide/decider.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/decide/decider.py
+#  Pathway   : WARP3/warp2/decide/decider.py
 #  Used by   : warp2/decide/registry.py (one per decision point),
-#              warp2/decide/ladder.py (the rungs above and below it).
+#              warp2/decide/ladder.py (the rungs above and below it),
+#              warp2/given/giver.py (give or hold each skill part; drop).
 #  Uses      : warp2/decide/{model,calibration,standing,ledger}.py.
 #  Description:
 #    One decision point: asked with the tags that describe the case and the
@@ -115,6 +116,16 @@ class Decider:
         self.ledger.settled(row_id, outcome)
         self._learn(features, rule, outcome, live=True, key=row_id)
         self._mark()
+
+    def drop(self, row_id: str) -> None:
+        """A decision whose case never came to anything: let go, nothing learned.
+
+        Intention (2026-11-14, warp2/given/): a model that could not be
+        reached never saw what it was given. The asked row stays in the
+        ledger unsettled (`history` leaves it out) and is taken off the open
+        list, so it is not held in memory for ever.
+        """
+        self.open.pop(str(row_id), None)
 
     def _calibrated(self, raw: dict) -> dict:
         """Intention: each choice through its own calibration, then summing to one."""

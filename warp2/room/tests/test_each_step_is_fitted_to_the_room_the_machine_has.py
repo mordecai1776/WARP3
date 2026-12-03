@@ -1,7 +1,7 @@
-# WARP2/warp2/room/tests/test_each_step_is_fitted_to_the_room_the_machine_has.py
+# WARP3/warp2/room/tests/test_each_step_is_fitted_to_the_room_the_machine_has.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/room/tests/test_each_step_is_fitted_to_the_room_the_machine_has.py
+#  Pathway   : WARP3/warp2/room/tests/test_each_step_is_fitted_to_the_room_the_machine_has.py
 #  Used by   : pytest.
 #  Uses      : warp2/room/{budget,peaks,wait,fence}.py, warp2/record/supervisor.py.
 #  Description:
@@ -53,6 +53,7 @@ class _Stop:
 def test_the_room_is_what_is_free_less_what_the_rest_of_the_machine_is_owed():
     """Intention: new = free - owed; may_hold = held + new; never below nought."""
     got = Budget(free=lambda: 900 * MB, owed=lambda: 300 * MB, held=lambda: 2000 * MB).reading()
+    got = {name: got[name] for name in ("free", "owed", "held", "new", "may_hold")}  # 2282: marks beside
     assert got == {"free": 900 * MB, "owed": 300 * MB, "held": 2000 * MB, "new": 600 * MB, "may_hold": 2600 * MB}
     assert Budget(free=lambda: 50 * MB, owed=lambda: 300 * MB, held=lambda: 0).reading()["new"] == 0
 

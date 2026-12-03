@@ -1,7 +1,7 @@
-# WARP2/warp2/record/retention.py
+# WARP3/warp2/record/retention.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/record/retention.py
+#  Pathway   : WARP3/warp2/record/retention.py
 #  Used by   : a person, through `python -m warp2.run keep [--apply]`.
 #  Uses      : warp2/record/{journal,bounds,chain,evidence}.py, warp2/settings.py.
 #  Description:
@@ -23,7 +23,7 @@ from warp2.util import atomic_write_bytes, sha256_hex
 # How many archived files to leave alone at the newest end, whatever their
 # size. The most recent history is the one somebody is most likely to be
 # reading right now, and reclaiming it saves the least.
-KEEP_NEWEST = number("WARP2_KEEP_NEWEST", 2, minimum=0)
+KEEP_NEWEST = number("WARP3_KEEP_NEWEST", 2, minimum=0)
 
 
 def weigh(lane) -> dict:

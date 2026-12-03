@@ -1,7 +1,7 @@
-# WARP2/warp2/app/parts/judge_rows.py
+# WARP3/warp2/app/parts/judge_rows.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/app/parts/judge_rows.py
+#  Pathway   : WARP3/warp2/app/parts/judge_rows.py
 #  Used by   : warp2/app/pages/improving.py (the "Judges" panel).
 #  Uses      : nothing but the plain reading from
 #              warp2/progress/disagreement.py (snapshot["progress"]["disagreement"]).

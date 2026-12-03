@@ -1,7 +1,7 @@
-# WARP2/warp2/gate/mend.py
+# WARP3/warp2/gate/mend.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/gate/mend.py
+#  Pathway   : WARP3/warp2/gate/mend.py
 #  Used by   : warp2/work/loop.py (put_down: a refused write is mended once,
 #              when the refusal is one only code can fix exactly),
 #              warp2/parts/imports_fill.py (the imports of a file built in parts).
@@ -56,7 +56,7 @@ class ImportMend:
     """
 
     def __init__(self, root, table=None) -> None:
-        """Intention: `root` is WARP2/, where `projects.<name>...` imports start.
+        """Intention: `root` is WARP3/, where `projects.<name>...` imports start.
 
         `table` is the learned ImportTable, asked last: what accepted files
         have always imported a name by.

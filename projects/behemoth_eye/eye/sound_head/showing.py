@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/sound_head/showing.py
+# WARP3/projects/behemoth_eye/eye/sound_head/showing.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/sound_head/showing.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/sound_head/showing.py
 #  Used by   : the sound head's lessons (coming); sound_head/tests.
 #  Uses      : sound_head/makers.py (_read), sound_head/reading.py
 #              (period_at — the wave's length at a point); numpy.

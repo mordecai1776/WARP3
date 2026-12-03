@@ -1,9 +1,10 @@
-# WARP2/warp2/work/side/seed.py
+# WARP3/warp2/work/side/seed.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/seed.py
+#  Pathway   : WARP3/warp2/work/side/seed.py
 #  Used by   : warp2/work/side/turns.py (ORDER).
-#  Uses      : warp2/seed/grow.py (SeedGrower), warp2/work/side/step.py,
+#  Uses      : warp2/seed/grow.py (SeedGrower; it also keeps APEX/WARP3_SEED up to date through
+#              warp2/seed/publish.py), warp2/work/side/step.py,
 #              warp2/work/side/shared.py (tell).
 #  Description:
 #    The warp's own turn at growing its seed: the code tree is fingerprinted,
@@ -33,7 +34,10 @@ class SeedStep(Step):
                           store=getattr(self.shared.loop, "store", None)).turn()
         if said.get("did") == "grown":
             light = said.get("light_eye") or {}
+            published = said.get("published") or {}
             self.shared.tell(f"Seed grown: {said['files']} file(s), {said['size_bytes']} bytes at {said['zip']}; "
                              f"Light Eye {'exported' if light.get('exported') else 'not exported'}"
-                             + (f" ({light['why']})" if light.get("why") else ""))
+                             + (f" ({light['why']})" if light.get("why") else "")
+                             # Intention (Andrew, 2026-11-22 21:49): where WARP3's own seed folder was brought up to it.
+                             + (f"; copied to {published['folder']}" if published.get("did") == "published" else ""))
         return said

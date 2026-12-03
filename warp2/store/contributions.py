@@ -1,12 +1,12 @@
-# WARP2/warp2/store/contributions.py
+# WARP3/warp2/store/contributions.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/store/contributions.py
+#  Pathway   : WARP3/warp2/store/contributions.py
 #  Used by   : warp2/run.py `merge`, for a staged contribution a person chose.
 #  Uses      : warp2/store/{schema,store}.py, warp2/util.py; stdlib json.
 #  Description:
 #    Reads and validates a portable fact contribution, or THE_LOOM's canonical
-#    nodes/edges contribution shape, then states it through the WARP2 store.
+#    nodes/edges contribution shape, then states it through the WARP3 store.
 #    Preview and validation happen before the first write.
 #  User intention (Andrew, 2026-08-29):
 #    "get all of the functions from the warp and the previous loom into warp2."
@@ -65,7 +65,7 @@ class ContributionError(ValueError):
     """A contribution is unreadable or unsafe to merge, with every reason.
 
     Intention: NO PARTIAL MERGE ON A BAD FILE. THE_LOOM validated the complete
-    result before replacing `graph.json`; WARP2 validates every proposed fact
+    result before replacing `graph.json`; WARP3 validates every proposed fact
     before appending any of them to its durable lane.
     """
 
@@ -113,7 +113,7 @@ def inspect(store, path: Path) -> dict:
 def merge(store, path: Path) -> dict:
     """Validate completely, then state every not-yet-present fact.
 
-    Intention: WARP2's fact lane is the change history and the snapshot. Nothing
+    Intention: WARP3's fact lane is the change history and the snapshot. Nothing
     is overwritten: attributes supersede with a timestamp, every earlier value
     remains queryable, and the view can be rebuilt from the lane. A crash after
     some assertions is recoverable by rerunning the same content-addressed
@@ -181,9 +181,9 @@ def _signature_errors(metadata: dict) -> list[str]:
 
 
 def _facts(store, payload: dict, digest: str, path: Path) -> list[dict]:
-    """Both generations' portable shapes, reduced to WARP2 facts.
+    """Both generations' portable shapes, reduced to WARP3 facts.
 
-    Intention: a relation with no WARP2 equivalent is reified with its original
+    Intention: a relation with no WARP3 equivalent is reified with its original
     name and ends intact. It is never dropped and never assigned semantics it
     did not have. An incoming claim about an existing Loom node refines that
     node unless `promote_existing` explicitly asks to update the current view.

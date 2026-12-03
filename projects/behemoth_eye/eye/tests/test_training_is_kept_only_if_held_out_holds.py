@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_training_is_kept_only_if_held_out_holds.py
+# WARP3/projects/behemoth_eye/eye/tests/test_training_is_kept_only_if_held_out_holds.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/tests/test_training_is_kept_only_if_held_out_holds.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/tests/test_training_is_kept_only_if_held_out_holds.py
 #  Used by   : pytest.
 #  Uses      : eye/keep_if_better.py (share_noise, worse, snapshot, restore),
 #              pairs/pop_pair.py (a small vector pair on the CPU).

@@ -1,7 +1,7 @@
-# WARP2/warp2/vault/check.py
+# WARP3/warp2/vault/check.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/vault/check.py
+#  Pathway   : WARP3/warp2/vault/check.py
 #  Used by   : a person, from a shell:
 #                python -m warp2.vault.check <vault-dir> [--seconds N] [--restart]
 #  Uses      : warp2/vault/reader.py, warp2/vault/verify.py, warp2/record/stop.py

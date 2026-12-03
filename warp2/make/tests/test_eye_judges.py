@@ -1,7 +1,7 @@
-# WARP2/warp2/make/tests/test_eye_judges.py
+# WARP3/warp2/make/tests/test_eye_judges.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/make/tests/test_eye_judges.py
+#  Pathway   : WARP3/warp2/make/tests/test_eye_judges.py
 #  Used by   : pytest.
 #  Uses      : warp2/make/eye_lessons.py (teach), warp2/make/lessons.py; a
 #              stand-in for the Eye's book (projects/behemoth_eye/eye/

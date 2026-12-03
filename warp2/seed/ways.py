@@ -1,7 +1,7 @@
-# WARP2/warp2/seed/ways.py
+# WARP3/warp2/seed/ways.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/seed/ways.py
+#  Pathway   : WARP3/warp2/seed/ways.py
 #  Used by   : warp2/seed/start.py (the way a person chose),
 #              warp2/seed/tests/test_three_ways_to_start_from_a_seed.py.
 #  Uses      : warp2/seed/parts.py (Parts), warp2/share/home.py (ShareHome,

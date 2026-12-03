@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/readings/plumb_line.py
+# WARP3/projects/behemoth_eye/eye/readings/plumb_line.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/readings/plumb_line.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/readings/plumb_line.py
 #  Used by   : eye/picture_head/head_readings.py (on the shared shelf as
 #              "straight lines"), readings/tests/test_measures.py.
 #  Uses      : numpy.

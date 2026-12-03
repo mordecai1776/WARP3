@@ -1,7 +1,7 @@
-# WARP2/warp2/makers/code_loop.py
+# WARP3/warp2/makers/code_loop.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/makers/code_loop.py
+#  Pathway   : WARP3/warp2/makers/code_loop.py
 #  Used by   : warp2/work/side/make_code.py (one task worked a turn),
 #              warp2/makers/practise_skill.py (a code skill practised again),
 #              warp2/makers/tests/test_code_is_fetched_written_tested_and_rewritten.py.

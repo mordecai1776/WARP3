@@ -1,7 +1,7 @@
-# WARP2/warp2/work/owner.py
+# WARP3/warp2/work/owner.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/owner.py
+#  Pathway   : WARP3/warp2/work/owner.py
 #  Used by   : warp2/work/queue.py (whose turn it is),
 #              warp2/work/tests/test_queue.py.
 #  Uses      : nothing.

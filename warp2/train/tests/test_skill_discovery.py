@@ -1,7 +1,7 @@
-# WARP2/warp2/train/tests/test_skill_discovery.py
+# WARP3/warp2/train/tests/test_skill_discovery.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/tests/test_skill_discovery.py
+#  Pathway   : WARP3/warp2/train/tests/test_skill_discovery.py
 #  Used by   : pytest.
 #  Uses      : warp2/train/{bible,discovery,proving}.py, warp2/store/store.py.
 #  Description:

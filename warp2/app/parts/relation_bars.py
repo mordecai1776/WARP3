@@ -1,7 +1,7 @@
-# WARP2/warp2/app/parts/relation_bars.py
+# WARP3/warp2/app/parts/relation_bars.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/app/parts/relation_bars.py
+#  Pathway   : WARP3/warp2/app/parts/relation_bars.py
 #  Used by   : warp2/app/pages/eye_tree.py (relations, mixes, a group's
 #              strongest ties).
 #  Uses      : PySide6, warp2/app/theme.py.

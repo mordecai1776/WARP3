@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/picture_round.py
+# WARP3/warp2/ask/picture_round.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/picture_round.py
+#  Pathway   : WARP3/warp2/ask/picture_round.py
 #  Used by   : warp2/ask/visual.py (`generate` runs a whole round; `step` runs
 #              one part), warp2/ask/until.py (one part per turn).
 #  Uses      : warp2/ask/visual.py (VisualLearning: its ledger, lock, model,
@@ -13,6 +13,7 @@
 #              (form_tag, combine, fully_recognised); warp2/work/memory_floor.py
 #              (the memory floor before every part); warp2/control/inside.py
 #              (this process's private memory around every part); stdlib time, uuid, pathlib.
+#              warp2/tags/media/pictures.py (is_there, bytes_of - asked of the small form; BUILD_LOG 1596c);
 #  Description:
 #    One picture round, split into small directed parts that each finish in
 #    minutes and say how long they took:
@@ -63,7 +64,10 @@ import hashlib
 import pickle
 from copy import deepcopy
 from pathlib import Path
+
+from warp2.tags.media import pictures
 from warp2.record.swallowed import noted
+from warp2.record.child_startup import note_stage
 
 # Intention: the order of the parts. `concepts` measures first, so the round
 # teaches by a report made on the pictures it has; `teach` repeats until its queue is empty,
@@ -137,6 +141,7 @@ class PictureRound:
         start_mb = _private_mb()
         queued = len(state.get("queue") or [])
         _retire_extras_once(self.learning, state)
+        note_stage("first_part", part)
         said = getattr(self, "_" + part)(state)
         took = round(time.monotonic() - began, 2)
         state["times"][part] = round(state["times"].get(part, 0.0) + took, 2)
@@ -212,7 +217,7 @@ class PictureRound:
             raise ValueError('Unknown generated image')
         mine = [dict(ref) for ref in data['references'].values()
                 if ref['subject'] == subject and usable(ref)
-                and Path(ref['path']).is_file() and _digest(ref['path']) == ref['digest']]
+                and pictures.is_there(ref['path']) and _digest(ref['path']) == ref['digest']]
         # Intention (2026-10-04, review): the round no longer keeps every
         # reference id in its state (rewritten after every part); the search
         # part reads the ledger as it is then.
@@ -982,7 +987,7 @@ def _told_apart(data: dict, subject: str, count: int) -> list:
     from warp2.ask.reference import usable
     apart = [ref for ref in data['references'].values()
              if subject in (ref.get('not_labels') or []) and ref.get('subject') != subject
-             and usable(ref) and Path(str(ref.get('path', ''))).is_file()]
+             and usable(ref) and pictures.is_there(str(ref.get('path', '')))]
     apart.sort(key=lambda ref: float(ref.get('found_at') or 0.0), reverse=True)
     return apart[:max(0, min(10, int(count)))]
 
@@ -1056,6 +1061,7 @@ def _model(learning):
     key = _key(learning)
     if key not in _MODELS:
         _MODELS[key] = learning._model()
+    note_stage("eye_ready")
     return _MODELS[key]
 
 

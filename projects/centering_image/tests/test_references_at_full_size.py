@@ -1,7 +1,7 @@
-# WARP2/projects/centering_image/tests/test_references_at_full_size.py
+# WARP3/projects/centering_image/tests/test_references_at_full_size.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/centering_image/tests/test_references_at_full_size.py
+#  Pathway   : WARP3/projects/centering_image/tests/test_references_at_full_size.py
 #  Used by   : pytest (the centering_image test run).
 #  Uses      : projects/centering_image/image_search.py (CommonsSearch,
 #              WikipediaSearch, OpenverseSearch).

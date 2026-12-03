@@ -1,4 +1,4 @@
-# Path: WARP2/projects/adaptive_layers_by_attention/front_rig/readers.py
+# Path: WARP3/projects/adaptive_layers_by_attention/front_rig/readers.py
 #
 # Intention (section 10): the learned readers, each on any grid (wrapping or not):
 # "conv" - the plain convolutional reader (the stem's kind); "rotated" - the first

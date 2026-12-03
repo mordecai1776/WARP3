@@ -1,7 +1,7 @@
-# WARP2/warp2/make/agents/wiring.py
+# WARP3/warp2/make/agents/wiring.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/make/agents/wiring.py
+#  Pathway   : WARP3/warp2/make/agents/wiring.py
 #  Used by   : warp2/make/levels.py (what the wiring level makes).
 #  Uses      : warp2/chat_learning/asking.py (json_in),
 #              warp2/make/agents/kg_plan.py (RELATIONS — the store's words).
@@ -18,15 +18,15 @@ from __future__ import annotations
 
 import json
 
-from warp2.chat_learning.asking import json_in
+from warp2.tags.dehydrate import parse
 from warp2.make.agents.kg_plan import RELATIONS
 
 PROMPT = (
     "These are concepts in a knowledge graph. The first one is barely connected to the rest.\n\n"
     "{concepts}\n\n"
-    "Plan how they are really connected. Answer only with a JSON list of facts "
-    '{{"subject": "a concept name above", "relation": one of {relations}, "object": "a concept name above", '
-    '"why": "one line"}}. Only facts that are true; an empty list if none are.')
+    "Plan how they are really connected. Answer only with facts as tags, one a line: "
+    "[[<relation> <a concept name above>] <a concept name above>], the relation one of {relations}. "
+    "Only facts that are true; no tags if none are.")
 
 
 def ask(fleet, model: str, what: str, known: str, refused: str = "") -> tuple:
@@ -36,9 +36,11 @@ def ask(fleet, model: str, what: str, known: str, refused: str = "") -> tuple:
         said = fleet.ask(model, PROMPT.format(concepts=known, relations=", ".join(RELATIONS)) + extra)
     except Exception as exc:
         return "", f"{type(exc).__name__}: {exc}"
-    found = json_in(str(said or ""))
-    if not isinstance(found, list):
-        return "", "it gave no wiring plan as a JSON list"
+    # Intention (BUILD_LOG 1657c): the plan comes back as dehydrated tags - facts - and is read as them.
+    found = [{"subject": f["subject"], "relation": f["relation"], "object": f["object"]}
+             for f in parse(str(said or "")) if f.get("object") is not None]
+    if not found:
+        return "", "it gave no wiring plan as facts in tags"
     text = json.dumps(found, sort_keys=True)
     return (text, "") if not read(text, known)[1] else ("", read(text, known)[1])
 

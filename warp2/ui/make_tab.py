@@ -1,7 +1,7 @@
-# WARP2/warp2/ui/make_tab.py
+# WARP3/warp2/ui/make_tab.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ui/make_tab.py
+#  Pathway   : WARP3/warp2/ui/make_tab.py
 #  Used by   : warp2/ui/observer.py (the cockpit's "Make Cycle" tab).
 #  Uses      : warp2/make/{book,lessons}.py (read only), warp2/ui/theme.py;
 #              stdlib tkinter.

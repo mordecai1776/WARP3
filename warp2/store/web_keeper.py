@@ -1,7 +1,7 @@
-# WARP2/warp2/store/web_keeper.py
+# WARP3/warp2/store/web_keeper.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/store/web_keeper.py
+#  Pathway   : WARP3/warp2/store/web_keeper.py
 #  Used by   : warp2/work/side/webs.py (the keep_webs step),
 #              warp2/store/tests/test_web_keeper.py.
 #  Uses      : warp2/store/web_membership.py (which web a fact is in),
@@ -166,11 +166,9 @@ class WebKeeper:
 
     def _kinds(self) -> set:
         """Intention: the kinds of work the lens has been used on, from what it has learned."""
-        rows = self.store.view.query(
-            "SELECT attr FROM fact WHERE valid_to IS NULL AND attr LIKE 'trials:context:%'")
         kinds = set()
-        for row in rows:
-            parts = str(row.get("attr") or "").split(":")
+        for _subject, attr in self.store.attributed_like("trials:context:"):
+            parts = str(attr or "").split(":")
             if len(parts) >= 3 and parts[2]:
                 kinds.add(parts[2])
         return kinds

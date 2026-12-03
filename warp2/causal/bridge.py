@@ -1,11 +1,11 @@
-# WARP2/warp2/causal/bridge.py
+# WARP3/warp2/causal/bridge.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/causal/bridge.py
+#  Pathway   : WARP3/warp2/causal/bridge.py
 #  Used by   : warp2/run.py (causal commands), warp2/store/store.py, callers.
 #  Uses      : warp2.causal.discovery (DiscoveredGraph), warp2.causal.model; stdlib.
 #  Description:
-#    The quarantine bridge between causal structure discovery and the WARP2 store.
+#    The quarantine bridge between causal structure discovery and the WARP3 store.
 #    Turns discovered graphs into quarantined hypothesis records with evidence
 #    metadata — never directly stating statistical discoveries as proven facts.
 #  User intention (Andrew 2026-08-23):

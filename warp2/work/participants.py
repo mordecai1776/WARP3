@@ -1,7 +1,7 @@
-# WARP2/warp2/work/participants.py
+# WARP3/warp2/work/participants.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/participants.py
+#  Pathway   : WARP3/warp2/work/participants.py
 #  Used by   : warp2/run.py (`who`), and anything outside the tree that wants
 #              to do work inside it — Claude, a hosted model, another process.
 #  Uses      : warp2/record/guards.py (the SAME refusals internal work meets),
@@ -36,12 +36,12 @@ REQUEST = "request:"
 
 # How long presence lasts without a renewal. Presence is a lease: renewing is
 # how you stay, silence is how you leave, and nothing runs to notice.
-PRESENT_SECONDS = number("WARP2_PARTICIPANT_PRESENT_SECONDS", 900, minimum=1)
+PRESENT_SECONDS = number("WARP3_PARTICIPANT_PRESENT_SECONDS", 900, minimum=1)
 
 # The most one directive may carry. A bound, because the envelope is signed as
 # a whole and a signature over something unbounded is a promise about an
 # unbounded thing.
-MOST_BYTES = number("WARP2_PARTICIPANT_MOST_BYTES", 64_000, minimum=1)
+MOST_BYTES = number("WARP3_PARTICIPANT_MOST_BYTES", 64_000, minimum=1)
 
 ACCEPTED = "accepted"
 PROCESSED = "processed"

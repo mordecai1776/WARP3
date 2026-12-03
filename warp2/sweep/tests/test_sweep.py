@@ -1,7 +1,7 @@
-# WARP2/warp2/sweep/tests/test_sweep.py
+# WARP3/warp2/sweep/tests/test_sweep.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/sweep/tests/test_sweep.py
+#  Pathway   : WARP3/warp2/sweep/tests/test_sweep.py
 #  Used by   : the test suite.
 #  Uses      : warp2/sweep/{work_sweep,kg_sweep,archive,made_by_the_loop}.py,
 #              warp2/store/store.py, warp2/work/queue.py.

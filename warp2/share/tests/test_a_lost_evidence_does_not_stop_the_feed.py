@@ -1,7 +1,7 @@
-# WARP2/warp2/share/tests/test_a_lost_evidence_does_not_stop_the_feed.py
+# WARP3/warp2/share/tests/test_a_lost_evidence_does_not_stop_the_feed.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/share/tests/test_a_lost_evidence_does_not_stop_the_feed.py
+#  Pathway   : WARP3/warp2/share/tests/test_a_lost_evidence_does_not_stop_the_feed.py
 #  Used by   : CHECK_FIXES.bat; pytest.
 #  Uses      : warp2/share/feed.py (FeedWriter), warp2/share/home.py (ShareHome),
 #              warp2/share/sides_view.py (ShareSides), warp2/graph_play/sides.py (PUBLIC).
@@ -51,7 +51,7 @@ class _Lane:
 def test_a_fact_whose_evidence_is_gone_is_left_out_and_the_feed_moves_on(tmp_path):
     """Intention: the turn ends ok, the good fact is written, the lost one is counted, and the mark is past both."""
     state = tmp_path / "state"
-    home = ShareHome(tmp_path / "WARP2", state, machine="a", share_dir=tmp_path / "share")
+    home = ShareHome(tmp_path / "WARP3", state, machine="a", share_dir=tmp_path / "share")
     sides = ShareSides({"concept:cat": PUBLIC})
     wrote = FeedWriter(_Lane(), home, sides=sides).write(3600.0)
     assert wrote["written"] == 1

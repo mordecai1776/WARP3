@@ -1,7 +1,7 @@
-# WARP2/warp2/control/memory_samples.py
+# WARP3/warp2/control/memory_samples.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/control/memory_samples.py
+#  Pathway   : WARP3/warp2/control/memory_samples.py
 #  Used by   : warp2/control/status.py (answer_status, after status.json is
 #              written).
 #  Uses      : stdlib json, time, pathlib; warp2/record/swallowed.py.

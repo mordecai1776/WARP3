@@ -1,7 +1,7 @@
-# WARP2/projects/image_video_to_blender/random_training.py
+# WARP3/projects/image_video_to_blender/random_training.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/image_video_to_blender/random_training.py
+#  Pathway   : WARP3/projects/image_video_to_blender/random_training.py
 #  Used by   : warp2/work/side/blender.py (BlenderStep, one turn at a time),
 #              warp2/refine/wants.py (`wanted` — what it looks for online),
 #              projects/photogrammetry_to_blender_adoption/random_materials.py

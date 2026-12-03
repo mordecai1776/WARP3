@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/games.py
+# WARP3/warp2/work/side/games.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/games.py
+#  Pathway   : WARP3/warp2/work/side/games.py
 #  Used by   : warp2/work/side/turns.py.
 #  Uses      : projects/game_builder/{cards,commission}.py (finding games and
 #              turning each into build work), projects/game_builder/fetch_copy.py
@@ -48,7 +48,7 @@ from warp2.work.side.step import Step
 # Andrew's to say how much of the machine play may take in one go; the
 # loop's cadence decides how often the turn comes round. A measure plays for
 # the same time - it is play too.
-TURN_SECONDS = number("WARP2_GAME_TURN_SECONDS", 10, minimum=1)
+TURN_SECONDS = number("WARP3_GAME_TURN_SECONDS", 10, minimum=1)
 
 
 class GamesStep(Step):

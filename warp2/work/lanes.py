@@ -1,7 +1,7 @@
-# WARP2/warp2/work/lanes.py
+# WARP3/warp2/work/lanes.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/lanes.py
+#  Pathway   : WARP3/warp2/work/lanes.py
 #  Used by   : warp2/work/loop.py (Loop.lane — can_do, pass_once and run ask it
 #              what this process may do), warp2/work/side/turns.py (which side
 #              steps this process takes), warp2/work/sources.py through the
@@ -97,6 +97,14 @@ class WebBeat:
                     answer_memory(self.path.parent.parent, "web")
                 except Exception as exc:
                     noted("warp2/work/lanes.py:WebBeat.keep_beating.beating", exc)
+                # Intention (BUILD_LOG 2296; Andrew 2026-11-26 21:36: memory "adaptive moment to moment"): the web
+                # lane looks at the room every beat too, on a thread of its own (warp2/work/card_beat.py
+                # _room_moment) - it was left out at first, and only the runner looked.
+                looking = getattr(self, "_room_look", None)
+                if looking is None or not looking.is_alive():
+                    from warp2.work.card_beat import _room_moment
+                    self._room_look = threading.Thread(target=_room_moment, name="web-room-moment", daemon=True)
+                    self._room_look.start()
                 self._stop.wait(float(BEAT_SECONDS))
 
         thread = threading.Thread(target=beating, name="web-lane-beat", daemon=True)

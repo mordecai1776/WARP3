@@ -1,7 +1,7 @@
-# WARP2/warp2/train/tests/test_the_weigher_checks_memory_between_readings.py
+# WARP3/warp2/train/tests/test_the_weigher_checks_memory_between_readings.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/tests/test_the_weigher_checks_memory_between_readings.py
+#  Pathway   : WARP3/warp2/train/tests/test_the_weigher_checks_memory_between_readings.py
 #  Used by   : pytest (and the plain runner on the Linux VM — no pytest import,
 #              no torch needed).
 #  Uses      : warp2/train/weigher.py (Weigher.over), warp2/control/status.py

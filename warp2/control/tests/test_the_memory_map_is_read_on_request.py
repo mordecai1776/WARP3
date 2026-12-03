@@ -1,7 +1,7 @@
-# WARP2/warp2/control/tests/test_the_memory_map_is_read_on_request.py
+# WARP3/warp2/control/tests/test_the_memory_map_is_read_on_request.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/control/tests/test_the_memory_map_is_read_on_request.py
+#  Pathway   : WARP3/warp2/control/tests/test_the_memory_map_is_read_on_request.py
 #  Used by   : CHECK_FIXES.bat, the start-up tests.
 #  Uses      : warp2/control/regions.py, warp2/control/status.py.
 #  Description:

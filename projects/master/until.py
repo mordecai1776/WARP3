@@ -1,7 +1,7 @@
-# WARP2/projects/master/until.py
+# WARP3/projects/master/until.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/master/until.py
+#  Pathway   : WARP3/projects/master/until.py
 #  Used by   : projects/master/tests/test_until.py; later, the master's own
 #              training, which is the one thing in this machine allowed to try
 #              a thing more than once.
@@ -164,7 +164,7 @@ def until(attempt, check, standings, cap: int = MAX_ATTEMPTS, bins=None,
                     from warp2.train.centroid_cluster_training import CentroidClusterTrainingEngine
 
                 # Intention (2026-10-16): no state given means none to write —
-                # a bare "state" path wrote into the real WARP2/state from tests.
+                # a bare "state" path wrote into the real WARP3/state from tests.
                 from warp2.train.scratch_state import scratch_state
                 engine = CentroidClusterTrainingEngine(state_dir=state_dir or scratch_state())
                 cluster_label = label or (tags[0] if tags else "master_task")

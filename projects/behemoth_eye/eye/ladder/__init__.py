@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/ladder/__init__.py
+# WARP3/projects/behemoth_eye/eye/ladder/__init__.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/ladder/__init__.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/ladder/__init__.py
 #  Used by   : eye/eye.py, eye/adapters.py, eye/tags.py, eye/cascade.py,
 #              ladder/tests.
 #  Uses      : ladder/{values,levels,looks,glimpse}.py.

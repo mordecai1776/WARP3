@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/logic.py
+# WARP3/warp2/work/side/logic.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/logic.py
+#  Pathway   : WARP3/warp2/work/side/logic.py
 #  Used by   : warp2/work/side/turns.py.
 #  Uses      : warp2/ask/logic_learning.py (LogicLearning.learn_pass),
 #              warp2/store/logic.py (LogicStore.attach — the logic tags),

@@ -1,7 +1,7 @@
-# WARP2/projects/game_player/learner.py
+# WARP3/projects/game_player/learner.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/game_player/learner.py
+#  Pathway   : WARP3/projects/game_player/learner.py
 #  Used by   : projects/game_player/coded_arena.py, projects/game_player/coded_session.py,
 #              projects/game_player/planner.py (known_best, value).
 #  Uses      : projects/game_player/planner.py (GameCopier, Lookahead — each

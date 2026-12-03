@@ -1,7 +1,7 @@
-# WARP2/projects/centering_image/visual_operations.py
+# WARP3/projects/centering_image/visual_operations.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/centering_image/visual_operations.py
+#  Pathway   : WARP3/projects/centering_image/visual_operations.py
 #  Used by   : projects/centering_image/readers.py, trainer.py, curriculum.py,
 #              warp2/ask/picture_round.py, warp2/ask/visual.py.
 #  Uses      : PIL (Image, ImageFilter, ImageStat), numpy, math, pathlib.
@@ -53,7 +53,7 @@ class VisualOperationsAnalyzer:
             arr_rgb = np.array(rgb_img, dtype=np.float32) / 255.0
         else:
             p = Path(image_path)
-            if not p.is_file():
+            if not _is_there(p):
                 return {
                     "centering": {"score": 0.0, "offset": [0.0, 0.0], "bbox": [0.0, 0.0, 1.0, 1.0]},
                     "contours": {"score": 0.0, "edge_density": 0.0, "gradient_energy": 0.0},
@@ -66,7 +66,7 @@ class VisualOperationsAnalyzer:
                 }
 
             try:
-                with Image.open(p) as img:
+                with _open_picture(p) as img:
                     rgb_img = img.convert("RGB")
                     gray_img = img.convert("L")
                     w, h = rgb_img.size
@@ -555,3 +555,27 @@ class VisualOperationsAnalyzer:
             "pose_align_need": round(pose_align_need, 4),
             "depth_need": round(depth_need, 4),
         }
+
+
+def _is_there(path) -> bool:
+    """Intention (BUILD_LOG 1601c): whether there is such a picture - asked of the small form when the warp is beside
+    this code (its file, or what is kept small after its original went to deep storage); the project on its own
+    asks its file as before."""
+    try:
+        from warp2.tags.media.pictures import is_there
+    except ImportError:  # fault: ok - the project alone, with no warp beside it, has only its file to ask
+        return Path(path).is_file()
+    return is_there(path)
+
+
+def _open_picture(source):
+    """Intention (Andrew, 2026-11-13: "everything should run from dehydrated forms"; BUILD_LOG 1592c): a picture is
+    opened from its small form first when the warp is beside this code (warp2/tags/media/pictures.py); the project on
+    its own, with no warp beside it, opens the file as before. Looked up at each call, so the order things are loaded
+    in cannot leave this reading files for good."""
+    try:
+        from warp2.tags.media.pictures import open_picture
+    except ImportError:  # fault: ok - the project alone, with no warp beside it, opens the file itself
+        from PIL import Image
+        return Image.open(source)
+    return open_picture(source)

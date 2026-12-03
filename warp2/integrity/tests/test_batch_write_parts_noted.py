@@ -1,7 +1,7 @@
-# WARP2/warp2/integrity/tests/test_batch_write_parts_noted.py
+# WARP3/warp2/integrity/tests/test_batch_write_parts_noted.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/integrity/tests/test_batch_write_parts_noted.py
+#  Pathway   : WARP3/warp2/integrity/tests/test_batch_write_parts_noted.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : warp2/integrity/discipline.py (bare_parts).
 #  Description:

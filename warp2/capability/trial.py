@@ -1,7 +1,7 @@
-# WARP2/warp2/capability/trial.py
+# WARP3/warp2/capability/trial.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/capability/trial.py
+#  Pathway   : WARP3/warp2/capability/trial.py
 #  Used by   : warp2/work/side/capability.py, warp2/capability/tests.
 #  Uses      : warp2/capability/examples.py (HubRows, shaped),
 #              warp2/capability/notes.py (TaskNotes),
@@ -12,6 +12,8 @@
 #              warp2/capability/rate_check.py (RateCheck — the Eye beside the
 #              smallest standard learners on the same examples); torch,
 #              PIL (only when a try runs).
+#              warp2/tags/media/pictures.py (open_picture - a picture is opened
+#              from its small form first; BUILD_LOG 1591c);
 #  Description:
 #    One try of the Eye at one task on one dataset: the examples are split
 #    four to one, the Eye's part for the task learns the four and is asked
@@ -30,11 +32,14 @@
 #    the same examples (RateCheck): the smallest that does the task (the
 #    minimum), and what the Eye cost against it (efficiency). The note keeps
 #    it, with the caveats for the Eye's different design.
+#    BUILD_LOG 2522 (Codex 729): the note keeps the digest of the unseen
+#    examples it was scored on (warp2/capability/sample_digest.py).
 #  User intention (Andrew):
 #    2026-09-24: "try to get the eye to do it and take notes on how it does."
 #    2026-11-04: "why it is not making its own dataset from search"; "Let's do all 3".
 # ============================================================================
 from __future__ import annotations
+from warp2.tags.media.pictures import open_picture
 
 import io
 import random
@@ -122,7 +127,7 @@ class EyeTrial:
         if fetch is None and not path:
             from warp2.refine.modality import _fetch as fetch
         try:
-            with (Image.open(path) if path else Image.open(io.BytesIO(fetch(src)))) as image:
+            with (open_picture(path) if path else open_picture(io.BytesIO(fetch(src)))) as image:
                 small = image.convert("RGB").resize((PICTURE_SIDE, PICTURE_SIDE))
                 array = np.asarray(small, dtype=np.float32) / 255.0
         except Exception:
@@ -147,11 +152,13 @@ class EyeTrial:
         except Exception as error:  # noqa: BLE001
             return {"error": f"{type(error).__name__}: {error}"[:200]}
 
-    def _grown(self, book) -> list:
-        """Intention: the concept pairs that grew in this lesson, noted in the components book for the side step."""
+    def _grown(self, book, tally: dict | None = None) -> list:
+        """Intention: the concept pairs that grew in this lesson, noted in the components book for the side step.
+        `tally` (BUILD_LOG 2453) is filled with how many pairs were sized from notes, held, or read back."""
         try:
             from warp2.capability.components import ComponentBook
-            return [list(row) for row in ComponentBook(self.state_dir).saw(book.warp.eye, parts=getattr(book.warp, "parts", {}))]
+            return [list(row) for row in ComponentBook(self.state_dir).saw(book.warp.eye, parts=getattr(book.warp, "parts", {}),
+                                                                         tally=tally)]
         except Exception as error:  # noqa: BLE001
             return [["error", f"{type(error).__name__}: {error}"[:200]]]
 
@@ -205,18 +212,22 @@ class EyeTrial:
         free_before = free_memory_mb()
         lesson = (book.learn(part, train_x, train_y, classes, eye_kind) or {}).get("task") or {}
         taught_at = time.monotonic()
-        grown = self._grown(book)
+        # Intention (BUILD_LOG 2453, Codex 717): how the survey sized the Eye's pairs, beside its seconds.
+        sized = {}
+        grown = self._grown(book, sized)
         learn_seconds = round(time.monotonic() - learned_at, 2)
         # Intention (BUILD_LOG 1477, measured 2026-11-09: one feature-extraction try took 16,960 s where the two
         # before took 233 s and 569 s, with 0.8 GB free on the machine): where the time went, and how much memory was
         # free around the lesson, so a slow try says why next time.
         took = {"parts_first": round(learned_at - first_at, 2), "lesson": round(taught_at - learned_at, 2),
-                "grown": round(time.monotonic() - taught_at, 2),
+                "grown": round(time.monotonic() - taught_at, 2), "grown_pairs": sized,
                 "free_mb": {"before": free_before, "after": free_memory_mb()},
                 # Intention (BUILD_LOG 1499): a lesson fits its turn - how many examples it read, how many it left for
                 # want of time, and how many steps it then taught them, so a try that was cut short says so.
                 "read": lesson.get("taught"), "left": lesson.get("left"), "steps": lesson.get("steps")}
-        read_back = book.read(part, test_x)
+        # Intention (BUILD_LOG 2491): the held-out test only scores the try - it teaches the Eye nothing.
+        from warp2.make.measure_read import measure_read
+        read_back = measure_read(book, part, test_x)
         guessed = [max(shares, key=shares.get) for shares in read_back]
         right = sum(g == t for g, t in zip(guessed, test_y)) / len(test_y)
         guessing = Counter(test_y).most_common(1)[0][1] / len(test_y)
@@ -243,6 +254,10 @@ class EyeTrial:
             extra["parts_first"] = first
         if grown:
             extra["grown"] = grown
+        # Intention (Codex 729, BUILD_LOG 2522): the unseen examples' digest, so a later measure of this row can tell
+        # a changed score from a changed sample (warp2/capability/sample_digest.py).
+        from warp2.capability.sample_digest import sample_digest
+        extra["unseen_digest"] = sample_digest([shape["pairs"][i][0] for i in kept[:cut]], list(test_y))
         return self.notes.add(dict(base, shape=shape["kind"], examples=len(labels), classes=len(classes),
                                    right=round(right, 4), guessing=round(guessing, 4), unseen=len(test_y),
                                    seconds=seconds, split=read.get("split", ""), said=said, **extra))

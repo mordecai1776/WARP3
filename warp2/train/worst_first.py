@@ -1,7 +1,7 @@
-# WARP2/warp2/train/worst_first.py
+# WARP3/warp2/train/worst_first.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/worst_first.py
+#  Pathway   : WARP3/warp2/train/worst_first.py
 #  Used by   : warp2/work/side/turns.py (which training step runs);
 #              warp2/work/side/true_image_choice.py (which kind of error the
 #              well teaches); warp2/train/tests/test_worst_first.py.
@@ -14,8 +14,11 @@
 #      as it gets (1): unproven is tried, never skipped.
 #    - front: Front.weight — the first thing 1, the last 1/N.
 #    - waited: seconds since it last trained, over the mean wait of the
-#      things measured here; a thing never trained waits as long as the
-#      longest. So everything keeps training: the longer a thing waits the
+#      things measured here; a thing never trained waits ONE MEAN LONGER
+#      than the longest, so it wins its first turn and is measured from then
+#      on (BUILD_LOG 2508 - "as long as the longest" tied it with whatever
+#      had waited longest, and a step at the back of the front lost every
+#      such tie, so three steps never ran at all). So everything keeps training: the longer a thing waits the
 #      heavier it gets, and once it has waited longer than the pool's mean
 #      it outweighs anything (error x front is never more than 1), so it
 #      wins a turn; the weak basic things win most of the others. Added,
@@ -50,17 +53,31 @@ class Candidate:
 
 
 class Waits:
-    """Intention: each wait over the mean of the measured waits; never trained waits as long as the longest."""
+    """Intention: each wait over the mean of the measured waits; never trained waits LONGER than the longest."""
 
     def of(self, candidates: list) -> dict:
-        """Intention: each candidate's wait over the mean of the measured waits; a candidate never trained waits as long as the longest."""
+        """Intention: each candidate's wait over the mean of the measured waits.
+
+        Intention (BUILD_LOG 2508, measured 2026-12-01): A CANDIDATE NEVER TRAINED WAITS ONE MEAN LONGER THAN THE
+        LONGEST MEASURED WAIT - not "as long as the longest", which is what this said before and what kept three
+        steps from ever running at all. Giving it exactly the longest wait makes "never run" weigh the SAME as
+        "ran a while ago", and then the only thing between them is error x front, which is at most 1 and is
+        smallest for a step at the back of the front - so a step that has never run, which is always at the back
+        (the front names it last), lost every tie to whatever had waited longest. Measured on the live machine:
+        learn_the_dehydrated_form, write_notes_on_the_sources and infer_the_next_layer weighed 2.13, 2.10 and 2.08
+        against learn_videos' 2.31, and had weighed something just under the top for days - never last, never
+        first, never run. A thing never trained HAS waited longer than anything measured, so it weighs more. One
+        mean more, because the mean is what the pool itself says a wait is worth; nothing here is a number anyone
+        chose. It wins its first turn, and from that turn on it is measured like everything else.
+        """
         finite = [c.waited for c in candidates if c.waited is not None and math.isfinite(c.waited)]
         if not finite:
             return {c.name: 1.0 for c in candidates}
         longest, mean = max(finite), sum(finite) / len(finite)
+        never = longest + mean
         out = {}
         for c in candidates:
-            waited = c.waited if (c.waited is not None and math.isfinite(c.waited)) else longest
+            waited = c.waited if (c.waited is not None and math.isfinite(c.waited)) else never
             out[c.name] = (waited / mean) if mean > 0.0 else 1.0
         return out
 

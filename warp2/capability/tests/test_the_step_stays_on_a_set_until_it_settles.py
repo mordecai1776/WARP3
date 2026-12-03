@@ -1,7 +1,7 @@
-# WARP2/warp2/capability/tests/test_the_step_stays_on_a_set_until_it_settles.py
+# WARP3/warp2/capability/tests/test_the_step_stays_on_a_set_until_it_settles.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/capability/tests/test_the_step_stays_on_a_set_until_it_settles.py
+#  Pathway   : WARP3/warp2/capability/tests/test_the_step_stays_on_a_set_until_it_settles.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : warp2/capability/staying.py (Staying), warp2/capability/readable.py (Pick), warp2/capability/notes.py,
 #              warp2/capability/trial.py (the note's unseen count).

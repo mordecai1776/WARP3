@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/doing.py
+# WARP3/warp2/ask/doing.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/doing.py
+#  Pathway   : WARP3/warp2/ask/doing.py
 #  Used by   : warp2/ask/window.py (the line in the sidebar that says whether
 #              the warp is running and what it is on).
 #  Uses      : warp2/record/journal.py (last_lines),

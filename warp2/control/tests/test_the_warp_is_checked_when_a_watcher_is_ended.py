@@ -1,7 +1,7 @@
-# WARP2/warp2/control/tests/test_the_warp_is_checked_when_a_watcher_is_ended.py
+# WARP3/warp2/control/tests/test_the_warp_is_checked_when_a_watcher_is_ended.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/control/tests/test_the_warp_is_checked_when_a_watcher_is_ended.py
+#  Pathway   : WARP3/warp2/control/tests/test_the_warp_is_checked_when_a_watcher_is_ended.py
 #  Used by   : pytest (CHECK_FIXES.bat); also runs with a plain runner.
 #  Uses      : warp2/control/watcher_service.py (_watch_worker, HEARTBEAT_STALE).
 #  Description:

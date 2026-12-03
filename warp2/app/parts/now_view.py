@@ -1,7 +1,7 @@
-# WARP2/warp2/app/parts/now_view.py
+# WARP3/warp2/app/parts/now_view.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/app/parts/now_view.py
+#  Pathway   : WARP3/warp2/app/parts/now_view.py
 #  Used by   : warp2/app/window.py (always on, down the right of the window).
 #  Uses      : warp2/app/capabilities.py (what each lane is doing and whose
 #              capability it is), warp2/app/pages/capability.py (ago,

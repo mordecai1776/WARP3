@@ -1,7 +1,7 @@
-# WARP2/warp2/progress/steps.py
+# WARP3/warp2/progress/steps.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/progress/steps.py
+#  Pathway   : WARP3/warp2/progress/steps.py
 #  Used by   : warp2/progress/gather.py.
 #  Uses      : warp2/progress/files.py; reads state/work/side_progress.json
 #              (warp2/work/side/turns.py — each side step's measured progress).

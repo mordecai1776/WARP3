@@ -1,10 +1,11 @@
-# WARP2/warp2/share/trust.py
+# WARP3/warp2/share/trust.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/share/trust.py
+#  Pathway   : WARP3/warp2/share/trust.py
 #  Used by   : warp2/share/feed.py (FeedWriter signs, FeedReader checks),
 #              warp2/work/side/share.py (tells who is waiting), warp2/share/tests/.
 #  Uses      : warp2/share/home.py (ShareHome), warp2/util.py (atomic_write_bytes);
+#              the store's view (has_key - a key asked by index, BUILD_LOG 1655c);
 #              cryptography (Ed25519); stdlib hashlib, json, sqlite3.
 #  Description:
 #    Zero trust for the share (BUILD_LOG 1156). Nothing is trusted for being
@@ -21,6 +22,8 @@
 #    is swapped, cut short, re-ordered or rolled back is caught.
 #    Origins: which machine and chunk every fact taken in came from, so all
 #    of one machine's facts after a chunk can be ended in one go.
+#    BUILD_LOG 2243: Peers.until - a pin may say the chunk it is read up to
+#    (a warp started from a seed takes the seed's public KG, no tie back).
 #  User intention (Andrew, 2026-11-03 23:33): "We also need to have it work in a
 #    zero trust way." And 23:23: "get the most safe and efficient sharing we can have."
 # ============================================================================
@@ -177,6 +180,12 @@ class Peers:
         had = self.known.get(machine) or {}
         return had.get("key", "") if had.get("state") == TRUSTED else ""
 
+    def until(self, machine: str):
+        """Intention (BUILD_LOG 2243): the chunk a trusted machine is read up to (not including), when it was pinned
+        only for the public KG a seed carried; None when it is read on."""
+        said = (self.known.get(machine) or {}).get("until_chunk")
+        return int(said) if isinstance(said, int) and not isinstance(said, bool) else None   # fault: ok None means read on - no limit was pinned
+
     def waiting(self) -> list:
         """Intention: the machines waiting for Andrew, with their fingerprints."""
         return [(m, p.get("fingerprint", "")) for m, p in sorted(self.known.items()) if p.get("state") == WAITING]
@@ -231,7 +240,7 @@ def undo_from(store, home: ShareHome, machine: str, after_chunk: int, why: str) 
         origins.close()
     ended = 0
     for key in keys:
-        if store.view.one("SELECT 1 FROM fact WHERE key = ? AND valid_to IS NULL LIMIT 1", (key,)):
+        if store.has_key(key, live=True):   # Intention (BUILD_LOG 1656c): asked of the KG held small, by the key
             store.invalidate(key, reason=f"undone: machine {machine} after chunk {after_chunk}: {why}")
             ended += 1
     return ended

@@ -1,5 +1,5 @@
-# WARP2/warp2/tags/lookups.py
-# Pathway   : WARP2/warp2/tags/lookups.py
+# WARP3/warp2/tags/lookups.py
+# Pathway   : WARP3/warp2/tags/lookups.py
 # Used by   : warp2/models/fleet.py, warp2/work/loop.py; isolated tests.
 # Uses      : tags/facts.py, util.py; stdlib contextvars and uuid.
 # Description: delivered context observations, encoded as existing fact tags

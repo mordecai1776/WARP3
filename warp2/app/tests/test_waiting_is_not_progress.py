@@ -1,5 +1,5 @@
-# WARP2/warp2/app/tests/test_waiting_is_not_progress.py
-# Pathway   : WARP2 / GUI / current request and measured progress.
+# WARP3/warp2/app/tests/test_waiting_is_not_progress.py
+# Pathway   : WARP3 / GUI / current request and measured progress.
 # Used by   : pytest.
 # Uses      : app/capabilities.py; work/lane_progress.py; ask/waiting.py.
 # Description: request context and fresh heartbeats never invent completed work.

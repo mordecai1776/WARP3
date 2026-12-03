@@ -1,7 +1,7 @@
-# WARP2/warp2/train/tests/test_weighted_training.py
+# WARP3/warp2/train/tests/test_weighted_training.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/tests/test_weighted_training.py
+#  Pathway   : WARP3/warp2/train/tests/test_weighted_training.py
 #  Used by   : pytest.
 #  Uses      : warp2/train/finetune.py, warp2/train/skills.py,
 #              warp2/train/runner.py, warp2/store/store.py.

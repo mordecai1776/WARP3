@@ -1,7 +1,7 @@
-# WARP2/warp2/train/cycle.py
+# WARP3/warp2/train/cycle.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/cycle.py
+#  Pathway   : WARP3/warp2/train/cycle.py
 #  Used by   : warp2/train/runner.py (whether this round has anything to learn,
 #              and what it starts from), warp2/work/loop.py (so a skipped round
 #              frees the time instead of spending it), warp2/train/
@@ -80,11 +80,11 @@ from warp2.settings import number
 from warp2.util import canonical, now_iso
 
 # How many rounds one unchanged corpus is allowed before it is finished with.
-ROUNDS_PER_CORPUS = number("WARP2_ROUNDS_PER_CORPUS", 4, minimum=1)
+ROUNDS_PER_CORPUS = number("WARP3_ROUNDS_PER_CORPUS", 4, minimum=1)
 
 # How far a proved adapter may be carried before the next round starts over
 # from the base. Think-Prune-Train's peak.
-CARRY_ROUNDS = number("WARP2_CARRY_ROUNDS", 3, minimum=0)
+CARRY_ROUNDS = number("WARP3_CARRY_ROUNDS", 3, minimum=0)
 
 # What the record calls these. One spelling, here.
 PRINT_AT = "corpus_print"
@@ -102,7 +102,7 @@ CARRY_BENCH_AT = "carry_benchmark"
 # are mean-normalised to 1.0, so two decimal places is a hundredth of an
 # average example: far below what a mistake does to a file (it multiplies by
 # up to four), and far above what 72-hour decay does in an hour.
-WEIGHT_PLACES = number("WARP2_CYCLE_WEIGHT_PLACES", 2, minimum=0)
+WEIGHT_PLACES = number("WARP3_CYCLE_WEIGHT_PLACES", 2, minimum=0)
 
 
 def _digest(said) -> str:

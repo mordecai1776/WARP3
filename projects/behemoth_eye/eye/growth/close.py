@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/growth/close.py
+# WARP3/projects/behemoth_eye/eye/growth/close.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/growth/close.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/growth/close.py
 #  Used by   : eye/growth/gaps.py (`close_gaps` — which models are one
 #              concept held twice), eye/growing.py (the merge, tried through
 #              the creation cycle), eye/tests/test_merging.py.

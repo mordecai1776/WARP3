@@ -1,7 +1,7 @@
-# WARP2/warp2/train/closeness.py
+# WARP3/warp2/train/closeness.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/closeness.py
+#  Pathway   : WARP3/warp2/train/closeness.py
 #  Used by   : warp2/work/side/turns.py (which training step goes next),
 #              warp2/train/tests/test_closeness.py.
 #  Uses      : nothing.

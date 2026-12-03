@@ -1,7 +1,7 @@
-# WARP2/warp2/train/tests/test_block_analyzer.py
+# WARP3/warp2/train/tests/test_block_analyzer.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/tests/test_block_analyzer.py
+#  Pathway   : WARP3/warp2/train/tests/test_block_analyzer.py
 #  Used by   : pytest.
 #  Uses      : warp2/train/block_analyzer.py, warp2/train/training_blocks.py.
 #  Description:

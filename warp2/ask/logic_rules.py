@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/logic_rules.py
+# WARP3/warp2/ask/logic_rules.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/logic_rules.py
+#  Pathway   : WARP3/warp2/ask/logic_rules.py
 #  Used by   : warp2/ask/logic_learning.py (LogicProver.prove_logic_for and
 #              proof_source — the proof for a rule topic), warp2/work/side/
 #              logic.py (LogicStep._backed — RuleProofs.covers), warp2/ask/

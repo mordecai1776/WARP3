@@ -1,6 +1,6 @@
-# WARP2/projects/centering_image/tests/test_a_finished_reader_does_not_wait_for_stream_close.py
+# WARP3/projects/centering_image/tests/test_a_finished_reader_does_not_wait_for_stream_close.py
 #
-#  Pathway   : WARP2/projects/centering_image/tests/test_a_finished_reader_does_not_wait_for_stream_close.py
+#  Pathway   : WARP3/projects/centering_image/tests/test_a_finished_reader_does_not_wait_for_stream_close.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : projects/centering_image/reader_call.py (ask); stdlib json, pytest.
 #  Description: a completed model reply returns without waiting for the HTTP stream to close.

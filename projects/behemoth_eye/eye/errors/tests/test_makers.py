@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/errors/tests/test_makers.py
+# WARP3/projects/behemoth_eye/eye/errors/tests/test_makers.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/errors/tests/test_makers.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/errors/tests/test_makers.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : eye/errors/makers.py; numpy.
 #  Description:

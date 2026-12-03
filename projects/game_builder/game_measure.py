@@ -1,7 +1,7 @@
-# WARP2/projects/game_builder/game_measure.py
+# WARP3/projects/game_builder/game_measure.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/game_builder/game_measure.py
+#  Pathway   : WARP3/projects/game_builder/game_measure.py
 #  Used by   : warp2/work/side/games.py (one made game measured a turn, when
 #              its file changed), projects/game_builder/game_choice.py (a
 #              variant is kept when it measures as well as what it came from),

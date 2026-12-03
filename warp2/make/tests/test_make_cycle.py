@@ -1,7 +1,7 @@
-# WARP2/warp2/make/tests/test_make_cycle.py
+# WARP3/warp2/make/tests/test_make_cycle.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/make/tests/test_make_cycle.py
+#  Pathway   : WARP3/warp2/make/tests/test_make_cycle.py
 #  Used by   : the test suite.
 #  Uses      : warp2/make/*, warp2/models/worker.py, warp2/parts/builder.py,
 #              warp2/store/store.py, warp2/research/need.py.
@@ -110,7 +110,7 @@ def test_a_new_file_goes_through_every_level_and_comes_out_whole(tmp_path):
     try:
         said = _run(cycle)
         code = said[-1]["files"]["projects/demo/hold.py"]
-        assert "return max(1, number)" in code and code.startswith("# WARP2/projects/demo/hold.py")
+        assert "return max(1, number)" in code and code.startswith("# WARP3/projects/demo/hold.py")
         levels = [row["level"] for row in Lessons(tmp_path / "state").rows() if row["passed"]]
         assert levels == ["task", "plan", "breakdown", "part"]
         assert len(Library(tmp_path / "state").rows()) == 4

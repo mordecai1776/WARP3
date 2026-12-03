@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/tensegrity/level.py
+# WARP3/projects/behemoth_eye/eye/tensegrity/level.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/tensegrity/level.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/tensegrity/level.py
 #  Used by   : tensegrity/trainer.py (plan), tensegrity/field_map.py
 #              (response); eye/tests.
 #  Uses      : torch.

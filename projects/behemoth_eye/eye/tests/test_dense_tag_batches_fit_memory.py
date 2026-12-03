@@ -1,5 +1,5 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_dense_tag_batches_fit_memory.py
-# Pathway   : WARP2/projects/behemoth_eye/eye/tests/test_dense_tag_batches_fit_memory.py
+# WARP3/projects/behemoth_eye/eye/tests/test_dense_tag_batches_fit_memory.py
+# Pathway   : WARP3/projects/behemoth_eye/eye/tests/test_dense_tag_batches_fit_memory.py
 # Used by   : pytest.
 # Uses      : eye/tags.py, eye/step_room.py, eye/heads/shapes.py, eye/ladder/looks.py; torch.
 # Description: dense same-name tags must fit the pair workspace and changing free memory must not skip looks.

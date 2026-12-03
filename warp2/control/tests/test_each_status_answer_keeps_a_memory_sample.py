@@ -1,7 +1,7 @@
-# WARP2/warp2/control/tests/test_each_status_answer_keeps_a_memory_sample.py
+# WARP3/warp2/control/tests/test_each_status_answer_keeps_a_memory_sample.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/control/tests/test_each_status_answer_keeps_a_memory_sample.py
+#  Pathway   : WARP3/warp2/control/tests/test_each_status_answer_keeps_a_memory_sample.py
 #  Used by   : CHECK_FIXES.bat.
 #  Uses      : warp2/control/status.py, warp2/control/memory_samples.py,
 #              warp2/control/files.py.
@@ -34,7 +34,7 @@ def _found(now):
     return {"when": "2026-10-29 10:06:57", "memory_free_mb": 6012, "commit_free_mb": 7810,
             "workload": {"runner": {"pid": 24968, "fresh": True, "alive": True}},
             "python": [{"pid": 24968, "parent": 25288, "started": int(now) - 3600, "private_mb": 5648,
-                        "working_mb": 106, "command": "C:\\Python311\\python.exe -B -m warp2.control.preflight C:\\WARP2"},
+                        "working_mb": 106, "command": "C:\\Python311\\python.exe -B -m warp2.control.preflight C:\\WARP3"},
                        {"pid": 18444, "parent": 24968, "started": None, "private_mb": 1289, "working_mb": 153,
                         "command": "C:\\Python311\\python.exe C:\\Temp\\tmpor\\look.py C:\\Temp\\x"}]}
 

@@ -1,7 +1,7 @@
-# WARP2/warp2/train/tests/test_readers_stop_when_the_turn_ends.py
+# WARP3/warp2/train/tests/test_readers_stop_when_the_turn_ends.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/tests/test_readers_stop_when_the_turn_ends.py
+#  Pathway   : WARP3/warp2/train/tests/test_readers_stop_when_the_turn_ends.py
 #  Used by   : pytest and CHECK_FIXES.bat.
 #  Uses      : warp2.train.dataset_curator (DatasetCurator.curate_and_filter_media),
 #              projects.behemoth_eye.eye.turn_clock (turn), PIL.

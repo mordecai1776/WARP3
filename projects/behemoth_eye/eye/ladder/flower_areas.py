@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/ladder/flower_areas.py
+# WARP3/projects/behemoth_eye/eye/ladder/flower_areas.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/ladder/flower_areas.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/ladder/flower_areas.py
 #  Used by   : eye/ladder/tests/test_flower_areas.py (first; the Eye's reading
 #              and drawing next, once Andrew has seen what it makes).
 #  Uses      : numpy; (stdlib) math.

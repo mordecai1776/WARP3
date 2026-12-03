@@ -1,23 +1,35 @@
-# WARP2/warp2/app/window.py
+# WARP3/warp2/app/window.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/app/window.py
+#  Pathway   : WARP3/warp2/app/window.py
 #  Used by   : warp2/app/main.py.
 #  Uses      : qfluentwidgets (FluentWindow, navigation), warp2/app/feed.py,
-#              warp2/app/pages/*.py (with pages/improving.py — is it
-#              improving), warp2/app/capabilities.py (a tab for each
+#              warp2/app/lean/parts.py (every page, made only when shown),
+#              warp2/app/lean/slot.py (a page's place in the menu, holding it
+#              only while shown), warp2/app/capabilities.py (a tab for each
 #              capability), warp2/app/parts/now_view.py (what it is doing now,
-#              down the right, on every tab).
+#              down the right, on every tab), warp2/app/parts/worker.py,
 #              warp2/app/one_window.py (one window: a newer one replaces it).
 #  Description:
-#    The one window: a Fluent side menu down the left, every page in the
-#    middle, what the warp is doing now always in view down the right, one
-#    feed reading the machine for all of them. Every capability has its own
-#    tab under Capabilities, and a new one appears when the warp grows one.
-#    Each page is told of every new reading and draws it only while showing.
+#    The one window: a Fluent side menu down the left with every page, the
+#    page in the middle, what the warp is doing now always in view down the
+#    right, one feed reading the machine for all of them. Every capability
+#    has its own tab under Capabilities, and a new one appears when the warp
+#    grows one.
+#    LEAN (BUILD_LOG 1642c): every page and every capability's tab is in the
+#    menu from the start, but each is only a small empty slot until it is
+#    shown; the page is made when its tab is shown and let go when another is
+#    - so the window holds one page at a time, not all of them (it made every
+#    page at start: 2,210 widgets on a scratch workspace, 7.4 GB private on
+#    the real one, 2026-11-09).
 #  User intention (Andrew, 2026-09-25): "remake the gui parts into one window".
 #    2026-11-09 (BUILD_LOG 1480): "lets get rid of the eye in use now" - the
 #    Eye's in-use panel is no longer carried down the right.
+#    2026-11-14 12:41: "change it to be leaner and use less resources ... have
+#    it be able open up all the parts that it has in it and that way we get
+#    the best of both worlds"; 13:23, of the bare window of 1640c: "the
+#    windows dont work it needs more info in it and it needs to look a lot
+#    better" - the one window back, lean inside.
 # ============================================================================
 from __future__ import annotations
 
@@ -25,80 +37,35 @@ from PySide6.QtCore import QSize
 from qfluentwidgets import FluentIcon, FluentWindow, InfoBar, InfoBarPosition, NavigationItemPosition
 
 from warp2.app.feed import Feed
+from warp2.app.lean.parts import PARTS, capability
+from warp2.app.lean.slot import PageSlot
 
-def pages() -> tuple:
-    """Every page, in the order of the side menu — (key, class, icon, name, at the bottom).
 
-    Intention: the classes named by import, not by a string, so what the
-    window opens is what the tree can see it opens (the tree-discipline test,
-    2026-09-25). Imported here, when the window is made, not when this module
-    is read.
-    """
-    from warp2.app.pages.capabilities import CapabilitiesPage
-    from warp2.app.pages.connections import ConnectionsPage
-    from warp2.app.pages.structure import StructurePage
-    from warp2.app.pages.chat import ChatPage
-    from warp2.app.pages.eye_tree import EyeTreePage
-    from warp2.app.pages.games import GamesPage
-    from warp2.app.pages.improving import ImprovingPage
-    from warp2.app.pages.home import HomePage
-    from warp2.app.pages.knowledge import KnowledgePage
-    from warp2.app.pages.make import MakePage
-    from warp2.app.pages.models import ModelsPage
-    from warp2.app.pages.pictures import PicturesPage
-    from warp2.app.pages.problems import ProblemsPage
-    from warp2.app.pages.system import SystemPage
-    from warp2.app.pages.webs import WebsPage
-    from warp2.app.pages.work import WorkPage
-    # Intention (Andrew, 2026-10-02: "clean it up more"): Activity and
-    # Projects are gone from the menu — Activity repeated Home's last actions,
-    # the capability tabs and the right panel; Projects repeated the holdings
-    # tile and the chat's project list (its tile now opens Code structure).
-    # Their files are in archive/2026-10-02_gui_clean_up/. The two code pages
-    # sit at the bottom, with the developer's tools.
-    return (
-        ("home", HomePage, FluentIcon.HOME, "Home", False),
-        # Intention (Andrew, 2026-10-16): "I want to know if the entire system's
-        # improving as a whole" — the answer, second only to Home.
-        ("improving", ImprovingPage, getattr(FluentIcon, "SPEED_HIGH", FluentIcon.INFO), "Is it improving?", False),
-        ("chat", ChatPage, FluentIcon.CHAT, "Chat", False),
-        ("capabilities", CapabilitiesPage, FluentIcon.APPLICATION, "Capabilities", False),
-        ("connections", ConnectionsPage, getattr(FluentIcon, "WIFI", FluentIcon.SYNC), "Communications & connections", False),
-        ("work", WorkPage, FluentIcon.CHECKBOX, "Work", False),
-        ("models", ModelsPage, FluentIcon.ROBOT, "Models", False),
-        ("eye_tree", EyeTreePage, FluentIcon.VIEW, "Eye tree", False),
-        ("knowledge", KnowledgePage, FluentIcon.IOT, "Knowledge", False),
-        ("webs", WebsPage, FluentIcon.TILES, "Webs & tags", False),
-        ("make", MakePage, FluentIcon.DEVELOPER_TOOLS, "Make cycle", False),
-        ("problems", ProblemsPage, FluentIcon.INFO, "Problems", False),
-        ("pictures", PicturesPage, FluentIcon.PHOTO, "Pictures", False),
-        ("games", GamesPage, FluentIcon.GAME, "Games", False),
-        ("structure", StructurePage, FluentIcon.CODE, "Code structure", True),
-        ("system", SystemPage, FluentIcon.APPLICATION, "System map", True),
-    )
+def icon(name: str):
+    """Intention: a Fluent icon by its name; the application icon when this version of the library has no such one."""
+    return getattr(FluentIcon, name, FluentIcon.APPLICATION)
 
 
 class WarpWindow(FluentWindow):
-    """Everything a person sees of WARP2, in one window."""
+    """Everything a person sees of WARP3, in one window - each page made only while it is shown."""
 
     def __init__(self, root, state) -> None:
-        """Intention: the feed started and every page made and put in the side menu."""
+        """Intention: the feed started, every page's slot put in the side menu, the first page shown."""
         super().__init__()
-        self.setWindowTitle("WARP2")
+        self.setWindowTitle("WARP3")
         self.resize(QSize(1440, 920))
         self.setMinimumSize(QSize(1000, 680))
         self.feed = Feed(root, state)
         self.pages: dict = {}
-        for key, made_by, icon, words, bottom in pages():
-            page = made_by(self.feed)
-            self.pages[key] = page
-            self.addSubInterface(page, icon, words,
+        for key, words, _holds, icon_name, bottom, maker in PARTS:
+            slot = PageSlot(key, maker, self.feed, self.openers())
+            self.pages[key] = slot
+            self.addSubInterface(slot, icon(icon_name), words,
                                  NavigationItemPosition.BOTTOM if bottom else NavigationItemPosition.TOP)
-            self.feed.snapshot.connect(page.take)
         self.navigationInterface.setExpandWidth(220)
         # Intention: EVERY CAPABILITY ITS OWN TAB, under Capabilities, and a new
         # one added the moment the record shows a new capability (Andrew,
-        # 2026-09-25: "make new tabs when it grows a capability").
+        # 2026-09-25: "make new tabs when it grows a capability") - each a slot too.
         from warp2.app.capabilities import Capabilities
         self.capabilities = Capabilities(root, state)
         self.cap_pages: dict = {}
@@ -110,14 +77,12 @@ class WarpWindow(FluentWindow):
         from warp2.app.parts.now_view import NowView
         self.now = NowView(self.feed)
         self.widgetLayout.addWidget(self.now)
-        for opener in (self.now, self.pages["capabilities"], self.pages["home"]):
-            opener.open_cap = self.open_cap
-        for key in ("home", "capabilities", "chat"):
-            self.pages[key].open_page = self.open_page
+        self.now.open_cap = self.open_cap
         self.feed.trouble.connect(self._trouble)
         self._troubled = ""
         self._pending_cap = None
         self.reload_requested = False
+        self.stackedWidget.currentChanged.connect(lambda _index: self._shown())
         # Intention: ONE WINDOW (Andrew: "one launcher, one window"): this
         # window claims it, and a newer window's claim closes this one
         # (warp2/app/one_window.py). Seen 2026-10-24: three windows at once.
@@ -128,16 +93,71 @@ class WarpWindow(FluentWindow):
         self._gui_root = self.feed.root
         self._gui_reload_flag = self.feed.state / "locks" / "gui_reload.flag"
         self._gui_snapshot = self._gui_source_snapshot()
+        self._checking_reload = False
+        self._last_source_scan = 0.0
         from PySide6.QtCore import QTimer
         self._reload_timer = QTimer(self)
         self._reload_timer.setInterval(2000)
         self._reload_timer.timeout.connect(self._poll_reload)
         self._reload_timer.start()
+        # Intention (BUILD_LOG 2549; Andrew, 2026-12-02 22:19: "why is the gui still freezing up"): the window keeps
+        # its own record of when it froze, for how long, and where its thread was (warp2/app/ui_stall.py) -
+        # started once for the application, so a window made again on a reload does not start a second.
+        try:
+            from PySide6.QtWidgets import QApplication
+            from warp2.app.ui_stall import keep_watch
+            keep_watch(QApplication.instance(), self.feed.state)
+        except Exception as trouble:  # noqa: BLE001 - a watch that cannot start must never stop the window
+            from warp2.record.swallowed import noted
+            noted("warp2/app/window.py:WarpWindow.ui_stall", trouble)
+            # Intention: and said where it can be read from outside the window - the log above goes to a console
+            # nobody reads, and a watch that silently did not start looks exactly like a window that never froze.
+            try:
+                import traceback
+                said = self.feed.state / "diagnostics" / "ui_stall_could_not_start.txt"
+                said.parent.mkdir(parents=True, exist_ok=True)
+                said.write_text(traceback.format_exc(), encoding="utf-8")
+            except OSError as unsaid:
+                noted("warp2/app/window.py:WarpWindow.ui_stall.said", unsaid)
+        # Intention (BUILD_LOG 2551; Andrew, 2026-12-02 22:52: "Let's have the window take first priority"): the
+        # window puts itself first for the processor, the disk and memory (warp2/room/priority.py). Measured
+        # that night: it ran below normal with low disk priority, the same as the runner it watches.
+        try:
+            from warp2.room.priority import window_first
+            window_first()
+        except Exception as trouble:  # noqa: BLE001 - a standing that cannot be set must never stop the window
+            from warp2.record.swallowed import noted
+            noted("warp2/app/window.py:WarpWindow.window_first", trouble)
         self.feed.start()
+        self._shown()
         self._grow({})
 
+    def openers(self) -> dict:
+        """Intention: {name a page uses: what it does here} - a page that opens another page or a capability's tab."""
+        return {"open_page": self.open_page, "open_cap": self.open_cap}
+
+    def slots(self) -> list:
+        """Intention: every page's and every capability's slot."""
+        return list(self.pages.values()) + list(self.cap_pages.values())
+
+    def _shown(self) -> None:
+        """Intention: the page now shown is made (if it is not); every other page is let go - one page held at a
+        time."""
+        current = self.stackedWidget.currentWidget()
+        for slot in self.slots():
+            if slot is current:
+                slot.fill()
+            else:
+                slot.empty()
+
+    def page(self, key: str):
+        """Intention: the page made in a slot now, or None - for a caller that needs the page itself."""
+        slot = self.pages.get(key) or self.cap_pages.get(key)
+        return slot.page if slot is not None else None
+
     def _gui_source_snapshot(self) -> tuple:
-        """Intention: deterministic mtime/size fingerprint of GUI, seed, and golem source files so code changes trigger a live GUI reload."""
+        """Intention: deterministic mtime/size fingerprint of GUI, seed, and golem source files so code changes
+        trigger a live GUI reload."""
         found = []
         for sub in ("warp2/app", "warp2/seed", "warp2/golem"):
             folder = self._gui_root / sub
@@ -148,7 +168,7 @@ class WarpWindow(FluentWindow):
                     continue
                 try:
                     stat = path.stat()
-                except OSError:
+                except OSError:  # fault: ok a file that went between the listing and the look is not in the print
                     continue
                 found.append((path.relative_to(self._gui_root).as_posix(), stat.st_mtime_ns, stat.st_size))
         return tuple(found)
@@ -158,26 +178,47 @@ class WarpWindow(FluentWindow):
         if self._gui_reload_flag.exists():
             try:
                 self._gui_reload_flag.unlink(missing_ok=True)
-            except OSError:
-                pass
+            except OSError as exc:
+                self._trouble(f"the reload flag could not be taken down: {exc}")
             return True
         current = self._gui_source_snapshot()
-        if self._gui_snapshot and current and current != self._gui_snapshot:
-            return True
-        return False
+        return bool(self._gui_snapshot and current and current != self._gui_snapshot)
+
+    def _on_gui_snapshot(self, current: tuple) -> None:
+        """Intention: finish an off-thread source scan and trigger reload only if GUI source files changed."""
+        self._checking_reload = False
+        if not self.reload_requested and self._gui_snapshot and current and current != self._gui_snapshot:
+            self.reload_requested = True
+            self._reload_timer.stop()
+            self.close()
 
     def _poll_reload(self) -> None:
-        """Intention: every 2 seconds, close if a newer window has claimed the one window; else check for GUI code edits or gui_reload.flag and trigger an in-place window rebuild."""
+        """Intention: every 2 seconds, close if a newer window claimed the one window or gui_reload.flag was raised;
+        scan source mtimes off the UI thread at most once every 10 seconds so the window never stutters."""
+        import time
         if not self.reload_requested and not self.replaced and self.one.replaced():
             self.replaced = True
             self._reload_timer.stop()
             self.close()
             return
-        if self.reload_requested or not self._check_gui_reload():
+        if self.reload_requested:
             return
-        self.reload_requested = True
-        self._reload_timer.stop()
-        self.close()
+        if self._gui_reload_flag.exists():
+            try:
+                self._gui_reload_flag.unlink(missing_ok=True)
+            except OSError as exc:
+                self._trouble(f"the reload flag could not be taken down: {exc}")
+            self.reload_requested = True
+            self._reload_timer.stop()
+            self.close()
+            return
+        now = time.monotonic()
+        if not self._checking_reload and (now - self._last_source_scan) >= 10.0:
+            self._checking_reload = True
+            self._last_source_scan = now
+            from warp2.app.parts.worker import later
+            later(self._gui_source_snapshot, self._on_gui_snapshot,
+                  lambda _w: setattr(self, "_checking_reload", False))
 
     def _grow(self, _snapshot: dict) -> None:
         """Intention: read capabilities off the window's thread and add a tab for each new one."""
@@ -189,36 +230,34 @@ class WarpWindow(FluentWindow):
         later(self.capabilities.all, self._add_caps, lambda _w: setattr(self, "_growing", False))
 
     def _add_caps(self, caps: list) -> None:
-        """Intention: a tab for each new capability, under Capabilities, with its kind's icon."""
-        from warp2.app.pages.capability import CapabilityPage
+        """Intention: a tab for each new capability, under Capabilities, with its kind's icon - a slot, made when
+        shown."""
         self._growing = False
         icons = {"step": FluentIcon.SYNC, "phase": FluentIcon.CALENDAR, "work": FluentIcon.CHECKBOX,
                  "running": FluentIcon.SETTING, "project": FluentIcon.CODE, "golem": FluentIcon.ROBOT}
         for cap in caps:
             if cap["key"] in self.cap_pages:
                 continue
-            page = CapabilityPage(self.feed, cap)
-            self.cap_pages[cap["key"]] = page
-            self.addSubInterface(page, icons.get(cap["kind"], FluentIcon.APPLICATION), cap["name"],
+            slot = PageSlot(f"cap:{cap['key']}", capability(cap), self.feed, self.openers())
+            self.cap_pages[cap["key"]] = slot
+            self.addSubInterface(slot, icons.get(cap["kind"], FluentIcon.APPLICATION), cap["name"],
                                  NavigationItemPosition.TOP, parent=self.pages["capabilities"])
-            self.feed.snapshot.connect(page.take)
-            page.take(self.feed.last)
         if self._pending_cap in self.cap_pages:
             key, self._pending_cap = self._pending_cap, None
             self.switchTo(self.cap_pages[key])
 
     def open_cap(self, key: str) -> None:
         """Intention: a capability's own tab brought to the front."""
-        page = self.cap_pages.get(key)
-        if page is not None:
+        slot = self.cap_pages.get(key)
+        if slot is not None:
             self._pending_cap = None
-            self.switchTo(page)
+            self.switchTo(slot)
         else:
             self._pending_cap = key
             self._grow({})
 
     def open_page(self, key: str) -> None:
-        """Intention: a holding opens its existing page in the one window."""
+        """Intention: a holding opens its page in the one window."""
         if key in self.pages:
             self.switchTo(self.pages[key])
 
@@ -227,15 +266,17 @@ class WarpWindow(FluentWindow):
         if words == self._troubled:
             return
         self._troubled = words
-        InfoBar.warning("Could not read the machine", words[:300], duration=6000,
+        InfoBar.warning("Could not read the machine", words, duration=6000,
                         position=InfoBarPosition.TOP_RIGHT, parent=self)
 
     def closeEvent(self, event) -> None:
-        """Intention: a Nexus point window cannot be closed unless the user explicitly asks for it (or it is hot-reloading in place, or a newer window replaced it)."""
+        """Intention: a Nexus point window cannot be closed unless the user explicitly asks for it (or it is
+        hot-reloading in place, or a newer window replaced it)."""
         import os
         import time
-        closed_mark = self.feed.state / "locks" / ".." / "control" / "window.closed_by_user"
-        if not self.reload_requested and not getattr(self, "replaced", False) and "PYTEST_CURRENT_TEST" not in os.environ and not closed_mark.exists():
+        closed_mark = self.feed.state / "control" / "window.closed_by_user"
+        if not self.reload_requested and not getattr(self, "replaced", False) \
+                and "PYTEST_CURRENT_TEST" not in os.environ and not closed_mark.exists():
             from PySide6.QtWidgets import QMessageBox
             ans = QMessageBox.question(
                 self,
@@ -251,10 +292,9 @@ class WarpWindow(FluentWindow):
             try:
                 closed_mark.parent.mkdir(parents=True, exist_ok=True)
                 closed_mark.write_text(f"closed by user at {time.strftime('%Y-%m-%d %H:%M:%S')}\n", encoding="utf-8")
-            except OSError:
-                pass
-        for page in self.pages.values():
-            if hasattr(page, "close_page"):
-                page.close_page()
+            except OSError as exc:
+                self._trouble(f"could not note that the window was closed: {exc}")
+        for slot in self.slots():
+            slot.empty()
         self.feed.close()
         super().closeEvent(event)

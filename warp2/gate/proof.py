@@ -1,7 +1,7 @@
-# WARP2/warp2/gate/proof.py
+# WARP3/warp2/gate/proof.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/gate/proof.py
+#  Pathway   : WARP3/warp2/gate/proof.py
 #  Used by   : the loop, which is how a `test` unit is actually closed; the
 #              store, which holds the `verified_by` fact this writes.
 #  Uses      : warp2/gate/{contracts,guard}.py (a test is judged before it is
@@ -40,7 +40,7 @@ from warp2.util import now_iso, sha256_hex
 # How long a verification run may take before it is cancelled. A test that
 # cannot finish is not a test that failed — it is its own outcome, and it is
 # recorded as one.
-TIMEOUT_SECONDS = fraction("WARP2_PROOF_TIMEOUT_SECONDS", 60.0, minimum=1.0)
+TIMEOUT_SECONDS = fraction("WARP3_PROOF_TIMEOUT_SECONDS", 60.0, minimum=1.0)
 
 PASSED = "passed"
 FAILED = "failed"
@@ -171,7 +171,7 @@ class Proof:
         with bytecode.honest_cache(dict(os.environ)) as env, tempfile.TemporaryDirectory(prefix="warp2-proof-capture-") as captures:
             # Intention: synthetic proof cascades never enter the live archive,
             # including checks outside the main tree's pytest configuration.
-            env["WARP2_RAW_CAPTURE_DIR"] = captures
+            env["WARP3_RAW_CAPTURE_DIR"] = captures
             roots = self._importable_roots(artifact_path, test_path, override_root=override_root)
             inherited = [p for p in env.get("PYTHONPATH", "").split(os.pathsep) if p]
             env["PYTHONPATH"] = os.pathsep.join(

@@ -1,7 +1,7 @@
-# WARP2/warp2/train/tests/test_candidate_check.py
+# WARP3/warp2/train/tests/test_candidate_check.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/tests/test_candidate_check.py
+#  Pathway   : WARP3/warp2/train/tests/test_candidate_check.py
 #  Used by   : pytest.
 #  Uses      : warp2/train/candidate_check.py.
 #  Description:

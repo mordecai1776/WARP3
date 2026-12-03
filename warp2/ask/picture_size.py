@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/picture_size.py
+# WARP3/warp2/ask/picture_size.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/picture_size.py
+#  Pathway   : WARP3/warp2/ask/picture_size.py
 #  Used by   : warp2/ask/media.py (extract_visual_subject drops the size words;
 #              make_project_image takes the size), warp2/work/side/asked.py
 #              (reads the size from what was asked).

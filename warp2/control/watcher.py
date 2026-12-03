@@ -1,14 +1,14 @@
-# WARP2/warp2/control/watcher.py
+# WARP3/warp2/control/watcher.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/control/watcher.py
+#  Pathway   : WARP3/warp2/control/watcher.py
 #  Used by   : warp2/control/watcher_service.py (scheduled task) or direct
 #              manual launch through RESTART_WATCHER.bat.
 #  Uses      : warp2/control/files.py, warp2/control/restart.py,
 #              warp2/control/windows.py, warp2/control/status.py (memory and
 #              processes on request), warp2/control/window.py (close the
 #              window on request), warp2/control/bat_request.py (run one of
-#              the WARP2 folder's .bat files on request),
+#              the WARP3 folder's .bat files on request),
 #              warp2/control/window_keeper.py (the window kept open on a
 #              nexus), warp2/control/commands.py (the command lane — a shell
 #              by file for any model with no shell); stdlib faulthandler, os, subprocess, sys,
@@ -22,11 +22,12 @@
 #    changes it starts its newer self and steps aside, so a fix to it does not
 #    need someone at the machine.
 #      Ask:    write state/control/restart.request (empty, or JSON with "why"
-#              and "grace_seconds"); write state/control/status.request for
+#              and "grace_seconds"; include "who" to retain the stated asker,
+#              otherwise identity stays unknown); write state/control/status.request for
 #              memory and processes in state/control/status.json; write
 #              state/control/window.request to close the window.
 #              Write a .bat's name into state/control/bat.request to have the
-#              watcher run that .bat from the WARP2 folder (answer in
+#              watcher run that .bat from the WARP3 folder (answer in
 #              state/control/bat.last.json).
 #    2026-11-02 (BUILD_LOG 1078): on a nexus it keeps the window open
 #    (warp2/control/window_keeper.py), Andrew: "I always want the window
@@ -34,7 +35,7 @@
 #    2026-11-02 (BUILD_LOG 1079): it runs the command lane — a command file
 #    written into state/control/commands/inbox/ is run as its child, ended at
 #    its deadline, and answered in commands/done/ (warp2/control/commands.py).
-#      Run:    python -m warp2.control.watcher <WARP2 folder> [--once]
+#      Run:    python -m warp2.control.watcher <WARP3 folder> [--once]
 #    2026-10-17: it keeps beating while a slow look runs (the process list
 #    for status, the window look, the supervisor's look). Asking for status
 #    took ~40 s on a busy machine with no beat, and watcher_service ends a
@@ -202,7 +203,7 @@ def watch(root: Path, once: bool = False, managed: bool = False) -> int:
         except Exception as exc:
             atomic_write_bytes(files.dir / "status.json",
                                f'{{"failed": "{type(exc).__name__}"}}'.encode())
-        # Intention (Andrew, 2026-11-02: "have the warp run that bat"; BUILD_LOG 1075): a WARP2-folder .bat
+        # Intention (Andrew, 2026-11-02: "have the warp run that bat"; BUILD_LOG 1075): a WARP3-folder .bat
         # named in bat.request is started on its own; the watcher does not wait for it.
         try:
             from warp2.control.bat_request import answer_bat
@@ -236,12 +237,13 @@ def watch(root: Path, once: bool = False, managed: bool = False) -> int:
                 with KeepBeating(files):
                     asked = supervisor.observe(files, WindowsHands())
             except Exception as exc:
-                files.answer({"outcome": "supervisor_failed", "why": f"{type(exc).__name__}: {exc}",
+                files.answer({"outcome": "supervisor_failed", "who": "supervisor",
+                              "why": f"{type(exc).__name__}: {exc}",
                               "when": time.strftime("%Y-%m-%d %H:%M:%S")})
         if asked is not None:
             # A restart request handled by the background watcher is not an
             # instruction to reopen the interactive desktop. The GUI is
-            # launched only by the user's explicit WARP2.bat action.
+            # launched only by the user's explicit WARP3.bat action.
             if not asked.get("automatic"):
                 asked.setdefault("background", True)
             files.beat_now("restarting")
@@ -262,7 +264,8 @@ def watch(root: Path, once: bool = False, managed: bool = False) -> int:
                 with KeepBeating(files, "restarting"):
                     Restart(root, files.state, WindowsHands(), sleep=beating_sleep).run(asked)
             except Exception as exc:
-                files.answer({"outcome": "failed", "why": f"{type(exc).__name__}: {exc}",
+                files.answer({"outcome": "failed", "who": asked.get("who"),
+                              "why": f"{type(exc).__name__}: {exc}",
                               "when": time.strftime("%Y-%m-%d %H:%M:%S")})
         if once:
             stall.disarm()

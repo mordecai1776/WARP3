@@ -1,7 +1,7 @@
-# WARP2/warp2/integrity/__init__.py
+# WARP3/warp2/integrity/__init__.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/integrity/__init__.py
+#  Pathway   : WARP3/warp2/integrity/__init__.py
 #  Used by   : the loop, which looks at what it just made; the test suite.
 #  Uses      : nothing at import time, by design.
 #  Description:

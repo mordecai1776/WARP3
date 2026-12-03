@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/tensegrity/groups.py
+# WARP3/projects/behemoth_eye/eye/tensegrity/groups.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/tensegrity/groups.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/tensegrity/groups.py
 #  Used by   : tensegrity/trainer.py.
 #  Uses      : torch.
 #  Description:

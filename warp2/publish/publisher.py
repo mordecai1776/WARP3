@@ -1,7 +1,7 @@
-# WARP2/warp2/publish/publisher.py
+# WARP3/warp2/publish/publisher.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/publish/publisher.py
+#  Pathway   : WARP3/warp2/publish/publisher.py
 #  Used by   : warp2/work/side/publish.py (PublishStep), warp2/publish/tests/.
 #  Uses      : warp2/publish/{public_seed,public_place,compromising}.py,
 #              warp2/seed/grow.py (SeedRecord - which seed the warp last grew),

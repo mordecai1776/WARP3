@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/synthetic/converging.py
+# WARP3/projects/behemoth_eye/eye/synthetic/converging.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/synthetic/converging.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/synthetic/converging.py
 #  Used by   : synthetic/__init__.py, eye/eye.py (after each piece is seen),
 #              eye/growing.py (merges tried through the creation cycle),
 #              eye/keeping.py; eye/tests.

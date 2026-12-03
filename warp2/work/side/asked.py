@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/asked.py
+# WARP3/warp2/work/side/asked.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/asked.py
+#  Pathway   : WARP3/warp2/work/side/asked.py
 #  Used by   : warp2/work/side/turns.py.
 #  Uses      : warp2/ask/request_folder.py (the project's request folder),
 #              warp2/ask/taking.py (Taking.where_requests_wait — where it is),
@@ -12,6 +12,7 @@
 #              warp2/ask/waiting.py, warp2/work/side/step.py + shared.py,
 #              warp2/work/side/asked_child.py (the asked picture made in a
 #              child process of its own, 2026-10-08).
+#              warp2/tags/media/pictures.py (is_there, bytes_of - asked of the small form; BUILD_LOG 1596c);
 #  Description:
 #    The loop's side of the image buttons. A picture, a video or a search &
 #    research someone asked for is made here, and a picture someone judged is
@@ -25,15 +26,17 @@
 # ============================================================================
 from __future__ import annotations
 
+import time
 from pathlib import Path
 
 from warp2.settings import number
+from warp2.tags.media import pictures
 from warp2.work.side.step import Step
 from warp2.record.swallowed import noted
 
 # Intention: how many judged pictures one turn learns from. A turn is small on
 # purpose; the rest wait for the next turn, which the cadence spaces by cost.
-FEEDBACK_PER_TURN = number("WARP2_FEEDBACK_PER_TURN", 5, minimum=1)
+FEEDBACK_PER_TURN = number("WARP3_FEEDBACK_PER_TURN", 5, minimum=1)
 
 
 def _requests(shared):
@@ -142,10 +145,10 @@ class AskedImageStep(Step):
         from warp2.work.side.asked_child import AskedInChild
         # Intention: a loop with no request folder to name (a stand-in, a
         # test) runs the body here, as it always did — and so does any run
-        # with WARP2_ASKED_INLINE=1 (tests that check the step's own logic
+        # with WARP3_ASKED_INLINE=1 (tests that check the step's own logic
         # in-process, or a person who wants the old way back).
         import os
-        if os.environ.get("WARP2_ASKED_INLINE") == "1":
+        if os.environ.get("WARP3_ASKED_INLINE") == "1":
             return None
         taking = getattr(getattr(self.shared, "loop", None), "taking", None)
         if taking is None:
@@ -181,12 +184,52 @@ class AskedImageStep(Step):
         raised. The next round is the next turn.
         """
         from warp2.record.stop import Halt
+        # Intention (BUILD_LOG 2479; Andrew's project rule: "nothing is done in chunks"): THE TURN IS WHAT BOUNDS
+        # THIS, NOT THE PICTURE BEING FINISHED. Measured 2026-12-01: this step averaged 8,008 s a turn over 73
+        # turns against the ~900 s its turn was given, and the side lane - 55 steps - took 65 hours to come round,
+        # so the steps at the back of it ran once in two or three days. The loop now goes on only while the turn
+        # has the time one more part has measurably taken. Where it got to is already saved after every part, so
+        # the next turn carries straight on; nothing is lost and nothing is redone.
+        pace = self._pace()
+        began = time.monotonic()
         said = self._one_turn()
         parts = 1
-        while said.get("part") and not said.get("done") and not Halt(self.shared.state).raised():
+        pace.measured(time.monotonic() - began, warming=True)
+        while (said.get("part") and not said.get("done") and not Halt(self.shared.state).raised()
+               and pace.one_more()):
+            began = time.monotonic()
             said = self._one_turn()
             parts += 1
-        return {**said, "parts_this_turn": parts}
+            pace.measured(time.monotonic() - began)
+        self._keep_pace(pace)
+        return {**said, "parts_this_turn": parts, **pace.said()}
+
+    def _pace_file(self):
+        """Intention: where this step's measured pace is kept - beside the requests it works through, so it lives
+        with the work and a child process reads the same file the lane does."""
+        folder = _requests(self.shared)
+        # Intention: RequestFolder keeps its path in `folder`; with no request folder (no project makes pictures,
+        # or a stand-in) the pace lives under the state folder, so a turn always has somewhere to keep it.
+        where = getattr(folder, "folder", None) if folder is not None else None
+        return (Path(where) if where is not None else Path(self.shared.state) / "asked") / "picture_pace.json"
+
+    def _pace(self):
+        """Intention: the pace of one part of a picture, read from what every turn before measured."""
+        from warp2.record.kept_file import read_kept
+        from warp2.work.side.pace import Pace
+        return Pace(read_kept(self._pace_file(), lambda: {}), "seconds_a_part")
+
+    def _keep_pace(self, pace) -> None:
+        """Intention: what this turn measured written back, so the next turn knows the pace before its first part.
+        A pace that cannot be written costs the turn nothing - it is measured again next turn."""
+        from warp2.record.kept_file import write_kept
+        from warp2.record.swallowed import noted
+        try:
+            path = self._pace_file()
+            path.parent.mkdir(parents=True, exist_ok=True)
+            write_kept(path, pace.kept_in)
+        except OSError as trouble:
+            noted("warp2/work/side/asked.py:_keep_pace", trouble)
 
     def _one_turn(self) -> dict:
         """Intention: make it until it passes, show progress in the thread, and mark handled when done."""
@@ -444,7 +487,6 @@ class ImageFeedbackStep(Step):
 
     def body(self) -> dict:
         """Intention: a few a turn; a picture that is gone or fails is marked, never retried for ever."""
-        from pathlib import Path
         from warp2.ask.media import train_on_image
         folder = _requests(self.shared)
         if not folder:
@@ -455,7 +497,7 @@ class ImageFeedbackStep(Step):
         learned = []
         for path, row in waiting:
             picture = str(row.get("path") or "")
-            if not Path(picture).is_file():
+            if not pictures.is_there(picture):
                 folder.handled(path, {"trained": False, "why": "the picture is gone"})
                 continue
             try:

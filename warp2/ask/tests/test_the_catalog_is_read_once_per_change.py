@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/tests/test_the_catalog_is_read_once_per_change.py
+# WARP3/warp2/ask/tests/test_the_catalog_is_read_once_per_change.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/tests/test_the_catalog_is_read_once_per_change.py
+#  Pathway   : WARP3/warp2/ask/tests/test_the_catalog_is_read_once_per_change.py
 #  Used by   : pytest.
 #  Uses      : warp2/ask/image_asks.py (_catalog_image).
 #  Description:

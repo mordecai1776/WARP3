@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/relations/link.py
+# WARP3/projects/behemoth_eye/eye/relations/link.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/relations/link.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/relations/link.py
 #  Used by   : eye/eye.py (Eye.concept_link — fed after every cascade that is
 #              not quiet), eye/keeping.py, eye/hierarchy/summary.py (for the
 #              window), eye/tests/test_merging.py.

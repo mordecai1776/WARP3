@@ -1,7 +1,7 @@
-# WARP2/projects/master/curriculum.py
+# WARP3/projects/master/curriculum.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/master/curriculum.py
+#  Pathway   : WARP3/projects/master/curriculum.py
 #  Used by   : projects/master/tests/test_curriculum.py; later, the master's
 #              training loop, which asks this what it is allowed to work on and
 #              how hard it is allowed to try.

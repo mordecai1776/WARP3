@@ -1,7 +1,7 @@
-# WARP2/warp2/gate/tests/test_self_import.py
+# WARP3/warp2/gate/tests/test_self_import.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/gate/tests/test_self_import.py
+#  Pathway   : WARP3/warp2/gate/tests/test_self_import.py
 #  Used by   : pytest (run_tests.py, RUN_TESTS.bat).
 #  Uses      : warp2/gate/self_import.py, warp2/gate/mend.py,
 #              warp2/gate/contracts.py, warp2/models/worker.py.

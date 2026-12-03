@@ -1,7 +1,7 @@
-# WARP2/warp2/parts/from_siblings.py
+# WARP3/warp2/parts/from_siblings.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/parts/from_siblings.py
+#  Pathway   : WARP3/warp2/parts/from_siblings.py
 #  Used by   : warp2/parts/builder.py (PartsBuilder._part — tried after code's
 #              own simple bodies and before any model is asked).
 #  Uses      : warp2/parts/patterns.py (Patterns.by_sig — every definition

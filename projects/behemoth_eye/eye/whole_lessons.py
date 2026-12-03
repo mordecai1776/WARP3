@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/whole_lessons.py
+# WARP3/projects/behemoth_eye/eye/whole_lessons.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/whole_lessons.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/whole_lessons.py
 #  Used by   : eye/warp_pictures.py (train_example: every picture taught to
 #              its subject is taught as all it is not, too).
 #  Uses      : eye/eye.py (Eye.lesson, Eye.teach), eye/concepts.py

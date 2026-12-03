@@ -1,26 +1,28 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_the_eyes_own_files_are_read_from_the_tensor_book.py
+# WARP3/projects/behemoth_eye/eye/tests/test_the_eyes_own_files_are_read_from_the_tensor_book.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/tests/test_the_eyes_own_files_are_read_from_the_tensor_book.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/tests/test_the_eyes_own_files_are_read_from_the_tensor_book.py
 #  Used by   : pytest.
 #  Uses      : eye/keeping.py, eye/warp_eye.py (_atomic_torch),
 #              eye/held_small/{door,same}.py, eye/eye.py; torch.
 #  Description:
 #    Proves that the Eye's own files - eye.pt, the master and activation
 #    layers held apart, and the torch files the warp's Eye writes beside
-#    them - are kept small in the same book as the pairs and read from there:
-#      - saving writes a small form beside eye.pt and beside each layer held
-#        apart; loading reads them from the book, and the Eye that comes back
-#        is the Eye its files give;
-#      - eye.pt written under a temporary name and moved into place (as the
-#        warp's Eye writes it) is found by its small form after the move;
+#    them - are kept ONLY small, in the same book as the pairs, and read
+#    from there (2026-11-21: the Eye runs from its book alone):
+#      - saving writes a small form for eye.pt and for each layer held apart
+#        and no .pt file at all; loading reads the Eye from the book, and it
+#        is the Eye that was saved;
+#      - a save asked for under a temporary name is kept under the final
+#        name, with nothing left at the temporary one;
 #      - a file written by something that did not come through the door is
 #        read from the file, never from an older small form;
-#      - one of the warp Eye's own torch files written with `_atomic_torch`
-#        reads back from the book exactly as its file reads.
+#      - one of the warp Eye's own torch files kept with `_atomic_torch`
+#        reads back from the book exactly as it was given.
 #  User intention (Andrew, 2026-11-12 09:49): "ok now for the models all of
 #    them". 09:09: "all of them stored and working from the dehydrated tag
-#    form". (BUILD_LOG 1570.)
+#    form". (BUILD_LOG 1570.) 2026-11-21 19:10: "then do so" - the Eye
+#    from its dehydrated book only.
 # ============================================================================
 from __future__ import annotations
 
@@ -55,46 +57,38 @@ def _door(home):
     return door_of(home / keeping.PAIRS)
 
 
-def test_the_eyes_own_file_and_its_layers_held_apart_are_read_from_the_book():
-    """Intention: small forms beside eye.pt and each layer held apart; the Eye from the book is the Eye from its files."""
+def test_the_eyes_own_file_and_its_layers_held_apart_are_kept_only_in_the_book():
+    """Intention: small forms for eye.pt and each layer held apart, no .pt files; the Eye from the book is the Eye."""
     home = _saved()
     assert (home / SMALL / "eye.tags").is_file()
-    for file in keeping.APART.values():
-        if (home / keeping.PAIRS / file).is_file():
-            assert (home / SMALL / (Path(file).stem + ".tags")).is_file(), file
+    assert not list(home.glob("*.pt")) and not list((home / keeping.PAIRS).glob("*.pt"))
     door = _door(home)
     before = door.read_small
     from_book = keeping.load(home / "eye.pt", "cpu")
     assert door.read_small > before
-    for tags in (home / SMALL).glob("*.tags"):
-        tags.rename(tags.with_suffix(".put_aside"))
-    from_files = keeping.load(home / "eye.pt", "cpu")
-    assert parts(keeping.kept(from_files), keeping.kept(from_book)) == ""
-    print("\n  [OK] the Eye's own file and its layers were read from the book, and the Eye is the one its files give")
+    again = keeping.load(home / "eye.pt", "cpu")
+    assert parts(keeping.kept(again), keeping.kept(from_book)) == ""
+    print("\n  [OK] the Eye's own file and its layers were kept only in the book and read back from it")
 
 
-def test_the_eyes_file_written_under_a_temporary_name_is_found_once_moved_into_place():
-    """Intention: the warp's Eye writes eye.pt under a temporary name and moves it into place; the small form kept
-    at the writing is the one read after the move."""
-    import os
+def test_a_save_under_a_temporary_name_is_kept_under_its_final_name():
+    """Intention: an Eye saved under eye.pt.tmp is kept as eye.pt, and nothing is left at either name on disk."""
     home = Path(tempfile.mkdtemp()) / "eye"
     home.mkdir()
     eye = Eye(slots=4, device="cpu")
     eye.concepts.add_synthetic("a", "a test")
     eye.concepts.pairs["a"].pair
     keeping.save(eye, home / "eye.pt.tmp")
-    os.replace(home / "eye.pt.tmp", home / "eye.pt")
     assert (home / SMALL / "eye.tags").is_file()
-    from_book = read_home(home / "eye.pt")
-    from_file = torch.load(home / "eye.pt", weights_only=False, map_location="cpu")
-    assert from_book is not None and parts(from_file, from_book) == ""
-    print("\n  [OK] eye.pt written under a temporary name and moved into place was read from its small form")
+    assert not (home / "eye.pt.tmp").exists() and not (home / "eye.pt").exists()
+    assert read_home(home / "eye.pt") is not None
+    print("\n  [OK] eye.pt saved under a temporary name was kept under its own name, small only")
 
 
 def test_an_eye_file_written_by_something_else_is_read_from_the_file():
     """Intention: an older small form is never used for a file written again without it."""
     home = _saved()
-    saved = torch.load(home / "eye.pt", weights_only=False, map_location="cpu")
+    saved = read_home(home / "eye.pt")
     torch.save(saved, home / "eye.pt")
     door = _door(home)
     before = (door.read_small, door.read_file)
@@ -104,17 +98,16 @@ def test_an_eye_file_written_by_something_else_is_read_from_the_file():
 
 
 def test_one_of_the_warp_eyes_own_torch_files_reads_back_from_the_book():
-    """Intention: what `_atomic_torch` writes is kept small beside it and reads back as the file does."""
+    """Intention: what `_atomic_torch` keeps is held only small and reads back as it was given."""
     from behemoth_eye.eye.warp_eye import _atomic_torch
     home = Path(tempfile.mkdtemp()) / "eye"
     kept = {"rows": [torch.randn(5, 3), torch.arange(4)], "head": {"w": torch.nn.Parameter(torch.randn(2, 2))},
             "note": "kept rows", "count": 7}
     _atomic_torch(home / "pending.pt", kept)
-    assert (home / SMALL / "pending.tags").is_file()
+    assert (home / SMALL / "pending.tags").is_file() and not (home / "pending.pt").exists()
     from_book = read_home(home / "pending.pt")
-    from_file = torch.load(home / "pending.pt", weights_only=False, map_location="cpu")
-    assert from_book is not None and parts(from_file, from_book) == ""
+    assert from_book is not None and parts(kept, from_book) == ""
     for door in list(DOORS.values()):
         door.close()
     DOORS.clear()
-    print("\n  [OK] a torch file of the warp Eye's own came back from the book exactly as from its file")
+    print("\n  [OK] a torch file of the warp Eye's own came back from the book exactly as it was given")

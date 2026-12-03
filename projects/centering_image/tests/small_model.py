@@ -1,7 +1,7 @@
-# WARP2/projects/centering_image/tests/small_model.py
+# WARP3/projects/centering_image/tests/small_model.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/centering_image/tests/small_model.py
+#  Pathway   : WARP3/projects/centering_image/tests/small_model.py
 #  Used by   : the centering_image tests that need a picture model.
 #  Uses      : projects/behemoth_eye/eye/warp_pictures.py (EyePictures);
 #              (stdlib) tempfile, pathlib.

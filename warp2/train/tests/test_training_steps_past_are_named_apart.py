@@ -1,7 +1,7 @@
-# WARP2/warp2/train/tests/test_training_steps_past_are_named_apart.py
+# WARP3/warp2/train/tests/test_training_steps_past_are_named_apart.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/tests/test_training_steps_past_are_named_apart.py
+#  Pathway   : WARP3/warp2/train/tests/test_training_steps_past_are_named_apart.py
 #  Used by   : RUN_TESTS.bat, the start-up tests, the hourly check's tiny runner.
 #  Uses      : stdlib ast, pathlib.
 #  Description:

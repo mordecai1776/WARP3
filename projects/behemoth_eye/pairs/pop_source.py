@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/pairs/pop_source.py
+# WARP3/projects/behemoth_eye/pairs/pop_source.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/pairs/pop_source.py
+#  Pathway   : WARP3/projects/behemoth_eye/pairs/pop_source.py
 #  Used by   : pairs/pop_net.py.
 #  Uses      : pairs/node_birth.py (reset_for_edits — WARP's own, see there);
 #              projects/adaptive_layers_by_attention/src/adaptive_layers

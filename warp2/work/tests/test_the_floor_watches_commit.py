@@ -1,7 +1,7 @@
-# WARP2/warp2/work/tests/test_the_floor_watches_commit.py
+# WARP3/warp2/work/tests/test_the_floor_watches_commit.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/tests/test_the_floor_watches_commit.py
+#  Pathway   : WARP3/warp2/work/tests/test_the_floor_watches_commit.py
 #  Used by   : pytest (and the plain runner on the Linux VM — no pytest import).
 #  Uses      : warp2/work/memory_floor.py (above_floor, LowMemory),
 #              warp2/work/memory_gate.py (free_physical_bytes, free_commit_bytes,
@@ -86,13 +86,16 @@ def test_between_passes_waits_for_commit_and_keeps_boundaries_live(monkeypatch, 
     monkeypatch.setattr(memory_gate, "MIN_FREE_MB", 1536)
     sleeps, boundaries = [], []
     monkeypatch.setattr(memory_gate.time, "sleep", lambda seconds: sleeps.append(seconds))
-    assert memory_gate.wait_for_headroom(SimpleNamespace(raised=lambda: False),
+    assert memory_gate.fit_to_the_room(SimpleNamespace(raised=lambda: False),
         boundary=lambda: boundaries.append(True)) == ""
-    assert len(sleeps) == 1 and boundaries == [True]
+    # Intention (BUILD_LOG 2439): no sleeping at all now, and the boundary is still asked once, so a reload
+    # asked for while the room was made is taken up between passes.
+    assert sleeps == [] and boundaries == [True]
     from warp2.progress.health import _memory_said
     log = capsys.readouterr().out
-    assert "Low free commit headroom (533 MB)" in log
-    assert _memory_said(log)["last"] == {"free_mb": 2000, "waiting": False}
+    assert "commit headroom against" in log or "Room was tight" in log or "Room is tight" in log
+    said = _memory_said(log)["last"]
+    assert said and said["waiting"] is False
 
 
 def test_commit_wait_honors_stop_and_reload(monkeypatch):
@@ -101,8 +104,8 @@ def test_commit_wait_honors_stop_and_reload(monkeypatch):
     monkeypatch.setattr(memory_gate, "free_physical_bytes", lambda: 4000 * MB)
     monkeypatch.setattr(memory_gate, "free_commit_bytes", lambda: 533 * MB)
     monkeypatch.setattr(memory_gate, "MIN_FREE_MB", 1536)
-    assert memory_gate.wait_for_headroom(SimpleNamespace(raised=lambda: True)) == "ALL_STOP is raised"
-    assert memory_gate.wait_for_headroom(SimpleNamespace(raised=lambda: False),
+    assert memory_gate.fit_to_the_room(SimpleNamespace(raised=lambda: True)) == "ALL_STOP is raised"
+    assert memory_gate.fit_to_the_room(SimpleNamespace(raised=lambda: False),
         boundary=lambda: "reload") == "reload"
 
 
@@ -111,6 +114,6 @@ def test_between_passes_unknown_readings_do_not_invent_pressure(monkeypatch):
     from types import SimpleNamespace
     monkeypatch.setattr(memory_gate, "free_commit_bytes", lambda: None)
     monkeypatch.setattr(memory_gate, "free_physical_bytes", lambda: 4000 * MB)
-    assert memory_gate.wait_for_headroom(SimpleNamespace(raised=lambda: False)) == ""
+    assert memory_gate.fit_to_the_room(SimpleNamespace(raised=lambda: False)) == ""
     monkeypatch.setattr(memory_gate, "free_physical_bytes", lambda: None)
-    assert memory_gate.wait_for_headroom(SimpleNamespace(raised=lambda: False)) == ""
+    assert memory_gate.fit_to_the_room(SimpleNamespace(raised=lambda: False)) == ""

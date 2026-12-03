@@ -1,113 +1,153 @@
-# WARP2
+# WARP3
 
-**Path:** `WARP2/README.md`
+**Path:** `WARP3/README.md`
+**Used by:** anyone reading this repository for the first time.
+**Uses:** `docs/CODE_MAP.md` (every package and file, made from the code's own headers), `docs/BUILD_LOG.md`
+(every change, in order), `design/ANDREW_DESIGN.md` (the owner's words), `design/RULES_FOR_EVERY_WORKER.md`.
+**User intention (Andrew, 2026-12-02):** "we need to get the source code in a format a computer science engineer
+can easily read ... make it more visible and understandable."
 
-**Header**
-- *Used by:* every session that works on the rebuild; the launchers, once they exist.
-- *Uses:* `docs/AUDIT_2026_08_27.md` (the evidence this rebuild answers to), `docs/BUILD_LOG.md` (what has actually landed).
-- *Description:* The second warp. Not a copy of `WARP/` and not a refactor of it — a rebuild in which every part must earn its place against measured evidence from the first one. `WARP/` stays untouched and runnable as the reference; nothing is deleted from it.
-- *User intention:* Andrew, 2026-08-27 — *"a new version of the warp… see what is working and what does not and what the most recent research says about every part and slowly work it out one piece at a time testing as we go."* One piece at a time. Research before each piece. Nothing moves on until the current piece passes.
+WARP3 is a research system that runs by itself on one Windows PC with an 8 GB graphics card and 16 GB of memory.
+It keeps a knowledge graph of everything it is asked, reads, builds and measures; it runs small local language and
+picture models; it trains them, and its own vision model ("the Eye"), on its own checked work; and it keeps
+everything it holds in a small exact form it can read back byte for byte. It is one person's research, not a
+product. Numbers on this page were read from the tree on 2026-12-02.
 
----
+## Size
 
-## The rules this rebuild adds
+| | |
+|---|---|
+| Code | 1,724 Python files, about 331,000 lines, in 64 packages |
+| Tests | 1,313 test files |
+| Changes on record | 2,551 numbered entries in `docs/BUILD_LOG.md` |
+| Knowledge graph | about 13.4 million facts (kept outside the repository, in `state/`) |
 
-The four principles (Clean · Adaptive · Smooth · Modular) and the per-file discipline carry over unchanged. The audit adds four more, each answering a measured defect:
+## What runs
 
-1. **Production evidence, or it does not come across.** A part enters WARP2 when a live run has exercised it and the journal shows it. Green tests are necessary, not sufficient — WARP has 105 public symbols that only its own tests ever call.
-2. **The output ledger is the scoreboard.** Built and proven counts are visible at all times. A change is good if that ratio moves. WARP's standing figure: 185 built and 30 proven against 20,172 open.
-3. **Sourcing is bounded by the ability to build.** Work is derived against a budget taken from measured throughput, never against the size of the graph.
-4. **The per-fact cost is designed before anything is stored.** WARP pays ~1.7 KB per tag and 105 GB of state. The storage form is measured against a budget first.
+Five kinds of process, each started and watched by the next one up:
 
-## Starting it
+| Process | Module | What it does |
+|---|---|---|
+| Watcher | `warp2.control.watcher` | Starts the runner when it is missing, takes restart requests, keeps the window open. |
+| Runner | `warp2.control.preflight` then `warp2.run` | Checks the tree (tests and the fault scan must pass), then runs the loop. Holds the graphics card. |
+| Web lane | `warp2.run web` | Research, new questions and dataset search, beside the runner. |
+| Model house | `warp2.house.server` | Holds the local models and answers the other processes. |
+| Window | `warp2.app` | The one window (PySide6): what the warp is doing, the knowledge graph, the Eye, tasks. |
 
-    WARP2.bat                       what is wrong, in one screen
-    ALL_STOP.bat                    stop everything, now
+Spare memory is given to small "odd jobs" (`warp2/room/odd_jobs.py`): mining for smaller forms, keeping files
+small, and side steps that need nothing from the runner.
 
-or, the same thing without the batch files:
+## The loop
 
-    python -m warp2.run doctor      what is wrong
-    python -m warp2.run go --passes 5
-    python -m warp2.run window      one page saying where everything stands
-    python -m warp2.run stop        raise ALL_STOP
-    python -m warp2.run clear       take it down again
+`warp2/work/loop.py`. One pass is one of:
 
-### Giving it something to build
+- **Work** - index the tree, derive what is owed, then build or test one unit (`do_work`). A unit is only closed
+  when the gate (`warp2/gate/`) accepts the artifact against its stated intention and its tests.
+- **A phase** - research reviewed as a task, the knowledge graph wired, self-improvement, or a training round.
+- **Side steps** (`warp2/work/side/`, 60 of them) - upkeep and practice, one turn each: 28 train something (code,
+  logic, maths, chat, the Eye's lessons), the rest keep things (the graph kept small, papers read whole, the seed
+  grown, the judging of what the graph holds).
 
-Nothing happens until a project has **areas**. An area is a sentence saying
-what should exist and what it is for — and that sentence is what the gate
-checks the finished artifact against, so it is worth writing properly.
+What goes next is chosen by measurement, not by a schedule: training by "worst at its job, nearest the front"
+(`warp2/train/worst_first.py`), upkeep by how many of its own usual waits a step has waited.
 
-    python -m warp2.run projects                       what it is building
-    python -m warp2.run projects open APEX the architecture
-    python -m warp2.run projects area APEX "Input Representation" \
-        convert arbitrary modalities into fixed-size representations
-    python -m warp2.run projects propose APEX docs/SOMETHING.md   [--yes]
-    python -m warp2.run projects carry ..\WARP                    (once)
+## The knowledge graph
 
-`propose` reads a document for a sentence saying what is still to be built and
-offers what it finds. It writes nothing without `--yes`.
+`warp2/store/`. Facts are appended to one lane and never edited; a changed value ends the old fact and states a new
+one, so "what did it believe last Tuesday" stays answerable. Every fact carries a grade for how it is known
+(`warp2/tags/grounding.py`: stated by the owner, proven by a test, checked, judged by models, said by one model,
+not known) and that grade, not a typed confidence, is what context and training are weighed by.
 
-### Giving it something to work with
+On top of the facts:
 
-    python -m warp2.run models find [--yes]     ask this machine what it has
-    python -m warp2.run models                  how each one has done
-    python -m warp2.run machine probe           prove whether local CUDA works
-    python -m warp2.run machine size <checkpoint> [tokens] [--free-mb N]
+- **Tags and webs** (`warp2/tags/`, `warp2/webs/`) - the graph's own vocabulary and the connections formed by use.
+- **Notes in layers** (`warp2/store/own_notes.py`, `combine.py`) - for each source, the smallest note of what it
+  says, proves, does not prove and tells; higher layers are combined from the notes below.
+- **Judging** (`warp2/sweep/`, `warp2/integrity/`, `warp2/store/sureness.py`, `calibration.py`) - what the graph
+  holds is read by several models, their readings kept, and each judge scored later against what turned out true.
+- **Retiring** (`warp2/store/retiring.py`) - a user's intention is never retired; gathered data only when it tells
+  nothing that something else does not.
 
-`find` asks the four ports a local runner usually listens on — 11434 Ollama,
-8080 llama.cpp, 1234 LM Studio, 8000 vLLM — and offers to write `models.json`.
-Without models the loop still runs: it does the work that code can decide
-(describing things, confirming half-done effects) and leaves the rest open,
-saying so.
+## Kept small, read back exactly ("dehydrated")
 
-Checkpoint sizing is on demand, so the normal endpoint/command path does not
-acquire a PyTorch dependency. `machine size` reads the actual weight shards and
-decoder config, separates weights, measured sequence overhead and KV cache,
-and reports GPU, explicitly degraded CPU (`--allow-cpu`), or refusal plus the
-largest context that would fit.
+Everything the system holds - the graph's record, model weights, pictures, papers, its own files - is kept in the
+smallest form found for it that reads back the same bytes (`warp2/tags/dehydrated/`, `warp2/corpus/`,
+`warp2/equation_book/`, `warp2/pieces_book/`, `warp2/mines/`). Nothing is kept in a smaller form until it has been
+read back and compared. The "mines" search continuously for smaller exact forms and keep what pays.
 
-### Looking at it
+## The Eye
 
-    python -m warp2.run gate        every clause, and the gate's own defects
-    python -m warp2.run terms       the tag network as a picture
-    python -m warp2.run look <thing> [--when 2026-08-01T00:00:00+00:00]
-    python -m warp2.run merge <contribution.json> [--yes]
+`projects/behemoth_eye/` (572 Python files). The system's own model. Every kind of input is treated as an image in some
+number of dimensions; text is an image whose pixels are tokens. Small paired networks ("concept pairs") each answer
+is / is-not for one concept; an attention layer chooses which act; what they find is written as tags on the input
+and into a shared competitive vector space; a master pair reads that, and an action side mirrors it for doing
+things. It grows new pairs from what the known ones leave wrong. `eye/NOTES.md` has the detail.
 
-`merge` restores THE_LOOM's canonical staged-contribution function. It accepts
-WARP2 facts and the Loom's nodes/edges shape, previews by default, requires the
-contribution's source, timestamp and reason, validates the complete input before
-writing, and only states it with `--yes`. Relations with no WARP2 equivalent are
-kept as named legacy-edge facts rather than dropped or guessed.
+## Models, training and skills
 
-## Where things live
+- `warp2/models/`, `warp2/house/` - the roster of local models (about 1.5 to 3 billion parameters each, plus picture
+  models), which one is asked, and how its standing changes with results.
+- `warp2/train/` - datasets written from the system's own checked work, LoRA training, held-out checks, and the
+  rule that a failed answer sets a weight and is never the lesson.
+- `warp2/make/` - the make cycle: how a thing gets made, judged by every model, and learned from.
+- `warp2/given/` - skills given and held back: each model is tried on each kind of work with a skill's text given
+  and with it held, and the text is held back more as the evidence shows the model no longer needs it.
 
-    warp2/record/     the one guarded pathway, the lanes, the write gateway
-    warp2/store/      what is known — facts, the tag network, projects
-    warp2/work/       the loop: what to do next, when it is done, who does it
-    warp2/gate/       what work is allowed to be, and whether it was
-    warp2/models/     who does the work that needs a model
-    warp2/vault/      the archive, and the check that reads it
-    warp2/run.py      the entry surface
-    warp2/observer.py the one page
-    state/            the record and the store — not synced, not edited by hand
-    docs/             the audit, the research surveys, the build log
+## Memory
 
-Everything under `warp2/` carries its own header saying what uses it, what it
-uses, what it is, and the user intention behind it. That is checked by a test.
+`warp2/room/`. No memory size is typed anywhere. Each piece of work is sized to what is free at that moment, long
+holders let go of what they can get back, and the window goes first for the processor, the disk and memory while
+the system's own work stands behind (`priority.py`).
 
-## Status
+## How the code is written
 
-Running. It indexes a tree, derives its own work against a bound taken from
-measured throughput, does the work that needs no model, judges anything a model
-writes against obligations the model was shown, writes files through one
-recorded gateway, and closes a unit only when the gap that raised it has
-closed. It has never been given a model.
+These are enforced, not suggested: the runner will not start on a tree that breaks them
+(`design/tests/test_no_new_faults.py`, `warp2/builders/faults.py`).
 
-The carry policy changed on 2026-08-29: every WARP and canonical Loom function
-must have a callable home or an explicit gated compatibility path in WARP2.
-Earlier `LEFT` rows are now carry work, not permanent exclusions. Raw duplicate
-scripts and daemons are still not copied when their function already has a
-safer WARP2 home.
+- Every file opens with a header: its path, what uses it, what it uses, what it is, and the owner's intention.
+- Every class and function has an intention note saying why it is there.
+- No typed limits or magic numbers. A bound comes from a measurement; one that must exist is marked on its line.
+- Nothing unmeasured is ever a number: a missing score is `None` or an error, never 0.
+- An error is said where it happens; only a missing file is a fresh start.
+- Every change: the old file archived, a test that fails before and passes after, a plain-words entry in
+  `docs/BUILD_LOG.md`, the test added to `CHECK_FIXES.bat`.
 
-See `docs/BUILD_LOG.md` for what landed and what broke on the way.
+`design/RULES_FOR_EVERY_WORKER.md` is the full list. Several AI coding sessions and the system's own repair work on
+this tree; the rules are what keeps them from undoing each other.
+
+## Where to read
+
+| To understand | Read |
+|---|---|
+| Every package and file, in the code's own words | `docs/CODE_MAP.md` and `docs/code_map/` |
+| What was built, when, and what was measured | `docs/BUILD_LOG.md` |
+| What the owner asked for, in his words | `design/ANDREW_DESIGN.md` |
+| The plans behind the larger parts | `docs/*_PLAN.md`, `design/plans/` |
+| The research each part answers to | `docs/research/`, `design/research/` |
+| Notes handed from one session to the next | `docs/handoffs/` |
+
+## Running it
+
+Windows 11, Python 3.11, an NVIDIA card. `setup.ps1` installs what it needs.
+
+    WARP3.bat            start the watcher, the runner and the window
+    OPEN_WINDOW.bat      the window alone, onto a running warp
+    ALL_STOP.bat         stop everything now
+    CHECK_FIXES.bat      the tests every change has added, and the design checks
+    RUN_TESTS.bat        the whole suite (long)
+
+    python -m warp2.run doctor     what is wrong, in one screen
+    python -m warp2.run skills     skills given and held, per model
+    python bench/code_map.py       write the code map again
+
+## What is not in this repository
+
+`state/` (the knowledge graph, model weights, the Eye's trained pairs, pictures and papers - tens of gigabytes),
+`archive/` (every file as it was before each change), and public datasets. The code here is complete; a fresh
+copy starts with an empty graph and untrained models.
+
+## Honest state
+
+It runs unattended, day and night. Open on
+2026-12-02: one long work step can hold up training and upkeep for hours; the judging is thin (few things read by
+more than one judge yet); the window still opens the knowledge graph for itself, which costs memory. The build log says what was measured, including what did not work.

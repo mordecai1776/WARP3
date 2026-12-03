@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/tests/test_depth_lessons.py
+# WARP3/warp2/work/side/tests/test_depth_lessons.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/tests/test_depth_lessons.py
+#  Pathway   : WARP3/warp2/work/side/tests/test_depth_lessons.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : warp2/ask/depth_frames.py, warp2/work/side/depth_lessons.py,
 #              warp2/ask/thread.py, projects/behemoth_eye/eye/warp_pictures.py;
@@ -108,7 +108,10 @@ def test_the_step_teaches_draws_and_shows_the_depth_in_the_pictures_tab(tmp_path
     step = depth_lessons.DepthLessonsStep(SimpleNamespace(root=ROOT, state=tmp_path / "state"))
     said = step.body()
     assert said["taught"] == 1, said
-    assert (model.warp.home / "depth_action.pt").is_file(), "the depth pair is written at once"
+    # Intention (2026-11-22): the depth pair is kept only in the Eye's book since 2026-11-21 (no file), so it is
+    # read back from there.
+    from behemoth_eye.eye.held_small.door import read_home
+    assert read_home(model.warp.home / "depth_action.pt") is not None, "the depth pair is written at once"
     shown = said["shown"]
     assert Path(shown["image"]).is_file()
     with Image.open(shown["image"]) as image:

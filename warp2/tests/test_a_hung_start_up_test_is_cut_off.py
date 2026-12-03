@@ -1,7 +1,7 @@
-# WARP2/warp2/tests/test_a_hung_start_up_test_is_cut_off.py
+# WARP3/warp2/tests/test_a_hung_start_up_test_is_cut_off.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/tests/test_a_hung_start_up_test_is_cut_off.py
+#  Pathway   : WARP3/warp2/tests/test_a_hung_start_up_test_is_cut_off.py
 #  Used by   : pytest (RUN_TESTS.bat, CHECK_FIXES.bat).
 #  Uses      : run_tests.py (main, PREFLIGHT_TESTS, TEST_LIMIT_SECONDS).
 #  Description:

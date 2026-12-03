@@ -1,4 +1,4 @@
-# WARP2/projects/centering_image/tests/test_monitor.py
+# WARP3/projects/centering_image/tests/test_monitor.py
 # Used by: unittest discovery.
 # Uses: monitor.py, gui.py, tempfile, unittest, tkinter.
 # Description: Exercise publication, bad/stale state, image containment and real Tk rendering.
@@ -34,7 +34,7 @@ class MonitorTests(unittest.TestCase):
 
     def test_empty_is_not_training(self):
         self.assertEqual(read_snapshot(self.state)['health'], 'empty')
-        self.assertEqual(STATE.parent.parent.name, 'WARP2')
+        self.assertEqual(STATE.parent.parent.name, 'WARP3')
 
     def test_publish_read_and_stale(self):
         payload = example()

@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/readings/tests/test_light.py
+# WARP3/projects/behemoth_eye/eye/readings/tests/test_light.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/readings/tests/test_light.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/readings/tests/test_light.py
 #  Used by   : CHECK_FIXES.bat, pytest.
 #  Uses      : eye/readings/light.py, eye/errors/makers.py (LightHalo),
 #              eye/picture_head/, warp2/work/side/picture_needs.py; numpy.

@@ -1,7 +1,7 @@
-# WARP2/warp2/models/machine.py
+# WARP3/warp2/models/machine.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/models/machine.py
+#  Pathway   : WARP3/warp2/models/machine.py
 #  Used by   : warp2/models/leases.py (admission needs to know what there is),
 #              warp2/run.py (`window` says what the machine has).
 #  Uses      : stdlib os; warp2/settings.py. Checkpoint/CUDA sizing lives in
@@ -26,7 +26,7 @@ from warp2.settings import number
 # What one lease may hold, in megabytes, when nothing says otherwise. A number
 # a person can raise, not a fraction of a total this file may not be able to
 # read — a share of an unknown is still unknown.
-SHARE_MB = number("WARP2_MACHINE_SHARE_MB", 2_048, minimum=1)
+SHARE_MB = number("WARP3_MACHINE_SHARE_MB", 2_048, minimum=1)
 
 # The answer when the machine will not say. A real answer, treated as a real
 # answer everywhere: an unknown total does not become a total of zero, and it

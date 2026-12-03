@@ -1,7 +1,7 @@
-# WARP2/warp2/models/analysis.py
+# WARP3/warp2/models/analysis.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/models/analysis.py
+#  Pathway   : WARP3/warp2/models/analysis.py
 #  Used by   : warp2/train/ (targeted remediation), warp2/models/fleet.py;
 #              the observer GUI and the loop.
 #  Uses      : warp2/store/store.py (receipts and facts), warp2/util.py; the

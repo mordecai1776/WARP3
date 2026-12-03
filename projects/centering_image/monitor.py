@@ -1,4 +1,4 @@
-# WARP2/projects/centering_image/monitor.py
+# WARP3/projects/centering_image/monitor.py
 # Used by: gui.py, future experiment runner, tests/test_monitor.py.
 # Uses: stdlib json, pathlib, datetime, os, tempfile.
 # Description: One snapshot contract between the training runner and its observer.

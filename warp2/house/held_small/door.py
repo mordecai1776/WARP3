@@ -1,8 +1,8 @@
-# WARP2/warp2/house/held_small/door.py
+# WARP3/warp2/house/held_small/door.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/house/held_small/door.py
-#  Used by   : warp2/house/held_small/{text_base,reader_base,keep}.py, tests/.
+#  Pathway   : WARP3/warp2/house/held_small/door.py
+#  Used by   : warp2/house/held_small/{text_base,reader_base,keep,small_fill}.py, tests/.
 #  Uses      : warp2/house/held_small/weights_form.py,
 #              projects/behemoth_eye/eye/held_small/book.py (TensorBook),
 #              warp2/record/kept_file.py; stdlib os, pathlib, re.
@@ -112,6 +112,10 @@ class WeightsDoor:
         """Intention: one tensor back from the book."""
         return self._form().tensor(kept)
 
+    def rows_of(self, kept: dict):
+        """Intention (BUILD_LOG 1600c): one tensor as its distinct rows when the book keeps it so; None otherwise."""
+        return self._form().rows_of(kept)
+
     def close(self) -> None:
         """Intention: the book let go."""
         if self.form is not None:
@@ -124,7 +128,9 @@ DOORS: dict = {}
 
 def door_of(home) -> WeightsDoor:
     """Intention: one door for each home in this process."""
-    key = str(Path(home))
+    # Intention (BUILD_LOG 1600c, the fault of 1599c looked for elsewhere): one door for one folder, however the
+    # folder's path was spelled - a second spelling used to open a second door, with its own hold on the same book.
+    key = os.path.abspath(str(home))
     if key not in DOORS:
         DOORS[key] = WeightsDoor(home)
     return DOORS[key]

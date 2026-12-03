@@ -1,7 +1,7 @@
-# WARP2/projects/game_player/observer.py
+# WARP3/projects/game_player/observer.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/game_player/observer.py
+#  Pathway   : WARP3/projects/game_player/observer.py
 #  Used by   : projects/game_player/evaluator.py
 #              projects/game_player/eye_observer.py
 #              projects/game_player/interactive.py

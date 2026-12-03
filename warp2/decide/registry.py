@@ -1,7 +1,7 @@
-# WARP2/warp2/decide/registry.py
+# WARP3/warp2/decide/registry.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/decide/registry.py
+#  Pathway   : WARP3/warp2/decide/registry.py
 #  Used by   : warp2/decide/__init__.py, warp2/work/loop.py, warp2/run.py,
 #              warp2/ask/window.py (handed to Talk).
 #  Uses      : warp2/decide/decider.py, warp2/decide/gate_features.py (seeding).

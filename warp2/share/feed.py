@@ -1,13 +1,13 @@
-# WARP2/warp2/share/feed.py
+# WARP3/warp2/share/feed.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/share/feed.py
+#  Pathway   : WARP3/warp2/share/feed.py
 #  Used by   : warp2/work/side/share.py (ShareStep), warp2/share/tests/.
 #  Uses      : warp2/share/home.py (ShareHome), warp2/share/sides_view.py
 #              (ShareSides), warp2/share/trust.py (MachineKey, Peers, Origins,
 #              signed_by — zero trust), warp2/store/store.py (the lane after a point:
 #              _facts_after; the one door: assert_fact, invalidate; payload;
-#              _stood), warp2/store/schema.py (fact_key), warp2/share/held.py
+#              _stood; its view's has_key - BUILD_LOG 1655c), warp2/store/schema.py (fact_key), warp2/share/held.py
 #              (HeldBack: facts held back for a lost evidence blob); stdlib gzip, json, sqlite3, time.
 #  Description:
 #    The public feed (BUILD_LOG 1155).
@@ -36,6 +36,8 @@
 #    this machine keeps private public, and end only facts that came from a
 #    peer, never one this machine said itself. Every fact taken in keeps its
 #    origin (machine, chunk), so one machine can be undone in one go.
+#    BUILD_LOG 2243: a machine pinned only for the public KG a seed carried
+#    (until_chunk on its pin) is read up to that chunk and no further.
 #  User intention (Andrew, 2026-11-03 23:33): "We also need to have it work in a
 #    zero trust way."
 #  User intention (Andrew, 2026-11-03 22:17): "all of the ones connected should
@@ -171,21 +173,32 @@ class FeedWriter:
 
         Intention: one chunk a turn, so a reader can take a chunk whole; the
         mark moves only after the chunk and head.json are written, so a stop
-        loses nothing and writes nothing twice.
+        loses nothing and writes nothing twice. The seconds run from the first
+        entry after the mark (BUILD_LOG 2221), not from the asking.
         """
         self.key = MachineKey(self.home)
         self.key.publish()
         self._sign_written()
         marks = self.home.marks()
         mark = int(marks.get("written_seq", -1))
-        ends = self.clock() + max(0.0, float(seconds))
         lines, last, read = [], mark, 0
         self.came_in = CameIn(self.home)
         self.lost_evidence, self.held_now = 0, []
         held = HeldBack(self.home)
         sent = self._retry_held(held, lines)
+        # Intention (Andrew, 2026-11-23 19:33: "Then get it to update it"; BUILD_LOG 2221): THE TURN'S SECONDS ARE FOR
+        # READING, NOT FOR REACHING THE MARK. Measured on the live lane: the first entry after the mark came 33.5 s
+        # after asking (the segment's small form opened, its book read in, and the 41,434 entries before the mark in
+        # that segment passed over); after that 27,092 entries came a second. The turn gave the whole write 30 s, so
+        # every turn ended on its first entry - the feed moved one fact a turn and sat at seq 10.23 million while the
+        # lane was at 15.67 million. Now the seconds are counted from the first entry, and how long it took to reach
+        # it is said with the result.
+        began, ends, reach = self.clock(), None, None
         try:
             for said in self.store._facts_after(mark):
+                if ends is None:
+                    reach = self.clock() - began
+                    ends = self.clock() + max(0.0, float(seconds))
                 last = int(said.get("seq", last))
                 read += 1
                 line = self._entry(said)
@@ -208,13 +221,17 @@ class FeedWriter:
                     "facts": int(marks.get("facts", 0)) + len(lines)}
             _write_whole(feed / "head.json", json.dumps(head, sort_keys=True).encode("utf-8"))
         marks.update(written_seq=last, chunks=number, signed=number, facts=int(marks.get("facts", 0)) + len(lines))
+        # Intention (BUILD_LOG 2221): how many lane entries this turn read, kept so the share step can tell whether more
+        # than one turn's reading is waiting (ShareStep.behind).
+        marks["last_turn_read"] = int(read)
         self.home.keep_marks(marks)
         # Intention: held and sent are put on file only after the chunk and the mark are kept, so a stop between
         # never marks a fact sent that did not go out.
         held.add(self.held_now + sent)
         named = [{"seq": h["seq"], "key": h["key"], "evidence": h["evidence"]} for h in self.held_now[:20]]
         return {"read": read, "written": len(lines), "chunk": number - 1 if lines else None, "to_seq": last,
-                "lost_evidence": self.lost_evidence, "held_back": named, "held_back_sent": len(sent)}
+                "lost_evidence": self.lost_evidence, "held_back": named, "held_back_sent": len(sent),
+                "seconds_to_reach_the_mark": None if reach is None else round(reach, 1)}
 
     def _note(self, feed: Path, marks: dict, number: int, data: bytes, count: int, last) -> None:
         """Intention: one chunk's signed note, chained to the chunk before; the chain's end kept in the marks."""
@@ -250,16 +267,16 @@ class FeedReader:
 
     def _known(self, key: str) -> bool:
         """Intention: whether this machine has ever had the fact — live or ended."""
-        return bool(self.store.view.one("SELECT 1 FROM fact WHERE key = ? LIMIT 1", (key,)))
+        return self.store.has_key(key)   # Intention (BUILD_LOG 1656c): asked of the KG held small, by the key
 
     def _live(self, key: str) -> bool:
         """Intention: whether the fact stands here now."""
-        return bool(self.store.view.one("SELECT 1 FROM fact WHERE key = ? AND valid_to IS NULL LIMIT 1", (key,)))
+        return self.store.has_key(key, live=True)   # Intention (BUILD_LOG 1656c): as above
 
     def _here(self, thing: str) -> bool:
         """Intention: whether this machine already has the thing — then its side here is its own business."""
-        return bool(self.store.view.one("SELECT 1 FROM fact WHERE subject = ? LIMIT 1", (thing,))
-                    or self.store.view.one("SELECT 1 FROM fact WHERE object = ? LIMIT 1", (thing,)))
+        return bool(self.store.facts(subject=thing, live=False, limit=1)
+                    or self.store.facts(object=thing, live=False, limit=1))
 
     def _take(self, line: dict, sides: ShareSides, peer: str, number: int) -> str:
         """Intention: one checked line taken in, as little as a peer may do; what happened ("stated", "ended", "had", "refused", "kept")."""
@@ -366,8 +383,11 @@ class FeedReader:
                 self.store.run = CAME_IN + peer
                 mark = read_to.get(peer)
                 mark = mark if isinstance(mark, dict) else {"chunk": 0, "hash": ""}
+                until = peers.until(peer)   # BUILD_LOG 2243: a seed's public KG is read up to its last chunk only
                 while self.clock() < ends:
                     number = int(mark["chunk"])
+                    if until is not None and number >= until:
+                        break
                     checked = self._checked(peer, number, mark, key, peers)
                     if not checked:
                         break

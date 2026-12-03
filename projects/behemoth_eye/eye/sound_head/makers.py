@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/sound_head/makers.py
+# WARP3/projects/behemoth_eye/eye/sound_head/makers.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/sound_head/makers.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/sound_head/makers.py
 #  Used by   : sound_head/plug.py (TRAVEL), sound_head/tests.
 #  Uses      : eye/true_input/makers.py (Maker, Stage, Travel, seeded,
 #              strongest_first); numpy; (stdlib) math.

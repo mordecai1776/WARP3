@@ -1,7 +1,7 @@
-# WARP2/warp2/capability/tasks.py
+# WARP3/warp2/capability/tasks.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/capability/tasks.py
+#  Pathway   : WARP3/warp2/capability/tasks.py
 #  Used by   : warp2/work/side/capability.py (CapabilityStep — which task the
 #              Eye tries next), warp2/capability/tests.
 #  Uses      : warp2/chat_learning/datasets.py (get_json — one web page as

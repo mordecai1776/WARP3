@@ -1,7 +1,7 @@
-# WARP2/warp2/app/tests/test_pictures_kept.py
+# WARP3/warp2/app/tests/test_pictures_kept.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/app/tests/test_pictures_kept.py
+#  Pathway   : WARP3/warp2/app/tests/test_pictures_kept.py
 #  Used by   : pytest.
 #  Uses      : warp2/ask/media.py (keep_image, kept_home), warp2/ask/visual.py
 #              (VisualLearning — whether a picture is approved), PIL.

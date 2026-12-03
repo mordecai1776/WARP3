@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/growth/retire.py
+# WARP3/projects/behemoth_eye/eye/growth/retire.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/growth/retire.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/growth/retire.py
 #  Used by   : eye/eye.py (Eye.grow).
 #  Uses      : nothing beyond the Eye's parts.
 #  Description:

@@ -1,7 +1,7 @@
-# WARP2/projects/centering_image/firing_rule.py
+# WARP3/projects/centering_image/firing_rule.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/centering_image/firing_rule.py
+#  Pathway   : WARP3/projects/centering_image/firing_rule.py
 #  Used by   : projects/centering_image/concept_recurrence.py, generator.py.
 #  Uses      : projects/behemoth_eye/pairs/task_guard.py,
 #              projects/behemoth_eye/eye/tags.py.

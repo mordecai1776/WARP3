@@ -1,7 +1,7 @@
-# WARP2/warp2/work/card_beat.py
+# WARP3/warp2/work/card_beat.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/card_beat.py
+#  Pathway   : WARP3/warp2/work/card_beat.py
 #  Used by   : warp2/run.py (go --continuous beats it and watches its own
 #              silence), warp2/work/web_lane.py (the web lane ends when the
 #              card lane is gone).
@@ -33,6 +33,19 @@ from pathlib import Path
 
 from warp2.util import atomic_write_bytes
 from warp2.record.swallowed import noted
+
+
+def _room_moment() -> None:
+    """Intention (BUILD_LOG 2296): one look at the room; what this process holds and can get back is let go if the
+    machine is short (warp2/room/lets_go.py), and one line says so. Never raises."""
+    try:
+        from warp2.room.lets_go import moment
+        gave = moment()
+        if gave["freed"]:
+            print(f"[WARP3] memory short by {gave['short'] // 2**20} MB: let go {gave['freed'] // 2**20} MB held "
+                  f"({', '.join(w for w, _ in gave['let_go'])}).", flush=True)
+    except Exception as exc:
+        noted("warp2/work/card_beat.py:_room_moment", exc)
 
 
 def beat_path(state) -> Path:
@@ -80,6 +93,27 @@ def gone(state) -> bool:
     from warp2.record.heartbeat import SILENT_SECONDS
     seconds = age(state)
     return seconds is not None and seconds > float(SILENT_SECONDS)
+
+
+def _odd_jobs(state) -> None:
+    """Intention (BUILD_LOG 2306; Andrew 2026-11-26 23:26: "takes advantage of free ram when it is there and have it
+    do odd jobs"): one look for the odd jobs - with memory spare and none running, the first on the list with work
+    is started; a running one is asked to stop when the machine is short (warp2/room/odd_jobs.py). Never raises."""
+    try:
+        from warp2.room.odd_jobs import look
+        from warp2.room.odd_job_trace import write_look
+        did = look(state, record=lambda row: write_look(state, look, row))
+        if did["did"] in ("started", "asked to stop"):
+            print(f"[WARP3] odd job {did['job']}: {did['did']} (spare {did['spare'] // 2**20} MB, "
+                  f"short {did['short'] // 2**20} MB).", flush=True)
+    except Exception as exc:
+        noted("warp2/work/card_beat.py:_odd_jobs", exc)
+
+
+def _room_look(state) -> None:
+    """Intention: the beat's look at the room - what is held is let go if the machine is short, then the odd jobs."""
+    _room_moment()
+    _odd_jobs(state)
 
 
 class CardBeat:
@@ -187,6 +221,14 @@ class CardBeat:
                     self._answer_memory()
                 except Exception as exc:
                     noted("warp2/work/card_beat.py:CardBeat.keep_beating.beating", exc)
+                # Intention (BUILD_LOG 2296; Andrew 2026-11-26 21:36: "The memory should be able to be adaptive
+                # moment to moment"): every beat, the room is looked at; if the machine is short, what this process
+                # holds and can get back is let go now, in the middle of whatever step is running. The look runs on
+                # a thread of its own (one at a time), so a slow reading of the machine never holds the beat.
+                looking = getattr(self, "_room_look", None)
+                if looking is None or not looking.is_alive():
+                    self._room_look = threading.Thread(target=_room_look, args=(self.state,), name="card-room-moment", daemon=True)
+                    self._room_look.start()
                 if self.also is not None:
                     try:
                         self.also()

@@ -1,7 +1,7 @@
-# WARP2/warp2/record/kept_file.py
+# WARP3/warp2/record/kept_file.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/record/kept_file.py
+#  Pathway   : WARP3/warp2/record/kept_file.py
 #  Used by   : warp2/work/side/true_image_lessons.py (WellPlace), warp2/work/side/depth_lessons.py,
 #              warp2/work/side/concept_datasets.py, warp2/work/side/eye.py, warp2/work/side/refine.py,
 #              warp2/work/side/turns.py, warp2/capability/components.py (ComponentBook).
@@ -33,7 +33,9 @@ def read_kept(path, fresh):
     if not file.is_file():
         return fresh() if callable(fresh) else fresh
     try:
-        text = file.read_text(encoding="utf-8")
+        from warp2.equation_book import kept_files
+        # Intention (BUILD_LOG 1656c): a kept file the function book holds is unfolded first.
+        text = kept_files.read(file).decode("utf-8")
     except OSError as exc:
         raise UnreadableKept(f"{file} exists but cannot be read ({exc}); it is left as it is, not replaced") from exc
     try:

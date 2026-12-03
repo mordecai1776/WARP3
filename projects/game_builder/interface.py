@@ -1,7 +1,7 @@
-# WARP2/projects/game_builder/interface.py
+# WARP3/projects/game_builder/interface.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/game_builder/interface.py
+#  Pathway   : WARP3/projects/game_builder/interface.py
 #  Used by   : projects/game_builder/commission.py (the shape a game is asked
 #              for in), projects/game_builder/library.py (the shape a game
 #              must have to be played).

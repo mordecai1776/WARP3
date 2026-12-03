@@ -1,7 +1,7 @@
-# WARP2/warp2/work/tests/test_asked_goes_first.py
+# WARP3/warp2/work/tests/test_asked_goes_first.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/tests/test_asked_goes_first.py
+#  Pathway   : WARP3/warp2/work/tests/test_asked_goes_first.py
 #  Used by   : pytest.
 #  Uses      : warp2/work/loop.py (Loop.take_a_phase) with stand-ins for the
 #              door, the side steps and the cadence.

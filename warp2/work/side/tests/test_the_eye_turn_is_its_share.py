@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/tests/test_the_eye_turn_is_its_share.py
+# WARP3/warp2/work/side/tests/test_the_eye_turn_is_its_share.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/tests/test_the_eye_turn_is_its_share.py
+#  Pathway   : WARP3/warp2/work/side/tests/test_the_eye_turn_is_its_share.py
 #  Used by   : pytest.
 #  Uses      : warp2/work/side/eye.py (EyeStep._earned),
 #              warp2/work/side/turns.py (SideTurns._run gives each step its share).

@@ -1,7 +1,7 @@
-# WARP2/warp2/makers/__init__.py
+# WARP3/warp2/makers/__init__.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/makers/__init__.py
+#  Pathway   : WARP3/warp2/makers/__init__.py
 #  Used by   : warp2/work/side/{games,make_code,practice}.py,
 #              warp2/make/{practice,training_needs}.py, the tests beside it.
 #  Uses      : nothing at import (each part is imported where it is used).

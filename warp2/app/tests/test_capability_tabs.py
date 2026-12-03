@@ -1,7 +1,7 @@
-# WARP2/warp2/app/tests/test_capability_tabs.py
+# WARP3/warp2/app/tests/test_capability_tabs.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/app/tests/test_capability_tabs.py
+#  Pathway   : WARP3/warp2/app/tests/test_capability_tabs.py
 #  Used by   : pytest.
 #  Uses      : warp2/app/capabilities.py, warp2/app/code_map.py,
 #              warp2/app/window.py, warp2/app/pages/{capability,capabilities,
@@ -141,21 +141,26 @@ def test_the_window_grows_a_tab_for_each_capability_and_shows_what_is_running(ap
             break
     assert "work:connect" in window.cap_pages, "a new kind of work grew a new tab"
     window.open_cap("train_eye")
-    page = window.cap_pages["train_eye"]
+    _pump(app, 0.1)
+    page = window.page("train_eye")
     for _ in range(100):
         _pump(app, 0.1)
         if page.runs.rowCount():
             break
     assert page.runs.rowCount() == 1 and "the Eye trained" in page.detail.toPlainText()
     window.switchTo(window.pages["home"])
-    window.pages["home"].outline_read({})
+    _pump(app, 0.1)
+    assert window.page("train_eye") is None, "a tab not shown holds no page (BUILD_LOG 1642c)"
+    home = window.page("home")
+    home.outline_read({})
     for _ in range(100):
         _pump(app, 0.1)
-        if len(window.pages["home"].tiles.tiles) == len(window.cap_pages):
+        if len(home.tiles.tiles) == len(window.cap_pages):
             break
-    assert len(window.pages["home"].tiles.tiles) == len(window.cap_pages)
-    structure = window.pages["structure"]
-    window.switchTo(structure)
+    assert len(home.tiles.tiles) == len(window.cap_pages)
+    window.switchTo(window.pages["structure"])
+    _pump(app, 0.1)
+    structure = window.page("structure")
     for _ in range(200):
         _pump(app, 0.1)
         if structure.items:

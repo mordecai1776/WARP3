@@ -1,7 +1,7 @@
-# WARP2/warp2/control/inside.py
+# WARP3/warp2/control/inside.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/control/inside.py
+#  Pathway   : WARP3/warp2/control/inside.py
 #  Used by   : warp2/work/card_beat.py (the runner's beat thread),
 #              warp2/work/lanes.py (the web lane's beat thread),
 #              warp2/app/main.py and warp2/app/feed.py (the window).

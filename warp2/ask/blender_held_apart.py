@@ -1,12 +1,13 @@
-# WARP2/warp2/ask/blender_held_apart.py
+# WARP3/warp2/ask/blender_held_apart.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/blender_held_apart.py
+#  Pathway   : WARP3/warp2/ask/blender_held_apart.py
 #  Used by   : warp2/ask/all_pictures.py (the Blender source leaves these
 #              pictures out of teaching; AllPictures.held_apart_blender);
 #              warp2/work/side/true_image_lessons.py (_show: the Blender faint
 #              reading); warp2/ask/tests/test_blender_held_apart.py.
 #  Uses      : (stdlib) json, re, pathlib.
+#              warp2/tags/media/pictures.py (is_there, bytes_of - asked of the small form; BUILD_LOG 1596c);
 #  Description:
 #    A small FIXED set of Blender pictures that are never taught, the same
 #    from check to check, so the faint reading has never-taught pictures of
@@ -31,6 +32,8 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
+
+from warp2.tags.media import pictures
 
 # Intention (Muse-746): how many Blender pictures the fixed faint set holds.
 COUNT = 5
@@ -94,6 +97,6 @@ class BlenderHeldApart:
         out = []
         for name in self.names()[:count]:
             path = Path(self.source.folder) / name
-            out.append((path, None, f"blender {name} (never taught)") if path.is_file()
+            out.append((path, None, f"blender {name} (never taught)") if pictures.is_there(path)
                        else (None, None, f"blender {name}: not had (file missing)"))
         return out

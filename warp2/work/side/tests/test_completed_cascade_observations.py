@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/tests/test_completed_cascade_observations.py
+# WARP3/warp2/work/side/tests/test_completed_cascade_observations.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/tests/test_completed_cascade_observations.py
+#  Pathway   : WARP3/warp2/work/side/tests/test_completed_cascade_observations.py
 #  Used by   : pytest (warp2/run_tests.py); CHECK_FIXES.bat.
 #  Uses      : warp2/work/side/picture_device.py (DeviceTrial, record_completed_cascade); stdlib fixtures.
 #  Description: completed observation scopes are kept without changing training or device outcomes (Codex 529).

@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/eye_needs.py
+# WARP3/warp2/work/side/eye_needs.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/eye_needs.py
+#  Pathway   : WARP3/warp2/work/side/eye_needs.py
 #  Used by   : warp2/work/side/eye.py (EyeStep); warp2/work/side/tests.
 #  Uses      : projects/behemoth_eye/eye (Eye.needed_actions, approve_need,
 #              activation.REST), warp2/store/questions.py (through the
@@ -18,6 +18,8 @@
 #    action that touches the world is only ever made with a person's yes.
 #    Which needs were asked, and how they were answered, is kept beside the
 #    Eye (state/models/eye/needs_asked.json).
+#    2026-11-22: a question still open from before needs came only from what
+#    was done (an example's label) is withdrawn; new rows say "from": "done".
 #  User intention (Andrew, 2026-09-19): "the production will be handled by
 #    a action pair. Which should be able to be created and trained by
 #    need." "lets do all but the chat ... The rest we need to get in there."
@@ -48,6 +50,21 @@ class EyeNeeds:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.path.write_text(json.dumps(asked, ensure_ascii=False, indent=1), encoding="utf-8")
 
+    def _withdraw_label_questions(self, asked: dict) -> None:
+        """Intention (2026-11-22): a question still open from before needs came only from what was done ("from" not
+        "done") was asked about an example's label, not a need - it is withdrawn and never asked again. Measured: all
+        55 open on 2026-11-22 were labels ("blocks: text: right", "pictures: dog")."""
+        questions = getattr(self.loop, "questions", None)
+        for what, row in asked.items():
+            if row.get("state") != "asked" or row.get("from") == "done":
+                continue
+            if questions is not None:
+                try:
+                    questions.withdraw(row["question"], "asked about an example's label, not about something done")
+                except Exception:  # noqa: BLE001 - a question already gone needs no withdrawing
+                    pass
+            row["state"] = "withdrawn"
+
     def run(self, eye) -> dict:
         """Intention: ask what is newly needed, then act on every answer that has come back."""
         from projects.behemoth_eye.eye.activation import REST
@@ -56,6 +73,7 @@ class EyeNeeds:
         if questions is None or store is None:
             return {"asked": 0, "made": [], "why": "no question door on this loop"}
         asked = self._read()
+        self._withdraw_label_questions(asked)
         new = 0
         for need in eye.needed_actions():
             if need["what"] in asked:
@@ -72,7 +90,7 @@ class EyeNeeds:
                 f"The Eye's answers keep being followed by \"{need['what']}\" "
                 f"({need['times']} times, done by {', '.join(need['by'])}). Should the Eye get its own "
                 f"action for it? Answer yes to make it, or no."))
-            asked[need["what"]] = {"question": said["question"], "state": "asked"}
+            asked[need["what"]] = {"question": said["question"], "state": "asked", "from": "done"}
             new += 1
         made = []
         for what, row in asked.items():

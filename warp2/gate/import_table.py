@@ -1,7 +1,7 @@
-# WARP2/warp2/gate/import_table.py
+# WARP3/warp2/gate/import_table.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/gate/import_table.py
+#  Pathway   : WARP3/warp2/gate/import_table.py
 #  Used by   : warp2/gate/mend.py (ImportMend asks it last),
 #              warp2/work/loop.py (teaches it every accepted file).
 #  Uses      : stdlib ast, json, pathlib.

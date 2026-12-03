@@ -1,4 +1,4 @@
-# Path: WARP2/projects/adaptive_layers_by_attention/front_rig/reading.py
+# Path: WARP3/projects/adaptive_layers_by_attention/front_rig/reading.py
 #
 # Intention (Andrew, 07:48, "looks the same in every angle from whom this is
 # pointed, but ... enough internal knowledge over those 8 images that you got one

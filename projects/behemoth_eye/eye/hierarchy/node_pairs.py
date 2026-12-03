@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/hierarchy/node_pairs.py
+# WARP3/projects/behemoth_eye/eye/hierarchy/node_pairs.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/hierarchy/node_pairs.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/hierarchy/node_pairs.py
 #  Used by   : eye/hierarchy/hierarchy.py (Hierarchy.node_pairs — run after
 #              each cascade that is not quiet), eye/tests/test_hierarchy.py.
 #  Uses      : eye/need_rule.py (Need — whether a group is worth a pair),

@@ -1,7 +1,7 @@
-# WARP2/warp2/progress/trend.py
+# WARP3/warp2/progress/trend.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/progress/trend.py
+#  Pathway   : WARP3/warp2/progress/trend.py
 #  Used by   : warp2/progress/{training,graded,verdict}.py.
 #  Uses      : nothing.
 #  Description:

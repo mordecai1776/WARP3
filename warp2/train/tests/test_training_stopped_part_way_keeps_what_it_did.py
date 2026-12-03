@@ -1,7 +1,7 @@
-# WARP2/warp2/train/tests/test_training_stopped_part_way_keeps_what_it_did.py
+# WARP3/warp2/train/tests/test_training_stopped_part_way_keeps_what_it_did.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/tests/test_training_stopped_part_way_keeps_what_it_did.py
+#  Pathway   : WARP3/warp2/train/tests/test_training_stopped_part_way_keeps_what_it_did.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : warp2/train/block_pairs.py (BlockPairs.teach), warp2/make/eye_lessons.py (teach).
 #  Description:

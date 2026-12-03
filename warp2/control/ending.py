@@ -1,7 +1,7 @@
-# WARP2/warp2/control/ending.py
+# WARP3/warp2/control/ending.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/control/ending.py
+#  Pathway   : WARP3/warp2/control/ending.py
 #  Used by   : warp2/run.py (_go_owned: started the moment the run is over,
 #              before the closing-down begins).
 #  Uses      : warp2/record/heartbeat.py (SILENT_SECONDS — the one silence

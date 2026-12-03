@@ -1,7 +1,7 @@
-# WARP2/warp2/control/tests/test_ending.py
+# WARP3/warp2/control/tests/test_ending.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/control/tests/test_ending.py
+#  Pathway   : WARP3/warp2/control/tests/test_ending.py
 #  Used by   : pytest (warp2/run_tests.py).
 #  Uses      : warp2/control/ending.py (Ending).
 #  Description: an ended run that is still here past the silence bound writes its threads and ends the process

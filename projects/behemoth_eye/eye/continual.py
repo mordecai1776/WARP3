@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/continual.py
+# WARP3/projects/behemoth_eye/eye/continual.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/continual.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/continual.py
 #  Used by   : eye/eye.py (Eye.stream); eye/tests.
 #  Uses      : torch; (stdlib) dataclasses, math.
 #  Description:

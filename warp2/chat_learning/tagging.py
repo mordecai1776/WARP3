@@ -1,11 +1,11 @@
-# WARP2/warp2/chat_learning/tagging.py
+# WARP3/warp2/chat_learning/tagging.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/chat_learning/tagging.py
+#  Pathway   : WARP3/warp2/chat_learning/tagging.py
 #  Used by   : warp2/chat_learning/{simulate,learning}.py; tests.
 #  Uses      : warp2/chat_learning/{asking,ledger,files}.py.
 #  Description:
-#    Every model tags every other model's answer. A tag is WARP2's formed
+#    Every model tags every other model's answer. A tag is WARP3's formed
 #    tag — {name, says, why, weight, holds} — with a weight from -1 to 1
 #    (below nought: the answer fails at it). What an answer is, is what the
 #    taggers agree on: a tag is agreed when the taggers who gave it hold

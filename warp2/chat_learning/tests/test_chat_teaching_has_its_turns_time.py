@@ -1,7 +1,7 @@
-# WARP2/warp2/chat_learning/tests/test_chat_teaching_has_its_turns_time.py
+# WARP3/warp2/chat_learning/tests/test_chat_teaching_has_its_turns_time.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/chat_learning/tests/test_chat_teaching_has_its_turns_time.py
+#  Pathway   : WARP3/warp2/chat_learning/tests/test_chat_teaching_has_its_turns_time.py
 #  Used by   : pytest.
 #  Uses      : warp2/chat_learning/{lessons,learning,ledger}.py,
 #              warp2/work/side/chat.py (ChatStep), projects/behemoth_eye/eye/

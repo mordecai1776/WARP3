@@ -1,7 +1,7 @@
-# WARP2/warp2/make/judges.py
+# WARP3/warp2/make/judges.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/make/judges.py
+#  Pathway   : WARP3/warp2/make/judges.py
 #  Used by   : warp2/make/{stage,final_eval}.py.
 #  Uses      : warp2/make/{scoring,trust,step_trust,ledger}.py,
 #              warp2/chat_learning/asking.py (ask — one model, one prompt),
@@ -11,7 +11,9 @@
 #              judged work and each judge's own answer, graded),
 #              warp2/wise_men/tally.py (heard_enough — the one quorum rule),
 #              warp2/models/backends.py (Unreachable — a judge that could
-#              not be asked at all).
+#              not be asked at all),
+#              warp2/make/judge_sight.py (JudgeSight — how well each judge
+#              tells true from false, BUILD_LOG 1708).
 #  Description:
 #    Several models judge one answer: each gives a score, whether it is right,
 #    which items of a list are wrong, and tags. The
@@ -39,12 +41,34 @@
 #    a failed judge, because "did not answer" is not "answered badly"
 #    (backends.Unreachable). Its weight stays in the panel, as a skipped one's
 #    does, so the quorum rule is unchanged. Verdicts list them ("skipped").
+#    SIGHT (BUILD_LOG 1708): with a state, each judge read by its chances
+#    has its weight multiplied by its sight - how well its chance of "yes"
+#    tells plainly true questions from plainly false ones, read through the
+#    same door (warp2/make/judge_sight.py). A judge that says "yes" to
+#    everything counts for almost nothing; verdicts list each sight ("sight").
+#    TEMPERATURE (BUILD_LOG 1715): the score and the right share are
+#    temperatures over the whole panel - a judge's seen part gives its
+#    reading, its unseen part gives one half ("cannot tell"), summed over the
+#    weights before sight. A panel that cannot see sits at one half and
+#    passes nothing; "seeing" in each verdict is how much of it could see.
+#    A BLIND JUDGE'S TAGS WAIT FOR THE END (BUILD_LOG 2256): a judge whose
+#    kept sight is 0 (it cannot tell true from false, so its score counts for
+#    nothing) is read by its chances only on a usual judging call - its text
+#    answer (tags, reasons, wrong items) is asked only when everyone is asked,
+#    at the final evaluation's one big lump. Measured 2026-11-26: granite's
+#    sight 0.0, and each of its text answers held a judging call ~20 min.
+#    Its chances still come, so its sight is still measured as it ages; once
+#    it can see, its text is asked on every call again. Verdicts list it
+#    ("tags_later").
 #  User intention (Andrew, 2026-09-24): "All models should give tags."
 #    (2026-10-16, item f): "JUDGES BY FIXED-OPTION SCORING" — score the
 #    fixed options directly; keep the text path only where logprobs are not
 #    available, and record which path each verdict used. "as
 #    the models get more capable the tag phase should be more shifted to the
 #    end in one big lump to speed it up".
+#    (2026-11-26, to Claude's question - keep asking granite, sight 0, on
+#    every judging call, or only at the final evaluation): "Then lets go with
+#    your decision on 6 and get it like that." - only at the final evaluation.
 # ============================================================================
 from __future__ import annotations
 
@@ -56,7 +80,10 @@ from warp2.models.backends import Unreachable
 from warp2.record.swallowed import noted
 from warp2.wise_men.tally import heard_enough
 
-# Intention: the score an answer must pass — more right than wrong.
+# Intention: the score an answer must pass — more right than wrong. Since
+# BUILD_LOG 1715 the score is a temperature (unseen weight sits at one half),
+# so this is the point of "no evidence either way", not a bar a blind panel
+# can clear by noise.
 PASS = 0.5
 
 
@@ -110,7 +137,7 @@ class Judges:
         return sorted(names, key=lambda n: (-step_trust.of(self.ledger, n, level), n))
 
     def _keep(self, level, what, answer, maker, score, scores, right, wrong_items, why, heard_by, total,
-              passed, readings=None, target: str = "") -> None:
+              passed, readings=None, target: str = "", seeing: float = 1.0) -> None:
         """The judged work and every judge's own answer, graded in the record of everything.
 
         Intention: THE TEMPERATURE OF THE WORK (Andrew, 2026-09-25: "how good
@@ -141,7 +168,9 @@ class Judges:
                                       how="judge, against the weighted verdict", kind=f"judge:{level}",
                                       about=str(what), readings=(readings or {}).get(model),
                                       target=str(target or ""))
-            if faults and not passed and self.state_dir is not None:
+            # Intention (BUILD_LOG 1715): a verdict no judge could see is not a
+            # mistake of the work - it is noted only when some of the panel saw.
+            if faults and not passed and seeing > 0.0 and self.state_dir is not None:
                 from warp2.store.store import Store, store_home
                 from warp2.train.mistakes import Mistakes
 
@@ -183,6 +212,8 @@ class Judges:
         heard_by = {}
         # Intention: judges that could not be asked at all, and why (counted as skipped).
         skipped = {}
+        # Intention (BUILD_LOG 2256): judges whose text waits for the final evaluation (kept sight 0).
+        tags_later = [] if everyone else self._blind(judges)
         for at, model in enumerate(judges):
             waiting = sum(weights[m] for m in judges[at:])
             # Intention (2026-10-16): asking thins only once a quorum has been
@@ -191,10 +222,15 @@ class Judges:
                     and heard_enough({"voters": list(scores)}, weights)
                     and not _still_asked(answer, model, pool_trust)):
                 continue
-            heard = ask(self.fleet, model, asked)
-            heard_by[model] = heard
-            said = scoring.read(heard)
             sure, reached = self._reading(model, yes_asked)
+            if model in tags_later and sure is not None:
+                # Intention (BUILD_LOG 2256): a blind judge gives its chance only; its tags come at the end.
+                # With no chance to read it by, its text is asked as before.
+                said = None
+            else:
+                heard = ask(self.fleet, model, asked)
+                heard_by[model] = heard
+                said = scoring.read(heard)
             if said is None and not reached:
                 # Intention (Unreachable counted as skipped): nobody was there
                 # to ask — not an unreadable answer, so the judge is neither
@@ -221,9 +257,20 @@ class Judges:
                 continue
             scores[model], tags[model], why[model] = said["score"], said["tags"], said["why"]
             rights[model], wrong[model] = said["right"], said["wrong_items"]
+        # Intention (BUILD_LOG 1708; Andrew 2026-09-25 "weighted by their competence in said thing"): a judge read
+        # by its chances counts as far as it can tell true from false - its weight times its sight. Measured
+        # 2026-11-17 (out/hc_1910.txt): through the tag door every house judge said "yes" 0.70-0.98 to true and
+        # false questions alike, so its chance alone passed noise. No sight read: its weight stays as it was.
+        sight = self._sight(paths)
+        # Intention (BUILD_LOG 1715): each judge's weight as it was before its
+        # sight, so the part of a judge that cannot see counts as "cannot
+        # tell" (one half) and is not dropped from the panel.
+        before = dict(weights)
+        for model, seen_by in sight.items():
+            weights[model] = weights[model] * seen_by
         # Intention: AND THE EYE'S VOTES (`seen` is the work as the Eye reads it).
         for voter, share in self.eye_votes(level, seen, answer, maker).items():
-            weights[voter] = 1.0 + step_trust.of(self.ledger, voter, level)
+            weights[voter] = before[voter] = 1.0 + step_trust.of(self.ledger, voter, level)
             scores[voter], rights[voter], wrong[voter] = float(share), float(share) > PASS, []
         # Intention: WHEN EVERY MODEL IS ASKED, THE MAKER TAGS ITS OWN WORK TOO —
         # its tags join everyone's, but its score is never counted: no model
@@ -234,12 +281,25 @@ class Judges:
             if own is not None:
                 tags[maker], why[maker] = own["tags"], own["why"]
         total = sum(weights[m] for m in scores)
-        score = sum(weights[m] * scores[m] for m in scores) / total if total else 0.0
+        # Intention (BUILD_LOG 1715; Andrew 2026-10-16 "temperatures, not
+        # bars"; Muse-1961/1962, Grok-607): THE VERDICT IS A TEMPERATURE OVER
+        # THE WHOLE PANEL. Each judge's seen part (its weight times its sight)
+        # gives its score; its unseen part gives one half, "cannot tell". The
+        # sum is over the panel's weight BEFORE sight. Before this, the scaled
+        # weights were summed and divided by their own total, so a near-blind
+        # panel's noise still decided: 23:31 UTC 11-17 qwen3 (sight 0.014,
+        # its own noise 0.024) held 89% of the weight at 0.4957 and failed the
+        # work. Now a panel that cannot see sits at one half and decides
+        # nothing; "seeing" says how much of the panel could see.
+        panel = sum(before[m] for m in scores)
+        seeing = total / panel if panel else 0.0
+        score = sum(weights[m] * scores[m] + (before[m] - weights[m]) * PASS for m in scores) / panel if panel else 0.0
         # Intention: RIGHT OR WRONG IS ITS OWN JUDGEMENT (Andrew, 2026-09-24:
         # "The tag thing should also judge weather it was right"). It passes
         # only when the weighted judges both score it above one half and say
         # it is right; an item most of their weight calls wrong is named.
-        right = sum(weights[m] for m in scores if rights.get(m)) / total if total else 0.0
+        right = (sum(weights[m] * (1.0 if rights.get(m) else 0.0) + (before[m] - weights[m]) * PASS
+                     for m in scores) / panel) if panel else 0.0
         items: dict = {}
         for model, numbers in wrong.items():
             for n in numbers:
@@ -253,11 +313,74 @@ class Judges:
         quorum = heard_enough({"voters": list(scores)}, weights)
         passed = bool(scores) and quorum and score > PASS and right > PASS
         self._keep(level, what, answer, maker, score, scores, right, wrong_items, why, heard_by, total,
-                   passed, readings, target=target)
+                   passed, readings, target=target, seeing=seeing)
         return {"score": round(score, 4), "right": round(right, 4), "quorum": quorum,
+                "seeing": round(seeing, 4),
                 "passed": passed,
                 "wrong_items": wrong_items, "rights": rights, "unread": unread,
-                "paths": paths, "readings": readings, "skipped": skipped, "by": scores, "tags": tags, "why": why}
+                # Intention (BUILD_LOG 2524): WHICH ITEMS EACH JUDGE CALLED WRONG, by name, not only the ones the
+                # panel's weight agreed on. Without it a caller can record the panel's verdict but not each
+                # judge's own reading of each thing - and a verdict nobody can attribute to a judge is a verdict
+                # that can never be checked against reality or counted as one of many
+                # (warp2/store/calibration.py, warp2/store/sureness.py).
+                "wrong_by": wrong,
+                "paths": paths, "readings": readings, "skipped": skipped, "sight": sight, "by": scores, "tags": tags,
+                "why": why, "tags_later": tags_later}
+
+    def _blind(self, judges: list) -> list:
+        """The judges whose kept sight is 0 - their text answer waits for the final evaluation; [] with no state.
+
+        Intention (BUILD_LOG 2256; Andrew 2026-10-16 "the tag phase should be
+        more shifted to the end in one big lump", 2026-11-26 "get it like
+        that"): only the book is read here, nothing is measured; a judge with
+        no kept sight, or a book that cannot be read, is asked as before.
+        """
+        if self.state_dir is None:
+            return []
+        from warp2.make.judge_sight import SightBook, sight_of
+        try:
+            kept = SightBook(self.state_dir).read()
+        except Exception as exc:
+            noted("warp2/make/judges.py:Judges._blind", exc)
+            return []
+        blind = []
+        for model in judges:
+            row = kept.get(model)
+            if not isinstance(row, dict) or not isinstance(row.get("sight"), (int, float)):
+                continue
+            probes = (row.get("true"), row.get("false"))
+            if all(isinstance(p, list) and p and all(isinstance(c, (int, float)) for c in p) for p in probes):
+                seen = sight_of(*probes)
+            else:
+                seen = float(row["sight"])
+            if seen <= 0.0:
+                blind.append(model)
+        return blind
+
+    def _sight(self, paths: dict) -> dict:
+        """{judge: its sight} for every judge read by its chances, when there is a state; {} otherwise.
+
+        Intention (BUILD_LOG 1708): the sight is read through the same chance
+        reader as the verdict (warp2/make/judge_sight.py), kept in the state
+        and read again as it ages; a judge whose sight cannot be read is left
+        out, so its weight is unchanged. Never what stops a verdict.
+        """
+        reader = getattr(self.fleet, "chance", None)
+        if self.state_dir is None or reader is None:
+            return {}
+        from warp2.make.judge_sight import JudgeSight
+        seer, found = JudgeSight(self.state_dir), {}
+        for model, path in paths.items():
+            if path != "options":
+                continue
+            try:
+                seen_by = seer.of(model, reader)
+            except Exception as exc:
+                noted("warp2/make/judges.py:Judges._sight", exc)
+                continue
+            if seen_by is not None:
+                found[model] = seen_by
+        return found
 
     def _chance(self, model: str, prompt: str) -> float | None:
         """The judge's chance of "yes" on the fixed-option question, or None to read its text.

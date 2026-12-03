@@ -1,11 +1,12 @@
-# WARP2/warp2/ask/visual.py
-# Pathway   : WARP2/warp2/ask/visual.py
+# WARP3/warp2/ask/visual.py
+# Pathway   : WARP3/warp2/ask/visual.py
 # Used by   : ask/media.py, ask/window.py, work/loop.py, centering_image/experiment.py.
 # Uses      : centering_image generator/readers, record locks/stop, util,
 #             ask/practice_choice.py (which subject to practise), ask/blank.py
 #             (a blank picture scores 0 before any reader is asked),
 #             ask/picture_round.py (a round in small parts),
 #             work/memory_floor.py (the memory floor before each weigher reading).
+#             warp2/tags/media/pictures.py (is_there, bytes_of - asked of the small form; BUILD_LOG 1596c);
 # Description: Shared reader-gated image learning. Every searched reference is
 #              judged by the readers before it may be trained on, each is
 #              trained at what it is worth, and a failed image sets the weight
@@ -34,6 +35,7 @@ from pathlib import Path
 from warp2.record.locks import Lock, Held
 from warp2.record.stop import Stop
 from warp2.util import atomic_write_bytes
+from warp2.tags.media import pictures
 
 # Intention: ONE STATEMENT OF WHAT A PERSON'S YES IS WORTH. This was a 3.0
 # here and the same 3.0 applied as three passes of a training loop; it is now
@@ -47,8 +49,16 @@ PRACTICE_SECONDS = 1800
 
 
 def _digest(path):
-    """Bind every approval to exact image bytes."""
-    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+    """Bind every approval to exact image bytes.
+
+    Intention (BUILD_LOG 1596c): the bytes are asked of the small form (pictures.bytes_of): the file when it is in
+    the warp, else the very bytes it had. An approval still binds after the picture's original has gone to deep
+    storage. A picture that is nowhere raises as a missing file always did.
+    """
+    raw = pictures.bytes_of(path)
+    if raw is None:
+        raise FileNotFoundError(str(path))
+    return hashlib.sha256(raw).hexdigest()
 
 
 # What the measured record calls a vision read. One spelling, here.
@@ -126,9 +136,19 @@ class VisualLearning:
         self.stop = Stop(mirror=self.state / 'locks' / 'stop.flag')
 
     def _load(self):
-        """Do not silently replace a corrupt evidence ledger."""
-        return json.loads(self.path.read_text(encoding='utf-8')) if self.path.exists() else {
+        """Do not silently replace a corrupt evidence ledger.
+
+        Intention (2026-11-23): a reference's picture named under another warp's state folder (WARP2's, before the
+        move - 32,893 of 32,909 were) is named under this one as it is read, so it is found (warp2/tags/media/
+        pictures.py in_this_state); the next save keeps the new names.
+        """
+        data = json.loads(self.path.read_text(encoding='utf-8')) if self.path.exists() else {
             'references': {}, 'attempts': {}, 'subjects': {}, 'last_practice': 0}
+        from warp2.tags.media.pictures import in_this_state
+        for row in (data.get('references') or {}).values():
+            if isinstance(row, dict) and row.get('path'):
+                row['path'] = in_this_state(row['path'], self.state)
+        return data
 
     def _save(self, data):
         """Publish evidence atomically under the shared model lock."""
@@ -250,9 +270,9 @@ class VisualLearning:
         rows = list(self._load()['references'].values())
         return [row for row in rows if (subject is None or row['subject'] == subject)
                 and (status is None or row['status'] == status)
-                and Path(row['path']).is_file() and _digest(row['path']) == row['digest']]
+                and pictures.is_there(row['path']) and _digest(row['path']) == row['digest']]
 
-    def first_reference(self, status=None, skip=()):
+    def first_reference(self, status=None, skip=(), subjects=None):
         """The first reference (in ledger order) with a subject, whose digest is not in `skip` and whose bytes are
         still the ones confirmed; or None.
 
@@ -261,11 +281,15 @@ class VisualLearning:
         `references`, made only of the rows that could be used, one at a time, until one passes. A row whose bytes
         changed is passed over exactly as `references` drops it.
         """
+        # Intention (2026-11-22): `subjects` (lower-case), when given, keeps only rows whose subject is one of them -
+        # the Eye looks for the reference of a raw concept the master used, to retrain it.
         skip = set(skip)
+        wanted = None if subjects is None else {str(x).lower() for x in subjects}
         for row in self._load()['references'].values():
             if (status is None or row.get('status') == status) and row.get('subject') \
+                    and (wanted is None or str(row['subject']).lower() in wanted) \
                     and row.get('digest') not in skip \
-                    and Path(row['path']).is_file() and _digest(row['path']) == row['digest']:
+                    and pictures.is_there(row['path']) and _digest(row['path']) == row['digest']:
                 return row
         return None
 
@@ -540,7 +564,7 @@ class VisualLearning:
                 subj = stem_name
             by = str(confirmed_by or 'user')
             if attempt is None:
-                digest = _digest(image_path) if Path(image_path).is_file() else ''
+                digest = _digest(image_path) if pictures.is_there(image_path) else ''
                 attempt_id = stem_name
                 attempt = dict(
                     id=attempt_id,
@@ -577,7 +601,7 @@ class VisualLearning:
         """
         data = self._load()
         resolved = str(Path(path).resolve())
-        return any(a['image_path'] == resolved and a.get('approved') and Path(path).is_file()
+        return any(a['image_path'] == resolved and a.get('approved') and pictures.is_there(path)
                    and (_digest(path) == a.get('digest') or a.get('confirmed_by') in ('user', 'system'))
                    for a in data['attempts'].values())
 

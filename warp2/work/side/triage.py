@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/triage.py
+# WARP3/warp2/work/side/triage.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/triage.py
+#  Pathway   : WARP3/warp2/work/side/triage.py
 #  Used by   : warp2/work/side/turns.py.
 #  Uses      : warp2/ask/image_triage.py (ImageTriageHandler),
 #              warp2/work/side/step.py.

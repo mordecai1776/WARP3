@@ -1,11 +1,14 @@
-# WARP2/warp2/ask/all_pictures.py
+# WARP3/warp2/ask/all_pictures.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/all_pictures.py
+#  Pathway   : WARP3/warp2/ask/all_pictures.py
 #  Used by   : warp2/work/side/true_image_lessons.py (the pictures the error
 #              lessons are made from); warp2/ask/tests/test_all_pictures.py.
 #  Uses      : warp2/ask/depth_frames.py (HypersimFrames, passed in);
-#              warp2/ask/blender_held_apart.py (BUILD_LOG 855); PIL;
+#              warp2/ask/blender_held_apart.py (BUILD_LOG 855);
+#              warp2/tags/media/pictures.py (pictures_in, open_picture - a
+#              picture is listed by name and opened from its small form
+#              first); PIL;
 #              (stdlib) json, re, time, pathlib.
 #  Description:
 #    Every picture in every dataset, for the error lessons. The errors are
@@ -107,12 +110,11 @@ class LocalSource:
         files = []
         if self.folder.is_dir():
             # Intention: names read straight from the folder (a stat of each of 30,000 files took minutes).
-            if self.pattern.startswith("**"):
-                for top, _, names in os.walk(self.folder):
-                    below = Path(top).relative_to(self.folder).as_posix()
-                    files += [name if below == "." else f"{below}/{name}" for name in names if self._wanted(name)]
-            else:
-                files = [entry.name for entry in os.scandir(self.folder) if entry.is_file() and self._wanted(entry.name)]
+            # Intention (BUILD_LOG 1586): listed through the one way in (warp2/tags/media/pictures.py), so a picture
+            # whose original went to deep storage is still in the list - by name, as before, nothing opened.
+            from warp2.tags.media import pictures
+            found = pictures.pictures_in(self.folder, deep=self.pattern.startswith("**"))
+            files = [path.relative_to(self.folder).as_posix() for path in found if self._wanted(path.name)]
         files.sort()
         self.list_file.parent.mkdir(parents=True, exist_ok=True)
         self.list_file.write_text(json.dumps({"at": time.time(), "files": files}), encoding="utf-8")
@@ -173,7 +175,9 @@ class HubSource:
             return None
         relative = files[int(number) % len(files)]
         path = self.keep / Path(relative).name
-        if not path.is_file():
+        # Intention (BUILD_LOG 1594c): a picture whose original went to deep storage is still there; not fetched again.
+        from warp2.tags.media import pictures
+        if not pictures.is_there(path):
             path.parent.mkdir(parents=True, exist_ok=True)
             temporary = path.with_suffix(".part")
             temporary.write_bytes(self.fetch(HUB_FILE.format(repo=self.repo, path=relative)))
@@ -358,8 +362,8 @@ class AllPictures:
 def _opens(path: Path) -> bool:
     """Intention: whether the file opens as a picture with both sides at least SMALLEST pixels."""
     try:
-        from PIL import Image
-        with Image.open(path) as image:
+        from warp2.tags.media import pictures
+        with pictures.open_picture(path) as image:   # BUILD_LOG 1586: from its small form first
             return min(image.size) >= SMALLEST
     except Exception:
         return False

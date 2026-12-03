@@ -1,7 +1,7 @@
-# WARP2/warp2/record/all_stop.py
+# WARP3/warp2/record/all_stop.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/record/all_stop.py
+#  Pathway   : WARP3/warp2/record/all_stop.py
 #  Used by   : warp2/app/pages/home.py (the Stop button), warp2/ui/observer.py
 #              (the cockpit's emergency stop), warp2/ask/window.py
 #              (`halt_action`).

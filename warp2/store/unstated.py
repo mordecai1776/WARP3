@@ -1,7 +1,7 @@
-# WARP2/warp2/store/unstated.py
+# WARP3/warp2/store/unstated.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/store/unstated.py
+#  Pathway   : WARP3/warp2/store/unstated.py
 #  Used by   : warp2/work/loop.py, which asks it what a unit of work is FOR
 #              before it hands that unit to anybody.
 #  Uses      : warp2/store/questions.py (the note to ask), warp2/research/
@@ -121,6 +121,13 @@ class Unstated:
     # hash of what it is about and what it says.
     def note_to_ask(self, subject: str, kind: str = "") -> str:
         """Put a question about this thing on the list for Andrew."""
+        # Intention (BUILD_LOG 1811a): a unit of work with no thing named has
+        # nothing to ask about. The question would hold nothing, and the store
+        # refuses a "derives" fact with no object - that refusal ended the web
+        # lane again and again on 2026-11-17/18 (state/lanes/web.log). So no
+        # note, the same as look_into below already does for a blank subject.
+        if not str(subject or "").strip():
+            return ""
         doing = f" for the {kind} work on it" if kind else ""
         made = self.questions.ask(
             str(subject),

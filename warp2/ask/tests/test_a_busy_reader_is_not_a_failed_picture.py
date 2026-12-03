@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/tests/test_a_busy_reader_is_not_a_failed_picture.py
+# WARP3/warp2/ask/tests/test_a_busy_reader_is_not_a_failed_picture.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/tests/test_a_busy_reader_is_not_a_failed_picture.py
+#  Pathway   : WARP3/warp2/ask/tests/test_a_busy_reader_is_not_a_failed_picture.py
 #  Used by   : pytest.
 #  Uses      : warp2/ask/until.py (Until), warp2/train/mistakes.py (Mistakes),
 #              warp2/store/store.py; warp2/ask/tests/test_until.py (Learning).

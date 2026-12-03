@@ -1,8 +1,9 @@
-# WARP2/warp2/work/loop.py
+# WARP3/warp2/work/loop.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/loop.py
-#  Used by   : the launcher (piece 8); the tests, which run real passes.
+#  Pathway   : WARP3/warp2/work/loop.py
+#  Used by   : the launcher (piece 8); the tests, which run real passes;
+#              warp2/work/side/turns.py (take_what_was_asked, between the steps of a training round).
 #  Uses      : warp2/record/pathway.py (every step goes through the one door),
 #              warp2/store/dashboard.py (the board a work item's model is placed on),
 #              warp2/train/outputs.py (a write's verdict grades the answers
@@ -15,6 +16,8 @@
 #              warp2/webs/{use_links,reader,home}.py (the use webs, fed from tags_helped),
 #              warp2/tags/{apply,types,lookups}.py (tag types and delivery observations),
 #              warp2/decide/ (action models; gate_accepts also ranks who writes),
+#              warp2/given/giver.py (what each model is given with its work, part
+#              by part - handed to the worker at use, learned through decide/),
 #              warp2/gate/{mend,import_table}.py (mechanical mends, learned imports),
 #              warp2/store/helped.py (whether each tag in a context helped),
 #              warp2/projects/retired.py (areas taken out on purpose stay out),
@@ -93,16 +96,16 @@ from warp2.record.swallowed import noted
 # How many passes may go by with nothing closed and nothing raised before the
 # loop stops. This is no-progress detection: a loop that is running and
 # achieving nothing is worse than a stopped one, because it looks like work.
-IDLE_PASSES = number("WARP2_LOOP_IDLE_PASSES", 2, minimum=1)
+IDLE_PASSES = number("WARP3_LOOP_IDLE_PASSES", 2, minimum=1)
 
 # The largest number of passes one call may take. A ceiling that is stated is
 # a ceiling that can be argued with; an absent one is a promise nobody made.
-MAX_PASSES = number("WARP2_LOOP_MAX_PASSES", 100, minimum=1)
+MAX_PASSES = number("WARP3_LOOP_MAX_PASSES", 100, minimum=1)
 
 # What a step of the loop is worth on the pathway's 1..1000 scale. Deriving
 # work is cheap and reversible; doing the work is the expensive one, and
 # settling is the only step that ends anything.
-SCORE_DERIVE = number("WARP2_LOOP_SCORE_DERIVE", 200, minimum=1)
+SCORE_DERIVE = number("WARP3_LOOP_SCORE_DERIVE", 200, minimum=1)
 
 # How many CHANGED files one index pass may write. Sized from the measurement
 # that prompted it: 118 changed files cost 1,092 s in one action, so 40 is
@@ -110,20 +113,20 @@ SCORE_DERIVE = number("WARP2_LOOP_SCORE_DERIVE", 200, minimum=1)
 # a tree that has barely moved still finishes in one. Walking the tree is not
 # bounded — that was measured at 4.4 s for 416 files, and stopping the walk
 # early is what stopped the index ever finishing.
-INDEX_PER_PASS = number("WARP2_INDEX_PER_PASS", 40, minimum=1)
-SCORE_DO = number("WARP2_LOOP_SCORE_DO", 600, minimum=1)
-SCORE_SETTLE = number("WARP2_LOOP_SCORE_SETTLE", 400, minimum=1)
+INDEX_PER_PASS = number("WARP3_INDEX_PER_PASS", 40, minimum=1)
+SCORE_DO = number("WARP3_LOOP_SCORE_DO", 600, minimum=1)
+SCORE_SETTLE = number("WARP3_LOOP_SCORE_SETTLE", 400, minimum=1)
 
 # What closing one unit is worth as a reason for more to follow. It buys the
 # refinement, the proof recheck and the rerank; a pass that settled nothing
 # buys none of them, which is exactly what should happen.
-CLOSE_ENERGY = fraction("WARP2_LOOP_CLOSE_ENERGY", 1.0, minimum=0.001)
+CLOSE_ENERGY = fraction("WARP3_LOOP_CLOSE_ENERGY", 1.0, minimum=0.001)
 
 # How many of a thing's tags one unit of work counts as a test of. A bound,
 # because a file described by forty words would otherwise move forty learned
 # scores off one piece of evidence — which is how a measure comes to look
 # well-supported while resting on nothing.
-LEARNED_TAGS = number("WARP2_LOOP_LEARNED_TAGS", 3, minimum=1)
+LEARNED_TAGS = number("WARP3_LOOP_LEARNED_TAGS", 3, minimum=1)
 
 
 def round_ran_its_course(done) -> bool:
@@ -151,6 +154,20 @@ def round_gain(value: dict) -> tuple:
     if not isinstance(rate, (int, float)) or not isinstance(bar, (int, float)):
         return 0.0, 0
     return max(0.0, float(rate) - float(bar)), 0
+
+
+def take_what_was_asked(loop, occurrence: str) -> dict:
+    """What a person asked for, taken through the one door: the requests, the spoken turns and the research inbox.
+
+    Intention (BUILD_LOG 1614c): one place for the step every caller takes the same way - each pass, each phase, and
+    between the steps of a training round (warp2/work/side/turns.py) - so its door, its score and what it produces are
+    said once. A function of the loop, not a method, so a stand-in loop with the same parts takes it the same way.
+    """
+    return loop.pathway.act(
+        "take_what_was_asked_for", loop.taking.take,
+        target="asked:inbox", mutating=True, score=int(SCORE_DERIVE),
+        basis="a person asked for it", occurrence=occurrence,
+        isolate=loop.OWN_STEP, produced=("store:facts", "work:queue"))
 
 
 class Loop:
@@ -658,11 +675,7 @@ class Loop:
         # Intention: WHAT A PERSON ASKED FOR COMES FIRST AMONG EQUALS. It
         # is taken on every pass, through the same door, because somebody is
         # waiting on the other end of it.
-        asked = {} if web else self.pathway.act(
-            "take_what_was_asked_for", self.taking.take,
-            target="asked:inbox", mutating=True, score=int(SCORE_DERIVE),
-            basis="a person asked for it", occurrence=occurrence,
-            isolate=self.OWN_STEP, produced=("store:facts", "work:queue"))
+        asked = {} if web else take_what_was_asked(self, occurrence)
         report["asked"] = (asked.get("value") or {}).get("became", [])
 
 
@@ -696,7 +709,10 @@ class Loop:
         ready = self.pathway.act(
             "settle_ready", truth.reconcile, target="work:queue",
             args=(self.queue,),
-            kwargs={"receipts": self.pathway.receipts, "overgraph": self.overgraph},
+            # Intention (2026-11-22; truth.reconcile): an item that keeps failing its check is checked less often,
+            # on a slope, remembered for the life of this loop.
+            kwargs={"receipts": self.pathway.receipts, "overgraph": self.overgraph,
+                    "waits": self.__dict__.setdefault("_settle_waits", {})},
             mutating=True, score=int(SCORE_SETTLE), basis="mechanical verification",
             occurrence=occurrence, isolate=self.OWN_STEP, produced=("work:queue",))
         report["reconciled"] = ready.get("value") or {}
@@ -859,6 +875,11 @@ class Loop:
             history = self._history_of(sliced)
             doer.rank = lambda kind, target, names: self._likeliest_accepted(
                 kind, target, names, history=history)
+        # Intention (Andrew, 2026-11-14): and what the model is given with its
+        # work is chosen part by part and learned from (warp2/given/) -
+        # handed over here, at use, like the ranking.
+        if doer is not self.hands and hasattr(doer, "given"):
+            doer.given = self.giver()
         # Intention: A NEW FILE IS MADE THROUGH THE MAKE CYCLE (warp2/make/,
         # Andrew 2026-09-24: "When things are made they should not just be
         # made"): research, questions, common problems, three makers, judges,
@@ -1647,7 +1668,7 @@ class Loop:
         ITS FIRST RUN. WARP recorded 45,533 scores taking 12 distinct values
         with 80.4% of them exactly 1000 — a stall that named a hung function
         scored full marks — and nothing ever said the number carried no
-        information. WARP2 had the same shape in miniature: every `act` call
+        information. WARP3 had the same shape in miniature: every `act` call
         passed a constant.
 
         The answer is not to make the number wiggle. It is to derive it from
@@ -2261,6 +2282,19 @@ class Loop:
             return False
         return bool(self.hands.can_do(item.get("kind", "")) or self.worker)
 
+    def giver(self):
+        """The one Giver of this machine (warp2/given/giver.py), made the first time.
+
+        Intention (Andrew, 2026-11-14): skill parts of a prompt are given
+        only while they help the model; it learns through this loop's own
+        decision points, so its action pairs sit with every other decision.
+        """
+        held = getattr(self, "_giver", None)
+        if held is None:
+            from warp2.given.giver import Giver
+            held = self._giver = Giver(self.state, self.decisions)
+        return held
+
     def make_cycle(self):
         """The make cycle over this loop's current fleet and worker, or None.
 
@@ -2658,7 +2692,7 @@ class Loop:
         Intention: WARP's projection is the best-evidenced thing in the old
         tree — 259 MB of journal made answerable in 89 MB, zero errors — and
         what it showed was that the two verbs doing the actual work stalled
-        79.2% and 89.3% of the time, with a stack naming the function. WARP2's
+        79.2% and 89.3% of the time, with a stack naming the function. WARP3's
         record was honest, append-only, and unanswerable.
         """
         # Intention: the receipts' own journal rather than the Receipts object
@@ -2793,11 +2827,7 @@ class Loop:
         if self.pathway.stop.raised():
             report["stopped"] = "ALL_STOP is raised"
             return report
-        asked = self.pathway.act(
-            "take_what_was_asked_for", self.taking.take,
-            target="asked:inbox", mutating=True, score=int(SCORE_DERIVE),
-            basis="a person asked for it", occurrence=occurrence,
-            isolate=self.OWN_STEP, produced=("store:facts", "work:queue"))
+        asked = take_what_was_asked(self, occurrence)
         report["asked"] = (asked.get("value") or {}).get("became", [])
         # Every action-cycle phase gives the side-step scheduler a normal turn.
         # Previously only the training phase called the ordinary scheduler;
@@ -2844,7 +2874,11 @@ class Loop:
                 except Exception as exc:
                     report["needs_error"] = f"{type(exc).__name__}: {exc}"
             report["round"] = side.take_round(cadence, occurrence=occurrence, first=first)
-            if cadence.due("train"):
+            # Intention (BUILD_LOG 2537): a round that ended early to make way for a reload is not followed by the
+            # long training turn - the reload is taken first, at the boundary, and training comes on the new code.
+            if getattr(side, "made_way_for_reload", False):
+                report["made_way_for_reload"] = True
+            elif cadence.due("train"):
                 self._training_turn(report, training, competence, cadence)
             report["moved"] = bool(report["round"]) or "training_run" in report
             report["idle"] = not report["moved"]
@@ -3035,6 +3069,49 @@ class Loop:
         result["cadence"] = {"train": cadence.says("train"),
                              "index_tree": cadence.says("index_tree")}
 
+    def _research_turn(self) -> None:
+        """Intention (Andrew 2026-11-21 18:24, "do it all" - Claude's list, "Research gets its own turns"): the research
+        reads of one pass - open work nothing has looked anything up about, else the frontier. Taken BEFORE the side
+        step of the pass, so a side step that runs for hours (refine_datasets measured to 2.2 h) no longer holds the
+        research back for as long as it runs; the reads are short (measured medians 0.3 s and 4.6 s)."""
+        quiet = self.pathway.act(
+            "read_while_quiet", self.wonder.spare_time,
+            target="research:needs", mutating=True,
+            score=int(SCORE_DERIVE), basis="unmeasured",
+            occurrence=self.this_pass(), isolate=False,
+            produced=("research:needs",))
+        # Intention: AND WHEN THERE IS NOTHING OPEN TO READ ABOUT, READ
+        # THE FRONTIER. `spare_time` looks at OPEN WORK, so a machine
+        # with a quiet queue asked nothing at all and simply idled.
+        # Andrew: "it should be allowed to and want to do research that
+        # just fills out the kg in a significant way that gains
+        # knowledge and therefore adds some function to the warp" —
+        # research is not only for when things break or when waiting.
+        # It is reached for only when the nearer source came up empty,
+        # so a busy machine is never pulled off its own work.
+        asked = (quiet.get("value") or {}) if isinstance(quiet.get("value"), dict) else {}
+        if not int(asked.get("count") or 0):
+            from warp2.research.weak_spots import WeakSpots
+            self.pathway.act(
+                "read_the_frontier", self.wonder.frontier_wonder,
+                target="research:needs", mutating=True,
+                kwargs={"projects": self.projects,
+                        "weak": WeakSpots(self.store, self.state)},
+                score=int(SCORE_DERIVE), basis="unmeasured",
+                occurrence=self.this_pass(), isolate=False,
+                produced=("research:needs",))
+
+    def _ask_fresh_start(self) -> None:
+        """Intention (BUILD_LOG 2300): the runner asks for its own fresh start through the reload door (the flag the
+        boundary reads, warp2/run.py _Reload) - used when the memory the machine is short of is the runner's own
+        (warp2/work/memory_gate.py)."""
+        # Intention: the door is the runner's. The web lane has no door of its own (the runner keeps it); it waits.
+        if getattr(getattr(self, "lane", None), "web", False):
+            raise RuntimeError("only the runner starts itself fresh")
+        flag = Path(self.state) / "locks" / "reload.flag"
+        flag.parent.mkdir(parents=True, exist_ok=True)
+        flag.write_text("fresh start asked by the runner: its own memory is what is short\n", encoding="utf-8")
+
     def run(self, passes: int = 1, index_first: bool = True, boundary=None) -> dict:
         """Take passes until a stated reason to stop.
 
@@ -3144,13 +3221,17 @@ class Loop:
             if ending:
                 reason = ending
                 break
-            # Intention: LOW PHYSICAL MEMORY IS BACK-PRESSURE TOO. Finish the
-            # current pass, then wait before starting another; the beat thread
-            # and ALL_STOP remain live while RAM returns. See memory_gate.py.
-            from warp2.work.memory_gate import wait_for_headroom
-            waiting = wait_for_headroom(self.pathway.stop, boundary=boundary)
-            if waiting:
-                reason = waiting
+            # Intention (Andrew, 2026-11-29 19:00: "it should adapt to what is there with what it is doing";
+            # BUILD_LOG 2439): A SHORT ROOM NARROWS THE WORK, IT DOES NOT STOP IT. Between passes the process
+            # gives back its own unused memory and, if what is short is its own grown memory, asks for a fresh
+            # start - and then the pass goes on, taking the steps that size their own work to the room there is
+            # (warp2/work/side/turns.py:_fits_the_room). It no longer sleeps until another program gives memory
+            # back, which it could wait for for ever. What comes back here is only an ending (a reload asked for
+            # mid-pass, or ALL_STOP). See memory_gate.py and warp2/room/tight.py.
+            from warp2.work.memory_gate import fit_to_the_room
+            room_said = fit_to_the_room(self.pathway.stop, boundary=boundary, start_fresh=self._ask_fresh_start)
+            if room_said:
+                reason = room_said
                 break
             # Intention: WHAT FIRES IS DECIDED BY WHAT IT COSTS. Both of these
             # were `number_of % 20` — the same counter for two steps that cost
@@ -3201,6 +3282,11 @@ class Loop:
                 cadence.that_took("index_tree")
             more_to_index = bool(result.get("more_to_index"))
             taken += 1
+            # Intention (2026-11-21, "Research gets its own turns"): when nothing closed this pass, the research reads
+            # come first - before the side step - so a long side step never holds them back (_research_turn).
+            early = result["settled"] if isinstance(result.get("settled"), dict) else {}
+            if early.get("state") not in ("done", "sunk") and self.lane.takes_step("read_while_quiet"):
+                self._research_turn()
             # Intention: what the gate said about this pass's writes becomes
             # training data, then one side step takes its turn if one is due.
             if self.lane.card:
@@ -3235,33 +3321,15 @@ class Loop:
             # anything up about — a few at a time, through the one door like
             # everything else, so a loop with nothing to close is still
             # learning rather than waiting.
+            if not moved and self.lane.card:
+                # Intention (2026-11-21, "the mine moves in quiet stretches too"): a pass that closed nothing runs a
+                # few rows of the vault's mine, as a save does (warp2/vault/mined/touch.py quiet).
+                from warp2.vault.mined.touch import quiet as mine_quietly
+                self.pathway.act(
+                    "mine_while_quiet", mine_quietly, args=(self.state,), target="vault:mined", mutating=True,
+                    score=int(SCORE_DERIVE), basis="unmeasured", occurrence=self.this_pass(), isolate=False,
+                    produced=("vault:mined",))
             if not moved and self.lane.takes_step("read_while_quiet"):
-                quiet = self.pathway.act(
-                    "read_while_quiet", self.wonder.spare_time,
-                    target="research:needs", mutating=True,
-                    score=int(SCORE_DERIVE), basis="unmeasured",
-                    occurrence=self.this_pass(), isolate=False,
-                    produced=("research:needs",))
-                # Intention: AND WHEN THERE IS NOTHING OPEN TO READ ABOUT, READ
-                # THE FRONTIER. `spare_time` looks at OPEN WORK, so a machine
-                # with a quiet queue asked nothing at all and simply idled.
-                # Andrew: "it should be allowed to and want to do research that
-                # just fills out the kg in a significant way that gains
-                # knowledge and therefore adds some function to the warp" —
-                # research is not only for when things break or when waiting.
-                # It is reached for only when the nearer source came up empty,
-                # so a busy machine is never pulled off its own work.
-                asked = (quiet.get("value") or {}) if isinstance(quiet.get("value"), dict) else {}
-                if not int(asked.get("count") or 0):
-                    from warp2.research.weak_spots import WeakSpots
-                    self.pathway.act(
-                        "read_the_frontier", self.wonder.frontier_wonder,
-                        target="research:needs", mutating=True,
-                        kwargs={"projects": self.projects,
-                                "weak": WeakSpots(self.store, self.state)},
-                        score=int(SCORE_DERIVE), basis="unmeasured",
-                        occurrence=self.this_pass(), isolate=False,
-                        produced=("research:needs",))
                 # Intention: when nothing closed, continuously improve what it has:
                 # recheck recorded proofs to ensure existing components remain verified,
                 # and self-refine the knowledge graph and procedural action memory.

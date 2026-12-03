@@ -1,7 +1,7 @@
-# WARP2/warp2/projects/tests/test_adopting_a_project.py
+# WARP3/warp2/projects/tests/test_adopting_a_project.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/projects/tests/test_adopting_a_project.py
+#  Pathway   : WARP3/warp2/projects/tests/test_adopting_a_project.py
 #  Used by   : pytest.
 #  Uses      : warp2/projects/adopt.py, warp2/projects/card.py,
 #              warp2/store/projects.py, warp2/store/store.py.

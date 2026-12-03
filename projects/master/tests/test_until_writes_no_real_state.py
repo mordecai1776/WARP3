@@ -1,7 +1,7 @@
-# WARP2/projects/master/tests/test_until_writes_no_real_state.py
+# WARP3/projects/master/tests/test_until_writes_no_real_state.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/master/tests/test_until_writes_no_real_state.py
+#  Pathway   : WARP3/projects/master/tests/test_until_writes_no_real_state.py
 #  Used by   : pytest (RUN_TESTS.bat, the master project's tests).
 #  Uses      : projects/master/until.py (until), projects/master/trust.py,
 #              warp2/train/scratch_state.py (scratch_state).
@@ -28,7 +28,7 @@ def _passes(produced):
 
 
 def test_a_pass_with_no_state_writes_nothing_where_it_runs(tmp_path):
-    """Intention: the fix — a bare "state" path made WARP2/state/training/ during the tests."""
+    """Intention: the fix — a bare "state" path made WARP3/state/training/ during the tests."""
     here = os.getcwd()
     os.chdir(tmp_path)
     try:
@@ -40,6 +40,6 @@ def test_a_pass_with_no_state_writes_nothing_where_it_runs(tmp_path):
 
 
 def test_the_scratch_state_is_outside_the_tree():
-    """Intention: the throwaway folder is never under WARP2."""
+    """Intention: the throwaway folder is never under WARP3."""
     tree = Path(__file__).resolve().parents[3]
     assert tree not in scratch_state().resolve().parents

@@ -1,4 +1,4 @@
-# WARP2/projects/behemoth_eye/pairs/tests/test_removal_event_identity.py
+# WARP3/projects/behemoth_eye/pairs/tests/test_removal_event_identity.py
 # Pathway   : Eye / task-driven removal / applied node identity reporting.
 # Used by   : pytest.
 # Uses      : pairs/pop_net.py, fronts.py; torch, types; native EditProposal.

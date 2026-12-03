@@ -1,8 +1,8 @@
-# WARP2/projects/centering_image/experiment.py
+# WARP3/projects/centering_image/experiment.py
 # Used by: controller.py, CLI, training tests.
 # Uses: projects/behemoth_eye/eye/warp_pictures.py (EyePictures — the WARP's one Eye), generator.py, readers.py, reader_call.py, trainer.py, image_search.py, monitor.py,
 #       research_source.py, research_curriculum.py, concept_index.py; and, for
-#       a run on the live state, WARP2's warp2/projects/{acting,runs}.py,
+#       a run on the live state, WARP3's warp2/projects/{acting,runs}.py,
 #       warp2/record/pathway.py and warp2/store/store.py (warp_hand).
 # Description: Bounded generate/read/train curriculum with search recovery and durable evidence.
 # User intention: Keep generating and training until a tag passes, then move on; give up after recovery fails.
@@ -715,14 +715,14 @@ class Run:
 
 
 def warp_hand(state):
-    """The WARP2 pathway's hand for this run, or None when it should not have one.
+    """The WARP3 pathway's hand for this run, or None when it should not have one.
 
     Intention: Andrew, 2026-09-07 — "All actions made with them or on them are
     placed into the kg". `Run` has taken a `hand` since then and nothing ever
-    gave it one, so no stage of a real run reached WARP2's journal or store
+    gave it one, so no stage of a real run reached WARP3's journal or store
     (found 2026-09-18). Only the project's own live state gets a hand: a run
     started on any other state (a test, a scratch copy) must not write into
-    WARP2's live record. Built from the tree this file sits in.
+    WARP3's live record. Built from the tree this file sits in.
     """
     if Path(state).resolve() != Path(STATE).resolve():
         return None

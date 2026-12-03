@@ -1,7 +1,7 @@
-# WARP2/warp2/capability/examples.py
+# WARP3/warp2/capability/examples.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/capability/examples.py
+#  Pathway   : WARP3/warp2/capability/examples.py
 #  Used by   : warp2/capability/trial.py, warp2/capability/tests.
 #  Uses      : warp2/chat_learning/datasets.py (HUB, VIEWER, get_json — the
 #              hub's facts about a dataset and its dataset viewer); stdlib
@@ -56,7 +56,7 @@ def viewer_error(url: str, timeout: float = 20.0) -> str:
     """
     from warp2.chat_learning import datasets
     try:
-        request = urllib.request.Request(url, headers={"User-Agent": "WARP2/2.0 (compatible; research-agent)"})
+        request = urllib.request.Request(url, headers={"User-Agent": "WARP3/2.0 (compatible; research-agent)"})
         with urllib.request.urlopen(request, timeout=timeout):
             return ""
     except urllib.error.HTTPError as refused:

@@ -1,14 +1,14 @@
-# WARP2/warp2/room/machine.py
+# WARP3/warp2/room/machine.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/room/machine.py
+#  Pathway   : WARP3/warp2/room/machine.py
 #  Used by   : warp2/record/supervisor.py (each child is told how many
 #              processor threads it may use).
 #  Uses      : psutil.
 #  Description:
 #    THE PROCESSOR, AS IT IS NOW. How many logical cores this machine has and
 #    how many stood idle since it was last asked; a step's child is told to
-#    use that many threads (OMP_NUM_THREADS, MKL_NUM_THREADS, WARP2_THREADS),
+#    use that many threads (OMP_NUM_THREADS, MKL_NUM_THREADS, WARP3_THREADS),
 #    so the same step uses a whole big machine and leaves a busy small one
 #    (or one running a game) room to breathe. At least one; never more than
 #    the machine has. A thread count a person set by hand is left alone.
@@ -22,7 +22,7 @@ from __future__ import annotations
 import os
 
 # Intention: the settings the common number libraries (and the WARP) read for how many threads to use.
-THREAD_ENVS = ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "WARP2_THREADS")
+THREAD_ENVS = ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "WARP3_THREADS")
 
 
 def idle_threads(cores=None, busy=None) -> int:

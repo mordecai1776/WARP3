@@ -1,7 +1,7 @@
-# WARP2/warp2/record/guards.py
+# WARP3/warp2/record/guards.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/record/guards.py
+#  Pathway   : WARP3/warp2/record/guards.py
 #  Used by   : the loop, which chains these in front of the gate as the one
 #              thing the pathway consults.
 #  Uses      : warp2/record/pathway.py (for Refusal alone); stdlib ast, os.

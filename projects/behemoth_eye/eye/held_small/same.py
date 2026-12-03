@@ -1,9 +1,10 @@
-# WARP2/projects/behemoth_eye/eye/held_small/same.py
+# WARP3/projects/behemoth_eye/eye/held_small/same.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/held_small/same.py
-#  Used by   : eye/held_small/whole.py, eye/held_small/tests/.
-#  Uses      : torch.
+#  Pathway   : WARP3/projects/behemoth_eye/eye/held_small/same.py
+#  Used by   : eye/held_small/whole.py, eye/held_small/door.py (keep_only's
+#              read-back proof), eye/held_small/tests/.
+#  Uses      : torch, numpy; (stdlib) collections.deque.
 #  Description:
 #    WHETHER TWO SAVED PAIRS ARE THE SAME, BIT FOR BIT. Walks both together:
 #    the same kinds of thing in the same places, every tensor the same kind,
@@ -15,6 +16,9 @@
 """Whether two saved pairs are the same, bit for bit; where they first part."""
 from __future__ import annotations
 
+from collections import deque
+
+import numpy as np
 import torch
 
 
@@ -37,7 +41,15 @@ def parts(a, b, where: str = "") -> str:
             if said:
                 return said
         return ""
-    if isinstance(a, (list, tuple)):
+    if isinstance(a, np.ndarray):
+        # Intention (2026-11-22: the Eye's saves are now proven against their small form, and some hold arrays):
+        # an array is the same when its kind, shape and bytes are.
+        if a.dtype != b.dtype or a.shape != b.shape:
+            return f"{where}: an array's kind or shape"
+        if a.dtype.hasobject:
+            return parts(a.tolist(), b.tolist(), where)
+        return "" if a.tobytes() == b.tobytes() else f"{where}: an array's values"
+    if isinstance(a, (list, tuple, deque)):
         if len(a) != len(b):
             return f"{where}: {len(a)} things against {len(b)}"
         for at, (x, y) in enumerate(zip(a, b)):
@@ -49,6 +61,19 @@ def parts(a, b, where: str = "") -> str:
         return parts(vars(a), vars(b), where)
     if hasattr(a, "__slots__") and not isinstance(a, type):
         return parts({n: getattr(a, n, None) for n in a.__slots__}, {n: getattr(b, n, None) for n in b.__slots__}, where)
+    if isinstance(a, np.generic):
+        # Intention (2026-11-22, muse-2146: exact, no scalar truth coercion): a numpy scalar is the
+        # same when its kind and bytes are, so a float32 NaN equals the same NaN and -0.0 is not 0.0.
+        if a.dtype != b.dtype:
+            return f"{where}: a number's kind"
+        if a.dtype.hasobject:
+            return parts(a.item(), b.item(), where)
+        return "" if a.tobytes() == b.tobytes() else f"{where}: {a!r} against {b!r}"
     if isinstance(a, float) and a != a:
         return "" if b != b else f"{where}: not-a-number against a number"
-    return "" if a == b else f"{where}: {a!r} against {b!r}"
+    said = a == b
+    if not isinstance(said, (bool, np.bool_)):
+        # Intention: a thing whose == gives back many answers, not one, is refused and said,
+        # never forced to one yes/no (the 2026-11-22 07:05 train_chat save died here).
+        return f"{where}: a {type(a).__name__} gives no single yes or no on sameness"
+    return "" if said else f"{where}: {a!r} against {b!r}"

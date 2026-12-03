@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/picture_head/reality_gate.py
+# WARP3/projects/behemoth_eye/eye/picture_head/reality_gate.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/picture_head/reality_gate.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/picture_head/reality_gate.py
 #  Used by   : picture_head/head.py (PictureHead.reality, teach_reality),
 #              picture_head/through.py (the gate before anything else),
 #              warp2/work/side/true_image_lessons.py (which lessons are real).

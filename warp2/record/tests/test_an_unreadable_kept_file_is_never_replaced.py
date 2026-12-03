@@ -1,7 +1,7 @@
-# WARP2/warp2/record/tests/test_an_unreadable_kept_file_is_never_replaced.py
+# WARP3/warp2/record/tests/test_an_unreadable_kept_file_is_never_replaced.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/record/tests/test_an_unreadable_kept_file_is_never_replaced.py
+#  Pathway   : WARP3/warp2/record/tests/test_an_unreadable_kept_file_is_never_replaced.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : warp2/record/kept_file.py; the sites that read kept files (true_image_lessons.WellPlace,
 #              capability.components.ComponentBook, work/side/refine.RefineStep, work/side/concept_datasets).

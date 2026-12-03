@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/pairs/tests/test_an_edit_is_judged_on_rows_it_never_learned.py
+# WARP3/projects/behemoth_eye/pairs/tests/test_an_edit_is_judged_on_rows_it_never_learned.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/pairs/tests/test_an_edit_is_judged_on_rows_it_never_learned.py
+#  Pathway   : WARP3/projects/behemoth_eye/pairs/tests/test_an_edit_is_judged_on_rows_it_never_learned.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : pairs/task_guard.py (TaskEffectGuard._tried, _judged), pairs/pop_net.py (PopNet.held_batch,
 #              held_noise), eye/eye.py (Eye.teach_rows).

@@ -1,7 +1,7 @@
-# WARP2/warp2/room/inline.py
+# WARP3/warp2/room/inline.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/room/inline.py
+#  Pathway   : WARP3/warp2/room/inline.py
 #  Used by   : warp2/record/supervisor.py (every step run inside the runner).
 #  Uses      : psutil; warp2/room/{peaks,mine}.py (the room left); warp2/models/free_card.py
 #              (_put_down_the_eye: the Eye saved and let go, only when it is

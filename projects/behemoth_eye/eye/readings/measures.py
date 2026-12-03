@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/readings/measures.py
+# WARP3/projects/behemoth_eye/eye/readings/measures.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/readings/measures.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/readings/measures.py
 #  Used by   : eye/picture_head/head_readings.py (put on the shared shelf),
 #              readings/tests/test_measures.py.
 #  Uses      : numpy.

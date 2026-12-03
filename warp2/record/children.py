@@ -1,7 +1,7 @@
-# WARP2/warp2/record/children.py
+# WARP3/warp2/record/children.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/record/children.py
+#  Pathway   : WARP3/warp2/record/children.py
 #  Used by   : warp2/gate/proof.py (running a test), warp2/models/backends.py
 #              (running a model), warp2/record/writes.py (the survival import).
 #  Uses      : warp2/record/quiet.py (no console window, 2026-10-08),
@@ -45,12 +45,12 @@ from warp2.record.swallowed import noted
 # How long a command gets to close its own files after being asked to stop,
 # before it is insisted upon. Ask, then insist: a body given no chance leaves
 # torn state behind; a body given forever is not cancelled at all.
-GRACE_SECONDS = fraction("WARP2_CHILD_GRACE_SECONDS", 3.0, minimum=0.1)
+GRACE_SECONDS = fraction("WARP3_CHILD_GRACE_SECONDS", 3.0, minimum=0.1)
 
 # How often the watcher looks. Derived from the deadline rather than fixed, so
 # a two-second command is watched closely and an hour-long one is not woken a
 # thousand times for nothing.
-MIN_INTERVAL = fraction("WARP2_CHILD_MIN_INTERVAL", 0.02, minimum=0.001)
+MIN_INTERVAL = fraction("WARP3_CHILD_MIN_INTERVAL", 0.02, minimum=0.001)
 
 FINISHED = "finished"
 TIMED_OUT = "timed_out"
@@ -324,7 +324,13 @@ def _watch(proc, sink, stop, started, seconds, quiet_seconds,
             return {"how": TIMED_OUT, "code": None,
                     "said": said + f"\nit did not finish inside {float(seconds):.1f}s",
                     "seconds": round(elapsed, 3)}
-        time.sleep(interval)
+        # Intention (2026-11-22, measured: 8.5 s of a 16 s settle_ready pass was this wait, six short gate looks
+        # each ending just after a look and waited on until the next): the wait ends the moment the child does,
+        # and otherwise lasts the same `interval` as before - the same looks between, none of the time after.
+        try:
+            proc.wait(timeout=interval)
+        except subprocess.TimeoutExpired:  # fault: ok still running - the next look comes after the same interval
+            pass
 
 
 def _board():

@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/subnetwork_hold.py
+# WARP3/projects/behemoth_eye/eye/subnetwork_hold.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/subnetwork_hold.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/subnetwork_hold.py
 #  Used by   : eye/eye.py (Eye.teach, teach_rows, teach_looks),
 #              eye/concept_blocks.py (fitted_block).
 #  Uses      : eye/dependencies.py (what a pair fired on top of — read from

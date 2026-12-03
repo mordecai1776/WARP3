@@ -1,7 +1,7 @@
-# WARP2/warp2/models/harvest.py
+# WARP3/warp2/models/harvest.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/models/harvest.py
+#  Pathway   : WARP3/warp2/models/harvest.py
 #  Used by   : warp2/run.py (`harvest`). NOT by a trainer — there is no trainer
 #              here, and this file is the reason.
 #  Uses      : warp2/store/store.py, warp2/store/formed.py (the served size),
@@ -34,15 +34,15 @@ from warp2.util import now_iso
 # work that PASSED before the dataset is worth making. WARP's was 17.9% — a faithful mirror of its gate's 15.8%
 # acceptance — and at that share a model learns what this gate rejects rather
 # than what good work looks like.
-LEAST_POSITIVE = fraction("WARP2_HARVEST_LEAST_POSITIVE", 0.5, minimum=0.01)
+LEAST_POSITIVE = fraction("WARP3_HARVEST_LEAST_POSITIVE", 0.5, minimum=0.01)
 
 # And the fewest proven examples there is any point in having. Twenty is what
 # WARP had; it is not a training set.
-LEAST_PROVEN = number("WARP2_HARVEST_LEAST_PROVEN", 50, minimum=1)
+LEAST_PROVEN = number("WARP3_HARVEST_LEAST_PROVEN", 50, minimum=1)
 
 # How far the prompt a model is trained on may sit from the input it is served
 # before the two are not about the same task. Four times, either way.
-SAME_TASK_WITHIN = fraction("WARP2_HARVEST_SAME_TASK_WITHIN", 4.0, minimum=1.0)
+SAME_TASK_WITHIN = fraction("WARP3_HARVEST_SAME_TASK_WITHIN", 4.0, minimum=1.0)
 
 PROVEN = "proven"
 ATTEMPTED = "attempted"

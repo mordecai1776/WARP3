@@ -1,4 +1,4 @@
-# WARP2/projects/centering_image/run_gui.pyw
+# WARP3/projects/centering_image/run_gui.pyw
 # Used by: Andrew, double-click launch from the project folder.
 # Uses: gui.py; tkinter for visible startup errors.
 # Description: Console-free project GUI launcher.

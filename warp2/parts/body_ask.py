@@ -1,7 +1,7 @@
-# WARP2/warp2/parts/body_ask.py
+# WARP3/warp2/parts/body_ask.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/parts/body_ask.py
+#  Pathway   : WARP3/warp2/parts/body_ask.py
 #  Used by   : warp2/parts/builder.py (each part code cannot write itself).
 #  Uses      : warp2/parts/part_check.py; the worker it is handed (its fleet
 #              and its fit of text to a model's room).

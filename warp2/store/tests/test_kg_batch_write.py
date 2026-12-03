@@ -1,7 +1,7 @@
-# WARP2/warp2/store/tests/test_kg_batch_write.py
+# WARP3/warp2/store/tests/test_kg_batch_write.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/store/tests/test_kg_batch_write.py
+#  Pathway   : WARP3/warp2/store/tests/test_kg_batch_write.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : warp2/store/store.py (Store.batch, writing_many),
 #              warp2/record/journal.py (sync_later, sync_now),

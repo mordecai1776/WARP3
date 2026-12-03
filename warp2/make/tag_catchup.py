@@ -1,7 +1,7 @@
-# WARP2/warp2/make/tag_catchup.py
+# WARP3/warp2/make/tag_catchup.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/make/tag_catchup.py
+#  Pathway   : WARP3/warp2/make/tag_catchup.py
 #  Used by   : warp2/work/side/tag_catchup.py (the general training phase).
 #  Uses      : warp2/make/{lessons,library,scoring,ledger,outcomes,home}.py,
 #              warp2/chat_learning/asking.py (ask).

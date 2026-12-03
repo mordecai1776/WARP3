@@ -1,7 +1,7 @@
-# WARP2/warp2/train/weigher.py
+# WARP3/warp2/train/weigher.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/weigher.py
+#  Pathway   : WARP3/warp2/train/weigher.py
 #  Used by   : warp2/ask/visual.py (what each reference is worth before it is
 #              trained on, checked against the memory floor before each reading;
 #              BUILD_LOG 302 —
@@ -15,6 +15,9 @@
 #              the Eye as tag-tokens;
 #              projects/behemoth_eye/eye/warp_eye.py (EyeBook — worth is a part
 #              of the WARP's one Eye); torch; (stdlib) math, pathlib, time.
+#              warp2/tags/media/pictures.py (open_picture - a picture is opened
+#              from its small form first; BUILD_LOG 1591c);
+#              warp2/tags/media/pictures.py (is_there, bytes_of - asked of the small form; BUILD_LOG 1596c);
 #  Description:
 #    A trained model that decides how much one piece of training data counts,
 #    from everything of the same type the machine has ever tried, how the part
@@ -81,6 +84,8 @@
 # ============================================================================
 """A trained model that decides what one piece of training data is worth."""
 from __future__ import annotations
+from warp2.tags.media import pictures
+from warp2.tags.media.pictures import open_picture
 
 import math
 import time
@@ -350,7 +355,7 @@ class Weigher:
         if path[0] and path[1]:
             return str(path[0]), _step(path[1])
         where = item.get("path") or item.get("image_path")
-        if not where or not Path(where).is_file():
+        if not where or not pictures.is_there(where):
             return "none", "none"
         digest = str(item.get("digest") or "")
         cache_key = (str(where), digest) if digest else None
@@ -359,7 +364,7 @@ class Weigher:
         form = Path(where).suffix.lstrip(".").lower() or "none"
         try:
             from PIL import Image
-            with Image.open(where) as picture:
+            with open_picture(where) as picture:
                 biggest = max(picture.size)
         except Exception:
             return form, "none"

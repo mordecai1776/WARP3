@@ -1,5 +1,5 @@
-# WARP2/warp2/tags/tests/test_lookups.py
-# Pathway   : WARP2/warp2/tags/tests/test_lookups.py
+# WARP3/warp2/tags/tests/test_lookups.py
+# Pathway   : WARP3/warp2/tags/tests/test_lookups.py
 # Used by   : pytest, temporary state only.
 # Uses      : tags/lookups.py, models/fleet.py, record/pathway.py, work/loop.py.
 # Description: answered delivery evidence without training or weight changes.

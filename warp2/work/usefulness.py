@@ -1,7 +1,7 @@
-# WARP2/warp2/work/usefulness.py
+# WARP3/warp2/work/usefulness.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/usefulness.py
+#  Pathway   : WARP3/warp2/work/usefulness.py
 #  Used by   : warp2/work/loop.py (Loop.pass_once — the sweeps that follow a
 #              re-read of the tree run as often as they find something).
 #  Uses      : stdlib json, pathlib.

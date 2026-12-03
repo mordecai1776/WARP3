@@ -1,17 +1,17 @@
-# WARP2/warp2/share/home.py
+# WARP3/warp2/share/home.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/share/home.py
+#  Pathway   : WARP3/warp2/share/home.py
 #  Used by   : warp2/share/feed.py, warp2/work/side/share.py, warp2/share/tests/,
 #              warp2/seed/{card,ways}.py.
 #  Uses      : warp2/util.py (atomic_write_bytes), warp2/record/kept_file.py; stdlib hashlib, json, os,
 #              pathlib, platform.
 #  Description:
 #    Where the shared public side lives and who this machine is in it. The
-#    share folder is WARP2_SHARE_DIR; else the folder chosen when this warp
+#    share folder is WARP3_SHARE_DIR; else the folder chosen when this warp
 #    started from a seed by building on its maker (state/share/where.json,
-#    ShareWhere - BUILD_LOG 1467); else beside the WARP2 folder
-#    (APEX/WARP2_SHARE). In it each machine has its own
+#    ShareWhere - BUILD_LOG 1467); else beside the WARP3 folder
+#    (APEX/WARP3_SHARE). In it each machine has its own
 #    feed, feeds/<machine>/, with numbered chunk files and head.json. How far
 #    this machine has written its own feed, and read each other machine's,
 #    is kept in state/share/marks.json — this machine's own business.
@@ -30,8 +30,8 @@ import os
 import platform
 from pathlib import Path
 
-# Intention: the setting that names the share folder; unset, it is beside the WARP2 folder.
-SHARE_DIR_SETTING = "WARP2_SHARE_DIR"
+# Intention: the setting that names the share folder; unset, it is beside the WARP3 folder.
+SHARE_DIR_SETTING = "WARP3_SHARE_DIR"
 
 
 class ShareWhere:
@@ -56,10 +56,10 @@ class ShareHome:
     """The share folder, this machine's feed in it, and this machine's marks."""
 
     def __init__(self, root, state, machine: str = "", share_dir=None) -> None:
-        """Intention: the folder from the setting (or beside WARP2), the machine's name, and the marks file."""
+        """Intention: the folder from the setting (or beside WARP3), the machine's name, and the marks file."""
         self.root, self.state = Path(root), Path(state)
         chosen = share_dir or os.environ.get(SHARE_DIR_SETTING, "") or (ShareWhere(state).folder() if state is not None else "")
-        self.dir = Path(chosen) if chosen else self.root.parent / "WARP2_SHARE"
+        self.dir = Path(chosen) if chosen else self.root.parent / "WARP3_SHARE"
         self.machine = str(machine or self._machine_name())
         self.marks_path = self.state / "share" / "marks.json"
 

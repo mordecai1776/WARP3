@@ -1,7 +1,7 @@
-# WARP2/warp2/webs/tests/test_the_practice_web.py
+# WARP3/warp2/webs/tests/test_the_practice_web.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/webs/tests/test_the_practice_web.py
+#  Pathway   : WARP3/warp2/webs/tests/test_the_practice_web.py
 #  Used by   : pytest (RUN_TESTS.bat, CHECK_FIXES.bat).
 #  Uses      : warp2/webs/practice.py, warp2/webs/practice_sources.py,
 #              warp2/webs/reader.py (WebReader), warp2/webs/home.py (db),
@@ -81,10 +81,10 @@ warp2/grow/born.py keeps NODES = 1. Test: warp2/grow/tests/test_born.py failed o
 """
 
 
-BORN = """# WARP2/warp2/grow/born.py
+BORN = """# WARP3/warp2/grow/born.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/grow/born.py
+#  Pathway   : WARP3/warp2/grow/born.py
 #  Used by   : warp2/grow/{seedling,gone}.py,
 #              eye/ladder/flower.py.
 #  Uses      : (stdlib) nothing.
@@ -96,7 +96,7 @@ NODES = 1
 """
 
 
-GLIMPSE = """# WARP2/projects/behemoth_eye/eye/ladder/glimpse.py
+GLIMPSE = """# WARP3/projects/behemoth_eye/eye/ladder/glimpse.py
 #  Used by   : ladder/flower.py (named from its own package).
 #  Uses      : numpy.
 """

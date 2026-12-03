@@ -1,7 +1,7 @@
-# WARP2/warp2/train/mistakes.py
+# WARP3/warp2/train/mistakes.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/mistakes.py
+#  Pathway   : WARP3/warp2/train/mistakes.py
 #  Used by   : warp2/work/loop.py (writes one on every refused write, reads the
 #              worst before a training round), warp2/train/weights.py (what a
 #              mistake is worth in the corpus), warp2/train/competence.py.
@@ -78,7 +78,7 @@ REFUSED = "refused"
 # and a lifetime ratio can never recover from a bad first week. At 0.98 the
 # tally is a moving average over roughly the last fifty writes: long enough to
 # be steady, short enough that a run of good work is felt within an hour.
-KEEP = fraction("WARP2_DOOR_DECAY", 0.98, minimum=0.5)
+KEEP = fraction("WARP3_DOOR_DECAY", 0.98, minimum=0.5)
 
 
 def digest_of(said: str) -> str:

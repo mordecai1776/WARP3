@@ -1,7 +1,7 @@
-# WARP2/warp2/store/formed.py
+# WARP3/warp2/store/formed.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/store/formed.py
+#  Pathway   : WARP3/warp2/store/formed.py
 #  Used by   : warp2/models/worker.py (what a model is actually handed),
 #              warp2/store/context.py (a slice rendered to a budget).
 #  Uses      : warp2/util.py, warp2/settings.py; stdlib json;
@@ -32,7 +32,7 @@ from warp2.util import sha256_hex
 # What a model is handed, in characters, unless a caller knows better. Small,
 # because the failure this file answers is being handed too much — and a budget
 # that is generous by default is not a budget.
-BUDGET = number("WARP2_FORMED_BUDGET", 8_000, minimum=1)
+BUDGET = number("WARP3_FORMED_BUDGET", 8_000, minimum=1)
 
 # How much dropping a tag's sub-tags must save before it is worth doing. Under
 # this, the header is not buying enough room to be worth the second pass, and
@@ -42,7 +42,7 @@ BUDGET = number("WARP2_FORMED_BUDGET", 8_000, minimum=1)
 # characters, and it dropped a perfectly good header — name, what it says, why
 # it is here — because that header rendered to 70 characters. A short tag is
 # not a stub. A tag with nothing left to say is.
-WORTH_TRIMMING = number("WARP2_FORMED_WORTH_TRIMMING", 200, minimum=1)
+WORTH_TRIMMING = number("WARP3_FORMED_WORTH_TRIMMING", 200, minimum=1)
 
 
 def tag(name: str, says: str, why: str = "", weight: float = 1.0,

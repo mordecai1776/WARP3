@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/pairs/tests/test_dormant_nodes_are_refreshed.py
+# WARP3/projects/behemoth_eye/pairs/tests/test_dormant_nodes_are_refreshed.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/pairs/tests/test_dormant_nodes_are_refreshed.py
+#  Pathway   : WARP3/projects/behemoth_eye/pairs/tests/test_dormant_nodes_are_refreshed.py
 #  Used by   : pytest.
 #  Uses      : projects/behemoth_eye/pairs/pop_net.py (PopNet),
 #              pairs/importance.py, pairs/revive.py.

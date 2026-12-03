@@ -1,7 +1,7 @@
-# WARP2/warp2/record/sandbox.py
+# WARP3/warp2/record/sandbox.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/record/sandbox.py
+#  Pathway   : WARP3/warp2/record/sandbox.py
 #  Used by   : warp2/work/loop.py (staged proof and atomic promotion).
 #  Uses      : warp2/record/stop.py (runtime_dir), warp2/record/writes.py,
 #              warp2/util.py (atomic_write_bytes, ensure_dir, sha256_hex);

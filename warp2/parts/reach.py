@@ -1,7 +1,7 @@
-# WARP2/warp2/parts/reach.py
+# WARP3/warp2/parts/reach.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/parts/reach.py
+#  Pathway   : WARP3/warp2/parts/reach.py
 #  Used by   : warp2/work/side/proofs.py (ProofStep — the proofs a change can
 #              reach are run again, and nothing else).
 #  Uses      : warp2/store/store.py (`verified_by` — what is proven and when;

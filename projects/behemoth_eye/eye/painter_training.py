@@ -2,11 +2,12 @@
 from __future__ import annotations
 
 from collections import Counter, deque
-import hashlib
 import math
 from pathlib import Path
 
 import numpy as np
+
+from . import picture_files
 
 
 def image_errors(actual, wanted):
@@ -34,8 +35,9 @@ def validation_paths(paths, round_no=0):
     """
     groups = {}
     for path in dict.fromkeys(map(str, paths)):
-        if Path(path).is_file():
-            digest = hashlib.sha256(Path(path).read_bytes()).hexdigest()
+        # Intention (BUILD_LOG 1596c): the digest is of the picture's own bytes, asked of the small form.
+        digest = picture_files.digest_of(path)
+        if digest is not None:
             groups.setdefault(digest, []).append(path)
     if len(groups) < 10:
         return []
@@ -58,9 +60,8 @@ def frozen_paths(paths, known_paths=(), existing=()):
     def grouped(candidates):
         groups = {}
         for path in dict.fromkeys(map(str, candidates)):
-            candidate = Path(path)
-            if candidate.is_file():
-                digest = hashlib.sha256(candidate.read_bytes()).hexdigest()
+            digest = picture_files.digest_of(path)
+            if digest is not None:
                 groups.setdefault(digest, []).append(path)
         return groups
 

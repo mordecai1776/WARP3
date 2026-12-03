@@ -1,7 +1,7 @@
-# WARP2/design/tests/test_andrews_words_2026_11_10_tags.py
+# WARP3/design/tests/test_andrews_words_2026_11_10_tags.py
 #
 # ============================================================================
-#  Pathway   : WARP2/design/tests/test_andrews_words_2026_11_10_tags.py
+#  Pathway   : WARP3/design/tests/test_andrews_words_2026_11_10_tags.py
 #  Used by   : CHECK_FIXES.bat.
 #  Uses      : design/ANDREW_DESIGN.md (his words).
 #  Description:

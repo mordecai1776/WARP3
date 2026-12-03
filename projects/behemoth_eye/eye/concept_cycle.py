@@ -1,13 +1,15 @@
-# WARP2/projects/behemoth_eye/eye/concept_cycle.py
+# WARP3/projects/behemoth_eye/eye/concept_cycle.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/concept_cycle.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/concept_cycle.py
 #  Used by   : eye/eye.py.
-#  Uses      : ladder (values, levels, looks, glimpse), heads/registry.py
+#  Uses      : ladder (values, levels, looks, glimpse; flower.sees_by_flower - picture and video, BUILD_LOG
+#              2211), heads/registry.py
 #              (Taken, for its sides), eye/adapters.py, eye/concepts.py, eye/activation.py,
 #              eye/prime_space.py, eye/tags.py, eye/dependencies.py,
 #              eye/space.py, eye/node_tags.py (a firing pair's nodes put on
-#              the place — the connection layer); torch; (stdlib) dataclasses.
+#              the place — the connection layer), eye/missing_pair.py (a pair
+#              the layer names but the book lost); torch; (stdlib) dataclasses.
 #  Description:
 #    One cascade on the concept side, for one piece of data. Each cycle:
 #      1. every current look is read through its side's adapter;
@@ -54,6 +56,7 @@ from .ladder.two_reads import read_many, read_one
 from .ladder.looks import children, first_look
 from .ladder.values import ValueLadder
 from .loops import OrderBook, Rerun
+from .missing_pair import MissingPairs
 from .node_tags import put_nodes
 from .signal_carried import SignalCarried
 from .space import identity
@@ -64,13 +67,13 @@ def capture_archive_dir(repo_root: Path) -> Path:
 
     Intention (2026-10-27, BUILD_LOG 805): a run under pytest never files into
     the tree's live state/archive/raw_capture, even when the tree's conftest.py
-    was not loaded to set WARP2_RAW_CAPTURE_DIR (pytest sets PYTEST_CURRENT_TEST
+    was not loaded to set WARP3_RAW_CAPTURE_DIR (pytest sets PYTEST_CURRENT_TEST
     while a test runs; the live warp never does). On 2026-10-27 a test run from
     a scratch Python (child marks 4, 5, 170) filed 100+ test cascades there as
     live generations 771 onward. Andrew (2026-08-17 / 2026-09-18): running the
     suite can never reach the live system.
     """
-    env_override = os.environ.get("WARP2_RAW_CAPTURE_DIR")
+    env_override = os.environ.get("WARP3_RAW_CAPTURE_DIR")
     if env_override:
         return Path(env_override).resolve()
     if os.environ.get("PYTEST_CURRENT_TEST"):
@@ -302,7 +305,9 @@ def line_of(side: Side, look) -> np.ndarray:
     # Intention (Andrew, muse-477; BUILD_LOG 592): picture data is seen through the flower of life.
     # Intention (Andrew, 2026-11-08; BUILD_LOG 1373): a picture look is read two ways - the flower and the
     # square of the same place (ladder/two_reads.py) - and its adapter gets both.
-    return read_one(side, look, flower=side.modality == "picture")
+    # Intention (BUILD_LOG 2211; Andrew 2026-11-23 11:53): and a video's frames, through the same flowers.
+    from .ladder.flower import sees_by_flower
+    return read_one(side, look, flower=sees_by_flower(side.modality))
 
 
 def lines_of(side: Side, looks: list) -> list:
@@ -313,7 +318,8 @@ def lines_of(side: Side, looks: list) -> list:
     the longest part of a picture step. The retina is read in batches
     (`glimpse_many`); the numbers and their order are unchanged.
     """
-    return read_many(side, looks, flower=side.modality == "picture")
+    from .ladder.flower import sees_by_flower
+    return read_many(side, looks, flower=sees_by_flower(side.modality))
 
 
 class ConceptCycle:
@@ -394,6 +400,10 @@ class ConceptCycle:
         room = RowRoom()
         # Intention (2026-10-31): the room the finders' evidence may take (evidence_room) — before, it had none.
         keep = evidence_room()
+        # Intention (Andrew, 2026-10-25: concept pairs are saved and retrained, not thrown away; BUILD_LOG 1688): a pair
+        # the layer names but the book lost is reloaded from its saved file once a run, or skipped with a finding —
+        # before, one such name (KeyError 'skill: update_test: update_test') ended the whole cascade.
+        self.missing = MissingPairs(getattr(self, "observation_home", None))
         while looks:
             if over(clock) and run.looks:
                 run.stop_reason = "out of time"
@@ -449,6 +459,8 @@ class ConceptCycle:
             # relations are read from (eye/relations/book.py).
             every: dict = {}
             for name in active:
+                if not self.missing.ready(name, self.concepts):
+                    continue
                 with pair_memory_scope(getattr(self, "observation_home", None), run, cycle, name, inputs), run.timing.measure("pair_strength"):
                     strength = self.concepts.pairs[name].strength(inputs)
                 every[name] = strength
@@ -644,11 +656,11 @@ class ConceptCycle:
                 archive_dir = capture_archive_dir(Path(__file__).resolve().parents[3])
 
                 # Intention (BUILD_LOG 936): no interval set here — the capture paces itself by what it measured
-                # itself to cost (in_flight_capture.pace); WARP2_RAW_CAPTURE_PACE pins it only when a person sets it.
-                pinned = os.environ.get("WARP2_RAW_CAPTURE_PACE")
+                # itself to cost (in_flight_capture.pace); WARP3_RAW_CAPTURE_PACE pins it only when a person sets it.
+                pinned = os.environ.get("WARP3_RAW_CAPTURE_PACE")
                 # Intention (Andrew, 2026-11-01: "everything it makes should be dehydrated when it makes it and put
                 # into the kg right then"): a capture filed in the warp's own state is dehydrated into that state's KG
-                # as it is published; one filed anywhere else (a test, a set WARP2_RAW_CAPTURE_DIR) never is.
+                # as it is published; one filed anywhere else (a test, a set WARP3_RAW_CAPTURE_DIR) never is.
                 live_state = (Path(__file__).resolve().parents[3] / "state").resolve()
                 kg_state = live_state if Path(archive_dir).resolve() == live_state / "archive" / "raw_capture" else None
                 self._capture = InFlightCapture(archive_dir=archive_dir,

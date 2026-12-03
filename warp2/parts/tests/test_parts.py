@@ -1,7 +1,7 @@
-# WARP2/warp2/parts/tests/test_parts.py
+# WARP3/warp2/parts/tests/test_parts.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/parts/tests/test_parts.py
+#  Pathway   : WARP3/warp2/parts/tests/test_parts.py
 #  Used by   : pytest.
 #  Uses      : warp2/parts/*.py, warp2/models/worker.py.
 #  Description:
@@ -135,7 +135,7 @@ def test_code_adds_the_imports_that_have_one_answer(tmp_path):
 def test_code_writes_the_header_from_what_is_known():
     """Intention: path, what it uses, and the intention — and a model's own header is replaced."""
     got = HeaderWrite()("projects/demo/x.py", "# made up\nimport math\n", "build", "circles", "stated")
-    assert got.startswith("# WARP2/projects/demo/x.py\n")
+    assert got.startswith("# WARP3/projects/demo/x.py\n")
     assert "#  Uses      : math." in got and "circles (from stated)" in got
     assert "# made up" not in got
 

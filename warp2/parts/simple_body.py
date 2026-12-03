@@ -1,7 +1,7 @@
-# WARP2/warp2/parts/simple_body.py
+# WARP3/warp2/parts/simple_body.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/parts/simple_body.py
+#  Pathway   : WARP3/warp2/parts/simple_body.py
 #  Used by   : warp2/parts/builder.py (tried before any model on each part).
 #  Uses      : nothing.
 #  Description:

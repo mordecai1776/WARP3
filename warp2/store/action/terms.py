@@ -1,7 +1,7 @@
-# WARP2/warp2/store/action/terms.py
+# WARP3/warp2/store/action/terms.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/store/action/terms.py
+#  Pathway   : WARP3/warp2/store/action/terms.py
 #  Used by   : warp2/store/action/edge.py, tags.py, induction.py, motifs.py.
 #  Uses      : warp2/store/overgraph.py (its tokenizer and its address forms —
 #              never a second one).

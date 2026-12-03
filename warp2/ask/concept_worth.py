@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/concept_worth.py
+# WARP3/warp2/ask/concept_worth.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/concept_worth.py
+#  Pathway   : WARP3/warp2/ask/concept_worth.py
 #  Used by   : warp2/work/side/picture_concepts.py (measures and writes the
 #              report), warp2/ask/picture_round.py (its `concepts` part
 #              measures when the pictures changed; its teach and side parts
@@ -9,6 +9,7 @@
 #  Uses      : warp2/train/ranks.py (rank score, beats chance); the picture
 #              model's Eye (readings); warp2/ask/reference.py (usable);
 #              (stdlib) hashlib, json, time, pathlib.
+#              warp2/tags/media/pictures.py (is_there, bytes_of - asked of the small form; BUILD_LOG 1596c);
 #  Description:
 #    Which of the Eye's picture concepts have learned anything. A concept is
 #    named on some reference pictures (their tags and what the readers said
@@ -30,6 +31,8 @@ import hashlib
 import json
 import time
 from pathlib import Path
+
+from warp2.tags.media import pictures
 
 from warp2.train.ranks import beats_chance, rank_score
 
@@ -134,7 +137,7 @@ def references_of(learning) -> list:
     """Intention: every reference picture that can be read now — usable, and its file there."""
     from warp2.ask.reference import usable
     return [r for r in learning._load()["references"].values()
-            if usable(r) and Path(str(r.get("path", ""))).is_file()]
+            if usable(r) and pictures.is_there(str(r.get("path", "")))]
 
 
 def mark_of(references: list) -> str:

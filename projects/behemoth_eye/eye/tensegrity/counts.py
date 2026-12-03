@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/tensegrity/counts.py
+# WARP3/projects/behemoth_eye/eye/tensegrity/counts.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/tensegrity/counts.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/tensegrity/counts.py
 #  Used by   : tensegrity/trainer.py.
 #  Uses      : nothing.
 #  Description:

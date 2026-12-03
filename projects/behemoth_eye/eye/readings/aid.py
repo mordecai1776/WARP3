@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/readings/aid.py
+# WARP3/projects/behemoth_eye/eye/readings/aid.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/readings/aid.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/readings/aid.py
 #  Used by   : eye/picture_head/head_readings.py, readings/tests/
 #              test_readings.py.
 #  Uses      : pairs/pop_pair.py (PopPair, VECTOR), readings/shelf.py;

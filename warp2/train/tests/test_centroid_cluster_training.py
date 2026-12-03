@@ -1,7 +1,7 @@
-# WARP2/warp2/train/tests/test_centroid_cluster_training.py
+# WARP3/warp2/train/tests/test_centroid_cluster_training.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/tests/test_centroid_cluster_training.py
+#  Pathway   : WARP3/warp2/train/tests/test_centroid_cluster_training.py
 #  Used by   : pytest.
 #  Uses      : warp2/train/centroid_cluster_training.py.
 #  Description:

@@ -1,17 +1,24 @@
-# WARP2/warp2/ui/snapshot.py
+# WARP3/warp2/ui/snapshot.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ui/snapshot.py
-#  Used by   : warp2/ui/observer.py, callers.
+#  Pathway   : WARP3/warp2/ui/snapshot.py
+#  Used by   : warp2/ui/observer.py, warp2/app/feed.py (each part of the
+#              reading on its own - PARTS, read_part, compose; BUILD_LOG
+#              1644c), callers.
 #  Uses      : warp2.record.stop, warp2.util, warp2/store/store.py
-#              (`store_home` — the one definition of where the store lives),
+#              (`store_home` — the one definition of where the store lives;
+#              its view's weight() - every fact counted on the numbers, BUILD_LOG 1655c),
 #              warp2/progress/gather.py (is it improving, is it healthy).
 #  Description:
 #    Headless state gatherer for the dashboard and cockpit. Collects a complete,
-#    read-only view of WARP2's standing without requiring tkinter or GUI libraries.
+#    read-only view of WARP3's standing without requiring tkinter or GUI libraries.
 #    The whole-table counts (facts per relation, facts per web, every fact
 #    ever) and the lens boards are read again only as often as their own
 #    measured cost allows (SavePace: about a tenth of the time), not every 25 s.
+#    Each part of the reading can be read on its own (read_part) and the
+#    whole put together from parts read now and parts kept from before
+#    (compose), so the window shows each part as soon as it is read
+#    (BUILD_LOG 1644c).
 #  User intention (Andrew):
 #    The data gatherer stands alone so scripts and tests can inspect system state
 #    cleanly on headless hosts.
@@ -59,16 +66,49 @@ class CostPace:
             self.pace.ended(began)
 
 
-def prefix_reads_use_the_index(db) -> None:
-    """Intention: this connection's LIKE matches case, so `subject LIKE 'concept:%'` is an index range, not a scan."""
-    try:
-        db.execute("PRAGMA case_sensitive_like = ON")
-    except Exception as exc:  # noqa: BLE001 — a slower reading, never a missing one
-        noted("warp2/ui/snapshot.py:prefix_reads_use_the_index", exc)
+# Intention (BUILD_LOG 1644c): THE READING'S PARTS, each with its reader - so the window can read each part as often as
+# its own cost allows and show it as soon as it is read, instead of waiting on the slowest part every time. Measured on
+# the live state 2026-11-14 14:22: the ledger 17 s, the lens boards 25 s, the knowledge graph over 4 minutes in a new
+# process (its whole-table counts), the rest under a second each. The order is the one a first reading takes, the
+# parts measured cheap first; after that each part's own measured cost orders it (warp2/app/feed.py).
+PARTS = {
+    "models": "_read_models",
+    "model_analysis": "_read_model_analysis",
+    "projects": "_read_projects",
+    "recent": "_read_recent_activity",
+    "gate": "_read_gate",
+    "open_items": "_read_open_items",
+    "progress": "_read_progress",
+    "problem_web": "_read_problem_web",
+    "ledger": "_read_ledger",
+    "lens_profiles": "_read_lens_profiles",
+    "kg": "_read_kg",
+}
+
+
+# Intention (BUILD_LOG 1656c): one store per state folder for this process, kept open between rounds. Every reading
+# asks the small KG by a lowercase beginning (`concept:`), which is a range of the book's names in text order - the
+# case-sensitive prefix reads (2026-11-01) the old view needed are how the KG reads anyway.
+_STORES: dict = {}
+
+
+def shared_store(state):
+    """Intention (BUILD_LOG 2550; Andrew, 2026-12-02 22:19: "why is the gui still freezing up"): THE ONE STORE THIS
+    PROCESS READS, for a reader outside the snapshot - opened once for the state folder and kept (`_STORES`), or None
+    where there is no store yet. The window's task card opened a whole store of its own on every read and closed
+    it again (warp2/work/warp_tasks.py with no store given): measured 2026-12-02, opening the store is 20 s of
+    Python work in a quiet process, done on a thread of the window while the window tries to draw."""
+    from warp2.store.store import Store, store_home
+    home = store_home(state)
+    if not home.is_dir():
+        return None
+    if str(home) not in _STORES:
+        _STORES[str(home)] = Store(home)
+    return _STORES[str(home)]
 
 
 class ObserverSnapshot:
-    """Read-only gather of current WARP2 state."""
+    """Read-only gather of current WARP3 state."""
 
     def __init__(self, root: Path | str, state: Path | str) -> None:
         """Intention: hold the root and state paths and the stop flag that every reading of the snapshot uses."""
@@ -89,34 +129,45 @@ class ObserverSnapshot:
         projection stopped rebuilding itself on 2026-09-04) but twice is still
         twice, and this runs on a timer.
         """
-        self._store = None
-        # Intention: DEFECT 39 — WHAT THIS COULD NOT READ, SAID OUT LOUD. Two
-        # readers fall back to a file when the store will not answer, and both
-        # did it behind `except Exception: pass` — so a cockpit whose store was
-        # unreadable showed numbers off an old file and looked exactly like a
-        # cockpit that was working. This tree already has the rule from the
-        # graph-wipe incident: never trust a reading without knowing where it
-        # came from.
-        self.could_not_read = []
+        self.begin()
         try:
-            return self._gather()
+            return self.compose({name: self.read_part(name) for name in PARTS})
         finally:
-            if self._store is not None:
-                self._store.view.close()
-            self._store = None
+            self.end()
 
-    def _gather(self) -> dict[str, Any]:
-        """Intention: read every part of WARP2's state once and put it in the one dict the cockpit paints from."""
+    def begin(self) -> None:
+        """Intention: a round of reading begun - no store open yet, nothing yet unread.
+
+        Intention: DEFECT 39 — WHAT THIS COULD NOT READ, SAID OUT LOUD. Two
+        readers fall back to a file when the store will not answer, and both
+        did it behind `except Exception: pass` — so a cockpit whose store was
+        unreadable showed numbers off an old file and looked exactly like a
+        cockpit that was working. This tree already has the rule from the
+        graph-wipe incident: never trust a reading without knowing where it
+        came from.
+        """
+        self._store = None
+        self.could_not_read = []
+
+    def end(self) -> None:
+        """Intention: the round's one store closed, if a part opened it."""
+        # Intention (BUILD_LOG 1656c): the store stays open between rounds (_STORES) - the KG it reads is the record
+        # held small plus the lane read as written, so a reader kept open holds no database and only reads what
+        # was written since; opening it every round would read the lane's open part again each time.
+        self._store = None
+
+    def read_part(self, name: str):
+        """Intention (BUILD_LOG 1644c): one part of the reading, by its name (PARTS) - so a part can be read on its own,
+        as often as its own cost allows, and shown as soon as it is read."""
+        return getattr(self, PARTS[name])()
+
+    def compose(self, parts: dict) -> dict[str, Any]:
+        """Intention: read every part of WARP3's state once and put it in the one dict the cockpit paints from - from
+        parts read now, or (BUILD_LOG 1644c) some of them kept from before; what costs nothing (the stop, the workers,
+        the lanes' beats) is read here, every time."""
         halted = self.stop.raised()
         halted_why = str(self.stop.record().get("reason", "")) if halted else ""
-
-        ledger = self._read_ledger()
-        models = self._read_models()
-        lens_profiles = self._read_lens_profiles()
-        model_analysis = self._read_model_analysis()
-        projects = self._read_projects()
-        recent = self._read_recent_activity()
-        gate = self._read_gate()
+        ledger = dict(parts.get("ledger") or {})
         from warp2.record.processes import Processes
         workers = [p for p in Processes().snapshot() if p.get("role") in ("run", "web")]
         lanes_dir = self.state / "lanes"
@@ -129,10 +180,6 @@ class ObserverSnapshot:
                 return False
         card_alive, web_alive = fresh("card.beat"), fresh("web.beat")
         worker_running = any(p.get("state") == "running" and p.get("role") == "run" for p in workers) or card_alive
-        open_items = self._read_open_items()
-        kg = self._read_kg()
-        problem_web = self._read_problem_web()
-        progress = self._read_progress()
 
         total = ledger.get("done", 0) + ledger.get("open", 0) + ledger.get("sunk", 0)
         share_done = (ledger.get("done", 0) / total) if total > 0 else 0.0
@@ -158,18 +205,18 @@ class ObserverSnapshot:
                          "state": "healthy" if card_alive and web_alive else
                                   "degraded" if card_alive else "stopped"},
             "workers": workers,
-            "gate": gate,
-            "models": models,
-            "lens_profiles": lens_profiles,
-            "model_analysis": model_analysis,
-            "problem_web": problem_web,
-            "projects": projects,
-            "recent": recent,
-            "open_items": open_items,
-            "kg": kg,
+            "gate": parts.get("gate") or {},
+            "models": parts.get("models") or [],
+            "lens_profiles": parts.get("lens_profiles") or [],
+            "model_analysis": parts.get("model_analysis") or [],
+            "problem_web": parts.get("problem_web") or {},
+            "projects": parts.get("projects") or [],
+            "recent": parts.get("recent") or [],
+            "open_items": parts.get("open_items") or [],
+            "kg": parts.get("kg") or {},
             # Intention (2026-10-16): is it improving, and is it healthy —
             # read from the files the warp writes (warp2/progress/).
-            "progress": progress,
+            "progress": parts.get("progress") or {},
         }
 
     def _read_progress(self) -> dict[str, Any]:
@@ -187,13 +234,10 @@ class ObserverSnapshot:
     def _shared_store(self):
         from warp2.store.store import Store, store_home
         if getattr(self, "_store", None) is None:
-            self._store = Store(store_home(self.state))
-            # Intention (2026-11-01, measured): THE PREFIX READS USE THE INDEX. Every reading here asks for facts by a
-            # lowercase prefix (`subject LIKE 'concept:%'`), and SQLite's LIKE ignores case, so it cannot use the
-            # subject index and scanned all 5.8 million facts (2.9 GB) for each — one window reading ran over twenty
-            # minutes at 200 MB/s of disk. Case-sensitive LIKE, on this reader's own connection only, turns each into
-            # an index range (fact_current, fact_object); the kinds are always written in lowercase.
-            prefix_reads_use_the_index(self._store.view.db)
+            home = str(store_home(self.state))
+            if home not in _STORES:
+                _STORES[home] = Store(store_home(self.state))
+            self._store = _STORES[home]
         return self._store
 
     def _read_ledger(self) -> dict[str, int]:
@@ -538,7 +582,7 @@ class ObserverSnapshot:
             if not store_dir.is_dir():
                 return empty_kg
             store = self._shared_store()
-            if store is None or getattr(store, "view", None) is None:
+            if store is None:
                 return empty_kg
 
             # 1. Relation counts & Total facts (live and historical, cached 25s)
@@ -550,9 +594,11 @@ class ObserverSnapshot:
                 total_facts = int(cached["total_facts"])
                 total_historical = int(cached["total_historical"])
             else:
-                rel_rows, hist_row = CostPace(cache_key, "rel_counts").read(lambda: (store.view.query(
-                    "SELECT relation, count(*) as count FROM fact WHERE valid_to IS NULL GROUP BY relation"
-                ), store.view.query("SELECT count(*) as total_hist FROM fact")))
+                rel_rows, hist_row = CostPace(cache_key, "rel_counts").read(lambda: (
+                    [{"relation": relation, "count": count} for relation, count in store.relation_counts().items()],
+                    [{"total_hist": store.facts_held()}]))   # Intention (BUILD_LOG 1655c): counted on the
+                # held numbers - through the view every name of every fact would be looked up only to be counted
+                # (measured 2026-11-15 on the live store: 98 s that way)
                 rel_counts = {str(r.get("relation") or ""): int(r.get("count", 0) or r.get("count(*)", 0))
                               for r in rel_rows}
                 total_facts = sum(rel_counts.values())
@@ -567,12 +613,7 @@ class ObserverSnapshot:
             seen_node_ids: set[str] = set()
 
             # 2. Concepts & Definitions
-            concept_rows = store.view.query(
-                "SELECT subject, attr, value, confidence, valid_from FROM fact "
-                "WHERE valid_to IS NULL "
-                "  AND subject LIKE 'concept:%' "
-                "ORDER BY id DESC LIMIT 2500"
-            )
+            concept_rows = store.facts(subject_begins="concept:", newest_first=True, limit=2500)   # fault: ok how many the cockpit shows - the bound its old reading had
             concepts_map: dict[str, dict[str, Any]] = {}
             for r in concept_rows:
                 subj = str(r.get("subject") or "")
@@ -608,9 +649,7 @@ class ObserverSnapshot:
                     concepts_map[subj]["confidence"] = int(conf)
 
             # Alternate paths registered on targets and concepts
-            alt_rows = store.view.query(
-                "SELECT subject, value FROM fact WHERE valid_to IS NULL AND attr = 'alternate_path' LIMIT 100"
-            )
+            alt_rows = store.facts(attr="alternate_path", limit=100)   # fault: ok how many the cockpit shows - the bound its old reading had
             alternatives = [
                 {"target": str(r.get("subject") or ""), "paths": str(r.get("value") or "")}
                 for r in alt_rows
@@ -642,11 +681,7 @@ class ObserverSnapshot:
                     seen_node_ids.add(alt_target)
 
             # 3. System Architecture: Project Areas
-            area_rows = store.view.query(
-                "SELECT subject, relation, object, confidence FROM fact "
-                "WHERE valid_to IS NULL AND (subject LIKE 'area:%' OR object LIKE 'area:%') "
-                "LIMIT 300"
-            )
+            area_rows = store.facts(subject_or_object_begins="area:", limit=300)   # fault: ok how many the cockpit shows - the bound its old reading had
             areas_map: dict[str, dict[str, Any]] = {}
             for r in area_rows:
                 s = str(r.get("subject") or "")
@@ -687,11 +722,7 @@ class ObserverSnapshot:
                     seen_node_ids.add(aid)
 
             # 4. Research Findings
-            finding_rows = store.view.query(
-                "SELECT subject, attr, value, confidence, valid_from FROM fact "
-                "WHERE valid_to IS NULL AND subject LIKE 'finding:%' "
-                "LIMIT 300"
-            )
+            finding_rows = store.facts(subject_begins="finding:", limit=300)   # fault: ok how many the cockpit shows - the bound its old reading had
             findings_map: dict[str, dict[str, Any]] = {}
             for r in finding_rows:
                 s = str(r.get("subject") or "")
@@ -740,11 +771,7 @@ class ObserverSnapshot:
                     seen_node_ids.add(fid)
 
             # 5. Cookbook Recipes
-            recipe_rows = store.view.query(
-                "SELECT subject, attr, value FROM fact "
-                "WHERE valid_to IS NULL AND subject LIKE 'recipe:%' "
-                "LIMIT 300"
-            )
+            recipe_rows = store.facts(subject_begins="recipe:", limit=300)   # fault: ok how many the cockpit shows - the bound its old reading had
             recipes_map: dict[str, dict[str, Any]] = {}
             for r in recipe_rows:
                 s = str(r.get("subject") or "")
@@ -805,11 +832,8 @@ class ObserverSnapshot:
                     seen_node_ids.add(rid)
 
             # 6. Overgraph: Distilled Semantic Points & Phrases
-            points_rows = store.view.query(
-                "SELECT subject, count(*) as count FROM fact "
-                "WHERE valid_to IS NULL AND subject LIKE 'point:%' "
-                "GROUP BY subject ORDER BY count DESC LIMIT 25"
-            )
+            points_rows = [{"subject": subject, "count": count}
+                           for subject, count in store.subject_counts(("point:",), 25)]   # fault: ok the cockpit shows 25 - the old reading's bound
             points_list = [
                 {
                     "id": str(r.get("subject") or ""),
@@ -820,11 +844,8 @@ class ObserverSnapshot:
                 for r in points_rows
             ]
 
-            phrase_rows = store.view.query(
-                "SELECT subject, count(*) as count FROM fact "
-                "WHERE valid_to IS NULL AND subject LIKE 'phrase:%' "
-                "GROUP BY subject ORDER BY count DESC LIMIT 25"
-            )
+            phrase_rows = [{"subject": subject, "count": count}
+                           for subject, count in store.subject_counts(("phrase:",), 25)]   # fault: ok the cockpit shows 25 - the old reading's bound
             for r in phrase_rows:
                 points_list.append({
                     "id": str(r.get("subject") or ""),
@@ -847,11 +868,7 @@ class ObserverSnapshot:
                     seen_node_ids.add(pid)
 
             # 6.5 Skills & Model Mastery Curriculum
-            skill_rows = store.view.query(
-                "SELECT subject, attr, value FROM fact "
-                "WHERE valid_to IS NULL AND subject LIKE 'skill:%' "
-                "LIMIT 250"
-            )
+            skill_rows = store.facts(subject_begins="skill:", limit=250)   # fault: ok how many the cockpit shows - the bound its old reading had
             skills_map: dict[str, dict[str, Any]] = {}
             for r in skill_rows:
                 s = str(r.get("subject") or "")
@@ -907,11 +924,7 @@ class ObserverSnapshot:
                     seen_node_ids.add(sid)
 
             # Model Proof Standings
-            proof_rows = store.view.query(
-                "SELECT subject, attr, value FROM fact "
-                "WHERE valid_to IS NULL AND subject LIKE 'proof:%' "
-                "LIMIT 250"
-            )
+            proof_rows = store.facts(subject_begins="proof:", limit=250)   # fault: ok how many the cockpit shows - the bound its old reading had
             proofs_map: dict[str, dict[str, Any]] = {}
             for r in proof_rows:
                 s = str(r.get("subject") or "")
@@ -968,20 +981,10 @@ class ObserverSnapshot:
                 })
 
             # 7. Cross-Cutting Directed Edges
-            edge_rows = store.view.query(
-                "SELECT subject, relation, object, confidence FROM fact "
-                "WHERE valid_to IS NULL "
-                "  AND relation IN ('supports', 'derives', 'depends_on', 'defines', 'contains', 'composes', 'composed_of') "
-                "  AND ("
-                "    subject LIKE 'concept:%' OR object LIKE 'concept:%' OR "
-                "    subject LIKE 'area:%' OR object LIKE 'area:%' OR "
-                "    subject LIKE 'recipe:%' OR object LIKE 'recipe:%' OR "
-                "    subject LIKE 'finding:%' OR object LIKE 'finding:%' OR "
-                "    subject LIKE 'skill:%' OR object LIKE 'skill:%' OR "
-                "    subject LIKE 'project:%' OR object LIKE 'project:%'"
-                "  ) "
-                "ORDER BY id DESC LIMIT 1500"
-            )
+            edge_rows = store.facts(
+                relations=("supports", "derives", "depends_on", "defines", "contains", "composes", "composed_of"),
+                subject_or_object_begins=("concept:", "area:", "recipe:", "finding:", "skill:", "project:"),
+                newest_first=True, limit=1500)   # fault: ok how many the cockpit shows - the bound its old reading had
             for r in edge_rows:
                 s = str(r.get("subject") or "")
                 rel = str(r.get("relation") or "")
@@ -1356,7 +1359,7 @@ class ObserverSnapshot:
         }
         try:
             store = self._shared_store()
-            if store is None or getattr(store, "view", None) is None:
+            if store is None:
                 return empty_res
 
             out_rows = store.related(subject, depth=depth, backward=False)

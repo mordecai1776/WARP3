@@ -1,7 +1,7 @@
-# WARP2/warp2/causal/site.py
+# WARP3/warp2/causal/site.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/causal/site.py
+#  Pathway   : WARP3/warp2/causal/site.py
 #  Used by   : warp2/causal/model.py, warp2/causal/judo.py, warp2/causal/discovery.py
 #  Uses      : stdlib only (dataclasses, typing).
 #  Description:

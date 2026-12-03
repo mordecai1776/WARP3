@@ -1,7 +1,7 @@
-# WARP2/warp2/nexus/coins.py
+# WARP3/warp2/nexus/coins.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/nexus/coins.py
+#  Pathway   : WARP3/warp2/nexus/coins.py
 #  Used by   : warp2/nexus/tests/; the work lane between machines (asking
 #              another machine for work) is its coming caller — receipt and
 #              sign_as, and the balances internal, external and between, are

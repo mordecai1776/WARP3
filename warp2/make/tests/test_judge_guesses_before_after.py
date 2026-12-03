@@ -1,7 +1,7 @@
-# WARP2/warp2/make/tests/test_judge_guesses_before_after.py
+# WARP3/warp2/make/tests/test_judge_guesses_before_after.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/make/tests/test_judge_guesses_before_after.py
+#  Pathway   : WARP3/warp2/make/tests/test_judge_guesses_before_after.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : warp2/make/eye_lessons.py (teach), with a stand-in Eye and
 #              lesson record (no torch needed).
@@ -86,7 +86,8 @@ def test_the_judges_guesses_before_and_after_are_in_one_row(tmp_path, monkeypatc
     said = eye_lessons.teach(tmp_path)
     guesses = said.get("judge_guesses")
     assert guesses is not None, "the row says how the judge guessed"
-    assert guesses["task"] == {"before": {"right": 1, "of": 3}, "after": {"right": 3, "of": 3}}
+    assert guesses["task"] == {"before": {"right": 1, "of": 3}, "after": {"right": 3, "of": 3},
+                               "series": eye_lessons.GUESS_SERIES}  # BUILD_LOG 2493: each row names its series
     # A level whose judgement part did not exist before has no honest "before".
     assert guesses["plan"]["before"] is None and guesses["plan"]["after"] == {"right": 1, "of": 1}
     assert said["judged"]["task"] == {"passed": 1, "failed": 2}, "the old counts are unchanged"

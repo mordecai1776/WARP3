@@ -1,9 +1,11 @@
-# WARP2/warp2/ask/online_concepts.py
+# WARP3/warp2/ask/online_concepts.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/online_concepts.py
+#  Pathway   : WARP3/warp2/ask/online_concepts.py
 #  Used by   : warp2/ask/tests/test_online_concepts.py, warp2/ask/visual.py
 #  Uses      : warp2/ask/visual.py
+#              warp2/tags/media/pictures.py (open_picture - a picture is opened
+#              from its small form first; BUILD_LOG 1591c);
 #  Description:
 #    Online concept and image discovery: searches online encyclopedias for
 #    real concepts and images.
@@ -12,6 +14,7 @@
 # ============================================================================
 """Online concept and image discovery: searches online encyclopedias for real concepts and images."""
 from __future__ import annotations
+from warp2.tags.media.pictures import open_picture
 
 import hashlib
 import io
@@ -25,7 +28,7 @@ from PIL import Image
 
 from warp2.ask.visual import DIRECTIONAL_DOMAINS
 
-USER_AGENT = "WARP2EyeResearch/0.2 (local experimental AI visual learner)"
+USER_AGENT = "WARP3EyeResearch/0.2 (local experimental AI visual learner)"
 
 
 @dataclass
@@ -155,7 +158,7 @@ class OnlineConceptSearcher:
             target_file = destination / f"online_{digest}.png"
             # Intention (2026-10-09, fix 3.9, check B12): kept at full size —
             # it was cut to 512 px, and dropped when over 8 MB.
-            with Image.open(io.BytesIO(raw)) as img:
+            with open_picture(io.BytesIO(raw)) as img:
                 rgb = img.convert("RGBA").convert("RGB") if img.mode == "P" else img.convert("RGB")
                 rgb.save(target_file)
             return target_file

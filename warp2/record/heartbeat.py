@@ -1,7 +1,7 @@
-# WARP2/warp2/record/heartbeat.py
+# WARP3/warp2/record/heartbeat.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/record/heartbeat.py
+#  Pathway   : WARP3/warp2/record/heartbeat.py
 #  Used by   : warp2/record/supervisor.py (the child beats, the parent reads).
 #  Uses      : warp2/settings.py; stdlib os, tempfile, threading, time.
 #  Description:
@@ -38,16 +38,16 @@ from warp2.settings import fraction
 
 # How often the child says it is still there. Short enough that a freeze is
 # noticed while a person is still watching, long enough to be free.
-BEAT_SECONDS = fraction("WARP2_HEARTBEAT_SECONDS", 2.0, minimum=0.05)
+BEAT_SECONDS = fraction("WARP3_HEARTBEAT_SECONDS", 2.0, minimum=0.05)
 
 # How long a silence has to last before the body is called LATE — a notice, and
 # the child has been dumping its own stack since it crossed this line, so there
 # is something to read. Not a duration the work has to fit inside.
-SILENT_SECONDS = fraction("WARP2_HEARTBEAT_SILENT_SECONDS", 120.0, minimum=1.0)
+SILENT_SECONDS = fraction("WARP3_HEARTBEAT_SILENT_SECONDS", 120.0, minimum=1.0)
 
 # How many silences past that before it is gone. Late is not the same as frozen:
 # a body can miss a beat under load and come back.
-GONE_MULTIPLE = fraction("WARP2_HEARTBEAT_GONE_MULTIPLE", 3.0, minimum=1.0)
+GONE_MULTIPLE = fraction("WARP3_HEARTBEAT_GONE_MULTIPLE", 3.0, minimum=1.0)
 
 
 def beat_path(where: Path, verb: str) -> Path:

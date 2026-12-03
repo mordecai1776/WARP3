@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_room_making_rests_after_a_pass_gave_nothing.py
+# WARP3/projects/behemoth_eye/eye/tests/test_room_making_rests_after_a_pass_gave_nothing.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/tests/test_room_making_rests_after_a_pass_gave_nothing.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/tests/test_room_making_rests_after_a_pass_gave_nothing.py
 #  Used by   : pytest (or the plain runner); CHECK_FIXES.bat.
 #  Uses      : projects/behemoth_eye/eye/keeping.py (make_room, ROOM, own_held); torch;
 #              (stdlib) gc, sys, tempfile, pathlib.
@@ -81,7 +81,7 @@ def test_room_making_is_tried_again_once_this_process_grew_by_a_pair():
     mine = [100 * MB]
     over = lambda device: (10 * MB, 5 * MB)
     first = keeping.make_room(eye, folder, "cpu", measure=over, own=lambda: mine[0])
-    pair = (folder / keeping.pair_file(first[0])).stat().st_size
+    pair = eye.room_gave_nothing["pair"]   # 2026-11-22: the pair's own tensors, measured before it went
     assert pair > 0
     mine[0] += pair - 1
     assert keeping.make_room(eye, folder, "cpu", measure=over, own=lambda: mine[0]) == []

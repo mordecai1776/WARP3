@@ -1,7 +1,7 @@
-# WARP2/warp2/store/tests/test_projects.py
+# WARP3/warp2/store/tests/test_projects.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/store/tests/test_projects.py
+#  Pathway   : WARP3/warp2/store/tests/test_projects.py
 #  Used by   : pytest.
 #  Uses      : warp2/store/projects.py.
 #  Description:

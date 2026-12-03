@@ -1,7 +1,7 @@
-# WARP2/warp2/golem/tests/test_surface_golem.py
+# WARP3/warp2/golem/tests/test_surface_golem.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/golem/tests/test_surface_golem.py
+#  Pathway   : WARP3/warp2/golem/tests/test_surface_golem.py
 #  Used by   : pytest (RUN_TESTS.bat, CHECK_FIXES.bat).
 #  Uses      : warp2/golem/surface.py, warp2/store/karma.py, warp2/store/store.py.
 #  Description:

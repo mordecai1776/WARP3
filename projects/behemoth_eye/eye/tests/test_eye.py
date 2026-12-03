@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_eye.py
+# WARP3/projects/behemoth_eye/eye/tests/test_eye.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/tests/test_eye.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/tests/test_eye.py
 #  Used by   : pytest.
 #  Uses      : projects/behemoth_eye/eye (Eye and its parts); numpy, torch.
 #  Description:
@@ -59,9 +59,12 @@ def test_every_network_in_the_eye_is_a_pair_of_pop_networks(taught):
     eye.see(_picture(eye, rng, 200))
     pairs = ([c.pair for c in eye.concepts.pairs.values()]
              + [a.pair for a in eye.actions.pairs.values()]
-             + [eye.concept_activation.pair, eye.action_activation.pair, eye.master.pair]
+             + [eye.master.pair]
              + [a.pair for a in eye.adapters.pairs.values()])
     assert pairs and all(isinstance(p, PopPair) for p in pairs)
+    # Intention: activation is no longer a layer network; each pair has its own detached node.
+    store = eye.activation_nodes
+    assert all(n in store.at for n in eye.concept_activation.own + eye.action_activation.own)
     assert all(p.normal is not p.inverse for p in pairs)
 
 
@@ -124,7 +127,7 @@ def test_the_eye_makes_hidden_pairs_from_the_data_and_a_person_can_name_them():
     assert made and all(eye.concepts.pairs[n].kind == "hidden" for n in made)
     named = eye.name_hidden(made[0], "repeat", "what comes back", "Andrew")
     assert named.kind == "hidden" and named.definition == "what comes back"
-    assert "repeat" in eye.concept_activation.pair.classes
+    assert "repeat" in eye.concept_activation.own and "repeat" in eye.activation_nodes.at
 
 
 def test_the_master_leads_into_actions_made_by_need(taught):
@@ -166,12 +169,12 @@ def test_a_token_given_with_no_concept_becomes_a_synthetic_pair_until_defined():
     assert "I" in seen.made
     pair = eye.concepts.pairs["I"]
     assert pair.kind == "synthetic" and pair.defined_by == "Andrew"
-    assert "I" in eye.concept_activation.pair.classes
+    assert "I" in eye.concept_activation.own and "I" in eye.activation_nodes.at
     again = eye.see(taken, person_tags=[("I", "data", (-0.5,), (1.0,), 1.0, "Andrew")])
     assert "I" not in again.made
     defined = eye.define("I", "the speaker, left unsaid", "Andrew")
     assert defined is pair and defined.kind == "concept"
-    assert eye.concept_activation.pair.classes.count("I") == 1
+    assert eye.concept_activation.own.count("I") == 1
 
 
 def test_an_eye_saved_and_loaded_sees_exactly_as_before(taught, tmp_path):

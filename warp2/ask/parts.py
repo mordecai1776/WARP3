@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/parts.py
+# WARP3/warp2/ask/parts.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/parts.py
+#  Pathway   : WARP3/warp2/ask/parts.py
 #  Used by   : warp2/ask/until.py (what to go and look for next round),
 #              warp2/ask/visual.py (what to search for), warp2/ask/reference.py
 #              (which references are worth more because they cover it).

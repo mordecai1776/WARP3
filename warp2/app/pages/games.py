@@ -1,8 +1,8 @@
-# WARP2/warp2/app/pages/games.py
+# WARP3/warp2/app/pages/games.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/app/pages/games.py
-#  Used by   : warp2/app/window.py.
+#  Pathway   : WARP3/warp2/app/pages/games.py
+#  Used by   : warp2/app/lean/parts.py.
 #  Uses      : warp2/app/chat_centre.py (shared — the Action Centre's game
 #              actions), warp2/app/parts/{page,cards}.py, warp2/app/theme.py.
 #  Description:

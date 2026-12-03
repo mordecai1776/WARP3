@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/step_room.py
+# WARP3/projects/behemoth_eye/eye/step_room.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/step_room.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/step_room.py
 #  Used by   : eye/painter.py (Painter.learn_many: how many pictures' lessons
 #              are built at once, and how many rows one step teaches).
 #  Uses      : torch; psutil (when there is one).

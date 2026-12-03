@@ -1,7 +1,7 @@
-# WARP2/warp2/make/job.py
+# WARP3/warp2/make/job.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/make/job.py
+#  Pathway   : WARP3/warp2/make/job.py
 #  Used by   : warp2/make/{book,stage,cycle,levels,assemble}.py.
 #  Uses      : stdlib hashlib.
 #  Description:

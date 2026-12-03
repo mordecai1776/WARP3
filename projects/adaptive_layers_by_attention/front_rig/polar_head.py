@@ -1,4 +1,4 @@
-# Path: WARP2/projects/adaptive_layers_by_attention/front_rig/polar_head.py
+# Path: WARP3/projects/adaptive_layers_by_attention/front_rig/polar_head.py
 #
 # Intention (BUILD_LOG 1367): the first pass read the circles with a plain two-layer
 # head while the stem had convolution over its pixel grid - conv against no conv,

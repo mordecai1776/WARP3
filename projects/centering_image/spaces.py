@@ -1,4 +1,4 @@
-# WARP2/projects/centering_image/spaces.py
+# WARP3/projects/centering_image/spaces.py
 # Used by: experiment.py, gui.py, controller.py.
 # Uses: stdlib JSON and atomic file replacement; native tag identities.
 # Description: Durable per-subject image spaces and a user request/feedback inbox.

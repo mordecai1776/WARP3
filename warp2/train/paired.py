@@ -1,7 +1,7 @@
-# WARP2/warp2/train/paired.py
+# WARP3/warp2/train/paired.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/paired.py
+#  Pathway   : WARP3/warp2/train/paired.py
 #  Used by   : warp2/train/candidate_check.py (a round's model set against what
 #              it would replace, job by job), warp2/train/runner.py (graduated:
 #              the promotion reads it).

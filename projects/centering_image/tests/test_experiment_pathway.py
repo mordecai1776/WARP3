@@ -1,7 +1,7 @@
-# WARP2/projects/centering_image/tests/test_experiment_pathway.py
+# WARP3/projects/centering_image/tests/test_experiment_pathway.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/centering_image/tests/test_experiment_pathway.py
+#  Pathway   : WARP3/projects/centering_image/tests/test_experiment_pathway.py
 #  Used by   : pytest, unittest.
 #  Uses      : projects/centering_image/experiment.py (Run, Config),
 #              projects/centering_image/tests/small_model.py (a small picture model),
@@ -26,9 +26,9 @@ CENTERING = Path(__file__).resolve().parents[1]
 if str(CENTERING) not in sys.path:
     sys.path.insert(0, str(CENTERING))
 
-WARP2_ROOT = CENTERING.parents[1]
-if str(WARP2_ROOT) not in sys.path:
-    sys.path.insert(0, str(WARP2_ROOT))
+WARP3_ROOT = CENTERING.parents[1]
+if str(WARP3_ROOT) not in sys.path:
+    sys.path.insert(0, str(WARP3_ROOT))
 
 from experiment import Config, Run
 from small_model import small_picture_model

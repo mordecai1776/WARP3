@@ -1,7 +1,7 @@
-# WARP2/warp2/models/fleet.py
+# WARP3/warp2/models/fleet.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/models/fleet.py
+#  Pathway   : WARP3/warp2/models/fleet.py
 #  Used by   : warp2/models/worker.py, which asks it who should do this;
 #              warp2/parts/reliable_size.py (answer_room — how much a model
 #              says it can write).
@@ -29,12 +29,12 @@ from warp2.record.swallowed import noted
 # model failed 97.3% of 110 attempts and 98 of its recorded complaints were
 # deadline overruns: on that hardware a big model did not answer worse, it
 # mostly did not answer.
-SLOW_AT = fraction("WARP2_FLEET_SLOW_AT", 3.0, minimum=1.0)
+SLOW_AT = fraction("WARP3_FLEET_SLOW_AT", 3.0, minimum=1.0)
 
 # What one answer is worth to a model's standing, before the gate has said
 # anything about it. Answering at all is a small credit; the gate's verdict is
 # what actually moves the weight.
-ANSWERED = number("WARP2_FLEET_ANSWERED", 250, minimum=0)
+ANSWERED = number("WARP3_FLEET_ANSWERED", 250, minimum=0)
 
 # Intention: HOW MANY CHARACTERS ONE TOKEN IS WORTH, for the one place that has
 # to bound a prompt and has no tokenizer to ask. English and Python both run
@@ -42,12 +42,12 @@ ANSWERED = number("WARP2_FLEET_ANSWERED", 250, minimum=0)
 # little context costs an answer, too much costs a forward pass that nothing in
 # this process can interrupt. A setting, because it is a property of the
 # tokenizer somebody is actually running and not a fact about the world.
-CHARS_PER_TOKEN = number("WARP2_MODEL_CHARS_PER_TOKEN", 3, minimum=1)
+CHARS_PER_TOKEN = number("WARP3_MODEL_CHARS_PER_TOKEN", 3, minimum=1)
 
 # Intention: what to leave for the answer when a roster entry does not say. The
 # direct backend's own default is 512 new tokens, so that is the number, kept
 # here rather than imported so a model that declares `max_tokens` still wins.
-ANSWER_TOKENS = number("WARP2_MODEL_ANSWER_TOKENS", 512, minimum=64)
+ANSWER_TOKENS = number("WARP3_MODEL_ANSWER_TOKENS", 512, minimum=64)
 
 # How often a model that is not yet proven at a kind of work gets the turn
 # anyway. Intention: THE DEADLOCK THE OLD TREE ACTUALLY HIT, WRITTEN DOWN. Its
@@ -56,7 +56,7 @@ ANSWER_TOKENS = number("WARP2_MODEL_ANSWER_TOKENS", 512, minimum=64)
 # unused. Preferring the proven and never yielding is the same trap one level
 # up: nothing unproven is ever tried, so nothing unproven is ever proven. One
 # turn in five is enough to climb and small enough not to cost the work.
-LEARNER_TURN_EVERY = number("WARP2_LEARNER_TURN_EVERY", 5, minimum=2)
+LEARNER_TURN_EVERY = number("WARP3_LEARNER_TURN_EVERY", 5, minimum=2)
 
 
 class Fleet:
@@ -315,6 +315,17 @@ class Fleet:
             except Exception as exc:
                 noted("warp2/models/fleet.py:Fleet.ask", exc)
         return said
+
+    def request_id_of(self, name: str) -> str:
+        """Intention (BUILD_LOG 2250): the id of the last attempt sent to this model's house, or "" when none.
+
+        Only a house model's ask keeps one (warp2/models/roster.py _house, BUILD_LOG 2249); every other model,
+        and a model this fleet does not have, gives "".
+        """
+        try:
+            return str(getattr(self._entry(str(name))["ask"], "last_request_id", "") or "")
+        except KeyError:  # fault: ok - a model not in the fleet has sent no attempt
+            return ""
 
     def chance(self, name: str, prompt: str) -> float | None:
         """The chance a model gives "yes" to a yes/no question, or None when it cannot say one.

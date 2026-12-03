@@ -1,8 +1,8 @@
-# WARP2/warp2/ask/window.py
+# WARP3/warp2/ask/window.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/window.py
-#  Used by   : WARP2.bat, warp2/run.py (`ask`), warp2/ui/observer.py's ASK
+#  Pathway   : WARP3/warp2/ask/window.py
+#  Used by   : WARP3.bat, warp2/run.py (`ask`), warp2/ui/observer.py's ASK
 #              button, and a person double-clicking it.
 #  Uses      : warp2/ask/{thread,talk,knowing,inbox,media,image_asks}.py,
 #              warp2/ui/theme.py
@@ -12,6 +12,9 @@
 #              warp2/chat_learning/speaker.py (who speaks each chat turn),
 #              warp2/record/all_stop.py (Stop: flag, then kill);
 #              stdlib tkinter.
+#              warp2/tags/media/pictures.py (open_picture - a picture is opened
+#              from its small form first; BUILD_LOG 1591c);
+#              warp2/tags/media/pictures.py (is_there, bytes_of, where_file_is - asked of the small form; BUILD_LOG 1597c);
 #  Description:
 #    The user action centre: modern AI chat interface with past conversation
 #    browsing, project folders, inline image and video generation, and
@@ -36,6 +39,8 @@
 #    talks when one is running and the window works the same when none is.
 # ============================================================================
 from __future__ import annotations
+from warp2.tags.media import pictures
+from warp2.tags.media.pictures import open_picture
 
 import json
 import functools
@@ -958,7 +963,7 @@ class ActionCentre:
             _tk.Label(row, text=icon, bg=c["field"], fg=icon_col,
                       font=("Segoe UI", 8)).pack(side="left", padx=(0, 3))
             img_p = it.get("image_path")
-            has_img = bool(img_p and Path(img_p).is_file())
+            has_img = bool(img_p and pictures.is_there(img_p))
             lbl_subj = _tk.Label(row, text=subj, bg=c["field"], fg=c["blue"] if has_img else c["ink"],
                                  font=("Segoe UI", 8, "underline" if has_img else "normal"),
                                  cursor="hand2" if has_img else "arrow", anchor="w")
@@ -1739,7 +1744,7 @@ class ActionCentre:
         from projects.warp_overview_maps.raptor_workspace import RAPTORWorkspace
 
         win = _tk.Toplevel(self.root)
-        win.title("RAPTOR - [WARP2 Architecture Map]")
+        win.title("RAPTOR - [WARP3 Architecture Map]")
         win.geometry("1100x750")
         ws = RAPTORWorkspace(
             win,
@@ -1823,10 +1828,10 @@ class ActionCentre:
             card.pack(fill="x", pady=3)
 
             # Thumbnail
-            if p.is_file():
+            if pictures.is_there(p):
                 try:
                     from PIL import Image, ImageTk
-                    with Image.open(p) as raw:
+                    with open_picture(p) as raw:
                         thumb = raw.copy()
                         thumb.thumbnail((50, 50))
                         photo = ImageTk.PhotoImage(thumb, master=self.triage_cards_frame or self.root)
@@ -1936,7 +1941,7 @@ class ActionCentre:
         for key, item in list(self.pending_image_confirmations.items()):
             p_str = item.get("path", "")
             p = Path(p_str)
-            if not p.is_file():
+            if not pictures.is_there(p):
                 self.pending_image_confirmations.pop(key, None)
                 continue
 
@@ -1946,7 +1951,7 @@ class ActionCentre:
             img_dims = None
             try:
                 from PIL import Image, ImageTk
-                with Image.open(p) as raw:
+                with open_picture(p) as raw:
                     img_dims = (raw.width, raw.height)
                     thumb = raw.copy()
                     thumb.thumbnail((56, 56))
@@ -2129,7 +2134,7 @@ class ActionCentre:
         pending = list(self.pending_image_confirmations.items())
         for key, item in pending:
             p = item.get("path")
-            if not p or not Path(p).is_file():
+            if not p or not pictures.is_there(p):
                 continue
             is_ref = bool(item.get("is_reference"))
             rev = item.get("review") or {}
@@ -2287,12 +2292,12 @@ class ActionCentre:
         for entry in recent_imgs:
             subj = entry.get("subject", "image")[:18]
             img_p = entry.get("image_path")
-            if not img_p or not Path(img_p).is_file():
+            if not img_p or not pictures.is_there(img_p):
                 continue
 
             try:
                 from PIL import Image, ImageTk
-                with Image.open(img_p) as raw:
+                with open_picture(img_p) as raw:
                     dims_str = f"{raw.width}×{raw.height}"
                     thumb_img = raw.copy()
                     thumb_img.thumbnail((24, 24))
@@ -2339,7 +2344,7 @@ class ActionCentre:
 
     def _review_from_turn(self, turn: dict) -> None:
         """Intention: a report's references and picture, into the panel if not yet settled."""
-        refs = [Path(p) for p in (turn.get("references") or []) if Path(p).is_file()]
+        refs = [Path(p) for p in (turn.get("references") or []) if pictures.is_there(p)]
         image = Path(turn["image"]) if turn.get("image") else None
         if not refs and image is None:
             return
@@ -2365,7 +2370,7 @@ class ActionCentre:
                         noted("warp2/ask/window.py:ActionCentre._review_from_turn", exc)
                 self.pending_image_confirmations.setdefault(
                     str(ref.resolve()), {"path": str(ref), "is_reference": True, "review": review})
-        if image is not None and image.is_file() and not learning.approved(image):
+        if image is not None and pictures.is_there(image) and not learning.approved(image):
             img_score = (turn.get("evidence") or {}).get("score") if isinstance(turn.get("evidence"), dict) else turn.get("reader_score")
             # User intention (Andrew, 2026-09-27):
             # "when a user ask for something it should not let it go until it can produce it at a 100 from the reader"
@@ -2398,12 +2403,12 @@ class ActionCentre:
         system viewer too.
         """
         p = Path(path)
-        if self.root is None or not p.is_file():
+        if self.root is None or not pictures.is_there(p):
             return None
         import tkinter as _tk
         try:
             from PIL import Image, ImageTk
-            with Image.open(p) as raw:
+            with open_picture(p) as raw:
                 original = raw.convert("RGBA").copy()
         except Exception as exc:
             self._say(f"could not open {p.name}: {exc}")
@@ -3591,7 +3596,7 @@ class ActionCentre:
             dims_note = ""
             try:
                 from PIL import Image
-                with Image.open(path) as raw:
+                with open_picture(path) as raw:
                     dims_note = f" — {raw.width}×{raw.height} px"
             except Exception:  # Intention: the size is an optional note on the label; the picture is still listed without it.
                 pass
@@ -3660,7 +3665,7 @@ class ActionCentre:
         try:
             import tkinter as _tk
             from PIL import Image, ImageTk, ImageSequence
-            with Image.open(path) as raw:
+            with open_picture(path) as raw:
                 frames = []
                 for frame in ImageSequence.Iterator(raw):
                     f = frame.convert("RGBA")

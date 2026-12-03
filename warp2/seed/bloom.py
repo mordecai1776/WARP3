@@ -1,12 +1,13 @@
-# WARP2/warp2/seed/bloom.py
+# WARP3/warp2/seed/bloom.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/seed/bloom.py
+#  Pathway   : WARP3/warp2/seed/bloom.py
 #  Used by   : warp2/seed/__init__.py, warp2/run.py (the `seed` command),
 #              warp2/seed/tests/test_seed_bloom.py.
 #  Uses      : warp2/store/store.py (Store, store_home),
 #              warp2/work/memory_gate.py (free_physical_bytes),
-#              warp2/util.py (atomic_write_bytes, ensure_dir, now_iso, sha256_hex).
+#              warp2/util.py (atomic_write_bytes, ensure_dir, now_iso, sha256_hex),
+#              behemoth_eye/eye/held_small/door.py (read_home - the Eye read from its book).
 #  Description:
 #    Builds, verifies, unpacks, and blooms the Warp Seed (`warp_seed.zip`).
 #    On boot, `probe_hardware` inspects CPU cores, RAM, free disk, OS, and GPU
@@ -313,6 +314,17 @@ def recommend_for_device(profile: dict, plan: dict) -> dict:
     }
 
 
+def _held_eye(src: Path):
+    """Intention (Andrew 2026-11-21 "then do so" - the Eye runs from its dehydrated book alone): the Eye's own file
+    read from its tensor book (behemoth_eye/eye/held_small/door.py), or None when the book does not hold it or the
+    Eye's code is not on the path - then its file is read, as before."""
+    # Intention (2026-11-22): the runner has the Eye's code as projects.behemoth_eye, so both names are tried
+    # (warp2/seed/grow.py _door_part).
+    from warp2.seed.grow import _door_part
+    read_home = _door_part("read_home")
+    return read_home(src) if read_home is not None else None
+
+
 def export_light_eye_slice(eye_source_path: Path | str, out_path: Path | str) -> dict:
     """Extract the ~67 MB Light Eye core slice from a full Eye checkpoint for phone/edge Golems.
 
@@ -324,14 +336,15 @@ def export_light_eye_slice(eye_source_path: Path | str, out_path: Path | str) ->
     src = Path(eye_source_path)
     dst = Path(out_path)
     ensure_dir(dst.parent)
-    if not src.is_file():
+    held = _held_eye(src)
+    if held is None and not src.is_file():
         return {"exported": False, "why": f"{src} does not exist"}
 
     torch_why = ""
     try:
         import torch
 
-        state_dict = torch.load(src, map_location="cpu", weights_only=False)
+        state_dict = held if held is not None else torch.load(src, map_location="cpu", weights_only=False)
         if isinstance(state_dict, dict):
             sliced = {k: state_dict[k] for k in LIGHT_EYE_CORE_KEYS if k in state_dict}
             removed = [k for k in state_dict if k not in LIGHT_EYE_CORE_KEYS]

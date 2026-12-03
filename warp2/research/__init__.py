@@ -1,7 +1,7 @@
-# WARP2/warp2/research/__init__.py
+# WARP3/warp2/research/__init__.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/research/__init__.py
+#  Pathway   : WARP3/warp2/research/__init__.py
 #  Used by   : the loop, when a stated intention names something it does not
 #              know; the test suite.
 #  Uses      : nothing at import time, by design.

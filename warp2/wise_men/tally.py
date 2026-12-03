@@ -1,7 +1,7 @@
-# WARP2/warp2/wise_men/tally.py
+# WARP3/warp2/wise_men/tally.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/wise_men/tally.py
+#  Pathway   : WARP3/warp2/wise_men/tally.py
 #  Used by   : warp2/wise_men/rounds.py (WiseRound).
 #  Uses      : warp2/wise_men/ballot.py (CORRECT).
 #  Description:

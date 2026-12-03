@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/pairs/tests/test_rest.py
+# WARP3/projects/behemoth_eye/pairs/tests/test_rest.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/pairs/tests/test_rest.py
+#  Pathway   : WARP3/projects/behemoth_eye/pairs/tests/test_rest.py
 #  Used by   : pytest.
 #  Uses      : pairs/pop_net.py, pairs/rest.py; torch.
 #  Description:
@@ -37,8 +37,13 @@ def test_an_idle_network_rests_after_a_whole_turn_and_keeps_its_weights():
     assert state_bytes(net.optimizer) > 0
     assert rest(net) == 0, "it learned this turn, so it keeps its state"
     weights = [p.detach().clone() for p in net.model.parameters()]
+    before = state_bytes(net.optimizer)
     freed = rest(net)
-    assert freed > 0 and state_bytes(net.optimizer) == 0
+    # Intention (Andrew, 2026-11-19: "all stored parts remain remembered"; BUILD_LOG 2167): its history
+    # is kept whole, and resting never makes what it holds grow.
+    assert freed >= 0 and net.optimizer.state_dict()["state"]
+    memory = net.optimizer._remembered_optimizer
+    assert state_bytes(net.optimizer) + len(memory.packed or b"") <= before
     assert all(torch.equal(a, b) for a, b in zip(weights, net.model.parameters()))
 
 
@@ -52,7 +57,9 @@ def test_a_rested_network_learns_again_and_is_kept_small():
     rest(net)
     rest(net)
     back = PopNet.restore(net.kept(), "cpu")
-    assert state_bytes(back.optimizer) == 0
+    # Intention (Andrew, 2026-11-19: "all stored parts remain remembered"; BUILD_LOG 2167): what was kept
+    # carries the optimizer's history back.
+    assert back.optimizer.state_dict()["state"]
 
 
 def test_rest_idle_counts_what_it_freed():
@@ -62,7 +69,9 @@ def test_rest_idle_counts_what_it_freed():
     a.learn_values(x, torch.tanh(x[:, :4]))
     said = rest_idle()
     assert said["rested"] >= 1 and said["freed_mb"] >= 0.0
-    assert state_bytes(a.optimizer) > 0 and state_bytes(b.optimizer) == 0
+    # Intention (Andrew, 2026-11-19: "all stored parts remain remembered"; BUILD_LOG 2167): the one that
+    # learned keeps its working state; the idle one keeps its whole history, never more than it held.
+    assert state_bytes(a.optimizer) > 0 and b.optimizer.state_dict()["state"]
 
 
 def test_a_loaded_eye_holds_no_optimizer_state(tmp_path):
@@ -111,7 +120,8 @@ def test_a_resting_networks_statistics_are_packed_and_come_back_exactly():
     assert pack(net.model) == 0
     wake(net.model)
     assert all(torch.equal(a, b) for a, b in zip(before, net.model._epoch_metrics.cofire_sums))
-    twin.optimizer.state.clear()
+    # Intention (Andrew, 2026-11-19: "all stored parts remain remembered"; BUILD_LOG 2167): the rested one
+    # keeps its optimizer history, so it learns on exactly as its twin that never rested.
     for _ in range(3):
         net.learn(x, targets)
         twin.learn(x, targets)

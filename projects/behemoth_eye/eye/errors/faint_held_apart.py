@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/errors/faint_held_apart.py
+# WARP3/projects/behemoth_eye/eye/errors/faint_held_apart.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/errors/faint_held_apart.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/errors/faint_held_apart.py
 #  Used by   : warp2/work/side/true_image_lessons.py (_show: the "faint" reading
 #              filed beside every held-apart check), eye/errors/tests/
 #              test_faint_held_apart.py.

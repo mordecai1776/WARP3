@@ -1,7 +1,7 @@
-# WARP2/warp2/train/learners.py
+# WARP3/warp2/train/learners.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/learners.py
+#  Pathway   : WARP3/warp2/train/learners.py
 #  Used by   : warp2/work/loop.py (_training_turn — which model this round
 #              trains), warp2/train/tests/test_learners.py,
 #              warp2/wise_men/judges.py (is_learner — the one rule for who is

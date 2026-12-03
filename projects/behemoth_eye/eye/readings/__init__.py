@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/readings/__init__.py
+# WARP3/projects/behemoth_eye/eye/readings/__init__.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/readings/__init__.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/readings/__init__.py
 #  Used by   : eye/picture_head/head_readings.py (the head's readings), and
 #              any network of the Eye or the WARP that wants a reading.
 #  Uses      : readings/shelf.py, readings/use.py, readings/aid.py.

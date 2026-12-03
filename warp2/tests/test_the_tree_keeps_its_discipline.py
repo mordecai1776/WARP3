@@ -1,7 +1,7 @@
-# WARP2/warp2/tests/test_the_tree_keeps_its_discipline.py
+# WARP3/warp2/tests/test_the_tree_keeps_its_discipline.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/tests/test_the_tree_keeps_its_discipline.py
+#  Pathway   : WARP3/warp2/tests/test_the_tree_keeps_its_discipline.py
 #  Used by   : pytest.
 #  Uses      : every source file in warp2/, read as text and as an AST.
 #  Description:
@@ -52,6 +52,8 @@ DECLARED_DOORS = {
               "deletes an unused part, and a human verb",
     "Commands": "the command lane's sender side (warp2/control/commands.py, BUILD_LOG 1079) — called by any "
                 "model or builder with no shell, from outside the warp's own code",
+    "file_back": "a kept file given back from its small form (warp2/corpus/kinds/keep.py, BUILD_LOG 1652c) — the "
+                 "door a reader takes once a file's original is in deep storage; until then its tests call it",
     # Carry doors reopened by Andrew's all-functions directive:
     "weighted": "aggregator method for weighted regime pooling",
     "AirLLMEngine": "low-VRAM layer-by-layer execution engine class",
@@ -146,6 +148,12 @@ DECLARED_DOORS = {
     "external": "a family's external coins with other families — read by the coming work lane and the window",
     "between": "what two families owe each other, the only place external coins are paid back — read by the coming "
                "work lane before it serves a family, and by the window",
+    # The equation book's doors (warp2/equation_book/keep.py, BUILD_LOG 1647c). keep_values and values_back are
+    # wired (the corpus's fourth way, warp2/corpus/levels.py, BUILD_LOG 1650c). The coming callers of these two:
+    # files kept as one number, for the books of held things; when they are wired these entries go.
+    "keep_bytes": "a file's binary kept as the recipe for the one number it is — the coming callers are the books "
+                  "of held things",
+    "bytes_back": "a file back from the equation book — read by whatever kept it with keep_bytes",
 }
 
 
@@ -367,7 +375,7 @@ def test_no_part_keeps_its_state_in_whatever_folder_it_was_started_in():
 
     Intention: found 2026-09-18. `play_with_eye(state_dir="state")` and
     `from_name_or_canonical(state_dir="state")` meant "the folder the caller
-    is in", so tests run from WARP2/ wrote their games into the LIVE state,
+    is in", so tests run from WARP3/ wrote their games into the LIVE state,
     and a fallback to `os.getcwd()/warp_state` did the same in the inflator.
     A parameter whose name says state may not default to a folder name, and
     nothing in warp2/ may build a path from the current folder.

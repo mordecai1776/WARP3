@@ -1,10 +1,13 @@
-# WARP2/projects/behemoth_eye/eye/hierarchy/split.py
+# WARP3/projects/behemoth_eye/eye/hierarchy/split.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/hierarchy/split.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/hierarchy/split.py
 #  Used by   : eye/hierarchy/tree.py (every split in the tree), eye/tests/
 #              test_hierarchy.py.
-#  Uses      : torch.
+#  Uses      : torch; numpy (second solver, when torch's eigh fails);
+#              (stdlib) json, time, pathlib. Writes state/diagnostics/
+#              eigen_failures/ (the matrix a solver failed on) and
+#              state/diagnostics/eigen_failures.jsonl (one line per failure).
 #  Description:
 #    ONE SPLIT: a group of names cut in two, the way its own relations say.
 #    The relations are signed — above 0 the two go together (synonyms),
@@ -27,7 +30,42 @@
 """A group cut in two by its own signed relations, with the gain over chance."""
 from __future__ import annotations
 
+import json
+import time
+from pathlib import Path
+
 import torch
+
+FAILURES = {"dir": Path(__file__).resolve().parents[4] / "state" / "diagnostics"}
+
+
+def keep_failed_matrix(b: torch.Tensor, solver: str, error: BaseException) -> str:
+    """Keep the matrix a solver failed on, and say where it is kept; '' if it could not be kept.
+
+    Intention (Claude-606 claim, 2026-11-18): the 16:22 UTC eigh failure left
+    only its message, not the matrix, so no builder could see what made it
+    ill-conditioned. Now the matrix itself is kept (compressed), with its
+    shape, how many entries are finite, which solver failed and its words,
+    and one line in eigen_failures.jsonl points at the file. Keeping it must
+    never end the step: a failed save gives ''.
+    """
+    import numpy
+    folder = FAILURES["dir"] / "eigen_failures"
+    stamp = time.strftime("%Y%m%d-%H%M%S", time.gmtime()) + f"-{time.time_ns() % 1000000:06d}"
+    target = folder / f"matrix_{stamp}_{solver}.npz"
+    m = b.detach().cpu().double().numpy()
+    note = {"at": time.time(), "solver": solver, "error": f"{type(error).__name__}: {error}",
+            "shape": list(m.shape), "finite": int(numpy.isfinite(m).sum()), "size": int(m.size),
+            "largest_abs": float(numpy.nanmax(numpy.abs(m))) if m.size and numpy.isfinite(m).any() else None,
+            "matrix": str(target)}
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+        numpy.savez_compressed(target, matrix=m)
+        with open(FAILURES["dir"] / "eigen_failures.jsonl", "a", encoding="utf-8") as out:
+            out.write(json.dumps(note) + "\n")
+    except OSError:  # fault: ok - the step goes on; '' says nothing was kept
+        return ""
+    return str(target)
 
 
 def modularity(weights: torch.Tensor) -> tuple:
@@ -72,10 +110,42 @@ def split(weights: torch.Tensor) -> tuple:
     b, total = modularity(weights)
     if total <= 0.0:
         return torch.ones(n), 0.0
-    values, vectors = torch.linalg.eigh(b)
-    if float(values[-1]) <= 0.0:
+    strongest = strongest_direction(b)
+    if strongest is None:
         return torch.ones(n), 0.0
-    side = torch.where(vectors[:, -1] >= 0.0, 1.0, -1.0).double()
+    value, vector = strongest
+    if value <= 0.0:
+        return torch.ones(n), 0.0
+    side = torch.where(vector >= 0.0, 1.0, -1.0).double()
     if int((side > 0).sum()) in (0, n):
         return torch.ones(n), 0.0
     return side.float(), gain_of(weights, side)
+
+
+def strongest_direction(b: torch.Tensor):
+    """The largest eigenvalue of a symmetric matrix and its direction, or None when it cannot be measured.
+
+    Intention: the solver must not end the whole step. On 2026-11-18 16:22 UTC
+    train_chat died because torch.linalg.eigh "failed to converge" on an
+    ill-conditioned relations matrix. So: a matrix holding NaN or infinity
+    has no measurable direction; the matrix is made exactly symmetric; when
+    torch's solver fails, numpy's (a separate LAPACK build) is asked. If
+    both fail, numpy's error is raised: that is a real fault to see, not to
+    hide. Each failure keeps the matrix it failed on (keep_failed_matrix),
+    and the raised error names where.
+    """
+    if not bool(torch.isfinite(b).all()):
+        return None
+    b = (b + b.T) / 2.0
+    try:
+        values, vectors = torch.linalg.eigh(b)
+        return float(values[-1]), vectors[:, -1]
+    except RuntimeError as torch_error:
+        keep_failed_matrix(b, "torch", torch_error)
+    import numpy
+    try:
+        values, vectors = numpy.linalg.eigh(b.detach().cpu().numpy())
+    except numpy.linalg.LinAlgError as numpy_error:
+        kept = keep_failed_matrix(b, "numpy", numpy_error)
+        raise numpy.linalg.LinAlgError(f"{numpy_error} (both solvers failed; matrix kept at {kept or 'nowhere: save failed'})") from numpy_error
+    return float(values[-1]), torch.from_numpy(vectors[:, -1].copy()).to(b.dtype)

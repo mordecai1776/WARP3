@@ -1,11 +1,11 @@
-# WARP2/projects/game_builder/games/snake.py
+# WARP3/projects/game_builder/games/snake.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/game_builder/games/snake.py
+#  Pathway   : WARP3/projects/game_builder/games/snake.py
 #  Used by   : projects.game_player.coded_arena, warp2.work.side.games.
 #  Uses      : stdlib random.
 #  Description:
-#    Classic Snake arcade game implemented for the WARP2 game interface.
+#    Classic Snake arcade game implemented for the WARP3 game interface.
 #    A snake navigates an enclosed grid eating food dots while avoiding walls
 #    and self-collision.
 #  User intention (Andrew, 2026-09-18):
@@ -23,7 +23,7 @@ WIN_LENGTH = 12
 
 
 class Game:
-    """Classic Snake arcade game conforming to the WARP2 game interface."""
+    """Classic Snake arcade game conforming to the WARP3 game interface."""
 
     def __init__(self, seed: int = 0) -> None:
         self.rng = random.Random(seed)

@@ -1,7 +1,7 @@
-# WARP2/warp2/refine/wants.py
+# WARP3/warp2/refine/wants.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/refine/wants.py
+#  Pathway   : WARP3/warp2/refine/wants.py
 #  Used by   : warp2/work/side/refine.py (RefineStep — the next thing to learn).
 #  Uses      : warp2/research/need.py (Needs — what the warp has said it does
 #              not know), warp2/train/bible.py (every skill it practises),

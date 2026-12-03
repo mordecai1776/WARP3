@@ -1,4 +1,4 @@
-# WARP2/projects/centering_image/tests/test_concept_terms.py
+# WARP3/projects/centering_image/tests/test_concept_terms.py
 # Used by: unittest and pytest discovery.
 # Uses: concept_terms.py; tests/fixtures/commons_metadata.json — real Wikimedia
 #       Commons metadata for eight subjects, captured 2026-09-08.

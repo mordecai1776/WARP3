@@ -1,7 +1,7 @@
-# WARP2/warp2/parts/patterns.py
+# WARP3/warp2/parts/patterns.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/parts/patterns.py
+#  Pathway   : WARP3/warp2/parts/patterns.py
 #  Used by   : warp2/work/side/break_down.py (keeps it current, one changed
 #              file at a time), warp2/parts/web.py (a part's same-shaped
 #              siblings), warp2/work/sources.py (`parts_to_split` reads the

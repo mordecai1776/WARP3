@@ -1,5 +1,5 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_refeed_child_fires_are_counted.py
-# Pathway   : WARP2 / Eye / the re-feed's worth, observed from both sides (BUILD_LOG 616).
+# WARP3/projects/behemoth_eye/eye/tests/test_refeed_child_fires_are_counted.py
+# Pathway   : WARP3 / Eye / the re-feed's worth, observed from both sides (BUILD_LOG 616).
 # Used by   : pytest; CHECK_FIXES.bat.
 # Uses      : eye/eye.py (Eye, Metadata), eye/concept_cycle.py; numpy, torch.
 # Description: a cascade counts the fires on the smaller parts of a look that

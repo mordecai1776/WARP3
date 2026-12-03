@@ -1,7 +1,7 @@
-# WARP2/warp2/capability/__init__.py
+# WARP3/warp2/capability/__init__.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/capability/__init__.py
+#  Pathway   : WARP3/warp2/capability/__init__.py
 #  Used by   : Python, to make warp2/capability a package.
 #  Uses      : nothing.
 #  Description:

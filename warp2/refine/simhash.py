@@ -1,7 +1,7 @@
-# WARP2/warp2/refine/simhash.py
+# WARP3/warp2/refine/simhash.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/refine/simhash.py
+#  Pathway   : WARP3/warp2/refine/simhash.py
 #  Used by   : warp2/refine/merge.py (near repeats), warp2/refine/groups.py
 #              (rows that read alike are grouped together).
 #  Uses      : stdlib hashlib, re.

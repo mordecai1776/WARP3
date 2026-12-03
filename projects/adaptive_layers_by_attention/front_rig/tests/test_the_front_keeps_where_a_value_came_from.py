@@ -1,4 +1,4 @@
-# Path: WARP2/projects/adaptive_layers_by_attention/front_rig/tests/test_the_front_keeps_where_a_value_came_from.py
+# Path: WARP3/projects/adaptive_layers_by_attention/front_rig/tests/test_the_front_keeps_where_a_value_came_from.py
 #
 # Intention (BUILD_LOG 1366): the two things the circle front must do that the
 # toroid attempt did not - take a picture at any size and read the same cells,

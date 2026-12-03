@@ -1,7 +1,7 @@
-# WARP2/warp2/publish/public_seed.py
+# WARP3/warp2/publish/public_seed.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/publish/public_seed.py
+#  Pathway   : WARP3/warp2/publish/public_seed.py
 #  Used by   : warp2/publish/publisher.py, warp2/publish/tests/.
 #  Uses      : warp2/seed/grow.py (TreeFingerprint - which files a seed
 #              carries), warp2/seed/bloom.py (pack_thin_seed), warp2/seed/card.py

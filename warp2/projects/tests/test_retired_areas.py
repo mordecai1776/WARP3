@@ -1,7 +1,7 @@
-# WARP2/warp2/projects/tests/test_retired_areas.py
+# WARP3/warp2/projects/tests/test_retired_areas.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/projects/tests/test_retired_areas.py
+#  Pathway   : WARP3/warp2/projects/tests/test_retired_areas.py
 #  Used by   : pytest.
 #  Uses      : warp2/projects/retired.py, warp2/work/loop.py (a real loop's
 #              projects, queue and sources).

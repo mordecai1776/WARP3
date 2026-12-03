@@ -1,7 +1,7 @@
-# WARP2/warp2/gate/tests/test_the_intention_is_read_in_the_code.py
+# WARP3/warp2/gate/tests/test_the_intention_is_read_in_the_code.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/gate/tests/test_the_intention_is_read_in_the_code.py
+#  Pathway   : WARP3/warp2/gate/tests/test_the_intention_is_read_in_the_code.py
 #  Used by   : pytest.
 #  Uses      : warp2/gate/checks.py (_realizes_its_intention).
 #  Description:

@@ -1,5 +1,5 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_compact_tags.py
-# Pathway   : WARP2 / Eye / compact observation storage.
+# WARP3/projects/behemoth_eye/eye/tests/test_compact_tags.py
+# Pathway   : WARP3 / Eye / compact observation storage.
 # Used by   : pytest.
 # Uses      : eye/tags.py, heads/shapes.py, ladder/looks.py.
 # Description: compact tag storage preserves individual observations and their exports.

@@ -1,7 +1,7 @@
-# WARP2/projects/master/tests/test_veracity.py
+# WARP3/projects/master/tests/test_veracity.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/master/tests/test_veracity.py
+#  Pathway   : WARP3/projects/master/tests/test_veracity.py
 #  Used by   : pytest; the gate's proof runner, which puts the artifact's own
 #              folder on the path so `import veracity` is the plain name.
 #  Uses      : projects/master/veracity.py. Stdlib only otherwise.

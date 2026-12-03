@@ -1,10 +1,11 @@
-# WARP2/warp2/store/web_fill.py
+# WARP3/warp2/store/web_fill.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/store/web_fill.py
+#  Pathway   : WARP3/warp2/store/web_fill.py
 #  Used by   : warp2/work/side/webs.py (the keep_webs step),
 #              warp2/store/tests/test_web_fill.py.
-#  Uses      : warp2/store/web_membership.py (which web a fact is in),
+#  Uses      : warp2/store/web_membership.py (the webs), warp2/store/small_kg/webs.py
+#              (which web a fact is in, on the KG's codes - BUILD_LOG 1656c),
 #              warp2/research/need.py (Needs.raise_need),
 #              warp2/research/look.py (Look.about — the internet),
 #              warp2/research/governor.py (what may be looked up).
@@ -51,6 +52,10 @@ ASKS: dict = {
 # this is a sentence, not a thing, and a question built from it searches for
 # nothing.
 MOST_WORDS = 12
+# Intention: how many of a web's thinnest things are looked at for one askable name, and how many of its commonest
+# values for a topic - the bounds the old grouped questions had (40 and 20).
+THINNEST_LOOKED_AT = 40
+TOPIC_VALUES_LOOKED_AT = 20   # fault: ok the bound the old grouped question had
 
 
 def _askable(name: str) -> bool:
@@ -119,16 +124,18 @@ class WebFiller:
         """
         if web not in membership.WEBS:
             return ""
-        # Intention: ASKED OF THE WEB A FACT IS REALLY IN — the same CASE the
+        # Intention: ASKED OF THE WEB A FACT IS REALLY IN — the same rules the
         # counts use, so a subject that an earlier rule takes is not offered
         # here as though it were this web's. File paths are left out: a path
         # is a name inside this machine, not a thing the world wrote about.
-        rows = self.store.view.query(
-            "SELECT subject, count(*) AS count FROM "
-            f"(SELECT subject, {membership.case()} FROM fact WHERE valid_to IS NULL) "
-            "WHERE web = ? AND subject NOT LIKE 'http%' AND subject NOT LIKE '%/%' "
-            "AND subject NOT IN (SELECT subject FROM fact WHERE valid_to IS NULL AND attr LIKE 'learned:%') "
-            "GROUP BY subject ORDER BY count ASC, subject ASC LIMIT 40", (web,))
+        # (BUILD_LOG 1656c: worked out on the small KG's codes, small_kg/webs.py.)
+        from warp2.store.small_kg import webs
+        kg = self.store.kg
+        with kg._lock:
+            kg.catch_up()
+            found = webs.thinnest(kg, web, THINNEST_LOOKED_AT,
+                                  lambda name: name.startswith("http") or "/" in name)
+        rows = [{"subject": subject} for subject in found]
         for row in rows:
             subject = str(row.get("subject") or "")
             if _askable(self.named(subject)):
@@ -159,11 +166,13 @@ class WebFiller:
         numbered blocks, say — the web still has something to ask about: the
         commonest thing its facts say they are. Counted, not chosen.
         """
-        rows = self.store.view.query(
-            "SELECT value, count(*) AS count FROM "
-            f"(SELECT value, attr, {membership.case()} FROM fact WHERE valid_to IS NULL "
-            "AND attr IN ('modality','domain','kind','name','title','subject')) "
-            "WHERE web = ? GROUP BY value ORDER BY count DESC LIMIT 20", (web,))
+        from warp2.store.small_kg import webs
+        kg = self.store.kg
+        with kg._lock:
+            kg.catch_up()
+            found = webs.topic_values(kg, web, ("modality", "domain", "kind", "name", "title", "subject"),
+                                      TOPIC_VALUES_LOOKED_AT)
+        rows = [{"value": value} for value in found]
         for row in rows:
             said = " ".join(str(row.get("value") or "").split()[:MOST_WORDS])
             if _askable(said):

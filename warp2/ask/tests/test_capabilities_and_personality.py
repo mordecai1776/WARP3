@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/tests/test_capabilities_and_personality.py
+# WARP3/warp2/ask/tests/test_capabilities_and_personality.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/tests/test_capabilities_and_personality.py
+#  Pathway   : WARP3/warp2/ask/tests/test_capabilities_and_personality.py
 #  Used by   : pytest.
 #  Uses      : warp2/ask/{talk,personality,window,inbox,knowing}.py,
 #              warp2/projects/capabilities.py.
@@ -147,7 +147,7 @@ def test_a_talk_with_nowhere_to_keep_a_persona_writes_nowhere(tmp_path):
     """Intention: FOUND 2026-09-11 by watching what a test run leaves behind.
     `Talk` read `getattr(knowing, "state", "state")`, so anything built without
     a state fell back to the bare word — a RELATIVE path, which from the tree
-    is `WARP2/state`, the live one. The ask suite was writing
+    is `WARP3/state`, the live one. The ask suite was writing
     `state/personality/persona.json` into the repository root on every run.
 
     Same shape as the ALL_STOP incident of 2026-08-17: a default that quietly

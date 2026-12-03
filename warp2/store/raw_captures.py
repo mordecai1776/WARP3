@@ -1,7 +1,7 @@
-# WARP2/warp2/store/raw_captures.py
+# WARP3/warp2/store/raw_captures.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/store/raw_captures.py
+#  Pathway   : WARP3/warp2/store/raw_captures.py
 #  Used by   : projects/behemoth_eye/eye/in_flight_capture.py (each generation,
 #              when it is published); `python -m warp2.store.raw_captures`
 #              (the generations written before this, oldest kept as they were);
@@ -252,10 +252,24 @@ def _peak() -> int:
                     ("c", ctypes.c_size_t), ("d", ctypes.c_size_t), ("pagefile", ctypes.c_size_t),
                     ("peak_pagefile", ctypes.c_size_t)]
 
+    # Intention (BUILD_LOG 2429): THE TYPES ARE SAID HERE, ON THIS PROCESS'S OWN HANDLES. `ctypes.windll` is one
+    # cache shared by every module in the process, so whoever touched kernel32 first decided what
+    # GetCurrentProcess gives back - and the pseudo-handle it returns is -1, which as an unsigned number is
+    # 18,446,744,073,709,551,615 and does not fit where ctypes then tries to put it. Measured 2026-11-29: the raw
+    # capture backlog raised `ctypes.ArgumentError: argument 1: OverflowError: int too long to convert` in a test
+    # run (and would in any process where another module had set those types), while the same code in the runner
+    # worked - the worst kind of defect, one that depends on who else is in the room. Its own WinDLL handles with
+    # its own types cannot be decided by anyone else.
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    psapi = ctypes.WinDLL("psapi", use_last_error=True)
+    kernel32.GetCurrentProcess.argtypes = []
+    kernel32.GetCurrentProcess.restype = ctypes.c_void_p
+    psapi.GetProcessMemoryInfo.argtypes = [ctypes.c_void_p, ctypes.POINTER(Counters), wintypes.DWORD]
+    psapi.GetProcessMemoryInfo.restype = wintypes.BOOL
     counters = Counters()
     counters.cb = ctypes.sizeof(Counters)
-    ctypes.windll.psapi.GetProcessMemoryInfo(ctypes.windll.kernel32.GetCurrentProcess(),
-                                             ctypes.byref(counters), counters.cb)
+    if not psapi.GetProcessMemoryInfo(kernel32.GetCurrentProcess(), ctypes.byref(counters), counters.cb):
+        raise OSError(ctypes.get_last_error(), "Windows would not say this process's peak commit")
     return int(counters.peak_pagefile)
 
 

@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/tests/test_the_window_says_where_it_stands.py
+# WARP3/warp2/ask/tests/test_the_window_says_where_it_stands.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/tests/test_the_window_says_where_it_stands.py
+#  Pathway   : WARP3/warp2/ask/tests/test_the_window_says_where_it_stands.py
 #  Used by   : pytest.
 #  Uses      : warp2/ask/doing.py, warp2/record/stop.py (Halt),
 #              warp2/record/journal.py (last_lines).

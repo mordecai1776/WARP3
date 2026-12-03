@@ -1,7 +1,7 @@
-# WARP2/warp2/train/ranks.py
+# WARP3/warp2/train/ranks.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/ranks.py
+#  Pathway   : WARP3/warp2/train/ranks.py
 #  Used by   : warp2/train/learned_weight.py (whether the code weigher's
 #              readings are used at all).
 #  Uses      : (stdlib) math.

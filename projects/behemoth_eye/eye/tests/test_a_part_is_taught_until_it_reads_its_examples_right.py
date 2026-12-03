@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_a_part_is_taught_until_it_reads_its_examples_right.py
+# WARP3/projects/behemoth_eye/eye/tests/test_a_part_is_taught_until_it_reads_its_examples_right.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/tests/test_a_part_is_taught_until_it_reads_its_examples_right.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/tests/test_a_part_is_taught_until_it_reads_its_examples_right.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : eye/warp_eye.py (EyeBook, EyePart.learn, EyePart._fit), eye/turn_clock.py (turn); torch.
 #  Description:

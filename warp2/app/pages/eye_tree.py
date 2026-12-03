@@ -1,8 +1,8 @@
-# WARP2/warp2/app/pages/eye_tree.py
+# WARP3/warp2/app/pages/eye_tree.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/app/pages/eye_tree.py
-#  Used by   : warp2/app/window.py (the Eye tree tab).
+#  Pathway   : WARP3/warp2/app/pages/eye_tree.py
+#  Used by   : warp2/app/lean/parts.py (the Eye tree tab).
 #  Uses      : state/models/eye/hierarchy.json (written by the Eye on every
 #              save — projects/behemoth_eye/eye/hierarchy/summary.py), read
 #              small through warp2/app/parts/eye_digest.py (BUILD_LOG 1477),

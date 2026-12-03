@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_connection_layer.py
+# WARP3/projects/behemoth_eye/eye/tests/test_connection_layer.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/tests/test_connection_layer.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/tests/test_connection_layer.py
 #  Used by   : pytest.
 #  Uses      : projects/behemoth_eye/eye (Eye, tags, node_tags); torch.
 #  Description:

@@ -1,7 +1,7 @@
-# WARP2/warp2/store/context.py
+# WARP3/warp2/store/context.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/store/context.py
+#  Pathway   : WARP3/warp2/store/context.py
 #  Used by   : the loop (piece 3) before it hands work to anything; later, every
 #              warp2/app/parts/kg_filter.py (is_machinery — the KG view hides it),
 #              model that needs its working set rather than the whole store.
@@ -33,12 +33,12 @@ from warp2.settings import fraction, number
 
 # The default size of a slice, in facts. A bound, because the thing on the
 # other end has a finite window and a slice that does not fit is not a slice.
-BUDGET = number("WARP2_CONTEXT_BUDGET", 40, minimum=1)
+BUDGET = number("WARP3_CONTEXT_BUDGET", 40, minimum=1)
 
 # What one hop away is worth relative to the focus itself. A gradient, so
 # nothing is either "in context" or "out of context" — everything has a
 # distance and the budget decides where the line happens to fall.
-DECAY = fraction("WARP2_CONTEXT_DECAY", 0.55, minimum=0.01)
+DECAY = fraction("WARP3_CONTEXT_DECAY", 0.55, minimum=0.01)
 
 # The knobs a reading of the context may differ on. Each changes what comes
 # back, and which values are right is a question for use — the same weights,
@@ -309,7 +309,8 @@ class Context:
     def _by_terms(self, found: dict, focus: str, weight: float, limit: int,
                   kind: str = "", is_excluded=None) -> None:
         for term in self.overgraph.terms_of(focus):
-            covered = self.overgraph.things_of(term)
+            # Intention (2026-11-22): the walk stops past what would be dropped (overgraph.things_of `most`).
+            covered = self.overgraph.things_of(term, most=max(limit, 10) * 3)
             if len(covered) < 2 or len(covered) > max(limit, 10) * 3:
                 # Covers only the focus, or covers so much it says nothing.
                 continue

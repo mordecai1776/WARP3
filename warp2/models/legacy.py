@@ -1,7 +1,7 @@
-# WARP2/warp2/models/legacy.py
+# WARP3/warp2/models/legacy.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/models/legacy.py
+#  Pathway   : WARP3/warp2/models/legacy.py
 #  Used by   : warp2/models/roster.py (legacy_seats: offered in `models find`).
 #  Uses      : (stdlib) pathlib, os, typing; warp2.util.
 #  Description:

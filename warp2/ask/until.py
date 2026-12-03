@@ -1,12 +1,14 @@
-# WARP2/warp2/ask/until.py
+# WARP3/warp2/ask/until.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/until.py
+#  Pathway   : WARP3/warp2/ask/until.py
 #  Used by   : warp2/ask/media.py (making an image for a person),
 #              warp2/work/loop.py (centering practice).
 #  Uses      : warp2/ask/visual.py (one generate/read/search cycle),
 #              warp2/train/mistakes.py (a failed image is a mistake, counted in
 #              the same tally as everything else), warp2/settings.py,
+#              projects/behemoth_eye/eye/turn_clock.py (the turn its own practice
+#              keeps to, BUILD_LOG 2451),
 #              warp2/work/memory_floor.py (LowMemory — a part stopped for
 #              memory is kept to be taken again).
 #  Description:
@@ -48,7 +50,7 @@ from warp2.work.memory_floor import LowMemory
 # How many generate-and-check rounds one request may have. Six: inside the
 # four-to-seven where the measured gain has already flattened, and small enough
 # that a person asking for a picture is not left waiting through twenty.
-ROUNDS = number("WARP2_IMAGE_ROUNDS", 6, minimum=1)
+ROUNDS = number("WARP3_IMAGE_ROUNDS", 6, minimum=1)
 
 # What the record calls a failed image, so the count lands on one subject.
 SUBJECT = "image:"
@@ -134,6 +136,13 @@ class Until:
                   else min(int(self.rounds), self.rounds - done_already))
         if self.one_part:
             return self._one_part(subject, resume, wanted, done_already)
+        # Intention (Andrew, 2026-11-09 22:53: "All work on the warp should use a set amount of compute and be built to
+        # do so"; 2026-10-02: "We need to split it out into more small directed parts"; BUILD_LOG 2451): THE MACHINE'S
+        # OWN PRACTICE KEEPS TO ITS TURN. Run whole, one practice round went on for an hour on a 17 s turn (journal
+        # 2026-11-30 14:09Z, 3,614 s), as no part of a round reads the turn's clock. Inside a turn, its parts are run
+        # one by one until the turn is over, and where it stopped is kept (`part_state`) for the next turn.
+        if self._parts_by_turn(resume):
+            return self._parts_in_turn(subject, resume, wanted, done_already)
         if budget <= 0:
             return self._said(subject, None, tried, "out_of_rounds", done_already)
         for round_no in range(done_already + 1, done_already + budget + 1):
@@ -203,6 +212,38 @@ class Until:
         """Intention: the size passed on only when one was asked for, so a picture maker without sizes is called as before."""
         return {"size": list(self.size)} if self.size else {}
 
+    def _parts_by_turn(self, resume) -> bool:
+        """Intention (BUILD_LOG 2451): whether this call runs a round part by part inside its turn - only the
+        machine's own practice (never a person's ask, which may have its whole budget), and only when a turn clock is
+        open in this process or a round was left part way through."""
+        if self.is_user_ask or not self.until_it_passes:
+            return False
+        if (resume or {}).get("part_state"):
+            return True
+        from projects.behemoth_eye.eye.turn_clock import current
+        clock = current()
+        return clock is not None and clock.deadline is not None
+
+    def _parts_in_turn(self, subject: str, resume, wanted: list, done_already: int) -> dict:
+        """One part, then the next while the turn lasts; stops when the round ends, the turn is over, or memory is
+        short. Intention (BUILD_LOG 2451): at least one part is run, so a short turn still moves the round on; the
+        answer carries `part_state` when the round is not finished, and the next turn picks it up there."""
+        from projects.behemoth_eye.eye.turn_clock import over
+        went = self._one_part(subject, resume, wanted, done_already)
+        parts = 1
+        while True:
+            left = went.get("resume") or {}
+            if went.get("how") != "more_to_do" or not left.get("part_state") or went.get("held_by"):
+                break
+            if over(None):
+                went["held_by"] = "turn"
+                break
+            went = self._one_part(subject, left, [str(one) for one in (left.get("wanted") or wanted)],
+                                  max(0, int(left.get("round") or 0)))
+            parts += 1
+        went["parts_this_turn"] = parts
+        return went
+
     def _one_part(self, subject: str, resume, wanted: list, done_already: int) -> dict:
         """One part of the current round; when that part ends the round, the round is judged as `make` judges one.
 
@@ -220,8 +261,11 @@ class Until:
                                                        **self._sized())
         except LowMemory as low:
             self._told_part({"round": round_no, "part": "memory", "said": f"stopped early — {low}", "seconds": 0})
-            return self._said(subject, None, [], "more_to_do", done_already,
-                              resume={"round": done_already, "wanted": wanted, "part_state": part_state})
+            out = self._said(subject, None, [], "more_to_do", done_already,
+                             resume={"round": done_already, "wanted": wanted, "part_state": part_state})
+            # Intention (BUILD_LOG 2451): the answer says it was memory, so a run of parts stops here (`_parts_in_turn`).
+            out["held_by"] = "memory"
+            return out
         self._told_part(report)
         if result is None:
             return self._said(subject, None, [], "more_to_do", done_already,
@@ -351,6 +395,23 @@ class Until:
                 "approved": bool(result.get("approved")),
                 "image_path": result.get("image_path", ""),
                 "score": self._score(result),
-                "said": "" if result.get("approved") else self._why(result),
+                # Intention (BUILD_LOG 2497): a turn that ended between parts judged
+                # nothing, so it says where the round stands, not "scored it None".
+                "said": "" if result.get("approved") else (self._why(result) if result else self._going_on(resume)),
                 "evidence": result.get("evidence"),
                 "tried": tried}
+
+    @staticmethod
+    def _going_on(resume) -> str:
+        """What a turn says when it ended before its round was judged.
+
+        Intention (BUILD_LOG 2497): no reader looked this turn, so there is no
+        score to report. "the readers scored it None" read like a blind reader;
+        the truth is the round goes on, and at which part, so the next turn
+        and a person reading the record both see where it stands.
+        """
+        part_state = (resume or {}).get("part_state") or {}
+        if part_state:
+            return (f"round {part_state.get('round')} not judged yet; "
+                    f"it goes on at part {part_state.get('part') or 'the first'}")
+        return "no round was judged this turn"

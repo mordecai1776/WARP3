@@ -1,7 +1,7 @@
-# WARP2/warp2/app/code_map.py
+# WARP3/warp2/app/code_map.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/app/code_map.py
+#  Pathway   : WARP3/warp2/app/code_map.py
 #  Used by   : warp2/app/pages/structure.py (the code structure tab),
 #              warp2/app/tests/test_structure.py.
 #  Uses      : stdlib ast, pathlib, re.

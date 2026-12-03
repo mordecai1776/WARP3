@@ -1,7 +1,7 @@
-# WARP2/warp2/train/tests/test_the_weigher_is_kept_in_the_warps_eye.py
+# WARP3/warp2/train/tests/test_the_weigher_is_kept_in_the_warps_eye.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/tests/test_the_weigher_is_kept_in_the_warps_eye.py
+#  Pathway   : WARP3/warp2/train/tests/test_the_weigher_is_kept_in_the_warps_eye.py
 #  Used by   : pytest (and the plain runner on a machine without pytest).
 #  Uses      : warp2/train/weigher.py (Weigher), warp2/train/learned_weight.py
 #              (LearnedWeight); stand-ins for the Eye so no torch is needed.

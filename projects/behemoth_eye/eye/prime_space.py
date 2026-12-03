@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/prime_space.py
+# WARP3/projects/behemoth_eye/eye/prime_space.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/prime_space.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/prime_space.py
 #  Used by   : eye/concept_cycle.py, eye/action_cycle.py, eye/eye.py.
 #  Uses      : eye/space.py, eye/dependencies.py (linked_groups); torch;
 #              (stdlib) hashlib.

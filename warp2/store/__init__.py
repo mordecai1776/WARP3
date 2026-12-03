@@ -1,11 +1,11 @@
-# WARP2/warp2/store/__init__.py
+# WARP3/warp2/store/__init__.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/store/__init__.py
-#  Used by   : the test suite; later, every piece that asks what WARP2 knows.
+#  Pathway   : WARP3/warp2/store/__init__.py
+#  Used by   : the test suite; later, every piece that asks what WARP3 knows.
 #  Uses      : nothing at import time, by design.
 #  Description:
-#    The store — what WARP2 knows, held as facts and projected into something
+#    The store — what WARP3 knows, held as facts and projected into something
 #    queryable. Empty of imports so one module of it can be used without
 #    loading the rest.
 #  User intention (Andrew):

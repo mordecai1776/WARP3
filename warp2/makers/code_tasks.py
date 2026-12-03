@@ -1,7 +1,7 @@
-# WARP2/warp2/makers/code_tasks.py
+# WARP3/warp2/makers/code_tasks.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/makers/code_tasks.py
+#  Pathway   : WARP3/warp2/makers/code_tasks.py
 #  Used by   : warp2/work/side/make_code.py (one task and one example looked
 #              for a turn), warp2/makers/{code_loop,code_ways,code_choice}.py,
 #              warp2/makers/tests/test_code_is_fetched_written_tested_and_rewritten.py.
@@ -25,7 +25,8 @@
 #    The list of what can be taken is read once and kept
 #    (state/code/listing_<source>.json); it is read again when everything on
 #    it has been taken. A look that fails is said and kept, and the next turn
-#    looks again.
+#    looks again. An exercise with no description.md (the newer layout) is
+#    read from its introduction.md and instructions.md (BUILD_LOG 1952).
 #  User intention (Andrew, 2026-11-08 20:44): "As far as code goes, it should
 #    be looking for new types of code ... It should also be looking for
 #    examples as well, the same as games." Standing: the fetcher records
@@ -159,12 +160,33 @@ class ExercismTasks:
             tried["names"].append(name)
             write_kept(self.shelf.home.parent / "tasks_without_cases.json", tried, indent=1)
             return {"took": "", "said": f"{name} has no cases that can be run as calls"}
-        description = self.asker.text(EXERCISM["raw"].format(slug=name, file="description.md"))
+        description = self._description(name)
+        if not description:
+            tried["names"].append(name)
+            write_kept(self.shelf.home.parent / "tasks_without_cases.json", tried, indent=1)
+            return {"took": "", "said": f"{name} has no description to write from"}
         self.shelf.put(slug_of(name), {
             "name": name, "description": description.strip(), "cases": cases, "source": "exercism",
             "repo": EXERCISM["repo"], "licence": EXERCISM["licence"], "author": EXERCISM["author"],
             "url": EXERCISM["page"].format(slug=name), "fetched": time.time()})
         return {"took": name, "cases": len(cases), "licence": EXERCISM["licence"]}
+
+
+    def _description(self, name: str) -> str:
+        """Intention: what the exercise asks for. Its description.md, or - for an exercise in the newer layout, which
+        has none (all-your-base, 2026-11-18: a 404 that stopped every make_code turn) - its introduction.md and
+        instructions.md together; "" when it has none of them (a network that is down is still raised)."""
+        found = []
+        for files in (("description.md",), ("introduction.md", "instructions.md")):
+            for file in files:
+                try:
+                    found.append(self.asker.text(EXERCISM["raw"].format(slug=name, file=file)).strip())
+                except OSError as exc:
+                    if "404" not in str(exc):
+                        raise
+            if any(found):
+                return "\n\n".join(part for part in found if part)
+        return ""
 
 
 def python_blocks(wikitext: str) -> list:

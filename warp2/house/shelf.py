@@ -1,7 +1,7 @@
-# WARP2/warp2/house/shelf.py
+# WARP3/warp2/house/shelf.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/house/shelf.py
+#  Pathway   : WARP3/warp2/house/shelf.py
 #  Used by   : warp2/house/house.py (what can be loaded), warp2/house/tag_lora.py
 #              (which models are taught tags), warp2/work/side/house_steps.py.
 #  Uses      : models.json (entries with "how": "house"), warp2/models/roster.py

@@ -1,7 +1,7 @@
-# WARP2/projects/centering_image/concept_separation.py
+# WARP3/projects/centering_image/concept_separation.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/centering_image/concept_separation.py
+#  Pathway   : WARP3/projects/centering_image/concept_separation.py
 #  Used by   : continuous loop, visual learning, dataset curator, readers.
 #  Uses      : concept_terms (discover_known_datasets, tag_and_attach_concepts),
 #              spaces (atomic).

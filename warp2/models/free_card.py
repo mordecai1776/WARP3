@@ -1,7 +1,7 @@
-# WARP2/warp2/models/free_card.py
+# WARP3/warp2/models/free_card.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/models/free_card.py
+#  Pathway   : WARP3/warp2/models/free_card.py
 #  Used by   : warp2/train/runner.py (before a training round),
 #              warp2/train/candidate_check.py (before a check child loads a model).
 #  Uses      : projects/behemoth_eye/eye/warp_eye.py (its open-Eye registry, only if

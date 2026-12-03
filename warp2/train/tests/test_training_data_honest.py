@@ -1,7 +1,7 @@
-# WARP2/warp2/train/tests/test_training_data_honest.py
+# WARP3/warp2/train/tests/test_training_data_honest.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/tests/test_training_data_honest.py
+#  Pathway   : WARP3/warp2/train/tests/test_training_data_honest.py
 #  Used by   : pytest.
 #  Uses      : warp2/train/weights.py, warp2/train/outputs_rows.py,
 #              warp2/train/dataset.py.

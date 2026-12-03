@@ -1,7 +1,7 @@
-# WARP2/warp2/app/parts/kg_filter.py
+# WARP3/warp2/app/parts/kg_filter.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/app/parts/kg_filter.py
+#  Pathway   : WARP3/warp2/app/parts/kg_filter.py
 #  Used by   : warp2/app/pages/knowledge.py (what the KG view draws),
 #              warp2/app/theme.py (kind_of).
 #  Uses      : warp2/tags/grounding.py (a link's grade),

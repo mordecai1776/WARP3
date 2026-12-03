@@ -1,7 +1,7 @@
-# WARP2/warp2/makers/tests/test_code_is_fetched_written_tested_and_rewritten.py
+# WARP3/warp2/makers/tests/test_code_is_fetched_written_tested_and_rewritten.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/makers/tests/test_code_is_fetched_written_tested_and_rewritten.py
+#  Pathway   : WARP3/warp2/makers/tests/test_code_is_fetched_written_tested_and_rewritten.py
 #  Used by   : pytest.
 #  Uses      : warp2/makers/{code_tasks,sandbox,code_loop,code_ways,code_choice}.py.
 #  Description:
@@ -80,6 +80,19 @@ def test_a_task_is_kept_with_its_cases_and_licence_and_a_retired_one_is_passed_b
     assert took == {"took": "two-fer", "cases": 2, "licence": "MIT"}
     kept = Shelf(tmp_path, "tasks").get("two_fer")
     assert kept["licence"] == "MIT" and kept["author"] == "Exercism contributors" and "two-fer" in kept["url"]
+    assert "read again" in tasks.one()["said"]
+
+
+def test_a_task_in_the_newer_layout_is_read_from_its_instructions(tmp_path):
+    """Intention: an exercise with no description.md (all-your-base, 2026-11-18) is not a 404 every turn - it is
+    read from introduction.md and instructions.md; one with none of them is passed by for good (BUILD_LOG 1952)."""
+    net = _Net({"contents/exercises": [{"name": "all-your-base", "type": "dir"}, {"name": "bare", "type": "dir"}],
+                "all-your-base/canonical-data.json": CANONICAL, "all-your-base/instructions.md": "Convert a number.",
+                "all-your-base/introduction.md": "Bases.", "bare/canonical-data.json": CANONICAL})
+    tasks = ExercismTasks(tmp_path, net)
+    assert tasks.one() == {"took": "all-your-base", "cases": 2, "licence": "MIT"}
+    assert Shelf(tmp_path, "tasks").get("all_your_base")["description"] == "Bases.\n\nConvert a number."
+    assert tasks.one()["said"] == "bare has no description to write from"
     assert "read again" in tasks.one()["said"]
 
 

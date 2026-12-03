@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_a_release_runs_the_collector_before_giving_up.py
+# WARP3/projects/behemoth_eye/eye/tests/test_a_release_runs_the_collector_before_giving_up.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/tests/test_a_release_runs_the_collector_before_giving_up.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/tests/test_a_release_runs_the_collector_before_giving_up.py
 #  Used by   : pytest (or the plain runner).
 #  Uses      : projects/behemoth_eye/eye/keeping.py (make_room, ROOM); torch;
 #              (stdlib) gc, sys, tempfile, pathlib.

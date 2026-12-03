@@ -1,7 +1,7 @@
-# WARP2/warp2/make/tests/test_kg_wiring_counts_degrees_in_one_query.py
+# WARP3/warp2/make/tests/test_kg_wiring_counts_degrees_in_one_query.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/make/tests/test_kg_wiring_counts_degrees_in_one_query.py
+#  Pathway   : WARP3/warp2/make/tests/test_kg_wiring_counts_degrees_in_one_query.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : warp2/make/kg_wiring.py (_degrees), warp2/store/store.py
 #              (Store.degrees, Store.pairs).

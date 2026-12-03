@@ -1,7 +1,7 @@
-# WARP2/warp2/observer.py
+# WARP3/warp2/observer.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/observer.py
+#  Pathway   : WARP3/warp2/observer.py
 #  Used by   : a person, from a shell: python -m warp2.run window
 #  Uses      : warp2/work/loop.py and, through it, every piece that can report
 #              on itself. Reads only — it never writes to the record.
@@ -156,7 +156,7 @@ def write(machine, where: Path | None = None) -> Path:
 def render(seen: dict) -> str:
     ledger = seen["ledger"]
     share = ledger.get("share_done", 0.0)
-    parts = [_HEAD, f"<h1>WARP2</h1><p class=sub>{_e(seen['root'])} · {_e(seen['at'])}</p>"]
+    parts = [_HEAD, f"<h1>WARP3</h1><p class=sub>{_e(seen['root'])} · {_e(seen['at'])}</p>"]
 
     # Intention: ROW 7.19, AS FAR AS IT HONESTLY GOES. WARP wanted a read-only
     # observer with an ALL_STOP button. A button needs something listening, and
@@ -510,7 +510,7 @@ def _e(value) -> str:
 
 
 _HEAD = """<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>WARP2</title><style>
+<title>WARP3</title><style>
 :root{--ink:#16181d;--dim:#5f6672;--bg:#f7f8fa;--card:#fff;--line:#e3e6eb;
       --good:#1a7f4b;--warn:#8a5a00;--bad:#a32020;--accent:#2b5fd9;}
 @media (prefers-color-scheme:dark){:root{--ink:#e7e9ee;--dim:#98a0ad;--bg:#12141a;

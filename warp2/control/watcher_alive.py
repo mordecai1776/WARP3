@@ -1,7 +1,7 @@
-# WARP2/warp2/control/watcher_alive.py
+# WARP3/warp2/control/watcher_alive.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/control/watcher_alive.py
+#  Pathway   : WARP3/warp2/control/watcher_alive.py
 #  Used by   : warp2/run.py (_Reload holds a reload while no watcher is up;
 #              the card beat asks check() every beat).
 #  Uses      : warp2/control/watcher.py (STALE), warp2/record/quiet.py (no
@@ -33,7 +33,7 @@ import time
 from pathlib import Path
 
 # Intention: the name INSTALL_RESTART_WATCHER.ps1 registers the task under.
-TASK = "WARP2 Restart Watcher"
+TASK = "WARP3 Restart Watcher"
 # Intention: how long to leave the task scheduler between two attempts — long
 # enough that a watcher starting slowly (start-up tests take ~2 min) is not
 # asked for twice, short enough that the warp is never long without one.
@@ -45,7 +45,7 @@ CALL_SECONDS = 15.0
 
 def launched_by_watcher() -> bool:
     """Intention: True when this process is the headless runner the watcher started (warp2.control.preflight);
-    a runner started by WARP2.bat has the bat's own loop to start it again after a reload."""
+    a runner started by WARP3.bat has the bat's own loop to start it again after a reload."""
     spec = getattr(sys.modules.get("__main__"), "__spec__", None)
     return getattr(spec, "name", "") == "warp2.control.preflight"
 

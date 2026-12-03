@@ -1,7 +1,7 @@
-# WARP2/warp2/ui/webs_tab.py
+# WARP3/warp2/ui/webs_tab.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ui/webs_tab.py
+#  Pathway   : WARP3/warp2/ui/webs_tab.py
 #  Used by   : warp2/ui/observer.py (the Webs tab).
 #  Uses      : tkinter/ttk, warp2/ui/theme.py, warp2/webs/home.py (db, read
 #              only), warp2/webs/settings.py (best), warp2/webs/arbiter.py

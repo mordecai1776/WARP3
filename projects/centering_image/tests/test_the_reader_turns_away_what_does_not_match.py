@@ -1,4 +1,4 @@
-# WARP2/projects/centering_image/tests/test_the_reader_turns_away_what_does_not_match.py
+# WARP3/projects/centering_image/tests/test_the_reader_turns_away_what_does_not_match.py
 # Pathway   : projects/centering_image/tests/test_the_reader_turns_away_what_does_not_match.py
 # Used by   : pytest.
 # Uses      : readers.test_searched_image.

@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/picture_device.py
+# WARP3/warp2/work/side/picture_device.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/picture_device.py
+#  Pathway   : WARP3/warp2/work/side/picture_device.py
 #  Used by   : warp2/work/side/asked_child.py (AskedInChild.__call__ — before
 #              the picture body runs in its child, and after it returns).
 #  Uses      : warp2/record/swallowed.py (noted — a failed ledger write is on

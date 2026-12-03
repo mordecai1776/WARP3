@@ -1,7 +1,7 @@
-# WARP2/warp2/tags/dehydrate.py
+# WARP3/warp2/tags/dehydrate.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/tags/dehydrate.py
+#  Pathway   : WARP3/warp2/tags/dehydrate.py
 #  Used by   : warp2/store/context.py (render — what every model reads),
 #              warp2/store/formed.py (of_slice), warp2/make/agents/kg_plan.py
 #              (models answer in tags), warp2/make/eye_makers.py (the Eye),
@@ -44,6 +44,20 @@ def _word(text) -> str:
     return '"' + text.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
+def block(text) -> str:
+    """Intention (BUILD_LOG 1657c): a signature that is a long text or a whole file, written as a fenced block - one
+    signature, nothing in it escaped - or quoted when it holds a fence itself."""
+    text = str(text)
+    return f"```\n{text}\n```" if "```" not in text else _word(text)
+
+
+def tag_text(tree) -> str:
+    """Intention (BUILD_LOG 1657c): a read tag written back in the same form (a long signature as a block)."""
+    if isinstance(tree, str):
+        return block(tree) if "\n" in tree else _word(tree)
+    return "[" + " ".join(tag_text(node) for node in tree) + "]"
+
+
 def fact(subject, relation, obj=None, attr=None, value=None) -> str:
     """Intention: one fact as its dehydrated tag."""
     if relation == "has":
@@ -69,6 +83,16 @@ def _tokens(text: str):
             at += 1
         elif ch.isspace():
             at += 1
+        elif text.startswith("```", at):
+            # Intention (BUILD_LOG 1657c): a signature written as a fenced block - a whole file or a long text, as a
+            # model writes one - is one signature, read to its closing fence, nothing in it escaped.
+            end = text.find("```", at + 3)
+            end = len(text) if end < 0 else end
+            body = text[at + 3:end]
+            first, _newline, rest = body.partition("\n")
+            body = rest if _newline and re.fullmatch(r"[A-Za-z0-9_+-]*", first.strip()) else body
+            yield ("sig", body[:-1] if body.endswith("\n") else body)
+            at = end + 3
         elif ch == '"':
             out, at = [], at + 1
             while at < len(text) and text[at] != '"':

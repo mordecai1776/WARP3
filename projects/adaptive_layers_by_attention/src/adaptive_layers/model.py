@@ -1,3 +1,19 @@
+# WARP3/projects/adaptive_layers_by_attention/src/adaptive_layers/model.py
+#
+# ============================================================================
+#  Pathway   : WARP3/projects/adaptive_layers_by_attention/src/adaptive_layers/model.py
+#  Used by   : projects/adaptive_layers_by_attention/front_rig/fronts.py
+#              projects/adaptive_layers_by_attention/src/adaptive_layers/trainer.py
+#  Uses      : math
+#              dataclasses
+#              torch
+#              adaptive_layers.config
+#              adaptive_layers.group_graph
+#  Description:
+#    bring a file up to a rule it was made before
+#  User intention:
+#    bring a file up to a rule it was made before (from: practice)
+# ============================================================================
 from __future__ import annotations
 
 import math

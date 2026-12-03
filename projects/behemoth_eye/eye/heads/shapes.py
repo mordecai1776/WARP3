@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/heads/shapes.py
+# WARP3/projects/behemoth_eye/eye/heads/shapes.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/heads/shapes.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/heads/shapes.py
 #  Used by   : heads/readers.py, heads/registry.py, ladder/levels.py,
 #              ladder/glimpse.py, ladder/looks.py, eye/adapters.py, tests.
 #  Uses      : nothing.

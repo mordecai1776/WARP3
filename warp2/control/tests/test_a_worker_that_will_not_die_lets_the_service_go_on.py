@@ -1,7 +1,7 @@
-# WARP2/warp2/control/tests/test_a_worker_that_will_not_die_lets_the_service_go_on.py
+# WARP3/warp2/control/tests/test_a_worker_that_will_not_die_lets_the_service_go_on.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/control/tests/test_a_worker_that_will_not_die_lets_the_service_go_on.py
+#  Pathway   : WARP3/warp2/control/tests/test_a_worker_that_will_not_die_lets_the_service_go_on.py
 #  Used by   : pytest (CHECK_FIXES.bat); also runs with a plain runner.
 #  Uses      : warp2/control/watcher_service.py (_watch_worker, KILL_WAIT).
 #  Description:

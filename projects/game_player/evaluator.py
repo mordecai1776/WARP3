@@ -1,7 +1,7 @@
-# WARP2/projects/game_player/evaluator.py
+# WARP3/projects/game_player/evaluator.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/game_player/evaluator.py
+#  Pathway   : WARP3/projects/game_player/evaluator.py
 #  Used by   : projects/game_player/tests/test_player.py
 #  Uses      : dataclasses
 #              typing

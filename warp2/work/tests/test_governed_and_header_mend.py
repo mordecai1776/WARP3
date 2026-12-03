@@ -1,7 +1,7 @@
-# WARP2/warp2/work/tests/test_governed_and_header_mend.py
+# WARP3/warp2/work/tests/test_governed_and_header_mend.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/tests/test_governed_and_header_mend.py
+#  Pathway   : WARP3/warp2/work/tests/test_governed_and_header_mend.py
 #  Used by   : pytest.
 #  Uses      : warp2/work/governed.py, warp2/gate/header_mend.py,
 #              warp2/gate/mend.py, warp2/gate/checks.py (the header clause),
@@ -30,7 +30,7 @@ WANT = {"proves_intention": "a board the games can place pieces on", "intention_
 
 def _tree(tmp_path):
     """Intention: a project with the file and one user of it."""
-    root = tmp_path / "WARP2"
+    root = tmp_path / "WARP3"
     (root / "projects" / "demo").mkdir(parents=True)
     (root / "projects" / "demo" / "grid.py").write_text(BODY, encoding="utf-8")
     (root / "projects" / "demo" / "rules.py").write_text("from grid import size\n", encoding="utf-8")
@@ -52,7 +52,7 @@ def test_a_header_refusal_is_mended_to_what_the_gate_accepts(tmp_path):
     mended = HeaderMend(root)(full, BODY, SAID, WANT)
     assert mended is not None
     assert _carries_its_header(mended, WANT) == ""
-    assert mended.startswith("# WARP2/projects/demo/grid.py\n")
+    assert mended.startswith("# WARP3/projects/demo/grid.py\n")
     assert "projects/demo/rules.py" in mended          # used by: found in the project
     assert "math" in mended                             # uses: its own import
     assert "A grid for boards." in mended               # description: its own docstring

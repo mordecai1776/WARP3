@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/images.py
+# WARP3/warp2/work/side/images.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/images.py
+#  Pathway   : WARP3/warp2/work/side/images.py
 #  Used by   : warp2/work/side/turns.py, warp2/work/side/picture_child.py
 #              (PracticeInChild — the same body, in a child process).
 #  Uses      : warp2/ask/visual.py (VisualLearning.practice),
@@ -44,10 +44,10 @@ class ImagesStep(Step):
         practice loads the Eye and the picture models. Run in the runner, one turn took the runner from 3.6 to 6.2 GB
         and it kept it (measured 2026-11-01). In a child of its own (warp2/work/side/picture_child.py) that memory ends
         with the child, as the asked picture's and the Blender turn's do. A stand-in with no state, or
-        WARP2_PRACTICE_INLINE=1, runs it here instead.
+        WARP3_PRACTICE_INLINE=1, runs it here instead.
         """
         import os
-        if os.environ.get("WARP2_PRACTICE_INLINE") == "1" or getattr(self.shared, "state", None) is None:
+        if os.environ.get("WARP3_PRACTICE_INLINE") == "1" or getattr(self.shared, "state", None) is None:
             return None
         from warp2.work.side.picture_child import PracticeInChild
         from warp2.work.side.true_image_lessons import UNTRAINED_TURN_SECONDS

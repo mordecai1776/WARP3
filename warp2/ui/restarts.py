@@ -1,7 +1,7 @@
-# WARP2/warp2/ui/restarts.py
+# WARP3/warp2/ui/restarts.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ui/restarts.py
+#  Pathway   : WARP3/warp2/ui/restarts.py
 #  Used by   : warp2/ui/runner.py (main — after every runner exit that was not
 #              a clean reload).
 #  Uses      : warp2/settings.py (fraction), warp2/util.py (now_iso),
@@ -27,10 +27,10 @@ from warp2.record.swallowed import noted
 # Intention: how many times its own pause a run must last to count as having
 # really run. A run that dies sooner than this is the same crash coming back,
 # and the pause doubles. A run that lasts longer earns a fresh start.
-PATIENCE = fraction("WARP2_RESTART_PATIENCE", 60.0, minimum=1.0)
+PATIENCE = fraction("WARP3_RESTART_PATIENCE", 60.0, minimum=1.0)
 
 # Intention: the first pause, in seconds — what the launcher's own loop waits.
-FIRST_PAUSE = fraction("WARP2_RESTART_FIRST_PAUSE", 1.0, minimum=0.1)
+FIRST_PAUSE = fraction("WARP3_RESTART_FIRST_PAUSE", 1.0, minimum=0.1)
 
 CLEAN_RELOAD = 3
 

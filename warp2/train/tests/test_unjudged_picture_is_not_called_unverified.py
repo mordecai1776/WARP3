@@ -1,7 +1,7 @@
-# WARP2/warp2/train/tests/test_unjudged_picture_is_not_called_unverified.py
+# WARP3/warp2/train/tests/test_unjudged_picture_is_not_called_unverified.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/tests/test_unjudged_picture_is_not_called_unverified.py
+#  Pathway   : WARP3/warp2/train/tests/test_unjudged_picture_is_not_called_unverified.py
 #  Used by   : pytest and CHECK_FIXES.bat.
 #  Uses      : warp2.train.dataset_curator (DatasetCurator.curate_and_filter_media), PIL.
 #  Description:

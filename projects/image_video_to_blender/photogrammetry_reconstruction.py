@@ -1,3 +1,17 @@
+# WARP3/projects/image_video_to_blender/photogrammetry_reconstruction.py
+#
+# ============================================================================
+#  Pathway   : WARP3/projects/image_video_to_blender/photogrammetry_reconstruction.py
+#  Used by   : nothing yet; written for its work unit
+#  Uses      : json
+#              shutil
+#              pathlib
+#  Description:
+#    Photogrammetry handoff and reconstruction planning.
+#  User intention:
+#    reconstruct a textured 3D object from images or video and export
+#    geometry, cameras, and texture data (from: stated)
+# ============================================================================
 """Photogrammetry handoff and reconstruction planning.
 
 The heavy reconstruction backend is selected at runtime. This module makes

@@ -1,18 +1,18 @@
-# WARP2/warp2/control/tests/test_the_watcher_runs_a_bat_it_is_asked_to.py
+# WARP3/warp2/control/tests/test_the_watcher_runs_a_bat_it_is_asked_to.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/control/tests/test_the_watcher_runs_a_bat_it_is_asked_to.py
+#  Pathway   : WARP3/warp2/control/tests/test_the_watcher_runs_a_bat_it_is_asked_to.py
 #  Used by   : pytest (RUN_TESTS.bat, CHECK_FIXES.bat).
 #  Uses      : warp2/control/bat_request.py (answer_bat, BatAsk),
 #              warp2/control/watcher.py (the look calls answer_bat).
 #  Description:
-#    The watcher runs a WARP2-folder .bat named in state/control/bat.request
+#    The watcher runs a WARP3-folder .bat named in state/control/bat.request
 #    (BUILD_LOG 1075): started with no keyboard and its words logged, the
 #    request removed, the answer written; a path, a non-.bat or a missing
 #    file is refused and nothing is started.
 #  User intention (Andrew, 2026-11-02): "I need you to have the warp run that bat."
 # ============================================================================
-"""Tests that the watcher runs only the WARP2 folder's own .bat files when asked."""
+"""Tests that the watcher runs only the WARP3 folder's own .bat files when asked."""
 from __future__ import annotations
 
 import json

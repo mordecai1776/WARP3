@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/tests/test_picture_size.py
+# WARP3/warp2/ask/tests/test_picture_size.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/tests/test_picture_size.py
+#  Pathway   : WARP3/warp2/ask/tests/test_picture_size.py
 #  Used by   : pytest.
 #  Uses      : warp2/ask/picture_size.py, warp2/ask/media.py
 #              (extract_visual_subject), warp2/ask/picture_round.py (start,

@@ -1,7 +1,7 @@
-# WARP2/warp2/tags/dehydrated/varint.py
+# WARP3/warp2/tags/dehydrated/varint.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/tags/dehydrated/varint.py
+#  Pathway   : WARP3/warp2/tags/dehydrated/varint.py
 #  Used by   : warp2/tags/dehydrated/{segment_writer,segment_reader}.py.
 #  Uses      : nothing.
 #  Description:

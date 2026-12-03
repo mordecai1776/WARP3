@@ -1,7 +1,7 @@
-# WARP2/warp2/make/tests/test_eye_master_trains_a_missing_part.py
+# WARP3/warp2/make/tests/test_eye_master_trains_a_missing_part.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/make/tests/test_eye_master_trains_a_missing_part.py
+#  Pathway   : WARP3/warp2/make/tests/test_eye_master_trains_a_missing_part.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : warp2/make/eye_lessons.py (teach), with a stand-in Eye,
 #              lesson record and library (no torch needed).

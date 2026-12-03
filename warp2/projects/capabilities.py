@@ -1,7 +1,7 @@
-# WARP2/warp2/projects/capabilities.py
+# WARP3/warp2/projects/capabilities.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/projects/capabilities.py
+#  Pathway   : WARP3/warp2/projects/capabilities.py
 #  Used by   : warp2/ask/talk.py, warp2/ask/window.py.
 #  Uses      : warp2/store/projects.py, warp2/store/store.py; stdlib re.
 #  Description:

@@ -1,7 +1,7 @@
-# WARP2/projects/master/veracity.py
+# WARP3/projects/master/veracity.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/master/veracity.py
+#  Pathway   : WARP3/projects/master/veracity.py
 #  Used by   : projects/master/tests/test_veracity.py; later, the research path
 #              of the master, which scores anything learned from the open web
 #              before it is allowed to weight training.

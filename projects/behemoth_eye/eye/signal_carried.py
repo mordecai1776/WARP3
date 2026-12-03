@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/signal_carried.py
+# WARP3/projects/behemoth_eye/eye/signal_carried.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/signal_carried.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/signal_carried.py
 #  Used by   : eye/concept_cycle.py (ConceptRun.carried, filled as pairs
 #              fire), eye/eye.py (Seen.carried and the "look" record),
 #              eye/warp_eye.py (run_internal_model report "carried").

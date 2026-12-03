@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/tests/test_depth_reteaches_by_error.py
+# WARP3/warp2/work/side/tests/test_depth_reteaches_by_error.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/tests/test_depth_reteaches_by_error.py
+#  Pathway   : WARP3/warp2/work/side/tests/test_depth_reteaches_by_error.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : warp2/work/side/depth_lessons.py (ReplayPool,
 #              FrameTime, HeldApartAverage, DepthLessonsStep),
@@ -157,7 +157,8 @@ def test_the_turn_teaches_new_and_again_frames_in_turn(tmp_path, monkeypatch):
 
     monkeypatch.setattr(step, "_lesson", lesson)
     monkeypatch.setattr(step, "_show", lambda warp, frames, progress: {})
-    warp = SimpleNamespace(depth=object(), save_depth=lambda: None)
+    # Intention: (BUILD_LOG 2199) a stand-in Eye with the save() the turn calls after teaching, as the real WarpEye has.
+    warp = SimpleNamespace(depth=object(), save_depth=lambda: None, save=lambda: None)
 
     class Learning:
         def __init__(self, root, state):
@@ -191,7 +192,8 @@ def test_with_no_clock_one_new_frame_is_taught(tmp_path, monkeypatch):
     step = DepthLessonsStep(SimpleNamespace(root=ROOT, state=tmp_path / "state"))
     monkeypatch.setattr(step, "_lesson", lambda warp, photo, depth: (2.0, 1.0))
     monkeypatch.setattr(step, "_show", lambda warp, frames, progress: {})
-    warp = SimpleNamespace(depth=object(), save_depth=lambda: None)
+    # Intention: (BUILD_LOG 2199) a stand-in Eye with the save() the turn calls after teaching, as the real WarpEye has.
+    warp = SimpleNamespace(depth=object(), save_depth=lambda: None, save=lambda: None)
 
     class Learning:
         def __init__(self, root, state):

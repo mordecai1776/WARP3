@@ -1,13 +1,14 @@
-# WARP2/warp2/train/block_sides.py
+# WARP3/warp2/train/block_sides.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/block_sides.py
+#  Pathway   : WARP3/warp2/train/block_sides.py
 #  Used by   : warp2/train/block_pairs.py (train_pairs — each domain's pair),
 #              projects/behemoth_eye/eye/warp_eye.py (sync_from_kg_blocks),
 #              warp2/train/tests/test_block_sides.py.
 #  Uses      : projects/behemoth_eye/pairs/fronts.py (flat_features),
 #              warp2/record/evidence.py (the prompt and answer bytes, by
-#              digest); (stdlib) re.
+#              digest), warp2/tags/dehydrated/text_tree.py (records_of - a
+#              side's words as a tag tree); (stdlib) re.
 #  Description:
 #    ONE BLOCK AS THE EXAMPLES THE EYE LEARNS FROM — right and wrong, as tags.
 #    Measured 2026-10-29 (BUILD_LOG 931): the Eye's `blocks: <domain>` parts
@@ -108,6 +109,22 @@ def _dehydrated_tokens(item) -> list:
     return []
 
 
+def _words_tag(name: str, words: str, holds=()) -> dict:
+    """Intention (Andrew, 2026-11-13 00:08: "Everything should be dehydrated and everything should run from that";
+    02:16: "do not stop until it all runs through dehydrated tags"; BUILD_LOG 1593c): WORDS GO TO THE EYE AS A TAG
+    TREE, NOT AS PLAIN WORDS. The tag keeps its name (which side or field the words are); what it holds is the text as
+    the tag system's own records - each piece a signature kept once, tags joining them, a phrase said again the same
+    tag (warp2/tags/dehydrated/text_tree.py) - and then whatever else it held. The text reads back the same."""
+    from warp2.tags.dehydrated.text_tree import records_of, text_of
+    words = str(words)
+    records = records_of(words)
+    # Intention: read back before it counts - a tree that is not the words is never given to the Eye as the words.
+    if text_of(records) != words:
+        raise ValueError(f"the tag tree of {name!r} does not read back as its words")
+    tree = _dehydrated_tokens(records) if words else []
+    return {"name": name, "weight": 1.0, "holds": tree + list(holds)}
+
+
 DEHYDRATED_SIDE_KEYS = ("dehydrated_tags", "dehydrated_entry", "web_tag_entry", "dehydrated_media")
 
 
@@ -151,12 +168,11 @@ def side_tags(block, which: str, evidence=None, context_tags: list | None = None
     tags = [{"name": name, "weight": float(value), "holds": []} for name, value in features.items()]
     tags.extend(extra_dehydrated)
     if context_tags:
-        tags.append({"name": "known", "weight": 1.0, "says": str(getattr(block, "subject", "") or ""),
-                     "holds": list(context_tags)})
+        tags.append(_words_tag("known", str(getattr(block, "subject", "") or ""), context_tags))
     if not isinstance(side, dict) and not direct:
-        tags.append({"name": which, "weight": 1.0, "says": str(side), "holds": []})
+        tags.append(_words_tag(which, str(side)))
     for field, words in says.items():
-        tags.append({"name": field, "weight": 1.0, "says": words, "holds": []})
+        tags.append(_words_tag(field, words))
     return tags
 
 

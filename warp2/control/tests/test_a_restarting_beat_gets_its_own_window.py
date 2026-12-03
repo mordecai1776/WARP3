@@ -1,7 +1,7 @@
-# WARP2/warp2/control/tests/test_a_restarting_beat_gets_its_own_window.py
+# WARP3/warp2/control/tests/test_a_restarting_beat_gets_its_own_window.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/control/tests/test_a_restarting_beat_gets_its_own_window.py
+#  Pathway   : WARP3/warp2/control/tests/test_a_restarting_beat_gets_its_own_window.py
 #  Used by   : pytest (CHECK_FIXES.bat); also runs with a plain runner.
 #  Uses      : warp2/control/watcher_service.py (_watch_worker, RESTARTING_STALE).
 #  Description:

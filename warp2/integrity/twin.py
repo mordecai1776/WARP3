@@ -1,7 +1,7 @@
-# WARP2/warp2/integrity/twin.py
+# WARP3/warp2/integrity/twin.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/integrity/twin.py
+#  Pathway   : WARP3/warp2/integrity/twin.py
 #  Used by   : the loop, after anything is built; warp2/integrity/deepen.py.
 #  Uses      : stdlib ast, math, warp2/settings.py. Nothing from the store —
 #              a thing is judged on what it IS, not on what is recorded about it.
@@ -23,18 +23,18 @@ from warp2.settings import number
 # The scales. A saturating curve rather than a cap: more evidence climbs toward
 # a thousand and never exceeds it, so nothing is ever "as complex as possible"
 # and there is always room above.
-CODE_SCALE = number("WARP2_TWIN_CODE_SCALE", 120, minimum=1)
-SHAPE_SCALE = number("WARP2_TWIN_SHAPE_SCALE", 60, minimum=1)
+CODE_SCALE = number("WARP3_TWIN_CODE_SCALE", 120, minimum=1)
+SHAPE_SCALE = number("WARP3_TWIN_SHAPE_SCALE", 60, minimum=1)
 
 # How far a maker's declared confidence may sit above the measured one before
 # it is called overconfidence. Four hundred on a thousand-point scale is not a
 # quibble; it is a maker who has not looked at what they made.
-OVERCONFIDENT_BY = number("WARP2_TWIN_OVERCONFIDENT_BY", 400, minimum=1)
+OVERCONFIDENT_BY = number("WARP3_TWIN_OVERCONFIDENT_BY", 400, minimum=1)
 
 # Below this, a thing is not trusted enough to stand on. Above the risk floor,
 # it is complex enough and unsure enough that something should look at it.
-CONFIDENCE_FLOOR = number("WARP2_TWIN_CONFIDENCE_FLOOR", 400, minimum=1)
-RISK_FLOOR = number("WARP2_TWIN_RISK_FLOOR", 250, minimum=1)
+CONFIDENCE_FLOOR = number("WARP3_TWIN_CONFIDENCE_FLOOR", 400, minimum=1)
+RISK_FLOOR = number("WARP3_TWIN_RISK_FLOOR", 250, minimum=1)
 
 
 def complexity(thing) -> dict:

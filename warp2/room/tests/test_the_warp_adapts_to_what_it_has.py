@@ -1,7 +1,7 @@
-# WARP2/warp2/room/tests/test_the_warp_adapts_to_what_it_has.py
+# WARP3/warp2/room/tests/test_the_warp_adapts_to_what_it_has.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/room/tests/test_the_warp_adapts_to_what_it_has.py
+#  Pathway   : WARP3/warp2/room/tests/test_the_warp_adapts_to_what_it_has.py
 #  Used by   : pytest.
 #  Uses      : warp2/room/{inline,machine,mine,peaks}.py, warp2/record/supervisor.py,
 #              projects/behemoth_eye/eye/keeping.py (fenced_line, machine).
@@ -85,7 +85,7 @@ def test_a_step_that_grows_the_runner_more_than_a_child_costs_is_run_in_a_child(
 
 def _said():
     """Intention: what a child was handed."""
-    return {name: os.environ.get(name) for name in (ROOM_ENV, "WARP2_THREADS")}
+    return {name: os.environ.get(name) for name in (ROOM_ENV, "WARP3_THREADS")}
 
 
 def test_a_child_is_handed_its_room_and_the_idle_threads(tmp_path):
@@ -104,7 +104,7 @@ def test_a_child_is_handed_its_room_and_the_idle_threads(tmp_path):
     got = Supervisor(Deadlines(state / "deadlines.json"), _Stop(), state / "diagnostics", room=_Roomy()).run(
         "said", _said, isolate=True)
     assert got["outcome"] == "ok" and got["value"][ROOM_ENV] == str(3072 * MB)
-    assert int(got["value"]["WARP2_THREADS"] or os.environ.get("WARP2_THREADS") or 0) >= 1
+    assert int(got["value"]["WARP3_THREADS"] or os.environ.get("WARP3_THREADS") or 0) >= 1
     assert os.environ.get(ROOM_ENV) == before
 
 
@@ -112,13 +112,20 @@ def test_threads_follow_the_idle_cores_and_a_hand_set_count_is_kept():
     """Intention: 8 cores 75% busy gives 2; fully busy still 1; idle gives all; a person's own setting is kept."""
     assert idle_threads(cores=8, busy=75.0) == 2
     assert idle_threads(cores=8, busy=100.0) == 1 and idle_threads(cores=8, busy=0.0) == 8
-    assert thread_env(3, environ={"OMP_NUM_THREADS": "6"}) == {"MKL_NUM_THREADS": "3", "WARP2_THREADS": "3"}
+    assert thread_env(3, environ={"OMP_NUM_THREADS": "6"}) == {"MKL_NUM_THREADS": "3", "WARP3_THREADS": "3"}
 
 
 def test_my_room_is_what_was_handed_else_what_is_free(monkeypatch):
-    """Intention: inside a child the room handed; outside, a measured number."""
+    """Intention: inside a child, what it holds now and what new work may take now (BUILD_LOG 2301: read again
+    each time, not the number of its first second) - the room handed only when it cannot read itself; outside, a
+    measured number."""
+    from warp2.room import mine
+    from warp2.room.budget import Budget
     monkeypatch.setenv(ROOM_ENV, str(123 * MB))
-    assert my_room() == 123 * MB
+    room = Budget(free=lambda: 10 * MB, owed=lambda: 4 * MB, held=lambda: 0)
+    assert my_room(room, held=50 * MB) == 56 * MB
+    monkeypatch.setattr(mine, "_held_by_me", lambda: None)
+    assert my_room(room) == 123 * MB
     monkeypatch.delenv(ROOM_ENV)
     assert my_room() >= 0
 

@@ -1,7 +1,7 @@
-# WARP2/warp2/house/held_small/picture_parts.py
+# WARP3/warp2/house/held_small/picture_parts.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/house/held_small/picture_parts.py
+#  Pathway   : WARP3/warp2/house/held_small/picture_parts.py
 #  Used by   : warp2/house/image_runner.py (the picture model the house
 #              loads), tests/.
 #  Uses      : warp2/house/held_small/{door,filled,model_files}.py,
@@ -98,6 +98,7 @@ def parts_from_book(path, variant: str, kind, home) -> dict:
     try:
         return PictureParts(door_of(home)).load(path, variant, kind) or {}
     except Exception as err:  # fault: ok - the weight files are the saved copy; the small form is only missed, and said
+        # Intention (BUILD_LOG 2266): the miss is said with its trace, so its cause can be found.
         SAID.warning("%s not loaded from its small form (%s: %s); its weight files are read",
-                     Path(path).name, type(err).__name__, err)
+                     Path(path).name, type(err).__name__, err, exc_info=True)
         return {}

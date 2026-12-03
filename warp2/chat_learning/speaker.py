@@ -1,7 +1,7 @@
-# WARP2/warp2/chat_learning/speaker.py
+# WARP3/warp2/chat_learning/speaker.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/chat_learning/speaker.py
+#  Pathway   : WARP3/warp2/chat_learning/speaker.py
 #  Used by   : warp2/ask/window.py (the chat's `ask`), warp2/ask/talk.py
 #              (`speak`); tests.
 #  Uses      : warp2/chat_learning/{ledger,certainty}.py, projects/behemoth_eye/eye/

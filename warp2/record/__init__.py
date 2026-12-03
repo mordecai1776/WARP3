@@ -1,11 +1,11 @@
-# WARP2/warp2/record/__init__.py
+# WARP3/warp2/record/__init__.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/record/__init__.py
+#  Pathway   : WARP3/warp2/record/__init__.py
 #  Used by   : the test suite, and later the pathway that writes through it.
 #  Uses      : nothing at import time, by design.
 #  Description:
-#    The record — what WARP2 writes down about what it did. Kept empty of
+#    The record — what WARP3 writes down about what it did. Kept empty of
 #    imports so that a module of the record can be used without loading the
 #    rest of it.
 #  User intention (Andrew):

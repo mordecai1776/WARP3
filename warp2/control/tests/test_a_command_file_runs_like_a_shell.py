@@ -1,15 +1,15 @@
-# WARP2/warp2/control/tests/test_a_command_file_runs_like_a_shell.py
+# WARP3/warp2/control/tests/test_a_command_file_runs_like_a_shell.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/control/tests/test_a_command_file_runs_like_a_shell.py
+#  Pathway   : WARP3/warp2/control/tests/test_a_command_file_runs_like_a_shell.py
 #  Used by   : pytest (RUN_TESTS.bat, CHECK_FIXES.bat).
 #  Uses      : warp2/control/commands.py (CommandLane, Commands, CommandAsk,
 #              Callers, CommandHome), warp2/control/watcher.py (read as text).
 #  Description:
 #    The command lane (BUILD_LOG 1079): a command file from a known sender is
-#    started in its shell with no keyboard, inside WARP2, and answered with
+#    started in its shell with no keyboard, inside WARP3, and answered with
 #    its exit code and words when it ends; one past its deadline has its tree
-#    ended; an unknown sender, a path outside WARP2, an unknown shell or
+#    ended; an unknown sender, a path outside WARP3, an unknown shell or
 #    nothing to run is refused; a Python command runs from a file; a command
 #    a former watcher started is followed by its pid; used ids are refused
 #    without replacing their files or running children; the watcher looks.
@@ -84,7 +84,7 @@ def _lane(root, clock):
 
 
 def test_a_known_sender_s_command_runs_and_is_answered(tmp_path):
-    """Intention: Claude's cmd command starts with no keyboard in WARP2; when it ends the answer has its code and words."""
+    """Intention: Claude's cmd command starts with no keyboard in WARP3; when it ends the answer has its code and words."""
     root = _tree(tmp_path)
     now = [1000.0]
     lane, popen, _ = _lane(root, lambda: now[0])
@@ -116,7 +116,7 @@ def test_a_command_past_its_deadline_has_its_tree_ended(tmp_path):
 
 
 def test_what_is_refused_is_answered_and_never_started(tmp_path):
-    """Intention: an unknown sender, no sender, an unknown shell, nothing to run, a folder outside WARP2."""
+    """Intention: an unknown sender, no sender, an unknown shell, nothing to run, a folder outside WARP3."""
     root = _tree(tmp_path)
     lane, popen, _ = _lane(root, lambda: 1000.0)
     send = Commands(root / "state")
@@ -126,7 +126,7 @@ def test_what_is_refused_is_answered_and_never_started(tmp_path):
     assert popen.calls == []
     whys = [send.result(i)["why"] for i in ids]
     assert "not a model, a builder" in whys[0] and "who sent it" in whys[1] and "shell must be" in whys[2]
-    assert "nothing to run" in whys[3] and "inside the WARP2 folder" in whys[4]
+    assert "nothing to run" in whys[3] and "inside the WARP3 folder" in whys[4]
 
 
 def test_the_callers_are_the_roster_the_builders_and_the_listed_names(tmp_path):

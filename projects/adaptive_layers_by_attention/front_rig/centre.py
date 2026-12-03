@@ -1,4 +1,4 @@
-# Path: WARP2/projects/adaptive_layers_by_attention/front_rig/centre.py
+# Path: WARP3/projects/adaptive_layers_by_attention/front_rig/centre.py
 #
 # Intention (Andrew, 07:49, "that centralized point is the best inclination that
 # you have ... if you don't have that, then you can't really extrapolate"): the

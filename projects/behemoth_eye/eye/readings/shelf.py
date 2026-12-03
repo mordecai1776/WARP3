@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/readings/shelf.py
+# WARP3/projects/behemoth_eye/eye/readings/shelf.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/readings/shelf.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/readings/shelf.py
 #  Used by   : readings/use.py, readings/aid.py, eye/picture_head/
 #              head_readings.py, readings/tests/test_readings.py.
 #  Uses      : numpy, torch.

@@ -1,7 +1,7 @@
-# WARP2/warp2/tags/dehydrated/tests/test_the_warp_reads_the_small_lane.py
+# WARP3/warp2/tags/dehydrated/tests/test_the_warp_reads_the_small_lane.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/tags/dehydrated/tests/test_the_warp_reads_the_small_lane.py
+#  Pathway   : WARP3/warp2/tags/dehydrated/tests/test_the_warp_reads_the_small_lane.py
 #  Used by   : pytest (run_tests.py), CHECK_FIXES.bat.
 #  Uses      : warp2/tags/lane.py (TagLane - a real tag lane, rotated);
 #              warp2/record/journal.py; warp2/tags/dehydrated/{whole_lane,

@@ -1,10 +1,11 @@
-# WARP2/warp2/store/web_joins.py
+# WARP3/warp2/store/web_joins.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/store/web_joins.py
+#  Pathway   : WARP3/warp2/store/web_joins.py
 #  Used by   : warp2/work/side/webs.py (the keep_webs step),
 #              warp2/store/tests/test_web_joins.py.
-#  Uses      : warp2/store/web_membership.py (which web a fact is in).
+#  Uses      : warp2/store/small_kg/webs.py (which web a fact is in, on the KG's
+#              own codes - BUILD_LOG 1656c).
 #  Description:
 #    What tries to connect the webs. Two things, both measured:
 #      * crossings — a subject whose facts fall in more than one web is a
@@ -23,11 +24,13 @@
 """What crosses between the webs."""
 from __future__ import annotations
 
-from warp2.store import web_membership as membership
 
 # Intention: how many new subjects one pass looks at. The rest are still
 # there next pass; a pass that scanned everything would grow with the store.
 MOST_SUBJECTS = 400
+# Intention: how many (thing, web) groups the crossing pass and the known names take - the size the old grouped
+# question was bounded to; the rest wait for the next pass.
+CROSSING_GROUPS = 20000
 
 
 def _tidy(subject: str) -> str:
@@ -49,17 +52,33 @@ class WebJoins:
         """Subjects whose facts are in more than one web.
 
         Intention: the crossing is not made, it is found — the subject was
-        already written about in both ways of looking.
+        already written about in both ways of looking. (BUILD_LOG 1656c: the
+        webs worked out on the small KG's codes, in the order of the things'
+        names, the first CROSSING_GROUPS of them as the old grouped question took.)
         """
-        where = "valid_to IS NULL" + (" AND recorded_at >= ?" if since else "")
-        args = (since,) if since else ()
-        rows = self.store.view.query(
-            f"SELECT subject, {membership.case()} FROM fact WHERE {where} "
-            "GROUP BY subject, web LIMIT 20000", args)
         webs: dict = {}
-        for row in rows:
-            webs.setdefault(str(row.get("subject") or ""), set()).add(str(row.get("web") or "other"))
+        for subject, web in self._subject_webs((), since)[:CROSSING_GROUPS]:
+            webs.setdefault(subject, set()).add(web)
         return [{"subject": s, "webs": sorted(w)} for s, w in webs.items() if len(w) > 1]
+
+    def _subject_webs(self, prefixes: tuple, since: str) -> list:
+        """Intention: every distinct (thing, web) of the live facts - of things beginning with one of `prefixes`
+        when given, written since `since` when given - from the small KG and its edge, by the same rules."""
+        from warp2.store.small_kg import webs
+        kg = self.store.kg
+        with kg._lock:
+            kg.catch_up()
+            found = set(webs.subject_webs(kg, prefixes, webs.since_code(since)) if kg.rows is not None else [])
+            for row in kg.edge.rows.values():
+                subject = str(row.get("subject") or "")
+                if row.get("valid_to") is not None or row.get("reason") is not None:
+                    continue
+                if prefixes and not subject.startswith(tuple(prefixes)):
+                    continue
+                if since and str(row.get("recorded_at") or "") < since:
+                    continue
+                found.add((subject, webs.row_web(subject, row.get("relation"), row.get("attr"))))
+        return sorted(found)
 
     def near_names(self, since: str = "") -> list:
         """Subjects in one web whose name is a name in another web.
@@ -67,25 +86,15 @@ class WebJoins:
         Intention: a name is evidence, not proof. What is written down is
         that the names meet, and which web the other one is in.
         """
-        where = "valid_to IS NULL" + (" AND recorded_at >= ?" if since else "")
-        args = (since,) if since else ()
-        fresh = self.store.view.query(
-            f"SELECT DISTINCT subject, {membership.case()} FROM fact WHERE {where} "
-            f"LIMIT {MOST_SUBJECTS}", args)
+        fresh = self._subject_webs((), since)[:MOST_SUBJECTS]
         if not fresh:
             return []
-        known = self.store.view.query(
-            f"SELECT DISTINCT subject, {membership.case()} FROM fact WHERE valid_to IS NULL "
-            "AND (subject LIKE 'concept:%' OR subject LIKE 'skill:%' OR subject LIKE 'recipe:%' "
-            "OR subject LIKE 'problem:%' OR subject LIKE 'area:%' OR subject LIKE 'proof:%') "
-            "LIMIT 20000")
+        known = self._subject_webs(("concept:", "skill:", "recipe:", "problem:", "area:", "proof:"), "")
         by_name: dict = {}
-        for row in known:
-            by_name.setdefault(_tidy(row.get("subject")), []).append(
-                (str(row.get("subject")), str(row.get("web"))))
+        for subject, web in known[:CROSSING_GROUPS]:
+            by_name.setdefault(_tidy(subject), []).append((subject, web))
         met = []
-        for row in fresh:
-            subject, web = str(row.get("subject") or ""), str(row.get("web") or "")
+        for subject, web in fresh:
             name = _tidy(subject)
             if not name:
                 continue

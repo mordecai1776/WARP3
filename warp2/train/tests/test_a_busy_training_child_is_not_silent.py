@@ -1,7 +1,7 @@
-# WARP2/warp2/train/tests/test_a_busy_training_child_is_not_silent.py
+# WARP3/warp2/train/tests/test_a_busy_training_child_is_not_silent.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/tests/test_a_busy_training_child_is_not_silent.py
+#  Pathway   : WARP3/warp2/train/tests/test_a_busy_training_child_is_not_silent.py
 #  Used by   : pytest (and the plain runner on the Linux VM — no pytest import,
 #              no torch needed).
 #  Uses      : warp2/train/speaking.py (Speaking), warp2/record/children.py
@@ -29,9 +29,9 @@ _BUSY = """
 import sys, time
 sys.path.insert(0, {root!r})
 {imports}
-print("WARP2_TRAIN_BEGIN", flush=True)
+print("WARP3_TRAIN_BEGIN", flush=True)
 {wrap}
-print("WARP2_TRAIN_STEP done", flush=True)
+print("WARP3_TRAIN_STEP done", flush=True)
 """
 
 
@@ -55,7 +55,7 @@ def test_quiet_work_inside_speaking_finishes():
     """Intention: the same work, speaking, runs to its end and says what it was."""
     done = run_watched(_child(True), seconds=30.0, quiet_seconds=1.0)
     assert done["how"] == "finished", done
-    assert "WARP2_TRAIN_BUSY what=cluster_expansion" in done["said"]
+    assert "WARP3_TRAIN_BUSY what=cluster_expansion" in done["said"]
 
 
 def test_the_trainer_wraps_the_cluster_expansion():

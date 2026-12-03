@@ -1,7 +1,7 @@
-# WARP2/warp2/gate/tests/test_the_gate.py
+# WARP3/warp2/gate/tests/test_the_gate.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/gate/tests/test_the_gate.py
+#  Pathway   : WARP3/warp2/gate/tests/test_the_gate.py
 #  Used by   : pytest.
 #  Uses      : warp2/gate/*, warp2/store/store.py, warp2/record/pathway.py.
 #  Description:
@@ -385,7 +385,7 @@ def test_the_clause_refuses_nothing_this_tree_actually_contains():
     """Intention: A CHECKER'S FALSE REFUSAL COSTS REAL WORK; ITS MISS COSTS ONE
     MORE ATTEMPT. So the clause is deliberately flat rather than a scope
     analysis, and the evidence for that choice is this: run over every python
-    file WARP2 has, it refuses none of them. Measured when it was added — 377
+    file WARP3 has, it refuses none of them. Measured when it was added — 377
     of 393 files in the whole tree clean, and all sixteen it refused were
     generated junk. This asserts the half that must never regress.
     """

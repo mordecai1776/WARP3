@@ -1,7 +1,7 @@
-# WARP2/warp2/room/ollama_room.py
+# WARP3/warp2/room/ollama_room.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/room/ollama_room.py
+#  Pathway   : WARP3/warp2/room/ollama_room.py
 #  Used by   : warp2/models/inference.py (before each question to Ollama),
 #              warp2/ask/subconcepts.py (the same).
 #  Uses      : warp2/models/free_card.py (_call: one small request to Ollama),

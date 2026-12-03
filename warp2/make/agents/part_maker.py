@@ -1,7 +1,7 @@
-# WARP2/warp2/make/agents/part_maker.py
+# WARP3/warp2/make/agents/part_maker.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/make/agents/part_maker.py
+#  Pathway   : WARP3/warp2/make/agents/part_maker.py
 #  Used by   : warp2/make/levels.py (what the part level makes).
 #  Uses      : warp2/parts/{body_ask,simple_body,skeleton,part_check}.py — the
 #              parts builder's own part-doers, kept as they are.

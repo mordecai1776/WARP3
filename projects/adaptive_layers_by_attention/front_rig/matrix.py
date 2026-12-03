@@ -1,4 +1,4 @@
-# Path: WARP2/projects/adaptive_layers_by_attention/front_rig/matrix.py
+# Path: WARP3/projects/adaptive_layers_by_attention/front_rig/matrix.py
 #
 # Intention: the first pass over the choices, one after another on the one GPU,
 # each under its own dated id, so a cut pass can be picked up where it stopped

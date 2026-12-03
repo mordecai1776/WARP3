@@ -1,7 +1,7 @@
-# WARP2/warp2/make/stage.py
+# WARP3/warp2/make/stage.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/make/stage.py
+#  Pathway   : WARP3/warp2/make/stage.py
 #  Used by   : warp2/make/cycle.py (one step of one node, each pass).
 #  Uses      : warp2/make/agents/{research,socratic,common_problems,kg_plan,who}.py,
 #              warp2/make/{levels,ladder,eye_makers,judges,limits,repeats,
@@ -28,6 +28,7 @@
 from __future__ import annotations
 
 import hashlib
+import time
 
 from warp2.make import eye_makers, fires_before, ladder, levels, limits, repeats, trust
 from warp2.make.agent_review import reviewer
@@ -42,6 +43,8 @@ from warp2.make.library import Library
 # Intention: the steps of a stage, in order.
 STEPS = ("research", "socratic", "wait", "problems", "make", "judge", "record")
 
+# Intention (BUILD_LOG 1716): why a node waits when no judge could see its answers.
+UNSEEN = "waiting for a judge that can see"
 # Intention: the models' maker, as the ledger knows it beside the Eye's two.
 MODELS = "models"
 
@@ -247,9 +250,43 @@ def _judge(ctx, job, node) -> str:
     return f"judge: {shown}"
 
 
+def _unseen(verdicts: dict) -> bool:
+    """Intention (BUILD_LOG 1716): whether every verdict here was read and none of its panel could see.
+
+    A verdict from before 1715 has no "seeing" and is never counted unseen,
+    so it is weighed exactly as before.
+    """
+    return bool(verdicts) and all("seeing" in v and float(v["seeing"]) <= 0.0 and not v.get("passed")
+                                  for v in verdicts.values())
+
+
+def _sight_stamp(ctx) -> float:
+    """Intention: when the judges' sight book was last written (0 when there is none yet)."""
+    from pathlib import Path
+    book = Path(ctx.state) / "judges" / "sight.json"
+    return book.stat().st_mtime if book.is_file() else 0.0
+
+
+def _wait_for_sight(ctx, node) -> str:
+    """Intention (BUILD_LOG 1716; Andrew 2026-10-16 "temperatures, not bars"; Grok-608): A VERDICT
+    NOBODY COULD SEE IS NOT A FAIL. Before this, a blind panel's 0.5 went down as a fail: the
+    answer was marked as one that failed (never accepted again), a lesson with score 0 taught the
+    Eye "failed", the try was counted and the retry limit learned a miss. Now nothing is written as
+    evidence; the node waits, and wakes when the judges' sight is read again or a training round
+    ends, then the stage starts over from its research."""
+    node.setdefault("whys", []).append("no judge could see this answer (seeing 0): not a pass, not a fail")
+    node.update(status=WAITING, step=0, why=UNSEEN)
+    node["data"]["training_at"] = _rounds(ctx)
+    node["data"]["sight_at"] = _sight_stamp(ctx)
+    node["data"]["unseen_since"] = time.time()
+    return "record: no judge could see it — not counted, waiting for a judge that can see"
+
+
 def _record(ctx, job, node) -> str:
     """Intention: pass or fail, it is written down and learned from; the best that passed is kept."""
     verdicts = node.get("verdicts", {})
+    if _unseen(verdicts):
+        return _wait_for_sight(ctx, node)
     for maker, row in node["answers"].items():
         score = verdicts.get(maker, {}).get("score", 0.0)
         ctx.ledger.add(MADE, maker, node["level"], score)
@@ -302,8 +339,8 @@ def _failed(ctx, job, node, lesson: dict) -> str:
     """Intention: why it failed is kept; the stage tries again, then climbs, then splits, then waits for training."""
     whys = []
     for maker, verdict in node.get("verdicts", {}).items():
-        said = [w for w in (verdict.get("why") or {}).values() if w]
-        whys.append(f"{maker} scored {verdict['score']:.2f}" + (f": {said[0]}" if said else ""))
+        said = _clearest_why(verdict)
+        whys.append(f"{maker} scored {verdict['score']:.2f}" + (f": {said}" if said else ""))
     whys += [f"{r['by']}: {r['why']}" for m, r in node["answers"].items()
              if r["why"] and (r["answer"] or m == MODELS)]
     node.setdefault("whys", []).extend(w for w in whys if w)
@@ -322,6 +359,28 @@ def _failed(ctx, job, node, lesson: dict) -> str:
     if node["rung"] < len(_model_rungs(ctx, job, node)):
         return "record: not passed at this rung — on to the next, bigger rung"
     return _exhausted(ctx, job, node)
+
+
+def _clearest_why(verdict: dict) -> str:
+    """The reason, among the judges who gave one, of the judge that sees most; "" when none gave one.
+
+    Intention (BUILD_LOG 2259; Muse 2429 on Claude 700): the retry note is the
+    one place a judge's words steer the next try, so it is taken from the judge
+    whose kept sight is highest (verdict["sight"]), not from whichever judge
+    sits first in the panel. Judges tied on sight, or with no sight read, keep
+    the panel's order, as before.
+    """
+    why = verdict.get("why") or {}
+    sight = verdict.get("sight") or {}
+    said = [(judge, w) for judge, w in why.items() if w]
+    if not said:
+        return ""
+    def seen(judge) -> float:
+        """Intention: a judge's kept sight as a number; 0 when none was read."""
+        value = sight.get(judge)
+        return float(value) if isinstance(value, (int, float)) else 0.0
+    best = max(seen(judge) for judge, _w in said)
+    return next(w for judge, w in said if seen(judge) == best)
 
 
 def _exhausted(ctx, job, node) -> str:
@@ -346,11 +405,50 @@ def _rounds(ctx) -> int:
         return 0
 
 
+def _why_sight_came(ctx, node) -> str:
+    """Intention (BUILD_LOG 1716, 1717, 1718): why a node a blind panel left may go on now, in plain
+    words ("" while it must still wait). It goes on when the judges' sight book was written after it
+    began to wait, when a training round ended, or (1717, Muse-1966: "a wait with no clock can itself
+    sit forever") once it has waited as long as a sight is trusted (judge_sight.FRESH_SECONDS): its
+    next judging reads every judge's sight afresh. That is the sight's own span, not a new bar, and it
+    keeps a blind node to one try per span. 1718 (Grok-610): the reason is named so the wake is seen."""
+    from warp2.make.judge_sight import FRESH_SECONDS
+    since = float(node["data"].get("unseen_since", 0.0))
+    if _sight_stamp(ctx) > float(node["data"].get("sight_at", 0.0)):
+        return "the judges' sight was read again"
+    if _rounds(ctx) > int(node["data"].get("training_at", 0)):
+        return "a training round ended"
+    if since > 0.0 and time.time() - since >= FRESH_SECONDS:
+        return f"waited a whole sight span ({FRESH_SECONDS / 3600:g} h); its next judging reads the sight afresh"
+    return ""
+
+
+def _sight_came(ctx, node) -> bool:
+    """Intention (BUILD_LOG 1716, 1717): whether a node a blind panel left may go on now."""
+    return bool(_why_sight_came(ctx, node))
+
+
+def _woke_from_blind(job, node, reason: str) -> None:
+    """Intention (BUILD_LOG 1718; Grok-610: "is the 'one try per six hours' actually visible?"): a node
+    a blind panel left goes on, and its wake is written where it can be seen: in the node's own whys
+    (with the time) and in job.row["woke"], which the make cycle puts in front of its journal line."""
+    stamp = time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime())
+    node.update(status=OPEN, step=0, why="")
+    node.setdefault("whys", []).append(f"woke {stamp}: {reason}")
+    job.row.setdefault("woke", []).append(f"{node['level']} woke from waiting for a judge that can see: {reason}")
+
+
 def wake(ctx, job) -> int:
     """Intention: waiting nodes whose research is in, or whose training round came, go on; how many."""
     woke = 0
+    job.row["woke"] = []
     for node in job.waiting():
-        if node.get("why", "").startswith("waiting for a training"):
+        if node.get("why", "") == UNSEEN:
+            reason = _why_sight_came(ctx, node)
+            if reason:
+                _woke_from_blind(job, node, reason)
+                woke += 1
+        elif node.get("why", "").startswith("waiting for a training"):
             if _rounds(ctx) > int(node["data"].get("training_at", 0)):
                 node.update(status=OPEN, step=0, why="")
                 woke += 1
@@ -363,7 +461,10 @@ def wake(ctx, job) -> int:
 def could_wake(ctx, job) -> bool:
     """Intention: whether any waiting node could go on now (without changing it)."""
     for node in job.waiting():
-        if node.get("why", "").startswith("waiting for a training"):
+        if node.get("why", "") == UNSEEN:
+            if _sight_came(ctx, node):
+                return True
+        elif node.get("why", "").startswith("waiting for a training"):
             if _rounds(ctx) > int(node["data"].get("training_at", 0)):
                 return True
         elif not _open_needs(ctx, node):

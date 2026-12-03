@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/hierarchy/influence.py
+# WARP3/projects/behemoth_eye/eye/hierarchy/influence.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/hierarchy/influence.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/hierarchy/influence.py
 #  Used by   : eye/hierarchy/hierarchy.py (Hierarchy.trace), warp2/app/pages/
 #              eye_tree.py (the trace drawn), eye/tests/test_hierarchy.py.
 #  Uses      : eye/dependencies.py (what fired on top of what, summed over

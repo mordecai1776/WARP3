@@ -1,7 +1,7 @@
-# WARP2/warp2/progress/session.py
+# WARP3/warp2/progress/session.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/progress/session.py
+#  Pathway   : WARP3/warp2/progress/session.py
 #  Used by   : warp2/progress/gather.py.
 #  Uses      : warp2/progress/files.py; reads the end of
 #              state/journals/continuous.jsonl (warp2/record/journal.py).

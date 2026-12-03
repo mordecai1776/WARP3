@@ -1,7 +1,7 @@
-# WARP2/warp2/parts/outline_ask.py
+# WARP3/warp2/parts/outline_ask.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/parts/outline_ask.py
+#  Pathway   : WARP3/warp2/parts/outline_ask.py
 #  Used by   : warp2/parts/builder.py (when code does not know the outline).
 #  Uses      : warp2/parts/skeleton.py; the worker it is handed (its prompt
 #              head, its fleet, its reading of answers).

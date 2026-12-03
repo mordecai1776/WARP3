@@ -1,7 +1,7 @@
-# WARP2/warp2/ask/tests/test_image_queue_and_game_arena.py
+# WARP3/warp2/ask/tests/test_image_queue_and_game_arena.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/tests/test_image_queue_and_game_arena.py
+#  Pathway   : WARP3/warp2/ask/tests/test_image_queue_and_game_arena.py
 #  Used by   : pytest
 #  Uses      : projects/game_builder/reference_game.py, warp2/ask/inbox.py,
 #              warp2/ask/media.py, warp2/ask/window.py

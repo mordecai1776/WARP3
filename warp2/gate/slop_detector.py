@@ -1,7 +1,7 @@
-# WARP2/warp2/gate/slop_detector.py
+# WARP3/warp2/gate/slop_detector.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/gate/slop_detector.py
+#  Pathway   : WARP3/warp2/gate/slop_detector.py
 #  Used by   : warp2/run.py
 #  Uses      : warp2/record/quiet.py (no console window, 2026-10-08),
 #               ast, pathlib, subprocess, sys
@@ -211,7 +211,7 @@ def run_slop_check(root_dir: Path | str = ".", target_projects: list[str] | None
     detector = SlopDetector(root)
 
     print("==================================================", flush=True)
-    print("           WARP2 SLOP DETECTOR AUDIT             ", flush=True)
+    print("           WARP3 SLOP DETECTOR AUDIT             ", flush=True)
     print("==================================================", flush=True)
 
     project_names = target_projects or [

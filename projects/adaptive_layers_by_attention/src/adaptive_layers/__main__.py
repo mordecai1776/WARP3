@@ -1,7 +1,7 @@
-# WARP2/projects/adaptive_layers_by_attention/src/adaptive_layers/__main__.py
+# WARP3/projects/adaptive_layers_by_attention/src/adaptive_layers/__main__.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/adaptive_layers_by_attention/src/adaptive_layers/__main__.py
+#  Pathway   : WARP3/projects/adaptive_layers_by_attention/src/adaptive_layers/__main__.py
 #  Used by   : `python -m adaptive_layers` (the package's command-line start).
 #  Uses      : adaptive_layers/cli.py (app — the command-line application).
 #  Description:

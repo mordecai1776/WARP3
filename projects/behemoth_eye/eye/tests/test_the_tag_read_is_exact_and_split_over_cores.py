@@ -1,5 +1,5 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_the_tag_read_is_exact_and_split_over_cores.py
-# Pathway   : WARP2 / Eye / tag reading speed (BUILD_LOG 597).
+# WARP3/projects/behemoth_eye/eye/tests/test_the_tag_read_is_exact_and_split_over_cores.py
+# Pathway   : WARP3 / Eye / tag reading speed (BUILD_LOG 597).
 # Used by   : pytest; CHECK_FIXES.bat.
 # Uses      : eye/tags.py, eye/overlap.py, heads/shapes.py, ladder/looks.py.
 # Description: a batch tag read gives the very same numbers as one look at a

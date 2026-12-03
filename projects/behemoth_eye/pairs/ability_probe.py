@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/pairs/ability_probe.py
+# WARP3/projects/behemoth_eye/pairs/ability_probe.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/pairs/ability_probe.py
+#  Pathway   : WARP3/projects/behemoth_eye/pairs/ability_probe.py
 #  Used by   : pairs/pop_net.py (fed every batch), pairs/task_guard.py (an
 #              edit's effect on ability is measured on these batches).
 #  Uses      : (stdlib) collections, random.

@@ -1,14 +1,14 @@
-# WARP2/warp2/control/environment.py
+# WARP3/warp2/control/environment.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/control/environment.py
-#  Used by   : WARP2.bat (continuous launch preflight).
+#  Pathway   : WARP3/warp2/control/environment.py
+#  Used by   : WARP3.bat (continuous launch preflight).
 #  Uses      : stdlib platform, importlib.metadata, subprocess; warp2.util.
 #  Description:
-#    Record an atomic fingerprint of the environment used by a WARP2 launch.
+#    Record an atomic fingerprint of the environment used by a WARP3 launch.
 #  User intention: keep failures attributable to the exact launch environment.
 # ============================================================================
-"""Record an atomic fingerprint of the environment used by a WARP2 launch."""
+"""Record an atomic fingerprint of the environment used by a WARP3 launch."""
 from __future__ import annotations
 
 import hashlib
@@ -66,7 +66,7 @@ def main(argv=None) -> int:
     """Command-line entry point for writing the launch environment receipt.
 
     Intention: a later failure must be attributable to the interpreter,
-    dependency versions, and source revision that actually launched WARP2.
+    dependency versions, and source revision that actually launched WARP3.
     """
     import argparse
     parser = argparse.ArgumentParser(description=__doc__)
@@ -75,9 +75,9 @@ def main(argv=None) -> int:
     try:
         path = record(args.root)
     except OSError as exc:
-        print(f"[WARP2] Environment receipt could not be written: {exc}", file=sys.stderr)
+        print(f"[WARP3] Environment receipt could not be written: {exc}", file=sys.stderr)
         return 1
-    print(f"[WARP2] Environment recorded: {path}")
+    print(f"[WARP3] Environment recorded: {path}")
     return 0
 
 

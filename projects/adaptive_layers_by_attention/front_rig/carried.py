@@ -1,4 +1,4 @@
-# Path: WARP2/projects/adaptive_layers_by_attention/front_rig/carried.py
+# Path: WARP3/projects/adaptive_layers_by_attention/front_rig/carried.py
 #
 # Intention (Andrew, 07:48, "still have an inclination of where it came from"):
 # what rides with each value is a choice to be measured. "none" gives the value

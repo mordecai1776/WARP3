@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/share.py
+# WARP3/warp2/work/side/share.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/share.py
+#  Pathway   : WARP3/warp2/work/side/share.py
 #  Used by   : warp2/work/side/turns.py (ORDER).
 #  Uses      : warp2/share/ (ShareHome, FeedWriter, FeedReader, Peers),
 #              warp2/nexus/here.py (FamilyHere — this machine's standing),
@@ -30,9 +30,9 @@ from warp2.settings import number
 from warp2.work.side.step import Step
 
 # Intention: how long one sharing turn may take. A setting, because it is Andrew's to say how much of the machine
-# sharing may take in one go (as the game turn's WARP2_GAME_TURN_SECONDS); the turn comes round by its measured cost,
+# sharing may take in one go (as the game turn's WARP3_GAME_TURN_SECONDS); the turn comes round by its measured cost,
 # so a cheap turn comes round often.
-TURN_SECONDS = number("WARP2_SHARE_SECONDS", 60, minimum=1)
+TURN_SECONDS = number("WARP3_SHARE_SECONDS", 60, minimum=1)
 
 
 class ShareStep(Step):
@@ -42,6 +42,21 @@ class ShareStep(Step):
     target = "state:share"
     produced = ("state:share", "store:facts")
     learning = False
+
+    def behind(self) -> bool:
+        """Intention (Andrew, 2026-11-23 19:33: "Then get it to update it"; BUILD_LOG 2221): behind - so it goes next -
+        while more of the lane is waiting to be shared than the last turn read (the feed sat 5.4 million entries
+        behind the lane). A feed not begun, or a lane that cannot be looked at, is not called behind."""
+        try:
+            from warp2.share import ShareHome
+            store = getattr(self.shared.loop, "store", None)
+            marks = ShareHome(self.shared.root, self.shared.state).marks()
+            if store is None or "written_seq" not in marks:
+                return False
+            end = int((store.lane._last_entry() or {}).get("seq", -1))
+            return end - int(marks["written_seq"]) > int(marks.get("last_turn_read", 0))
+        except Exception:  # fault: ok - a feed that cannot be looked at now is not called behind; its turn comes anyway
+            return False
 
     def body(self) -> dict:
         """Intention: write, then read, each in half the turn; tell only what moved."""

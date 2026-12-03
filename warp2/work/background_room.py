@@ -1,7 +1,7 @@
-# WARP2/warp2/work/background_room.py
+# WARP3/warp2/work/background_room.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/background_room.py
+#  Pathway   : WARP3/warp2/work/background_room.py
 #  Used by   : projects/behemoth_eye/eye/keeping.py (machine: the line
 #              make_room keeps the machine within), warp2/work/memory_gate.py
 #              (floor_bytes: the one floor the runner and the picture work
@@ -60,7 +60,7 @@ WARP_SERVERS = frozenset({"ollama.exe", "ollama", "ollama app.exe", "llama-serve
 
 
 def _warp_root() -> str:
-    """Intention: the WARP2 folder, so its own processes (runner, children, tests, the window) are not counted as outside."""
+    """Intention: the WARP3 folder, so its own processes (runner, children, tests, the window) are not counted as outside."""
     return str(Path(__file__).resolve().parents[2]).lower()
 
 
@@ -72,11 +72,11 @@ class OutsideLook:
     """
 
     def __init__(self, root: str = "") -> None:
-        """Intention: the WARP2 folder to tell the WARP's own processes by; the running WARP's own when not given."""
+        """Intention: the WARP3 folder to tell the WARP's own processes by; the running WARP's own when not given."""
         self.root = (root or _warp_root()).lower()
 
     def _ours(self, proc) -> bool:
-        """Intention: a process of the WARP itself - any whose command line names the WARP2 folder, or one of the model
+        """Intention: a process of the WARP itself - any whose command line names the WARP3 folder, or one of the model
         servers it asks."""
         name = str((getattr(proc, "info", None) or {}).get("name") or "").lower()
         if name in WARP_SERVERS:

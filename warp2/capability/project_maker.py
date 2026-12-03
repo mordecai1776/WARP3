@@ -1,7 +1,7 @@
-# WARP2/warp2/capability/project_maker.py
+# WARP3/warp2/capability/project_maker.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/capability/project_maker.py
+#  Pathway   : WARP3/warp2/capability/project_maker.py
 #  Used by   : warp2/work/side/capability.py, warp2/capability/tests.
 #  Uses      : warp2/store/projects.py (Projects.open, add_area — through the
 #              loop's own Projects), warp2/capability/notes.py (TaskNotes).

@@ -1,7 +1,7 @@
-# WARP2/warp2/tags/media/flower_signature.py
+# WARP3/warp2/tags/media/flower_signature.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/tags/media/flower_signature.py
+#  Pathway   : WARP3/warp2/tags/media/flower_signature.py
 #  Used by   : warp2/tags/media/door.py (MediaDoor), warp2/tags/media/tests/.
 #  Uses      : projects/behemoth_eye/eye/ladder/flower_areas.py (FlowerPicture,
 #              THREE_ANGLES, FIVE_ANGLES, ANGLES); numpy, hashlib, math.
@@ -52,10 +52,29 @@ def _to_chw(array: np.ndarray) -> np.ndarray:
     return arr
 
 
+CANONICAL_SIDE = 48
+
+
+def _canonical_chw(chw: np.ndarray) -> np.ndarray:
+    """Intention: reduce large spatial arrays to at most CANONICAL_SIDE per axis by stride averaging so FlowerPicture
+    circle reads run in milliseconds at any image resolution."""
+    _c, h, w = chw.shape
+    sh = max(1, h // CANONICAL_SIDE)
+    sw = max(1, w // CANONICAL_SIDE)
+    if sh == 1 and sw == 1:
+        return chw
+    return chw[:, ::sh, ::sw]
+
+
 def flower_signature(array: np.ndarray, radius: float = 0.0) -> dict:
     """Intention: compute the Flower-of-Life radial-ring and 3+5 angle descriptor from the image's centre."""
-    chw = _to_chw(array)
-    channels, high, wide = chw.shape
+    full_chw = _to_chw(array)
+    channels, orig_high, orig_wide = full_chw.shape
+    orig_cy, orig_cx = (orig_high - 1) / 2.0, (orig_wide - 1) / 2.0
+    orig_max_r = max(1.0, min(orig_high, orig_wide) / 2.0)
+
+    chw = _canonical_chw(full_chw)
+    _, high, wide = chw.shape
     cy, cx = (high - 1) / 2.0, (wide - 1) / 2.0
     max_r = max(1.0, min(high, wide) / 2.0)
     yy, xx = np.mgrid[0:high, 0:wide]
@@ -99,8 +118,8 @@ def flower_signature(array: np.ndarray, radius: float = 0.0) -> dict:
 
     return {
         "flower_tag": f"<fl:{fl_hash}>",
-        "centre": [round(cy, 2), round(cx, 2)],
-        "scale": round(max_r, 2),
+        "centre": [round(orig_cy, 2), round(orig_cx, 2)],
+        "scale": round(orig_max_r, 2),
         "radius": round(rad, 2),
         "angle_deg": angle_deg,
         "radial_rings": radial_rings,

@@ -1,7 +1,7 @@
-# WARP2/warp2/models/lifecycle/ollama.py
+# WARP3/warp2/models/lifecycle/ollama.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/models/lifecycle/ollama.py
+#  Pathway   : WARP3/warp2/models/lifecycle/ollama.py
 #  Used by   : warp2/models/lifecycle/{tend,pull,cold}.py.
 #  Uses      : stdlib json, os, pathlib, urllib.
 #  Description:

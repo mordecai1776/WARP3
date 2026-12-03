@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/pairs/pop_net.py
+# WARP3/projects/behemoth_eye/pairs/pop_net.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/pairs/pop_net.py
+#  Pathway   : WARP3/projects/behemoth_eye/pairs/pop_net.py
 #  Used by   : pairs/pop_pair.py.
 #  Uses      : pairs/revive.py (restarts dead-born nodes),
 #              pairs/rest.py (optimizer state let go while not learning),
@@ -14,7 +14,8 @@
 #              helpers), pairs/signed_model.py (its -1..1 nodes),
 #              pairs/mould.py (a saved network is cast from the last one
 #              built, not built from nothing - BUILD_LOG 1498),
-#              pairs/fronts.py, pairs/targets.py (soft_loss); torch;
+#              pairs/fronts.py, pairs/targets.py (soft_loss);
+#              pairs/kept_once.py (held-back examples, one tensor each); torch;
 #              (stdlib) collections, copy, dataclasses, hashlib.
 #  Description:
 #    ONE pop network that learns a batch at a time and grows while it learns,
@@ -39,6 +40,7 @@ from dataclasses import replace
 
 import torch
 
+from . import kept_once
 from . import pop_source as pop
 from .fronts import IMAGE, VECTOR, VECTOR_WIDTH, ThroughFront, VectorFront
 from .ability_probe import AbilityProbe
@@ -47,6 +49,7 @@ from .importance import Importance, removal
 from .useful_growth import best_level, gradient_map, growth_at, start_useful
 from .revive import active_count, keep_one, refresh_dormant, revive
 from .rest import enlist, learned, wake
+from .resting_rows import RestingRows
 from .task_guard import TaskEffectGuard
 from .signed_model import SignedPopUpGraphModel
 from .targets import soft_loss
@@ -116,7 +119,7 @@ class PopNet:
     """
 
     def __init__(self, name: str, classes: int, kind: str = IMAGE, device: str = "",
-                 config=None, width: int = VECTOR_WIDTH, model=None) -> None:
+                 config=None, width: int = VECTOR_WIDTH, model=None, settings: dict | None = None) -> None:
         """Intention: built from the tested run's settings unless a saved config is given.
 
         `model` (BUILD_LOG 1498) is a network already made for these settings - a restore hands in a copy of the
@@ -134,13 +137,20 @@ class PopNet:
         self.width = int(width)
         self.device = device_of(device)
         self.config = config if config is not None else self._tested_config()
+        # Intention (pairs/best_settings.py): a network born with settings the lab has proven has them set on its
+        # own config before it is built. None or empty: born exactly as before.
+        if settings:
+            from .best_settings import apply
+            apply(self.config, settings)
         self.amp = bool(self.config.train.amp) and self.device.type == "cuda"
         self.model = model.to(self.device) if model is not None else self._built(self.config.graph)
         self.optimizer = pop.build_optimizer(self.model, self.config.train)
         self.scaler = torch.GradScaler(device="cuda", enabled=True) if self.amp else None
         self.controller = pop.build_adaptive_controller(self.config, self.model)
-        self.held_x: deque = deque(maxlen=HELD_BACK)
-        self.held_t: deque = deque(maxlen=HELD_BACK)
+        # Intention (BUILD_LOG 2320): the held-back examples can rest on disk while the network is not used and come
+        # back exactly (pairs/resting_rows.py) - in the live runner they were the largest thing held.
+        self.held_x = RestingRows(HELD_BACK)
+        self.held_t = RestingRows(HELD_BACK)
         self.batches, self.epoch = 0, 1
         # Save invalidation only: helper resets can change weights without
         # advancing training counters. This is not a model identity proof.
@@ -257,8 +267,20 @@ class PopNet:
     # -- learning ------------------------------------------------------------
 
     def hold(self, inputs: torch.Tensor, targets: torch.Tensor) -> None:
-        """Intention: keep examples back for checking; they are never learned from."""
+        """Intention: keep examples back for checking; they are never learned from.
+
+        Intention (BUILD_LOG 2140): a row with an infinite or not-a-number value is not held - one such row makes
+        every answer the same, and the check then stays fixed (the "game" pair sat at exactly 50% since 11-14)."""
         for x, t in zip(inputs.detach().cpu(), targets.detach().cpu()):
+            if not _finite(x):
+                continue
+            # Intention (pairs/balanced_hold.py): a network of two answers keeps both answers held - when the hold
+            # is full the oldest row of the commoner answer goes, not simply the oldest row.
+            if self.classes == 2 and len(self.held_x) >= self.held_x.maxlen:
+                from .balanced_hold import place_to_drop
+                at = place_to_drop(self.held_t)
+                self.held_x.drop(at)
+                self.held_t.drop(at)
             self.held_x.append(x)
             self.held_t.append(t)
 
@@ -280,10 +302,12 @@ class PopNet:
             wanted = targets if index is None else targets[index]
             by = weights if (weights is None or index is None) else weights.to(self.device)[index]
 
+            # Intention: the batch loss for these logits, each row with its own weight.
             def loss_of(logits):
                 return soft_loss(logits.float(), wanted, by)
             return loss_of
 
+        # Intention: how many rows the network named right, for the step's ability count.
         def right_of(logits):
             return (logits.argmax(dim=1) == targets.argmax(dim=1)).float().sum().item()
         # Intention (BUILD_LOG 921, measured live 2026-10-29): a batch bigger
@@ -316,19 +340,23 @@ class PopNet:
         # Intention (BUILD_LOG 666): each value's own weight, when given (value_loss pixel_weights).
         each_value = pixel_weights.to(self.device).float() if pixel_weights is not None else None
 
+        # Intention: each row's value loss (squashed to -1..1), so the caller can tell how each picture did.
         def each_of(logits, wanted=values, by=each_value):
             return value_loss(torch.tanh(logits.float()), wanted, value_shape, pixel_weights=by)
 
+        # Intention: the value loss on the whole batch (index None) or on the probe's rows, each row and value with its own weight.
         def loss_for(index):
             wanted = values if index is None else values[index]
             by = each_value if (each_value is None or index is None) else each_value[index]
             part = share if (share is None or index is None) else _mean_one(share[index], int(index.numel()), self.device)
 
+            # Intention: the weighted mean value loss for these logits.
             def loss_of(logits):
                 each = each_of(logits, wanted, by)
                 return each.mean() if part is None else (each * part).mean()
             return loss_of
 
+        # Intention: a row counts as right when every value it gave has the sign of the value wanted.
         def right_of(logits):
             return float((torch.sign(torch.tanh(logits.float())) == torch.sign(values)).all(dim=1).sum())
         return self._step(inputs, loss_for(None), right_of, int(values.size(0)), rate,
@@ -835,9 +863,11 @@ class PopNet:
         # mould. The saved weights go in the same way after either, so what comes back is the same.
         from .mould import MOULD
         cast = MOULD.cast(kept)
+        raw = _restorable_config(kept["config"])
         net = cls(kept["name"], int(kept["classes"]), kept["kind"], device=device,
-                  config=config_from_dict(_restorable_config(kept["config"])),
+                  config=config_from_dict(_birth_checkable(raw)),
                   width=int(kept.get("width", VECTOR_WIDTH)), model=cast)
+        _keep_adapted_ceiling(net.config, raw)
         if cast is None:
             MOULD.keep(kept, net.model)
         net.model.load_growth_state(kept["growth"])
@@ -862,10 +892,27 @@ class PopNet:
         net.whole_set = bool(kept.get("whole_set", False))
         net.growth_held = bool(kept.get("growth_held", False))
         net.epoch_from = net.batches
+        # Intention (BUILD_LOG 1600c): the held-back examples are only ever read (stacked to measure ability); a
+        # pair's two networks hold the very same ones, and many pairs hold the same pieces. Each is handed on as the
+        # one tensor this process holds for it (kept_once.py) - measured: 90 MB pointed at, 45 MB distinct.
+        # Intention (BUILD_LOG 2140): rows saved with infinite values (half-precision overflow, fixed at the source
+        # in 2139) are not brought back; the file keeps them until the pair is saved again, and the pair's next
+        # held rows take their place. How many were let go is said in the pair's events.
+        dropped = 0
         for x, t in zip(kept.get("held_x", []), kept.get("held_t", [])):
-            net.held_x.append(x)
-            net.held_t.append(t)
+            if not _finite(x):
+                dropped += 1
+                continue
+            net.held_x.append(kept_once.KEPT.same(x))
+            net.held_t.append(kept_once.KEPT.same(t))
+        if dropped:
+            net.events.append({"type": "non_finite_held_rows_let_go", "count": dropped})
         return net
+
+
+def _finite(x) -> bool:
+    """Intention (BUILD_LOG 2140): True when every value of a held row is a real number."""
+    return not torch.is_tensor(x) or bool(torch.isfinite(x).all())
 
 
 def _harm_of(decision) -> float | None:
@@ -928,6 +975,33 @@ def _restorable_config(raw: dict) -> dict:
         initial = int(graph.get("initial_active_nodes", 1))
         graph["initial_active_nodes"] = max(1, min(initial, ceiling, bank))
     return out
+
+
+# Intention (BUILD_LOG 2165): a network born at ONE node (Andrew: "It should never start off with more than a
+# single node") can have a bank of 2, and factor_adaptation can lower grow_threshold below 1/2 (it did: 0.451).
+# Then even one node is "above the ceiling" and the birth check in config_from_dict refused the whole pair, so
+# train_pairs died on 2026-11-22 06:05. The birth check is for a NEW network; a restored one gets its real
+# active nodes from its growth state right after. So the check is shown a ceiling just above the birth
+# density, and the adapted ceiling the network had is put back at once, unchanged.
+def _birth_checkable(raw: dict) -> dict:
+    """Intention: the saved config, with a ceiling the birth check accepts when one node is already over it."""
+    adaptive = raw.get("adaptive", {})
+    if not adaptive.get("enabled", True):
+        return raw
+    graph = raw.get("graph", {})
+    density = int(graph.get("initial_active_nodes", 1)) / max(1, int(graph.get("node_bank_size", 1)))
+    if density < float(adaptive.get("grow_threshold", 1.0)):
+        return raw
+    out = deepcopy(raw)
+    out["adaptive"]["grow_threshold"] = density + 1e-6
+    return out
+
+
+def _keep_adapted_ceiling(config, raw: dict) -> None:
+    """Intention: the restored network keeps the grow_threshold it had learned, exactly as saved."""
+    saved = raw.get("adaptive", {}).get("grow_threshold")
+    if saved is not None:
+        config.adaptive.grow_threshold = float(saved)
 
 
 # Intention (2026-10-09, fix 4.9, check C5): what the growth controller has

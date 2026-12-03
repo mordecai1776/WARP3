@@ -1,7 +1,7 @@
-# WARP2/warp2/gate/tests/test_proof.py
+# WARP3/warp2/gate/tests/test_proof.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/gate/tests/test_proof.py
+#  Pathway   : WARP3/warp2/gate/tests/test_proof.py
 #  Used by   : pytest.
 #  Uses      : warp2/gate/proof.py, warp2/store/store.py.
 #  Description:

@@ -1,8 +1,8 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_a_lesson_fits_its_rows_while_it_gets_better.py
+# WARP3/projects/behemoth_eye/eye/tests/test_a_lesson_fits_its_rows_while_it_gets_better.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/tests/test_a_lesson_fits_its_rows_while_it_gets_better.py
-#  Used by   : pytest; WARP2/CHECK_FIXES.bat.
+#  Pathway   : WARP3/projects/behemoth_eye/eye/tests/test_a_lesson_fits_its_rows_while_it_gets_better.py
+#  Used by   : pytest; WARP3/CHECK_FIXES.bat.
 #  Uses      : eye/warp_eye.py (WarpEye: learn_to_say, _fit, _say_rows), eye/eye.py (Eye.within — the turn's
 #              clock), eye/heads (WEB), pairs/pop_pair.py; torch; (stdlib) tempfile, time.
 #  Description:

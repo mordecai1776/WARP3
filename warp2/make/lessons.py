@@ -1,7 +1,7 @@
-# WARP2/warp2/make/lessons.py
+# WARP3/warp2/make/lessons.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/make/lessons.py
+#  Pathway   : WARP3/warp2/make/lessons.py
 #  Used by   : warp2/make/stage.py (a lesson after every stage),
 #              warp2/make/eye_lessons.py (the Eye is taught them),
 #              warp2/make/training_rows.py (the models are trained on them).

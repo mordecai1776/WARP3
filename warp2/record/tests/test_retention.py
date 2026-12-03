@@ -1,7 +1,7 @@
-# WARP2/warp2/record/tests/test_retention.py
+# WARP3/warp2/record/tests/test_retention.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/record/tests/test_retention.py
+#  Pathway   : WARP3/warp2/record/tests/test_retention.py
 #  Used by   : pytest.
 #  Uses      : warp2/record/retention.py, warp2/record/journal.py.
 #  Description:

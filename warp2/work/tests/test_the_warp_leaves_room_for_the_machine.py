@@ -1,7 +1,7 @@
-# WARP2/warp2/work/tests/test_the_warp_leaves_room_for_the_machine.py
+# WARP3/warp2/work/tests/test_the_warp_leaves_room_for_the_machine.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/tests/test_the_warp_leaves_room_for_the_machine.py
+#  Pathway   : WARP3/warp2/work/tests/test_the_warp_leaves_room_for_the_machine.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : warp2/work/background_room.py, warp2/work/memory_gate.py (floor_bytes),
 #              projects/behemoth_eye/eye/keeping.py (machine, make_room).
@@ -86,7 +86,7 @@ def test_the_line_is_what_the_machine_uses_plus_the_room(tmp_path):
 
 def test_the_warps_own_processes_are_not_outside(monkeypatch):
     procs = [SimpleNamespace(pid=11, info={"name": "python.exe", "memory_info": SimpleNamespace(rss=9 * GB)},
-                             cmdline=lambda: ["python", "-m", "warp2.run", "C:/APEX/WARP2"]),
+                             cmdline=lambda: ["python", "-m", "warp2.run", "C:/APEX/WARP3"]),
              SimpleNamespace(pid=12, info={"name": "MemCompression", "memory_info": SimpleNamespace(rss=3 * GB)},
                              cmdline=lambda: []),
              SimpleNamespace(pid=13, info={"name": "OxygenNotIncluded.exe",
@@ -94,7 +94,7 @@ def test_the_warps_own_processes_are_not_outside(monkeypatch):
                              cmdline=lambda: ["C:/Games/OxygenNotIncluded.exe"])]
     import psutil
     monkeypatch.setattr(psutil, "process_iter", lambda attrs=None: iter(procs))
-    assert OutsideLook("C:/APEX/WARP2").largest() == (2 * GB, "OxygenNotIncluded.exe")
+    assert OutsideLook("C:/APEX/WARP3").largest() == (2 * GB, "OxygenNotIncluded.exe")
 
 
 def test_the_runners_floor_is_the_measured_room(monkeypatch):

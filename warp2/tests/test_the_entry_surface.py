@@ -1,7 +1,7 @@
-# WARP2/warp2/tests/test_the_entry_surface.py
+# WARP3/warp2/tests/test_the_entry_surface.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/tests/test_the_entry_surface.py
+#  Pathway   : WARP3/warp2/tests/test_the_entry_surface.py
 #  Used by   : pytest.
 #  Uses      : warp2/run.py.
 #  Description:
@@ -384,7 +384,7 @@ def test_the_machine_says_who_is_holding_it(tmp_path, capsys):
 
 
 def test_the_record_can_be_asked_a_question_and_rebuilt(tmp_path, capsys):
-    """Intention: WARP2's record was honest, append-only, and unanswerable.
+    """Intention: WARP3's record was honest, append-only, and unanswerable.
     WARP's projection could be asked and answered that `source_work` stalled
     79.2% of the time — with a stack naming the function — and the tree ran on
     for five more weeks. Both halves matter: the asking and the reading."""
@@ -498,7 +498,7 @@ def test_a_run_that_will_not_start_says_where_the_stop_lives(tmp_path, capsys, m
     # it at one sandbox so the suite can never reach the live stop; a test that
     # raises a stop in it and does not put it back leaves every later test
     # halted. This one gets its own, which is the only form that cannot leak.
-    monkeypatch.setenv("WARP2_RUNTIME_DIR", str(tmp_path / "runtime"))
+    monkeypatch.setenv("WARP3_RUNTIME_DIR", str(tmp_path / "runtime"))
     root = tmp_path / "tree"
     (root / "pkg").mkdir(parents=True)
     state = tmp_path / "state"
@@ -509,7 +509,7 @@ def test_a_run_that_will_not_start_says_where_the_stop_lives(tmp_path, capsys, m
 
     assert "ALL_STOP is raised" in said
     assert "andrew" in said and "because I said so" in said
-    assert "WARP2.bat clear" in said
+    assert "WARP3.bat clear" in said
     assert "STOP.json" in said, "it did not name the file that is holding it"
 
 
@@ -518,7 +518,7 @@ def test_a_run_that_is_free_to_start_says_none_of_that(tmp_path, capsys, monkeyp
     not stopped must not be told how to un-stop itself."""
     from warp2 import run as run_mod
 
-    monkeypatch.setenv("WARP2_RUNTIME_DIR", str(tmp_path / "runtime"))
+    monkeypatch.setenv("WARP3_RUNTIME_DIR", str(tmp_path / "runtime"))
     root = tmp_path / "tree"
     (root / "pkg").mkdir(parents=True)
     run_mod.go(root, tmp_path / "state", passes=1)
@@ -535,7 +535,7 @@ class _Terminal:
 
 def _stopped(tmp_path, monkeypatch):
     from warp2.record.stop import Stop
-    monkeypatch.setenv("WARP2_RUNTIME_DIR", str(tmp_path / "runtime"))
+    monkeypatch.setenv("WARP3_RUNTIME_DIR", str(tmp_path / "runtime"))
     root = tmp_path / "tree"
     (root / "pkg").mkdir(parents=True)
     state = tmp_path / "state"
@@ -574,7 +574,7 @@ def test_saying_no_leaves_the_stop_exactly_where_it_was(tmp_path, capsys, monkey
     monkeypatch.setattr("builtins.input", lambda prompt="": "")
 
     run_mod.go(root, state, passes=1)
-    assert "WARP2.bat clear" in capsys.readouterr().out
+    assert "WARP3.bat clear" in capsys.readouterr().out
     assert Stop(mirror=state / "locks" / "stop.flag").raised()
 
 
@@ -602,7 +602,7 @@ def test_with_nobody_there_it_does_not_ask_and_does_not_lift(tmp_path, capsys, m
     monkeypatch.setattr("builtins.input", _refuse)
 
     run_mod.go(root, state, passes=1)
-    assert "WARP2.bat clear" in capsys.readouterr().out
+    assert "WARP3.bat clear" in capsys.readouterr().out
     assert Stop(mirror=state / "locks" / "stop.flag").raised()
 
 

@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_the_eye_reads_its_looks_together.py
+# WARP3/projects/behemoth_eye/eye/tests/test_the_eye_reads_its_looks_together.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/tests/test_the_eye_reads_its_looks_together.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/tests/test_the_eye_reads_its_looks_together.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : eye/eye.py (looks_seen, Eye._company_in), eye/tags.py (TagLayer),
 #              eye/heads/shapes.py (Shape), eye/ladder/looks.py (Look); numpy, torch.

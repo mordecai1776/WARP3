@@ -1,7 +1,7 @@
-# WARP2/warp2/parts/tests/test_reliable_size.py
+# WARP3/warp2/parts/tests/test_reliable_size.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/parts/tests/test_reliable_size.py
+#  Pathway   : WARP3/warp2/parts/tests/test_reliable_size.py
 #  Used by   : pytest.
 #  Uses      : warp2/parts/reliable_size.py, warp2/record/evidence.py.
 #  Description:

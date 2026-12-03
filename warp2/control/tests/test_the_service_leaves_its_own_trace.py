@@ -1,7 +1,7 @@
-# WARP2/warp2/control/tests/test_the_service_leaves_its_own_trace.py
+# WARP3/warp2/control/tests/test_the_service_leaves_its_own_trace.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/control/tests/test_the_service_leaves_its_own_trace.py
+#  Pathway   : WARP3/warp2/control/tests/test_the_service_leaves_its_own_trace.py
 #  Used by   : pytest (CHECK_FIXES.bat); also runs with a plain runner.
 #  Uses      : warp2/control/watcher_service.py (supervise, _watch_worker),
 #              warp2/control/service_trace.py (ServiceTrace).

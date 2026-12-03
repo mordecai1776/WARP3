@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/pairs/fronts.py
+# WARP3/projects/behemoth_eye/pairs/fronts.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/pairs/fronts.py
+#  Pathway   : WARP3/projects/behemoth_eye/pairs/fronts.py
 #  Used by   : pairs/pop_net.py; the Eye (warp_eye.py, space_pair.py, and
 #              every pair that reads named numbers).
 #  Uses      : torch; (stdlib) hashlib.
@@ -58,7 +58,7 @@ def image_tensor(path, side: int = IMAGE_SIDE) -> torch.Tensor:
     """
     import numpy as np
     from PIL import Image
-    with Image.open(path) as picture:
+    with _open_picture(path) as picture:
         rgb = picture.convert("RGB").resize((int(side), int(side)), Image.BILINEAR)
         data = np.asarray(rgb, dtype="float32") / 255.0
     return torch.from_numpy(data).permute(2, 0, 1).contiguous()
@@ -129,3 +129,16 @@ def flat_features(thing, prefix: str = "", out: dict | None = None, depth: int =
         for value in list(thing)[:32]:
             flat_features(value, prefix, out, depth + 1)
     return out
+
+
+def _open_picture(source):
+    """Intention (Andrew, 2026-11-13: "everything should run from dehydrated forms"; BUILD_LOG 1592c): a picture is
+    opened from its small form first when the warp is beside this code (warp2/tags/media/pictures.py); the project on
+    its own, with no warp beside it, opens the file as before. Looked up at each call, so the order things are loaded
+    in cannot leave this reading files for good."""
+    try:
+        from warp2.tags.media.pictures import open_picture
+    except ImportError:  # fault: ok - the project alone, with no warp beside it, opens the file itself
+        from PIL import Image
+        return Image.open(source)
+    return open_picture(source)

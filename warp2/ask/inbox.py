@@ -1,8 +1,9 @@
-# WARP2/warp2/ask/inbox.py
+# WARP3/warp2/ask/inbox.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/ask/inbox.py
+#  Pathway   : WARP3/warp2/ask/inbox.py
 #  Used by   : warp2/ask/window.py (a person puts things in),
+#              warp2/app/parts/library_reads.py (the Library tab's asks),
 #              warp2/ask/taking.py (the loop takes them out).
 #  Uses      : warp2/util.py (atomic_write_bytes, now_iso, sha256_hex);
 #              stdlib json, pathlib, shutil.
@@ -44,7 +45,13 @@ FILE = "file"          # here is a file, it belongs with this
 FEEDBACK = "feedback"  # this picture was right (or wrong); learn from it
 REDO = "redo"          # this task is not done; do it again (2026-10-09, check G5)
 RESEARCH = "research"  # search for pictures of this and have the readers look (2026-10-09, check B10)
-KINDS = (IMAGE, VIDEO, PROJECT, COMMENT, FILE, FEEDBACK, REDO, RESEARCH)
+TAG = "tag"            # put my own tag on this thing (2026-11-19, the Library tab, BUILD_LOG 1700L)
+DISPUTE = "dispute"    # this tag does not belong on this thing, and here is why (2026-11-19, BUILD_LOG 1700L)
+KINDS = (IMAGE, VIDEO, PROJECT, COMMENT, FILE, FEEDBACK, REDO, RESEARCH, TAG, DISPUTE)
+# Intention (BUILD_LOG 1945t): a tag or a dispute is kept in a folder of its own inside the inbox. A runner started
+# before these kinds existed reads only the inbox itself and would answer them "nothing knows how to take that";
+# kept apart, they wait untouched until a runner that knows them takes them.
+APART, KEPT_APART = "library", (TAG, DISPUTE)
 
 
 class Inbox:
@@ -86,10 +93,11 @@ class Inbox:
         # two identical asks got the same id and the second overwrote the
         # first. A taken name gets a counter, so nothing a person asked is lost.
         base, count = body["id"], 1
-        while (self.home / f"{body['id']}.json").exists():
+        home = ensure_dir(self.home / APART) if kind in KEPT_APART else self.home
+        while (home / f"{body['id']}.json").exists():
             count += 1
             body["id"] = f"{base}-{count}"
-        atomic_write_bytes(self.home / f"{body['id']}.json",
+        atomic_write_bytes(home / f"{body['id']}.json",
                            json.dumps(body, ensure_ascii=False, indent=2).encode("utf-8"))
         return body
 
@@ -119,7 +127,7 @@ class Inbox:
     def waiting(self) -> list:
         """Everything asked for that nothing has handled yet, oldest first."""
         out = []
-        for path in sorted(self.home.glob("*.json")):
+        for path in sorted([*self.home.glob("*.json"), *(self.home / APART).glob("*.json")], key=lambda p: p.name):
             if path.name == "waiting.json" or path.with_suffix(".answer").exists():
                 continue
             body = _read(path)
@@ -134,7 +142,8 @@ class Inbox:
         """Say what became of one request."""
         answer = {"id": str(request), "how": str(how), "made": str(made),
                   "at": now_iso()}
-        atomic_write_bytes(self.home / f"{request}.answer",
+        home = self.home / APART if (self.home / APART / f"{request}.json").exists() else self.home
+        atomic_write_bytes(home / f"{request}.answer",
                            json.dumps(answer, ensure_ascii=False, indent=2).encode("utf-8"))
         return answer
 

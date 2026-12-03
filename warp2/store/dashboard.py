@@ -1,7 +1,7 @@
-# WARP2/warp2/store/dashboard.py
+# WARP3/warp2/store/dashboard.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/store/dashboard.py
+#  Pathway   : WARP3/warp2/store/dashboard.py
 #  Used by   : warp2/work/loop.py (`build_context` - the board a work item's
 #              model is placed on), warp2/store/tests/.
 #  Uses      : warp2/store/context.py (Context.slice - the connection
@@ -12,9 +12,9 @@
 #    THE MODEL DASHBOARD (the cockpit). The single working surface a model is
 #    placed on for one unit of work, filled by the KG and reset after the
 #    unit. Carried from WARP1 (WARP/warp/harness/dashboard.py
-#    DashboardComposer, WARP/docs/DASHBOARD_DESIGN.md) onto WARP2's own KG:
+#    DashboardComposer, WARP/docs/DASHBOARD_DESIGN.md) onto WARP3's own KG:
 #      * the slice around the unit's focus decides whether a model sees a
-#        thing at all (WARP2's selector, kept as it is);
+#        thing at all (WARP3's selector, kept as it is);
 #      * the web a fact is in decides the role it plays: action web -> what
 #        the model can do here; logic web -> why / what follows; structural
 #        web -> where it sits; every other web -> the context field, each
@@ -25,7 +25,7 @@
 #      * reset: the board is built from the KG each unit and nothing carries
 #        to the next (close() keeps nothing).
 #    Not yet carried: per-model connection weights (WARP1 weighted the
-#    selector per model; WARP2's slice is weighted per kind of work).
+#    selector per model; WARP3's slice is weighted per kind of work).
 #  User intention (Andrew, 2026-07-12): "Each model should see the model
 #    dashboard that is filled in by the kg. They should be reset after every
 #    task." 2026-09-24: "Previous data will be available to the model through

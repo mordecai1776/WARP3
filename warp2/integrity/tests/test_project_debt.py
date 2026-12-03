@@ -1,7 +1,7 @@
-# WARP2/warp2/integrity/tests/test_project_debt.py
+# WARP3/warp2/integrity/tests/test_project_debt.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/integrity/tests/test_project_debt.py
+#  Pathway   : WARP3/warp2/integrity/tests/test_project_debt.py
 #  Used by   : pytest.
 #  Uses      : warp2/integrity/project_debt.py.
 #  Description:
@@ -19,14 +19,14 @@ import json
 
 from warp2.integrity.project_debt import Debt, scan
 
-GOOD = ('# WARP2/projects/p/good.py\n#\n#  Pathway   : WARP2/projects/p/good.py\n'
+GOOD = ('# WARP3/projects/p/good.py\n#\n#  Pathway   : WARP3/projects/p/good.py\n'
         '#  Used by   : nothing.\n#  Uses      : nothing.\n#  Description: x.\n#  User intention: y.\n'
         'def f():\n    """Intention: x."""\n    return 1\n')
 BAD = "def f():\n    return 1\n\ndef g():\n    return 2\n"
 
 
 def _tree(tmp_path, files: dict):
-    """Intention: a WARP2 root holding these project files."""
+    """Intention: a WARP3 root holding these project files."""
     for rel, text in files.items():
         path = tmp_path / rel
         path.parent.mkdir(parents=True, exist_ok=True)

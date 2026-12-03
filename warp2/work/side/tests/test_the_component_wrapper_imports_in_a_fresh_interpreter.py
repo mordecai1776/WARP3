@@ -1,6 +1,6 @@
-# WARP2/warp2/work/side/tests/test_the_component_wrapper_imports_in_a_fresh_interpreter.py
+# WARP3/warp2/work/side/tests/test_the_component_wrapper_imports_in_a_fresh_interpreter.py
 #
-#  Pathway   : WARP2/warp2/work/side/tests/test_the_component_wrapper_imports_in_a_fresh_interpreter.py
+#  Pathway   : WARP3/warp2/work/side/tests/test_the_component_wrapper_imports_in_a_fresh_interpreter.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : warp2/work/side/components.py (ComponentSearchInChild); stdlib pickle, subprocess, sys, pathlib.
 # Description: a fresh interpreter can import the side wrapper while unpickling a child body, without opening the Eye.

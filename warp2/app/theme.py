@@ -1,7 +1,7 @@
-# WARP2/warp2/app/theme.py
+# WARP3/warp2/app/theme.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/app/theme.py
+#  Pathway   : WARP3/warp2/app/theme.py
 #  Used by   : every file in warp2/app/.
 #  Uses      : qfluentwidgets (setTheme, setThemeColor), warp2/app/parts/kg_filter.py
 #              (kind_of — one rule for what kind a thing is).
@@ -70,6 +70,25 @@ def apply() -> None:
         app.setPalette(palette)
         app.setStyleSheet(
             "QLabel { color: #E2E8F0; }"
-            "QTableView, QTableWidget { color: #F1F5F9; }"
-            "QToolTip { color: #F8FAFC; background-color: #1E293B; border: 1px solid #334155; }"
+            "QTableView, QTableWidget { color: #F1F5F9; background-color: #11151D; "
+            "alternate-background-color: #161C27; gridline-color: #1E293B; "
+            "border: 1px solid #263143; border-radius: 6px; selection-background-color: #1E3A5F; "
+            "selection-color: #F8FAFC; }"
+            "QHeaderView::section { background-color: #18202C; color: #94A3B8; "
+            "padding: 6px 8px; border: none; border-bottom: 1px solid #263143; font-weight: 600; }"
+            "QPlainTextEdit, QTextEdit, QLineEdit { color: #F1F5F9; background-color: #0F141C; "
+            "border: 1px solid #263143; border-radius: 6px; padding: 4px 6px; "
+            "selection-background-color: #1E3A5F; }"
+            "QPlainTextEdit:focus, QTextEdit:focus, QLineEdit:focus { border: 1px solid #38BDF8; }"
+            "QScrollBar:vertical { background: #11151D; width: 10px; margin: 0; border-radius: 5px; }"
+            "QScrollBar::handle:vertical { background: #334155; min-height: 24px; border-radius: 5px; }"
+            "QScrollBar::handle:vertical:hover { background: #475569; }"
+            "QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }"
+            "QScrollBar:horizontal { background: #11151D; height: 10px; margin: 0; border-radius: 5px; }"
+            "QScrollBar::handle:horizontal { background: #334155; min-width: 24px; border-radius: 5px; }"
+            "QScrollBar::handle:horizontal:hover { background: #475569; }"
+            "QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal { width: 0; }"
+            "QSplitter::handle { background-color: #1E293B; }"
+            "QToolTip { color: #F8FAFC; background-color: #1E293B; border: 1px solid #334155; "
+            "padding: 4px 6px; border-radius: 4px; }"
         )

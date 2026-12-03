@@ -1,7 +1,7 @@
-# WARP2/warp2/make/agent_review.py
+# WARP3/warp2/make/agent_review.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/make/agent_review.py
+#  Pathway   : WARP3/warp2/make/agent_review.py
 #  Used by   : warp2/make/stage.py (after the research, Socratic, common
 #              problem and KG agents each give their work).
 #  Uses      : warp2/make/judges.py (the same judges, the same trust),
@@ -20,6 +20,8 @@
 #    not dropped at a bar (BUILD_LOG 1443): the share of its questions its
 #    score earns, first ones first, never the ones called wrong. When no judge
 #    could answer, it is used as it is — nothing could tell against it.
+#    BUILD_LOG 1713: the judges are given the state, so each judge's sight
+#    (BUILD_LOG 1708) and the Eye's vote count here too.
 #  User intention (Andrew, 2026-09-24): "What were the confidence tags in the
 #    socratic agents like by the other models they should get tags to".
 #    2026-11-08: "check to make sure the warp is doing its needed research." —
@@ -82,7 +84,7 @@ def reviewer(ctx, node: dict, role: str, target: str = ""):
         used, or None.
         """
         text = listed(items) or EMPTY[role]
-        verdict = Judges(ctx.fleet, ctx.ledger).judge(
+        verdict = Judges(ctx.fleet, ctx.ledger, state_dir=getattr(ctx, "state", None)).judge(
             f"{node['level']}:{role}", f"the {role.replace('_', ' ')} agent's work on {node['what']}",
             text, CHECKS[role], maker=model, context=ctx.known(node), target=join_target)
         node["data"].setdefault("agent_verdicts", {})[role] = {**verdict, "model": model, "work": text}

@@ -1,7 +1,7 @@
-# WARP2/warp2/train/proving.py
+# WARP3/warp2/train/proving.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/proving.py
+#  Pathway   : WARP3/warp2/train/proving.py
 #  Used by   : warp2/run.py (`skills`), warp2/train/practice.py, the loop when
 #              it wants to know what a worker is allowed to be given.
 #  Uses      : warp2/train/bible.py, warp2/store/store.py, warp2/settings.py,
@@ -27,7 +27,7 @@ WHAT CHANGED IS WHERE IT LIVES. The old standing was `state/models/proofs.json`
 2026-08-20. A subject in the store is temporal, so "when did this model stop
 being able to do this" is a question the record answers instead of something a
 person remembers. It also means the standing is in the same graph as the work
-that earned it, which is the whole reason WARP2 has one lane.
+that earned it, which is the whole reason WARP3 has one lane.
 
 ONE WRITER. Everything under `skill:` and `proof:` is written here and nowhere
 else, so a count can never be moved two different ways by two callers.
@@ -49,22 +49,22 @@ UNPROVEN, PROBATION, PROVEN, TRUSTED = (
     "UNPROVEN", "PROBATION", "PROVEN", "TRUSTED")
 
 # The three ceilings, from the old tree unchanged.
-UNPROVEN_UNDER = fraction("WARP2_UNPROVEN_UNDER", 0.3, minimum=0.0)
-PROBATION_UNDER = fraction("WARP2_PROBATION_UNDER", 0.6, minimum=0.0)
-PROVEN_UNDER = fraction("WARP2_PROVEN_UNDER", 0.85, minimum=0.0)
+UNPROVEN_UNDER = fraction("WARP3_UNPROVEN_UNDER", 0.3, minimum=0.0)
+PROBATION_UNDER = fraction("WARP3_PROBATION_UNDER", 0.6, minimum=0.0)
+PROVEN_UNDER = fraction("WARP3_PROVEN_UNDER", 0.85, minimum=0.0)
 
-PASSES_TO_PROBATION = number("WARP2_PASSES_TO_PROBATION", 3, minimum=1)
-PASSES_TO_PROVEN = number("WARP2_PASSES_TO_PROVEN", 5, minimum=1)
-PASSES_TO_TRUSTED = number("WARP2_PASSES_TO_TRUSTED", 10, minimum=1)
+PASSES_TO_PROBATION = number("WARP3_PASSES_TO_PROBATION", 3, minimum=1)
+PASSES_TO_PROVEN = number("WARP3_PASSES_TO_PROVEN", 5, minimum=1)
+PASSES_TO_TRUSTED = number("WARP3_PASSES_TO_TRUSTED", 10, minimum=1)
 
-PASS_REWARD = fraction("WARP2_PASS_REWARD", 0.05, minimum=0.0)
-FAILURE_COST = fraction("WARP2_FAILURE_COST", 0.15, minimum=0.0)
-BAD_FAILURE_COST = fraction("WARP2_BAD_FAILURE_COST", 0.4, minimum=0.0)
-DECAY_PER_DAY = fraction("WARP2_SKILL_DECAY_PER_DAY", 0.02, minimum=0.0)
+PASS_REWARD = fraction("WARP3_PASS_REWARD", 0.05, minimum=0.0)
+FAILURE_COST = fraction("WARP3_FAILURE_COST", 0.15, minimum=0.0)
+BAD_FAILURE_COST = fraction("WARP3_BAD_FAILURE_COST", 0.4, minimum=0.0)
+DECAY_PER_DAY = fraction("WARP3_SKILL_DECAY_PER_DAY", 0.02, minimum=0.0)
 
 # Intention: a skill nothing has ever failed is not a skill, it is a line in a
 # curriculum doing no work — the gate's own `inert` finding, said about skills.
-QUIET_BEFORE_DOUBT = number("WARP2_SKILL_QUIET_BEFORE_DOUBT", 20, minimum=1)
+QUIET_BEFORE_DOUBT = number("WARP3_SKILL_QUIET_BEFORE_DOUBT", 20, minimum=1)
 
 
 def level_of(score: float) -> str:

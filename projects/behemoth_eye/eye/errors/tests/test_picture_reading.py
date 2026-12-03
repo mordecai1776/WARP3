@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/errors/tests/test_picture_reading.py
+# WARP3/projects/behemoth_eye/eye/errors/tests/test_picture_reading.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/errors/tests/test_picture_reading.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/errors/tests/test_picture_reading.py
 #  Used by   : pytest; CHECK_FIXES.bat.
 #  Uses      : eye/errors/picture_reading.py, eye/errors/makers.py; numpy.
 #  Description:

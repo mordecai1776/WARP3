@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/made.py
+# WARP3/projects/behemoth_eye/eye/made.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/made.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/made.py
 #  Used by   : eye/eye.py (Eye.train_held), eye/warp_eye.py
 #              (WarpEye.train_pending).
 #  Uses      : (stdlib) math.

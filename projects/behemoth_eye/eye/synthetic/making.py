@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/synthetic/making.py
+# WARP3/projects/behemoth_eye/eye/synthetic/making.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/synthetic/making.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/synthetic/making.py
 #  Used by   : synthetic/__init__.py, eye/eye.py.
 #  Uses      : heads/shapes.py; numpy; (stdlib) hashlib.
 #  Description:

@@ -1,7 +1,7 @@
-# WARP2/warp2/record/locks.py
+# WARP3/warp2/record/locks.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/record/locks.py
+#  Pathway   : WARP3/warp2/record/locks.py
 #  Used by   : warp2/record/{journal,writes}.py and the store's fact lane —
 #              everything that appends to a shared file.
 #  Uses      : warp2/record/stop.py (the one runtime home), warp2/settings.py,
@@ -28,17 +28,17 @@ from warp2.util import ensure_dir, sha256_hex
 
 # How long to wait for a resource before giving up. None means wait forever,
 # which is right for a short append and wrong for anything a person is watching.
-WAIT_SECONDS = fraction("WARP2_LOCK_WAIT_SECONDS", 60.0, minimum=0.1)
+WAIT_SECONDS = fraction("WARP3_LOCK_WAIT_SECONDS", 60.0, minimum=0.1)
 
 # How old a lock file must be, with nothing holding it, before it is swept.
 # MEASURED ON WARP'S LIVE MACHINE: 37,983 one-byte lock files, the oldest over
 # a month old. A lock file is the lock's identity, so it is never removed by
 # the holder — a lock for a node that no longer exists sits there permanently.
-STALE_DAYS = fraction("WARP2_LOCK_STALE_DAYS", 3.0, minimum=0.01)
+STALE_DAYS = fraction("WARP3_LOCK_STALE_DAYS", 3.0, minimum=0.01)
 
 # How many stale files one sweep may remove. A sweep with no bound is a pause
 # nobody asked for in the middle of somebody's run.
-SWEEP_BUDGET = number("WARP2_LOCK_SWEEP_BUDGET", 500, minimum=1)
+SWEEP_BUDGET = number("WARP3_LOCK_SWEEP_BUDGET", 500, minimum=1)
 
 # THE HANDLE IS OPENED ONCE PER PROCESS, NOT ONCE PER ACQUISITION.
 # MEASURED IN WARP, 2026-08-08: profiling put 71% of all remaining time in

@@ -1,8 +1,8 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_a_lesson_fits_its_turn.py
+# WARP3/projects/behemoth_eye/eye/tests/test_a_lesson_fits_its_turn.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/tests/test_a_lesson_fits_its_turn.py
-#  Used by   : pytest; WARP2/CHECK_FIXES.bat.
+#  Pathway   : WARP3/projects/behemoth_eye/eye/tests/test_a_lesson_fits_its_turn.py
+#  Used by   : pytest; WARP3/CHECK_FIXES.bat.
 #  Uses      : eye/warp_eye.py (EyeBook, EyePart.learn, _reading_is_done,
 #              _teaching_took), eye/turn_clock.py (turn); warp2/work/side/
 #              clocked_child.py (ClockedChild), warp2/work/side/turns.py

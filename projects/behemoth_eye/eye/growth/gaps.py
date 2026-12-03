@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/growth/gaps.py
+# WARP3/projects/behemoth_eye/eye/growth/gaps.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/growth/gaps.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/growth/gaps.py
 #  Used by   : eye/eye.py (Eye.grow), growth/__init__.py.
 #  Uses      : the Eye's records; growth/close.py (close_gaps);
 #              relations/mixes.py (between_each, read once per search).

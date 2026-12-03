@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/heads/tests/test_heads.py
+# WARP3/projects/behemoth_eye/eye/heads/tests/test_heads.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/heads/tests/test_heads.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/heads/tests/test_heads.py
 #  Used by   : pytest.
 #  Uses      : projects/behemoth_eye/eye/heads (Shape, Metadata, Origin,
 #              Heads, readers); numpy, PIL, torch.
@@ -101,14 +101,16 @@ def test_sound_samples_and_spectrum_come_back_exactly(tmp_path):
 
 def test_new_heads_come_in_and_names_are_not_reused():
     heads = Heads()
-    video = ArrayReader("video", Shape(2, True))
+    # Intention (2026-11-23): "video" is one of the first heads now (heads/video.py); a new head comes in by its own
+    # name - a sensor field through time stands in - and a name already taken (video's) is refused.
+    video = ArrayReader("sensor field", Shape(2, True))
     heads.add(video)
     frames = np.random.default_rng(3).integers(0, 256, size=(3, 10, 12, 5), dtype=np.uint8)
     data, meta = video.read(frames, origin=Origin(maker="a camera"), rates={"frame_rate": 30})
-    taken = heads.take("video", data, meta)
+    taken = heads.take("sensor field", data, meta)
     assert np.array_equal(video.write(taken.data, taken.metadata), frames)
     with pytest.raises(ValueError):
-        heads.take("video", frames[0], meta)
+        heads.take("sensor field", frames[0], meta)
     with pytest.raises(ValueError):
         heads.add(ArrayReader("video", Shape(3, True)))
     with pytest.raises(ValueError):

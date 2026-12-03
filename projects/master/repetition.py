@@ -1,7 +1,7 @@
-# WARP2/projects/master/repetition.py
+# WARP3/projects/master/repetition.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/master/repetition.py
+#  Pathway   : WARP3/projects/master/repetition.py
 #  Used by   : projects/master/tests/test_repetition.py; later, the trainer,
 #              which asks this before every pass whether to take another one.
 #  Uses      : stdlib only (dataclasses). NOTHING from warp2 — the proof runner

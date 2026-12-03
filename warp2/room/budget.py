@@ -1,7 +1,7 @@
-# WARP2/warp2/room/budget.py
+# WARP3/warp2/room/budget.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/room/budget.py
+#  Pathway   : WARP3/warp2/room/budget.py
 #  Used by   : warp2/room/wait.py (whether a step fits now), the window and
 #              status (what the WARP may hold).
 #  Uses      : warp2/work/memory_gate.py (free RAM and free commit),
@@ -17,6 +17,9 @@
 #      new       - what a new piece of work may take now: free - owed;
 #      may_hold  - all the WARP may hold now: held + new.
 #    Nothing here is set; every part is measured when read.
+#    (BUILD_LOG 2282) Each reading also says free_known (whether free could be
+#    read at all) and free_from (which was tighter: "RAM", "commit headroom",
+#    or "given" by a test), so a free of nought is never two things at once.
 #  User intention (Andrew, 2026-11-09 17:45): "get it to be adaptive to what it
 #    has access to. That way when it is on a bigger or smaller machine it can
 #    still run." (BUILD_LOG 1481.)
@@ -37,18 +40,29 @@ class Budget:
     def reading(self, held: bool = True) -> dict:
         """Intention: free, owed, held, new and may_hold, in bytes, from one look; what the WARP holds is the
         dearest part (every process looked at - measured 0.9 s on the PC), so it can be left out (as nought)."""
-        free = max(0, int(self._free()))
+        free, free_known, free_from = _free_read(self._free())
         owed = max(0, int(self._owed()))
         held = max(0, int(self._held())) if held else 0
         new = max(0, free - owed)
-        return {"free": free, "owed": owed, "held": held, "new": new, "may_hold": held + new}
+        return {"free": free, "owed": owed, "held": held, "new": new, "may_hold": held + new,
+                "free_known": free_known, "free_from": free_from}
 
 
-def _free_now() -> int:
-    """Intention: the tighter known reserve - free RAM or free commit; nought when neither can be read."""
-    from warp2.work.memory_gate import free_commit_bytes, free_physical_bytes
-    known = [b for b in (free_physical_bytes(), free_commit_bytes()) if b is not None]
-    return min(known) if known else 0
+def _free_read(found) -> tuple:
+    """Intention: (bytes, read or not, from what) out of a free reading - the machine's (bytes, name) pair or a
+    test's plain number; None (unread) counts as nought room but is marked unread, never passed off as none."""
+    found, source = found if isinstance(found, tuple) else (found, "given")
+    if found is None:
+        return 0, False, None
+    return max(0, int(found)), True, source
+
+
+def _free_now() -> tuple:
+    """Intention: the tighter known reserve - free RAM or free commit - with its name; (None, None) when neither
+    can be read."""
+    from warp2.work.memory_gate import _headroom
+    free, name = _headroom()
+    return (free, name) if free is not None else (None, None)
 
 
 def _owed_now() -> int:

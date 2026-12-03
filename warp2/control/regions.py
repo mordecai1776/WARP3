@@ -1,7 +1,7 @@
-# WARP2/warp2/control/regions.py
+# WARP3/warp2/control/regions.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/control/regions.py
+#  Pathway   : WARP3/warp2/control/regions.py
 #  Used by   : warp2/control/status.py (when status.request asks for
 #              "regions").
 #  Uses      : stdlib ctypes (Windows VirtualQueryEx, QueryWorkingSetEx),

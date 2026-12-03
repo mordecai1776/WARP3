@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_the_save_is_written_in_pieces.py
+# WARP3/projects/behemoth_eye/eye/tests/test_the_save_is_written_in_pieces.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/tests/test_the_save_is_written_in_pieces.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/tests/test_the_save_is_written_in_pieces.py
 #  Used by   : pytest.
 #  Uses      : eye/piece_json.py (PieceJson, Sections), eye/save_pace.py
 #              (ChangedFiles), eye/concept_web_parts.py (WebParts),
@@ -22,7 +22,7 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from projects.behemoth_eye.eye.concept_web_parts import WebParts
+from projects.behemoth_eye.eye.concept_web_parts import WebParts, expand
 from projects.behemoth_eye.eye.piece_json import PieceJson, Sections
 from projects.behemoth_eye.eye.relations.web_edges import each_edge_of, edges_of
 from projects.behemoth_eye.eye.save_pace import ChangedFiles
@@ -153,5 +153,7 @@ def test_the_web_a_section_at_a_time_is_the_whole_web():
     """Intention: written in sections, concept_web.json holds exactly what the whole web holds, counts and all."""
     whole = WebParts(_eye(), "concepts", 0.1).whole()
     assert whole["stats"]["nodes"] == 3 and whole["stats"]["edges"] == 3 and whole["stats"]["standing_edges"] == 2
-    assert b"".join(PieceJson(WebParts(_eye(), "concepts", 0.1).sections()).pieces()) == json.dumps(
+    assert b"".join(PieceJson(WebParts(_eye(), "concepts", 0.1).keyed_sections()).pieces()) == json.dumps(
         whole, ensure_ascii=False).encode("utf-8")
+    # Intention (BUILD_LOG 2131r): the save's sections are compact, and read back they are the whole web.
+    assert expand(json.loads(b"".join(PieceJson(WebParts(_eye(), "concepts", 0.1).sections()).pieces()))) == whole

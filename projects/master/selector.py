@@ -1,7 +1,7 @@
-# WARP2/projects/master/selector.py
+# WARP3/projects/master/selector.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/master/selector.py
+#  Pathway   : WARP3/projects/master/selector.py
 #  Used by   : projects/master/tests/test_selector.py; later, the master's
 #              nest, which is asked by this which capacity to serve a concept
 #              at.

@@ -1,7 +1,7 @@
-# WARP2/warp2/share/__init__.py
+# WARP3/warp2/share/__init__.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/share/__init__.py
+#  Pathway   : WARP3/warp2/share/__init__.py
 #  Used by   : warp2/work/side/share.py (ShareStep), warp2/share/tests/.
 #  Uses      : warp2/share/{home,sides_view,feed,trust}.py.
 #  Description:

@@ -1,7 +1,7 @@
-# WARP2/warp2/train/finetune.py
+# WARP3/warp2/train/finetune.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/finetune.py
+#  Pathway   : WARP3/warp2/train/finetune.py
 #  Used by   : warp2/run.py (train finetune), warp2/train/runner.py, callers.
 #  Uses      : warp2.train.lora, warp2.util, warp2/tags/dehydrate.py (convert_text),
 #              warp2/house/held_small/{door,text_base}.py (the model filled from its small form),
@@ -40,8 +40,8 @@ log = logging.getLogger(__name__)
 # arrives as text, as nothing, as a negative number or as a thousand must not
 # be able to wipe out a training run. The weighing already bounds what it
 # writes; this bounds what is read, because the two are different programs.
-HEAVIEST = fraction("WARP2_TRAIN_WEIGHT_MOST", 8.0, minimum=1.0)
-LIGHTEST = fraction("WARP2_TRAIN_WEIGHT_LEAST", 0.05, minimum=0.0)
+HEAVIEST = fraction("WARP3_TRAIN_WEIGHT_MOST", 8.0, minimum=1.0)
+LIGHTEST = fraction("WARP3_TRAIN_WEIGHT_LEAST", 0.05, minimum=0.0)
 
 
 def weight_of(sample) -> float:
@@ -64,7 +64,7 @@ class Progress:
     """Where the trainer says how far it has got, in a file that outlives it.
 
     Intention: FIFTEEN TRAINING RUNS, AND NOT ONE STEP HAS EVER BEEN SEEN.
-    The trainer prints `WARP2_TRAIN_BEGIN` and a line per step, and every one
+    The trainer prints `WARP3_TRAIN_BEGIN` and a line per step, and every one
     of those goes into the child's output file, which the parent reads ONCE —
     when the child ends. A run killed at minute twenty-nine therefore leaves
     nothing at all: no steps, no loss, no sign of how far it got. That is
@@ -350,7 +350,7 @@ class LoRATrainer:
                 optimizer = torch.optim.AdamW(peft_model.parameters(), lr=learning_rate)
 
                 device = next(peft_model.parameters()).device
-                print(f"WARP2_TRAIN_BEGIN epochs={epochs} "
+                print(f"WARP3_TRAIN_BEGIN epochs={epochs} "
                       f"samples={len(active_samples)}", flush=True)
                 # Intention: WHAT THE CARD HAD FREE, written down, so an out of
                 # memory can be read as "something else held the card" or "an
@@ -462,7 +462,7 @@ class LoRATrainer:
 
                         total_loss += unweighted_loss
                         step_count += 1
-                        print(f"WARP2_TRAIN_STEP epoch={ep} step={step_count} "
+                        print(f"WARP3_TRAIN_STEP epoch={ep} step={step_count} "
                               f"loss={unweighted_loss:.4f} "
                               f"weight={weight:.3f}", flush=True)
                         told.say("step", epoch=ep, step=step_count,

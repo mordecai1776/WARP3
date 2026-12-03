@@ -1,7 +1,7 @@
-# WARP2/projects/photogrammetry_to_blender_adoption/random_materials.py
+# WARP3/projects/photogrammetry_to_blender_adoption/random_materials.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/photogrammetry_to_blender_adoption/random_materials.py
+#  Pathway   : WARP3/projects/photogrammetry_to_blender_adoption/random_materials.py
 #  Used by   : warp2/work/side/blender.py (BlenderStep, one turn at a time),
 #              warp2/refine/wants.py (`wanted` — what it looks for online).
 #  Uses      : projects/image_video_to_blender/random_training.py

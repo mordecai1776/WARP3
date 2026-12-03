@@ -1,7 +1,7 @@
-# WARP2/projects/game_builder/tests/test_games_are_read_measured_and_chosen.py
+# WARP3/projects/game_builder/tests/test_games_are_read_measured_and_chosen.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/game_builder/tests/test_games_are_read_measured_and_chosen.py
+#  Pathway   : WARP3/projects/game_builder/tests/test_games_are_read_measured_and_chosen.py
 #  Used by   : pytest.
 #  Uses      : projects/game_builder/{game_spec,game_measure,game_choice,
 #              commission,cards,library}.py.

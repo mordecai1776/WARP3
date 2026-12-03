@@ -1,7 +1,7 @@
-# WARP2/warp2/webs/tests/test_webs_keep_each_name_once.py
+# WARP3/warp2/webs/tests/test_webs_keep_each_name_once.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/webs/tests/test_webs_keep_each_name_once.py
+#  Pathway   : WARP3/warp2/webs/tests/test_webs_keep_each_name_once.py
 #  Used by   : pytest (run_tests.py, RUN_TESTS.bat).
 #  Uses      : warp2/webs/meaning_webs.py, warp2/webs/order.py, warp2/webs/home.py.
 #  Description:

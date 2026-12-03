@@ -1,7 +1,7 @@
-# WARP2/warp2/control/tests/test_the_restart_names_the_new_lane.py
+# WARP3/warp2/control/tests/test_the_restart_names_the_new_lane.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/control/tests/test_the_restart_names_the_new_lane.py
+#  Pathway   : WARP3/warp2/control/tests/test_the_restart_names_the_new_lane.py
 #  Used by   : pytest (CHECK_FIXES.bat); also runs as plain functions.
 #  Uses      : warp2/control/restart.py with a stand-in for Windows.
 #  Description:

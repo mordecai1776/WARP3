@@ -1,7 +1,7 @@
-# WARP2/warp2/work/truth.py
+# WARP3/warp2/work/truth.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/truth.py
+#  Pathway   : WARP3/warp2/work/truth.py
 #  Used by   : the loop, which settles every unit of work through it.
 #  Uses      : warp2/store/store.py (the check is a question the store answers),
 #              warp2/work/queue.py (which is told done or sunk, never both),
@@ -27,7 +27,7 @@ from warp2.settings import number
 # layered exit: the goal check is the first door out, this is the second, and
 # it exists so a unit that cannot be closed stops consuming the room that a
 # unit which can be closed needs.
-MAX_ATTEMPTS = number("WARP2_WORK_MAX_ATTEMPTS", 3, minimum=1)
+MAX_ATTEMPTS = number("WARP3_WORK_MAX_ATTEMPTS", 3, minimum=1)
 
 
 class NoCheck(RuntimeError):
@@ -288,7 +288,7 @@ def check(queue, item_id: str, receipts=None, overgraph=None) -> dict:
             "verification": _text(store, subject, "verification")}
 
 
-def reconcile(queue, receipts=None, overgraph=None, limit: int = 100) -> dict:
+def reconcile(queue, receipts=None, overgraph=None, limit: int = 100, waits: dict | None = None) -> dict:
     """Close queued conditions that already pass before assigning a doer.
 
     Intention: a queue is a record of reasons, and reasons can disappear while
@@ -296,16 +296,40 @@ def reconcile(queue, receipts=None, overgraph=None, limit: int = 100) -> dict:
     calls on 17 live items whose conditions already held. This sweep uses the
     same checker as ordinary settlement and only writes terminal facts for
     items that pass now; unknown and still-open conditions remain untouched.
+
+    Intention (2026-11-22, measured on the PC: 7,670 passes in four days closed 3 items and took 41,674 s): with
+    `waits` (kept by the caller for the life of the loop), an item whose check failed waits one pass more for each
+    time it has failed before it is checked again - a gentle slope, not a jump: n checks cover about n*n/2 passes, so
+    a reason that clears on its own is still found, and the checks it saves go to the items further down the queue.
+    `limit` counts checks made, as before. Without `waits`, every pass checks as it always did.
     """
     closed = []
-    for item in list(queue.open_items())[:max(0, int(limit))]:
+    open_items = list(queue.open_items())
+    if waits is not None:
+        still = {item["item"] for item in open_items}
+        for gone in [k for k in waits if k not in still]:
+            waits.pop(gone)
+    checked = 0
+    for item in open_items:
+        if checked >= max(0, int(limit)):
+            break
+        wait = waits.get(item["item"]) if waits is not None else None
+        if wait is not None and wait["left"] > 0:
+            wait["left"] -= 1
+            continue
+        checked += 1
         try:
             verdict = check(queue, item["item"], receipts=receipts,
                             overgraph=overgraph)
         except NoCheck:
             continue
         if not verdict["passed"]:
+            if waits is not None:
+                failed = (wait or {}).get("failed", 0) + 1
+                waits[item["item"]] = {"failed": failed, "left": failed}
             continue
+        if waits is not None:
+            waits.pop(item["item"], None)
         queue.finish(item["item"], worked=True, note=verdict["why"])
         queue.store.assert_fact(item["item"], "has", attr="closed_by",
                                 value="check before work")

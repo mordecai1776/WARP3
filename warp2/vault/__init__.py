@@ -1,7 +1,7 @@
-# WARP2/warp2/vault/__init__.py
+# WARP3/warp2/vault/__init__.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/vault/__init__.py
+#  Pathway   : WARP3/warp2/vault/__init__.py
 #  Used by   : the test suite; anything that needs to read what WARP archived.
 #  Uses      : nothing at import time, by design.
 #  Description:

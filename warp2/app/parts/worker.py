@@ -1,7 +1,7 @@
-# WARP2/warp2/app/parts/worker.py
+# WARP3/warp2/app/parts/worker.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/app/parts/worker.py
+#  Pathway   : WARP3/warp2/app/parts/worker.py
 #  Used by   : warp2/app/pages/{knowledge,webs,make,problems,pictures,games,system}.py.
 #  Uses      : PySide6.QtCore (QObject, QRunnable, QThreadPool, Signal).
 #  Description:
@@ -54,8 +54,42 @@ class _Job(QRunnable):
 _KEEP: set = set()
 
 
-def later(work, then, failed=None) -> None:
-    """Intention: work() off the window's thread; then(answer) on it; failed(words) if it fell over."""
+def _readers() -> QThreadPool:
+    """Intention (BUILD_LOG 2551; Andrew, 2026-12-02 22:52: "Let's have the window take first priority"): THE
+    WINDOW'S READS, ONE AT A TIME AND BEHIND ITS OWN THREAD. Python runs one thread at a time, so every reader that
+    is working takes an equal turn with the window's own thread: with k readers the window draws at 1/(k+1) of
+    its speed. Measured 2026-12-02 22:43 with five to seven readers going: making the window took 20.8 s. With
+    one reader the window never has less than half, and nothing is read any slower for it - the readers were
+    only ever taking turns with each other. The reader's thread also stands behind the window's for the
+    processor. The pool is the application's own, set each time it is asked for (a setting is not a count kept)."""
+    from PySide6.QtCore import QThread
+    pool = QThreadPool.globalInstance()
+    pool.setMaxThreadCount(1)  # fault: ok one reader is what the reasoning above gives, not a size picked
+    pool.setThreadPriority(QThread.Priority.LowPriority)
+    return pool
+
+
+_QUICK: list = []   # Intention: the quick reading's own pool, made once for the process (kept across a window made again)
+
+
+def _quick_reader() -> QThreadPool:
+    """Intention (BUILD_LOG 2551): THE LIVE READING HAS A READER OF ITS OWN. With one reader for everything, the
+    reading that says what the warp is doing now waited behind whatever slow read was going - found by the
+    window's own test (a slow store must not freeze the live reading). So there are two readers at most: the
+    window never has less than a third, and the live reading never waits on a slow one."""
+    from PySide6.QtCore import QThread
+    if not _QUICK:
+        pool = QThreadPool()
+        pool.setMaxThreadCount(1)  # fault: ok one reader, by the same reasoning as the readers above
+        pool.setThreadPriority(QThread.Priority.LowPriority)
+        _QUICK.append(pool)
+    return _QUICK[0]
+
+
+def later(work, then, failed=None, quick: bool = False) -> None:
+    """Intention: work() off the window's thread; then(answer) on it; failed(words) if it fell over. `quick`: the
+    reading that says what the warp is doing now - it has a reader of its own, so it never waits behind a slow
+    read (BUILD_LOG 2551)."""
     job = _Job(work)
     _KEEP.add(job.said)
     job.said.done.connect(then)
@@ -63,4 +97,4 @@ def later(work, then, failed=None) -> None:
     job.said.failed.connect(lambda w, s=job.said: _KEEP.discard(s))
     if failed is not None:
         job.said.failed.connect(failed)
-    QThreadPool.globalInstance().start(job)
+    (_quick_reader() if quick else _readers()).start(job)

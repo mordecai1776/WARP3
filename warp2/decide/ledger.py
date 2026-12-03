@@ -1,7 +1,7 @@
-# WARP2/warp2/decide/ledger.py
+# WARP3/warp2/decide/ledger.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/decide/ledger.py
+#  Pathway   : WARP3/warp2/decide/ledger.py
 #  Used by   : warp2/decide/decider.py, warp2/decide/gate_features.py (seeding).
 #  Uses      : warp2/util.py; stdlib json.
 #  Description:

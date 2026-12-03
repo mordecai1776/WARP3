@@ -1,7 +1,7 @@
-# WARP2/warp2/vault/reader.py
+# WARP3/warp2/vault/reader.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/vault/reader.py
+#  Pathway   : WARP3/warp2/vault/reader.py
 #  Used by   : warp2/vault/verify.py; anything restoring a file WARP archived.
 #  Uses      : stdlib only (hashlib, json, sqlite3, struct, zlib, pathlib).
 #  Description:

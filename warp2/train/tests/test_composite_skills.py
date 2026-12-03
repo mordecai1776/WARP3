@@ -1,7 +1,7 @@
-# WARP2/warp2/train/tests/test_composite_skills.py
+# WARP3/warp2/train/tests/test_composite_skills.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/tests/test_composite_skills.py
+#  Pathway   : WARP3/warp2/train/tests/test_composite_skills.py
 #  Used by   : pytest.
 #  Uses      : warp2/train/{bible,discovery}.py, warp2/store/store.py.
 #  Description:

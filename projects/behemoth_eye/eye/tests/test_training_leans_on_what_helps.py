@@ -1,4 +1,4 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_training_leans_on_what_helps.py
+# WARP3/projects/behemoth_eye/eye/tests/test_training_leans_on_what_helps.py
 #
 # Intention (Andrew, 2026-11-08 14:55 / 15:03): training shows what made things
 # better and trains more on it - "use the best of everything". A part's kept

@@ -1,7 +1,7 @@
-# WARP2/warp2/vault/recover.py
+# WARP3/warp2/vault/recover.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/vault/recover.py
+#  Pathway   : WARP3/warp2/vault/recover.py
 #  Used by   : warp2/run.py (`vault recover`), which brings a packed project
 #              back into the tree so the loop can see it.
 #  Uses      : warp2/vault/reader.py (the only way into the packs, read only),

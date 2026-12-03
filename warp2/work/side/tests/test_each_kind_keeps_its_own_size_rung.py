@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/tests/test_each_kind_keeps_its_own_size_rung.py
+# WARP3/warp2/work/side/tests/test_each_kind_keeps_its_own_size_rung.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/tests/test_each_kind_keeps_its_own_size_rung.py
+#  Pathway   : WARP3/warp2/work/side/tests/test_each_kind_keeps_its_own_size_rung.py
 #  Used by   : pytest (RUN_TESTS.bat, CHECK_FIXES.bat).
 #  Uses      : warp2/work/side/true_image_choice.py; (stdlib) types.
 #  Description:

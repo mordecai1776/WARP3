@@ -1,4 +1,4 @@
-# Path: WARP2/projects/adaptive_layers_by_attention/front_rig/fixed_fronts.py
+# Path: WARP3/projects/adaptive_layers_by_attention/front_rig/fixed_fronts.py
 #
 # Intention (section 10 of the input knowledge): the fronts with a mathematical basis
 # that need no training - a wavelet scattering layer (fixed Morlet bank, modulus,

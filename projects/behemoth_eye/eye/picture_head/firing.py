@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/picture_head/firing.py
+# WARP3/projects/behemoth_eye/eye/picture_head/firing.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/picture_head/firing.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/picture_head/firing.py
 #  Used by   : picture_head/head.py, picture_head/through.py.
 #  Uses      : eye/errors/picture_reading.py (PictureWide), eye/concepts.py
 #              (ConceptPair); numpy, torch.

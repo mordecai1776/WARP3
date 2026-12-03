@@ -1,11 +1,13 @@
-# WARP2/projects/behemoth_eye/eye/keeping.py
+# WARP3/projects/behemoth_eye/eye/keeping.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/keeping.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/keeping.py
 #  Used by   : eye/eye.py (Eye.save, Eye.load); eye/tests.
-#  Uses      : eye/eye.py (Eye), eye/space_pair.py, eye/concepts.py,
+#  Uses      : eye/pair_sizes.py (noted_when_kept - a saved pair's size noted; BUILD_LOG 2452),
+#              eye/pair_baseline.py (a read-back pair's record of what was written; BUILD_LOG 2421),
+#              eye/eye.py (Eye), eye/activation.py (REST; BUILD_LOG 1690), eye/space_pair.py, eye/concepts.py,
 #              eye/concept_scale.py (the picture scale and each concept's balance),
-#              eye/actions.py, eye/hidden_finder.py, synthetic/converging.py
+#              eye/actions.py, eye/master_order.py (BUILD_LOG 2279), eye/hidden_finder.py, synthetic/converging.py
 #              and eye/graduation.py (through the Eye), eye/relations/
 #              (RelationBook), eye/hierarchy/ (Hierarchy), heads (Taken, Shape,
 #              Metadata), pairs/pop_pair.py; eye/held_small/door.py (each pair
@@ -52,6 +54,12 @@
 #    it, and a move made while it holds the file is refused (WinError 5,
 #    seen 2026-11-07 16:54 UTC: try_eye_on_tasks lost 865 s of Eye work).
 #    replace_patiently tries again over about 25 s before it gives up.
+#    (2026-11-16, BUILD_LOG 1690; Muse 1877) A save never puts away a pair
+#    file the live concept activation layer still names (still_named): a
+#    save whose book lacked such a concept moved its file aside, and the
+#    next look crashed on it (KeyError, train_chat 2026-11-15/16). Each such
+#    keep is written to kept_named_findings.jsonl beside eye.pt with the
+#    process that saved, so the save that lost the concept can be named.
 #  User intention (Andrew, 2026-09-19):
 #    "Get everything in or place in detailed notes where it does not have a
 #    part".
@@ -88,7 +96,9 @@ from .relations.link import Link
 from .tasks import Tasks
 from .token_concepts import TokenConcepts
 from .space_pair import SpacePair
-from .held_small.door import has_beside, has_home, keep_beside, keep_home, read_beside, read_home
+from .pair_sizes import noted_when_kept  # Intention (BUILD_LOG 2452): a saved pair's size noted beside it.
+from .held_small.door import (has_beside, has_home, keep_beside_only, keep_home_only, kept_beside, read_beside,
+                               read_home, stamp_beside)
 
 # Intention: the ending a file has while it is being written, before it is moved into place.
 TEMPORARY = ".tmp"
@@ -191,10 +201,15 @@ def kept(eye, apart: bool = False) -> dict:
         "hidden_made": eye.concepts.hidden_made,
         "synthetic_made": eye.concepts.synthetic_made,
         "picture_scale": eye.concepts.picture_scale.kept(),
-        "actions": {name: {"choices": list(a.choices), "pair": a.pair.kept()}
+        "actions": {name: {"choices": list(a.choices), "pair": a.pair.kept(), "kind": a.kind, "place": a.place}
                     for name, a in eye.actions.pairs.items()},
+        # Intention (BUILD_LOG 2279): the master's order of the action side, and how many hidden action-side
+        # networks were made (their names are numbered).
+        "master_order": eye.master_order.kept(),
+        "hidden_actions_made": eye.actions.hidden_made,
         "concept_activation": _layer_kept(eye.concept_activation, "concept_activation", apart),
         "action_activation": _layer_kept(eye.action_activation, "action_activation", apart),
+        "activation_nodes": _nodes_kept(eye, apart),
         "prime": _prime_kept(eye.prime),
         "action_prime": _prime_kept(eye.action_prime),
         "concept_dependencies": [[a, b, w] for (a, b), w in eye.concept_dependencies.weights.items()],
@@ -347,12 +362,18 @@ def restored(saved: dict, device: str = "", folder=None):
     eye.concepts.hidden_made = int(saved["hidden_made"])
     eye.concepts.synthetic_made = int(saved.get("synthetic_made", 0))
     for name, a in saved["actions"].items():
-        eye.actions.pairs[name] = ActionPair(name, list(a["choices"]), PopPair.restore(a["pair"], device))
+        eye.actions.pairs[name] = ActionPair(name, list(a["choices"]), PopPair.restore(a["pair"], device), None,
+                                             str(a.get("kind", "action")), a.get("place"))
+    eye.actions.hidden_made = int(saved.get("hidden_actions_made", 0))
+    from .master_order import MasterOrder
+    eye.master_order = MasterOrder.restore(saved.get("master_order"))
+    eye.action_cycle.master_order = eye.master_order
     for layer, key in ((eye.concept_activation, "concept_activation"),
                        (eye.action_activation, "action_activation")):
         whole = _whole(saved[key], device, folder)
         if whole is not None:
             layer.pair = PopPair.restore(whole, device)
+    _nodes_back(eye, saved, device, folder)
     _prime_back(eye.prime, saved["prime"])
     if "action_prime" in saved and eye.action_prime is not eye.prime:
         _prime_back(eye.action_prime, saved["action_prime"])
@@ -363,6 +384,10 @@ def restored(saved: dict, device: str = "", folder=None):
     # grows them from its next cascades.
     eye.concept_relations = RelationBook.restore(saved.get("concept_relations"), device)
     eye.action_relations = RelationBook.restore(saved.get("action_relations"), device)
+    # Intention (BUILD_LOG 2292): the action side's relations are of the action side's own networks. The concept
+    # names that came into them between BUILD_LOG 2253 and 2279 are let go from memory here (the save on disk is not
+    # touched; the next save keeps the smaller book).
+    eye.action_relations.only(eye.actions.pairs)
     eye.concept_hierarchy = Hierarchy.restore(saved.get("concept_hierarchy"), "concepts")
     eye.action_hierarchy = Hierarchy.restore(saved.get("action_hierarchy"), "actions")
     eye.concept_link = Link.restore(saved.get("concept_link"))
@@ -456,6 +481,7 @@ def _lazy(eye, folder: Path, name: str, concept, device: str):
     """
     path = folder / pair_file(name)
 
+    # Intention: read one pair back from its own file or the tensor book, after room is made on the card.
     def load():
         # Intention (Andrew, 2026-11-03: "the eye should be using all of its parts one at a time"; BUILD_LOG 1154):
         # the parts the last look or lesson used, and nothing holds now, go before another is read.
@@ -472,9 +498,17 @@ def _lazy(eye, folder: Path, name: str, concept, device: str):
                 saved = torch.load(path, weights_only=False, map_location=where_to_load(device))
             else:
                 ROOM["read_from_book"] = ROOM.get("read_from_book", 0) + 1
-            return PopPair.restore(saved, device)
+            pair = PopPair.restore(saved, device)
+            # Intention (BUILD_LOG 2421): what was just read IS what is kept - its fingerprint is the record of what was
+            # written, so a save writes this pair again only if it changes after now (eye/pair_baseline.py).
+            from .pair_baseline import note_read_back
+            note_read_back(eye, name, saved)
+            return pair
         return PopPair(f"{concept.kind}:{concept.name}", [IS, IS_NOT], VECTOR,
                        device, width=CONCEPT_INPUT)
+    # Intention (BUILD_LOG 2240): the deferred load says which file it reads, so the pair can be sized from its note
+    # (eye/pair_sizes.py) without being read back.
+    load.path = path
     return load
 
 
@@ -514,7 +548,7 @@ def _private_bytes():
         import psutil
         info = psutil.Process().memory_info()
         return int(getattr(info, "private", 0) or info.rss)
-    except Exception:
+    except Exception:  # the next way of reading memory is tried; None only when no way can say
         pass
     try:
         import ctypes
@@ -536,7 +570,7 @@ def _private_bytes():
         kernel32.K32GetProcessMemoryInfo.restype = wintypes.BOOL
         if kernel32.K32GetProcessMemoryInfo(kernel32.GetCurrentProcess(), ctypes.byref(counters), counters.cb):
             return int(counters.PrivateUsage)
-    except Exception:
+    except Exception:  # the next way of reading memory is tried; None only when no way can say
         pass
     try:
         with open("/proc/self/statm") as statm:
@@ -554,7 +588,7 @@ def _machine_bytes():
     try:
         import psutil
         return int(psutil.virtual_memory().total)
-    except Exception:
+    except Exception:  # the next way of reading memory is tried; None only when no way can say
         pass
     try:
         import ctypes
@@ -570,7 +604,7 @@ def _machine_bytes():
         status.dwLength = ctypes.sizeof(Status)
         if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
             return int(status.ullTotalPhys)
-    except Exception:
+    except Exception:  # the next way of reading memory is tried; None only when no way can say
         pass
     try:
         return int(os.sysconf("SC_PHYS_PAGES") * os.sysconf("SC_PAGE_SIZE"))
@@ -654,13 +688,12 @@ def release(eye, folder: Path, name: str, device: str) -> None:
         written = eye.written = {}
     target = Path(folder) / pair_file(name)
     now = _fingerprint(pair)
-    if written.get(name) != now or not target.is_file():
+    if written.get(name) != now or not kept_beside(target):
         target.parent.mkdir(parents=True, exist_ok=True)
-        temporary = target.with_name(target.name + ".tmp")
-        data = pair.kept()
-        torch.save(data, temporary)
-        replace_patiently(temporary, target)
-        keep_beside(target, data)  # Intention (BUILD_LOG 1547): the same pair kept small beside its file.
+        # Intention (Andrew 2026-11-21 19:10, "then do so"): the pair is kept only in its small form - the book is the
+        # copy, no file is written (eye/held_small/door.py keep_only).
+        keep_beside_only(target, pair.kept())
+        noted_when_kept(target, pair)  # Intention (BUILD_LOG 2452): its size noted now, so sizing need not read it back.
         written[name] = now
         ROOM["written_on_leaving"] += 1  # Intention: counted (build log 321).
     object.__setattr__(concept, "pair", None)
@@ -757,6 +790,7 @@ def make_room(eye, folder: Path, device: str, measure=None, own=None) -> list:
         if not resident:
             break
         name = min(resident)[1]
+        size = pair_bytes(eye.concepts.pairs[name].peek_pair())  # Intention: measured before it goes
         release(eye, folder, name, device)
         gone.append(name)
         ROOM["let_go"] += 1  # Intention: counted (build log 321).
@@ -766,7 +800,7 @@ def make_room(eye, folder: Path, device: str, measure=None, own=None) -> list:
         if after is None or after[0] >= held[0]:
             ROOM["no_drop"] += 1  # Intention: a release that gave nothing back (build log 322).
             if own is not None:
-                _remember_nothing(eye, own, Path(folder) / pair_file(name))
+                _remember_nothing(eye, own, size)
             break
         ROOM["freed_kb"] += (held[0] - after[0]) // 1024  # Intention: what it gave back (build log 322).
         eye.room_gave_nothing = None  # Intention: a release that gave back clears the note (BUILD_LOG 1470).
@@ -787,17 +821,42 @@ def own_held(device: str):
     return held[0] if held is not None else _private_bytes()
 
 
-def _remember_nothing(eye, own, released: Path) -> None:
+def tensor_bytes(thing, seen=None) -> int:
+    """Intention (2026-11-22: pairs have no file any more, so a file's size can no longer stand for a pair's): the bytes
+    of every distinct tensor a kept pair holds - what letting the pair go can give back at most. A tensor held twice
+    is counted once."""
+    seen = set() if seen is None else seen
+    if torch.is_tensor(thing):
+        key = (thing.device.type, thing.untyped_storage().data_ptr()) if thing.numel() else id(thing)
+        if key in seen:
+            return 0
+        seen.add(key)
+        return int(thing.numel()) * int(thing.element_size())
+    if isinstance(thing, dict):
+        return sum(tensor_bytes(v, seen) for v in thing.values())
+    if isinstance(thing, (list, tuple, deque)):
+        return sum(tensor_bytes(v, seen) for v in thing)
+    return 0
+
+
+def pair_bytes(pair) -> int:
+    """Intention: the bytes a held pair's tensors take (tensor_bytes of what it keeps); 0 for a thing that keeps none."""
+    kept = getattr(pair, "kept", None)
+    return tensor_bytes(kept()) if callable(kept) else 0
+
+
+def _remember_nothing(eye, own, size: int) -> None:
     """Notes, on the Eye, this process's holding when a pass gave nothing back and the size of the pair it let go.
 
     Intention (2026-11-09, BUILD_LOG 1470): the measured size of the pair let
-    go (its file) is how much this process must grow before a release could
-    give back more than this one did; no number is set here. With no file
-    there is no measured size, so nothing is noted.
+    go is how much this process must grow before a release could give back
+    more than this one did; no number is set here. 2026-11-22: the size is
+    the pair's own tensors, measured before it went (tensor_bytes) - pairs
+    have no file any more. A pair holding nothing gives no note.
     """
-    if not released.is_file():
-        return  # Intention: no file, no measured size, so no note; the next pass tries again.
-    eye.room_gave_nothing = {"own": own(), "pair": released.stat().st_size}
+    if size <= 0:
+        return  # Intention: nothing measured, so no note; the next pass tries again.
+    eye.room_gave_nothing = {"own": own(), "pair": int(size)}
 
 
 def _spared(eye, own) -> bool:
@@ -842,7 +901,10 @@ def pair_file(name: str) -> str:
 
 
 def _fingerprint(pair) -> tuple:
-    """Intention: save after learning or helper resets; skip unchanged pairs. Not an identity proof."""
+    """Intention: save after learning or helper resets; skip unchanged pairs. Not an identity proof. A part that says
+    its own (the activation nodes, BUILD_LOG 2253) is asked."""
+    if hasattr(pair, "fingerprint"):
+        return pair.fingerprint()
     return (pair.normal.batches, pair.inverse.batches, pair.seen, tuple(pair.classes), len(pair.set_aside),
             getattr(pair.normal, "checkpoint_revision", 0),
             getattr(pair.inverse, "checkpoint_revision", 0))
@@ -852,7 +914,9 @@ def _fingerprint(pair) -> tuple:
 # each is kept under (#128).
 APART = {"master": "master.pt",
          "concept_activation": "concept_activation.pt",
-         "action_activation": "action_activation.pt"}
+         "action_activation": "action_activation.pt",
+         # Intention (BUILD_LOG 2253): every pair's own detached activation node, both sides (activation.NodeStore).
+         "activation_nodes": "activation_nodes.pt"}
 
 
 def _layer_kept(layer, key: str, apart: bool):
@@ -860,6 +924,32 @@ def _layer_kept(layer, key: str, apart: bool):
     if layer.pair is None:
         return None
     return {"apart_file": APART[key]} if apart else layer.pair.kept()
+
+
+def _nodes_kept(eye, apart: bool):
+    """Intention (BUILD_LOG 2253): the pairs' detached activation nodes - inline, by file, or nothing when there are
+    none."""
+    store = getattr(eye, "activation_nodes", None)
+    if store is None or not len(store):
+        return None
+    return {"apart_file": APART["activation_nodes"]} if apart else store.kept()
+
+
+def _nodes_back(eye, saved: dict, device: str, folder) -> None:
+    """Intention (BUILD_LOG 2253): the nodes read back into the one store both sides share; each side told its own
+    pairs; a pair with no node yet (an Eye saved before the nodes) gets one, decided by the old layer (its teacher)
+    until it is taught or agrees."""
+    from .activation import NodeStore
+    whole = _whole(saved.get("activation_nodes"), device, folder)
+    store = NodeStore.restore(whole, device) if whole is not None else eye.activation_nodes
+    eye.activation_nodes = store
+    for side, names in ((eye.concept_activation, list(eye.concepts.pairs)),
+                        (eye.action_activation, list(eye.actions.pairs))):
+        side.store = store
+        side.own = []
+        for name in names:
+            store.add(name)
+            side.own.append(str(name))
 
 
 def _whole(kept, device: str, folder):
@@ -880,6 +970,9 @@ def _apart(eye) -> dict:
                        ("action_activation", eye.action_activation)):
         if layer.pair is not None:
             parts[key] = (layer.pair, lambda p=layer.pair: p.kept())
+    store = getattr(eye, "activation_nodes", None)
+    if store is not None and len(store):
+        parts["activation_nodes"] = (store, store.kept)
     return parts
 
 
@@ -898,6 +991,41 @@ def put_away(leftover: Path, into: Path) -> None:
         pass
 
 
+KEPT_NAMED = "kept_named_findings.jsonl"
+
+
+def still_named(eye) -> dict:
+    """Intention (Muse 1877, BUILD_LOG 1690): {pair file: name} for every pair the live concept activation layer still
+    names (not rest, not retired) — a file the live system still uses is never put away by a save."""
+    from .activation import REST
+    layer = getattr(eye, "concept_activation", None)
+    pair = getattr(layer, "pair", None)
+    if pair is None and not getattr(layer, "own", None):
+        return {}
+    retired = set(getattr(layer, "retired", ()) or ())
+    names = list(pair.classes if pair is not None else []) + list(getattr(layer, "own", ()) or ())   # 2253: and every pair with a node
+    return {pair_file(n): str(n) for n in names if n != REST and n not in retired}
+
+
+def note_kept_named(home: Path, name: str, file_name: str, book_pairs: int | None = None,
+                    named_live: int | None = None) -> None:
+    """Intention (BUILD_LOG 1690): one line for a pair file kept only because the activation layer names it while the
+    book lacks it — with this process's id and command, so the save that lost the concept can be named. Never raises.
+    Intention (Muse 1879, BUILD_LOG 1692): the line also carries the book's size at save time (book_pairs: how many
+    pairs the saving book held; named_live: how many the activation layer named), because one command can save a
+    full book one time and a short book the next — the size says whether this was the short save."""
+    import json
+    line = {"time": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "name": str(name), "file": str(file_name),
+            "pid": os.getpid(), "argv": [str(a) for a in sys.argv[:6]],
+            "book_pairs": book_pairs, "named_live": named_live,
+            "why": "book lacks this concept; activation layer still names it; file kept, not put away"}
+    try:
+        with open(Path(home) / KEPT_NAMED, "a", encoding="utf-8") as out:
+            out.write(json.dumps(line) + "\n")
+    except OSError:  # fault: ok - the finding is a record; the save itself goes on
+        pass
+
+
 def save(eye, path) -> None:
     """The whole Eye: its own file, and each concept pair in its own file beside it.
 
@@ -911,35 +1039,53 @@ def save(eye, path) -> None:
     folder = path.parent / PAIRS
     folder.mkdir(parents=True, exist_ok=True)
     written = getattr(eye, "written", {})
+    # Intention (BUILD_LOG 2422; Muse 2706): how many concept pairs this save wrote, for the save's own line.
+    eye.pairs_written_last_save = 0
+    # Intention (BUILD_LOG 2531; Codex 738 via Muse 2931): this save's stages and counts, measured as it runs.
+    from .save_inside import SaveInside
+    inside = SaveInside()
     for name, c in eye.concepts.pairs.items():
         target = folder / pair_file(name)
         pair = c.peek_pair()
         # An untouched lazy model keeps its existing checkpoint byte-for-byte,
         # or stays an absent (never-used) part. Saving the Eye must not wake it.
         if pair is None:
+            inside.count("pairs_lazy")
             continue
+        inside.count("pairs_seen")
         now = _fingerprint(pair)
-        if written.get(name) != now or not target.is_file():
-            temporary = target.with_name(target.name + ".tmp")
-            data = pair.kept()
-            torch.save(data, temporary)
-            replace_patiently(temporary, target)
-            keep_beside(target, data)  # Intention (BUILD_LOG 1547): the same pair kept small beside its file.
+        if written.get(name) != now or not kept_beside(target):
+            keep_beside_only(target, pair.kept())  # Intention (2026-11-21): kept only small - the book is the copy.
+            noted_when_kept(target, pair)  # Intention (BUILD_LOG 2452): its size noted now, not read back to be sized.
             written[name] = now
+            eye.pairs_written_last_save += 1
+            inside.count("pairs_written")
+    inside.mark("pairs")
     # Intention: the master and the activation layers, each written only when
     # it has learned since it was last written (#128).
+    # Intention (BUILD_LOG 1984; Codex-527..530, train_eye 19520): a part's file another process wrote since this one
+    # last wrote it is not this Eye's any more, so it is written again with the eye.pt that goes beside it. Before,
+    # an unchanged fingerprint skipped the write and this process's eye.pt (with its new concepts) went beside the
+    # other process's activation layer (without them): 55 concepts in the book the layer could not teach.
+    on_disk = getattr(eye, "written_stamps", {})
     for key, (pair, as_data) in _apart(eye).items():
         target = folder / APART[key]
         now = _fingerprint(pair)
-        if written.get(key) != now or not target.is_file():
-            temporary = target.with_name(target.name + ".tmp")
-            data = as_data()
-            torch.save(data, temporary)
-            replace_patiently(temporary, target)
-            keep_beside(target, data)  # Intention (BUILD_LOG 1570): the master and the activation layers kept small too.
+        inside.count("apart_seen")
+        if written.get(key) != now or not kept_beside(target) or on_disk.get(key) != stamp_beside(target):
+            keep_beside_only(target, as_data())  # Intention (2026-11-21): the master and activation layers kept only small.
             written[key] = now
+            on_disk[key] = stamp_beside(target)
+            inside.count("apart_written")
+    eye.written_stamps = on_disk
+    inside.mark("apart")
     named = {pair_file(n) for n in eye.concepts.pairs} | set(APART.values())
+    live = still_named(eye)  # Intention (BUILD_LOG 1690): what the live activation layer names stays where it is.
     for leftover in folder.glob("*.pt"):
+        if leftover.name in live and leftover.name not in named:
+            note_kept_named(path.parent, live[leftover.name], leftover.name,
+                            book_pairs=len(eye.concepts.pairs), named_live=len(live))
+            continue
         if leftover.name not in named:
             # Intention: A FILE THAT WILL NOT GO IS NOT WORTH LOSING THE SAVE
             # OVER (#128). Tidying up belongs to saving, but it is the least
@@ -950,11 +1096,18 @@ def save(eye, path) -> None:
                    if n in eye.concepts.pairs or n in APART}
     # Intention (Andrew 2026-11-12 09:49: "ok now for the models all of them"; BUILD_LOG 1570): the Eye's own file is
     # kept small beside it, in the same book as its pairs.
+    inside.mark("tidy")
     whole = kept(eye, apart=True)
-    torch.save(whole, str(path))
-    # the warp's Eye hands a temporary name and moves the file into place after (eye/warp_eye.py _atomic): the small
-    # form is kept under the name the file will have, stamped with what was just written
-    keep_home(path, whole, path.with_name(path.name[:-len(TEMPORARY)]) if path.name.endswith(TEMPORARY) else None)
+    inside.mark("kept")
+    # Intention (2026-11-21): the Eye's own file kept only small, in the same book as its pairs - no file is written.
+    # A caller that still hands a temporary name has it kept under the name the file would have had.
+    home = keep_home_only(path, whole, path.with_name(path.name[:-len(TEMPORARY)]) if path.name.endswith(TEMPORARY) else None)
+    inside.mark("home")
+    eye.save_inside_last = inside.kept()  # Intention (BUILD_LOG 2531): read by WarpEye._write_all for the save line.
+    # Intention (BUILD_LOG 2536; Codex 742 via Muse 2944): the inside of "home" - write, read_back, let_go seconds and
+    # the small form's bytes - on the same line, so the dominant stage is split before any change is picked.
+    if isinstance(home, dict):
+        eye.save_inside_last["home_parts"] = dict(home)
 
 
 def save_pairs(eye, path, names) -> list:
@@ -971,11 +1124,8 @@ def save_pairs(eye, path, names) -> list:
         if pair is None:
             continue
         target = folder / pair_file(name)
-        temporary = target.with_name(target.name + ".tmp")
-        data = pair.kept()
-        torch.save(data, temporary)
-        replace_patiently(temporary, target)
-        keep_beside(target, data)  # Intention (BUILD_LOG 1547): the same pair kept small beside its file.
+        keep_beside_only(target, pair.kept())  # Intention (2026-11-21): kept only small - the book is the copy.
+        noted_when_kept(target, pair)  # Intention (BUILD_LOG 2452): its size noted now, not read back to be sized.
         written[name] = _fingerprint(pair)
         done.append(name)
     eye.written = written
@@ -998,5 +1148,58 @@ def load(path, device: str = ""):
     # The pair files are the authoritative saved copies.  Unknown baselines
     # make a resident (and potentially trained) pair get written once; lazy
     # pairs remain untouched and need no restore merely to establish a hash.
+    # Intention (BUILD_LOG 2421): a lazy pair takes its baseline when it is read back (_lazy.load, pair_baseline.py).
     eye.written = {n: None for n in eye.concepts.pairs}
+    rejoin_unnamed(eye, path.parent)
     return eye
+
+
+def file_stamp(target: Path) -> tuple | None:
+    """Intention (BUILD_LOG 1984): a file's size and change time, so a save can tell another writer has been there."""
+    try:
+        seen = Path(target).stat()
+    except OSError:  # fault: ok - no file has no stamp; a save then writes it, a record line says none
+        return None
+    return (seen.st_size, seen.st_mtime_ns)
+
+
+REJOINED = "activation_rejoined.jsonl"
+
+
+def rejoin_unnamed(eye, home: Path) -> list:
+    """Every concept in the book that the concept activation layer has no place for, joined to it, and written down.
+
+    Intention (BUILD_LOG 1984; train_eye 19520, Codex-527..530): a concept the layer cannot name can never be taught
+    (PopPair.index raised ValueError on 'decide: give_update_test_coding_rules: give', 55 such names in the saved
+    Eye). Joining widens the layer: every place and weight it already has is kept; the joined names start fresh
+    there, as a concept does when it is first defined. One line per load that joined any, with this process's id,
+    the book's and the layer's sizes, and the layer file's size and time - the registration record of where the
+    mismatch was met. Never raises.
+    """
+    layer = getattr(eye, "concept_activation", None)
+    if layer is None:
+        return []
+    # Intention (BUILD_LOG 2253): with detached nodes, the side's own list is what it has a place for.
+    def _names():
+        if hasattr(layer, "own"):
+            return list(layer.own)
+        return list(layer.pair.classes) if layer.pair is not None else []
+    known = set(_names())
+    missing = [str(n) for n in eye.concepts.pairs if str(n) not in known]
+    if not missing:
+        return []
+    before = len(known)
+    for name in missing:
+        layer.join(name)
+    import json
+    stamp = stamp_beside(Path(home) / PAIRS / APART["concept_activation"])   # 2026-11-21: from its small form when it has no file
+    line = {"time": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "pid": os.getpid(),
+            "argv": [str(a) for a in sys.argv[:6]], "book_pairs": len(eye.concepts.pairs),
+            "layer_classes_before": before, "layer_classes_after": len(_names()),
+            "layer_file": (list(stamp) if isinstance(stamp, tuple) else stamp.hex()) if stamp else None, "joined": missing}
+    try:
+        with open(Path(home) / REJOINED, "a", encoding="utf-8") as out:
+            out.write(json.dumps(line) + "\n")
+    except OSError:  # fault: ok - the finding is a record; the load itself goes on
+        pass
+    return missing

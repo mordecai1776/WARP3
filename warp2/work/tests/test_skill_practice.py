@@ -1,7 +1,7 @@
-# WARP2/warp2/work/tests/test_skill_practice.py
+# WARP3/warp2/work/tests/test_skill_practice.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/tests/test_skill_practice.py
+#  Pathway   : WARP3/warp2/work/tests/test_skill_practice.py
 #  Used by   : pytest.
 #  Uses      : warp2/work/{loop,queue,sources,truth}.py, warp2/train/{bible,
 #              proving}.py, warp2/store/store.py.

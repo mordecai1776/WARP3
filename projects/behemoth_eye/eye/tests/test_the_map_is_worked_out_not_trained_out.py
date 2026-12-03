@@ -1,4 +1,4 @@
-# WARP2/projects/behemoth_eye/eye/tests/test_the_map_is_worked_out_not_trained_out.py
+# WARP3/projects/behemoth_eye/eye/tests/test_the_map_is_worked_out_not_trained_out.py
 #
 # Intention (Andrew, 2026-11-08 14:55 / 15:03): tensegrity's map - what training
 # each unit does to every example - is worked out on copies of the weights (the

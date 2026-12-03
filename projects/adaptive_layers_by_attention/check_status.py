@@ -1,5 +1,5 @@
-# WARP2/projects/adaptive_layers_by_attention/check_status.py
-# Pathway   : WARP2/projects/adaptive_layers_by_attention/check_status.py
+# WARP3/projects/adaptive_layers_by_attention/check_status.py
+# Pathway   : WARP3/projects/adaptive_layers_by_attention/check_status.py
 # Used by   :
 # Uses      :
 # Description: A status checker that parses analysis data to report coverage, goals, and score distributions.

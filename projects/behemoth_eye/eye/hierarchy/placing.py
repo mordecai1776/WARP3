@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/hierarchy/placing.py
+# WARP3/projects/behemoth_eye/eye/hierarchy/placing.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/hierarchy/placing.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/hierarchy/placing.py
 #  Used by   : eye/hierarchy/hierarchy.py (after every build), eye/tests/
 #              test_hierarchy.py.
 #  Uses      : eye/dependencies.py (what each pair fired on top of, and how

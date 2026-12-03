@@ -1,11 +1,12 @@
-# WARP2/warp2/store/overgraph.py
+# WARP3/warp2/store/overgraph.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/store/overgraph.py
+#  Pathway   : WARP3/warp2/store/overgraph.py
 #  Used by   : warp2/store/store.py (covers a fact's text as it is asserted);
 #              the loop and any model that searches or wants an overview.
 #  Uses      : warp2/store/store.py (the one door — the overgraph is ordinary
-#              facts), warp2/settings.py; stdlib re.
+#              facts; has_key asks whether an edge stands), warp2/store/schema.py
+#              (fact_key), warp2/settings.py; stdlib re.
 #  Description:
 #    The semantic layer over the exact data. Distils each thing into short
 #    phrases and single words, so the store can be searched by the words a
@@ -39,22 +40,23 @@ from __future__ import annotations
 import re
 
 from warp2.settings import number
+from warp2.tags import worth
 
 # How many phrases one thing may contribute. A bound, not a guess about
 # language: a thing described in forty phrases is not being summarised.
-MAX_PHRASES = number("WARP2_OVERGRAPH_MAX_PHRASES", 8, minimum=1)
+MAX_PHRASES = number("WARP3_OVERGRAPH_MAX_PHRASES", 8, minimum=1)
 
 # The longest a phrase may be, in words. Two and three words are what people
 # repeat ("dashboard composer", "connection spanning selector"); longer strings
 # are sentences, and sentences do not recur.
-PHRASE_WORDS = number("WARP2_OVERGRAPH_PHRASE_WORDS", 3, minimum=2)
+PHRASE_WORDS = number("WARP3_OVERGRAPH_PHRASE_WORDS", 3, minimum=2)
 
 # How many edges one refinement may retire before it leaves the rest for the
 # next pass. A bound on the WORK, not on the sweep: the scan always completes,
 # so "is it finished" stays answerable, and only the writing is rationed. At
 # the fact lane's measured 51 ms per append this is about 26 seconds, which
 # sits inside the refinement's own measured budget instead of redefining it.
-RETIRE_PER_PASS = number("WARP2_RETIRE_PER_PASS", 500, minimum=1)
+RETIRE_PER_PASS = number("WARP3_RETIRE_PER_PASS", 500, minimum=1)
 
 # What any one refinement may WRITE in a single pass. The same bound and the
 # same reason as RETIRE_PER_PASS: on this OneDrive tree an append to the fact
@@ -63,11 +65,15 @@ RETIRE_PER_PASS = number("WARP2_RETIRE_PER_PASS", 500, minimum=1)
 # drags every later deadline up with it. Measured 2026-09-04 on the live
 # record: the scans cost 0.05s and `things_of` 0.4ms each — the scan is cheap
 # and stays unbounded, exactly as it does above. It is the writing that bites.
-REFINE_PER_PASS = number("WARP2_REFINE_PER_PASS", 500, minimum=1)
+REFINE_PER_PASS = number("WARP3_REFINE_PER_PASS", 500, minimum=1)
 
 # Levels of the layer, as the `kind` attribute a term carries.
 POINT = "point"
 PHRASE = "phrase"
+# Intention (BUILD_LOG 2501): the carriers waiting on a candidate that does not yet use less data than writing
+# its words out. One attribute fact on the candidate, named once here so a writer and a reader cannot spell it
+# apart, and emptied when the term is declared.
+WAITING = "waiting"
 CATEGORY = "category"
 
 # THE LEVELS, AS A SET, BECAUSE `kind` IS NOT THE LAYER'S PRIVATE WORD.
@@ -261,6 +267,13 @@ class Overgraph:
         # the per-fact cost rule broken by the very layer meant to make things
         # cheaper to find.
         self._declared: set = set()
+        # Intention (BUILD_LOG 2501): the candidates not yet worth an address, and their waiting carriers, kept
+        # here so the hot write path asks the store once per candidate and not once per sighting.
+        self._waiting: dict = {}
+        # Intention: how many terms there are, counted from the store and kept; `_how_many_tags` says when it is
+        # counted again, and it is self-scaling rather than on a number anyone chose.
+        self._tags_at = None
+        self._tags_since = 0
         # Intention: THE SAME GUARD, FOR THE EDGES, AND IT WAS MISSING. A
         # term's `kind` and `text` were said once and its DERIVATIONS were said
         # every single time — and `derives` is a relation, not an attribute, so
@@ -285,7 +298,12 @@ class Overgraph:
         if seen in self._edges:
             return False
         self._edges.add(seen)
-        if self.store.current(subject=subject, relation="derives", obj=obj):
+        # Intention (2026-11-22, measured: assemble_webs' catch_up took 3,233 s for 8,511 things): asking
+        # current(subject=tag, ...) read every fact the tag stands under - a web's tag has one for every member - for
+        # each pair. The edge is a fact with no attribute, so its identity key says whether it stands, and the KG
+        # finds a key at once (store.has_key, the check assert_fact makes itself).
+        from warp2.store.schema import fact_key
+        if self.store.has_key(fact_key(subject, "derives", obj, None, None), live=True):
             return False
         self.store.assert_fact(subject, "derives", obj, confidence=confidence)
         return True
@@ -351,6 +369,43 @@ class Overgraph:
             self._declare(point, POINT, word)
         return {"phrases": 0, "points": 0, "tags": 1}
 
+    def _carry_edges(self, subject: str, attr: str, value: object) -> list:
+        """Intention (BUILD_LOG 2227): the (from, to) edges carry() states for one tag, in carry's own order."""
+        if is_term(subject):
+            return []
+        tag = tag_id(attr, value)
+        edges = [(tag, subject)]
+        for word in tokenize(f"{attr} {value}"):
+            if word not in _STOP:
+                edges.append((point_id(word), tag))
+        return edges
+
+    def ahead(self, carries) -> int:
+        """Intention (BUILD_LOG 2227, measured: 6,423 carries took 2,238 s of a 3,972 s assemble_webs, each edge
+        asking the KG alone whether it stands): before a batch of carries (subject, attr, value), ask the KG once
+        which of their edges already stand, and remember those as stated - exactly what _edge would learn one
+        has_key at a time. Nothing is written here; an edge not standing is still checked and stated by carry.
+        A store without the batched question is left to carry's one-at-a-time check. Returns edges learned."""
+        live_keys = getattr(self.store, "live_keys", None)
+        if not callable(live_keys):
+            return 0
+        from warp2.store.schema import fact_key
+        wanted = {}
+        for subject, attr, value in carries:
+            for edge in self._carry_edges(subject, attr, value):
+                if edge not in self._edges:
+                    wanted[fact_key(edge[0], "derives", edge[1], None, None)] = edge
+        # Intention (BUILD_LOG 2229, Codex 591): how many edges this batch asked about, kept for the catch-up's
+        # receipt, so "standing" is read against it (asked - standing = edges the carries go on to state).
+        self.asked_last = len(wanted)
+        if not wanted:
+            return 0
+        standing = live_keys(set(wanted))
+        for key in standing:
+            if key in wanted:
+                self._edges.add(wanted[key])
+        return len(standing)
+
     def _declare(self, term: str, kind: str, text: str) -> None:
         """Intention: write a term's kind and text once ever, skipping it if this run or the store already has
         it.
@@ -361,6 +416,7 @@ class Overgraph:
             self.store.assert_fact(term, "has", attr="kind", value=kind)
             self.store.assert_fact(term, "has", attr="text", value=text)
         self._declared.add(term)
+        self._tags_since += 1
 
     # -- deriving ------------------------------------------------------------
 
@@ -376,15 +432,42 @@ class Overgraph:
         second edge — what a term covers is what you reach by walking
         `derives` from it.
         """
-        report = {"phrases": 0, "points": 0}
+        report = {"phrases": 0, "points": 0, "waiting": 0}
         if is_term(subject):
             # A term is not distilled into more terms; that is how a layer
             # eats itself.
             return report
         for words in phrases_of(text):
             phrase = phrase_id(words)
+            name = " ".join(words)
+            # Intention (Andrew, 2026-12-01: "lets have the min repeat on tags be where it starts to use less
+            # data"; BUILD_LOG 2501): A TERM IS NOT MADE ON ITS FIRST SIGHTING ANY MORE. Until it has as many
+            # carriers as warp2/tags/worth.py says it needs to use less data than writing the words out, it is a
+            # CANDIDATE: one small fact holding who is waiting for it, instead of an edge, a text and a point
+            # for every word. When it reaches the number, it is declared and EVERY carrier that waited gets its
+            # edge then, so nothing that mentioned it early is lost.
+            held = self._waiting_for(phrase, subject)
+            if held is not None and not worth.pays(name, len(held), self._how_many_tags()):
+                # Intention: THE WORDS STILL FIND THE THING. A phrase that does not yet pay is held as a
+                # candidate, but its WORDS are declared and edged straight to the thing - a point is a single
+                # word, so it pays at its second carrier almost always and words recur constantly. So the saving
+                # is the expensive half (99,613 phrase subjects on the live store, most of them said once) and
+                # the reach is kept: a thing mentioned once is still found by any word of it, one hop instead of
+                # two, and `things_of` walks two hops by default either way.
+                report["waiting"] += 1
+                for word in words:
+                    point = point_id(word)
+                    if worth.pays(word, 2, self._how_many_tags()):
+                        self._edge(point, subject)
+                        self._declare(point, POINT, word)
+                        report["points"] += 1
+                continue
+            for carrier in (held or ()):
+                self._edge(phrase, carrier, confidence=confidence)
             self._edge(phrase, subject, confidence=confidence)
-            self._declare(phrase, PHRASE, " ".join(words))
+            self._declare(phrase, PHRASE, name)
+            if held is not None:
+                self._done_waiting(phrase)
             report["phrases"] += 1
             for word in words:
                 point = point_id(word)
@@ -393,9 +476,59 @@ class Overgraph:
                 report["points"] += 1
         return report
 
+    # Intention: the candidate's whole bookkeeping, kept together so the hot write path above reads as one
+    # sentence and the rule can be changed in one place.
+
+    def _waiting_for(self, phrase: str, subject: str):
+        """Intention: the carriers waiting on this candidate, with this one added - or NOTHING when the term is
+        already declared, which is the ordinary case and the one that must cost nothing to answer.
+
+        The waiting list is kept as one attribute fact on the candidate itself, so it survives a restart and so
+        a candidate that never pays leaves one small fact behind instead of a term nobody searches for.
+        """
+        if phrase in self._declared:
+            return None
+        held = self._waiting.get(phrase)
+        if held is None:
+            held = []
+            for row in self.store.current(subject=phrase, attr=WAITING):
+                held = [one for one in str(row.get("value") or "").split("\n") if one]
+            if not held and self.store.current(subject=phrase, attr="kind"):
+                self._declared.add(phrase)
+                return None
+        if subject not in held:
+            held.append(subject)
+        self._waiting[phrase] = held
+        self.store.assert_fact(phrase, "has", attr=WAITING, value="\n".join(held))
+        return held
+
+    def _done_waiting(self, phrase: str) -> None:
+        """Intention: the candidate's waiting list ended once the term is real - the fact is replaced by an empty
+        one rather than removed, because a thing that was waiting and then arrived is history worth keeping."""
+        self._waiting.pop(phrase, None)
+        self.store.assert_fact(phrase, "has", attr=WAITING, value="")
+
+    def _how_many_tags(self) -> int:
+        """Intention: how many terms there are - what naming one of them costs, and so part of what a candidate
+        must repeat to be worth an address.
+
+        It is counted from the store and then kept, and counted again only once as many terms have been declared
+        since as there were then. That is self-scaling and needs no number: the count only matters through its
+        logarithm, so a cache that is never more than twice stale moves the answer by at most one bit.
+        """
+        if self._tags_at is None or self._tags_since >= max(1, self._tags_at):
+            # Intention: counted through `said_values`, which answers {value: how many standing facts say the
+            # kind is it} on the KG's own numbers. `count(attr=..., value=...)` was tried first and answered
+            # ZERO on a store holding 42,263 points and 284,786 phrases - measured 2026-12-01 - which priced
+            # naming a tag at one bit and would have let a two-letter name buy an address it can never repay.
+            held = self.store.said_values("kind")
+            self._tags_at = sum(int(held.get(kind) or 0) for kind in (POINT, PHRASE))
+            self._tags_since = 0
+        return int(self._tags_at)
+
     # -- reading -------------------------------------------------------------
 
-    def things_of(self, term: str, depth: int = 2) -> list:
+    def things_of(self, term: str, depth: int = 2, most: int | None = None) -> list:
         """Everything a term covers, by walking the derivation down.
 
         Intention: two hops by default — point to phrase to thing — so the
@@ -403,9 +536,32 @@ class Overgraph:
         knob because it is one of the things a configuration is allowed to
         differ on, and which value is right is a question for use, not for
         whoever wrote this line.
+
+        Intention (2026-11-22, measured on the PC: the slice's terms part took 254-480 s of a build_context, which
+        read every thing a common word covers as whole rows, only to drop the word for covering too much): with
+        `most`, the walk reads names only and stops once more than `most` things are reached - a caller that drops a
+        term covering more than that gets more than `most` back and drops it, the same; under it, the same list.
         """
-        reached = self.store.related(term, ("derives",), depth=max(1, int(depth)))
-        return sorted({f["object"] for f in reached if not is_term(f["object"])})
+        ends = getattr(self.store, "ends", None)
+        if most is None or not callable(ends):
+            reached = self.store.related(term, ("derives",), depth=max(1, int(depth)))
+            return sorted({f["object"] for f in reached if not is_term(f["object"])})
+        things, seen, ring = set(), {term}, [term]
+        for _step in range(max(1, int(depth))):
+            following = []
+            for node in ring:
+                for other in ends(node, ("derives",)):
+                    if not is_term(other):
+                        things.add(other)
+                        if len(things) > int(most):
+                            return sorted(things)
+                    if other not in seen:
+                        seen.add(other)
+                        following.append(other)
+            ring = following
+            if not ring:
+                break
+        return sorted(things)
 
     def terms_of(self, subject: str) -> list:
         """What this thing is described by — every tag that reaches it.
@@ -649,6 +805,12 @@ class Overgraph:
                 continue
             if covered.get(term):
                 continue
+            # Intention (BUILD_LOG 2509): the retiring gate answers first, here as everywhere. A term's kind is
+            # never a user intention's or a finding's today, so this refuses nothing now - it is asked so that a
+            # kind added later cannot open a hole in the one rule that must not have one.
+            from warp2.store.retiring import may_go
+            if not may_go(self.store, term):
+                continue
             for edge in self.store.current(subject=term):
                 self.store.invalidate(edge["key"], reason="term covers nothing")
                 retired += 1
@@ -689,6 +851,11 @@ class Overgraph:
             term = str(term)
             words = term.split(":", 1)[1].split("-") if ":" in term else []
             if words and all(tokenize(word) for word in words):
+                continue
+            # Intention (BUILD_LOG 2509): and here. The tokenizer disowning a term's words says nothing about
+            # whether the thing is a person's intention or the only place something is written down.
+            from warp2.store.retiring import may_go
+            if not may_go(self.store, term):
                 continue
             # Intention: a term can stand on both ends of its own edge, and
             # invalidating one fact twice would write a second retirement for

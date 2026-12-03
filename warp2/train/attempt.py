@@ -1,7 +1,7 @@
-# WARP2/warp2/train/attempt.py
+# WARP3/warp2/train/attempt.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/train/attempt.py
+#  Pathway   : WARP3/warp2/train/attempt.py
 #  Used by   : warp2/train/bible.py, which is the only thing that reads the
 #              result and turns it into a verdict.
 #  Uses      : warp2/record/children.py (run_watched — the one supervised child
@@ -26,7 +26,7 @@ from warp2.settings import fraction
 
 # How long one skill attempt may run. Short: an example is a few calls, and
 # work that needs longer than this is not showing the skill, it is hanging.
-SECONDS = fraction("WARP2_SKILL_SECONDS", 8.0, minimum=1.0)
+SECONDS = fraction("WARP3_SKILL_SECONDS", 8.0, minimum=1.0)
 
 # Intention: THE ANSWER IS FOUND BY ITS MARKER, NOT BY BEING THE ONLY THING
 # PRINTED. Work under test may print whatever it likes at import time, and a

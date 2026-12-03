@@ -1,7 +1,7 @@
-# WARP2/projects/behemoth_eye/eye/loops.py
+# WARP3/projects/behemoth_eye/eye/loops.py
 #
 # ============================================================================
-#  Pathway   : WARP2/projects/behemoth_eye/eye/loops.py
+#  Pathway   : WARP3/projects/behemoth_eye/eye/loops.py
 #  Used by   : eye/concept_cycle.py, eye/action_cycle.py, eye/errors/
 #              error_activation.py (cascade), eye/picture_head/through.py,
 #              eye/tests/test_loops.py.

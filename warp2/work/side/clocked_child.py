@@ -1,7 +1,7 @@
-# WARP2/warp2/work/side/clocked_child.py
+# WARP3/warp2/work/side/clocked_child.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/work/side/clocked_child.py
+#  Pathway   : WARP3/warp2/work/side/clocked_child.py
 #  Used by   : warp2/work/side/turns.py (_run: every step body that runs in a
 #              child process).
 #  Uses      : projects/behemoth_eye/eye/turn_clock.py (turn).
@@ -31,6 +31,15 @@ class ClockedChild:
         """Intention: the step's own child body, and the seconds its turn was given."""
         self.body = body
         self.seconds = float(seconds)
+
+    @property
+    def child_startup(self):
+        """Intention (BUILD_LOG 2520): preserve the body's recorder through the clock wrapper, if it has one.
+
+        The supervisor stamps the outer callable before spawn; forwarding the same recorder lets the child's
+        own later marks retain that parent boundary. Bodies without startup instrumentation remain unmeasured.
+        """
+        return getattr(self.body, "child_startup", None)
 
     def __call__(self):
         """Intention: the body run inside its turn; what it hands back is handed back as it is."""

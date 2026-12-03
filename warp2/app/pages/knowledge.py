@@ -1,8 +1,8 @@
-# WARP2/warp2/app/pages/knowledge.py
+# WARP3/warp2/app/pages/knowledge.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/app/pages/knowledge.py
-#  Used by   : warp2/app/window.py.
+#  Pathway   : WARP3/warp2/app/pages/knowledge.py
+#  Used by   : warp2/app/lean/parts.py.
 #  Uses      : warp2/app/parts/{page,cards,graph,table,worker,kg_controls,
 #              kg_filter,kg_reads}.py, warp2/app/theme.py,
 #              warp2/tags/{grounding,dehydrate}.py.

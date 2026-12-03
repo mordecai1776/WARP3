@@ -1,7 +1,7 @@
-# WARP2/warp2/causal/discovery.py
+# WARP3/warp2/causal/discovery.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/causal/discovery.py
+#  Pathway   : WARP3/warp2/causal/discovery.py
 #  Used by   : warp2/causal/bridge.py, warp2/causal/evaluate.py, callers.
 #  Uses      : warp2.causal.independence, warp2.causal.site; stdlib itertools, math.
 #  Description:

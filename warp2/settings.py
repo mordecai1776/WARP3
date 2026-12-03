@@ -1,7 +1,7 @@
-# WARP2/warp2/settings.py
+# WARP3/warp2/settings.py
 #
 # ============================================================================
-#  Pathway   : WARP2/warp2/settings.py
+#  Pathway   : WARP3/warp2/settings.py
 #  Used by   : warp2/record/bounds.py, warp2/record/deadline.py, and every
 #              other module that has a number a user may set.
 #  Uses      : stdlib os.
