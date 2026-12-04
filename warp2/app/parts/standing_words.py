@@ -162,7 +162,9 @@ def local_time(stamp, clock_only: bool = False) -> str:
 
 
 # Intention: a local reading time as the watcher writes it ("2026-11-08 16:55:30").
-LOCAL_STAMP = re.compile(r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d")
+# Intention (BUILD_LOG 2591): the fractions of a second are part of the time when they are written - left off, a
+# reading taken half a second in was aged half a second too old (its own test said 60.5 for 60).
+LOCAL_STAMP = re.compile(r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d(?:\.\d+)?")
 
 
 def measured_age(when: str, now: float):

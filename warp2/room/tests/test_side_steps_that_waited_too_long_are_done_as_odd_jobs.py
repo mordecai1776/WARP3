@@ -39,7 +39,9 @@ def test_the_side_steps_are_on_the_list_between_the_transfer_and_the_mines():
     assert names[0] == "transfer"
     assert names[-5:] == ["take_out_old_evidence", "the_old_vault", "dig_the_lab", "dig_the_compression",
                           "dig_the_mine"]
-    assert set(names[1:-5]) == set(BODIES)
+    # BUILD_LOG 2591: the owed read-back of the Eye's book stands right after the side steps.
+    assert names[-6] == "eye_book_readback"
+    assert set(names[1:-6]) == set(BODIES)
 
 
 def test_a_step_has_work_only_when_it_has_waited_longer_than_the_others_do(tmp_path):
@@ -84,6 +86,9 @@ def test_a_job_higher_on_the_list_with_work_makes_the_running_one_stop(tmp_path)
     assert look(tmp_path, room, **how)["job"] == "low"
     assert look(tmp_path, room, **how)["did"] == "running"
     top.has_work = True
+    # (BUILD_LOG 2585) and the running job is past starting: it has said a line of its own since it took the slot
+    with (room_folder(tmp_path) / "odd_job_low.log").open("a", encoding="utf-8") as log:
+        log.write("odd job low: started in spare memory\nkept a piece\n")
     assert look(tmp_path, room, **how)["did"] == "asked to stop" and Slot(tmp_path).stop_asked()
 
 
@@ -102,9 +107,14 @@ def _here(state, turns: dict) -> None:
 # Intention (BUILD_LOG 2538): the steps that need only the state folder - what these two tests are about - and the
 # store steps added beside them, here just done and with nothing left, so they stand aside.
 STATE_ONLY = ("dehydrate_what_is_not", "find_what_needs_tags", "keep_in_the_pieces_book")
-STORE_STEPS_JUST_DONE = {"write_the_warps_own_notes": 995.0, "combine_the_layers": 995.0, "keep_papers_whole": 995.0}
+# (2026-12-03) and the Eye's book kept compressed: just done, and nothing left - no tensor made smaller, no room
+# given back, less room than tensors.
+STORE_STEPS_JUST_DONE = {"write_the_warps_own_notes": 995.0, "combine_the_layers": 995.0, "keep_papers_whole": 995.0,
+                         "keep_eye_book_small": 995.0}
 STORE_STEPS_NOTHING_LEFT = {"write_the_warps_own_notes": {"still_unread": 0},
-                            "combine_the_layers": {"groups_still_waiting": 0}, "keep_papers_whole": {"wrote": 0}}
+                            "combine_the_layers": {"groups_still_waiting": 0}, "keep_papers_whole": {"wrote": 0},
+                            "keep_eye_book_small": {"made_smaller": 0, "room_given_back": 0, "room_after": 1,
+                                                    "tensor_bytes": 2}}
 
 
 def test_a_step_that_said_more_is_left_has_work_when_it_has_gone_longest_without_a_turn(tmp_path):
@@ -284,3 +294,14 @@ def test_a_step_with_more_left_is_not_held_back_by_an_older_one_with_nothing_lef
                      "find_what_needs_tags": {"finished": False}, **STORE_STEPS_NOTHING_LEFT})
     waits = {verb: SideStepJob(verb, clock).waits(tmp_path) for verb in STATE_ONLY}
     assert waits == {"dehydrate_what_is_not": True, "find_what_needs_tags": False, "keep_in_the_pieces_book": False}
+
+
+def test_the_eyes_book_is_kept_compressed_as_an_odd_job_while_it_has_more_to_do():
+    """2026-12-03: the book the Eye runs from stood uncompressed because its step had 23 turns in ten days."""
+    from warp2.room.side_step_jobs import more_left
+    assert "keep_eye_book_small" in BODIES
+    assert more_left("keep_eye_book_small", {"made_smaller": 3, "room_after": 1, "tensor_bytes": 2})
+    assert more_left("keep_eye_book_small", {"made_smaller": 0, "room_given_back": 5, "room_after": 1, "tensor_bytes": 2})
+    assert more_left("keep_eye_book_small", {"made_smaller": 0, "room_given_back": 0, "room_after": 9, "tensor_bytes": 2})
+    assert not more_left("keep_eye_book_small", {"made_smaller": 0, "room_given_back": 0, "room_after": 1, "tensor_bytes": 2})
+    assert more_left("keep_eye_book_small", None), "no answer yet: it is given its turn to find out"

@@ -10,7 +10,9 @@
 #    no model; a note is as sure as what it says; the second layer has a note for each thing several sources point
 #    at, made from their combined parts; the layer beyond combines the notes that stand on data in common; an
 #    inference one note makes that another proves becomes proven in the note over them; and it stops by itself.
-#  User intention (Andrew, 2026-12-02 15:01, 15:14).
+#    2026-12-03: a turn that ends while the groups are being found still writes the first note it read for, and
+#    the notes are read once a turn (two live turns that day read for 330 s and 359 s and wrote nothing).
+#  User intention (Andrew, 2026-12-02 15:01, 15:14). (2026-12-03 16:03): "anything we can do to make thing better".
 # ============================================================================
 """The warp builds its own layers of notes, with its own tools."""
 from __future__ import annotations
@@ -111,5 +113,77 @@ def test_the_receipt_names_what_the_turn_read(tmp_path):
         assert said["read_from"] == "finding:1" and said["read_to"] == "finding:3"
         assert said["a_note"] == notes.name_for("finding:1", own_notes.BY)
         assert notes.about(store, said["a_note"]) == ["finding:1"]
+    finally:
+        store.close()
+
+
+def _readings(monkeypatch) -> list:
+    """Intention: every whole reading of the notes made from here on, counted."""
+    made, real = [], combine.Web
+
+    def counted(store):
+        made.append(1)
+        return real(store)
+
+    monkeypatch.setattr(combine, "Web", counted)
+    return made
+
+
+def test_a_turn_that_ends_during_the_reading_still_writes_the_note_it_read_for(tmp_path, monkeypatch):
+    store = a_store(tmp_path)
+    try:
+        filled(store)
+        shared = SimpleNamespace(root=".", state=str(tmp_path), loop=SimpleNamespace(store=store), tell=lambda s: None)
+        KgOwnNotesStep(shared).body()
+        monkeypatch.setattr("warp2.work.side.kg_notes.out_of_turn", lambda: True)
+        made = _readings(monkeypatch)
+        up = KgCombineStep(shared)
+        said = up.body()
+        # Intention: two groups were found; the turn was over before the first write. One is written, one is left,
+        # and the one left is known from the same reading.
+        assert said["wrote"] == 1 and said["groups_still_waiting"] == 1 and up.behind()
+        assert len(made) == 1, "the notes were read once"
+        again = up.body()
+        # Intention: the other group of that same reading is written by the next turn, with no reading at all.
+        assert again["wrote"] == 1 and again["groups_still_waiting"] == 1 and len(made) == 1
+        monkeypatch.setattr("warp2.work.side.kg_notes.out_of_turn", lambda: False)
+        assert up.body()["wrote"] == 1 and len(made) == 2          # the layer above, from a new reading
+        assert up.body()["wrote"] == 0 and not up.behind()
+    finally:
+        store.close()
+
+
+def test_a_turn_with_nothing_to_combine_reads_once_and_has_nothing_waiting(tmp_path, monkeypatch):
+    store = a_store(tmp_path)
+    try:
+        shared = SimpleNamespace(root=".", state=str(tmp_path), loop=SimpleNamespace(store=store), tell=lambda s: None)
+        made = _readings(monkeypatch)
+        up = KgCombineStep(shared)
+        said = up.body()
+        assert said["wrote"] == 0 and said["groups_still_waiting"] == 0 and not up.behind()
+        assert len(made) == 1
+    finally:
+        store.close()
+
+
+def test_finding_the_groups_asks_only_about_the_sources_of_the_waiting_notes(tmp_path, monkeypatch):
+    store = a_store(tmp_path)
+    try:
+        filled(store)
+        # Intention: a link of the same kind between things no note is about - it must never be asked for.
+        store.assert_fact("tag:far", "derives", "tag:away")
+        shared = SimpleNamespace(root=".", state=str(tmp_path), loop=SimpleNamespace(store=store), tell=lambda s: None)
+        KgOwnNotesStep(shared).body()
+        whole, asked, real_pairs, real_current = [], [], store.pairs, store.current
+        monkeypatch.setattr(store, "pairs", lambda relation: whole.append(str(relation)) or real_pairs(relation))
+        monkeypatch.setattr(store, "current", lambda **how: asked.append(how.get("subject")) or real_current(**how))
+        took: dict = {}
+        found = combine.groups(store, took)
+        assert sorted(about for _members, about in found) == ["need:a", "project:x"]
+        assert whole == [], "no whole kind of link was read - not for the groups and not for what a note is about"
+        assert "tag:far" not in asked
+        assert set(took) == {"reading_the_notes", "finding_the_groups", "notes"} and took["notes"] == 3
+        said = KgCombineStep(shared).body()
+        assert said["wrote"] == 2 and said["reading"]["notes"] == 3
     finally:
         store.close()

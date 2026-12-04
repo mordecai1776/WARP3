@@ -7,7 +7,8 @@
 #  Uses      : nothing.
 #  Description:
 #    How close each training step is to what needs to run first. Ring 1 is
-#    the stage being built (the true image); ring 2 what feeds it (pictures,
+#    the stage being built (the true image); ring 2 the Eye's lessons on the
+#    dehydrated form (first in it, 2026-12-03) and what feeds the stage (pictures,
 #    their concepts, their datasets, image feedback, centering); ring 3 the
 #    rest of the Eye (its own pairs, depth, what it made, its tasks); ring
 #    4 the models and the graph (chat, the wise men, graph play, datasets,
@@ -30,8 +31,15 @@ from __future__ import annotations
 # Intention: the rings, closest first (see the description).
 RINGS = (
     ("learn_true_image",),
-    ("learn_image_feedback", "measure_picture_concepts", "feed_concept_datasets", "pull_pictures",
-     "practice_centering", "triage_unknown_images", "make_asked_image"),
+    # Intention (Andrew, 2026-12-03 16:38: "I have repeated and constantly stated and demanded the the eye learn and
+    # work through dehydrated forms"): THE EYE'S LESSONS ON THE DEHYDRATED FORM STAND RIGHT BEHIND THE STAGE BEING
+    # BUILT. The step was in the loop's order since 2026-12-01 and in NO ring, and a learning step the front does
+    # not name stands behind the last one it does - behind all 27 others. In the warp's own turns it never once
+    # finished a lesson (two tries, both cut; one turn by hand).
+    # (BUILD_LOG 2593) The sound and video lessons teach from web tags through the door now: lessons on the
+    # dehydrated form, they stand with it. They were in no ring - behind every other learning step.
+    ("learn_the_dehydrated_form", "teach_eye_what_models_did", "learn_sounds", "learn_videos", "learn_image_feedback", "measure_picture_concepts", "feed_concept_datasets",
+     "pull_pictures", "practice_centering", "triage_unknown_images", "make_asked_image"),
     ("train_eye", "train_pairs", "teach_eye_what_was_made", "try_eye_on_tasks", "practice_what_is_weakest",
      "train_eye_blender", "learn_depth"),
     ("evolve_on_graph", "train_wise_men", "train_chat", "refine_datasets", "inflate_training_web",

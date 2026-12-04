@@ -10,8 +10,9 @@
 #      self-improvement
 #    and again. What a person asked for is looked at on every pass, before
 #    any phase. How much of the machine a phase gets is tempered by how well
-#    things are going: the work is never passed over; training is passed over
-#    as the work gets right (one less training's share); research, wiring
+#    things are going: the work is never passed over; TRAINING IS NEVER PASSED
+#    OVER AND TAKES EVERY OTHER TURN (CYCLE, BUILD_LOG 2596 - the Eye's
+#    training is what the program is for); research, wiring
 #    and self-improvement by their own trust. Trust never reaches 1, so no
 #    phase is passed over every time. Each choice is written down, one line
 #    a pass, in state/work/phase_choices.jsonl: every phase looked at, its
@@ -41,6 +42,14 @@ WORK, RESEARCH, WIRING, TRAINING, IMPROVE = "work", "research", "wiring", "train
 # of them. Wiring the knowledge graph follows the research that fills it
 # (Andrew, 2026-09-24: "we need to add a stage that just works on wiring the kg").
 ORDER = (WORK, RESEARCH, WIRING, TRAINING, IMPROVE)
+
+# Intention (BUILD_LOG 2596; Andrew, 2026-12-03 20:39: "The point of the entire program is to train and use the eye
+# that model should take priority"): THE ORDER THE PHASES ARE TAKEN IN. Training - the round that opens with the
+# Eye's lessons (warp2/work/side/turns.py FOCUS_FIRST) - comes first and again between every other phase, so it
+# has every other turn of the machine instead of one in five, and it is never passed over (`_chance`). Seen that
+# evening: after a restart the runner spent 30 to 50 minutes on the other phases before the Eye was taught
+# anything, and a pass held one training turn.
+CYCLE = (TRAINING, WORK, TRAINING, RESEARCH, TRAINING, WIRING, TRAINING, IMPROVE)
 
 # Intention: the ledger kind a phase's record is kept under.
 PHASE = "phase"
@@ -72,7 +81,7 @@ class Phases:
         if phase == WORK:
             return 0.0
         if phase == TRAINING:
-            return max(0.0, min(1.0, 1.0 - float(training_share)))
+            return 0.0   # Intention (BUILD_LOG 2596): training the Eye is what the program is for - never passed over.
         return trust.of(self.ledger, PHASE, phase)
 
     def _draw(self, phase: str) -> float:
@@ -86,8 +95,8 @@ class Phases:
     def next(self, training_share: float = 1.0) -> str:
         """Intention: the next phase in order that is not passed over; the work phase always comes round."""
         looked = []
-        for _ in range(len(ORDER)):
-            phase = ORDER[self.at % len(ORDER)]
+        for _ in range(len(CYCLE)):
+            phase = CYCLE[self.at % len(CYCLE)]
             draw, chance = self._draw(phase), self._chance(phase, training_share)
             looked.append({"at": self.at, "phase": phase, "chance_passed_over": round(chance, 4),
                            "draw": round(draw, 4), "passed_over": draw < chance})

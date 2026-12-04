@@ -7,7 +7,7 @@
 #  Uses      : warp2/work/side/step.py (Step); warp2/tags/structure/lessons.py (what is taught, and where it got
 #              to); warp2/tags/structure/web_tags.py (the record's dehydrated form as a stream of parts);
 #              warp2/tags/structure/made_of.py (Either - which form is smaller - and Made); warp2/work/side/media_lessons.py (turn_seconds);
-#              warp2/work/side/asked_child.py (put_down_picture_work); warp2/room/mine.py (my_room);
+#              warp2/work/side/asked_child.py (put_down_picture_work); warp2/room/mine.py (my_room, _held_by_me);
 #              projects/behemoth_eye/eye/{warp_eye,turn_clock}.py - in the child only.
 #  Description:
 #    THE WARP'S OWN STEP THAT TEACHES THE EYE THE DEHYDRATED FORM. One segment of the record a turn: its web
@@ -28,6 +28,9 @@
 #    ROUND AND ROUND: when every segment has been read it starts again at the oldest. The lessons are not the
 #    same the second time, because the Eye is not the same; and when it truly has nothing left to learn from them
 #    `progress` says so and the share falls away on its own. Nothing here decides that with a number.
+#    TAUGHT IN CHUNKS THAT FIT THE TURN (BUILD_LOG 2567): a lesson's cost is measured on the turn's first lesson
+#    and every next chunk is what the time and room left hold, so a turn never again holds a whole segment's
+#    pieces at once (seen 2026-12-03: 63 minutes and 17.7 GB on a turn of 436 s).
 #  User intention (Andrew, 2026-12-01 04:37): "Then lets get it in there and working and have the eye training on
 #    the dehydrated form." His standing directive since 2026-11 was the same - train on the dehydrated tags of
 #    all past work. BUILD_LOG 2483.
@@ -72,7 +75,7 @@ def one_turn(state, seconds: float, most: int, warp=None) -> dict:
     if warp is None:
         from projects.behemoth_eye.eye.warp_eye import WarpEye
         warp = WarpEye.for_state(Path(state))
-    said = lessons.teach(warp, picked, seconds=seconds, limit=1)
+    said = teach_while_the_turn_lasts(warp, evenly_first(picked), seconds)
     lessons.keep_where_it_got_to(state, {"segments_read": read_so_far + 1, "segments": len(names),
                                          "last_segment": str(name), "round": read_so_far // len(names) + 1})
     said.update({"segment": str(name), "of_segments": len(names), "round": read_so_far // len(names) + 1,
@@ -80,6 +83,109 @@ def one_turn(state, seconds: float, most: int, warp=None) -> dict:
                  "taught_on": how["better"], "parts_bits": how["parts_bits"], "whole_bits": how["whole_bits"],
                  "which_way_is_carrying_it": made.says()["leading"]})
     return said
+
+
+def evenly_first(items: list) -> list:
+    """Intention: the lessons in an order whose EVERY beginning is spread evenly across the segment.
+
+    A turn may end before all its lessons are taught (teach_while_the_turn_lasts). Taught in the segment's own
+    order, a cut-short turn would have taught only the segment's start - the ways' cold start that `spread`
+    exists to avoid. Ordered by halving (first, middle, quarters, eighths ...), whatever part of the list a turn
+    reaches is itself an even spread of the segment.
+    """
+    count = len(items)
+    if count < 3:
+        return list(items)
+    width = max(1, (count - 1).bit_length())
+
+    def halving(at: int) -> int:
+        """Intention: `at` with its bits read backwards - its place in the order a halving visits the list."""
+        return int(format(at, f"0{width}b")[::-1], 2)
+    return [items[at] for at in sorted(range(count), key=halving)]
+
+
+class TaughtSoFar:
+    """Intention: what one turn has taught, chunk by chunk, and what a lesson has cost in time and in memory.
+
+    Measured 2026-12-03 (late dump late_learn_the_dehydrated_form_1796316778.txt): the turn was handed every
+    lesson of segment's spread at once - `most` counted a kilobyte a lesson, so the whole segment - and spent 60+
+    minutes making pieces and reading their rows inside the Eye's train_set, which checks its clock only once
+    training begins. It held 17.7 GB and was cut by a restart. The cost of a lesson is MEASURED here instead,
+    on the turn's own first lesson, and every next chunk is as many lessons as the time and the room left hold.
+    """
+
+    def __init__(self) -> None:
+        """Intention: nothing taught yet; no cost known yet."""
+        self.taught, self.chunks, self.seconds, self.grew = 0, 0, 0.0, 0
+        self.first, self.last = None, None
+
+    def add(self, said: dict, lessons_in: int, seconds: float, grew) -> None:
+        """Intention: one chunk taught - its readings kept (the first chunk's before, the last chunk's after) and
+        its cost added to what a lesson is measured to cost."""
+        self.taught += int(said.get("taught", lessons_in) or 0)
+        self.chunks += 1
+        self.seconds += max(0.0, float(seconds))
+        if grew is not None:
+            self.grew += max(0, int(grew))
+        self.first = self.first or said
+        self.last = said
+
+    def how_many_fit(self, seconds_left: float, room) -> int:
+        """Intention: the next chunk - the lessons the turn's time left holds at the measured seconds a lesson,
+        and, when the room is known and a lesson was seen to take memory, the lessons that room holds. The first
+        chunk, when nothing is measured yet, is one lesson."""
+        if not self.taught:
+            return 1
+        fit = int(seconds_left / max(self.seconds / self.taught, 1e-9))
+        if room is not None and self.grew > 0:
+            fit = min(fit, int(int(room) / max(self.grew / self.taught, 1)))
+        return max(0, fit)
+
+    def says(self, offered: int) -> dict:
+        """Intention: the turn's account in the same words lessons.teach uses, plus how far through it got."""
+        out = dict(self.last or {"taught": 0, "part": lessons_name()})
+        out.update({"taught": self.taught, "offered": offered, "chunks": self.chunks,
+                    "seconds_a_lesson": round(self.seconds / self.taught, 4) if self.taught else None,
+                    "bytes_a_lesson": int(self.grew / self.taught) if self.taught else None,
+                    "right_before": (self.first or {}).get("right_before"),
+                    "right_after": (self.last or {}).get("right_after")})
+        return out
+
+
+def lessons_name() -> str:
+    """Intention: the Eye's part these lessons teach, named where lessons.py names it."""
+    from warp2.tags.structure import lessons
+    return lessons.NAME
+
+
+def teach_while_the_turn_lasts(warp, picked: list, seconds: float) -> dict:
+    """Intention: the picked lessons taught in chunks, each chunk sized by what the last ones measured to cost,
+    and no new chunk begun once the turn's time is gone. The first chunk is one lesson, so a turn always teaches
+    something; nothing is capped by a number chosen here - more time and more room teach more in a turn.
+    """
+    import time
+    from warp2.room.mine import _held_by_me, my_room
+    from warp2.tags.structure import lessons
+    began = time.monotonic()
+    ends = began + float(seconds) if seconds and float(seconds) > 0 else None
+    so_far, at = TaughtSoFar(), 0
+    while at < len(picked):
+        left = (ends - time.monotonic()) if ends is not None else float("inf")
+        if left <= 0:
+            break
+        try:
+            room = int(my_room())
+        except Exception:  # fault: ok - the room cannot be read here; the time alone sizes the chunk
+            room = None
+        size = len(picked) - at if ends is None else min(len(picked) - at, so_far.how_many_fit(left, room))
+        if size <= 0:
+            break
+        held, started = _held_by_me(), time.monotonic()
+        said = lessons.teach(warp, picked[at:at + size], seconds=max(left, 1e-6) if ends else 0.0, limit=1)
+        after = _held_by_me()
+        so_far.add(said, size, time.monotonic() - started, (after - held) if held is not None and after is not None else None)
+        at += size
+    return so_far.says(len(picked))
 
 
 def whole_tags(tag) -> tuple:

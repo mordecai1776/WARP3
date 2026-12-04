@@ -98,6 +98,7 @@ from warp2.work.side.wise_men import WiseMenStep
 from warp2.work.side.triage import TriageStep
 from warp2.work.side.turn_book import TurnBook
 from warp2.work.side.dehydrated_lessons import DehydratedLessonsStep
+from warp2.work.side.eye_from_models import EyeFromModelsStep
 from warp2.work.side.kg_checks import KgChecksStep
 from warp2.work.side.kg_own_layers import KgCombineStep, KgOwnNotesStep
 from warp2.work.side.sentence_roles import SentenceRolesStep
@@ -224,6 +225,9 @@ ORDER = (RefineStep, DoctorSweepStep, MakeEyeStep, TagCatchUpStep, PracticeStep,
          # the Eye taught which of the dehydration's ways will say the next part. Once it can call that, the Eye
          # is one more way in the mixture, where a way that earns no weight costs the record nothing.
          DehydratedLessonsStep,
+         # Intention (BUILD_LOG 2597; Andrew 2026-12-03 20:49: "Everything that is done by a model should train the
+         # eye on that task"): the Eye taught every kind of work the models do, from the record of their answers.
+         EyeFromModelsStep,
          # Intention (Andrew, 2026-12-01: the layered KG; BUILD_LOG 2500): the inference web, in the order it
          # has to run in. A note on each source first, because there is nothing to read together until there
          # are notes; then the layer above, which stops by itself when the web stops getting deeper; then the
@@ -250,7 +254,17 @@ ORDER = (RefineStep, DoctorSweepStep, MakeEyeStep, TagCatchUpStep, PracticeStep,
 # are in the focus too. Found 2026-10-27: after the well's first step passed,
 # the step was no longer "untrained" and waited its longest-waiting turn —
 # no lesson from 04:18 to 05:55 UTC (it had taught every ~10 minutes).
-FOCUS_FIRST = ("learn_depth", "learn_true_image")
+# Intention (Andrew, 2026-12-03 16:38: "I have repeated and constantly stated and demanded the the eye learn and work
+# through dehydrated forms"; 17:07: "IS HAS NOT BEEN DONE YET"): THE EYE'S LESSONS ON THE DEHYDRATED FORM ARE IN HIS
+# FOCUS. Seen 17:06 the same day: with the step second on the training front (BUILD_LOG 2578), the first training
+# turn after the restart still went to learn_math - the front only weights the pick, and a round opens with this
+# list. A thing he has asked for since September leads the round; it does not wait to be picked.
+# (BUILD_LOG 2593; Andrew 2026-12-03 20:08, of the Eye working from dehydrated forms: "Then reset it and get it
+# changed") the sound and video lessons are lessons on the dehydrated form now (web tags through the door) and
+# lead the round with it. Seen that evening: after two restarts the round's training turn went to train_chat and
+# no sound lesson in the new form had run in an hour.
+FOCUS_FIRST = ("learn_depth", "learn_true_image", "learn_the_dehydrated_form", "teach_eye_what_models_did",
+               "learn_sounds", "learn_videos")
 
 
 def refused_for_room(done) -> bool:

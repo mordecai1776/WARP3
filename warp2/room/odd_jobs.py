@@ -7,6 +7,7 @@
 #              python -m warp2.room.odd_jobs run <state> <job name>   (the child the look starts); tests.
 #  Uses      : warp2/room/budget.py (Budget - one reading of the room), warp2/record/kept_file.py,
 #              warp2/room/odd_job.py (OddJob, room_folder), warp2/room/old_vault_job.py (OldVault),
+#              warp2/room/eye_book_readback_job.py (EyeBookReadBack, BUILD_LOG 2591),
 #              warp2/corpus/convert/outside.py (the door for things from outside), warp2/vault/mined/run.py (a dig);
 #              psutil; stdlib os, subprocess, sys, time, pathlib.
 #  Description:
@@ -17,7 +18,16 @@
 #    While it runs its memory is measured, and the most it took is kept (state/room/odd_jobs.json); next time it
 #    is started only when that much is spare. When the machine comes short, the job is asked to stop (a stop
 #    file); it stops at its next safe place - never cut in the middle of a write - and is started again when the
-#    room is back. Nothing here is a set number: spare is measured, and a job's need is what it was seen to take.
+#    room is back. (BUILD_LOG 2569) A job that, asked to stop, holds more than when it was asked while the
+#    machine is still short is ended, and the ending kept in state/room/odd_job_ended.jsonl (2570: with how it was ended -
+#    forced or asked - and the last line the job said before it.) (BUILD_LOG 2571) "Still short" also counts a job
+#    that holds more set aside than the machine has left free: the room the rest of the machine is owed can read
+#    nought while the job itself is what starves it (2572: and has taken, since it was asked, more than is free).
+#    (2579) On the short path, too, it must have taken since it was asked at least what the machine is short by.
+#    (2585) A JOB KEEPS THE SLOT UNTIL IT HAS STARTED: it is asked to stop for another's turn only once it has said
+#    a line of its own since it took the slot (it is past starting up); a stop for memory is asked as before.
+#    The slot keeps how long the job's log was when it took the slot.
+#    Nothing here is a set number: spare is measured, and a job's need is what it was seen to take.
 #    THE LIST NOW: the transfer (what state/room/transfer.json names - folders outside the warp - brought into the
 #    KG through the warp's own door and removed from outside as each file is proved), then the old vault taken into
 #    the KG file by file (old_vault_job.py; before it, since BUILD_LOG 2311, the side steps that have waited too long,
@@ -47,6 +57,7 @@ from warp2.record.swallowed import noted
 
 
 from warp2.room.compression_mine_job import DigTheCompression
+from warp2.room.eye_book_readback_job import EyeBookReadBack
 from warp2.room.lab_mine_job import DigTheLab
 from warp2.room.odd_job import OddJob, room_folder
 from warp2.room.old_vault_job import OldVault
@@ -159,7 +170,9 @@ class Dig(OddJob):
 # always have more to dig, so anything that can be finished goes first. Among themselves: the lab's mine (it
 # makes the Eye's pairs better), then the compression mine (it makes everything the warp writes smaller), then
 # the vault's. Each sizes its own work to the room, so whatever is spare is enough for them.
-JOBS = (Transfer(), *SIDE_STEP_JOBS, TakeOutEvidence(), OldVault(), DigTheLab(), DigTheCompression(), Dig())
+# (BUILD_LOG 2591) Right after the side steps: the read-back a book-keeping turn owes, done by a fresh process.
+JOBS = (Transfer(), *SIDE_STEP_JOBS, EyeBookReadBack(), TakeOutEvidence(), OldVault(), DigTheLab(),
+        DigTheCompression(), Dig())
 
 
 def _alive(pid) -> bool:
@@ -182,6 +195,44 @@ def _taken(pid) -> int:
         return sum(int(p.memory_info().rss) for p in every)
     except Exception:  # fault: ok a process gone between two looks took nothing now
         return 0
+
+
+def _held(pid) -> int:
+    """Intention (BUILD_LOG 2569): the memory a process and its children have set aside now (private bytes where the
+    machine says them, else what is in memory), in bytes; nought when it cannot be read. This is what runs the
+    machine out (seen 2026-12-03: the dehydrate child had 0.3 GB in memory and 34.7 GB set aside)."""
+    try:
+        import psutil
+        main = psutil.Process(int(pid))
+        every = [main, *main.children(recursive=True)]
+        return sum(int(getattr(p.memory_info(), "private", 0) or p.memory_info().rss) for p in every)
+    except Exception:  # fault: ok a process gone between two looks holds nothing now
+        return 0
+
+
+def _end(pid) -> bool:
+    """Intention (BUILD_LOG 2569): an odd job's child, and its own children, ended - asked first, then made to.
+    Only a process whose command is an odd job's child is ended, so a number the machine has given to another
+    process since is never touched. Whether it was ended."""
+    try:
+        import psutil
+        main = psutil.Process(int(pid))
+        if "warp2.room.odd_jobs" not in " ".join(main.cmdline()):
+            return False
+        every = [*main.children(recursive=True), main]
+        for p in every:
+            p.terminate()
+        _gone, left = psutil.wait_procs(every, timeout=15)
+        for p in left:
+            p.kill()
+        # Intention (Codex 764 via Muse 3018): the receipt says HOW it was ended. On Windows psutil's terminate
+        # is the same forced end as kill (no safe place is reached); elsewhere it is a request, forced only if
+        # the process was still there after 15 s.
+        forced = os.name == "nt" or bool(left)
+        return {"kind": "forced" if forced else "asked", "processes": len(every), "made_to": len(left)}
+    except Exception as exc:  # fault: ok a process already gone, or not ours to end, is said and left
+        noted("warp2/room/odd_jobs.py:_end", exc)
+        return False
 
 
 def _start(state, job) -> int:
@@ -212,7 +263,13 @@ class Slot:
     def take(self, name: str, pid: int) -> None:
         """Intention: the slot given to a job just started; any old stop taken away."""
         self.stop_file.unlink(missing_ok=True)
-        write_kept(self.file, {"name": name, "pid": int(pid), "since": time.time()})
+        # Intention (BUILD_LOG 2585): how long its log was when it took the slot, so what it says in this run is
+        # told from what it said before.
+        try:
+            log_at = (self.file.parent / f"odd_job_{name}.log").stat().st_size
+        except OSError:  # fault: ok no log yet - everything it says is from this run
+            log_at = 0
+        write_kept(self.file, {"name": name, "pid": int(pid), "since": time.time(), "log_at": int(log_at)})
 
     def ask_stop(self) -> bool:
         """Intention: the running job asked to stop at its next safe place; whether this is the first asking."""
@@ -225,6 +282,18 @@ class Slot:
     def stop_asked(self) -> bool:
         """Intention: whether the running job has been asked to stop."""
         return self.stop_file.exists()
+
+    def grows_past_its_stop(self, now: dict, held_now: int) -> bool:
+        """Intention (BUILD_LOG 2569): whether the running job, asked to stop, now holds more than it held when it
+        was first seen asked. The first look after the stop keeps what it held then (in the slot's file); every
+        later look compares. A job winding down to its safe place does not take more; one that does is not
+        stopping."""
+        if not self.stop_asked():
+            return False
+        if now.get("held_at_stop") is None:
+            write_kept(self.file, {**now, "held_at_stop": int(held_now)})
+            return False
+        return int(held_now) > int(now["held_at_stop"])
 
 
 class Turns:
@@ -300,11 +369,23 @@ class Needs:
             write_kept(self.file, self.known)
 
 
-def look(state, budget=None, jobs=JOBS, start=_start, alive=_alive, taken=_taken, record=None) -> dict:
+def look(state, budget=None, jobs=JOBS, start=_start, alive=_alive, taken=_taken, record=None,
+         held=None, end=None, commit_free=None) -> dict:
     """Intention: one look, as the beat makes it. A running job is measured, and asked to stop when the machine is
     short or when another job's turn has come. With none running and memory spare, the job that has work, has gone
     longest without a turn and fits the room is started (BUILD_LOG 2459).
-    What was done: {"did": "started"|"asked to stop"|"running"|"waiting for room"|"nothing", "job", "spare", "short"}."""
+    (BUILD_LOG 2569) A job asked to stop that holds more than it did when asked, while the machine is still
+    short, is ended: it is not going to its safe place, it is taking the machine down (seen 2026-12-03: the
+    dehydrate child, asked to stop at 15:29 UTC, grew from 29.9 to 34.7 GB set aside over four hours, and the
+    Eye's training failed with MemoryError beside it). `held` and `end` default to the real process readings
+    only when the processes are real (`taken` and `alive` not stood in for), so a test's made-up number never
+    reaches a real process. `commit_free` likewise (BUILD_LOG 2597): the real reading only for real processes.
+    What was done: {"did": "started"|"asked to stop"|"ended"|"running"|"waiting for room"|"nothing", "job",
+    "spare", "short"}."""
+    real = taken is _taken and alive is _alive
+    held = held or (_held if real else taken)
+    end = end or (_end if real else (lambda pid: False))
+    commit_free = commit_free or (_commit_free if real else (lambda: None))
     from warp2.room.budget import Budget
     reading = (budget or Budget()).reading(held=False)
     known = reading.get("free_known", True)
@@ -313,6 +394,11 @@ def look(state, budget=None, jobs=JOBS, start=_start, alive=_alive, taken=_taken
     slot, needs, turns = Slot(state, alive), Needs(state), Turns(state)
     now = slot.running()
     slot_pid = now.get("pid") if now is not None else None
+
+    held_now, past = [None], [None]
+    # Intention (BUILD_LOG 2597, Codex 769 via Muse 3047): the commit headroom read just BEFORE a job is ended, so the
+    # receipt and the trace say the headroom the ending was decided beside, not one that holds what the ending freed.
+    commit_before_end = [None]
 
     def said(did, job, reason, first=None, need=None, adapts=None, higher=None, stop_reason=None):
         """Intention: record the values this decision used, without re-reading or changing its result."""
@@ -325,7 +411,15 @@ def look(state, budget=None, jobs=JOBS, start=_start, alive=_alive, taken=_taken
                    "new": reading.get("new") if known else None,
                    "running_pid": slot_pid, "job_order": [item.name for item in jobs],
                    "first_waiting_job": first, "need": need, "adapts": adapts,
-                   "higher_job": higher, "stop_reason": stop_reason}
+                   "higher_job": higher, "stop_reason": stop_reason,
+                   # Intention (BUILD_LOG 2571, Codex 765 via Muse 3025): the trace also says the machine's commit
+                   # headroom and what the running job holds set aside, so a look that does not end a job explains
+                   # itself when the machine's allocations fail while the short reading is nought.
+                   "commit_free": (commit_before_end[0] if commit_before_end[0] is not None
+                                   else commit_free()), "job_held": held_now[0],
+                   "commit_free_read": "before_end" if commit_before_end[0] is not None else "at_look",
+                   # Intention (BUILD_LOG 2585): whether the running job was past starting up at this look.
+                   "past_start": past[0]}
             try:
                 record(row)
             except Exception as exc:  # Intention: a diagnostic write must not change a scheduling decision; its failure is said.
@@ -348,18 +442,59 @@ def look(state, budget=None, jobs=JOBS, start=_start, alive=_alive, taken=_taken
     # Intention (BUILD_LOG 2459): THE JOBS TAKE TURNS. The one that has gone longest without a turn goes first,
     # among those that have work. The strict list (2316) starved the jobs at the bottom for days: the pieces book
     # has work nearly always, so dig_the_lab and dig_the_compression never ran at all.
-    in_turn = sorted(waiting, key=lambda job: -turns.waited(job.name))
+    # (BUILD_LOG 2591) Every wait is taken at ONE moment. Each was taken at the moment it was asked, so two jobs that
+    # never had a turn were ordered by which was asked later, not by the list (seen on a clock fine enough to tell
+    # the two asks apart: the job below went first, and the jobs did not take turn and turn about).
+    at = time.time()
+    in_turn = sorted(waiting, key=lambda job: -turns.waited(job.name, at))
     if now is not None:
         needs.saw(now["name"], taken(now["pid"]))
         # Intention (BUILD_LOG 2311, 2459): the running job is asked to stop when the machine is short, or when a
         # job that fits has waited longer than this one has been running - so a long job cannot hold the slot past
         # another's turn, and a job that could not be started anyway never takes the slot from the one working.
         ran_for = max(0.0, time.time() - float(now.get("since") or time.time()))
-        ahead = next((job.name for job in in_turn if fits(job) and turns.waited(job.name) > ran_for), None)
+        # Intention (BUILD_LOG 2585; settled by protocol, Muse 3029 agreeing): A JOB KEEPS THE SLOT UNTIL IT HAS
+        # STARTED. Every waiting job has waited longer than a just-started job has run, so the old rule asked every
+        # job to stop at once - seen 2026-12-03 23:35-23:50 UTC: keep_eye_book_small was started four times and
+        # ended 15 to 35 s in each time, loading the Eye's book, before it had done any of its work; dig_the_lab
+        # ran 8 s, the old vault 1 s. Its turn ends only once it has said a line of its own since it took the slot.
+        past[0] = _past_start(state, now["name"], now.get("log_at"))
+        ahead = (next((job.name for job in in_turn if fits(job) and turns.waited(job.name, at) > ran_for), None)
+                 if past[0] else None)
         why_stop = ("its turn and memory" if ahead and short > 0 else
                     "its turn" if ahead else "memory" if short > 0 else None)
         if (short > 0 or ahead) and slot.ask_stop():
             return said("asked to stop", now["name"], why_stop, first=ahead, higher=ahead, stop_reason=why_stop)
+        # Intention (BUILD_LOG 2569): asked to stop, still taking more, and the machine still short - ended. What it
+        # finished is kept by its own writes; what it had not finished is still waiting and is done on a later turn.
+        # (BUILD_LOG 2571) "Short" here also means the job holds more set aside than the machine has left free -
+        # seen 2026-12-03: the dehydrate child held 39 GB set aside with 1.8 GB free and short read nought (owed 0),
+        # so the ending never came while the Eye's steps failed for want of memory beside it.
+        # (BUILD_LOG 2572) On that path the job must also have taken, SINCE it was asked, more than the machine has
+        # free - seen 22:02 UTC: the old vault, asked to stop 11 s after it started, grew 0.07 GB while starting up
+        # and was ended with it; a job finding its safe place may take a little, one taking the machine down does not.
+        grows = False
+        if slot.stop_asked():
+            held_now[0] = int(held(now["pid"]))
+            grows = slot.grows_past_its_stop(now, held_now[0])
+        base, free = now.get("held_at_stop"), int(reading["free"])
+        over = (known and held_now[0] is not None and base is not None and held_now[0] > free
+                and held_now[0] - int(base) > free)
+        # (BUILD_LOG 2579) On the short path the job must also have taken, since it was asked, at least what the
+        # machine is short by - it alone is the cause. Seen 22:35-22:50 UTC: just-started jobs asked to stop for
+        # their turn were ended 5 to 37 s in for growing 0.01 to 0.8 GB while starting up, one after another.
+        cause = (short > 0 and held_now[0] is not None and base is not None
+                 and held_now[0] - int(base) >= short)
+        if grows and (cause or over):
+            commit_before_end[0] = commit_free()
+        how_ended = end(now["pid"]) if grows and (cause or over) else None
+        if how_ended:
+            _keep_ending(state, now, held_now[0], short, how_ended,
+                         dict(reading, commit_free=commit_before_end[0], commit_free_read="before_end",
+                              cause=cause, over=over))
+            return said("ended", now["name"], "asked to stop, still growing while the machine is short"
+                        if short > 0 else "asked to stop, still growing, holding more than the machine has free",
+                        first=ahead, higher=ahead, stop_reason="memory")
         return said("running", now["name"], "unread memory" if not known else "already running",
                     first=ahead, higher=ahead, stop_reason=why_stop)
     if spare > 0:
@@ -382,6 +517,72 @@ def look(state, budget=None, jobs=JOBS, start=_start, alive=_alive, taken=_taken
                         first=first.name, need=None if first.adapts else needs.of(first.name),
                         adapts=first.adapts)
     return said("nothing", None, "unread memory" if not known else "no spare room" if spare <= 0 else "no waiting job")
+
+
+def _commit_free():
+    """Intention (BUILD_LOG 2571): the machine's free commit in bytes, for the trace only; None when unread."""
+    try:
+        from warp2.work.memory_gate import free_commit_bytes
+        return free_commit_bytes()
+    except Exception as exc:  # fault: ok the trace says None rather than stopping the look
+        noted("warp2/room/odd_jobs.py:_commit_free", exc)
+        return None
+
+
+def _last_said(state, name) -> str:
+    """Intention (BUILD_LOG 2570): the last line the job wrote in its log - the last unit of work it named before
+    it was ended. Its unsaved work in memory is whatever it was doing after that line. "" when it said nothing."""
+    try:
+        with (room_folder(state) / f"odd_job_{name}.log").open("rb") as log:
+            log.seek(0, 2)
+            log.seek(max(0, log.tell() - 8192))
+            lines = [ln for ln in log.read().decode("utf-8", "replace").splitlines() if ln.strip()]
+        return lines[-1] if lines else ""
+    except OSError:  # fault: ok a job with no log said nothing
+        return ""
+
+
+def _past_start(state, name: str, log_at) -> bool:
+    """Intention (BUILD_LOG 2585): whether the running job has said a line of its own since it took the slot - it is
+    past starting up. Read from what its log has gained since then (the slot keeps how long the log was): any line
+    there that is not its start line. A slot kept before 2585 has no length; its job is taken as started."""
+    if log_at is None:
+        return True
+    try:
+        with (room_folder(state) / f"odd_job_{name}.log").open("rb") as log:
+            log.seek(int(log_at))
+            lines = [ln for ln in log.read().decode("utf-8", "replace").splitlines() if ln.strip()]
+    except OSError:  # fault: ok a job with no log yet has said nothing, so it is still starting
+        return False
+    mark = f"odd job {name}: started in spare memory"
+    return any(not line.rstrip().endswith(mark) for line in lines)
+
+
+def _keep_ending(state, now: dict, held_after: int, short: int, how=None, reading=None) -> None:
+    """Intention (BUILD_LOG 2569; keep everything): each ending kept as a line in state/room/odd_job_ended.jsonl -
+    which job, its process, when it was started, what it held when asked to stop, and how short the machine was.
+    (BUILD_LOG 2570, Codex 764 via Muse 3018) Also HOW it was ended (forced, or asked and gone on its own; a
+    Windows end is always forced, so nothing in memory reached a safe place) and the last thing the job said,
+    which names the last unit it reached; what it did after that line and had not written was lost."""
+    import json
+    how = how if isinstance(how, dict) else {}
+    row = {"at": time.time(), "job": now.get("name"), "pid": now.get("pid"), "since": now.get("since"),
+           "held_at_stop": now.get("held_at_stop"), "held_after": int(held_after), "short": int(short),
+           "kind": how.get("kind", "unknown"), "made_to": how.get("made_to"),
+           # Intention (BUILD_LOG 2585, Codex 766 via Muse 3032): the inputs the ending was decided on, so the
+           # decision can be checked from the receipt itself - free memory and what the machine is owed, its free
+           # commit, and which test held (cause: took the shortfall; over: holds and took more than is free).
+           "free": (reading or {}).get("free"), "owed": (reading or {}).get("owed"),
+           "commit_free": (reading or {}).get("commit_free"),
+           "commit_free_read": (reading or {}).get("commit_free_read"),
+           "cause": (reading or {}).get("cause"), "over": (reading or {}).get("over"),
+           "last_said": _last_said(state, now.get("name") or ""),
+           "lost": "unwritten work after its last line; what it wrote is kept and what it had not done still waits"}
+    try:
+        with (room_folder(state) / "odd_job_ended.jsonl").open("a", encoding="utf-8") as out:
+            out.write(json.dumps(row) + "\n")
+    except Exception as exc:  # Intention: the note must not undo the ending; its failure is said.
+        noted("warp2/room/odd_jobs.py:_keep_ending", exc)
 
 
 def _child_say(line, **_print_options) -> None:

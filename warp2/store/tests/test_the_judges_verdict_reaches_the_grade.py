@@ -128,7 +128,7 @@ def test_the_old_unmeasured_magnitudes_are_found_and_restated(tmp_path):
         assert len(stale) == 1 and int(stale[0]["confidence"]) == 700
         said = sureness.measure_again(store)
         # Intention: the page has no bytes kept, so it is "not known" and measures 167 - not 700.
-        assert said["restated"] == 1 and said["was"] == {700: 1} and said["now"] == {167: 1}
+        assert said["restated"] == 1 and said["was"] == {"700": 1} and said["now"] == {"167": 1}
         held = [f for f in store.current(relation="supports") if str(f["subject"]) == source]
         assert len(held) == 1 and int(held[0]["confidence"]) == 167
         assert sureness.not_measured_yet(store) == []          # nothing is restated twice
@@ -159,5 +159,23 @@ def test_each_judges_own_reading_of_each_thing_is_written_down(tmp_path):
         assert bad["judges"] == 2 and bad["agree"] is True and bad["middle"] == 200
         assert sureness.measured(store, "concept:a real one")["confidence"] == 900
         assert sureness.measured(store, "concept:a bad one")["confidence"] == 200
+    finally:
+        store.close()
+
+
+def test_the_remeasured_histograms_keep_exactly(tmp_path):
+    """Intention (BUILD_LOG 2564): main 23431 sealed because the sweep's result held measure_again's histograms with
+    number keys, and exact persistence refused them ($.judged_kg.remeasured.was.167). The result must survive a JSON
+    round trip exactly, as the exactness gate checks it - fixed at the source, not by weakening the gate."""
+    import json
+    from warp2.util import exactness_gap
+    store = _store(tmp_path)
+    try:
+        store.assert_fact("https://example.org/b-page", "has", attr="title", value="b page")
+        store.assert_fact("https://example.org/b-page", "supports", THING, confidence=700)
+        said = sureness.measure_again(store)
+        assert said["restated"] == 1
+        kept = {"judged_kg": {"remeasured": said}}
+        assert exactness_gap(kept, json.loads(json.dumps(kept))) == ""
     finally:
         store.close()

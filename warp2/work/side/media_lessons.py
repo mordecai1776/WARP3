@@ -10,7 +10,8 @@
 #              warp2/work/side/asked_child.py (put_down_picture_work), warp2/work/side/true_image_lessons.py
 #              (UNTRAINED_TURN_SECONDS), warp2/work/side/pace.py (Pace - what ClipTime is),
 #              warp2/tags/media/clips.py (is_small, keep_clip - clips kept in the
-#              dehydrated media form, BUILD_LOG 2209); (stdlib) time, pathlib.
+#              dehydrated media form, BUILD_LOG 2209); warp2/work/side/web_tag_form.py (AsWebTags - a clip as
+#              windows of web-tag entries, BUILD_LOG 2587); (stdlib) time, pathlib.
 #  Description:
 #    The Eye taught real sound and real video, the way the depth lessons teach it photos. A turn takes the next clip
 #    of its source, reads it through the Eye's own head for it ("sound samples", "video"), and teaches the Eye's part
@@ -23,8 +24,12 @@
 #    what it cost to get the part ready (BUILD_LOG 2472): the first clip of a turn is measured apart from the clips
 #    after it, this turn's own clips are the pace once there are any, and the held clips read have a pace of their
 #    own - so a turn teaches as many clips as it has time for instead of one.
+#    AS WEB TAGS (BUILD_LOG 2587): the sound lessons no longer give the Eye an array. A clip is written against
+#    the arrays' web-tag book kept beside the Eye and taught, through the door, as windows of web-tag entries
+#    spread evenly over the clip; a held clip is read the same way and its windows' answers added into one.
 #  User intention (Andrew, 2026-11-23 10:57, "suere" - to: a sound step feeding real audio to the Eye, a video
-#    reader, and a step that teaches from it).
+#    reader, and a step that teaches from it). (2026-12-03 16:45): "IT NEEDS TO RUN IN A DEHYDRATED FOR AND TAKE
+#    IN AND GIVE DEHYDRATED FORMS TO INCLUDE WEB TAGS".
 # ============================================================================
 """Sound and video lessons for the Eye, from real clips."""
 from __future__ import annotations
@@ -89,26 +94,55 @@ class ClipReading:
         data, meta = self.reader.read(path)
         if was_small:
             self.counts["from_small"] = int(self.counts.get("from_small", 0)) + 1
+            self.counts["taught_from_small"] = int(self.counts.get("taught_from_small", 0)) + 1
             return data
         self.counts["from_files"] = int(self.counts.get("from_files", 0)) + 1
-        if keep_clip(path, data, meta, subject=label) is not None:
-            self.counts["kept_small"] = int(self.counts.get("kept_small", 0)) + 1
-        return data
+        if keep_clip(path, data, meta, subject=label) is None:
+            return data
+        self.counts["kept_small"] = int(self.counts.get("kept_small", 0)) + 1
+        # Intention (Andrew, 2026-12-03 16:38: the Eye is to "learn and work through dehydrated forms"; 2026-11-13:
+        # "Everything should be dehydrated and everything should run from that"): THE LESSON IS TAUGHT FROM THE
+        # SMALL FORM EVEN THE FIRST TIME. The clip was just kept; it is read again from where it was kept and that
+        # reading is what the Eye is taught. Counted 2026-12-03: 27 of 28 sound lessons and 18 of 26 video lessons
+        # were taught from the file's own reading, because each clip is new the first time it comes round. A small
+        # form that does not give back the clip that was kept is not taught from - it is said, and the turn stops.
+        import numpy as np
+        again, _meta = self.reader.read(path)
+        if not is_small(path) or not np.array_equal(np.asarray(again), np.asarray(data)):
+            raise ValueError(f"{path}: the small form just kept does not read back as the clip that was kept")
+        self.counts["taught_from_small"] = int(self.counts.get("taught_from_small", 0)) + 1
+        return again
 
 
 class MediaLessons:
     """One turn of lessons from one source of clips into one part of the Eye."""
 
-    def __init__(self, state, clips, part: str, modality: str, progress_name: str) -> None:
+    def __init__(self, state, clips, part: str, modality: str, progress_name: str, as_web_tags: bool = False) -> None:
         """Intention: the state folder, the clips, the Eye part taught, the head that reads them, and the kept
-        progress file's place."""
+        progress file's place. With `as_web_tags` (BUILD_LOG 2587) a clip is never given to the Eye as an array:
+        it is written against the arrays' web-tag book and taught as windows of web-tag entries through the door."""
         self.state, self.clips, self.part, self.modality = Path(state), clips, str(part), str(modality)
+        self.as_web_tags = bool(as_web_tags)
         self.progress_file = Path(clips.home) / progress_name
 
     def _progress(self) -> dict:
         """Intention: the kept progress; a fresh one only when there is none."""
         from warp2.record.kept_file import read_kept
         return read_kept(self.progress_file, lambda: {"taught": 0})
+
+    def _given(self, form, data) -> list:
+        """Intention: what the Eye is given for one clip - windows of web-tag entries when the lessons are taught as
+        web tags, else the clip's array with its head named (the form being set aside)."""
+        return form.lessons(data) if form is not None else [(data, self.modality)]
+
+    @staticmethod
+    def _one_answer(rows: list) -> dict:
+        """Intention: the answers to a clip's windows added into one - each class's share summed over the windows."""
+        total: dict = {}
+        for shares in rows:
+            for name, share in (shares or {}).items():
+                total[name] = total.get(name, 0.0) + float(share)
+        return total
 
     def body(self, book=None) -> dict:
         """Intention: clips taught while the turn has time for one more (at least one), one held clip read, the
@@ -133,17 +167,27 @@ class MediaLessons:
             book = EyeBook(self.state)
         progress = self._progress()
         reading = ClipReading(book.warp.eye.heads.readers[self.modality], progress)
+        form = None
+        if self.as_web_tags:
+            from warp2.work.side.web_tag_form import AsWebTags
+            form = AsWebTags(self.state)
         timing, held = ClipTime(progress, "seconds_per_clip"), HeldApart(progress)
         # Intention (BUILD_LOG 2472): the held clips are read, not taught, and reading one costs a fraction of a
         # lesson (measured 0.9 s against 17.8 s for sound, 3.4 s against 8.5 s for video). They get their own pace,
         # so neither kind of work is paced by the other's seconds.
         held_timing = ClipTime(progress, "seconds_per_held")
-        taught = []
+        taught, built = [], []
         while not taught or timing.one_more():
             began = time.monotonic()
             path, label, name = self.clips.next()
             data = reading.read(path, label)
-            book.learn(self.part, [(data, self.modality)], [label], classes, VECTOR, everything=False)
+            given = self._given(form, data)
+            # Intention (BUILD_LOG 2590; Andrew 2026-12-03 19:23: "break concepts down into smaller ones and train
+            # up to said concept"): the clip's smaller things - its web tags - are taught first, smallest first,
+            # and linked under the class; then the class is taught, read from its parts.
+            if form is not None:
+                built.append(form.build_up(book, f"{self.part}: {label}"))
+            book.learn(self.part, given, [label] * len(given), classes, VECTOR, everything=False)
             # Intention (BUILD_LOG 2472): the FIRST clip of the turn pays for the part being made ready in this
             # child process, so its seconds are the warm-up's, not a clip's.
             timing.measured(time.monotonic() - began, warming=not taught)
@@ -160,7 +204,7 @@ class MediaLessons:
             data = reading.read(path, label)
             # Intention (BUILD_LOG 2489; Andrew's law: a self-test is a measure and a store, never a training input):
             # a held clip is read to MEASURE only - nothing from it is set aside for the Eye's self-training.
-            shares = book.read(self.part, [(data, self.modality)], measure=True)[0]
+            shares = self._one_answer(book.read(self.part, self._given(form, data), measure=True))
             said = max(shares, key=shares.get) if shares else None
             held.noted(name, said == label)
             held_timing.measured(time.monotonic() - began, warming=not checked_now)
@@ -177,7 +221,10 @@ class MediaLessons:
         from warp2.record.kept_file import write_kept
         self.progress_file.parent.mkdir(parents=True, exist_ok=True)
         write_kept(self.progress_file, progress)
+        web_tags = form.keep() if form is not None else None
         return {"taught": len(taught), "clips": taught, "taught_in_all": progress["taught"], "held_checked": checked,
+                "form": "web tags through the door" if form is not None else "arrays", "web_tags": web_tags,
+                "built_up": built,
                 "held_checked_this_turn": len(checked_now),
                 "held_right": held.share(), "held_read": len(held.answers), "classes": len(classes),
                 "seconds_per_clip": round(float(progress["seconds_per_clip"]["mean"]), 1),
@@ -202,13 +249,20 @@ class MediaInChild:
 
 
 def lessons_of(kind: str, state) -> MediaLessons:
-    """Intention: the lessons for a kind of media - "sound" (ESC-50, the "sounds: esc50" part) or "video"
-    (Kinetics-mini, the "videos: kinetics_mini" part)."""
+    """Intention: the lessons for a kind of media - "sound" (ESC-50, the "sounds: esc50 as web tags" part) or "video"
+    (Kinetics-mini, the "videos: kinetics_mini as web tags" part)."""
     from warp2.ask.media_clips import SoundClips, VideoClips
     if kind == "sound":
-        return MediaLessons(state, SoundClips(state), "sounds: esc50", "sound samples", "progress.json")
+        # Intention (BUILD_LOG 2587; Andrew 2026-12-03 17:12: a part not trained in the dehydrated form is
+        # "USELESS"): the sound lessons teach a NEW part, from web tags through the door. The old "sounds: esc50"
+        # part was taught on arrays; it is left as it is and is not taught any more.
+        return MediaLessons(state, SoundClips(state), "sounds: esc50 as web tags", "sound samples",
+                            "progress_web_tags.json", as_web_tags=True)
     if kind == "video":
-        return MediaLessons(state, VideoClips(state), "videos: kinetics_mini", "video", "progress.json")
+        # Intention (BUILD_LOG 2589): video the same way - a new part, from web tags through the door. A clip is
+        # read with time innermost, so a web tag is what a point of the picture does through the frames.
+        return MediaLessons(state, VideoClips(state), "videos: kinetics_mini as web tags", "video",
+                            "progress_web_tags.json", as_web_tags=True)
     raise ValueError(f"no lessons for {kind!r}")
 
 

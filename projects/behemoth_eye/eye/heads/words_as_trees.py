@@ -20,9 +20,10 @@
 #    The text reads back exactly from the records, which ride on the tree's
 #    top token (`dehydrated_tags`); a tree that does not read back as its
 #    words is never given to the Eye as them.
-#    Unchanged, and handed back as the very thing given: a text (a string is
-#    the text modality), named numbers, dehydrated entries, and tags that
-#    carry no words. The project on its own, with no warp beside it, has no
+#    A PLAIN TEXT (2026-12-03) is made its records too, checked to read back
+#    exactly - text of every form reaches the Eye dehydrated.
+#    Unchanged, and handed back as the very thing given: named numbers,
+#    dehydrated entries, and tags that carry no words. The project on its own, with no warp beside it, has no
 #    tag system to make the records, and its tags keep their words.
 #    Measured 2026-11-13 on 300 real block texts: a tree is about three
 #    tokens for each one the words were (spaces are pieces too); the head's
@@ -84,6 +85,20 @@ def tree_formed(tags):
     Intention: the one change made at the warp's door to the Eye (WarpEye.piece), so every maker of formed tags -
     chat turns, the makers' and judges' lessons, the formed store - reaches the Eye in the tag system's own form.
     """
+    # Intention (Andrew, 2026-12-03 17:19: "text of all forms should be dehydrated"): A PLAIN TEXT IS DEHYDRATED AT
+    # THE DOOR TOO. Until now a bare string was "the text modality" and was handed back as it was given, so the
+    # web head read it as plain words - a lesson that came through the Eye's door as text while every tag's own
+    # words came as trees. A text becomes the tag system's records for it (each different piece a signature kept
+    # once, tags joining them), checked to read back as the text before it counts; the web head reads records as
+    # the dehydrated tags they are. The project alone, with no tag system beside it, keeps the text as given.
+    if isinstance(tags, str):
+        text_tree = _text_tree()
+        if text_tree is None or not tags:
+            return tags
+        records = text_tree.records_of(tags)
+        if text_tree.text_of(records) != tags:
+            raise ValueError("a text's tag tree does not read back as the text")
+        return records
     if not isinstance(tags, (list, tuple, Mapping, TagToken)):
         return tags
     text_tree = _text_tree()

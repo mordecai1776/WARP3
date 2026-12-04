@@ -2,7 +2,7 @@
 #
 # ============================================================================
 #  Pathway   : WARP3/warp2/app/pages/eye_tree.py
-#  Used by   : warp2/app/lean/parts.py (the Eye tree tab).
+#  Used by   : warp2/app/lean/parts.py (the Eye tab).
 #  Uses      : state/models/eye/hierarchy.json (written by the Eye on every
 #              save — projects/behemoth_eye/eye/hierarchy/summary.py), read
 #              small through warp2/app/parts/eye_digest.py (BUILD_LOG 1477),
@@ -10,6 +10,8 @@
 #              tiles,worker,eye_digest}.py,
 #              PySide6, qfluentwidgets; (stdlib) json, pathlib.
 #  Description:
+#    FIRST, WHAT THE EYE IS LEARNING (BUILD_LOG 2591; parts/eye_learning.py): tags or arrays through its door,
+#    parts taught and set aside, the web-tag lessons. Then:
 #    THE EYE'S HIERARCHY, SEEN. For the concept side or the action side:
 #      * a row of numbers — groups, proven cuts, cuts whose sides are
 #        opposites, relations that stand, how new the last looks were
@@ -115,8 +117,8 @@ class EyeTreeView(Page):
 
     def __init__(self, feed, parent=None) -> None:
         """Intention: the side switch, the numbers, the tree with the picked group, then the relations."""
-        super().__init__("eye_tree_view", "Eye tree",
-                         "How the Eye's parts group, split and oppose each other, as it learns them.", parent)
+        super().__init__("eye_tree_view", "The Eye",
+                         "What the Eye is learning, then how its concepts group, split and oppose each other.", parent)
         self.path = Path(feed.state) / "models" / "eye" / "hierarchy.json"
         self.stamp = None
         self.data: dict = {}
@@ -139,6 +141,12 @@ class EyeTreeView(Page):
         # Intention: THE PAGE FITS THE WIDTH IT HAS — the numbers wrap onto
         # more rows, and each pair of panels stands side by side only while
         # both fit (the Eye tab has two views down its right).
+        # Intention (BUILD_LOG 2591; Andrew 2026-12-03 19:38: "just have what a person would want to see on each
+        # tab"): first, what the Eye is being given and taught - tags or arrays, parts taught and set aside, the
+        # web-tag lessons - before the numbers of its hierarchy.
+        from warp2.app.parts.eye_learning import EyeLearning
+        self.learning = EyeLearning(feed.state)
+        self.body.addWidget(self.learning)
         self.card_grid = TileGrid(tile_width=170)
         self.card_grid.fill(list(self.cards.values()))
         self.body.addWidget(self.card_grid)
@@ -211,6 +219,7 @@ class EyeTreeView(Page):
 
     def draw(self, _snapshot: dict) -> None:
         """Intention: the file read again, off the window's thread, only when the Eye has written it again."""
+        self.learning.refresh()
         try:
             stamp = self.path.stat().st_mtime_ns
         except OSError:

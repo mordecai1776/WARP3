@@ -308,6 +308,9 @@ def measure_again(store, ledger=None, most: int = 0, measures=None) -> dict:
         store.invalidate(str(fact["key"]), reason=f"confidence {held} was never measured; it measures {measure}")
         store.assert_fact(subject, str(fact["relation"]), fact.get("object"), attr=fact.get("attr"),
                           value=fact.get("value"), confidence=measure)
-        was[held], now[measure] = was.get(held, 0) + 1, now.get(measure, 0) + 1
+        # Intention (BUILD_LOG 2564): the histograms are keyed by the confidence AS TEXT ("700", not 700). The sweep's
+        # result is kept by exact persistence, which rightly refuses a number key (it would come back as text and the
+        # kept copy would not be the thing made); main 23431 sealed on that refusal. Text keys keep exactly.
+        was[str(held)], now[str(measure)] = was.get(str(held), 0) + 1, now.get(str(measure), 0) + 1
         moved += 1
     return {"restated": moved, "was": was, "now": now}

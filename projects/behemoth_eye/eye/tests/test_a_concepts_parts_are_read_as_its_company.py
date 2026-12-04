@@ -83,7 +83,8 @@ def test_a_part_read_brings_the_concepts_parts_as_company_first(tmp_path):
     part = book.pair("task: t", ["bag", "dress"], "image")
     array, modality = part._as_piece(torch.rand(3, 16, 16))
     names = [part.concept(c) for c in ["bag", "dress"]]
-    book.warp.eye.readings(book.warp.piece(array, modality), names, part="task: t")
+    # Intention: read as the part itself reads its own kept example (EyePart.read) - the door counts it as not dehydrated.
+    book.warp.eye.readings(book.warp.piece(array, modality, not_dehydrated=True), names, part="task: t")
     company = list(book.warp.eye.last_company)
     assert company[:3] == ["parts: dress fabric: weave"] + parts, company
 
@@ -123,7 +124,7 @@ def test_a_lesson_reads_its_rows_with_the_parts_as_company(tmp_path, monkeypatch
     monkeypatch.setattr(type(eye.concept_activation), "fires", lambda self, given, name, point=1.0: True)
     part = book.pair("task: t", ["bag", "dress"], "image")
     array, modality = part._as_piece(torch.rand(3, 16, 16))
-    piece = book.warp.piece(array, modality)
+    piece = book.warp.piece(array, modality, not_dehydrated=True)  # Intention: as the part reads its own kept example.
     names = [part.concept(c) for c in ["bag", "dress"]]
     alone = eye.piece_rows(piece)
     with_parts = eye.piece_rows(piece, names, part="task: t")

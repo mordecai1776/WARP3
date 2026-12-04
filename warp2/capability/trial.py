@@ -238,6 +238,12 @@ class EyeTrial:
                 + f"the Eye got {right:.0%} of {len(test_y)} unseen {shape['kind']} examples right "
                 f"against {guessing:.0%} for always guessing the commonest — "
                 + ("it is learning this" if over > 0 else "no better than guessing yet"))
+        # Intention (2026-12-03): HOW OFTEN A GUESSER DOES AS WELL, worked out exactly and said beside the score -
+        # the unseen examples are a fifth of one page, where one answer moves the score by whole points and
+        # "better than guessing" by one answer says nothing (warp2/capability/by_chance.py).
+        from warp2.capability import by_chance
+        right_count = sum(g == t for g, t in zip(guessed, test_y))
+        said += "; " + by_chance.said(right_count, len(test_y), guessing)
         # Intention (Andrew, 2026-11-05: "test the minimum and second to test efficiency"): the standards on the same
         # examples. A check that fails is said in the note; it never loses the try.
         extra = {}
@@ -250,6 +256,7 @@ class EyeTrial:
         except Exception as error:  # noqa: BLE001 — the try is noted whether or not the check could run
             extra = {"rate_error": f"{type(error).__name__}: {error}"[:300]}
         extra["took"] = took
+        extra["by_chance"] = round(by_chance.at_least_this_well(right_count, len(test_y), guessing), 4)
         if first:
             extra["parts_first"] = first
         if grown:

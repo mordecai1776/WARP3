@@ -291,6 +291,14 @@ class WarpEye:
         """Intention: loaded from the state folder when it has been saved before, else made new."""
         self.home = Path(home) if home is not None else None
         self.device = str(device)
+        # Intention (Andrew, 2026-12-03 16:45; eye/door_count.py): every piece through the warp's door is counted,
+        # dehydrated or not, by its kind of input - the number that says whether his rule is met.
+        from .door_count import DoorCount
+        self.door = DoorCount()
+        # Intention (Andrew, 2026-12-03 17:16; eye/set_aside.py): the parts taught on arrays are set aside - not
+        # taught, not trained, and every one of them kept as it is.
+        from .set_aside import SetAside
+        self.set_aside = SetAside(self.home)
         # Intention (2026-10-16): AN EYE READ FROM A FOLDER SEES WHAT IS HELD
         # BACK FOR IT — an open Eye with an unwritten save for the same folder
         # writes it first, so a paced save never makes a reader see old work.
@@ -305,6 +313,10 @@ class WarpEye:
         from .held_small.door import has_home
         saved = self.home / "eye.pt" if self.home else None
         self.eye = Eye.load(saved, device) if saved is not None and (saved.is_file() or has_home(saved)) else Eye(device=device)
+        # Intention (BUILD_LOG 2594; Andrew 2026-12-03 20:16): an Eye started again on the dehydrated form (its
+        # folder says so, eye/dehydrated_only.py) takes no array of any kind, by any way in.
+        from .dehydrated_only import hold
+        self.dehydrated_only = hold(self.home, self.eye.heads)
         # Observation provenance only; never stored as learning or a model input.
         self.eye.concept_cycle.observation_home = self.home
         # Intention (pairs/best_settings.py): where the lab writes the settings it has proven; a new concept pair
@@ -662,6 +674,9 @@ class WarpEye:
             self.sync_from_kg_blocks(limit=32)
         except Exception as exc:
             logging.getLogger(__name__).warning("train_pending: %s: %s", type(exc).__name__, exc)
+        # Intention (eye/set_aside.py): a part set aside is passed over every turn; it keeps its place and all it has.
+        aside = getattr(self, "set_aside", None)
+        skip = tuple(set(skip) | (aside.names() if aside is not None else set()))
         from .made import Made
         from .pace import Pace
         from .training.stages import pooled_conclusion, teach_master
@@ -1691,7 +1706,8 @@ class WarpEye:
         that form - what a formed tag says and why, read as tag trees with its signatures kept once. Every maker
         of lessons in the warp already came this way; now nothing else can. A piece in any other form has to SAY
         SO, in the name of the argument, which is what makes every such place findable by its own word rather
-        than by reading all of them: `not_dehydrated=True`.
+        than by reading all of them: `not_dehydrated=True`. Every piece through the door is counted either
+        way (eye/door_count.py, kept in door.json beside the Eye).
         WHO MAY SAY IT, AND THE WHOLE LIST IS SHORT ON PURPOSE: only the Eye reading back its own kept examples,
         where the form was decided when the example was first taken and is stored beside it - its pending pairs,
         its picture measures, and the capability trial that replays them. Nothing may say it to teach the Eye
@@ -1702,11 +1718,20 @@ class WarpEye:
         warp's side of the boundary is now the dehydrated form only, and the Eye's own picture side is measured,
         named, and still to be brought in.
         """
+        if modality != WEB and getattr(self, "dehydrated_only", False):
+            raise ValueError(
+                f"this Eye was started again on the dehydrated form and takes only {WEB!r}: a piece of "
+                f"{modality!r} is refused, kept example or not. Write it against the web-tag book and give it as tags.")
         if modality != WEB and not not_dehydrated:
             raise ValueError(
                 f"the Eye learns and runs on dehydrated tags: the warp's door takes {WEB!r}, not {modality!r}. "
                 f"Dehydrate it into a formed tag first, or - only when reading back one of the Eye's own kept "
                 f"examples - say not_dehydrated=True and be counted.")
+        # Intention (2026-12-03): AND IT IS COUNTED. The words above promised it since 2026-12-01 and nothing did;
+        # EyePart.learn and EyePart.read say not_dehydrated for every lesson of every part (eye/door_count.py).
+        door = getattr(self, "door", None)   # a stand-in for the door in a test has no count; the Eye's own always has
+        if door is not None:
+            door.seen(modality, modality == WEB)
         meta = Metadata(modality, origin=Origin(maker="the WARP", how="derived"))
         if modality == WEB:
             # Intention (Andrew, 2026-11-13: "everything should run from dehydrated forms"; BUILD_LOG 1598c): THE
@@ -1797,6 +1822,8 @@ class WarpEye:
         started = self.pace.began()
         parts = self._write_all()
         self.pace.ended(started)
+        # Intention (2026-12-03): what came through the door since the last save, added to the kept count.
+        self.door.write(self.home)
         self.unsaved = False
         return parts
 
@@ -2158,6 +2185,9 @@ class EyePart:
         gives is held back for measuring; `holdable` False marks a person's
         own example, which never is.
         """
+        aside = getattr(self.warp, "set_aside", None)   # a stand-in for the Eye in a test has no list; the Eye's own always has
+        if aside is not None:
+            aside.refuse(self.name)
         taught, steps, pictures, left = 0, 0, 0, 0
         fit_seconds, fit_rows = 0.0, 0
         began = time.monotonic()
@@ -2403,6 +2433,9 @@ class EyeMaster(EyePart):
 
     def learn(self, inputs: torch.Tensor, labels: list, weights=None, holdable=None, rate: float = 1.0) -> dict:
         """Intention: each input kept for the WARP's Eye step, where the whole Eye sees it and the master is taught what it concluded (seeing is too heavy to do inline for every decision). A label is what the WARP did after it, named with its part ("decide: go: yes") — what the Eye's needs are read from."""
+        aside = getattr(self.warp, "set_aside", None)
+        if aside is not None:
+            aside.refuse(self.name)
         for row, label in zip(inputs, labels):
             array, modality = self._as_piece(row)
             self.warp.keep(self.name, array, modality, str(label))

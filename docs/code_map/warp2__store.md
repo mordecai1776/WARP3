@@ -1,6 +1,6 @@
 # `warp2/store`
 
-81 files of code (18,277 lines), 57 test files (8,145 lines). Made by `bench/code_map.py` from each file's own header.
+81 files of code (18,280 lines), 57 test files (8,163 lines). Made by `bench/code_map.py` from each file's own header.
 
 ## Code
 
@@ -587,7 +587,7 @@ The door. A fact is asserted into an append-only lane; nothing is overwritten. B
 - **Uses:** warp2/store/schema.py, warp2/store/small_kg/kg.py (the KG as the record holds it small - every question is answered from it), warp2/record/journal.py (the fact lane), warp2/tags/lane.py (the same lane in tags), warp2/tags/grounding.py (every fact graded), warp2/record/evidence.py (payloads), warp2/record/bounds.py, warp2/util.py.
 - **User intention:** "All graph I/O belongs ONLY in kg/" was WARP's law, violated twenty times (incident ERR-KG-001), because the graph was a file anyone could open. Here the durable form is a lane and the queryable form is a rebuildable database, so a second writer is not a temptation — it is a rebuild away from being irrelevant.
 
-### `warp2/store/sureness.py` (314 lines)
+### `warp2/store/sureness.py` (317 lines)
 
 HOW SURE A THING IS, MEASURED - AND NOT SURE AT ALL UNTIL MANY HAVE SAID. What confidence was: a magnitude someone typed. Every source behind every finding was written at 700 (WARP3_RESEARCH_MOST_CONFIDENCE), and research concepts at 700, and that number never moved again - whether two judges had agreed at 900 or sat 800 apart on the same bytes. It said nothing about the thing. It was a size. What confidence is now, in one sentence: THE MIDDLE OF WHAT ENOUGH JUDGES SAID ABOUT THE SAME BYTES WHEN THEY AGREE, THE LOWEST OF WHAT THEY SAID WHEN THEY DO NOT, AND, UNTIL THEN, ONLY WHAT THE THING'S OWN GROUNDING SUPPORTS.
 

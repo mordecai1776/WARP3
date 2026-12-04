@@ -29,6 +29,8 @@ def test_unknown_and_a_turn_taken_are_explained_without_a_second_read(tmp_path):
     assert rows[-1]["spare"] is None and rows[-1]["short"] is None
     assert rows[-1]["decision_result"] == got
     odd_jobs.Slot(tmp_path).take("lower", 123)
+    # (BUILD_LOG 2585) the running job is past starting: it has said a line of its own since it took the slot
+    (tmp_path / "room" / "odd_job_lower.log").write_text("odd job lower: started in spare memory\nkept a piece\n")
     calls = []
     higher = SimpleNamespace(name="transfer", adapts=True,
                              waits=lambda state: calls.append("transfer") or True)

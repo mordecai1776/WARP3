@@ -276,6 +276,102 @@ class Separating:
             self.spent = True
 
 
+class MakingSmaller:
+    """Intention (Andrew, 2026-12-03 16:45: "IT NEEDS TO RUN IN A DEHYDRATED FOR"): THE BOOK'S WHOLE TENSORS PUT IN
+    THEIR LANE FORM, A BYTE OF THE BOOK A GO, BY THE WARP ITSELF. The pass that does this for a whole book
+    (smaller_pass.py) was only ever run by hand, so the book the Eye runs from stood uncompressed: measured that
+    day, 550,103 of its 550,346 tensors were kept whole, and the pass run by hand took its tensors from 4.37 GB
+    to under 3 GB. Every lesson writes new tensors whole; without this they stay whole until someone remembers.
+    The byte holding most whole weight goes first. Each tensor's form is made and read back before it is used
+    (WeightsMaker.make); a tensor whose trying would take more memory than the machine has now waits; the byte's
+    pages are written again once with what was made (rewrite.py). Its gain is measured like every other work of
+    the turn, so it gets the turn's time only while it gives back more bytes a second than the others."""
+
+    name = "make smaller"
+
+    def __init__(self, book, measures: Measures, say) -> None:
+        """Intention: the book, the measures, where lines are said; which bytes hold whole weights is asked once."""
+        self.book, self.measures, self.say = book, measures, say
+        self.done = {"made_smaller": 0, "made_smaller_gain_bytes": 0, "made_smaller_waiting": 0}
+        self.tried: set = set()
+        self.wanted = None
+
+    def _whole_weights(self) -> dict:
+        """Intention: {byte: [(tag, page, place, bytes, dtype, shape)]} - every tensor kept whole whose values take
+        two bytes or more, by the byte of the page it is on (what smaller_pass.WeightsMaker wants)."""
+        import numpy as np
+        from .compact import PAGE
+        with self.book.one_at_a_time:
+            rows = self.book.index.execute(
+                "SELECT tag, page, place, bytes, dtype, shape FROM tensor WHERE form = 0").fetchall()
+        by_byte: dict = {}
+        for tag, page, place, size, dtype, shape in rows:
+            found = PAGE.match(str(page))
+            if found is None or np.dtype(str(dtype)).itemsize < 2:
+                continue
+            by_byte.setdefault(found.group(1), []).append(
+                (bytes(tag), str(page), int(place), int(size), str(dtype),
+                 tuple(int(n) for n in str(shape).split(",") if n)))
+        return by_byte
+
+    def next(self, left):
+        """Intention: (byte, its whole weights) holding most bytes that this turn has not tried, or None."""
+        if self.wanted is None:
+            self.wanted = self._whole_weights()
+        waiting = {byte: rows for byte, rows in self.wanted.items() if byte not in self.tried}
+        if not waiting:
+            return None
+        byte = max(waiting, key=lambda one: sum(row[3] for row in waiting[one]))
+        return byte, waiting[byte]
+
+    def do(self, task, left) -> None:
+        """Intention: one byte's whole weights made smaller while the go has time, the byte's pages written again
+        once with them, and the bytes that came back measured."""
+        import numpy as np
+        from .epochs import room_now
+        from .forms import trying_room
+        from .rewrite import rewrite_byte
+        from .smaller_pass import WeightsMaker
+        byte, rows = task
+        self.tried.add(byte)
+        maker, made, began = WeightsMaker(), {}, time.monotonic()
+        for tag, page, place, size, dtype, shape in sorted(rows, key=lambda row: -row[3]):
+            if left is not None and time.monotonic() - began >= left:
+                break
+            if trying_room(size, np.dtype(dtype).itemsize) > room_now():
+                self.done["made_smaller_waiting"] += 1
+                continue
+            with open(Path(self.book.home) / page, "rb") as kept_page:
+                kept_page.seek(place)
+                raw = kept_page.read(size)
+            kept = maker.make(raw, dtype, shape)
+            if kept is not None:
+                made[tag] = (maker.number, (page, place, size), kept)
+        gained = 0
+        if made:
+            got = rewrite_byte(self.book, byte, made, self.say)
+            gained = int(got["bytes_before"]) - int(got["bytes_after"])
+            self.done["made_smaller"] += int(got["smaller"])
+            self.done["made_smaller_gain_bytes"] += gained
+            # Intention (BUILD_LOG 2591; Codex 768 via Muse 3041): THE FIRST TENSOR MADE SMALLER IS NAMED - its tag
+            # (the blake2b of its kind, shape and values, so the tag IS the original content's hash), the form it is
+            # kept in now and its bytes now - so a fresh process can read that very tensor back from the closed book
+            # and tie the check to this unit. Only the first: every other one is named by the book's own index
+            # (its form column), which this turn's said line is not needed to keep.
+            if got["smaller"] and "made_smaller_first" not in self.done:
+                self.done["made_smaller_first"] = self._first_named(made, maker.number)
+        self.measures.did(self.name, gained, time.monotonic() - began)
+
+    def _first_named(self, made: dict, number: int) -> dict | None:
+        """Intention (BUILD_LOG 2591): the first tensor of `made` the book now keeps in the form it was made in, as
+        {tag, form, bytes}; None when the rewrite kept none of them in it."""
+        for tag in made:
+            found = self.book.where(tag)
+            if found is not None and int(found[6]) == int(number):
+                return {"tag": bytes(tag).hex(), "form": int(found[6]), "bytes": int(found[3])}
+        return None
+
+
 class TakingInPages:
     """Intention (BUILD_LOG 2224): a page a compaction retired taken into the kept-back book whole and checked, then
     its file let go - so it is held dehydrated and compressed, not as a raw page. One page a time, the smallest
@@ -423,7 +519,10 @@ def one_turn(book, say=lambda line: None) -> dict:
     # Intention (2506): and the kept-back book's OWN retired pages given back - nothing else in the machine would
     # ever look at them again (TakingInPages is for a book that HAS a kept-back book; this is for the one that is).
     giving = GivingBackRetired(book.kept_back().book, measures, say) if book.keep_back else None
-    options = [work for work in (compacting, separating, kept_back, taking, giving) if work is not None]
+    # Intention (2026-12-03): and the book's whole weights put in their lane form (MakingSmaller) - the pass that
+    # was only ever run by hand, now one of the turn's own works.
+    making = MakingSmaller(book, measures, say)
+    options = [work for work in (compacting, making, separating, kept_back, taking, giving) if work is not None]
     once = _left() is None
     while True:
         left = _left()
@@ -448,7 +547,7 @@ def one_turn(book, say=lambda line: None) -> dict:
     said = {"pages_before": before["pages"], "pages_after": after["pages"], "room_before": before["room"],
             "room_after": after["room"], "tensor_bytes": tensors, "pages_retired": len(swept),
             "pages_let_go": len(let_go), **compacting.done,
-            **separating.done}
+            **separating.done, **making.done}
     if kept_back is not None:
         said.update({"kept_back_" + key: value for key, value in kept_back.done.items()})
         said.update(taking.done)

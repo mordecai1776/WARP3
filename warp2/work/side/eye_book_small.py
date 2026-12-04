@@ -7,7 +7,8 @@
 #  Uses      : warp2/work/side/step.py (Step), projects/behemoth_eye/eye/held_small/door.py (door_of, PAIRS_FOLDER -
 #              the Eye's book), warp2/house/held_small/door.py (the house's book) and warp2/tags/media/door.py (the
 #              pictures' book) - BUILD_LOG 2234, projects/behemoth_eye/eye/held_small/upkeep.py (one_turn),
-#              projects/behemoth_eye/eye/turn_clock.py (current, turn - the turn shared among the books); (stdlib) pathlib.
+#              projects/behemoth_eye/eye/turn_clock.py (current, turn - the turn shared among the books),
+#              warp2/room/eye_book_readback_job.py (owe - BUILD_LOG 2591); (stdlib) pathlib.
 #  Description:
 #    THE EYE'S BOOK KEPT SMALL, EVERY TURN IT GETS. One of the warp's own steps: in a child process (so its memory
 #    ends with it), inside its turn's time, the pages nothing names are moved out whole and kept
@@ -112,6 +113,14 @@ class KeepEyeBookSmallStep(Step):
         """Intention: what the turn gave back, said in the thread - only when it gave something back."""
         if not isinstance(value, dict):
             return
+        # Intention (BUILD_LOG 2591; Codex 768 via Muse 3041): the first tensor this turn upgraded is owed a read-back
+        # by a fresh process once this turn's process has ended (warp2/room/eye_book_readback_job.py). Owing it is a
+        # small file written; a failure to write it is said and never stops the step.
+        try:
+            from warp2.room.eye_book_readback_job import owe
+            owe(self.shared.state, value)
+        except Exception as error:  # fault: ok - the read-back is evidence; the turn's own work is already kept
+            self.shared.tell(f"Eye's book: the read-back of this turn's first upgraded tensor could not be owed ({error}).")
         freed = int(value.get("pages_before", 0)) - int(value.get("pages_after", 0))
         if freed <= 0 and not value.get("gain_bytes") and not value.get("room_given_back"):
             return

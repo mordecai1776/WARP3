@@ -986,3 +986,25 @@ def test_the_warp_does_not_pause_for_memory_it_adapts_to_what_is_there():
     assert "sleep(" not in fit and not loops, "the gate between passes never waits for memory"
     assert "from warp2.work.memory_gate import fit_to_the_room" in _text(ROOT / "warp2" / "work" / "loop.py")
     assert "def _fits_the_room(" in _text(ROOT / "warp2" / "work" / "side" / "turns.py")
+
+
+def test_everything_that_happens_in_the_warp_trains_the_eye_once_it_has_its_standing():
+    """Andrew, 2026-12-03 20:49: "Everything that is done by a model should train the eye on that task. EVERYTHING.";
+    21:03: "Everything that happens in the warp should become training data after it has the tags to let the model
+    being trained know where it stands". 20:39: "The point of the entire program is to train and use the eye that
+    model should take priority". 20:20: "no delete the old eye". Intention: his words kept; every act that has its
+    outcome is a lesson, with no kind of act left out - a self-check such as check_changed_source too, since
+    "self-tests measure and store only" was Codex's rule, not his (BUILD_LOG 936); an act with no outcome yet is not
+    taken. BUILD_LOG 2600."""
+    design = _text(ROOT / "design" / "ANDREW_DESIGN.md")
+    for said in ("Everything that is done by a model should train the eye on that task. EVERYTHING.",
+                 "Everything that happens in the warp should become training data after it has the tags to let the "
+                 "model being trained know where it stands",
+                 "The point of the entire program is to train and use the eye that model should take priority",
+                 "no delete the old eye just haveing it there will give it a chance for it to screw the new way up"):
+        assert said in design, said
+    from warp2.work.side.happenings import example_of
+    for verb in ("check_changed_source", "index_tree", "train_eye", "run_tests"):
+        lesson = example_of({"seq": 1, "verb": verb, "outcome": "already_done", "target": "", "value": {}})
+        assert lesson is not None and lesson["passed"] and lesson["kind"] == f"did: {verb}", verb
+    assert example_of({"seq": 2, "verb": "check_changed_source"}) is None, "no outcome yet, no standing, no lesson"

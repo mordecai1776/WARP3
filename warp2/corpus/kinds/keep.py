@@ -4,7 +4,8 @@
 #  Pathway   : WARP3/warp2/corpus/kinds/keep.py
 #  Used by   : warp2/corpus/convert/rest.py (each turn: the files the text
 #              corpus found not to be text); tests/.
-#  Uses      : warp2/corpus/kinds/{way,choose,packs}.py;
+#  Uses      : warp2/corpus/kinds/{way,choose,packs,doing}.py (doing - the
+#              file and way on now, said before each way: BUILD_LOG 2565);
 #              warp2/corpus/convert/state_text.py (OwnForm - files whose own
 #              form is the smallest, noted so they are not tried again until
 #              written since); warp2/tags/media/door.py (the pictures book),
@@ -48,6 +49,7 @@ import time
 from pathlib import Path
 
 from warp2.corpus.kinds.choose import QUICK, Learned
+from warp2.corpus.kinds.doing import Doing
 from warp2.corpus.kinds.packs import Packs
 from warp2.corpus.kinds.spans import Spans
 from warp2.corpus.kinds.way import given_back, kept_form, keeping_ways, quick_ways, ways
@@ -126,6 +128,8 @@ class KindsTurn:
                      "kept_quick": 0, "mined_after": 0}
         self.packs, self.owns, self.own_found, self.others, self.other_found = {}, {}, {}, {}, {}
         self.stopped = False   # Intention: whether the last `keep` stopped because the time had come
+        # Intention (BUILD_LOG 2565): which file and way the keeping is on now, said for whoever looks.
+        self.doing = Doing(kinds_home(self.state))
 
     def _of(self, collection: str) -> tuple:
         """Intention: a collection's packs and its two notes (own form the smallest; held by another book)."""
@@ -196,7 +200,8 @@ class KindsTurn:
         if int(entry.get("way", -1)) == SPANS:
             self._mine_spans(collection, name, path, seen, kind, entry)
             return
-        kept = _kept_one(path, seen, kind, self.learned, self.known, self.say, self.keeping)
+        self.doing.on(path, _size(path), kind, "mined after")
+        kept = _kept_one(path, seen, kind, self.learned, self.known, self.say, self.keeping, doing=self.doing)
         if kept is None:
             return
         number, form, raw = kept
@@ -220,6 +225,8 @@ class KindsTurn:
         except OSError:  # fault: ok a file in use or gone now is the next turn's
             return
         # Intention: spans are offered by quick_ways, not the whole-file draw; later turns use their own miner.
+        self.doing.on(path, len(raw), kind, "spans mined")
+        self.doing.way(SPANS, 0, 1)
         got = self.quick[SPANS].improve(raw, memoryview(packs.read(name))[1:])
         if got is None:
             packs.note(name, mined=True)   # nothing left to mine now: the whole form is mined, or no span fitted
@@ -241,8 +248,9 @@ class KindsTurn:
         quick ways are tried, their tallies kept apart from the kind's own; a file no quick way makes smaller waits
         for a turn that has the time to mine it."""
         began = time.monotonic()
+        self.doing.on(path, _size(path), kind, "quick" if quick else "kept")
         kept = _kept_one(path, seen, kind, self.learned, self.known, self.say,
-                         self.quick if quick else self.keeping, kind + QUICK if quick else None)
+                         self.quick if quick else self.keeping, kind + QUICK if quick else None, doing=self.doing)
         if kept is None:
             return
         number, form, raw = kept
@@ -280,12 +288,21 @@ class KindsTurn:
         for each in self.packs.values():
             each.close()
         self.learned.save()
+        self.doing.ended()
         self.done["seconds"] = round(time.monotonic() - self.began, 1)
         return self.done
 
 
+def _size(path: Path) -> int:
+    """Intention: a file's bytes for the doing note; 0 when it is gone or in use (the keeping finds that itself)."""
+    try:
+        return path.stat().st_size
+    except OSError:  # fault: ok only the note's number; _kept_one decides what a missing file means
+        return 0
+
+
 def _kept_one(path: Path, seen: int, kind: str, learned: Learned, known: dict, say, keeping: dict | None = None,
-              tally: str | None = None):
+              tally: str | None = None, doing: Doing | None = None):
     """Intention: one file tried with the ways in the order learned for its kind: (way, kept form, the bytes) for
     the smallest form that gives back the very bytes; (None, None, bytes) when no way is smaller than the file;
     (-1, None, bytes) when the smallest did not give the file back (said); None when the file changed or went while
@@ -303,7 +320,8 @@ def _kept_one(path: Path, seen: int, kind: str, learned: Learned, known: dict, s
     hints = learned.hints(kind)
     tried, used, best = {}, {}, None
     keeping = keeping if keeping is not None else keeping_ways()
-    for number, go in learned.order(kind, keeping):
+    order = list(learned.order(kind, keeping))
+    for at, (number, go) in enumerate(order):
         # Intention (BUILD_LOG 2404; found in 2398): a way drawn not to be tried is still tried while no way so far
         # has given a form SMALLER THAN THE FILE. Before, it was while no way had FITTED the file - and a way
         # "fits" by giving any form at all, however big, which the pieces book does for every file. So the first
@@ -315,6 +333,9 @@ def _kept_one(path: Path, seen: int, kind: str, learned: Learned, known: dict, s
         # and the file is then left alone for good - a file nothing can shrink costs one full look, once.
         if not go and best is not None:
             continue
+        if doing is not None:
+            # Intention (BUILD_LOG 2565): said before the way runs - one way on a whole file has no clock inside.
+            doing.way(number, at, len(order))
         got = keeping[number].keep(raw, hints)
         if got is None:
             tried[number] = None

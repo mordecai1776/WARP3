@@ -12,8 +12,9 @@
 #    holds, its icon, whether it sits at the bottom of the menu, and a maker
 #    that imports its page and builds it from the feed when the part is shown
 #    - so the window holds the menu, not the pages. The order is the side
-#    menu's (Home first, "Is it improving?" second, the code pages at the
-#    bottom). What the warp is doing now is not a part: it stays down the
+#    menu's: what a person looks at every day at the top (Home, "Is it
+#    improving?", Chat, The Eye, Work, Problems ...), the machinery's own
+#    pages at the bottom (BUILD_LOG 2591). What the warp is doing now is not a part: it stays down the
 #    right of the window, always in view.
 #  User intention (Andrew, 2026-11-14 12:41): "trim out the gui ... get it down
 #    to bare bones but have it be able open up all the parts that it has in it
@@ -135,18 +136,20 @@ PARTS = (
     ("home", "Home", "what the warp holds and did last", "HOME", False, _home),
     ("improving", "Is it improving?", "whether the whole system is getting better", "SPEED_HIGH", False, _improving),
     ("chat", "Chat", "talk with the warp", "CHAT", False, _chat),
-    ("capabilities", "Capabilities", "every capability, each with its own tab", "APPLICATION", False, _capabilities),
-    ("connections", "Communications & connections", "who the warp talks to", "WIFI", False, _connections),
+    ("eye_tree", "The Eye", "what the Eye is learning, and its concepts", "VIEW", False, _eye_tree),
     ("work", "Work", "the work it holds", "CHECKBOX", False, _work),
-    ("models", "Models", "the models and how they do", "ROBOT", False, _models),
-    ("eye_tree", "Eye tree", "the Eye's concepts and pairs", "VIEW", False, _eye_tree),
-    ("knowledge", "Knowledge", "the knowledge graph", "IOT", False, _knowledge),
-    ("webs", "Webs & tags", "the connection web", "TILES", False, _webs),
-    ("library", "Library", "the KG's files and things in full", "LIBRARY", False, _library),
-    ("make", "Make cycle", "the make cycle's jobs", "DEVELOPER_TOOLS", False, _make),
     ("problems", "Problems", "what went wrong", "INFO", False, _problems),
+    ("models", "Models", "the models and how they do", "ROBOT", False, _models),
+    ("knowledge", "Knowledge", "the knowledge graph", "IOT", False, _knowledge),
+    ("library", "Library", "the KG's files and things in full", "LIBRARY", False, _library),
     ("pictures", "Pictures", "the pictures", "PHOTO", False, _pictures),
     ("games", "Games", "the games", "GAME", False, _games),
+    ("capabilities", "Capabilities", "every capability, each with its own tab", "APPLICATION", False, _capabilities),
+    # Intention (BUILD_LOG 2591; Andrew 2026-12-03 19:38): the machinery's own pages sit at the bottom of the
+    # menu - there when wanted, out of the way of what a person looks at every day.
+    ("make", "Make cycle", "the make cycle's jobs", "DEVELOPER_TOOLS", True, _make),
+    ("webs", "Webs & tags", "the connection web", "TILES", True, _webs),
+    ("connections", "Communications & connections", "who the warp talks to", "WIFI", True, _connections),
     ("structure", "Code structure", "the code, file by file", "CODE", True, _structure),
     ("system", "System map", "how the parts connect", "APPLICATION", True, _system),
 )

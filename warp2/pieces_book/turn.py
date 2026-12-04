@@ -17,7 +17,9 @@
 #    thus tried again with what was found in bigger ones. Editions are folders
 #    edition-NNNN under the shelf's root; found.json holds the ways dug up and
 #    how far along each file the digging is. An old edition is never deleted
-#    here. BUILD_LOG 1800c: a shelf is kept by one named cut (cuts.py); digging
+#    here. (BUILD_LOG 2585) A kept file's source named under WARP2's state
+#    folder, from before the move, is read from the same place in this one.
+#    BUILD_LOG 1800c: a shelf is kept by one named cut (cuts.py); digging
 #    and keeping again read a file by its shelf's cut. 1320a: a shelf may keep
 #    each file alone (run.py); a new edition is kept the way the old one is.
 #  User intention (Andrew, 2026-11-18 16:03): "have it mine a little each run and a little
@@ -65,10 +67,26 @@ def _book_ways(folder) -> list:
     return [way_back(json.loads(row["way"])) for row in read_book(folder)]
 
 
+def _source(entry: dict, root) -> str:
+    """Intention (BUILD_LOG 2585): the file a shelf entry was kept from. An entry kept before the move names its
+    source under WARP2's state folder, which no longer runs; the same place under this shelf's own state folder is
+    the same file (seen 2026-12-03 12:08 UTC: the next edition stopped on WARP2\\state\\store\\tags\\dehydrated\\
+    book-0001.json, which is in WARP3's state). A source that is there, or that names no state folder, is as it was."""
+    from warp2.tags.media.pictures import in_this_state
+    source = str(entry["source"])
+    try:
+        if Path(source).exists():
+            return source
+    except OSError:  # fault: ok a path this machine cannot even look at is not there; its place here is tried
+        pass
+    state = next((up for up in Path(root).resolve().parents if up.name.lower() == "state"), None)
+    return source if state is None else in_this_state(source, state)
+
+
 def dig(root, entry: dict, seconds: float, say=print) -> int:
     """Intention: the miner taken a stretch further along one kept file; ways it finds that the book does not have
     are put in found.json; how many were new."""
-    f = fields_by(cut_of(edition(root, current(root))), kept_files.read(entry["source"]))
+    f = fields_by(cut_of(edition(root, current(root))), kept_files.read(_source(entry, root)))
     found = _found(root)
     known = _book_ways(edition(root, current(root))) + [way_back(d) for d in found["ways"]]
     start = int(found["cursor"].get(entry["name"], 0))
@@ -94,7 +112,7 @@ def again(root, seconds: float, say=print) -> str:
             continue
         if time.time() - began > seconds:
             return f"edition {now + 1}: {len(done)} of {len(old.entries())} files kept again so far"
-        keep_folder(new.folder, [entry["source"]], say, seconds - (time.time() - began), also, cut_of(old.folder), alone_of(old.folder))
+        keep_folder(new.folder, [_source(entry, root)], say, seconds - (time.time() - began), also, cut_of(old.folder), alone_of(old.folder))
         done.add(entry["name"])
     was, is_now = sum(e["kept"] for e in old.entries()), sum(e["kept"] for e in new.entries()[-len(old.entries()):])
     write_kept(Path(root) / FOUND, {"ways": [], "cursor": _found(root)["cursor"]})

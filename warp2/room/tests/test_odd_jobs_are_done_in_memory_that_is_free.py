@@ -146,6 +146,9 @@ def test_a_long_job_is_asked_to_stop_when_another_job_s_turn_has_come(tmp_path):
     Needs(tmp_path).saw("waiting", 50 * GB)                                 # it could not be started anyway
     assert look(tmp_path, _room(9 * GB, 0), **how)["did"] == "running"      # so it is not a reason to stop
     waiting.adapts = True                                                   # now it fits, and its turn has come
+    # (BUILD_LOG 2585) and the running job is past starting: it has said a line of its own since it took the slot
+    log = tmp_path / "room" / "odd_job_long_one.log"
+    log.write_text("odd job long_one: started in spare memory\nkept a piece\n", encoding="utf-8")
     did = look(tmp_path, _room(9 * GB, 0), **how)
     assert did["did"] == "asked to stop" and did["job"] == "long_one" and Slot(tmp_path).stop_asked()
 

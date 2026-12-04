@@ -1,6 +1,6 @@
 # `projects/centering_image`
 
-26 files of code (6,186 lines), 36 test files (3,526 lines). Made by `bench/code_map.py` from each file's own header.
+26 files of code (6,186 lines), 36 test files (3,545 lines). Made by `bench/code_map.py` from each file's own header.
 
 ## Code
 

@@ -86,11 +86,17 @@ class Web:
         self.mine = {str(row["subject"]) for row in store.current(attr=notes.BY) if str(row.get("value")) in MINE}
         self.about: dict = {}
         self.used = set()
-        for a, b in store.pairs(notes.ABOUT):
-            if str(a) in self.mine:
-                self.about.setdefault(str(a), []).append(str(b))
-                if str(b) in self.mine:
-                    self.used.add(str(b))
+        # Intention (2026-12-03): WHAT EACH OF THE WARP'S OWN NOTES IS ABOUT, ASKED NOTE BY NOTE. A note is tied to
+        # what it is about by the same kind of link the tag network is made of (notes.ABOUT is "derives"), so asking
+        # for every pair of that kind read the whole tag network to keep the few pairs that start at a note.
+        for note in sorted(self.mine):
+            for fact in store.current(subject=note, relation=notes.ABOUT):
+                under = fact.get("object")
+                if under is None:
+                    continue
+                self.about.setdefault(note, []).append(str(under))
+                if str(under) in self.mine:
+                    self.used.add(str(under))
         self._sources: dict = {}
 
     def sources(self, note: str) -> frozenset:
@@ -120,12 +126,19 @@ def by_what_they_point_at(store, web: Web) -> dict:
     for note in first:
         for source in web.about.get(note, []):
             of_source.setdefault(source, []).append(note)
+    # Intention (2026-12-03): ONLY THE LINKS OF THE SOURCES THESE NOTES ARE ABOUT ARE ASKED FOR. Before, every
+    # standing pair of each kind of link in the whole store was asked for (`store.pairs`) and all but a handful
+    # thrown away - "derives" alone is the tag network, hundreds of thousands of pairs, each name read back out
+    # of the small KG's book. Two live turns that day took 330 s and 359 s to find one group. The question now
+    # grows with the notes waiting to be combined, not with the store.
     groups: dict = {}
-    for relation in LINKED_BY:
-        for a, b in store.pairs(relation):
-            for note in of_source.get(str(a), ()):
-                if str(b) not in web.mine:
-                    groups.setdefault(str(b), set()).add(note)
+    for source, held in sorted(of_source.items()):
+        for fact in store.current(subject=source):
+            topic = fact.get("object")
+            if fact.get("attr") or topic is None or str(fact.get("relation")) not in LINKED_BY:
+                continue
+            if str(topic) not in web.mine:
+                groups.setdefault(str(topic), set()).update(held)
     return {topic: sorted(held) for topic, held in sorted(groups.items()) if len(held) > 1}
 
 
@@ -167,21 +180,42 @@ def write_over(store, members: list, about: str) -> str:
     return over
 
 
-def one_layer_up(store, until=None) -> dict:
-    """Intention: as much of the next layer as the turn has time for - the second layer where first notes wait to
-    be combined, else the layer beyond. What was written, and whether anything is left that shares something."""
+def groups(store, took=None) -> list:
+    """Intention: ONE READING OF THE NOTES, AND EVERY GROUP IT FOUND - [members, what they are about] for the
+    second layer where first notes wait to be combined, else for the layer beyond. This is the cost of a turn
+    (measured 330 s and 359 s on the live store on 2026-12-03, against a fraction of a second to write a note),
+    so where the time went is said: `took`, when handed in, is filled with the seconds each part took."""
+    import time
+    began = time.monotonic()
     web = Web(store)
-    wrote, second = [], by_what_they_point_at(store, web)
-    for topic, members in second.items():
+    read = time.monotonic()
+    second = by_what_they_point_at(store, web)
+    found = [[members, topic] for topic, members in second.items()] if second else [
+        [members, f"{len(members)} notes that stand on data in common"] for members in by_sources_in_common(web)]
+    if took is not None:
+        took.update({"reading_the_notes": round(read - began, 1), "finding_the_groups": round(time.monotonic() - read, 1),
+                     "notes": len(web.mine)})
+    return found
+
+
+def write_groups(store, found: list, until=None) -> tuple:
+    """Intention: (the notes written, the groups left) - one note over each group, in order. THE TURN IS LOOKED AT
+    AFTER A NOTE IS WRITTEN, NEVER BEFORE THE FIRST (Andrew, 2026-12-03 16:03: "anything we can do to make thing
+    better"): looked at first, a turn shorter than the reading read everything, wrote nothing, and the next turn
+    did the same for ever (two turns that day: 0 written, 1 group waiting, both times)."""
+    wrote = []
+    for members, about in found:
+        wrote.append(write_over(store, list(members), str(about)))
         if until is not None and until():
             break
-        wrote.append(write_over(store, members, topic))
-    if not second:
-        for members in by_sources_in_common(web):
-            if until is not None and until():
-                break
-            wrote.append(write_over(store, members, f"{len(members)} notes that stand on data in common"))
-    return {"wrote": len(wrote), "notes": wrote, "second_layer_groups": len(second)}
+    return wrote, [list(group) for group in found[len(wrote):]]
+
+
+def one_layer_up(store, until=None) -> dict:
+    """Intention: one reading, and as much of what it found as the turn has time for. What was written, and the
+    groups of that reading left unwritten."""
+    wrote, left = write_groups(store, groups(store), until)
+    return {"wrote": len(wrote), "notes": wrote, "left": left}
 
 
 def waiting(store) -> int:

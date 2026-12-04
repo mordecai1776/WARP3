@@ -63,12 +63,11 @@ def test_what_a_tag_says_and_why_become_trees_that_read_back():
 
 
 def test_what_carries_no_words_is_handed_back_as_given():
-    """Intention: tags without words, named numbers and a text are the very things given."""
+    """Intention: tags without words and named numbers are the very things given."""
     bare = [{"name": "a", "weight": 1.0, "holds": [{"name": "b", "weight": 0.5, "holds": []}]}]
     numbers = {"left": 0.25, "right": 0.75}
     assert words_as_trees.tree_formed(bare) is bare
     assert words_as_trees.tree_formed(numbers) is numbers
-    assert words_as_trees.tree_formed("plain text is the text modality") == "plain text is the text modality"
 
 
 def test_through_the_warps_door_the_eye_sees_no_plain_word():
@@ -80,3 +79,17 @@ def test_through_the_warps_door_the_eye_sees_no_plain_word():
     names = {node["name"] for node in nodes}
     assert {"assistant", "why", "explains", "tide", "twice", "model"} <= names
     assert all("says" not in node["rest"] and "why" not in node["rest"] for node in nodes)
+
+
+def test_a_plain_text_is_dehydrated_at_the_door_and_reads_back_exactly():
+    """Intention (Andrew, 2026-12-03 17:19: "text of all forms should be dehydrated"): a bare text becomes the tag
+    system's records for it, reads back as the text, and through the warp's door the Eye sees no plain word."""
+    words = "the tide comes in twice a day, and the tide goes out twice a day"
+    records = words_as_trees.tree_formed(words)
+    assert records != words and text_tree.text_of(records) == words
+    assert words_as_trees.tree_formed("") == ""
+    door = SimpleNamespace(eye=Eye(slots=2, device="cpu"))
+    taken = WarpEye.piece(door, words, WEB)
+    extra = taken.metadata.extra
+    assert extra["form"] == "dehydrated tags" and "text" not in extra
+    assert extra["nodes"] and all(node["kind"] == "tag" for node in extra["nodes"]), "no token of kind 'word'"

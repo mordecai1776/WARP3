@@ -6,7 +6,8 @@
 #              not also given a turn), tests.
 #  Uses      : warp2/room/odd_job.py (OddJob, room_folder), warp2/record/kept_file.py,
 #              warp2/room/store_step_jobs.py (StoreStepBody: the steps that need the store, BUILD_LOG 2538),
-#              warp2/work/side/{kg_own_layers,whole_papers}.py (their steps),
+#              warp2/work/side/{kg_own_layers,whole_papers}.py (their steps), warp2/work/side/eye_book_small.py
+#              (EyeBookTurn: the tensor books kept compressed, 2026-12-03),
 #              warp2/corpus/convert/rest.py (DehydrateRest), warp2/work/side/needs_tags.py (NeedsLook),
 #              warp2/pieces_book/warp_turn.py (PiecesTurn), projects/behemoth_eye/eye/turn_clock.py (turn);
 #              psutil; stdlib json, os, time, pathlib.
@@ -73,6 +74,14 @@ def _combine(state):
     return StoreStepBody(KgCombineStep, state)
 
 
+def _eye_book(state):
+    """Intention (Andrew, 2026-12-03 16:45: "IT NEEDS TO RUN IN A DEHYDRATED FOR"): the body of keep_eye_book_small -
+    the Eye's book and the other tensor books kept compressed and their room given back, in spare memory. In the
+    runner the step had 23 turns in ten days and the book the Eye runs from stood uncompressed."""
+    from warp2.work.side.eye_book_small import EyeBookTurn
+    return EyeBookTurn(str(state))
+
+
 def _papers(state):
     """Intention (BUILD_LOG 2538): the body of keep_papers_whole, with a store of its own for the turn."""
     from warp2.room.store_step_jobs import StoreStepBody
@@ -86,7 +95,8 @@ def _papers(state):
 # that are not training had 46 turns between them in the runner, and the warp's own notes and the combining had
 # none; 1,289 fetched papers sat on the shelf.
 BODIES = {"dehydrate_what_is_not": _dehydrate, "find_what_needs_tags": _needs_tags, "keep_in_the_pieces_book": _pieces,
-          "write_the_warps_own_notes": _own_notes, "combine_the_layers": _combine, "keep_papers_whole": _papers}
+          "write_the_warps_own_notes": _own_notes, "combine_the_layers": _combine, "keep_papers_whole": _papers,
+          "keep_eye_book_small": _eye_book}
 SAID = "side_step_said.json"
 
 
@@ -111,6 +121,11 @@ def more_left(verb: str, said) -> bool:
         return bool(said.get("groups_still_waiting"))
     if verb == "keep_papers_whole":
         return bool(said.get("wrote"))
+    # Intention (2026-12-03): the Eye's book has more to do while its last turn made a tensor smaller, gave room
+    # back, or holds more room than tensors (its pages over twice what it keeps).
+    if verb == "keep_eye_book_small":
+        return (bool(said.get("made_smaller")) or bool(said.get("room_given_back"))
+                or int(said.get("room_after") or 0) > int(said.get("tensor_bytes") or 0))
     return False
 
 

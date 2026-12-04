@@ -1,6 +1,6 @@
 # `warp2/work`
 
-125 files of code (25,497 lines), 146 test files (18,196 lines). Made by `bench/code_map.py` from each file's own header.
+125 files of code (25,603 lines), 146 test files (18,196 lines). Made by `bench/code_map.py` from each file's own header.
 
 ## Code
 
@@ -347,12 +347,12 @@ THE WARP'S OWN TURN OF FINDING WHAT IS NOT DEHYDRATED AND DEHYDRATING IT. Each t
 - **Uses:** warp2/work/side/step.py (Step); warp2/corpus/convert/rest.py (DehydrateRest - the turn's work, in a child; rest - run here).
 - **User intention:** "Let's get a system to look for nondehydrated things and dehydrates them and puts them in the smaller kg." BUILD_LOG 1651c. 23:42: "Then we need to adapt it to adapt it to everything" (BUILD_LOG 1652c).
 
-### `warp2/work/side/dehydrated_lessons.py` (194 lines)
+### `warp2/work/side/dehydrated_lessons.py` (300 lines)
 
 THE WARP'S OWN STEP THAT TEACHES THE EYE THE DEHYDRATED FORM. One segment of the record a turn: its web tags read BOTH WAYS - whole, and broken into the smaller things they are built from - and the lessons made on whichever came out smaller, every part of it a lesson whose right answer (which of the dehydration's ways said it most cheaply) cost nothing to make (warp2/tags/structure/lessons.py). MEASURED ON THE LIVE RECORD, 2026-12-01, segment tags-0001, 97,105 tags: WHOLE WINS on web tags - 388,786 bits whole against 509,178 as its parts, 1.31 times worse apart, 5.38 parts a tag. Said whole the ways come to 4.004 bits a tag where the record spends a flat index into 785,924 (19.58 bits), so the gain is real and it is in the WAYS, not in the splitting. The splitting is kept because it wins on other streams and because nothing here decides which without reading both.
 
 - **Used by:** warp2/work/side/turns.py (ORDER); warp2/tags/structure/tests/test_the_eye_learns_the_dehydrated_form.py.
-- **Uses:** warp2/work/side/step.py (Step); warp2/tags/structure/lessons.py (what is taught, and where it got to); warp2/tags/structure/web_tags.py (the record's dehydrated form as a stream of parts); warp2/tags/structure/made_of.py (Either - which form is smaller - and Made); warp2/work/side/media_lessons.py (turn_seconds); warp2/work/side/asked_child.py (put_down_picture_work); warp2/room/mine.py (my_room); projects/behemoth_eye/eye/{warp_eye,turn_clock}.py - in the child only.
+- **Uses:** warp2/work/side/step.py (Step); warp2/tags/structure/lessons.py (what is taught, and where it got to); warp2/tags/structure/web_tags.py (the record's dehydrated form as a stream of parts); warp2/tags/structure/made_of.py (Either - which form is smaller - and Made); warp2/work/side/media_lessons.py (turn_seconds); warp2/work/side/asked_child.py (put_down_picture_work); warp2/room/mine.py (my_room, _held_by_me); projects/behemoth_eye/eye/{warp_eye,turn_clock}.py - in the child only.
 - **User intention:** "Then lets get it in there and working and have the eye training on the dehydrated form." His standing directive since 2026-11 was the same - train on the dehydrated tags of all past work. BUILD_LOG 2483.
 
 ### `warp2/work/side/depth_lessons.py` (529 lines)

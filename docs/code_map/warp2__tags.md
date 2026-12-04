@@ -1,6 +1,6 @@
 # `warp2/tags`
 
-64 files of code (9,646 lines), 42 test files (5,301 lines). Made by `bench/code_map.py` from each file's own header.
+64 files of code (9,646 lines), 43 test files (5,407 lines). Made by `bench/code_map.py` from each file's own header.
 
 > The tag lane's closed segments, held small and read back exactly.
 
@@ -546,6 +546,7 @@ WHEN A TAG STARTS TO USE LESS DATA THAN NOT HAVING IT - which is the only honest
 - `warp2/tags/structure/tests/test_a_float_is_its_three_fields.py` - THAT A FLOAT COMES BACK BIT FOR BIT, AND THAT ITS FIELDS ARE THE RIGHT DECOMPOSITION.
 - `warp2/tags/structure/tests/test_an_entry_is_its_fields.py` - THAT KEEPING WHICH FIELD A NUMBER IS, IS THE WHOLE DIFFERENCE. These hold the one thing that cannot be left to a bench: that a number read with its field beats the same numbers read flat, and by how much.
 - `warp2/tags/structure/tests/test_the_coder_gives_back_exactly_what_it_took.py` - THAT THE CODER IS EXACT, AND THAT ITS COST IS THE CHANCE IT WAS GIVEN. Everything the package claims rests on these two things.
+- `warp2/tags/structure/tests/test_the_dehydrated_lessons_fit_their_turn.py` - That one turn of the dehydrated lessons stays inside its turn: taught in chunks sized by what a lesson was measured to cost, starting at one lesson, and no chunk begun once the time is gone - and that whatever part of the lessons a cut-short turn reaches is spread evenly across the segment.
 - `warp2/tags/structure/tests/test_the_eye_learns_the_dehydrated_form.py` - THAT THE LESSON IS HONEST. The whole worth of teaching the Eye the dehydrated form rests on one thing: the lesson must hold only what was knowable BEFORE the part, and the right answer must be the way that actually won on it.
 - `warp2/tags/structure/tests/test_the_ways_are_weighed_and_a_thing_is_its_parts.py` - The two things the whole package stands on, held to what was measured. THE MIXTURE CANNOT LOSE: a way that predicts nothing loses its own weight and costs almost nothing, and the mixture comes out level with its best way.
 - `warp2/tags/structure/tests/test_the_written_form_comes_back_the_same.py` - THAT THE FORM IS LOSSLESS, AND THAT IT IS SELF-DESCRIBING. These are the two things that decide whether the record could ever be kept this way.

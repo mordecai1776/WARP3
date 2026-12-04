@@ -59,6 +59,12 @@ class Heads:
     def __init__(self) -> None:
         """Intention: the first heads — pictures, text, previous actions, both sound heads, and tags (the Eye's tokens)."""
         self.readers: dict = {}
+        # Intention (BUILD_LOG 2594; Andrew 2026-12-03 20:16: a concept "not trained on dehydrated forms is useles
+        # ... any place they are left in will poision the network"): the kinds of input this Eye will not take at
+        # all. Empty for an Eye as it is made; the warp's own Eye, once started again on the dehydrated form, is
+        # told to refuse every array kind (warp_eye.py) - here, at the one place every piece of every kind is
+        # made ready, so the Eye's own picture, sound and video machinery is held to it as the warp's door is.
+        self.refused: set = set()
         # Intention (Andrew, 2026-11-23 10:57; heads/video.py): the video head - pictures through time - is one of them.
         from .video import VideoReader
         for reader in (PictureReader(), TextReader(), ActionsReader(),
@@ -79,6 +85,9 @@ class Heads:
         axes are checked against its head's shape.
         """
         reader = self.readers[modality]
+        if reader.modality in self.refused:
+            raise ValueError(f"this Eye takes only the dehydrated form: a piece of {reader.modality!r} is refused. "
+                             f"Write it against the web-tag book and give it as tags.")
         data = np.asarray(data)
         if data.ndim != reader.shape.axes + 1:
             raise ValueError(f"{modality} data needs {reader.shape.axes + 1} axes "

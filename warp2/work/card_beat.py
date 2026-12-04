@@ -103,7 +103,7 @@ def _odd_jobs(state) -> None:
         from warp2.room.odd_jobs import look
         from warp2.room.odd_job_trace import write_look
         did = look(state, record=lambda row: write_look(state, look, row))
-        if did["did"] in ("started", "asked to stop"):
+        if did["did"] in ("started", "asked to stop", "ended"):
             print(f"[WARP3] odd job {did['job']}: {did['did']} (spare {did['spare'] // 2**20} MB, "
                   f"short {did['short'] // 2**20} MB).", flush=True)
     except Exception as exc:

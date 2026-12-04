@@ -2,14 +2,27 @@
 
 ## The best now
 
-- the Eye's own settings: nothing has been shown better yet
+- graph.node_bank_size = 3 (the mine, 2026-12-03 21:12: nowhere worse on 6 seat-seeds (3 seats), better past the noise on 2)
 
-The panel: 77 seats - 3 made-up rungs and 74 of the Eye's pairs (4795 rows never shown in all; most on one seat 128).
-Readings against this best: the best itself on 166 of 154 seat-seeds; 680 of candidates (148 candidates begun).
+The panel: 5 seats - 3 made-up rungs and 2 of the Eye's pairs (84 rows never shown in all; most on one seat 42).
+Readings against this best: the best itself on 10 of 10 seat-seeds; 123 of candidates (13 candidates begun).
 Smallest step reached: x2.
-The mine's check on itself - settings that cannot matter (18 begun, 18 finished): told from the best in 18, passed as better in 0. Any of either is the noise the measure lets through.
+The mine's check on itself - settings that cannot matter (13 begun, 12 finished): told from the best in 0, passed as better in 0. Any of either is the noise the measure lets through.
 
 ## Candidates still standing (not yet lost), the most seats better first
 
 | the change | better on | worse (inside the noise) on | read on |
 |---|---|---|---|
+| data.batch_size: 16 x 0.5 -> 8 | 0 | 0 | 10 |
+| data.batch_size: 16 x 2 -> 32 | 0 | 0 | 10 |
+| data.num_workers: 0 x 2 -> 1 | 0 | 0 | 10 |
+| data.val_split: 0.1 x 0.5 -> 0.05 | 0 | 0 | 10 |
+| data.val_split: 0.1 x 2 -> 0.2 | 0 | 0 | 10 |
+| data.image_size: 32 x 0.5 -> 16 | 0 | 0 | 10 |
+| data.image_size: 32 x 2 -> 64 | 0 | 0 | 10 |
+| data.augment_rotation_deg: 2.9480806174681398 x 0.5 -> 1.4740403087340699 | 0 | 0 | 10 |
+| data.augment_rotation_deg: 2.9480806174681398 x 2 -> 5.8961612349362795 | 0 | 0 | 10 |
+| data.augment_color_jitter: 0.01790125600395509 x 0.5 -> 0.008950628001977545 | 0 | 0 | 10 |
+| data.augment_color_jitter: 0.01790125600395509 x 2 -> 0.03580251200791018 | 0 | 0 | 10 |
+| data.augment_vflip: True -> False | 0 | 0 | 10 |
+| data.augment_cutout_prob: 0.43147889555685853 x 0.5 -> 0.21573944777842927 | 0 | 0 | 3 |

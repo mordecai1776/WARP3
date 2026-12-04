@@ -98,11 +98,14 @@ def test_a_model_that_fires_before_a_part_s_passes_is_joined_to_it(tmp_path):
 
 
 def test_the_action_cycle_goes_in_order(tmp_path):
-    """Intention: queued work, random research, general training, self-improvement, again."""
+    """Intention: queued work, random research, wiring, self-improvement, again - with training first and between
+    each of them (BUILD_LOG 2596; Andrew 2026-12-03 20:39: the Eye's training "should take priority")."""
     from warp2.work.phases import Phases
     phases = Phases(tmp_path)
-    assert [phases.next() for _ in range(6)] == ["work", "research", "wiring", "training", "improve", "work"]
-    assert Phases(tmp_path).next() == "research"
+    taken = [phases.next(training_share=1.0) for _ in range(8)]
+    assert taken[0::2] == ["training"] * 4, taken
+    assert [phase for phase in taken[1::2] if phase != "training"][0] == "work"
+    assert Phases(tmp_path).next() == "training"
 
 
 def test_a_weak_spot_becomes_a_project_through_the_stage(tmp_path):

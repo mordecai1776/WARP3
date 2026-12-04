@@ -28,10 +28,12 @@ def test_every_choice_is_one_line_with_what_was_passed_over(tmp_path):
         assert row["chosen"] == phase and row["training_share"] == 0.0
         assert row["looked"][-1]["phase"] == phase and not row["looked"][-1]["passed_over"]
         assert all(step["passed_over"] for step in row["looked"][:-1])
-    # Intention: with training's share at nought, training is always passed over, and the line says so.
+    # Intention (BUILD_LOG 2596; Andrew 2026-12-03 20:39: the Eye's training "should take priority"): training is
+    # NEVER passed over, whatever its share, and the line says so; and it has every other turn.
     training = [s for r in rows for s in r["looked"] if s["phase"] == TRAINING]
-    assert training and all(s["passed_over"] and s["chance_passed_over"] == 1.0 for s in training)
-    assert WORK in chosen
+    assert training and all(not s["passed_over"] and s["chance_passed_over"] == 0.0 for s in training)
+    assert WORK in chosen and chosen[0] == TRAINING
+    assert chosen.count(TRAINING) * 2 >= len(chosen), chosen
 
 
 def test_a_record_that_cannot_be_written_never_stops_the_choice(tmp_path):

@@ -112,6 +112,15 @@ def go(root: Path, state: Path, passes: int = 1) -> int:
         board.register("run")
     except Exception as exc:
         noted("warp2/run.py:go", exc)
+    # Intention (BUILD_LOG 2594; Andrew 2026-12-03 20:16): the Eye is started again here when that has been asked
+    # for (warp2/control/eye_reset.py) - the workspace is this process's now and nothing has opened the Eye yet.
+    try:
+        from warp2.control.eye_reset import take as take_eye_reset
+        started_again = take_eye_reset(state)
+        if started_again:
+            _say(f"the Eye was started again; the old one is kept whole at {started_again['old_eye_kept_at']}")
+    except Exception as exc:
+        noted("warp2/run.py:go.eye_reset", exc)
     try:
         return _go_owned(root, state, passes)
     finally:
@@ -497,6 +506,7 @@ class _Reload:
     def __init__(self, root: Path, state: Path) -> None:
         """Intention: the source fingerprint is taken once, at start."""
         self.root = Path(root) / "warp2"
+        self.state = Path(state)
         self.flag = Path(state) / "locks" / "reload.flag"
         self.snapshot = _source_snapshot(self.root)
         # Intention (BUILD_LOG 914): the source as it was at the last pass, so a change is taken up only once it has
@@ -533,6 +543,11 @@ class _Reload:
                 return ""
             if self.watcher.hold_reload("the source changed"):
                 return ""
+            # Intention (2026-12-03): which of the changed files this process had loaded is written down - a
+            # measurement of how many of these restarts were needed (warp2/control/changed_source.py). It decides
+            # nothing here.
+            from warp2.control.changed_source import write_down
+            write_down(self.state, self.root, self.snapshot, now)
             self.fired = True
             return "the source changed"
         self.last_seen = now

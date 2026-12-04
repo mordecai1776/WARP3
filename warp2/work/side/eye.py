@@ -408,6 +408,13 @@ class EyeStep(Step):
         from warp2.ask.visual import VisualLearning
         return VisualLearning(self.shared.root, self.shared.state).first_reference(status="confirmed", subjects=owed)
 
+    @staticmethod
+    def _pictures_set_aside(warp) -> bool:
+        """Intention (BUILD_LOG 2588): whether the Eye's own picture part is set aside (eye/set_aside.py) - then
+        this step teaches nothing from pictures. An Eye with no such list (a stand-in in a test) has none set aside."""
+        aside = getattr(warp, "set_aside", None)
+        return aside is not None and "pictures" in aside.names()
+
     def _retrain_owed_raw(self, warp, eye, said: dict, earned: float, trained: float) -> None:
         """Intention (Andrew, muse-468: "when the master uses the subnetwork, of any kind it should retrain that
         network"; 2026-11-22): the raw concepts the master used are learned again from their own confirmed pictures
@@ -420,6 +427,8 @@ class EyeStep(Step):
         1,000, so the turn can pay dozens. The first is always paid; after that one more is paid only while what
         is left of the turn still holds what the raw concept's own measured pace says one takes.
         """
+        if self._pictures_set_aside(warp):
+            return
         paid = []
         while True:
             left = earned - (time.monotonic() - trained)
@@ -527,7 +536,13 @@ class EyeStep(Step):
             said["refined_taken"] = {"error": f"{type(trouble).__name__}: {trouble}"}
         path = self._learned_raw()
         learned = set(json.loads(path.read_text(encoding="utf-8"))) if path.is_file() else set()
-        row = self._next_raw(learned)
+        # Intention (BUILD_LOG 2588; Andrew 2026-12-03 17:12: a part not trained in the dehydrated form is
+        # "USELESS"): the raw concepts are taught from pictures inside the Eye, never through the door. While the
+        # Eye's picture parts are set aside this turn teaches none - said in the turn's line, so it is seen.
+        pictures_aside = self._pictures_set_aside(warp)
+        if pictures_aside:
+            said["picture_round"] = "not run: the Eye's picture parts are set aside (taught on arrays)"
+        row = None if pictures_aside else self._next_raw(learned)
         if row is not None:
             reader = eye.heads.readers["picture"]
             data, meta = reader.read(row["path"])

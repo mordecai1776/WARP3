@@ -1,3 +1,22 @@
+# WARP3/projects/centering_image/tests/test_retry.py
+#
+# ============================================================================
+#  Pathway   : WARP3/projects/centering_image/tests/test_retry.py
+#  Used by   : nothing yet; written for its work unit
+#  Uses      : tempfile
+#              unittest
+#              pathlib
+#              unittest.mock
+#              file_io
+#              curriculum
+#              experiment
+#              generator
+#  Description:
+#    Regression tests for file locks and persistent 100%-reader training
+#    queues.
+#  User intention:
+#    bring a test up to a rule it was made before (from: practice)
+# ============================================================================
 """Regression tests for file locks and persistent 100%-reader training queues."""
 import tempfile
 import unittest

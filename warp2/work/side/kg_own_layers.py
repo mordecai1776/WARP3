@@ -40,6 +40,11 @@ def _kept(state) -> Path:
     return Path(state).joinpath(*KEPT)
 
 
+def _plan(state):
+    """Intention: where the groups a reading found and a turn could not write are kept for the next turn."""
+    return _kept(state).with_name("layer_groups_to_write.json")
+
+
 def _waits(state) -> dict:
     """Intention: what the last turns said was still waiting; nothing known reads as nothing said."""
     from warp2.record.kept_file import read_kept
@@ -128,10 +133,23 @@ class KgCombineStep(Step):
         if store is None:
             return {"wrote": 0, "why": "no store on the loop"}
         began = time.monotonic()
-        said = combine.one_layer_up(store, until=out_of_turn)
-        still = combine.waiting(store)
+        # Intention (2026-12-03): THE GROUPS ONE READING FOUND ARE ALL WRITTEN FROM THAT READING, over as many turns
+        # as it takes. What a turn could not write is kept (state, beside the waiting counts) and written first by
+        # the next turn with no reading at all. Read again instead, the notes already built on drop out of the
+        # other groups they were in, and those groups are lost. The store is read only when nothing is kept.
+        from warp2.record.kept_file import read_kept, write_kept
+        kept = list(read_kept(_plan(self.shared.state), list))
+        took: dict = {}
+        wrote, left = combine.write_groups(store, kept or combine.groups(store, took), until=out_of_turn)
+        write_kept(_plan(self.shared.state), left)
+        said = {"wrote": len(wrote)}
+        # Intention: what is left of this reading is known. With none left and something written, the layer above
+        # may now have groups - one is said, so the next turn looks. A turn that found nothing has nothing waiting.
+        still = len(left) or (1 if wrote else 0)
         _say_waiting(self.shared.state, self.verb, still)
         if said["wrote"]:
             self.shared.tell(f"The layers: {said['wrote']:,} notes combined from the layers below; "
-                             f"{still:,} groups still share something")
-        return {"wrote": said["wrote"], "groups_still_waiting": still, "seconds": round(time.monotonic() - began, 1)}
+                             f"{len(left):,} groups of this reading still to write")
+        # Intention: `reading` is empty when the turn wrote from what an earlier reading kept - it read nothing.
+        return {"wrote": said["wrote"], "groups_still_waiting": still, "reading": took,
+                "seconds": round(time.monotonic() - began, 1)}
