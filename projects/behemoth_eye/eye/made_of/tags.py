@@ -113,6 +113,7 @@ def back(tree: dict, name: str = "") -> np.ndarray:
 def kept_once(tree: dict) -> dict:
     """Intention: what keeping each piece once saved - the pieces the input has, and how many distinct ones."""
     def count(name: str) -> int:
+        """Intention: how many pieces one tag stands for in the input - itself and every piece under it, repeats counted."""
         tag = tree["tags"][name]
         return 1 + (0 if tag["made_of"] == "values" else sum(count(held["name"]) for held in tag["holds"]))
     pieces = count(tree["top"])

@@ -3,11 +3,12 @@
 ## The best now
 
 - graph.node_bank_size = 3 (the mine, 2026-12-03 21:12: nowhere worse on 6 seat-seeds (3 seats), better past the noise on 2)
+- model.stage_widths = [28, 56, 112] (the mine, 2026-12-03 22:44: nowhere worse on 10 seat-seeds (5 seats), better past the noise on 1)
 
 The panel: 5 seats - 3 made-up rungs and 2 of the Eye's pairs (84 rows never shown in all; most on one seat 42).
-Readings against this best: the best itself on 10 of 10 seat-seeds; 123 of candidates (13 candidates begun).
+Readings against this best: the best itself on 10 of 10 seat-seeds; 965 of candidates (106 candidates begun).
 Smallest step reached: x2.
-The mine's check on itself - settings that cannot matter (13 begun, 12 finished): told from the best in 0, passed as better in 0. Any of either is the noise the measure lets through.
+The mine's check on itself - settings that cannot matter (18 begun, 18 finished): told from the best in 0, passed as better in 0. Any of either is the noise the measure lets through.
 
 ## Candidates still standing (not yet lost), the most seats better first
 
@@ -25,4 +26,11 @@ The mine's check on itself - settings that cannot matter (13 begun, 12 finished)
 | data.augment_color_jitter: 0.01790125600395509 x 0.5 -> 0.008950628001977545 | 0 | 0 | 10 |
 | data.augment_color_jitter: 0.01790125600395509 x 2 -> 0.03580251200791018 | 0 | 0 | 10 |
 | data.augment_vflip: True -> False | 0 | 0 | 10 |
-| data.augment_cutout_prob: 0.43147889555685853 x 0.5 -> 0.21573944777842927 | 0 | 0 | 3 |
+| data.augment_cutout_prob: 0.43147889555685853 x 0.5 -> 0.21573944777842927 | 0 | 0 | 10 |
+| data.augment_cutout_prob: 0.43147889555685853 x 2 -> 0.8629577911137171 | 0 | 0 | 10 |
+| data.data_fraction: 0.5690443689615098 x 0.5 -> 0.2845221844807549 | 0 | 0 | 10 |
+| data.data_fraction: 0.5690443689615098 x 2 -> 1.1380887379230196 | 0 | 0 | 10 |
+| data.category_fraction: 0.9952820604325998 x 0.5 -> 0.4976410302162999 | 0 | 0 | 10 |
+| data.category_fraction: 0.9952820604325998 x 2 -> 1.9905641208651996 | 0 | 0 | 10 |
+| model.stage_widths: [28, 56, 112] x 0.5 -> [14, 28, 56] | 0 | 0 | 10 |
+| model.stage_widths: [28, 56, 112] x 2 -> [56, 112, 224] | 0 | 0 | 10 |

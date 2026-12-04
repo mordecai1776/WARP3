@@ -53,6 +53,7 @@ from warp2.work.side.chat import ChatStep
 from warp2.work.side.code import CodeStep
 from warp2.work.side.depth_lessons import DepthLessonsStep
 # Intention (Andrew, 2026-11-23 10:57): the Eye taught real sound and real video, as the depth lessons teach photos.
+from warp2.work.side.picture_lessons import PictureLessonsStep
 from warp2.work.side.sound_lessons import SoundLessonsStep
 from warp2.work.side.video_lessons import VideoLessonsStep
 from warp2.work.side.true_image_lessons import TrueImageLessonsStep
@@ -100,6 +101,9 @@ from warp2.work.side.turn_book import TurnBook
 from warp2.work.side.dehydrated_lessons import DehydratedLessonsStep
 from warp2.work.side.eye_from_models import EyeFromModelsStep
 from warp2.work.side.kg_checks import KgChecksStep
+from warp2.work.side.kg_note_contest import KgNoteContestStep
+from warp2.work.side.turn_judge import JudgeTurnsStep
+from warp2.work.side.tag_repair import TagRepairStep
 from warp2.work.side.kg_own_layers import KgCombineStep, KgOwnNotesStep
 from warp2.work.side.sentence_roles import SentenceRolesStep
 from warp2.record.swallowed import noted
@@ -139,7 +143,7 @@ class _AdaptiveShare(float):
 # Intention: the dataset step first among equals (Andrew, 2026-09-24: "lets
 # do that just to test it to see what it looks for") — a step never run goes
 # first in list order (turn_book.py), so first here means it runs next.
-ORDER = (RefineStep, DoctorSweepStep, MakeEyeStep, TagCatchUpStep, PracticeStep, CapabilityStep, ComponentsStep, ImageFeedbackStep, AskedImageStep, DepthLessonsStep, SoundLessonsStep, VideoLessonsStep, TrueImageLessonsStep, ImagesStep, TriageStep, GamesStep,
+ORDER = (RefineStep, DoctorSweepStep, MakeEyeStep, TagCatchUpStep, PracticeStep, CapabilityStep, ComponentsStep, ImageFeedbackStep, AskedImageStep, DepthLessonsStep, SoundLessonsStep, VideoLessonsStep, PictureLessonsStep, TrueImageLessonsStep, ImagesStep, TriageStep, GamesStep,
          # Intention (Andrew, 2026-11-08 20:44: code "should be looking for new types of code ... different ways to
          # write different types of codes ... looking for examples as well"; BUILD_LOG 1466): tasks with tests and
          # examples found, written, fixed and written other ways (warp2/work/side/make_code.py).
@@ -241,7 +245,22 @@ ORDER = (RefineStep, DoctorSweepStep, MakeEyeStep, TagCatchUpStep, PracticeStep,
          # and gave the asking's own line back, and all fifteen notes a model ever wrote were that line.
          KgOwnNotesStep,
          KgCombineStep,
-         KgChecksStep)
+         KgChecksStep,
+         # Intention (BUILD_LOG 2607; Andrew 2026-12-03 23:49: every note kept, "they should compete to stay",
+         # judged "and continue to be judged ... and if it thinks it is not better than what it can to it make
+         # another submission of the note"): the notes on each piece of data put before every model as a judge,
+         # the best set to stand, an unhappy judge's own note asked for - round after round.
+         KgNoteContestStep,
+         # Intention (BUILD_LOG 2609; Andrew 2026-12-04 00:46: "set these kind of results as failures and tack them
+         # on the models recorded ... each model take turns playing the role of judged ... The pass conditions
+         # should be improvement or proof best possible on current machine"; "make the judge a new warp step that
+         # goes over anything new"): one model at a time, in its turn, judges every new finished turn; a turn that
+         # gave nothing is a failure on the record of the model that did it.
+         JudgeTurnsStep,
+         # Intention (BUILD_LOG 2613; Andrew 2026-12-04 01:17: tag repair on the judge step, "and keep it elsewhere
+         # in a deeper way the judge will be for the newest and the other will be for older things"): the whole KG
+         # gone over, a stretch a turn, every thing's tags repaired by what the tag types say now.
+         TagRepairStep)
 
 # Intention (Andrew, 2026-10-25: "focus on getting the depth map going and
 # then the eye will have a semi 3d view to work off of"; BUILD_LOG 669): the
@@ -263,8 +282,15 @@ ORDER = (RefineStep, DoctorSweepStep, MakeEyeStep, TagCatchUpStep, PracticeStep,
 # changed") the sound and video lessons are lessons on the dehydrated form now (web tags through the door) and
 # lead the round with it. Seen that evening: after two restarts the round's training turn went to train_chat and
 # no sound lesson in the new form had run in an hour.
+# (BUILD_LOG 2605; Andrew 2026-12-03 23:01: "do not leave things like that form not on") the picture lessons in the
+# dehydrated form (the curated pictures as web tags) lead the round with the sound and video lessons.
+# (BUILD_LOG 2621; Andrew 2026-09-19: "every part that trains gets tensegrity"; 2026-12-04 01:36: "Is the tensegrety
+# training system still being used?") train_eye is the step that runs the tensegrity round on every part's kept
+# examples. Measured 2026-12-04: the new Eye (started 2026-12-03 evening) had had no train_eye turn in 9 hours and
+# its tensegrity map (maps.json) was empty - the lesson steps above teach by a plain weighted step and took every
+# focus turn. It is in the focus now, last, so the lessons still lead.
 FOCUS_FIRST = ("learn_depth", "learn_true_image", "learn_the_dehydrated_form", "teach_eye_what_models_did",
-               "learn_sounds", "learn_videos")
+               "learn_sounds", "learn_videos", "learn_pictures", "train_eye")
 
 
 def refused_for_room(done) -> bool:
@@ -1047,7 +1073,10 @@ class SideTurns:
             if isinstance(done, dict):
                 done["repair_check"] = f"{type(exc).__name__}: {exc}"
         if outcome == "ok":
-            self.failures.worked(step.verb)
+            # Intention (BUILD_LOG 2614; Andrew 2026-12-04 00:46: "set these kind of results as failures"): a turn
+            # that ended "ok" is not a success while the judge's verdict of a failure waits for this step.
+            if not self._judged_a_failure(step, done, spent, before):
+                self.failures.worked(step.verb)
             return
         if outcome in ("halted", "already_done", ""):
             return
@@ -1058,6 +1087,32 @@ class SideTurns:
                                                error, weight, before)
         except Exception as exc:
             done["repair"] = {"offered": False, "why": f"{type(exc).__name__}: {exc}"}
+
+    def _judged_a_failure(self, step, done, spent: float, before) -> bool:
+        """Intention (BUILD_LOG 2614): the judge's failure for this step, if one waits, acted on as a break is - the
+        step is counted as failed (so the cadence spaces it out) and a fix for its own file is offered as improve
+        work. Whether one was waiting."""
+        from warp2.work.side.judged_failures import JudgedFailures
+        waiting = JudgedFailures(self.shared.state).take(step.verb)
+        if waiting is None:
+            return False
+        error = f"judged a failure by {waiting.get('by')}: {waiting.get('why')}"
+        weight = self.failures.failed(step.verb, error, spent)
+        where = {}
+        try:
+            import inspect
+            from pathlib import Path
+            source = Path(inspect.getsourcefile(type(step))).resolve()
+            where = {"path": source.relative_to(Path(self.shared.root).resolve()).as_posix(), "function": "body"}
+        except (TypeError, ValueError, OSError):  # fault: ok a step whose file is not in this tree is failed with no fix offered
+            where = {"function": "body"}
+        if isinstance(done, dict):
+            done["judged_failure"] = waiting
+            try:
+                done["repair"] = self.repair.offer(step.verb, where, error, weight, before)
+            except Exception as exc:
+                done["repair"] = {"offered": False, "why": f"{type(exc).__name__}: {exc}"}
+        return True
 
     def _others_gain(self, verb: str):
         """Intention: the mean smoothed gain of every other measured step — the drift candle; None when there are none."""

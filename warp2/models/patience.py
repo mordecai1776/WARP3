@@ -31,7 +31,9 @@
 #    in an answer is kept (`worked`), and the reach is twice that, doubled
 #    again for each miss in a row since the last answer - so it grows while
 #    the model keeps missing and is back at what the model really needs as
-#    soon as it answers. A model with no measured answer yet keeps the old
+#    soon as it answers (BUILD_LOG 2608: the longest of its last 20 answers,
+#    so one answer slowed by a full house does not set the wait for good).
+#    A model with no measured answer yet keeps the old
 #    reach. A miss while the house itself was short of room is not the
 #    model being slow and is not counted (warp2/models/roster.py).
 #  User intention (Andrew):
@@ -59,6 +61,8 @@ GROWTH = 2.0
 # does not fail").
 MAX_CALL_SECONDS = fraction("WARP3_MODEL_MAX_CALL_SECONDS", 600.0, minimum=30.0)
 MAX_SILENCE_SECONDS = fraction("WARP3_MODEL_MAX_SILENCE_SECONDS", 300.0, minimum=10.0)
+# Intention (BUILD_LOG 2608): how many of a model's latest answer times its reach is measured by.
+RECENT_ANSWERS = 20
 
 
 def reach_of(row: dict) -> float:
@@ -163,9 +167,20 @@ class Patience:
         answer was waited for) the longest wait that ended in an answer is kept and the misses in a row end, so
         the reach comes back to what the model needs (reach_of)."""
         def change(row: dict) -> None:
+            """Intention: one more answer counted on the model's row, and how long it took kept among the recent ones."""
             row.update(answered=int(row["answered"]) + 1)
             if took is not None and float(took) > 0:
-                row.update(worked=max(float(row.get("worked") or 0.0), float(took)), in_a_row=0)
+                # Intention (BUILD_LOG 2608): THE LONGEST OF THE RECENT ANSWERS, NOT OF EVERY ANSWER EVER. Before,
+                # one answer that took 3,009 s while the house had no room kept granite-4.1-3b's reach at 6,018 s
+                # for good, and on 2026-12-04 the doctor's sweep waited on one ask from 04:47 UTC past 05:57. Now
+                # the last RECENT_ANSWERS answer times are kept and `worked` is the longest of them, so a slow
+                # answer still widens the wait at once and falls out of it once the model answers quicker again.
+                # A row from before keeps its old `worked` as its first recent answer.
+                kept = row.get("recent")
+                if not isinstance(kept, list):
+                    kept = [float(row["worked"])] if float(row.get("worked") or 0.0) > 0 else []
+                recent = [float(t) for t in kept][-(RECENT_ANSWERS - 1):] + [float(took)]
+                row.update(recent=[round(t, 3) for t in recent], worked=max(recent), in_a_row=0)
         self._change(name, change)
 
     def _change(self, name: str, change) -> None:

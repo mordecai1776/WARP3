@@ -4,6 +4,15 @@
    "value": 3,
    "shown_by": "the mine, 2026-12-03 21:12: nowhere worse on 6 seat-seeds (3 seats), better past the noise on 2",
    "when": "2026-12-03 21:12:48"
+  },
+  "model.stage_widths": {
+   "value": [
+    28,
+    56,
+    112
+   ],
+   "shown_by": "the mine, 2026-12-03 22:44: nowhere worse on 10 seat-seeds (5 seats), better past the noise on 1",
+   "when": "2026-12-03 22:44:04"
   }
  },
  "history": []

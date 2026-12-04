@@ -12,6 +12,8 @@
 #              warp2/wise_men/tally.py (heard_enough — the one quorum rule),
 #              warp2/models/backends.py (Unreachable — a judge that could
 #              not be asked at all),
+#              warp2/house/asking_now.py (PanelNow - the panel's work left,
+#              BUILD_LOG 2612),
 #              warp2/make/judge_sight.py (JudgeSight — how well each judge
 #              tells true from false, BUILD_LOG 1708).
 #  Description:
@@ -74,6 +76,7 @@ from __future__ import annotations
 
 import hashlib
 
+from warp2.house.asking_now import PanelNow
 from warp2.chat_learning.asking import ask
 from warp2.make import scoring, step_trust
 from warp2.models.backends import Unreachable
@@ -197,6 +200,8 @@ class Judges:
         maker gives its tags too (not its score).
         """
         judges = self.pool(maker, level)
+        # Intention (BUILD_LOG 2612, Codex 773): the panel's work is written down as it goes - heard, asking, left.
+        panel_now = PanelNow(self.state_dir, target or what, level, judges)
         # Intention (2026-10-08): trust earned at each step counts too (warp2/make/step_trust.py).
         weights = {m: 1.0 + step_trust.of(self.ledger, m, level) for m in judges}
         pool_trust = 0.0 if everyone else step_trust.pool(self.ledger, judges, level)
@@ -221,7 +226,9 @@ class Judges:
             if (scores and _settled(scores, weights, waiting)
                     and heard_enough({"voters": list(scores)}, weights)
                     and not _still_asked(answer, model, pool_trust)):
+                panel_now.passed_over(model)
                 continue
+            panel_now.asking(model)
             sure, reached = self._reading(model, yes_asked)
             if model in tags_later and sure is not None:
                 # Intention (BUILD_LOG 2256): a blind judge gives its chance only; its tags come at the end.
@@ -231,6 +238,7 @@ class Judges:
                 heard = ask(self.fleet, model, asked)
                 heard_by[model] = heard
                 said = scoring.read(heard)
+            panel_now.heard(model)
             if said is None and not reached:
                 # Intention (Unreachable counted as skipped): nobody was there
                 # to ask — not an unreadable answer, so the judge is neither
@@ -312,6 +320,7 @@ class Judges:
         # plus the Eye's voters) — the rule the 3 wise men already keep.
         quorum = heard_enough({"voters": list(scores)}, weights)
         passed = bool(scores) and quorum and score > PASS and right > PASS
+        panel_now.done()
         self._keep(level, what, answer, maker, score, scores, right, wrong_items, why, heard_by, total,
                    passed, readings, target=target, seeing=seeing)
         return {"score": round(score, 4), "right": round(right, 4), "quorum": quorum,

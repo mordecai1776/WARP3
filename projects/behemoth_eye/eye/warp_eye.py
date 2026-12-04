@@ -6,7 +6,8 @@
 #              warp2/train/block_pairs.py, warp2/work/side/eye.py (and its
 #              tests, test_eye_needs_and_names),
 #              eye/warp_pictures.py; eye/tests.
-#  Uses      : eye/carried_tally.py (CarriedTally — per-look sub-concept counts, muse-617),
+#  Uses      : eye/phase_clock.py (PhaseClock - where a class's seconds went, BUILD_LOG 2625),
+#              eye/carried_tally.py (CarriedTally — per-look sub-concept counts, muse-617),
 #              eye/depth_painter.py (DepthPainter — the depth action pair, BUILD_LOG 659),
 #              eye/save_pace.py (SavePace, ChangedFiles — saves paced by cost,
 #              files written only when changed), eye/eye.py (Eye, RAW_MADE), eye/painter.py (Painter — the pop
@@ -954,6 +955,8 @@ class WarpEye:
                 block_cost = float(known.get("block_each", 0.0) or 0.0)
                 remaining = max(0.000001, share - block_cost if block_cost < share else share) if seconds else 0.0
                 late = False
+                # Intention (Codex 778, BUILD_LOG 2625): this class's own phases, not the last class's.
+                self.eye.last_set_phases, block_seconds = None, None
                 try:
                     # Intention (BUILD_LOG 1001): and the training's own looks inside the same turn.
                     with self.eye.within(remaining if seconds else None):
@@ -971,6 +974,7 @@ class WarpEye:
                     spare = (float(seconds) - (time.monotonic() - started)) - owed_to_masters() if seconds else 1.0
                     if seconds and trained and spare <= 0.0:
                         done.append({"part": part, "class": c, "out_of_time": True, "examples": 0,
+                                     "where_the_time_went": self._where_the_time_went(remaining),
                                      "seconds_given": round(left, 1),
                                      "seconds_used": round(time.monotonic() - part_began, 1)})
                         late = True
@@ -981,7 +985,7 @@ class WarpEye:
                     with self.eye.within(max(0.000001, class_end - time.monotonic()) if seconds else None):
                         knowledge = self.eye.block_set(concept, [(p, label == c) for p, label in pieces],
                                                        made=amount)
-                    known["block_each"] = round(time.monotonic() - block_began, 3)
+                    known["block_each"] = block_seconds = round(time.monotonic() - block_began, 3)
                     # Intention (2026-11-01): THIS PART's time ran out; the other parts keep theirs.
                     late = True
                 # Intention: what the WARP is told is what the map found —
@@ -1011,6 +1015,8 @@ class WarpEye:
                              # held-back pieces are the concept and how many are not, so a one-verdict reading
                              # (every piece one answer) can be told apart from the rest of the held-out score.
                              "watched_verdicts": self._held_verdicts(concept),
+                             # Intention (Codex 778, BUILD_LOG 2625): preparing, held reading and fitting apart.
+                             "where_the_time_went": self._where_the_time_went(remaining, block_seconds),
                              "seconds_given": round(left, 1) if seconds else None,
                              "seconds_used": round(time.monotonic() - part_began, 1)})
                 gained.append(float(knowledge["right_after"]) - float(knowledge["right_before"]))
@@ -1104,6 +1110,17 @@ class WarpEye:
             if said.get("rounds"):
                 done.append({"part": "master practice", **said})
         return done
+
+    def _where_the_time_went(self, given: float, block: float | None = None) -> dict:
+        """Intention (Codex 778, BUILD_LOG 2625): where one class's seconds went - the Eye's train_set marks its
+        phases (preparing, held_reading, fitting, after; eye/phase_clock.py), and the phase it was in when its time
+        ran out - beside the seconds the class was given and what its weighted block then took. A class that never
+        reached train_set says so (phases empty), never a made-up zero."""
+        clock = getattr(self.eye, "last_set_phases", None)
+        said = clock.said() if clock is not None else {"phases": {}, "given": None, "total": None, "ended_in": None}
+        said["class_given"] = round(float(given), 3) if given else None
+        said["block"] = block
+        return said
 
     def _held_verdicts(self, concept: str) -> dict | None:
         """The concept's held-back verdict count (held_verdicts), or None when the Eye holds none to read.

@@ -6,7 +6,7 @@
 #              eye/made_of/tests/test_the_smaller_things_are_chosen_smallest_first.py;
 #              warp2/work/side/tests/test_sound_lessons_are_taught_as_web_tags_through_the_door.py.
 #  Uses      : eye/made_of/web_tags.py (WebBook, Form), eye/heads (WEB), eye/warp_eye.py (EyeBook - the Eye's
-#              concepts, its part-link book, its kept rows), eye/turn_clock.py (current),
+#              concepts, its part-link book, its kept rows), eye/turn_clock.py (current), eye/sides_read_once.py (SidesOnce),
 #              warp2/capability/components.py (ComponentSearch.rows_again); (stdlib) math.
 #  Description:
 #    A CONCEPT BROKEN DOWN INTO SMALLER ONES AND TRAINED UP TO, ON THE DEHYDRATED FORM. The smaller things of a
@@ -75,22 +75,29 @@ class BuildUp:
         return {ref for window in ref_windows for ref in window
                 if ref >= 0 and eye.named(concept_name(form, ref)) in eye.concepts.pairs}
 
-    def _seconds(self, how_many: int) -> float:
-        """Intention: each smaller thing's time - half of what is left of the turn, shared evenly; none set when
-        no turn is open (a test)."""
+    def _seconds(self, how_many: int) -> float | None:
+        """Intention: each smaller thing's time - half of what is left of the turn, shared evenly; None when no
+        turn is open (a test: no limit); nought when the turn's time is out (BUILD_LOG 2617: before, nought here
+        meant no limit to train_set, so every smaller thing after the turn's end trained with no deadline)."""
         from ..turn_clock import current
         clock = current()
         left = clock.left() if clock is not None else None
-        return float(left) / 2.0 / max(1, how_many) if left else 0.0
+        if left is None:
+            return None
+        return float(left) / 2.0 / max(1, how_many)
 
-    def _taught(self, name: str, form, ref: int, rows: list, seconds: float) -> str:
-        """Intention: one web tag's concept made the first time with what it is, and taught on the windows."""
+    def _taught(self, name: str, form, ref: int, rows: list, seconds: float | None) -> str:
+        """Intention: one web tag's concept made the first time with what it is, and taught on the windows; when
+        the turn's time is already out (`seconds` nought), taught as one weighted block, as the design says."""
         eye = self.eye_book.warp.eye
         if eye.named(name) not in eye.concepts.pairs:
             eye.concepts.define(name, f"A piece of coarse shape that comes back ({form.key}, "
                                       f"{int(form.flat[ref].size)} values) is in what is read.", "the arrays' web-tag book")
+        if seconds is not None and seconds <= 0.0:
+            eye.block_set(name, rows)
+            return "block"
         try:
-            eye.train_set(name, rows, limit=1, seconds=seconds)
+            eye.train_set(name, rows, limit=1, seconds=seconds or 0.0)
             return "map"
         except Exception as exc:  # noqa: BLE001 - only the Eye's out-of-time is caught; anything else goes on up
             if not _out_of_time(exc):
@@ -109,14 +116,17 @@ class BuildUp:
         chosen = telling(form, ref_windows, self._known(form, ref_windows))
         if not chosen:
             return {"smaller": 0, "why": "no web tag is in some of the windows and not in others"}
+        from ..sides_read_once import SidesOnce
         pieces = [warp.piece(window, WEB) for window in given]
-        each = self._seconds(len(chosen))
         names, how = {}, {}
-        for ref, present in chosen:
-            name = concept_name(form, ref)
-            taught_as = self._taught(name, form, ref, list(zip(pieces, present)), each)
-            names[ref] = eye.named(name)
-            how[taught_as] = how.get(taught_as, 0) + 1
+        each = self._seconds(len(chosen))
+        # Intention (BUILD_LOG 2617): every smaller thing is taught on the same pieces - their sides built once.
+        with SidesOnce() as once:
+            for ref, present in chosen:
+                name = concept_name(form, ref)
+                taught_as = self._taught(name, form, ref, list(zip(pieces, present)), each)
+                names[ref] = eye.named(name)
+                how[taught_as] = how.get(taught_as, 0) + 1
         under_links = 0
         for ref, name in names.items():
             under = [eye.named(concept_name(form, part)) for part in form.parts[ref] if part >= 0]
@@ -128,4 +138,6 @@ class BuildUp:
         ComponentSearch.rows_again(self.eye_book, whole)
         return {"smaller": len(chosen), "taught_as": how, "linked_under_the_class": len(linked),
                 "linked_under_web_tags": under_links, "parts_of_the_class_now": len(eye.prerequisites.of(whole)),
-                "smallest": int(form.flat[chosen[0][0]].size), "largest": int(form.flat[chosen[-1][0]].size)}
+                "smallest": int(form.flat[chosen[0][0]].size), "largest": int(form.flat[chosen[-1][0]].size),
+                "sides_built": once.built, "sides_read_again": once.handed,
+                "sides_not_kept": once.not_kept}

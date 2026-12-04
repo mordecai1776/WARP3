@@ -20,6 +20,7 @@
 #              by part - handed to the worker at use, learned through decide/),
 #              warp2/gate/{mend,import_table}.py (mechanical mends, learned imports),
 #              warp2/store/helped.py (whether each tag in a context helped),
+#              warp2/store/parts_sent.py (whether each KG part in a context was given before and helped),
 #              warp2/projects/retired.py (areas taken out on purpose stay out),
 #              warp2/work/lanes.py (Lane — what this process may do: the card
 #              lane, or the web lane beside it),
@@ -1131,13 +1132,20 @@ class Loop:
         # Intention: AND EVERY TAG THAT BROUGHT SOMETHING INTO THIS CONTEXT
         # is told how the work went, in proportion to how much it brought.
         report["helped"] = self.tags_helped(item, sliced, bool(report["settled"].get("passed")))
+        # Intention (BUILD_LOG 2601; Andrew 2026-12-03 21:47: "if the thing had been put in before and did it help
+        # if it was in there, in all of the kg parts that are sent to the cockpit"): AND EVERY PART OF THE KG THAT
+        # WAS IN THIS CONTEXT has its own record, by kind, by the model that did the work, and by that model on
+        # the work's tag: whether it was given before, and how the work went with it in (warp2/store/parts_sent.py).
+        from warp2.store.parts_sent import PartsSent
+        report["parts_sent"] = PartsSent(self.helped).unit(item, sliced, done, bool(report["settled"].get("passed")))
 
         if reading is not None:
             used = int((sliced or {}).get("used", 0)) if isinstance(sliced, dict) else 0
             answer = done.get("value") if isinstance(done.get("value"), dict) else {}
             self.context_reading.record(reading.name, str(item.get("kind") or ""),
                                         str(answer.get("model") or ""), used,
-                                        bool(report["settled"].get("passed")))
+                                        bool(report["settled"].get("passed")),
+                                        tag=str(item.get("tag") or ""))
 
         # Intention: ONE EMISSION, and what is hung on it decides the rest.
         # The energy is the unit that closed — a real reason, bringing its own
@@ -2930,6 +2938,18 @@ class Loop:
         phase and the old every-pass turn run the same code. Nothing in it
         changed.
         """
+        # Intention (BUILD_LOG 2627): WHILE ANDREW HAS TEXT-MODEL TRAINING PAUSED, IT IS NOT PLANNED EITHER. The
+        # plan's harvest gate reads every outcome note and state in the KG (warp2/models/harvest.py gather) - seen in
+        # the live stack on 2026-12-04, about 200 seconds between side steps, a fifth of the warp's time - and then
+        # run_training answered "paused" anyway (warp2/train/runner.py). The pause lives in the focus file; lifting
+        # it there brings the whole turn back unchanged.
+        from warp2.train.focus import external_paused
+        if external_paused(self.state):
+            result["training"] = {"paused": True, "execution_ready": False,
+                                  "why": "Andrew paused external/specialization training (state/control/"
+                                         "training_focus.json); the gate is not read while it is paused"}
+            result["cadence"] = {"train": cadence.says("train"), "index_tree": cadence.says("index_tree")}
+            return
         # Intention: A TURN THAT DID NOTHING MUST NOT SPEND THE WAIT.
         # The clock was marked here, on merely CONSIDERING the step —
         # and the wait is what training costs divided by its share, so

@@ -5,6 +5,8 @@
 #  Used by   : warp2/work/side/house_steps.py (TagLoraStep, run in a fenced
 #              child).
 #  Uses      : warp2/house/{shelf,tag_lessons,text_runner}.py,
+#              warp2/house/worded_check.py (whether real asks still get worded
+#              answers; BUILD_LOG 2616),
 #              warp2/house/held_small/{door,text_base}.py (the model filled
 #              from its small form), warp2/room/split_load.py
 #              (whether the model fits to be taught), warp2/train/lora.py
@@ -19,7 +21,10 @@
 #    of all lessons; the other half is held back), once each, on its LoRA
 #    adapter carried on from the last turn. The held-back lessons the same
 #    size as what was taught are scored before and after; the adapter is kept
-#    only when that score did not get worse. The bulk of the learning stays
+#    only when that score did not get worse AND the held-back asks the warp
+#    really made still get worded answers (BUILD_LOG 2616: the loss alone let
+#    the models learn to answer every ask with one code). An adapter that
+#    reads worse than no adapter is set aside. The bulk of the learning stays
 #    with the Eye: the model only learns the Eye's tags, and only what is new
 #    since the last turn. A model too big to be taught whole in the room it
 #    was given (it would need to be read from disk) is not taught, and says
@@ -227,6 +232,15 @@ class TagLora:
         forecast = len(check) < len(asked)
         if forecast:
             new = new[:len(check)]
+        # Intention (BUILD_LOG 2616; found 2026-12-04: qwen3-1.7b answered research asks with the one code
+        # "#decide:_gate_accepts:_accept", the coder with '#"', granite with "<wt:...>", while every kept turn's
+        # loss had "not got worse"): the held-back asks the warp really made are answered for real before teaching
+        # and again after, and the adapter is kept only when no fewer of them are worded.
+        from projects.behemoth_eye.eye.turn_clock import current, over
+        from warp2.house.worded_check import WordedReading, keeps
+        reading = WordedReading(self.state, self.adapter, model, tokenizer, self.answer_room(), held, len(check),
+                                over=lambda: over(current()))
+        worded_before = reading.before()
         began = time.monotonic()
         reached = self._learn(model, tokenizer, new)
         # Intention (Codex-425 via Muse-1633, BUILD_LOG 1522): why the turn stopped, kept apart from clock_over (the
@@ -236,7 +250,7 @@ class TagLora:
         cost.learned(len(new), time.monotonic() - began)
         before_mean = sum(before[:len(check)]) / len(check) if check else 0.0
         after = self._score(model, tokenizer, check)
-        kept = after <= before_mean
+        kept = keeps(before_mean, after, worded_before, reading.after())
         if kept:
             from warp2.record.kept_file import write_kept
             saving = time.monotonic()
@@ -247,9 +261,17 @@ class TagLora:
         result = {"model": self.entry["name"], "did": "taught", "taught": len(new), "checked": len(check),
                   "left": len([lesson for lesson in learn if lesson["key"] not in done]) - len(new),
                   "before": round(before_mean, 4), "after": round(after, 4), "kept": kept, "where": placed["where"],
-                  "adapter": str(self.adapter), "stop_reason": stop_reason}
+                  "adapter": str(self.adapter), "stop_reason": stop_reason,
+                  # Intention (BUILD_LOG 2616): the adapter that stands is tallied against the bare model; worse
+                  # than no adapter, it is moved aside (warp2/house/adapter_aside.py).
+                  **reading.settle(kept)}
         log.ended(turn, result)
         return result
+
+    def answer_room(self) -> int:
+        """Intention (BUILD_LOG 2616): the tokens an answer gets when the house asks this model for real."""
+        from warp2.house.house import ANSWER_TOKENS
+        return int(self.entry.get("max_tokens") or 0) or ANSWER_TOKENS
 
     def _score_within(self, model, tokenizer, lessons: list, cost: "TurnCost") -> tuple:
         """Intention: (the lessons scored, each one's loss) - scored one by one with nothing learned, stopping while

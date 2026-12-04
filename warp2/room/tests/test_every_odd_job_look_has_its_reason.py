@@ -1,3 +1,15 @@
+# WARP3/warp2/room/tests/test_every_odd_job_look_has_its_reason.py
+#
+# ============================================================================
+#  Pathway   : WARP3/warp2/room/tests/test_every_odd_job_look_has_its_reason.py
+#  Used by   : pytest; CHECK_FIXES.bat.
+#  Uses      : warp2/room/odd_jobs.py.
+#  Description:
+#    Each odd-job look writes down why it did what it did, from the reading it already took.
+#  User intention (Andrew, project standard):
+#    "Each file will also have a header that will have all files that are
+#    using said file and what files it uses."
+# ============================================================================
 """Decision evidence uses the values already read, without changing the decision."""
 from types import SimpleNamespace
 

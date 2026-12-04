@@ -37,6 +37,7 @@ class Whole:
     """Intention: any array as whole numbers not below nothing, and the way back to the array exactly."""
 
     def __init__(self, data, kind_floor: bool = False) -> None:
+        """Intention: the array's kind and shape kept, its values made whole numbers from nothing up, and how wide they are."""
         data = np.asarray(data)
         self.dtype = data.dtype.str
         self.shape = tuple(int(side) for side in data.shape)
@@ -93,6 +94,7 @@ class Said:
     """Intention: what one run of values costs to say, in bits, once its repeats are lifted into tags."""
 
     def __init__(self, values: np.ndarray, width: int) -> None:
+        """Intention: the run's kinds of value, its repeats lifted into tags, and the bits it costs said that way."""
         kinds, symbols = np.unique(values, return_inverse=True)
         base = int(kinds.size)
         self.left, self.parts = grammar.lift(symbols.astype(np.int64), base)
@@ -107,6 +109,7 @@ class Layer:
     """Intention: one run of the values' bits - where it starts, how wide it is, its values, and what it costs."""
 
     def __init__(self, values: np.ndarray, shift: int, width: int) -> None:
+        """Intention: the run's values, where its bits start, how wide it is, and what it costs to say."""
         self.values = values
         self.shift = shift
         self.width = width
@@ -134,6 +137,7 @@ class Layered:
     """Intention: an array as its layers, coarsest first, and the array back from them."""
 
     def __init__(self, data, kind_floor: bool = False) -> None:
+        """Intention: the array made whole, then its bits cut into the layers that cost least."""
         self.whole = Whole(data, kind_floor)
         self.layers = Layer(self.whole.values, 0, self.whole.bits).cut() if self.whole.bits else []
 

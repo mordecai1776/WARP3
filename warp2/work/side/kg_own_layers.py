@@ -59,6 +59,33 @@ def _say_waiting(state, name: str, many: int) -> None:
     write_kept(_kept(state), held)
 
 
+def say_waiting(state, name: str, many: int) -> None:
+    """Intention: the same count kept, for the other turns of the web that say what they have left (the passes)."""
+    _say_waiting(state, name, many)
+
+
+def waiting_said(state, name: str) -> bool:
+    """Intention: whether a turn of the web is known to have work waiting; nothing said is nothing known."""
+    held = _waits(state).get(name)
+    return isinstance(held, int) and held > 0
+
+
+# Intention: the turns of the web that have work the moment new notes are written under them.
+ABOVE = ("combine_the_layers", "check_the_inference_web", "judge_the_notes")
+
+
+def notes_were_written(state) -> None:
+    """Intention (BUILD_LOG 2603): NEW NOTES WAKE WHAT STANDS ON THEM. Measured 2026-12-03: the combining had said
+    nothing was left at 12:21, 244 notes were written after that, 30 groups stood waiting to be combined - and
+    nothing told the combining, so it waited for its turn to come round by itself (about ten hours)."""
+    held = _waits(state)
+    for name in ABOVE:
+        if not waiting_said(state, name):
+            held[name] = 1
+    from warp2.record.kept_file import write_kept
+    write_kept(_kept(state), held)
+
+
 class KgOwnNotesStep(Step):
     """Intention: each turn, the warp's own first note on as many unread sources as the turn has time for."""
 
@@ -103,6 +130,7 @@ class KgOwnNotesStep(Step):
         still = len(left) - at
         _say_waiting(self.shared.state, self.verb, still)
         if wrote:
+            notes_were_written(self.shared.state)
             self.shared.tell(f"The warp's own notes: {wrote:,} written, {still:,} sources still unread")
         # Intention (BUILD_LOG 2548; Codex 748 by Muse 2965): THE RECEIPT NAMES WHAT THE TURN READ. The unread list
         # is in order, so the first and last source read name the whole run of them, and the first note written

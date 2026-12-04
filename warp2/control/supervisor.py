@@ -23,6 +23,9 @@
 #  2026-11-30 (BUILD_LOG 2468): every look also asks both readers at once;
 #    when both read nothing (runner {} and watcher None), the record says
 #    "both_blind" and both_blind.jsonl keeps the spell - said only.
+#  2026-12-04 (BUILD_LOG 2611): a step past its time is weighed by the work its
+#    processes do (warp2/control/work_done.py): slow and working is said and
+#    left; stuck is acted on - the runner is started again, once for that step.
 # ============================================================================
 """Conservative runner supervision for the restart watcher."""
 from __future__ import annotations
@@ -94,8 +97,15 @@ class RunnerSupervisor:
             if now - self.healthy_since >= STABLE_SECONDS:
                 self.attempt_history.clear()
                 self.next_at = 0.0
+            # Intention (BUILD_LOG 2611; Andrew 2026-12-04 00:25: "a system that allocate time and compute to task
+            # and uses that to check weather it is not working properly"): A FRESH BEAT IS NOT A STEP THAT WORKS.
+            # The step in flight is looked at each time - and one past its time is weighed by the processor time
+            # its processes really use (warp2/control/work_done.py). Slow and working is said and left alone
+            # (his rule of 2026-09-11: no step is ended for running long). Stuck - past its time and doing less
+            # than any step that ever finished, look after look - is acted on: the runner is started again.
+            self._look_at_the_step(files, runners, now)
             self._record(files, "healthy")
-            return None
+            return self._stuck_step(now)
         if runners:
             # A live runner with a stale beat may be doing long work or stuck.
             # Restarting it automatically could discard user work, so fail
@@ -130,6 +140,38 @@ class RunnerSupervisor:
         # Intention (BUILD_LOG 2346): how the runner ended rides on the why, so a reload is not read as a crash
         ended = HowItEnded.said(getattr(files, "state", None))
         return {"why": f"{why}; {ended}" if ended else why, "automatic": True, "who": "supervisor"}
+
+    def _look_at_the_step(self, files, runners: list, now: float) -> None:
+        """Intention: the step in flight and how much it is working, kept for this look's record and verdict. A
+        reading that fails is no reading - the supervisor's own watch must never be what stops it."""
+        self._step, self._work = {}, {}
+        try:
+            from warp2.control.overdue import step_in_flight
+            from warp2.control.work_done import StepWork
+            if getattr(self, "work", None) is None:
+                self.work = StepWork(files.dir, MISSING_OBSERVATIONS)
+            self._step = step_in_flight(files.state)
+            self._work = self.work.look(self._step, [row["pid"] for row in runners], now)
+        except Exception:  # noqa: BLE001 - fault: ok no reading is no verdict; the beat still decides health
+            pass
+
+    def _stuck_step(self, now: float) -> dict | None:
+        """Intention: a restart asked for when the step in flight is STUCK - once for that step, and inside the
+        same count of attempts every automatic restart is held to. Anything else asks for nothing."""
+        from warp2.control.work_done import STUCK
+        work, step = getattr(self, "_work", None) or {}, getattr(self, "_step", None) or {}
+        if work.get("verdict") != STUCK:
+            return None
+        key = (step.get("verb"), step.get("since"))
+        if getattr(self, "_acted_on", None) == key or len(self.attempt_history) >= MAX_ATTEMPTS:
+            return None
+        self._acted_on = key
+        self.attempt_history.append(now)
+        return {"why": f"supervisor: {step.get('verb')} has run {step.get('running_seconds')} s against a usual "
+                       f"{step.get('usual_seconds')} s and is {work.get('why')} "
+                       f"(share of a processor {work.get('share_of_a_processor')}, least a whole step ever used "
+                       f"{work.get('least_a_whole_step_ever_used')})",
+                "automatic": True, "who": "supervisor"}
 
     def _waiting_on_gate(self, hands, now: float) -> bool:
         """Intention: a start still in its regression gate is waited for, up to
@@ -186,14 +228,16 @@ class RunnerSupervisor:
             pass
         if state == "healthy":
             # Intention (2026-10-31, Remy for Andrew): a fresh beat is not a step that is moving; a step far past
-            # its own usual time is said here too. Said only — it restarts nothing (a long step may be real work).
-            try:
-                from warp2.control.overdue import step_in_flight
-                step = step_in_flight(files.state)
-                if step.get("overdue"):
-                    row["step_overdue"] = step
-            except Exception:  # noqa: BLE001
-                pass
+            # its own usual time is said here too.
+            # (BUILD_LOG 2611) and what its work says of it: "as usual", "slow" (past its time, working) or
+            # "stuck" (past its time, doing less than any step that ever finished) - so "healthy" alone is never
+            # the whole of what is said about a runner whose step is past its time.
+            step, work = getattr(self, "_step", None) or {}, getattr(self, "_work", None) or {}
+            if step.get("overdue"):
+                row["step_overdue"] = step
+            if work:
+                row["step_work"] = work
+            row["working"] = work.get("verdict") or "as usual"
         atomic_write_bytes(files.supervision, json.dumps(row, indent=1).encode("utf-8"))
 
 

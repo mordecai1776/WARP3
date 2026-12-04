@@ -74,6 +74,22 @@ def _combine(state):
     return StoreStepBody(KgCombineStep, state)
 
 
+def _checks(state):
+    """Intention (BUILD_LOG 2603): the body of check_the_inference_web, with a store of its own for the turn. In
+    the runner it had two turns in two days and checked nothing."""
+    from warp2.room.store_step_jobs import StoreStepBody
+    from warp2.work.side.kg_checks import KgChecksStep
+    return StoreStepBody(KgChecksStep, state)
+
+
+def _tag_repair(state):
+    """Intention (BUILD_LOG 2613): the body of repair_the_tags - the deep tag repair of older things - with a store
+    of its own for the turn."""
+    from warp2.room.store_step_jobs import StoreStepBody
+    from warp2.work.side.tag_repair import TagRepairStep
+    return StoreStepBody(TagRepairStep, state)
+
+
 def _eye_book(state):
     """Intention (Andrew, 2026-12-03 16:45: "IT NEEDS TO RUN IN A DEHYDRATED FOR"): the body of keep_eye_book_small -
     the Eye's book and the other tensor books kept compressed and their room given back, in spare memory. In the
@@ -96,7 +112,8 @@ def _papers(state):
 # none; 1,289 fetched papers sat on the shelf.
 BODIES = {"dehydrate_what_is_not": _dehydrate, "find_what_needs_tags": _needs_tags, "keep_in_the_pieces_book": _pieces,
           "write_the_warps_own_notes": _own_notes, "combine_the_layers": _combine, "keep_papers_whole": _papers,
-          "keep_eye_book_small": _eye_book}
+          "keep_eye_book_small": _eye_book, "check_the_inference_web": _checks,
+          "repair_the_tags": _tag_repair}
 SAID = "side_step_said.json"
 
 
@@ -121,12 +138,28 @@ def more_left(verb: str, said) -> bool:
         return bool(said.get("groups_still_waiting"))
     if verb == "keep_papers_whole":
         return bool(said.get("wrote"))
+    # Intention (BUILD_LOG 2603): the passes have more to read while their last turn left notes waiting.
+    if verb == "check_the_inference_web":
+        return bool(said.get("waiting"))
+    # Intention (BUILD_LOG 2613): the deep tag repair has more to do while its round has things left.
+    if verb == "repair_the_tags":
+        return bool(said.get("left_in_round"))
     # Intention (2026-12-03): the Eye's book has more to do while its last turn made a tensor smaller, gave room
     # back, or holds more room than tensors (its pages over twice what it keeps).
     if verb == "keep_eye_book_small":
         return (bool(said.get("made_smaller")) or bool(said.get("room_given_back"))
                 or int(said.get("room_after") or 0) > int(said.get("tensor_bytes") or 0))
     return False
+
+
+def has_more(state, verb: str) -> bool:
+    """Intention (BUILD_LOG 2603): whether a step has work left - by its own last answer here, or because a turn
+    of the web said work is waiting for it (new notes wake the combining and the passes: kg_own_layers.py)."""
+    said = read_kept(room_folder(state) / SAID, dict) or {}
+    if more_left(verb, said.get(verb)):
+        return True
+    from warp2.work.side.kg_own_layers import ABOVE, waiting_said
+    return verb in ABOVE and waiting_said(state, verb)
 
 
 def _read_json(path: Path) -> dict:
@@ -187,8 +220,7 @@ class SideStepJob(OddJob):
         """Intention (BUILD_LOG 2382): this step's last answer said more is left (or it has given none here yet), and
         of the side steps done as odd jobs it is the one that has gone longest without a turn - so the steps with
         work left take the spare memory in turn, and one that says nothing is left stands aside."""
-        said = read_kept(room_folder(state) / SAID, dict) or {}
-        if not more_left(self.name, said.get(self.name)):
+        if not has_more(state, self.name):
             return False
         mine = self.last(state)
         # Intention (BUILD_LOG 2546, measured 2026-12-03 02:14 UTC): THE LONGEST WAITING OF THE ONES WITH MORE LEFT.
@@ -197,7 +229,7 @@ class SideStepJob(OddJob):
         # find_what_needs_tags (724 min, more left) were never the longest, so none of the six had work and no
         # side step had been done in spare memory for twelve hours. A step with nothing left is not in the line.
         return all(mine <= SideStepJob(verb, self.clock).last(state) for verb in BODIES
-                   if verb != self.name and more_left(verb, said.get(verb)))
+                   if verb != self.name and has_more(state, verb))
 
     def usual(self, state) -> float | None:
         """Intention: how long the step usually takes (its measured mean), or None when it was never measured."""

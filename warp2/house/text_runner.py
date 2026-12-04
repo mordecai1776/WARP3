@@ -242,8 +242,9 @@ class TextRunner:
         return self
 
     def stale(self) -> bool:
-        """Intention: the adapter on disk is newer than the one loaded."""
-        return self.adapter is not None and adapter_mark(self.adapter) > self.adapter_at
+        """Intention: the adapter on disk is not the one loaded - written again since, or (BUILD_LOG 2616) moved
+        aside, so the house loads the model again as it now is: with the newer adapter, or bare."""
+        return self.adapter is not None and adapter_mark(self.adapter) != self.adapter_at
 
     def answer(self, prompt: str, tokens: int, wait: float = 0.0) -> str:
         """Intention: the model's words for one prompt, at most `tokens` new tokens.

@@ -4,11 +4,11 @@ Every package imported anywhere in the tree that is neither Python's own nor thi
 
 | module | installed as | files that import it | one of them |
 |---|---|---:|---|
-| `numpy` | numpy 2.4.4 | 470 | `bench/float_fields_bench.py` |
-| `torch` | torch 2.11.0+cu128 | 425 | `projects/adaptive_layers_by_attention/front_rig/carried.py` |
-| `pytest` | pytest 9.0.3 | 312 | `design/tests/test_every_by_hand_tool_imports.py` |
+| `numpy` | numpy 2.4.4 | 494 | `bench/float_fields_bench.py` |
+| `torch` | torch 2.11.0+cu128 | 427 | `projects/adaptive_layers_by_attention/front_rig/carried.py` |
+| `pytest` | pytest 9.0.3 | 321 | `design/tests/test_every_by_hand_tool_imports.py` |
 | `PIL` | pillow 12.2.0 | 123 | `projects/behemoth_eye/eye/augment.py` |
-| `PySide6` | PySide6 6.11.2 | 55 | `projects/adaptive_layers_by_attention/src/adaptive_layers/desktop_gui.py` |
+| `PySide6` | PySide6 6.11.2 | 56 | `bench/gui_shots.py` |
 | `adaptive_layers` | not installed here | 48 | `projects/adaptive_layers_by_attention/check_status.py` |
 | `psutil` | psutil 7.2.2 | 35 | `projects/adaptive_layers_by_attention/src/adaptive_layers/analysis.py` |
 | `qfluentwidgets` | PySide6-Fluent-Widgets 1.11.3 | 30 | `warp2/app/pages/capability.py` |

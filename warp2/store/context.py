@@ -9,6 +9,7 @@
 #              warp2/store/overgraph.py (the tag network's reach),
 #              warp2/store/tagnet.py (the knobs, weighted by use),
 #              warp2/store/helped.py (a tag that helped counts for more),
+#              warp2/store/notes_in_context.py (the notes of the inference web on what the slice holds),
 #              warp2/store/cookbook.py (proven code, offered unasked),
 #              warp2/store/procedural.py (action memory, offered unasked),
 #              warp2/webs/reader.py (what its webs hold, when given one),
@@ -91,7 +92,10 @@ def _is_machinery(fact: dict) -> bool:
             return True
     return str(fact.get("attr") or "").startswith(("candidate:", "knob:", "weight:",
                                                    "performance:", "trials:",
-                                                   "helped:", "helped_uses:"))
+                                                   "helped:", "helped_uses:",
+                                                   # (BUILD_LOG 2610) the marks of what was new to a model, the
+                                                   # judge's word on it, and the passes' mark on a note.
+                                                   "new_to:", "judged_new_to:", "passes_read"))
 
 
 class Context:
@@ -230,6 +234,22 @@ class Context:
                     if not _is_machinery(fact):
                         offer(fact, weight * DECAY, "research supports this task")
 
+        # 2c. WHAT THE INFERENCE WEB SAYS ABOUT WHAT IS HERE (Andrew, 2026-12-01: the notes and the layers above
+        #     them "should then be the basis of what is given from the kg to the model cockpit"; BUILD_LOG 2601).
+        #     Until now a slice never read a note. For the thing and everything tied to it so far, the notes on
+        #     it come next, then the notes on those notes, each layer one fade step further off. The note is the
+        #     `via`, so how the work went is folded into that note's own record and read back here next time.
+        if weight > 0:
+            from warp2.store.notes_in_context import NotesFor
+            bases = {focus: 1.0}
+            for held in list(found.values()):
+                for end in (held.get("subject"), held.get("object")):
+                    if end and float(held["weight"]) > bases.get(str(end), 0.0):
+                        bases[str(end)] = float(held["weight"])
+            for fact, at, note in NotesFor(self.store, self.helped, fade=DECAY).offer(bases, str(action_kind or "")):
+                offer(fact, weight * at, "a note on what is here", via=note)
+        took("notes")
+
         # 3. What the tag network says it is about — the things that share its
         #    terms. Weighted by how rare the shared term is, so being described
         #    by "shrink guard" counts and being described by "the" does not.
@@ -254,6 +274,17 @@ class Context:
                 if fact["valid_to"]:
                     offer(fact, DECAY ** 2, "no longer true")
 
+        # 4b. WHAT EACH PART DID WHEN IT WAS SENT BEFORE (BUILD_LOG 2606; Andrew 2026-12-03 21:47: "if the thing had
+        #     been put in before and did it help if it was in there"). The record of every part sent
+        #     (warp2/store/parts_sent.py) is read back here: a part that helped this kind of work gets more room,
+        #     one that hurt gets less. The thing the slice is about is never moved by it.
+        if self.helped is not None and action_kind:
+            from warp2.store.parts_sent import PartWeights
+            parts = PartWeights(self.helped, str(action_kind))
+            for row in found.values():
+                if row["subject"] != focus and row["subject"] in parts.known:
+                    row["weight"] = round(float(row["weight"]) * parts.factor(str(row["subject"])), 5)
+        took("parts")
         items = sorted(found.values(), key=lambda i: (-i["weight"], i["subject"], i["key"]))
         took("rank")
         # 5. And the proven code that covers this, offered rather than

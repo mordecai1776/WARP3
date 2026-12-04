@@ -61,6 +61,7 @@ class LayerTags:
     left into one top tag."""
 
     def __init__(self, layer: layers.Layer, tags: dict, order: list) -> None:
+        """Intention: the layer, and the book of tags and their order that every layer of the array shares."""
         self.layer = layer
         self.tags = tags
         self.order = order

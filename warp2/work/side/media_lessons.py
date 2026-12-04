@@ -2,7 +2,8 @@
 #
 # ============================================================================
 #  Pathway   : WARP3/warp2/work/side/media_lessons.py
-#  Used by   : warp2/work/side/sound_lessons.py (SoundLessonsStep), warp2/work/side/video_lessons.py
+#  Used by   : warp2/work/side/sound_lessons.py (SoundLessonsStep), warp2/work/side/picture_lessons.py
+#              (PictureLessonsStep - the curated pictures, warp2/ask/picture_clips.py), warp2/work/side/video_lessons.py
 #              (VideoLessonsStep), warp2/work/side/tests/test_sound_and_video_lessons.py.
 #  Uses      : warp2/ask/media_clips.py (SoundClips, VideoClips), projects/behemoth_eye/eye/warp_eye.py (EyeBook - a
 #              part of the Eye taught and read; WarpEye.save), projects/behemoth_eye/eye/turn_clock.py (current, turn),
@@ -257,6 +258,13 @@ def lessons_of(kind: str, state) -> MediaLessons:
         # "USELESS"): the sound lessons teach a NEW part, from web tags through the door. The old "sounds: esc50"
         # part was taught on arrays; it is left as it is and is not taught any more.
         return MediaLessons(state, SoundClips(state), "sounds: esc50 as web tags", "sound samples",
+                            "progress_web_tags.json", as_web_tags=True)
+    if kind == "picture":
+        # Intention (BUILD_LOG 2605; Andrew 2026-12-03 23:01: "do not leave things like that form not on"): THE
+        # PICTURES IN THE DEHYDRATED FORM. The older picture lessons gave the Eye arrays and are paused. The warp's
+        # curated pictures, each with its topic, are taught as a new part from web tags through the door.
+        from warp2.ask.picture_clips import PictureClips
+        return MediaLessons(state, PictureClips(state), "pictures: curated as web tags", "picture",
                             "progress_web_tags.json", as_web_tags=True)
     if kind == "video":
         # Intention (BUILD_LOG 2589): video the same way - a new part, from web tags through the door. A clip is

@@ -64,3 +64,20 @@ def test_an_answer_cut_while_the_house_had_no_room_is_not_counted_against_the_mo
         except Unreachable:
             pass
         assert book._now("m")["missed"] == missed
+
+
+def test_one_slow_answer_falls_out_of_the_wait_once_the_model_answers_quicker_again(tmp_path):
+    """Intention (BUILD_LOG 2608): the reach is by the longest of the recent answers, not of every answer ever.
+    Fails on the old code: one 3,009 s answer (granite-4.1-3b while the house had no room) kept its reach at
+    6,018 s for good, and the doctor's sweep waited on one ask for over an hour on 2026-12-04."""
+    from warp2.models.patience import RECENT_ANSWERS
+    book = Patience(tmp_path / "patience.json")
+    book._change("m", lambda row: row.update(worked=3009.0, reach=6018.0, whole=1e15))   # as granite stood
+    book.answered("m", 300.0)
+    assert book.call_budget("m") == 3009.0 * GROWTH          # the old slow answer is still one of the recent ones
+    for _ in range(RECENT_ANSWERS - 1):
+        book.answered("m", 300.0)
+    assert book.call_budget("m") == max(MAX_CALL_SECONDS, 300.0 * GROWTH)   # it has fallen out
+    book.answered("m", 900.0)                                 # a slow answer widens the wait at once
+    assert book.call_budget("m") == 900.0 * GROWTH
+    assert Patience(tmp_path / "patience.json").call_budget("m") == 900.0 * GROWTH    # kept across a restart

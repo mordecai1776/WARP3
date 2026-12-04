@@ -51,6 +51,7 @@ class Form:
     """Intention: one way a kind of array is cut between coarse shape and fine rest, and the web tags made in it."""
 
     def __init__(self, kind: str, shift: int) -> None:
+        """Intention: the kind and its cut, the width left below the cut, and the empty lists of web tags made in it."""
         self.kind = kind
         self.shift = int(shift)
         self.width = np.dtype(kind).itemsize * 8 - self.shift   # fault: ok eight bits to a byte
@@ -157,6 +158,7 @@ class WebBook:
     """Intention: the one book of forms and web tags for every array written against it."""
 
     def __init__(self) -> None:
+        """Intention: no forms yet - each is made the first time an array of its kind and cut is written."""
         self.forms: dict = {}
 
     def _form(self, kind: str, shift: int) -> Form:

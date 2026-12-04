@@ -23,6 +23,7 @@ class PhaseClock:
     """Intention: seconds per named phase, each phase the time since the mark before it."""
 
     def __init__(self, now=time.time) -> None:
+        """Intention: the clock to read, the first mark taken now, and no phase timed yet."""
         self.now = now
         self.last = now()
         self.phases: dict = {}

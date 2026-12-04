@@ -40,8 +40,10 @@ def example_of(entry: dict):
         return None
     passed = outcome in WENT_THROUGH
     came_of_it = entry.get("value") if passed else {"error": entry.get("error"), "value": entry.get("value")}
+    # Intention (BUILD_LOG 2602; Codex 771 via Muse 3056): the act's own receipt goes with its lesson, so what the Eye
+    # was taught can be named receipt by receipt from the turn's result, not inferred from a cursor.
     return {"source": "journal", "output": f"journal:{entry['seq']}", "kind": f"did: {verb}", "model": "the warp",
-            "passed": passed, "outcome": outcome,
+            "passed": passed, "outcome": outcome, "receipt": str(entry.get("receipt") or ""),
             "instruction": f"{verb} on {entry.get('target', '')}\nbasis: {entry.get('basis', '')}",
             "response": json.dumps(came_of_it, sort_keys=True, default=str)}
 

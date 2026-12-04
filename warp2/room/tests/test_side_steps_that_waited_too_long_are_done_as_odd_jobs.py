@@ -110,11 +110,15 @@ STATE_ONLY = ("dehydrate_what_is_not", "find_what_needs_tags", "keep_in_the_piec
 # (2026-12-03) and the Eye's book kept compressed: just done, and nothing left - no tensor made smaller, no room
 # given back, less room than tensors.
 STORE_STEPS_JUST_DONE = {"write_the_warps_own_notes": 995.0, "combine_the_layers": 995.0, "keep_papers_whole": 995.0,
-                         "keep_eye_book_small": 995.0}
+                         "keep_eye_book_small": 995.0, "check_the_inference_web": 995.0, "repair_the_tags": 995.0}
 STORE_STEPS_NOTHING_LEFT = {"write_the_warps_own_notes": {"still_unread": 0},
                             "combine_the_layers": {"groups_still_waiting": 0}, "keep_papers_whole": {"wrote": 0},
                             "keep_eye_book_small": {"made_smaller": 0, "room_given_back": 0, "room_after": 1,
-                                                    "tensor_bytes": 2}}
+                                                    "tensor_bytes": 2},
+                            # (BUILD_LOG 2603) and the passes over the inference web: no note left waiting.
+                            "check_the_inference_web": {"waiting": 0},
+                            # (BUILD_LOG 2613) and the deep tag repair: its round done.
+                            "repair_the_tags": {"left_in_round": 0}}
 
 
 def test_a_step_that_said_more_is_left_has_work_when_it_has_gone_longest_without_a_turn(tmp_path):

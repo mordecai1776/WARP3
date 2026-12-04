@@ -75,6 +75,36 @@ def lesson_of(example: dict) -> list:
     return windows_of(f"{example.get('instruction', '')}\n\n{example.get('response', '')}")
 
 
+def links_of(example: dict) -> list:
+    """Intention (BUILD_LOG 2604; Andrew 2026-12-03 23:01: "do not leave things like that"): THE WHOLE OF A PASSED
+    ANSWER, AS LINKS TO SAY IN ORDER. Its words are cut into windows (made_of/spread.py `windows`: as many as a
+    window is long), every word in one of them; each link is (what it is said after, its words) - the first after
+    what was asked, each one after that after what was asked and the window before it. Until now only how an
+    answer opens was taught. A failed answer, or one with no words, has no links: it is never taught to be said."""
+    if not example.get("passed"):
+        return []
+    from projects.behemoth_eye.eye.heads.web import TOKEN
+    from projects.behemoth_eye.eye.made_of.spread import windows
+    asked = windows_of(example.get("instruction", ""))[0]
+    links, before = [], ""
+    for words in windows(TOKEN.findall(str(example.get("response") or ""))):
+        links.append((f"{asked}\n{before}" if before else asked, list(words)))
+        before = " ".join(words)
+    return links
+
+
+def say_on(book, links: list, start: int, go_on) -> int:
+    """Intention: the links of one answer taught to be said from `start`, while the turn may go on; how far it
+    got. The first link asked for is always taught, so a turn with little time still moves the answer on."""
+    from projects.behemoth_eye.eye.heads.web import WEB
+    at = int(start)
+    while at < len(links) and (at == int(start) or go_on()):
+        after, words = links[at]
+        book.warp.learn_to_say(book.warp.piece(after, WEB), words, ())   # the prompt, through the door
+        at += 1
+    return at
+
+
 def in_turn(examples: list, taught: set) -> list:
     """Intention: the answers not yet taught, one kind of work after another in turn, so no kind waits behind the
     kind the models do most."""
@@ -115,6 +145,19 @@ class Progress:
             kind["asked"] += 1
             kind["right"] += int(bool(eye_was_right))
 
+    def saying(self) -> dict:
+        """Intention: the answers the Eye is part way through being taught to say, each with how many links are
+        done."""
+        return dict(self.said.get("saying") or {})
+
+    def saying_at(self, output: str, reached: int, of: int) -> None:
+        """Intention: where the saying of one answer stands - kept while links are left, let go when all are done."""
+        held = self.said.setdefault("saying", {})
+        if int(reached) < int(of):
+            held[str(output)] = int(reached)
+        else:
+            held.pop(str(output), None)
+
     def keep(self) -> None:
         """Intention: written whole."""
         from warp2.record.kept_file import write_kept
@@ -130,9 +173,21 @@ def _added(rows: list) -> dict:
     return total
 
 
+def eye_generation(state) -> str:
+    """Intention (BUILD_LOG 2602; Codex 771 via Muse 3056): which Eye was taught - the stamp of the last time the
+    Eye was started again from nothing (state/control/eye_reset.done.jsonl), or "first" when it never was."""
+    import json
+    path = Path(state) / "control" / "eye_reset.done.jsonl"
+    try:
+        lines = [line for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+        return str(json.loads(lines[-1]).get("when") or "first") if lines else "first"
+    except (OSError, ValueError):  # fault: ok no record of a reset - the Eye is the first one
+        return "first"
+
+
 def teach_one(book, example: dict):
     """Intention: one answer - the Eye asked first whether it was right (when it has the part), then taught the
-    answer with its grade, then taught to say how a passed answer opens; whether the Eye had it right before."""
+    answer with its grade; whether the Eye had it right before. Saying the answer is `say_on`, link by link."""
     from projects.behemoth_eye.pairs.fronts import VECTOR
     part = part_of(str(example.get("kind") or "answer"))
     label = "passed" if example.get("passed") else "failed"
@@ -142,11 +197,6 @@ def teach_one(book, example: dict):
         shares = _added(book.read(part, given, measure=True))
         was_right = (max(shares, key=shares.get) == label) if shares else None
     book.learn(part, given, [label] * len(given), CLASSES, VECTOR, everything=False)
-    if example.get("passed") and str(example.get("response") or "").strip():
-        from projects.behemoth_eye.eye.heads.web import TOKEN, WEB
-        opening = windows_of(example["response"])[0]
-        asked = book.warp.piece(windows_of(example.get("instruction", ""))[0], WEB)   # the prompt, through the door
-        book.warp.learn_to_say(asked, TOKEN.findall(opening), ())
     return was_right
 
 
@@ -166,23 +216,52 @@ def one_turn(state, seconds: float, book=None, examples=None) -> dict:
         # pace with the teaching and is not a number set here.
         happened = Happenings(state)
         examples = OutputsRows(state).examples() + happened.block(2 * int(progress.said.get("last_taught", 0)) + 1)
-    waiting = in_turn(examples, progress.taught())
+    # Intention (BUILD_LOG 2604): AN ANSWER THE EYE IS PART WAY THROUGH SAYING GOES FIRST, from where it stopped,
+    # before any new answer is taken - so a long answer is finished over as many turns as it needs.
+    part_said = progress.saying()
+    unfinished = [one for one in examples if one.get("output") in part_said]
+    waiting = unfinished + in_turn(examples, progress.taught())
     if not waiting:
         return {"taught": 0, "nothing_waiting": True, "graded_answers": len(examples)}
     if book is None:
         from projects.behemoth_eye.eye.warp_eye import EyeBook
         book = EyeBook(Path(state))
-    began, done, each = time.monotonic(), [], 0.0
+    began, done, each, links_said, a_link = time.monotonic(), [], 0.0, 0, [0.0]
+
+    def time_left():
+        """Intention: the seconds this turn still has, or None when it was given no end."""
+        return float(seconds) - (time.monotonic() - began) if seconds and float(seconds) > 0 else None
+
+    def one_more_link() -> bool:
+        """Intention: whether the turn has time for a link as long as the longest it has taught."""
+        left = time_left()
+        return left is None or left >= a_link[0]
+
     for example in waiting:
-        left = float(seconds) - (time.monotonic() - began) if seconds and float(seconds) > 0 else None
-        if done and left is not None and left < each:
+        left = time_left()
+        if (done or links_said) and left is not None and left < each:
             break
         started = time.monotonic()
-        was_right = teach_one(book, example)
+        graded = example.get("output") not in progress.taught()
+        was_right = teach_one(book, example) if graded else None
+        links = links_of(example)
+        start = int(part_said.get(example.get("output"), 0))
+        link_began = time.monotonic()
+        reached = say_on(book, links, start, one_more_link) if start < len(links) else len(links)
+        if reached > start:
+            a_link[0] = max(a_link[0], (time.monotonic() - link_began) / (reached - start))
+        links_said += reached - start
+        progress.saying_at(example.get("output"), reached, len(links))
+        if not graded:
+            continue
         each = max(each, time.monotonic() - started)
         progress.note(example, was_right)
+        # Intention (BUILD_LOG 2602; Codex 771 via Muse 3056): each lesson names what it was - its id, where it
+        # came from and, for an act of the warp, the act's receipt - so what reached the Eye is evidence, not inference.
         done.append({"kind": str(example.get("kind") or "answer"), "model": example.get("model"),
-                     "passed": bool(example.get("passed")), "eye_was_right_before": was_right})
+                     "passed": bool(example.get("passed")), "eye_was_right_before": was_right,
+                     "id": example.get("output"), "source": example.get("source"),
+                     "receipt": example.get("receipt") or ""})
     book.warp.save(force=True)
     progress.said["last_taught"] = len(done)
     # Intention: the journal's block is passed by only when every lesson in it has been taught - else it is read
@@ -194,7 +273,10 @@ def one_turn(state, seconds: float, book=None, examples=None) -> dict:
     kinds = progress.said.get("kinds", {})
     asked = sum(kind["asked"] for kind in kinds.values())
     right = sum(kind["right"] for kind in kinds.values())
-    return {"taught": len(done), "answers": done, "still_waiting": len(waiting) - len(done),
+    return {"taught": len(done), "answers": done,
+            "still_waiting": len(in_turn(examples, progress.taught())),
+            "links_said": links_said, "answers_still_being_said": len(progress.saying()),
+            "eye_generation": eye_generation(state),
             "kinds": kinds, "right_before": (right / asked) if asked else None,
             "seconds_an_answer": round(each, 1)}
 

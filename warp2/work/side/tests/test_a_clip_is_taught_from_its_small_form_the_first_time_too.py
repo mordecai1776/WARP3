@@ -90,5 +90,7 @@ def test_the_lessons_on_the_dehydrated_form_lead_the_round_with_the_rest_of_andr
     from warp2.train.closeness import closest_first
     from warp2.work.side.turns import FOCUS_FIRST
     assert "learn_the_dehydrated_form" in FOCUS_FIRST
+    # Intention (BUILD_LOG 2621): the picture lessons (2605) and the Eye's tensegrity round (train_eye) are in the focus too.
     assert closest_first(FOCUS_FIRST) == ["learn_true_image", "learn_the_dehydrated_form",
-                                          "teach_eye_what_models_did", "learn_sounds", "learn_videos", "learn_depth"]
+                                          "teach_eye_what_models_did", "learn_sounds", "learn_videos",
+                                          "learn_pictures", "learn_depth", "train_eye"]

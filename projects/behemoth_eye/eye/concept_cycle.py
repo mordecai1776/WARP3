@@ -216,7 +216,16 @@ def sides_of(taken: Taken, alongside: bool = False, prefix: str = "") -> dict:
     Intention: a piece seen alongside the main one gets its modality (or the
     caller's `prefix`, such as "previous response") in front of its side
     names, so the two never share a place in the tags.
+
+    Intention (BUILD_LOG 2617): inside an open SidesOnce (eye/sides_read_once.py) a piece's sides are built once
+    and handed to every lesson that reads it again.
     """
+    from .sides_read_once import sides_once
+    return sides_once(taken, alongside, prefix, _sides_built)
+
+
+def _sides_built(taken: Taken, alongside: bool = False, prefix: str = "") -> dict:
+    """Intention: each side of a piece with its ladder and levels, built now."""
     out = {}
     for kind, shape, array in taken.sides():
         name = f"{prefix or taken.modality}/{kind}" if alongside else kind

@@ -7,7 +7,8 @@
 #              (the house puts its models down before a lesson),
 #              warp2/house/picture_reader.py (a picture read),
 #              warp2/work/side/house_steps.py (the drawings).
-#  Uses      : warp2/house/server.py (address_file; started as
+#  Uses      : warp2/house/asking_now.py (AskingNow - the ask in flight),
+#              warp2/house/server.py (address_file; started as
 #              python -m warp2.house.server), warp2/record/{quiet,kept_file}.py,
 #              warp2/record/heartbeat.py (how often to look while it starts);
 #              psutil; stdlib json, subprocess, sys, time, urllib.
@@ -30,6 +31,9 @@
 #    sent to the house (which keeps it on its residency line) and kept on the
 #    client (last_request_id) and on any error or timeout it raises
 #    (.request_id), so the asker's record and the house's line join by id.
+#    BUILD_LOG 2612: the ask in flight is written down as it is sent and as it
+#    ends (warp2/house/asking_now.py), so an audit names the request a
+#    process is waiting on now, and for how long.
 #  User intention (Andrew, 2026-11-09 19:05): "a system that holds models like
 #    ollama and comfy could inside the warp". (BUILD_LOG 1484.) Andrew,
 #    2026-11-09 18:37: "if it has more, it needs to adjust to that."
@@ -46,6 +50,7 @@ import urllib.request
 import uuid
 from pathlib import Path
 
+from warp2.house.asking_now import AskingNow
 from warp2.house.residency import REQUEST_ID_HEADER
 
 
@@ -89,6 +94,8 @@ class HouseClient:
         self.wait = float(wait or 0.0)
         # Intention (BUILD_LOG 2249): the id of the last attempt sent; "" before any.
         self.last_request_id = ""
+        # Intention (BUILD_LOG 2612, Codex 773): the ask in flight, named where an audit reads it.
+        self.asking = AskingNow(self.state)
 
     def _base(self) -> str:
         """Intention: the house's address when it is listening now; "" when it is not."""
@@ -155,17 +162,26 @@ class HouseClient:
         request = urllib.request.Request(base + path, data=json.dumps(body).encode("utf-8"),
                                          headers={"Content-Type": "application/json", REQUEST_ID_HEADER: sent})
         timed = {"timeout": self.wait} if self.wait > 0 else {}
+        # Intention (BUILD_LOG 2612, Codex 773 via Muse 3065): THE ASK IN FLIGHT IS NAMED WHILE IT IS IN FLIGHT -
+        # its id, door, model and since when - and said ended when it ends. On 2026-12-04 the runner sat 6,800 s
+        # in one sweep and two stack snapshots showed the same house wait, but nothing said whether it was one long
+        # request or many slow ones.
+        self.asking.sent(sent, path, body.get("model", ""))
         try:
             with self.opener(request, **timed) as answer:
-                return json.loads(answer.read().decode("utf-8"))
+                got = json.loads(answer.read().decode("utf-8"))
+            self.asking.ended("cut" if isinstance(got, dict) and got.get("cut") else "answered")
+            return got
         except urllib.error.HTTPError as exc:
             said = exc.read().decode("utf-8", errors="replace")
             failed = HouseUnreachable(f"{exc.code}: {json.loads(said).get('error', said) if said.startswith('{') else said}")
             failed.request_id = sent
+            self.asking.ended(f"refused: {failed}")
             raise failed
         except OSError as exc:
             # Intention (BUILD_LOG 2249): a timeout or a lost connection keeps its id, for the late line it meets.
             exc.request_id = sent
+            self.asking.ended(f"{type(exc).__name__}: {exc}")
             raise
 
     def chat(self, model: str, prompt: str, tokens: int = 0) -> str:

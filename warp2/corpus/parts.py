@@ -116,6 +116,7 @@ class Parts:
         part. A part opened only for its names is let go at once (a corpus of thousands of parts kept every one open,
         and a new process opened them all, which took a whole turn)."""
         def read_names(at: Path) -> list:
+            """Intention: one part's names - from the part already open, else opened, read and let go at once."""
             if at in self._open:
                 return self._open[at].names()
             part = Part(at)

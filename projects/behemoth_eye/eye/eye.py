@@ -6,6 +6,7 @@
 #              eye/producer.py, eye/growing.py, training/stages.py,
 #              growth/measure.py; eye/tests.
 #  Uses      : heads (Heads, Taken, Origin), eye/adapters.py,
+#              eye/phase_clock.py (PhaseClock, phases_at_exit - training phases snapshotted before fallback, BUILD_LOG 2625/2628),
 #              eye/concepts.py, eye/activation.py, eye/prime_space.py,
 #              eye/space_pair.py, eye/actions.py, eye/dependencies.py,
 #              eye/hidden_finder.py, eye/count_finder.py, eye/needs.py,
@@ -15,7 +16,7 @@
 #              ladder/looks.py, synthetic/ (made data, converging),
 #              continual.py, graduation.py, tensegrity/, pairs/targets.py,
 #              relations/ (RelationBook), hierarchy/ (Hierarchy);
-#              eye/concept_web_parts.py (WebParts: the concept web);
+#              eye/concept_web_parts.py (WebParts: the concept web); eye/sides_read_once.py (made_once, BUILD_LOG 2623);
 #              numpy, torch; (stdlib) collections, dataclasses.
 #  Description:
 #    The Eye, whole:
@@ -66,6 +67,8 @@
 # ============================================================================
 """The Eye: heads, adapters, activation, prime space, master, actions."""
 from __future__ import annotations
+
+from .phase_clock import phases_at_exit
 
 from contextlib import contextmanager
 
@@ -1277,7 +1280,17 @@ class Eye:
     def piece_rows(self, taken: Taken, names=None, part=None) -> torch.Tensor:
         """Intention: a piece as its concept pairs read it whole — one row per channel of its data side. With
         `names` and `part`, read as a part's lesson reads it: the concepts' parts in it as company (2026-11-05), so
-        what a part keeps and teaches on is what its reads see."""
+        what a part keeps and teaches on is what its reads see.
+
+        Intention (BUILD_LOG 2623; Andrew 2026-10-02: "one would be enough"): read whole (no `names`, no `part`) the
+        rows depend only on the piece, so inside an open SidesOnce they are made once for every concept taught on it."""
+        if names is None and part is None:
+            from .sides_read_once import made_once
+            return made_once(taken, "piece_rows", self._piece_rows)
+        return self._piece_rows(taken, names, part)
+
+    def _piece_rows(self, taken: Taken, names=None, part=None) -> torch.Tensor:
+        """Intention: the rows of `piece_rows`, made now."""
         sides = sides_of(taken)
         looks = [look for look in first_looks(sides) if look.side == "data"]
         adapted, _ = self.concept_cycle.read_looks(sides, looks)
@@ -1349,6 +1362,7 @@ class Eye:
                 judged += 1
         return {"judged": judged, "waiting": len(marks), "left": len(marks) - mine}
 
+    @phases_at_exit
     def train_set(self, name: str, pieces: list, made: int = 0, most: int = 0, limit: int = 0, seconds: float = 0.0) -> dict:
         """A concept trained on a small set by tensegrity training.
 
@@ -1368,6 +1382,10 @@ class Eye:
         """
         import time
         deadline = time.monotonic() + seconds if seconds > 0 else None
+        # Intention (Codex 778, BUILD_LOG 2625): where this training's seconds go - preparing, held reading, fitting -
+        # kept on the Eye so its caller can put it on the receipt, also when the time runs out (eye/phase_clock.py).
+        from .phase_clock import PhaseClock
+        clock = self.last_set_phases = PhaseClock(seconds)
         from ..pairs import targets
         from .tensegrity import PairTrainable, Tensegrity
         name = self.named(name)
@@ -1400,7 +1418,9 @@ class Eye:
         trainable.deadline = deadline
         # Intention (Andrew, 2026-11-01; the area held_out_delta): the held-back pieces read before and after the
         # rounds — what the concept knows of pieces it was never trained on, beside how well it fits its set.
+        clock.into("held_reading")
         watched_before = self._watched_reading(trainable)
+        clock.into("preparing")
         # Intention (Andrew, 2026-11-01: "If there is no improvement from training there is a problem"; the area
         # held_out_delta; eye/keep_if_better.py): the pair is copied before training, and after every round the
         # held-back share is read. The rounds stop once it stops rising (no more going over the same few pieces until
@@ -1427,9 +1447,11 @@ class Eye:
         prior = self.knowledge.get(name)
         try:
             while True:
+                clock.into("fitting")
                 knowledge = Tensegrity(most).run(trainable, prior)
                 rounds.append(knowledge)
                 prior = knowledge
+                clock.into("held_reading")
                 read = self._watched_reading(trainable) if noise is not None else None
                 if read is not None and best_read is not None and read > best_read:
                     best_read, best_state, best_round = read, snapshot(pair.pair), len(rounds)
@@ -1449,7 +1471,9 @@ class Eye:
         knowledge = dict(rounds[-1], rounds=len(rounds), goal_before=rounds[0]["goal_before"],
                          loss_before=rounds[0]["loss_before"], right_before=rounds[0]["right_before"],
                          maps=[r["map"] for r in rounds])
+        clock.into("held_reading")
         watched_after = self._watched_reading(trainable)
+        clock.into("after")
         gate = "unmeasured"
         if noise is not None and watched_after is not None:
             gate = "kept"
@@ -1674,7 +1698,15 @@ class Eye:
         to many concepts is read once and the reading handed to each
         (`teach(..., ready=)`). Nothing in it learns, so sharing it changes
         no lesson.
+
+        Intention (BUILD_LOG 2623): inside an open SidesOnce it is made once per piece and handed out again.
         """
+        from .sides_read_once import made_once
+        return made_once(taken, "lesson_as_is" if shown_as_is else "lesson",
+                         lambda piece: self._lesson(piece, shown_as_is))
+
+    def _lesson(self, taken: Taken, shown_as_is: bool = False) -> dict:
+        """Intention: the reading of `lesson`, made now."""
         if not shown_as_is:
             taken = self._through_head(taken)
         sides = sides_of(taken)

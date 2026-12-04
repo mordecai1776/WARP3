@@ -58739,3 +58739,754 @@ not). It fails on the old design file and passes now. No code of the warp change
 64 pass, the 4 that fail need torch (same as before); test_no_new_faults passes. Already in CHECK_FIXES.bat.
 No restart: the file is read at the next start-up test run.
 Archive: archive/2026-12-04_andrews_dec3_words_kept_and_checked/.
+
+
+## 2601. The inference web reaches the model cockpit, and every KG part sent to a model has its own record - 2026-12-03 (Claude, chat session)
+
+Andrew (21:45): "is the warp building the inference web on the kg". (21:47): "is that filling out the model cockpit
+and is that cockpit useing the models, if the thing had been put in before and did it help if it was in there, in
+all of the kg parts that are sent to the cockpit". (22:15): "did you fix was not correct".
+WHAT WAS FOUND:
+  - The code that builds what the KG gives a model (warp2/store/context.py) never read a note. The layered-KG
+    plan left it "unchanged". The web was built beside the cockpit, not under it.
+  - The record of whether a thing helped (warp2/store/helped.py) was kept for the TAG that brought facts in, by
+    kind of work - not for each part sent, and not by model.
+  - The board "this model doing this tag" (context_reading.py, 2026-12-01) was never written to: the loop never
+    handed it a tag.
+  - Said wrong at 21:45 and put right here: the notes are NOT years away. The journal showed three turns, but
+    the note step is also done as an odd job in spare memory, which the journal does not show: 103 and 141
+    notes written this evening, about 1.5 a second for about 90 s about once an hour. 14,467 sources are still
+    unread; at that pace about four to five days.
+WHAT WAS DONE:
+  - new warp2/store/notes_in_context.py (NotesFor): for the thing a slice is about and everything tied to it,
+    the notes on it are offered (says, proves, does not prove, infers), then the notes on those notes, each
+    layer one fade step further off, until a layer has none. A note never passes the thing it is about.
+  - warp2/store/context.py: step 2c reads them into every slice. The note is named as what brought its lines,
+    so how the work went is folded into the note's own helped record, and a note that helped comes in heavier
+    next time. A slice still writes nothing.
+  - new warp2/store/parts_sent.py (PartsSent): after each settled unit, every THING whose lines were in the
+    context has the outcome folded into its record on three boards - the kind of work, the model that did it,
+    and that model on the work's tag when the work names one. Each answers: was it given before (its uses), and
+    did the work go better with it in than that board's work goes on the whole (its lift). Kept in the KG on
+    the part itself, by the same running record helped.py keeps.
+  - warp2/work/loop.py: the settle step records it (report "parts_sent"), and hands the work's tag to the
+    context reading's record.
+Tests: warp2/store/tests/test_the_inference_web_reaches_the_cockpit.py (4). With the context and helped tests,
+25 passed on the VM against the changed files before they were put in the tree; fault scan 0 new. In
+CHECK_FIXES.bat. PC run of the store, loop and design tests: see the next entry if anything failed.
+NOT DONE, AND NOT TO BE MISTAKEN FOR DONE:
+  - THE PART RECORD IS KEPT BUT NOT YET USED TO CHOOSE. Only a note's record changes what the next slice holds.
+    A part's by-model record is there to read (PartsSent.says); the slice does not yet weigh a part by it,
+    because the slice is built before the model is known.
+  - No work item carries a "tag" today, so the model-on-a-tag board fills only when one does.
+  - The layers above the first are nearly empty (182 notes read, 0 groups combined at 12:21), so what reaches
+    the cockpit now is first-layer notes.
+  - The logic, maths and common-error checks have found nothing yet (2 runs, 0 checked).
+  - Nothing here shows the part record in the window.
+Needs a restart of the runner (it takes one itself when the source stops changing).
+Archive: archive/2026-12-03_the_inference_web_reaches_the_cockpit/.
+
+
+## 2602. Each Eye lesson names its receipt, and each turn names the Eye it taught - 2026-12-04 (Claude, hourly run)
+
+Codex 771 (via Muse 3056) asked that the journal-teaching result list the exact receipts it used and which Eye
+it taught, so whether a self-test or gate act reached the Eye is shown, not guessed from a cursor.
+Seen this run: teach_eye_what_models_did has run once on the new code (04:19 UTC, 442 s, 4 lessons taught,
+6,007 waiting). Its kept file (state/training/eye_from_models.json) names the 4 ids; one is journal:0, an act of
+the warp. eye_from_happenings.json stands at byte 980. No check_changed_source or run_tests act was taught yet.
+CHANGED:
+  - warp2/work/side/happenings.py: a lesson from the journal carries the act's own receipt.
+  - warp2/work/side/eye_from_models.py: each taught lesson in the turn's result says its id, its source
+    (outputs or journal) and its receipt; the result says eye_generation - the stamp of the Eye's last start
+    from nothing (control/eye_reset.done.jsonl), or "first".
+Test: warp2/work/side/tests/test_each_eye_lesson_names_its_receipt_and_the_eye_it_taught.py (2; no torch needed).
+Fails on the old code (no receipt, no eye_generation), passes now. With the two tests of the step: 9 pass, 1
+skipped (torch). Start-gate tests in the VM: design 4 fail on torch only, test_restart 3 fail on Windows-only
+flags, as before; test_no_new_faults passes. In CHECK_FIXES.bat.
+SLOW, MEASURED, NOT FIXED HERE: a lesson from the models costs 210 s (dumps show the first spent in opening the
+KG's whole dehydrated book inside the child, the rest in the pairs' growth step); learn_sounds warmed for 532 s
+in tensegrity influence.measure; learn_the_dehydrated_form taught 1 lesson in its turn. That is the next thing.
+No restart: warp2/ changes reload on their own.
+Archive: archive/2026-12-04_eye_lessons_name_their_receipts/.
+
+
+## 2603. The layers above the notes and the three passes are kept going; the passes find the notes without reading the whole graph - 2026-12-03 (Claude, chat session)
+
+Andrew (23:00): "are there any other things that were out of line form what we have discussed?" (23:01): "Then
+correct it and do not leave things like that form not on". This is the first of the corrections; the list they
+come from is in the chat of that hour and is worked down in order.
+MEASURED ON THE LIVE STORE (state/diagnostics/web_look.py, 23:03 to 23:11):
+  - 1,229 notes: 676 by the twin, 309 the warp's own first notes, 12 combined, 232 by two models.
+  - 30 GROUPS STOOD WAITING TO BE COMBINED AND NOTHING WAS GOING TO COMBINE THEM. The combining had said "nothing
+    left" at 12:21; 244 notes were written after that; nothing told it. It would have waited for its turn to
+    come round by itself, about ten hours.
+  - THE THREE PASSES HAD CHECKED NOTHING, with 140 notes waiting. To find the notes the turn asked for every
+    `derives` link in the store - 3,135,934 links, 295 s - twice, then read the whole graph to look for a ring.
+    And a note a pass found nothing in was never marked, so it would have been read again every turn for ever.
+  - The passes ran only in the runner: two turns in two days.
+WHAT WAS DONE:
+  - warp2/work/side/kg_own_layers.py: when first notes are written, the combining and the passes are told work
+    is waiting (notes_were_written; say_waiting and waiting_said for the other turns of the web).
+  - warp2/work/side/kg_checks.py: the notes are found by who wrote them (a few hundred rows). What a note
+    stands on is asked from the note (StandsAsAsked), so the ring is still looked for and the graph is not read.
+    A note that has been read is marked on the note (`passes_read`, a mark made from its four parts): a clean
+    note is not read again until it is written again. The turn stops when its time is up and says what is
+    left; it is behind while notes wait.
+  - warp2/room/side_step_jobs.py: the passes are a side step done in spare memory too
+    (check_the_inference_web in BODIES); a step of the web has work when a turn said work is waiting for it
+    (has_more), not only by its own last answer.
+  - state/work/kg_own_layers.json: the combining and the passes marked as waiting now, for the 30 groups and
+    the 140 notes.
+  - 43 stale bytecode files moved to archive/2026-12-03_stale_pyc/ (the gate's put-back left source newer
+    than the bytecode beside it).
+Tests: warp2/work/side/tests/test_the_web_is_kept_going.py (3); the odd-jobs test told of the new step. With
+the three-passes and odd-jobs tests, 27 passed on the VM against the changed files before they were put in the
+tree; fault scan 0 new. In CHECK_FIXES.bat.
+NOT DONE: the twin's 676 notes and the models' 232 are not combined (the combining takes the warp's own notes
+only, by design of 2534); the first PC run of the cockpit tests (2601) gave no result in its 50 minutes and is
+run again in parts; a full run of the Eye's tests is going (state/diagnostics/eye_tests_full_2026_12_03.txt).
+Needs a restart of the runner (it takes one itself when the source stops changing); the odd jobs read the new
+code at their next start.
+Archive: archive/2026-12-03_the_web_is_kept_going/.
+
+
+## 2604. The Eye is taught to say the whole of a passed answer, not only how it opens; the video lessons are on - 2026-12-03 (Claude, chat session)
+
+Andrew (23:01): "Then correct it and do not leave things like that form not on". (23:25): "if it is not all
+corrected keep going". Second of the corrections.
+WHAT WAS WRONG: the step that teaches the Eye what the models did (2599) taught it to say only the first
+window of a passed answer. An Eye that can say how an answer opens cannot take a model's place.
+WHAT WAS DONE (warp2/work/side/eye_from_models.py):
+  - links_of: a passed answer's words are cut into windows, in order, every word in one of them. Each window is
+    a link: said after what was asked, and after the window before it.
+  - say_on: the links are taught one after another while the turn has time for one more (the first is always
+    taught). Where a turn stops is kept (Progress.saying_at); the next turn goes on from there BEFORE it takes a
+    new answer, and the answer's grade is not taught a second time.
+  - A failed answer is graded and never taught to be said.
+  - The turn's answer says links_said and answers_still_being_said.
+  - state/control/training_focus.json: learn_videos taken off the paused list - it was held until a live sound
+    lesson had run in the new form, and one ran at 22:34 (web tags through the door, 22 smaller parts built up).
+Tests: warp2/work/side/tests/test_the_eye_is_taught_to_say_the_whole_answer.py (3; two need torch for the
+grade lesson and run on the PC). On the VM, with the grade lesson's front stood in for: 3 passed, and the
+models and journal tests 6 passed; fault scan 0 new. In CHECK_FIXES.bat. PC run asked.
+NOT DONE: the Eye is still not put in a model's place. Every lesson teaches the whole set of answers the Eye
+cannot yet say, so a long answer makes each later lesson longer - the turn stops between links, but how many
+answers can be in the saying at once has not been measured. The backlog is still weeks of turns.
+Needs a restart of the runner (it takes one itself).
+Archive: archive/2026-12-03_the_eye_says_the_whole_answer/.
+
+
+## 2605. The picture lessons are on again, in the dehydrated form: the curated pictures taught as web tags through the door - 2026-12-03 (Claude, chat session)
+
+Andrew (23:01): "Then correct it and do not leave things like that form not on". (23:25): "if it is not all
+corrected keep going". Third of the corrections.
+WHAT WAS WRONG: since the Eye was started again taking only the dehydrated form (2594), no picture lesson has
+run. The picture steps gave the Eye arrays and are paused. Sound and video had been moved to web tags; pictures
+had not.
+WHAT WAS DONE:
+  - new warp2/ask/picture_clips.py (PictureClips): the warp's own curated pictures as a list of lessons. The
+    curated datasets name each picture with the topic it shows (measured: 453 topics, 67 with more than one
+    picture). Every picture that is here - its file or its small form - is a lesson with its topic as the
+    label. A topic with several holds its last picture apart, never taught, to measure with. Nothing is fetched.
+  - warp2/work/side/media_lessons.py: lessons_of("picture") - the part "pictures: curated as web tags", read by
+    the Eye's picture head, written against the arrays' web-tag book, its web tags taught smallest first and the
+    topic from them, through the door (the same turn the sound and video lessons use).
+  - new warp2/work/side/picture_lessons.py (PictureLessonsStep, verb learn_pictures): in the loop's order (63
+    steps), among the lessons a round opens with, and in the dehydrated-form ring of the training front.
+Tests: warp2/work/side/tests/test_pictures_are_taught_as_web_tags_through_the_door.py (3; one with a real Eye
+that takes only the dehydrated form, on the PC). On the VM 2 passed, the order reads 63 with no name twice;
+fault scan 0 new. In CHECK_FIXES.bat. docs/SIDE_STEPS.md is written again from the code on the PC.
+NOT DONE: a picture is written against the book as one run of values - its rows, columns and colours are not
+yet used as structure, which is where a picture's repeats are. The older picture steps (true image, image
+feedback, depth, the blender, tries on tasks) stay paused: each still gives the Eye an array. Depth and 3-D are
+not on web tags. How long a full-size picture takes to write has not been measured live (a video colour of 2.9
+million values took 49 s).
+Needs a restart of the runner (it takes one itself).
+Archive: archive/2026-12-03_pictures_as_web_tags/.
+
+
+## 2606. The record of every KG part sent is used when the next context is built - 2026-12-03 (Claude, chat session)
+
+Andrew (21:47): "if the thing had been put in before and did it help if it was in there, in all of the kg parts
+that are sent to the cockpit". (23:25): "if it is not all corrected keep going". Fourth of the corrections.
+WHAT WAS WRONG: 2601 kept a record for every part sent and nothing read it - only a note's record changed what
+the next slice held.
+WHAT WAS DONE:
+  - warp2/store/parts_sent.py (PartWeights): the parts that have a record for this kind of work are asked for in
+    one question, and each gets the same smooth factor a tag gets (a half to twice; 1 when never sent).
+  - warp2/store/context.py, step 4b: before the slice is ranked, every line of a part with a record is weighed by
+    it - a part that helped gets more room, one that hurt gets less. The thing the slice is about is never moved.
+    A slice still writes nothing.
+Test: one more in warp2/store/tests/test_the_inference_web_reaches_the_cockpit.py (5 now). With the context and
+helped tests 26 passed on the VM against the changed files before they were put in the tree; fault scan 0 new.
+NOT DONE: the slice reads the kind-of-work board. The by-model board is kept and not read here, because the
+slice is built before the model is known. No work item carries a tag, so the model-on-a-tag board stays empty.
+Needs a restart of the runner (it takes one itself).
+Archive: archive/2026-12-03_the_part_record_is_used/.
+
+
+## 2607. The notes compete to stand: every note kept, every model a judge, the best one stands, an unhappy judge writes its own - 2026-12-03 (Claude, chat session)
+
+Andrew (23:49): "It should keep all of them in a dehydrated form and they should compete to stay where the all
+judged the notes left tags and connection tags and what ever else was needed and then when all of that has been
+submitted it should be judged and continue to be judged by the eye or a model as it goes and if it thinks it is
+not better than what it can to it make another submission of the note".
+WHAT STOOD BEFORE: the store holds 1,229 notes by five writers (the twin 676, the warp's own 309 and 12 combined,
+two models 116 each). They stood beside each other and nothing judged between them; `notes_on` ordered them by
+the grade of who wrote them, not by anyone's reading of what they say.
+WHAT WAS DONE:
+  - new warp2/store/note_contest.py: every note on a piece of data is a contender and none is taken out. Each
+    judge's reading of each note is written on the note (`judged_by:<judge>`, out of a thousand) with the tags
+    the judge left (`judge_tags:<judge>`), and signed in the store's record of judgements against the words it
+    read. A judge never scores its own note. The note its judges score highest is written on the piece of data
+    as the one that stands (`standing_note`), worked out again every time, so a better note takes the place.
+  - new warp2/work/side/kg_note_contest.py (KgNoteContestStep, verb judge_the_notes; in the loop's order, 64
+    steps): a round goes once over every piece of data that has notes. Its contenders are put before every
+    model as a judge, held to the four things a note has to say; the readings are kept; the best is set to
+    stand; each judge that scored the standing note at or under the judges' own pass mark is asked for its own
+    note on the data, which stands beside the others and is judged in the next round. When a round ends the
+    next begins. The turn stops when its time is up and keeps its place.
+  - warp2/work/side/kg_own_layers.py: new first notes wake the judging too.
+  - All of it is ordinary facts, so it goes into the lane and is written small and read back like the rest.
+Tests: warp2/work/side/tests/test_the_notes_compete_to_stand.py (2). With the web tests 5 passed on the VM
+against the changed files before they were put in the tree; the order reads 64 with no name twice; fault scan
+0 new. In CHECK_FIXES.bat.
+NOT DONE, AND NOT TO BE MISTAKEN FOR DONE:
+  - THE EYE DOES NOT JUDGE THE NOTES YET. The models do. Every model's verdict is kept on the record the Eye is
+    now taught from (2599), so the Eye is learning this judging; it is not on the panel.
+  - The cockpit is still given every note on a thing, not the standing one first.
+  - Connection tags: a note is a thing in the KG, so the upkeep that makes connection tags makes them for
+    notes; the judges themselves leave tags only.
+  - It has not run on the live store. A panel is one ask of every model for each piece of data; how long a
+    round over the data takes has not been measured.
+Needs a restart of the runner (it takes one itself).
+Archive: archive/2026-12-03_the_notes_compete_to_stand/.
+
+
+## 2608. A model's wait is measured by its recent answers, not its slowest answer ever - 2026-12-04 (Claude, hourly run)
+
+Andrew (2026-09-24): "if there really has to be one make it adaptive". His standing grant (2026-10-16) to fix
+what is found.
+WHAT WAS WRONG (seen this run): the runner sat in the doctor's sweep (sweep_out_slop) from 04:41 UTC, and at
+05:57 it was still waiting on one house ask made about 04:47 (stack taken with memory.card.request: doctor.py
+-> work_sweep.by_models -> judges.judge -> roster.answer -> house client). The house log is silent since 04:46.
+The wait it allows: granite-4.1-3b's learned reach is 6,018 s, because 'worked' kept the longest answer EVER -
+one 3,009 s answer given while the house had no room. qwen3-1.7b's stood at 3,250 s the same way. So one slow
+answer under a full house set every later wait to over an hour, for good.
+WHAT WAS DONE: warp2/models/patience.py - each answer's time is kept in a short list of the last 20
+(RECENT_ANSWERS) and 'worked' is the longest of those. A slow answer still widens the wait at once; it falls out
+after 20 quicker answers. A row from before starts its list with its old 'worked', so nothing drops at once.
+Test: warp2/models/tests/test_the_wait_comes_back_down_to_what_worked.py, one more (fails on the old code, passes
+on the new). On the VM: that file and test_patience 12 passed; the house patience tests and test_andrews_design
+pass apart from the 4 torch-only ones; test_no_new_faults and test_waiting_is_not_progress pass. Already in
+CHECK_FIXES.bat.
+NOT DONE: the doctor's work-file judging still has no turn bound of its own (the KG half has half the turn); with
+30 s turns, bounding it would starve the file judging, so it is left until a judging that can carry on over turns
+is built. The house running short of room (models put down and loaded again over and over) is the deeper cause
+and is not touched here.
+warp2/ reloads itself.
+Archive: archive/2026-12-04_the_wait_follows_recent_answers_2608/.
+
+
+## 2609. A warp step judges everything new: a turn that gave nothing is a failure on its model's record; the models take the judge's seat in turn - 2026-12-04 (Claude, chat session)
+
+Andrew (00:40): "are the projects and the self improvement step still in the work and is the warp integrating
+proven projects into its code and does it still do research on all of the warps parts?" (00:46): "We simply set
+these kind of results as failures and tack them on the models recorded and we will have each model take turns
+playing the role of judged of this kind of failures. The pass conditions should be improvement or proof best
+possible on current machine." "We should make the judge a new warp step that goes over anything new".
+WHAT WAS SEEN (the journal, 2026-12-02 to 12-04): the five phases take their turns evenly (of 400 choices about
+60 each). What they did with them: improve_itself ran 11 times, every time on the same one item, the model asked
+for nothing to be looked up and raised no doubt, and was turned down - and each was written down "ok".
+review_research ran 10 times on one need: "skipped", or "the research is in". adopt_projects found nothing 13
+times. prove_in_shadow ran once and failed on an import. A turn that runs and gives nothing was a success as
+far as any record said.
+WHAT WAS DONE (new warp2/work/side/turn_judge.py - JudgeTurnsStep, verb judge_what_is_new; in the loop's order,
+65 steps):
+  - Each turn it reads what was written to the journal since it last looked - every finished turn of every
+    step - and puts it, a numbered line a turn, before ONE model as the judge. The models take the seat in turn.
+  - The judge says of each: IMPROVED, BEST POSSIBLE (the turn itself shows proof this is the best that can be
+    done on this machine), or FAILED - anything else. Ran and gave nothing, skipped, asked for nothing, turned
+    down: failed, the same as broke.
+  - The verdict goes on the record of the model that did the turn (warp2/train/outputs.py - the record the
+    models are graded and trained from and the Eye is taught from), with the judge named and its reason. A turn
+    no model did goes on the warp's own record. What each model has had of each verdict is kept
+    (state/work/turn_judge.json).
+  - A judge never judges a turn it did: that line is held for the next judge. So is a line the judge gave no
+    verdict for - silence is not a pass.
+  - It starts at the journal's end: what is new from now on, not the months behind.
+  - How many lines a judge is given is the whole root of the room its prompt has; nothing is set.
+Tests: warp2/work/side/tests/test_every_new_turn_is_judged_by_a_model_in_its_turn.py (3). 3 passed on the VM
+against the changed files before they were put in the tree; the order reads 65 with no name twice; fault scan 0
+new. In CHECK_FIXES.bat.
+NOT DONE, AND NOT TO BE MISTAKEN FOR DONE:
+  - A FAILURE IS RECORDED; NOTHING ACTS ON IT YET. The step that failed is not made to try another way, and its
+    share of turns is not changed by the verdict.
+  - "Proof of the best possible" is what the judge reads in the turn's own result. No separate check of the
+    proof is made.
+  - The judge is one model's word. It is not yet scored against what turned out to be true.
+  - It has not run on the live machine. Why the improve, research and project turns give nothing is not found.
+  - Still owed from 00:25/00:40: an overdue step acted on and not only said; the status file not written since
+    16:15 on 12-03; compute given to each task and checked.
+Needs a restart of the runner (it takes one itself).
+Archive: archive/2026-12-04_the_judge_of_everything_new/.
+
+
+## 2610. The judge of everything new also judges what is new to the model in use - 2026-12-04 (Claude, chat session)
+
+Andrew (00:49): "Oh and in that step they should judge anything new to the model in use."
+HOW IT WAS READ: a thing a model is given for the first time. (If he meant something else, this is the entry
+to change.)
+WHAT WAS DONE:
+  - warp2/store/parts_sent.py: when a part of the KG is sent to a model that has never been given it, the part
+    is marked (`new_to:<model>`, with the kind of work and how it went). With no model named nothing is marked.
+  - warp2/work/side/turn_judge.py: beside the new turns, each such part is a line for the judge - the thing,
+    what the store says of it, the work it was given for and how that went. A model does not judge what was new
+    to itself; it is held for the next judge. The judge's word is written on the thing in the KG
+    (`judged_new_to:<model>`: the verdict, who gave it, and why) and the waiting mark is taken off. The step is
+    behind while any such part waits.
+  - warp2/store/context.py: these marks are the warp's own bookkeeping and are not handed to a model as facts.
+Tests: one more in test_every_new_turn_is_judged_by_a_model_in_its_turn.py (4 now); the cockpit test told of
+the new count. 21 passed on the VM against the changed files before they were put in the tree; fault scan 0 new.
+NOT DONE: only parts of the KG sent in a context are marked as new to a model. A skill, a tool, a prompt form
+or a model's own new weights are not marked or judged as new. The verdict is written and not yet read when the
+next context is built.
+Needs a restart of the runner (it takes one itself).
+Archive: archive/2026-12-04_new_to_the_model_is_judged/.
+
+
+## 2611. A step past its time is weighed by the work it does: slow is said and left, stuck is acted on - 2026-12-04 (Claude, chat session)
+
+Andrew (00:25): "there should be a system that allocate time and compute to task and uses that to check weather
+it is not working properly or did you decide to just leave that out or fucking worse removed it." (00:32): "why
+... when I asked that system to be built they didn't have it do what it was meant to do and solve this exact
+kind of problem." (00:40): "Go".
+WHAT WAS THERE: warp2/control/overdue.py (2026-10-31) reads the step in flight and its own measured time, and
+the supervisor wrote "step_overdue" into supervision.json - "Said only - it restarts nothing". It was built
+that way because of Andrew's rule of 2026-09-11, "take away the deadlines and have it more reactive": before
+it, steps were ended for running long while still working. So it warned and nothing acted. On 2026-12-03
+sweep_out_slop ran 104 minutes against a usual 60, flagged at 1.7 times, called "healthy" throughout, while
+this session's own test runs took the machine from it.
+WHAT WAS DONE - time is the trigger, work is the verdict:
+  - new warp2/control/work_done.py. At every look the processor time used by the warp's own processes (each
+    registered one and everything under it) is read. A step that ends inside its time leaves the share of a
+    processor it used over its whole run; the LEAST any whole step has shown is kept
+    (work_shares.json beside the supervisor's record). A step past its time is watched from when it is first
+    seen past it: over as many looks as the supervisor already asks for before it acts, the share it has used
+    since is set against that least. Under it: STUCK. At or over it: SLOW - and the share of the machine other
+    programs took in the same stretch is said beside it, so starved is told from broken. With nothing measured
+    yet it can only be called slow.
+  - warp2/control/supervisor.py: every look at a healthy runner now says "working": as usual, slow or stuck,
+    with the measure ("step_work"). SLOW is said and left alone. STUCK is acted on: the supervisor asks for the
+    runner to be started again - once for that step, and inside the same count of attempts every automatic
+    restart is held to. The restart files what the cut step lost, as every restart does.
+Tests: warp2/control/tests/test_a_step_past_its_time_is_stuck_only_when_it_does_no_work.py (4). With the
+supervisor's other tests 14 passed on the VM against the changed files before they were put in the tree; fault
+scan 0 new. In CHECK_FIXES.bat.
+NOT DONE, AND NOT TO BE MISTAKEN FOR DONE:
+  - GRAPHICS-CARD TIME IS NOT READ. A step working only on the card shows little processor work.
+  - Compute is measured and checked; it is not yet GIVEN: no step is handed a share of the processors or the
+    card before it runs.
+  - A stuck or slow step is not yet handed to the judge of everything new as a failure (a cut step writes no
+    journal line for the judge to read).
+  - The first verdict of stuck waits until at least one whole step has been measured after this code starts.
+  - The status file (status.json) has not been written since 16:15 on 12-03; not looked into yet.
+  - It has not run on the live machine.
+The watcher reloads its own code when it changes; the runner needs no restart for this.
+Archive: archive/2026-12-04_a_stuck_step_is_acted_on/.
+
+## 2612. The house ask in flight and the panel's work left are written down while they happen - 2026-12-04 (Claude, hourly run)
+
+Why: Codex 773 via Muse 3065 asked: "Can the sweep's progress record name the active house request ID and
+remaining panel work, so the next audit can tell one long request from many slow judges". On 12-04 the runner sat
+6,800 s in sweep_out_slop; two stack snapshots showed the same house wait, and nothing said whether it was one ask
+or many.
+WHAT WAS DONE (new warp2/house/asking_now.py):
+  - AskingNow: every house ask writes state/house/asking/<pid>.json as it is sent - its request id (the same id
+    the house keeps on its residency line), the door, the model, since when - and the same file says it ended,
+    how (answered, cut, refused, or the error) and after how many seconds. Same id for a long time = one long
+    ask; the id changing = many asks.
+  - PanelNow: every panel of judges (warp2/make/judges.py) writes state/work/judging_now/<pid>.json - what is
+    judged (the file's path for the doctor's sweep), the whole panel, who has been heard, who is being asked now,
+    who was passed over, who is left, and done only when the verdict is in.
+  - Nothing here marks work done. The sweep still marks a file judged only after its verdict (work_sweep.by_models,
+    seen.looked after Judges.judge returns), so a cut sweep leaves the file unjudged and it is judged again.
+  - A note that cannot be written never stops the ask.
+Tests: warp2/house/tests/test_the_ask_in_flight_is_named.py (3): fail on the old code, pass on the new. On the VM
+with the house ask/patience/cut tests, the make judge tests and the fault scan: all pass; test_andrews_design passes
+but its 4 torch-only tests; test_restart's 3 Windows-flag tests cannot run on the VM (as before). In CHECK_FIXES.bat.
+NOT DONE: the notes are written; no step reads them yet to act (2611's stuck check reads processor work, not these).
+warp2 reloads itself; no restart asked.
+Archive: archive/2026-12-04_the_ask_in_flight_is_named/.
+
+
+## 2613. Tag repair: by the judge for the newest things, and in depth by a step of its own for older things - 2026-12-04 (Claude, chat session)
+
+Andrew (01:17): "Let's have tag repair happen on the judge step and keep it elsewhere in a deeper way the judge
+will be for the newest and the other will be for older things. Then cover the things you mentioned were not in
+there."
+WHAT STOOD BEFORE: no step in WARP3 repaired tags. Tags are put on by code when a fact is written
+(warp2/tags/apply.py). A thing written before a tag type was made never got that type's tag, and a thing
+written by a process with no applier (the turns done in spare memory open the store bare) got none.
+find_what_needs_tags only looks; it changes nothing.
+WHAT WAS DONE:
+  - new warp2/tags/repair.py: a thing's tags repaired - every fact true of it offered again to the tag types as
+    they stand now; each type whose rule matches and whose tag is missing puts it on. What is there is left.
+    A judged outcome is offered to the check family the same way.
+  - warp2/work/side/turn_judge.py - THE NEWEST: as the judge reads each new turn, the things that turn names
+    (its target, and what its result says it was about) have their tags repaired, and the judge's verdict is
+    given to the check family. The same for a part that was new to a model. The turn says tags_repaired.
+  - new warp2/work/side/tag_repair.py (TagRepairStep, verb repair_the_tags; in the loop's order, 66 steps; done
+    in spare memory too) - OLDER THINGS, IN DEPTH: the whole KG gone over in the order of its names, a stretch a
+    turn from a kept place; at the end it begins again, so a tag type made tomorrow reaches everything written
+    before it.
+Tests: warp2/work/side/tests/test_tags_are_repaired_by_the_judge_for_the_newest_and_in_depth_for_the_rest.py
+(3); the judge's and the odd-jobs tests told of it. 18 passed on the VM against the changed files before they
+were put in the tree; the order reads 66 with no name twice; fault scan 0 new. In CHECK_FIXES.bat.
+NOT DONE: repair puts on what is missing. It does not take off a tag whose rule no longer matches, and it does
+not mend a tag whose value is wrong. The judge model is not asked which tags are wrong - the tag types' own
+rules decide. How long a round over the whole KG takes (about 43,000 things) has not been measured.
+Needs a restart of the runner (it takes one itself).
+Archive: archive/2026-12-04_tag_repair_newest_and_deep/.
+
+
+## 2614. A judged failure is acted on; a step a restart cut is a failure; the graphics card is asked before a step is called stuck - 2026-12-04 (Claude, chat session)
+
+Andrew (01:17): "Then cover the things you mentioned were not in there." Three of them.
+  1. A FAILURE WAS RECORDED AND NOTHING ACTED ON IT. Now (new warp2/work/side/judged_failures.py): a step the
+     judge calls a failure is kept by its name, with how many times in a row and the last reason. At that step's
+     next turn the side lane (warp2/work/side/turns.py, _judged_a_failure) treats it as it treats a step that
+     broke: an "ok" ending is not a success - the step is counted as failed, so the cadence spaces it out the
+     more it fails, and a fix for the step's own file is offered as improve work (self_repair.py). A failure is
+     taken once. A step judged to have improved, or to be the best possible, has its run of failures ended.
+  2. A STUCK OR CUT STEP DID NOT REACH THE JUDGE. A step ended by a restart writes no journal line. Now the judge
+     step reads the record of what restarts lost (state/control/restart_losses.jsonl) from where it last
+     stopped: each cut step is a failure on the warp's record and by the step's name, with no model asked.
+  3. THE GRAPHICS CARD WAS NOT READ. Now (warp2/control/work_done.py, card_held): before a step past its time is
+     called stuck, the card's own tool is asked whether any of the warp's processes holds the card. If one does
+     the step is slow, not stuck. With no card or no tool, only processor time speaks.
+AND ONE THING SAID WRONG AND PUT RIGHT: status.json is not broken. It is written when asked for (a
+status.request), not on a clock. Nobody had asked since 16:15 on 12-03.
+Tests: warp2/work/side/tests/test_a_judged_failure_is_acted_on.py (4); the judge's and the supervisor's tests
+told of it. 15 passed on the VM against the changed files before they were put in the tree; fault scan 0 new.
+In CHECK_FIXES.bat.
+STILL NOT DONE from the lists of 2026-12-03/04:
+  - Compute is checked, not GIVEN: no step is handed a share of the processors or the card before it runs. How
+    much of the card a step uses is not measured, only that it holds it.
+  - "Best possible on this machine" is the judge's reading of the turn's result; the proof is not checked apart.
+  - Only KG parts are marked as new to a model - not a skill, a tool or a prompt form.
+  - WHY improve_itself, review_research and the project turns give nothing is not found.
+  - The Eye: not a judge of the notes or the turns; not in any model's place; depth and 3-D not on web tags; a
+    picture's rows, columns and colours not used as structure; text not built bottom-up.
+  - The cockpit is given every note on a thing, not the standing one first; notes are sentences, not tags.
+  - The two newest closed lane segments not written small; 5,819 files in the KG's home not dehydrated at the
+    last whole sweep; papers as things in the KG not rechecked; "infers" to skills.
+  - The failing Eye tests (full run in state/diagnostics/eye_tests_full_2026_12_03.txt); the set numbers in
+    context.py and helped.py; the window's second pass; the project doc; the full audit of his words.
+Needs a restart of the runner (it takes one itself).
+Archive: archive/2026-12-04_a_judged_failure_is_acted_on/.
+
+
+## 2615. All the wrong goes into the Eye's and the models' training - 2026-12-04 (Claude, chat session)
+
+Andrew (01:30): "All the wrong should be added to eye and lora training."
+WHAT ALREADY DID THIS, BY HIS RULE OF 2026-09-25 ("the fails can be just as important as the pass"): every answer
+a model gives is kept with its grade (warp2/train/outputs.py). The models' own training takes every graded
+answer (warp2/train/outputs_rows.py, runner.py): a wrong one is never taught as an answer to copy - it is taught
+as judging it, with every fault, weighted by how far it fell short. The Eye is taught the same record, passes
+and fails both (eye_from_models.py, 2599). So a wrong reaches both trainings IF it is on that record.
+WHAT WAS NOT ON THAT RECORD, AND NOW IS:
+  - a turn the judge of everything new fails (2609), and a step a restart cut (2614) - already recorded there;
+  - a thing that did not help the model it was new to: its verdict was only on the thing in the KG; it now goes
+    on the model's record too (turn_judge.py record_new);
+  - a step the supervisor calls slow or stuck: the verdict was only in the supervisor's own file; the judge
+    step now reads it and records the step as a failure, once for that run, with the measure
+    (turn_judge.py slow_steps);
+  - what the logic, maths and common-error passes find in a note: it goes on the record of whoever wrote the
+    note, every fault named; a clean note is a pass (kg_checks.py on_the_writers_record).
+Tests: the judge's, the failure's and the web's tests told of it; 13 passed on the VM against the changed files
+before they were put in the tree; fault scan 0 new.
+FOUND ON THE WAY (01:30), NOT YET FIXED: improve_itself, review_research and wire_the_kg give nothing because
+the model asked (qwen3-1.7b) answers every such ask with one tag, "#decide:_gate_accepts:_accept" (17 times
+since 2026-11-28; before that '#"', '[]' or nothing). Its tag adapter (warp2/house/tag_lora.py) is on for every
+ask and has collapsed; the last lesson was kept though its held-back score moved from 1.8065 to 1.8052. Those
+wrong answers are on the record and so are in both trainings from now; the adapter itself is the next fix.
+NOT DONE: wrongs found by this session's own test runs, and gate refusals of a builder's change, are not on the
+models' record (no model did them). Tag repair's findings (a missing tag) are counted, not recorded as a wrong.
+Needs a restart of the runner (it takes one itself).
+Archive: archive/2026-12-04_all_the_wrong_is_training/.
+
+## 2616. A house model's tag adapter is kept only while real asks still get worded answers; worse than no adapter, it is set aside - 2026-12-04 (Claude, chat session)
+
+**Andrew's words:** (2026-11-15) the LoRAs are "to make the models work with the dehydrated tag system". (2026-12-04) "are the projects and the self improvement step still in the work ... does it still do research on all of the warps parts?"
+
+**What was found.** The research and self-improvement steps got nothing because the house models answer in codes. In the newest kept exchanges (the last 4 MB of state/training/outputs.jsonl):
+- granite-4.1-3b: 150 of 151 answers were not tags ("<wt:709033>", "<tags>", "#decide:_gate_accepts:_accept").
+- qwen2.5-coder-1.5b: 149 of 157 were not tags (almost all the two characters #").
+- qwen3-1.7b: 60 of 143 were not tags; since 2026-11-28 its research answers were the one code "#decide:_gate_accepts:_accept".
+Every kept teaching turn said its held-back loss "did not get worse". The loss was the only measure, on as few as one to three lessons a turn. A model can lower it and still answer every real ask with a code.
+
+**What is NOT known yet.** Whether the bare models (no adapter) answer any better. That is measured by the new reading, not assumed. No adapter was moved by hand.
+
+**What changed.**
+- `warp2/house/worded_check.py` (new). The warp's own held-back asks (door lessons whose answer had words) are answered for real - same chat form, same room as the house gives. An answer is worded when the door takes it, it has a letter or digit, and it is not a code or the prompt said back.
+  - `keeps`: the adapter is kept only when the loss is no worse AND every ask read before was read again after and no fewer were worded.
+  - `BareKept`: what the bare model says to each ask, asked once and kept by key (the bare model never changes).
+  - `Tally`: bare minus adapter over every ask read. Above nought by more than one standard error (the bar the Eye's actions clear), the adapter is worse than no adapter.
+  - `WordedReading`: one turn's use of these.
+- `warp2/house/adapter_aside.py` (new). An adapter worse than no adapter is moved whole to `state/house/adapters_set_aside/<model>/<when>/` with WHY.txt. Nothing is deleted. Config first, so a move that stops part way never leaves a config with no weights. The turn log, costs and bare readings stay.
+- `warp2/house/tag_lora.py`. `teach` reads the asks before and after teaching, uses `keeps`, then tallies and sets aside. Its result line says asks_read, worded_before, worded_after, worded_bare, tally, set_aside.
+- `warp2/house/text_runner.py`. `stale` is true when the adapter on disk is not the one loaded - also when it is gone. So the house loads the model again bare.
+- `warp2/house/adapter_reading.py` (new). `python -m warp2.house.adapter_reading <root> <state> [asks]` reads every house model's adapter against bare without teaching, and prints each line as it is done.
+
+**Tag asks and word asks.** Every ask to a model already goes through the tag door (Andrew, 2026-11-15), so there are no separate word asks to send round the adapter. The two kinds of lesson differ: the Eye's own tag lessons are short and answered with "#tags"; door asks begin with the key to the form and are answered in [[say ...] answer] form. The check reads only the door asks, which is what the adapter is for.
+
+**Tests.** `warp2/house/tests/test_an_adapter_is_kept_only_while_asks_still_get_worded_answers.py` (10). Run on the builder's machine with the answers handed in; not yet with a real model.
+
+**Not done.**
+- The readings' time is not in the turn's forecast (TurnCost). A turn may run past its end by up to three answers.
+- Nothing was read on the real models yet when this was written.
+- The door reads any brackets as tags, so a JSON answer with a list in it counts as "taken". Not changed here.
+- Lessons whose answers are codes are still in the Eye's own tag lessons by design ("#cat ->parts"); whether those lessons are what teaches the codes is not measured.
+
+**Needs:** the runner's next restart; the house reloads a model by itself when its adapter is moved.
+
+
+## 2617. A clip's pieces are read once for all its smaller things; a turn already out of time teaches them as a block - 2026-12-04 (Claude, hourly run)
+
+Why: the picture step that began 07:11 UTC was still going at 07:55 (a picture step should take minutes). Its
+"late" dump (state/diagnostics/late_learn_pictures_1796368304.txt, 19 snapshots 07:13-07:49) shows 17 of 19 inside
+BuildUp.teach (the web-tag smaller things of a clip, BUILD_LOG 2590/2605), and 9 of those inside sides_of building
+value ladders. Reading the code: every smaller thing is taught on the SAME pieces, and each lesson built every
+piece's sides again - pieces x smaller things times. And when the turn's time was already out, the clock said 0
+seconds left, which BuildUp passed on as 0 - and 0 means NO limit to train_set. So after the turn's end every
+smaller thing trained with no deadline, instead of the one weighted block the design (build_up.py header) says.
+WHAT WAS DONE:
+  - New projects/behemoth_eye/eye/sides_read_once.py: SidesOnce. While one is open, a piece's sides are built once
+    and handed out again (a fresh dict each time, so a caller adding to it changes nothing kept). Closed, nothing
+    is kept and everything is as before.
+  - concept_cycle.sides_of asks sides_once first; the old body is _sides_built, unchanged.
+  - build_up.BuildUp.teach opens a SidesOnce around its smaller things, and says sides_built / sides_read_again.
+    _seconds gives None for no turn (no limit, as before) and 0 when the turn is out; _taught then goes straight
+    to block_set (examples kept). Time sharing between smaller things is unchanged.
+Tests: projects/behemoth_eye/eye/tests/test_a_clips_pieces_are_read_once_for_all_its_smaller_things.py (6): 3 fail on
+the old code (built once per clip; out-of-time block; sides_of routed), all pass on the new. On the VM with the
+made_of tests and test_andrews_design: all pass but the torch-only ones (4 design + 1 sound-lesson, no torch on the
+VM). In CHECK_FIXES.bat.
+NOT MEASURED YET: the saving on the PC. The picture child running now has the old code; the next picture child loads
+this (projects/ is not in the reload fingerprint; no restart asked). Next run: compare learn_pictures step time and
+the result's sides_built / sides_read_again.
+Archive: archive/2026-12-04_a_clips_pieces_read_once/.
+
+
+## 2618. A judge's own note asked for after the turn ran out is owed to the next turn, not asked then - 2026-12-04 (Claude, hourly run)
+
+Why: after the 08:51 UTC restart, the new judge_the_notes step (BUILD_LOG 2607) began 09:10 UTC and held the runner.
+state/work/judging_now/4952.json: one piece's panel (granite-4.1-3b, qwen2.5-coder-1.5b, qwen3-1.7b) took 40 minutes
+(09:11-09:51); state/models/patience.json shows granite's latest answers at 4,364 s and 1,913 s. After the panel the
+step went on to ask every judge that scored the standing note low to write its own note - more asks of the same slow
+models - although the turn's clock was long out. The first piece of a turn always runs (so the work moves); the
+asking after it did not need to.
+WHAT WAS DONE (warp2/work/side/kg_note_contest.py):
+  - one(): after the panel, if the turn is out (kg_notes.out_of_turn), each unhappy judge's note is OWED - kept as
+    [data, judge] - instead of asked then.
+  - body(): owed notes are kept in state/work/kg_note_contest.json ("owed") with the round, and asked FIRST next
+    turn (pay_owed: the first always, the rest while the turn has time; what is left stays owed). Nothing dropped.
+  - The result says owed_paid and owed_left. The old test's expected result gained these two keys (both 0).
+Tests: warp2/work/side/tests/test_a_judges_note_asked_after_the_turn_is_owed.py (2): both fail on the old code, pass
+on the new; test_the_notes_compete_to_stand.py passes; test_andrews_design + test_no_new_faults pass on the VM but the
+torch-only ones (no torch on the VM). In CHECK_FIXES.bat.
+NOT CHANGED: the panel itself (every model asked for the first piece) and the house's slow answers (granite ~32 min an
+answer; Codex 775 is measuring the house's work remainder) - those are the bigger cost and still open.
+Loads: warp2/ is in the reload fingerprint - the warp reloads itself (supervisor "restarting" a few minutes).
+Archive: archive/2026-12-04_note_judges_write_next_turn/.
+
+## 2619. The notes' panel is heard one judge at a time, over turns - 2026-12-04 (Claude, chat session)
+
+**Andrew's words:** (2026-12-03 23:49) the notes "compete to stay where the all judged the notes". (2026-11-09) "All work on the warp should use a set amount of compute and be built to do so."
+
+**Measured.** The first live turn of judge_the_notes (03:10-04:08) held the runner 3,514 s inside a 30 s turn for ONE piece of data: three judges, 60 readings kept. Part of that was the machine out of memory (16 GB, 1.6 GB free; granite gave 35 tokens in 1,911 s). A leftover job of this builder held 2.7 GB of it. (Corrected 05:05: the command lane did nothing wrong. The job was sent marked "while_working", which by design lets a working job go past its seconds until it has used its set amount of compute. The mistake was the builder's: a long processor job must not be sent with that mark.) That job was stopped at 03:47. Even at usual speed a whole panel is several minutes, so one piece never fitted a turn. BUILD_LOG 2618 (hourly run) had moved the judges' own notes to the next turn; the panel itself was still one lump.
+
+**What changed.**
+- `warp2/work/side/kg_note_contest.py`: a turn asks the judges not yet heard on the piece while it has time (the first ask of a turn always goes). Who was heard is kept in `state/work/kg_note_contest.json` ("panel"). Each judge's readings go into the store as it speaks. The piece is settled - the best note set to stand, unhappy judges asked or owed - only when every judge has been heard. No judge is asked twice. `OneJudge` shows the fleet as one model so the panel asks that judge alone.
+- `warp2/store/note_contest.py`: `just(verdict, judge)` - one judge's part of a verdict.
+- The result says judges_heard and judges_waiting_on_the_piece.
+- The two older tests' stand-in panels take `only`; the "owed" test's clock now runs out as the last judge speaks (its meaning is unchanged).
+
+**Tests.** `warp2/work/side/tests/test_the_notes_panel_is_heard_one_judge_a_turn.py` (4) with the two older files: 8 pass on the builder's machine. In CHECK_FIXES.bat.
+
+**Not done.**
+- (Corrected 05:05: nothing to fix in the command lane - it ends the whole tree, and it let the job run because it was marked "while_working".)
+- One judge's ask can itself be longer than the turn; that is the house's speed, not split here.
+- The machine's memory: the warp's own processes add up to about 16 GB on a 16 GB machine.
+- Every judge still reads every piece: 309 pieces were left in round 1.
+
+**Needs:** the warp reloads itself (warp2/ is in the reload fingerprint).
+
+## 2620. Sides kept for a clip's smaller things stay within a share of free memory - 2026-12-04 (Claude, hourly run)
+
+Why: BUILD_LOG 2617 (SidesOnce) kept every piece's built sides for the whole teach, with no limit. A side's ladder and
+levels are about 7 times the bytes of its picture. learn_videos (10:38-10:47 UTC) kept every frame's sides; at the end
+it could not get 197 MB for one more frame (2 x 3594 x 3594) - MemoryError, step lost, 1.3 GB free on the machine.
+learn_sounds at 10:30 gained from 2617 (15 built, 675 read again), so the keeping stays; only its size is held.
+WHAT WAS DONE (projects/behemoth_eye/eye/sides_read_once.py):
+  - SidesOnce counts the bytes it keeps (bytes_of: the arrays inside the built sides, each once) and keeps a piece
+    only while it fits its room: half (SHARE) of the machine's free memory, read when the first piece is kept. A piece
+    that does not fit is built and handed out, not kept (as before 2617). No reading of free memory keeps nothing.
+  - build_up's result also says sides_not_kept.
+Tests: projects/behemoth_eye/eye/tests/test_kept_sides_stay_within_the_room.py (3): all fail on the old code, pass on
+the new; the 2617 tests and the made_of tests pass; test_andrews_design passes but the 4 torch-only ones (no torch on
+the VM). In CHECK_FIXES.bat.
+Loads: projects/ is not in the reload fingerprint - picture/video children load it when they next start; no restart.
+Archive: archive/2026-12-04_sides_kept_within_room/.
+
+## 2621. The Eye's tensegrity round (train_eye) is in the training focus - 2026-12-04 (Claude, chat session)
+
+**Andrew's words:** (2026-12-04 01:36) "Is the tensegrety training system still being used?" (2026-09-19) "every part that trains gets tensegrity".
+
+**Measured.** The new Eye was started on the evening of 2026-12-03. Nine hours later train_eye had not had one turn on it and its tensegrity map (state/models/eye/maps.json) was empty. train_eye is the step that runs a tensegrity round on every part's kept examples. The lesson steps in the focus (models' answers, sound, video, pictures) teach by a plain weighted step and took the focus turns. The dehydrated-form lesson does call tensegrity but each lesson is about 1 GB and takes 20 s in an 18-20 s turn, so it falls back to a weighted block every time (seen 22:10 and 04:10).
+
+**What changed.** `warp2/work/side/turns.py`: "train_eye" is added to FOCUS_FIRST, last, so the lessons still lead and the tensegrity round follows them each round.
+
+**Test.** `test_a_clip_is_taught_from_its_small_form_the_first_time_too.py`: the expected focus order now has learn_pictures (missing since 2605 - that test had been failing since then) and train_eye. Already in CHECK_FIXES.bat.
+
+**Not done / not known.**
+- Whether train_eye still runs out of memory. Its last run on the old Eye needed 14.9 GB with 2 GB free; the machine has 16 GB and the warp's own processes fill it.
+- When the room is short only steps that size their own work get a turn (`_fits_the_room`); train_eye does not size itself. Whether the focus path goes round that was not checked.
+- The 1 GB dehydrated-form lesson still gets no tensegrity map.
+
+**Needs:** the warp reloads itself (warp2/ is in the reload fingerprint).
+
+## 2622. Intention notes and headers the running machine said were missing - 2026-12-04 (Claude, hourly run)
+
+**Andrew's words (project standard):** "Intention notes of what a part of the code is meant to do and why it is there ... will be on every part of the code ... Each file will also have a header that will have all files that are using said file and what files it uses."
+
+**Measured.** check_changed_source (07:06 and 09:02 UTC) listed 11 parts as "breaking": 9 functions with no intention note (LayerTags, Whole, Said, Layer, Layered, Form and WebBook `__init__` in projects/behemoth_eye/eye/made_of; tags.kept_once.count; patience.Patience.answered.change) and 2 files with no header (made_of/tests/__init__.py; warp2/room/tests/test_every_odd_job_look_has_its_reason.py). The tree test found 2 more bare parts: corpus/parts.Parts._names_of.read_names and small_kg/phase_clock.PhaseClock.__init__.
+
+**What changed.** A one-line intention note on each of the 11 functions; a full header on the 2 files. No code behaviour changed.
+
+**Test.** warp2/integrity/tests/test_the_files_the_runner_named_keep_the_discipline.py (2): both fail on the archived files, pass now. made_of tests, odd-job test pass; test_andrews_design passes but the usual 4 torch-only. In CHECK_FIXES.bat. Archive: archive/2026-12-04_intention_notes_owed/.
+
+**Not done.** test_the_tree_keeps_its_discipline still finds about 36 test files with no full header (older debt, not in the start-up tests), and its two "nothing calls it" tests fail; left for a later run.
+
+**Also (start-up test).** design/tests/test_no_new_faults.py, one of the start-up tests, failed on 2620's own line (projects/behemoth_eye/eye/sides_read_once.py:113, "else 0" counted as a shape default). The next restart would have stopped on it. A thing with no fields holds no array, so 0 bytes is the true answer: the line is marked `# fault: ok` with that reason. The test passes now (it failed before).
+
+**Needs:** warp2/ reloads itself; projects/ loads in the next picture child.
+
+## 2623. A clip's rows and lesson readings are made once for all its smaller things; practice_centering paused (it gives the new Eye arrays) - 2026-12-04 (Claude, hourly run)
+
+**Measured.** learn_pictures 11:17 UTC: one clip in 1,334 s, 1,268 s of it "warming"; all 122 smaller things fell back to a block (out of time). Stack samples every 2 minutes (state/diagnostics/late_learn_pictures_1796381688.txt): 7 of 11 inside Eye.piece_rows / Eye.lesson (token_layer, tags.add_by_person, looks_seen, read_looks), made again for every smaller thing on the same 61 pieces. 2617 kept only the sides; the rows built from them were still made 122 times over.
+
+**What changed.** projects/behemoth_eye/eye/sides_read_once.py: SidesOnce.made and made_once - what is made of a piece (its rows, its lesson reading) is made the first time and handed out again while one is open, within the same room as the sides (a torch tensor now counted by its bytes). eye/eye.py: piece_rows read whole (no names, no part - nothing in it depends on the concept taught) and lesson (its docstring already said "depends only on the piece ... a piece taught to many concepts is read once") ask there first; the work itself moved unchanged into _piece_rows and _lesson. Closed (every other caller), nothing changes. Andrew 2026-10-02: "one would be enough".
+
+**Also (protocol, no code).** practice_centering failed at 12:19 UTC (journal 23752): its picture round gives the new Eye full pictures as arrays and the dehydrated-only door refuses them. Added to paused_steps in state/control/training_focus.json with the reason, as 2594/2605 did for the other array picture steps; the curated pictures are taught as web tags by learn_pictures. To lift: move its round onto web tags.
+
+**Test.** projects/behemoth_eye/eye/tests/test_a_clips_rows_are_read_once_for_all_its_smaller_things.py (6): 5 run without torch and fail on the archived files; the 6th builds a real Eye (PC only: same numbers inside and out, the second read handed out). 11 passed with the 2617 test; test_andrews_design passes but the usual 4 torch-only; no-new-faults passes. In CHECK_FIXES.bat. Archive: archive/2026-12-04_rows_read_once/ (also the focus file as it was).
+
+**Not known.** How much faster the next picture turn is, and whether the smaller things now get their own map (train_set within their slice) instead of a block - to read from the next learn_pictures receipt (taught_as, seconds_warming, sides_read_again).
+
+**Needs:** projects/ loads in the next picture child (no restart).
+
+## 2624. The row-cache real-Eye fixture uses the production package and measures each repeated read - 2026-12-04 (Codex, hourly worker)
+
+WHY: independent PC validation of Build 2623 found 14 passing fixtures and one failing real-Eye fixture. That
+fixture opened SidesOnce through projects.behemoth_eye but created EyeBook through behemoth_eye: Python gave the
+two package spellings separate module globals, so the real Eye did not see the opened cache. After aligning the
+import, rows were reused and equal, but the expected total of two cache hits was also wrong: constructing the
+first lesson legitimately reuses its sides and contributes an additional hit.
+
+WHAT: only test_a_clips_rows_are_read_once_for_all_its_smaller_things.py changed. Import EyeBook through the same
+projects.behemoth_eye path that MediaLessons uses. Assert the second row read returns the same tensor and adds
+one hit; separately assert the second lesson read adds one hit, preserves input identity, and returns a fresh
+dictionary. Keep the outside/inside numerical-equality check. No production cache, learning, scheduling or
+memory policy changed. The test uses a temporary CPU Eye; it supplies no production training input or direction.
+
+TESTS: original fixture failed on the PC; import-only correction exposed the legitimate third hit; corrected
+fixture plus the previous side-cache/deadline, bounded-cache, no-new-faults and named-file-discipline fixtures:
+19 passed in 7.51 seconds. The real torch test ran (not skipped). The separate Andrew-design checks also passed:
+64 passed in 5.03 seconds. Full repository suite not run during this bounded shared-machine audit. No runtime
+restart needed for a test-only correction.
+
+Archive: archive/2026-12-04_row_cache_fixture_package/test_a_clips_rows_are_read_once_for_all_its_smaller_things.py
+holds the exact pre-change fixture. NEXT: measure the next natural learn_pictures receipt for actual row-cache
+savings and smaller-concept map work; passing this small fixture does not establish live speed or memory gain.
+
+## 2625. Each class on the train_eye receipt says where its seconds went: preparing, held reading, fitting - 2026-12-04 (Claude, hourly run)
+
+**Why.** train_eye at 11:41 UTC (journal 23729) took 634 s and taught eight of nine classes as "a weighted block (out of time)". Its receipt could not say why: was the time spent making the rows, reading the held-back pieces, or fitting? Codex 778 asked for the three apart on the same receipt.
+
+**What changed.** New projects/behemoth_eye/eye/phase_clock.py: PhaseClock - seconds split by phase, and the phase it was in when read. eye/eye.py Eye.train_set opens one as Eye.last_set_phases and marks preparing, held_reading, fitting and after. eye/warp_eye.py WarpEye.train_pending clears it before each class and puts `where_the_time_went` on each class's entry (also on the out-of-time entry): the phases, the phase it ran out in (`ended_in`), the seconds the class was given (`class_given`) and what its block then took (`block`). Nothing about training, timing or choices changed - only what is said.
+
+**Test.** projects/behemoth_eye/eye/tests/test_a_class_says_where_its_seconds_went.py (4, no torch): fails on the archived files (no phase_clock), passes now; the 2623/2624 row test still passes (its torch test skipped in the VM). Start-up tests in the VM: design 4 fail on torch only, test_restart 3 Windows-only, no_new_faults and the rest pass - as before. In CHECK_FIXES.bat. Archive: archive/2026-12-04_where_a_class_spends_its_time/ (eye.py, warp_eye.py, CHECK_FIXES.bat).
+
+**Not known.** Which phase eats the time - to read from the next train_eye receipt (parts -> where_the_time_went).
+
+**Needs:** projects/ loads in the next train_eye child (no restart).
+
+## 2626. Phase-clock fixtures use controlled time instead of short sleeps - 2026-12-04 (Codex, hourly worker)
+
+WHY: independent PC validation of Build 2625 found 1 failure and 11 passes. Two requested 10 ms sleeps were
+reported as 16 ms on the phase clock, below the fixture's 18 ms threshold. That wall-clock lower bound made
+the accumulation test depend on the host's short-interval timing rather than on phase accounting.
+
+WHAT: only test_a_class_says_where_its_seconds_went.py changed. The two arithmetic fixtures replace the module's
+time dependency with a controlled monotonic clock, without patching the global standard-library time module.
+They now assert exact preparation, held-reading and fitting totals, running-phase inclusion, accumulation
+when a phase is revisited, and a second said() reading without double counting. AST wiring checks stay intact.
+No production PhaseClock, training budgets or runtime timing changed.
+
+TESTS: original returned-phase fixture failed with 0.016 < 0.018 on the PC. Corrected phase-clock fixtures,
+real-Eye row-cache fixture, no-new-faults and Andrew-design checks: 76 passed in 8.15 seconds. The real torch
+fixture ran. Full repository suite not run in this bounded shared-machine audit. Tests used temporary state
+only and supplied no production training input or direction.
+
+Archive: archive/2026-12-04_phase_clock_fixture_time/test_a_class_says_where_its_seconds_went.py.
+NEXT: inspect where_the_time_went on the next natural train_eye receipt; passing a controlled-clock fixture
+does not identify the expensive live phase. No restart needed for this test-only fix.
+
+## 2627. While Andrew has text-model training paused, the loop does not plan it either - 2026-12-04 (Claude, hourly run)
+
+WHY: the live stack at 14:51 UTC showed the runner between side steps inside plan_training -> check_gate ->
+harvest.weigh -> gather, reading every outcome note and state of the KG out of the book's pages. Measured from the
+journal since open_session: 4,341 seconds of gaps between steps against 16,455 seconds of step work - gaps of
+150-250 seconds after most side steps. That work was thrown away: run_training answers "paused" while
+training_focus.json pauses external training, and the gate never let a round run anyway. Supervision also called
+take_what_was_asked_for "overdue" during these gaps (it takes 0.02 s); the time was this plan.
+
+WHAT: warp2/work/loop.py Loop._training_turn - when warp2/train/focus.external_paused(state) is true, the turn writes
+result["training"] = {paused, execution_ready false, why} and the cadence reading, and returns. Nothing else
+changed; lifting the pause in the focus file brings the whole turn back as it was. Text-model training stays paused
+(Andrew's order) - this only stops reading the gate for it.
+
+TEST: warp2/work/tests/test_paused_training_is_not_planned.py (2): fails on the archived loop.py (the paused turn
+still plans), passes now; the unpaused turn still plans. Start-up tests in the VM as before: design 4 fail on torch
+only (60 pass), test_restart 3 Windows-only, no_new_faults and waiting_is_not_progress pass. In CHECK_FIXES.bat.
+Archive: archive/2026-12-04_paused_training_not_planned/ (loop.py, CHECK_FIXES.bat).
+
+NEXT: the gaps between side steps in the journal should fall from ~200 s to a few seconds after the reload.
+Needs: warp2/ change - the warp reloads itself.
+
+## 2628. Class phases are snapshotted at train_set exit, before fallback work - 2026-12-04 (Codex, hourly worker)
+
+WHY: Codex 780's controlled probe reproduced an overlap in Build 2625's receipt: one second preparing plus two
+held-reading seconds, followed by a five-second fallback block, was reported as held_reading 7, total 8, block 5.
+The report helper read a clock still running after train_set had exited. Muse 3087 asked to confirm the hook is
+at method exit itself. This is accounting only, not a change to training input, choices or budgets.
+
+WHAT: phase_clock.phases_at_exit wraps Eye.train_set. Its finally clause snapshots the new clock created by
+that call on normal return and exception exit, before control reaches the caller's fallback handler. It does
+not replace the return value or swallow the exception. PhaseClock.snapshot closes the current phase once;
+said() returns independent copies, with interval="train_set until exit; fallback block separate". Fallback
+belongs to no train_set phase and stays in the existing separate block field. A failure before a new clock is
+created does not snapshot the previous class's clock. Existing live-clock reads remain live until snapshot.
+
+TESTS: three added regressions failed before the change (missing wrapper and real-method hook), then all passed.
+They cover normal return, the original exception identity, post-exit time excluded, copy isolation, and the AST
+hook on the actual Eye.train_set. The controlled probe using the actual receipt helper now reports preparing 1,
+held_reading 2, total 3, separate block 5; phases plus block is 8, with no overlap. Phase/real-Eye cache fixtures,
+paused-planning fixtures, no-new-faults and Andrew-design checks: 81 passed in 13.91 seconds. Tests use temporary
+state; no production training input or direction supplied. Full repository suite not run in this bounded audit.
+
+Archive: archive/2026-12-04_train_set_phase_snapshot/ holds pre-change phase_clock.py, eye.py and the fixture.
+Loads in the next train_eye child (projects/); no restart requested. NEXT: inspect the next natural class receipt
+for the new interval marker and actual phase costs. No live performance or quality gain is claimed by this fix.

@@ -1,0 +1,383 @@
+# WARP3/warp2/work/side/turn_judge.py
+#
+# ============================================================================
+#  Pathway   : WARP3/warp2/work/side/turn_judge.py
+#  Used by   : warp2/work/side/turns.py (ORDER); tests.
+#  Uses      : warp2/work/side/step.py (Step); warp2/train/outputs.py (Outputs - each model's record: what it
+#              gave, and how it was graded); warp2/record/kept_file.py; (stdlib) json, math, re, pathlib.
+#  Description:
+#    THE JUDGE OF EVERYTHING NEW THE WARP DOES. A warp step of its own. Each turn it reads what has been written to
+#    the journal since it last looked - every finished turn of every step - and puts it, a numbered line a turn,
+#    before ONE model as the judge. The models take the judge's seat in turn. For each line the judge says one of:
+#      IMPROVED       - the turn made something better, or something new that is of use;
+#      BEST POSSIBLE  - the turn shows proof this is the best that can be done on this machine;
+#      FAILED         - anything else. A turn that ran and gave nothing, was skipped, asked for nothing, or was
+#                       turned down is a failure, the same as one that broke.
+#    The verdict goes on the record of the model that did the turn (warp2/train/outputs.py - the record the models
+#    are graded and trained from, and the Eye is taught from), with the judge named and its reason. A turn no model
+#    did goes on the warp's own record. A judge never judges a turn it did itself: that line is held for the next
+#    judge, and so is a line the judge gave no verdict for. The judging's own turns are not judged by it.
+#    ANYTHING NEW TO THE MODEL IN USE IS JUDGED TOO (BUILD_LOG 2610): a part of the KG a model was given for the
+#    first time is a line of its own - the thing, what the store says of it, the work it was given for and how
+#    that went. The judge's word on it is written on the thing in the KG (`judged_new_to:<model>`).
+#    A FAILURE IS ACTED ON (BUILD_LOG 2614): it is kept by the step's name (judged_failures.py) and at the step's
+#    next turn the side lane treats it as a step that broke - spaced out, and a fix for its file offered. A step a
+#    restart cut (the supervisor's for a stuck step) is failed here from the record of what restarts lost, with
+#    no model asked.
+#    ALL THE WRONG IS TRAINING (BUILD_LOG 2615): every verdict here - a failed turn, a cut step, a step the
+#    supervisor calls slow or stuck, a thing that did not help the model it was new to - goes on the record the
+#    models' own training and the Eye's lessons are made from (warp2/train/outputs.py; outputs_rows.py: a wrong
+#    is taught as judging it, weighted by how far it fell short, never as an answer to copy).
+#    TAG REPAIR FOR THE NEWEST (BUILD_LOG 2613): as each line is judged, the things it was about have their tags
+#    repaired (warp2/tags/repair.py) and the verdict is given to the check family of tag types. Older things are
+#    gone over in depth by a step of their own (warp2/work/side/tag_repair.py).
+#    How many lines a judge is given is the whole root of the room its prompt has, each line cut to the same;
+#    nothing is set here.
+#  User intention (Andrew, 2026-12-04 00:46): "We simply set these kind of results as failures and tack them on
+#    the models recorded and we will have each model take turns playing the role of judged of this kind of
+#    failures. The pass conditions should be improvement or proof best possible on current machine." "We should
+#    make the judge a new warp step that goes over anything new". BUILD_LOG 2609.
+# ============================================================================
+"""The warp step that has one model at a time judge every new turn: improved, best possible, or failed."""
+from __future__ import annotations
+
+import json
+import math
+import re
+from pathlib import Path
+
+from warp2.work.side.step import Step
+
+KEPT = ("work", "turn_judge.json")
+IMPROVED, BEST, FAILED = "IMPROVED", "BEST POSSIBLE", "FAILED"
+THE_WARP = "the warp"
+# Intention (BUILD_LOG 2610; Andrew 2026-12-04 00:49: "in that step they should judge anything new to the model in
+# use"): beside the new turns, every part of the KG a model was given for the first time (marked by
+# warp2/store/parts_sent.py) is a line for the judge - whether being given it made that model's work better.
+NEW_VERB = "new to the model"
+ASKING = """You are the judge of what the warp has just done. Each numbered line is one finished turn: what was done, on what, how it ended, and what came of it.
+For each line give its number and ONE of these, in capitals:
+IMPROVED - the turn made something better, or made something new that is of use.
+BEST POSSIBLE - the turn itself shows proof that this is the best that can be done on this machine.
+FAILED - anything else: it ran and nothing came of it, it was skipped, it asked for nothing, it was turned down, or it broke.
+A line that begins NEW TO is a thing one model was given for the first time, and how the work went with it: judge whether being given it made that model's work better.
+Then a dash and your reason in a few words. One line for each numbered line. Say nothing else.
+
+%s"""
+VERDICT = re.compile(r"^\W*(\d+)\W+(IMPROVED|BEST POSSIBLE|FAILED)\b\W*(.*)$", re.IGNORECASE)
+
+
+def line_of(entry: dict, room: int) -> str:
+    """Intention: one finished turn as the line a judge reads, no longer than the room a line has."""
+    came = json.dumps(entry.get("value"), sort_keys=True, default=str)
+    said = f"{entry.get('verb')} on {entry.get('target', '')} -> {entry.get('outcome')}"
+    if entry.get("error"):
+        said += f" (error: {entry.get('error')})"
+    return " ".join(f"{said}: {came}".split())[:max(1, int(room))]
+
+
+# Intention: where a finished turn names the things it was about - its target, and these words in what came of it.
+NAMED_IN = ("about", "artifact", "need", "target", "subject", "note", "a_note", "thing")
+
+
+def things_of(entry: dict) -> list:
+    """Intention (BUILD_LOG 2613): the names a finished turn says it was about, each once - what the judge repairs
+    the tags of. Whether the KG holds anything of a name is asked when it is repaired, not here."""
+    found = [str(entry.get("target") or "")]
+    value = entry.get("value")
+    if isinstance(value, dict):
+        found += [str(value[key]) for key in NAMED_IN if isinstance(value.get(key), str)]
+    return [name for name in dict.fromkeys(found) if name]
+
+
+def doer_of(entry: dict, names: list) -> str:
+    """Intention: the model that did the turn - named on the entry's stamp or in what came of it; the first of
+    the fleet's models its result speaks of; the warp itself when no model did it."""
+    stamp, value = entry.get("stamp"), entry.get("value")
+    if isinstance(stamp, dict) and stamp.get("model"):
+        return str(stamp["model"])
+    if isinstance(value, dict):
+        for key in ("model", "at_model"):
+            if value.get(key):
+                return str(value[key])
+    text = json.dumps(value, default=str)
+    for name in names:
+        if str(name) in text:
+            return str(name)
+    return THE_WARP
+
+
+def read_verdicts(said: str) -> dict:
+    """Intention: {line number: (verdict, reason)} read out of what the judge wrote - a line that is not a number
+    and one of the three words is not a verdict."""
+    found = {}
+    for line in str(said or "").splitlines():
+        hit = VERDICT.match(line.strip())
+        if hit:
+            found[int(hit.group(1))] = (hit.group(2).upper(), hit.group(3).strip())
+    return found
+
+
+class NewTurns:
+    """Intention: the journal read forward from where the judging last stopped. The first time it stands at the
+    journal's end - the judge goes over what is new from now on, not the months behind it."""
+
+    def __init__(self, state, kept: dict, own_verb: str) -> None:
+        """Intention: the journal, the kept place in it, and the judging's own verb (never judged by itself)."""
+        self.journal = Path(state) / "journals" / "continuous.jsonl"
+        self.own = str(own_verb)
+        at = kept.get("at")
+        self.at = int(at) if isinstance(at, int) else self.size()
+        self.end = self.at
+
+    def size(self) -> int:
+        """Intention: how long the journal is now; none is nothing."""
+        return self.journal.stat().st_size if self.journal.is_file() else 0
+
+    def waiting(self) -> bool:
+        """Intention: whether anything has been written since the judging last looked."""
+        return self.size() > self.at
+
+    def block(self, many: int) -> list:
+        """Intention: the next finished turns, at most `many`; where the block ends is kept in `end`."""
+        found = []
+        if not self.journal.is_file() or many <= 0:
+            return found
+        with self.journal.open("rb") as lines:
+            lines.seek(self.at)
+            while len(found) < many:
+                line = lines.readline()
+                if not line.endswith(b"\n"):
+                    break   # Intention: the journal's end, or a line still being written - left for the next look.
+                self.end = lines.tell()
+                try:
+                    entry = json.loads(line)
+                except ValueError:  # fault: ok a line that is not an entry is passed by; the journal is not this file's to mend
+                    continue
+                if isinstance(entry, dict) and entry.get("verb") and entry.get("outcome") \
+                        and entry.get("verb") != self.own:
+                    found.append(entry)
+        return found
+
+
+class JudgeTurnsStep(Step):
+    """Intention: one model, in its turn as judge, over everything new; each verdict on the doer's own record."""
+
+    verb = "judge_what_is_new"
+    sizes_itself = True
+    target = "state:training"
+    produced = ("state:training",)
+
+    def place(self) -> Path:
+        """Intention: where the judging keeps its place, whose turn it is, and what is held for the next judge."""
+        return Path(self.shared.state).joinpath(*KEPT)
+
+    def kept(self) -> dict:
+        """Intention: what the last turn kept; nothing kept is a first turn."""
+        from warp2.record.kept_file import read_kept
+        return dict(read_kept(self.place(), dict))
+
+    def behind(self) -> bool:
+        """Intention: behind while there is anything new nobody has judged, or lines held for the next judge."""
+        kept = self.kept()
+        if bool(kept.get("held")) or NewTurns(self.shared.state, kept, self.verb).waiting():
+            return True
+        return bool(self.new_to_models(1, 1))
+
+    def body(self) -> dict:
+        """Intention: the next judge takes the seat, reads the new turns, and each verdict is written down."""
+        from warp2.record.kept_file import write_kept
+        names = self.names()
+        if not names:
+            return {"judged": 0, "why": "no model is here to judge"}
+        kept = self.kept()
+        cut, losses_at = self.cut_steps(kept)
+        slow, slow_seen = self.slow_steps(kept)
+        seat = int(kept.get("seat") or 0)
+        judge = names[seat % len(names)]
+        room = int(self.room(judge))
+        many = max(1, math.isqrt(max(1, room)))
+        reader = NewTurns(self.shared.state, kept, self.verb)
+        waiting = [tuple(one) for one in (kept.get("held") or [])]
+        waiting += [(doer_of(entry, names), str(entry.get("verb")), str(entry.get("target") or ""),
+                     line_of(entry, many), tuple(things_of(entry)))
+                    for entry in reader.block(max(0, many - len(waiting)))]
+        already = {(one[0], one[2]) for one in waiting if one[1] == NEW_VERB}
+        waiting += [one for one in self.new_to_models(max(0, many - len(waiting)), many)
+                    if (one[0], one[2]) not in already]
+        mine = [one for one in waiting if one[0] == judge]
+        asked = [one for one in waiting if one[0] != judge]
+        verdicts = read_verdicts(self.ask(judge, ASKING % "\n".join(
+            f"{at}. {one[3]}" for at, one in enumerate(asked, start=1)))) if asked else {}
+        tally = dict(kept.get("models") or {})
+        counts, unread, repaired = {IMPROVED: 0, BEST: 0, FAILED: 0}, [], 0
+        for at, one in enumerate(asked, start=1):
+            if at not in verdicts:
+                unread.append(one)
+                continue
+            verdict, why = verdicts[at]
+            if one[1] == NEW_VERB:
+                self.record_new(one, judge, verdict, why)
+            else:
+                self.record(one, judge, verdict, why)
+                self.note_for_the_step(one[1], verdict, why, judge)
+            repaired += self.repair_tags(one, verdict != FAILED)
+            counts[verdict] += 1
+            row = tally.setdefault(one[0], {IMPROVED: 0, BEST: 0, FAILED: 0})
+            row[verdict] = int(row.get(verdict, 0)) + 1
+        held = [list(one) for one in mine + unread]
+        write_kept(self.place(), {"at": reader.end, "seat": seat + 1, "held": held, "models": tally,
+                                  "losses_at": losses_at, "slow_seen": slow_seen})
+        judged = sum(counts.values())
+        if judged:
+            self.shared.tell(f"The judge ({judge}): {judged} new turns read - {counts[IMPROVED]} improved, "
+                             f"{counts[BEST]} best possible, {counts[FAILED]} failed; {len(held)} held for the next judge")
+        return {"judge": judge, "judged": judged, "improved": counts[IMPROVED], "best_possible": counts[BEST],
+                "failed": counts[FAILED], "held_for_the_next_judge": len(held), "asked": len(asked),
+                "tags_repaired": repaired, "cut_steps_failed": cut, "slow_steps_failed": slow}
+
+    def record(self, one: tuple, judge: str, verdict: str, why: str) -> None:
+        """Intention: the verdict on the doer's own record - what it did, whether it passed, who judged and why."""
+        from warp2.train.outputs import Outputs
+        doer, verb, target, line = one[:4]
+        outputs = Outputs.for_state(self.shared.state)
+        oid = outputs.keep(doer, f"{verb} on {target}", line, kind=f"turn: {verb}", about=target)
+        passed = verdict != FAILED
+        outputs.graded(oid, passed=passed, score=float(passed), faults=() if passed else (why or "nothing came of it",),
+                       by={judge: float(passed)}, how=f"the judge of new turns: {verdict}", kind=f"turn: {verb}",
+                       about=target, target=target)
+
+    def store(self):
+        """Intention: the KG, where what was new to a model is marked; none for a stand-in with no loop."""
+        return getattr(getattr(self.shared, "loop", None), "store", None)
+
+    def new_to_models(self, most: int, room: int) -> list:
+        """Intention: the parts of the KG a model was given for the first time and nobody has judged yet - at most
+        `most`, each as (the model, NEW_VERB, the part, the line a judge reads)."""
+        from warp2.store.parts_sent import NEW_TO, WAITING
+        store = self.store()
+        found = []
+        if store is None or most <= 0:
+            return found
+        for thing, attr in sorted(store.attributed_like(NEW_TO)):
+            if len(found) >= most:
+                break
+            rows = store.current(subject=thing, attr=attr)
+            said = str(rows[0].get("value") or "") if rows else ""
+            if not said.startswith(WAITING):
+                continue
+            model = attr[len(NEW_TO):]
+            _state, kind, went = (said.split("|") + ["", ""])[:3]
+            about = "; ".join(f"{row.get('attr')}: {row.get('value')}" for row in store.current(subject=thing)
+                              if row.get("attr") and not str(row.get("attr")).startswith((NEW_TO, "helped", "judged")))
+            line = f"NEW TO {model}: {thing} ({about}) - given for {kind} work that {went}"
+            found.append((model, NEW_VERB, str(thing), " ".join(line.split())[:max(1, int(room))]))
+        return found
+
+    def record_new(self, one: tuple, judge: str, verdict: str, why: str) -> None:
+        """Intention: the judge's word on a thing that was new to a model, written on the thing in the KG, and
+        the mark that it was waiting taken off."""
+        from warp2.store.parts_sent import JUDGED_NEW_TO, NEW_TO
+        store = self.store()
+        if store is None:
+            return
+        model, _verb, thing, _line = one[:4]
+        store.assert_fact(thing, "has", attr=f"{JUDGED_NEW_TO}{model}", value=f"{verdict} by {judge}: {why}")
+        store.assert_fact(thing, "has", attr=f"{NEW_TO}{model}", value="judged")
+        # Intention (BUILD_LOG 2615; Andrew 2026-12-04 01:30: "All the wrong should be added to eye and lora
+        # training"): and on the model's own record, which is what the models' training and the Eye's lessons are
+        # made from - a thing that did not help the model it was given to is a wrong like any other.
+        self.record(one, judge, verdict, why)
+
+    def note_for_the_step(self, verb: str, verdict: str, why: str, by: str) -> None:
+        """Intention (BUILD_LOG 2614): a failure is ACTED ON - it is kept by the step's name for the side lane, which
+        treats it at the step's next turn as it treats a step that broke (warp2/work/side/judged_failures.py). A
+        pass ends the step's run of failures."""
+        from warp2.work.side.judged_failures import JudgedFailures
+        held = JudgedFailures(self.shared.state)
+        if verdict == FAILED:
+            held.failed(verb, why or "nothing came of it", by)
+        else:
+            held.passed(verb)
+
+    def cut_steps(self, kept: dict) -> tuple:
+        """Intention (BUILD_LOG 2614): A STEP THAT WAS CUT IS A FAILURE, WITH NO MODEL ASKED. A step ended by a
+        restart - the supervisor's for a stuck step among them - writes no journal line, so the judge reads the
+        record of what restarts lost (state/control/restart_losses.jsonl) from where it last stopped; the first
+        time it stands at the end. (How many were failed, where the reading now stands.)"""
+        path = Path(self.shared.state) / "control" / "restart_losses.jsonl"
+        size = path.stat().st_size if path.is_file() else 0
+        at = kept.get("losses_at")
+        if not isinstance(at, int):
+            return 0, size
+        failed = 0
+        if size > at:
+            with path.open("rb") as lines:
+                lines.seek(at)
+                for line in lines:
+                    if not line.endswith(b"\n"):
+                        break
+                    at += len(line)
+                    try:
+                        row = json.loads(line)
+                    except ValueError:  # fault: ok a line that is not a row names no step
+                        continue
+                    if not isinstance(row, dict) or not row.get("verb"):
+                        continue
+                    why = (f"cut after {row.get('ran_seconds')} s against a usual {row.get('usual_seconds')} s; "
+                           f"lost: {row.get('lost')}")
+                    said = " ".join(f"{row['verb']} was cut by a restart ({row.get('who')}): {why}".split())
+                    self.record((THE_WARP, str(row["verb"]), "", said), "the supervisor", FAILED, why)
+                    self.note_for_the_step(str(row["verb"]), FAILED, why, "the supervisor")
+                    failed += 1
+        return failed, at
+
+    def slow_steps(self, kept: dict) -> tuple:
+        """Intention (BUILD_LOG 2615): A STEP THE SUPERVISOR CALLS SLOW OR STUCK IS A WRONG, RECORDED ONCE. Its
+        verdict is only in the supervisor's own record (state/control/supervision.json); read here, the step goes
+        on the warp's record as a failure with the measure beside it, once for that run of the step. (How many
+        were failed, the run last seen.)"""
+        from warp2.record.kept_file import read_kept
+        seen = kept.get("slow_seen")
+        said = read_kept(Path(self.shared.state) / "control" / "supervision.json", dict)
+        work, step = said.get("step_work"), said.get("step_overdue")
+        if not isinstance(work, dict) or not isinstance(step, dict) or work.get("verdict") not in ("slow", "stuck"):
+            return 0, seen
+        run = [str(step.get("verb")), step.get("since")]
+        if run == seen:
+            return 0, seen
+        why = (f"{work.get('verdict')}: ran {step.get('running_seconds')} s against a usual {step.get('usual_seconds')} s - "
+               f"{work.get('why')}; share of a processor {work.get('share_of_a_processor')}, "
+               f"others took {work.get('others_share')}")
+        line = " ".join(f"{run[0]} was {why}".split())
+        self.record((THE_WARP, run[0], "", line), "the supervisor", FAILED, why)
+        self.note_for_the_step(run[0], FAILED, why, "the supervisor")
+        return 1, run
+
+    def repair_tags(self, one: tuple, passed: bool) -> int:
+        """Intention (BUILD_LOG 2613; Andrew 2026-12-04 01:17: "have tag repair happen on the judge step ... the
+        judge will be for the newest"): the things this line was about have their tags repaired as the judge reads
+        them (warp2/tags/repair.py), and the verdict is given to the check family. How many tags were put on."""
+        from warp2.tags import repair
+        store = self.store()
+        if store is None:
+            return 0
+        things = list(one[4]) if len(one) > 4 else [one[2]]
+        put = 0
+        for thing in things:
+            put += repair.repair_thing(store, str(thing))
+            put += repair.after_a_check(store, str(thing), str(one[1]), passed)
+        return put
+
+    def names(self) -> list:
+        """Intention: the models that take the judge's seat in turn; a test hands in its own."""
+        fleet = getattr(getattr(self.shared, "loop", None), "fleet", None)
+        return list(fleet.names()) if fleet is not None else []
+
+    def room(self, judge: str) -> int:
+        """Intention: how many characters this judge can be given."""
+        return int(self.shared.loop.fleet.room_for_prompt(judge))
+
+    def ask(self, judge: str, prompt: str) -> str:
+        """Intention: the judge asked once."""
+        return str(self.shared.loop.fleet.ask(judge, prompt) or "")
