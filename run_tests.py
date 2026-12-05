@@ -183,6 +183,7 @@ class Counts:
     """
 
     def __init__(self) -> None:
+        """Intention: nothing counted yet; the names of the tests that fail are kept as they are read."""
         self.passed = 0
         self.failed = 0
         self.skipped = 0
@@ -231,6 +232,7 @@ class Watch:
     """
 
     def __init__(self, show, limit: float = 0.0) -> None:
+        """Intention: where lines are shown, when the last one came, and the quiet limit a start-up test may reach."""
         self.show = show
         self.last = time.monotonic()
         self.done = threading.Event()
@@ -393,6 +395,8 @@ def main(preflight: bool = False) -> int:
     with open(OUT, "w", encoding="utf-8") as saved:
 
         def show(line: str) -> None:
+            """Intention: one line on the screen as it comes, and in the saved file without its colour marks; one
+            writer at a time, so the watcher's lines and the tests' lines do not cut into each other."""
             with lock:
                 print(line, flush=True)
                 saved.write(ANSI.sub("", line) + "\n")

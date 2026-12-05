@@ -42,6 +42,7 @@ class KeptMedia:
     """Intention: kept items of each kind, spread evenly over the store, read and never written."""
 
     def __init__(self, home: Path) -> None:
+        """Intention: the store's folder, and the door its kept items are read through."""
         self.home = home
         self.door = media_door_of(home)
 

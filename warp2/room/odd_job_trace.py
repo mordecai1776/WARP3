@@ -1,4 +1,5 @@
 # WARP3/warp2/room/odd_job_trace.py
+# Pathway: WARP3/warp2/room/odd_job_trace.py
 # Used by: warp2/work/card_beat.py, tests.
 # Uses: warp2/record/journal.py, warp2/record/resume.py; hashlib, marshal, functools, os, sys, threading, pathlib.
 # Description: one diagnostic lane per process, all scheduler outcomes with their same-decision explanation.

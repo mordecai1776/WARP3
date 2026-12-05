@@ -37,6 +37,7 @@ class Kept:
     """Intention: one kept item's numbers, read from the small form and nothing written."""
 
     def __init__(self, home: Path) -> None:
+        """Intention: the store's folder, and the door its kept items are read through."""
         self.home = home
         self.door = media_door_of(home)
 
@@ -53,6 +54,7 @@ class Lifted:
     """Intention: what the warp's own lifting leaves of one sequence."""
 
     def __init__(self, sequence) -> None:
+        """Intention: the sequence lifted once, here, so every question asked of it after reads the same lifting."""
         sequence = np.asarray(sequence).astype(np.int64).ravel()
         kinds, symbols = np.unique(sequence, return_inverse=True)
         base = int(kinds.size)

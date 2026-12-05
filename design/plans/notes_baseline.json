@@ -1,0 +1,3764 @@
+{
+ "conftest.py": {
+  "part": 7
+ },
+ "design/tests/test_andrews_design.py": {
+  "part": 2
+ },
+ "design/tests/test_the_clarity_pages_are_made_from_the_code.py": {
+  "part": 4
+ },
+ "projects/active_projects/_retired_phantom_tests/test_active_projects.py": {
+  "header": 5
+ },
+ "projects/adaptive_layers_by_attention/_retired_phantom_tests/test_001.py": {
+  "header": 5
+ },
+ "projects/adaptive_layers_by_attention/_retired_phantom_tests/test_002.py": {
+  "header": 5
+ },
+ "projects/adaptive_layers_by_attention/front_rig/__init__.py": {
+  "header": 5
+ },
+ "projects/adaptive_layers_by_attention/front_rig/carried.py": {
+  "header": 5,
+  "part": 6
+ },
+ "projects/adaptive_layers_by_attention/front_rig/centre.py": {
+  "header": 5,
+  "part": 3
+ },
+ "projects/adaptive_layers_by_attention/front_rig/circles.py": {
+  "header": 5,
+  "part": 3
+ },
+ "projects/adaptive_layers_by_attention/front_rig/fixed_fronts.py": {
+  "header": 5,
+  "part": 7
+ },
+ "projects/adaptive_layers_by_attention/front_rig/fronts.py": {
+  "header": 5,
+  "part": 6
+ },
+ "projects/adaptive_layers_by_attention/front_rig/grids.py": {
+  "header": 5,
+  "part": 5
+ },
+ "projects/adaptive_layers_by_attention/front_rig/matrix.py": {
+  "header": 5
+ },
+ "projects/adaptive_layers_by_attention/front_rig/polar_head.py": {
+  "header": 5,
+  "part": 3
+ },
+ "projects/adaptive_layers_by_attention/front_rig/readers.py": {
+  "header": 5,
+  "part": 9
+ },
+ "projects/adaptive_layers_by_attention/front_rig/reading.py": {
+  "header": 5,
+  "part": 4
+ },
+ "projects/adaptive_layers_by_attention/front_rig/report.py": {
+  "header": 5
+ },
+ "projects/adaptive_layers_by_attention/front_rig/run.py": {
+  "header": 5,
+  "part": 3
+ },
+ "projects/adaptive_layers_by_attention/front_rig/tests/test_every_piece_fits_every_other_on_the_wall.py": {
+  "header": 5,
+  "part": 6
+ },
+ "projects/adaptive_layers_by_attention/front_rig/tests/test_the_front_keeps_where_a_value_came_from.py": {
+  "header": 5,
+  "part": 4
+ },
+ "projects/adaptive_layers_by_attention/front_rig/wall.py": {
+  "header": 5,
+  "part": 8
+ },
+ "projects/adaptive_layers_by_attention/front_rig/wall_matrix.py": {
+  "header": 5
+ },
+ "projects/adaptive_layers_by_attention/front_rig/wall_run.py": {
+  "header": 5,
+  "part": 2
+ },
+ "projects/adaptive_layers_by_attention/runs/front_rig/wait_for_first_pass.py": {
+  "header": 5
+ },
+ "projects/adaptive_layers_by_attention/runs/front_rig/wait_for_second_pass.py": {
+  "header": 5
+ },
+ "projects/adaptive_layers_by_attention/runs/front_rig/wait_for_third_pass.py": {
+  "header": 5
+ },
+ "projects/adaptive_layers_by_attention/runs/front_rig/wait_for_two.py": {
+  "header": 5
+ },
+ "projects/adaptive_layers_by_attention/runs/front_rig/wait_for_wall.py": {
+  "header": 5
+ },
+ "projects/adaptive_layers_by_attention/src/adaptive_layers/__init__.py": {
+  "header": 5
+ },
+ "projects/adaptive_layers_by_attention/src/adaptive_layers/adaptive.py": {
+  "header": 5,
+  "part": 32
+ },
+ "projects/adaptive_layers_by_attention/src/adaptive_layers/analysis.py": {
+  "header": 5,
+  "part": 47
+ },
+ "projects/adaptive_layers_by_attention/src/adaptive_layers/automation.py": {
+  "header": 5,
+  "part": 21
+ },
+ "projects/adaptive_layers_by_attention/src/adaptive_layers/cli.py": {
+  "header": 5,
+  "part": 4
+ },
+ "projects/adaptive_layers_by_attention/src/adaptive_layers/config.py": {
+  "header": 5,
+  "part": 20
+ },
+ "projects/adaptive_layers_by_attention/src/adaptive_layers/data.py": {
+  "header": 5,
+  "part": 19
+ },
+ "projects/adaptive_layers_by_attention/src/adaptive_layers/desktop_gui.py": {
+  "header": 5,
+  "part": 56
+ },
+ "projects/adaptive_layers_by_attention/src/adaptive_layers/flops.py": {
+  "header": 5,
+  "part": 4
+ },
+ "projects/adaptive_layers_by_attention/src/adaptive_layers/group_graph.py": {
+  "header": 5,
+  "part": 20
+ },
+ "projects/adaptive_layers_by_attention/src/adaptive_layers/model.py": {
+  "part": 52
+ },
+ "projects/adaptive_layers_by_attention/src/adaptive_layers/reports.py": {
+  "header": 5,
+  "part": 13
+ },
+ "projects/adaptive_layers_by_attention/src/adaptive_layers/trainer.py": {
+  "header": 5,
+  "part": 18
+ },
+ "projects/adaptive_layers_by_attention/src/adaptive_layers/utils.py": {
+  "header": 5,
+  "part": 9
+ },
+ "projects/adaptive_layers_by_attention/tests/smoke_test.py": {
+  "header": 5,
+  "part": 4
+ },
+ "projects/adaptive_layers_by_attention/tools/plot_run.py": {
+  "header": 5,
+  "part": 3
+ },
+ "projects/behemoth_eye/eye/cascade_timing.py": {
+  "header": 2
+ },
+ "projects/behemoth_eye/eye/errors/lens_bending.py": {
+  "part": 1
+ },
+ "projects/behemoth_eye/eye/errors/tests/test_faint_held_apart.py": {
+  "part": 4
+ },
+ "projects/behemoth_eye/eye/errors/tests/test_flower_rows_keep_the_picture_as_a_view.py": {
+  "header": 1
+ },
+ "projects/behemoth_eye/eye/errors/tests/test_lesson_speed.py": {
+  "part": 2
+ },
+ "projects/behemoth_eye/eye/errors/tests/test_nothing_to_see.py": {
+  "part": 5
+ },
+ "projects/behemoth_eye/eye/growing.py": {
+  "part": 1
+ },
+ "projects/behemoth_eye/eye/growth/gaps.py": {
+  "part": 1
+ },
+ "projects/behemoth_eye/eye/heads/tests/test_heads.py": {
+  "part": 7
+ },
+ "projects/behemoth_eye/eye/heads/tests/test_web_folds_to_its_room.py": {
+  "part": 4
+ },
+ "projects/behemoth_eye/eye/held_small/patterns/grouped_values.py": {
+  "part": 1
+ },
+ "projects/behemoth_eye/eye/held_small/tests/test_a_compacted_page_is_let_go_once_all_it_held_is_kept.py": {
+  "part": 3
+ },
+ "projects/behemoth_eye/eye/held_small/tests/test_a_failed_rollback_still_lets_go_of_the_lock.py": {
+  "header": 3,
+  "part": 4
+ },
+ "projects/behemoth_eye/eye/held_small/tests/test_a_file_kept_only_small_waits_out_a_locked_book.py": {
+  "header": 3,
+  "part": 4
+ },
+ "projects/behemoth_eye/eye/held_small/tests/test_a_kept_back_books_own_retired_pages_are_given_back.py": {
+  "part": 3
+ },
+ "projects/behemoth_eye/eye/held_small/tests/test_a_lane_is_kept_against_zipf.py": {
+  "part": 4
+ },
+ "projects/behemoth_eye/eye/held_small/tests/test_a_lane_reads_under_either_import_name.py": {
+  "part": 1
+ },
+ "projects/behemoth_eye/eye/held_small/tests/test_a_let_go_keeps_back_in_one_turn.py": {
+  "part": 3
+ },
+ "projects/behemoth_eye/eye/held_small/tests/test_a_pair_held_small_reads_back_the_same.py": {
+  "part": 8
+ },
+ "projects/behemoth_eye/eye/held_small/tests/test_a_place_kept_before_compaction_reads_in_a_new_process.py": {
+  "part": 1
+ },
+ "projects/behemoth_eye/eye/held_small/tests/test_a_try_is_measured_before_it_is_made.py": {
+  "part": 4
+ },
+ "projects/behemoth_eye/eye/held_small/tests/test_a_whole_book_is_made_smaller_in_one_pass.py": {
+  "part": 2
+ },
+ "projects/behemoth_eye/eye/held_small/tests/test_a_writer_note_clears_only_itself.py": {
+  "header": 3,
+  "part": 3
+ },
+ "projects/behemoth_eye/eye/held_small/tests/test_a_writer_waits_past_the_longest_hold.py": {
+  "header": 3
+ },
+ "projects/behemoth_eye/eye/held_small/tests/test_every_save_says_its_read_back.py": {
+  "part": 3
+ },
+ "projects/behemoth_eye/eye/held_small/tests/test_nothing_let_go_is_lost.py": {
+  "part": 3
+ },
+ "projects/behemoth_eye/eye/held_small/tests/test_old_files_go_into_the_book.py": {
+  "part": 2
+ },
+ "projects/behemoth_eye/eye/held_small/tests/test_sameness_is_exact_and_never_coerced.py": {
+  "part": 6
+ },
+ "projects/behemoth_eye/eye/held_small/tests/test_the_book_gives_its_room_back.py": {
+  "part": 1
+ },
+ "projects/behemoth_eye/eye/held_small/tests/test_the_book_keeps_itself_small.py": {
+  "part": 4
+ },
+ "projects/behemoth_eye/eye/held_small/tests/test_the_book_says_who_holds_its_write_lock.py": {
+  "header": 3
+ },
+ "projects/behemoth_eye/eye/held_small/tests/test_the_books_use_the_warps_own_compression.py": {
+  "part": 19
+ },
+ "projects/behemoth_eye/eye/held_small/tests/test_the_books_whole_weights_are_made_smaller_by_the_warps_own_turn.py": {
+  "part": 4
+ },
+ "projects/behemoth_eye/eye/held_small/tests/test_upgrade_names_are_not_truncated.py": {
+  "header": 3
+ },
+ "projects/behemoth_eye/eye/held_small/tests/test_upkeep_stops_at_an_expired_clock.py": {
+  "header": 3
+ },
+ "projects/behemoth_eye/eye/held_small/zipf_lane.py": {
+  "part": 2
+ },
+ "projects/behemoth_eye/eye/ladder/flower_areas.py": {
+  "part": 3
+ },
+ "projects/behemoth_eye/eye/ladder/flower_attention.py": {
+  "part": 1
+ },
+ "projects/behemoth_eye/eye/ladder/tests/test_a_picture_look_is_read_two_ways.py": {
+  "header": 5,
+  "part": 3
+ },
+ "projects/behemoth_eye/eye/ladder/tests/test_a_video_sees_through_the_flower.py": {
+  "part": 5
+ },
+ "projects/behemoth_eye/eye/ladder/tests/test_glimpse_many.py": {
+  "part": 3
+ },
+ "projects/behemoth_eye/eye/ladder/tests/test_ladder.py": {
+  "part": 7
+ },
+ "projects/behemoth_eye/eye/ladder/tests/test_the_retina_is_a_flower_of_life.py": {
+  "part": 1
+ },
+ "projects/behemoth_eye/eye/ladder/values.py": {
+  "part": 2
+ },
+ "projects/behemoth_eye/eye/made_of/tests/test_any_array_is_cut_into_its_smaller_things.py": {
+  "part": 5
+ },
+ "projects/behemoth_eye/eye/made_of/tests/test_any_input_is_a_tag_tree_the_network_can_read_and_reads_back_exactly.py": {
+  "part": 5
+ },
+ "projects/behemoth_eye/eye/made_of/tests/test_text_is_cut_at_its_own_joins.py": {
+  "part": 3
+ },
+ "projects/behemoth_eye/eye/merge_lock.py": {
+  "part": 6
+ },
+ "projects/behemoth_eye/eye/organic_scale.py": {
+  "part": 1
+ },
+ "projects/behemoth_eye/eye/painter_training.py": {
+  "header": 5,
+  "part": 2
+ },
+ "projects/behemoth_eye/eye/picture_head/head_readings.py": {
+  "part": 4
+ },
+ "projects/behemoth_eye/eye/picture_head/tests/test_a_routed_check_keeps_a_row_per_step.py": {
+  "part": 6
+ },
+ "projects/behemoth_eye/eye/picture_head/tests/test_a_routed_check_leaves_the_order_as_it_was.py": {
+  "part": 2
+ },
+ "projects/behemoth_eye/eye/picture_head/tests/test_a_routed_check_watches_the_not_real_head.py": {
+  "part": 7
+ },
+ "projects/behemoth_eye/eye/picture_head/tests/test_head_reality.py": {
+  "part": 1
+ },
+ "projects/behemoth_eye/eye/picture_head/tests/test_picture_head.py": {
+  "part": 3
+ },
+ "projects/behemoth_eye/eye/picture_measures.py": {
+  "part": 13
+ },
+ "projects/behemoth_eye/eye/picture_observation.py": {
+  "part": 3
+ },
+ "projects/behemoth_eye/eye/prerequisites.py": {
+  "part": 1
+ },
+ "projects/behemoth_eye/eye/reactive_policy.py": {
+  "part": 2
+ },
+ "projects/behemoth_eye/eye/readings/measures.py": {
+  "part": 2
+ },
+ "projects/behemoth_eye/eye/recreate/tests/test_a_picture_is_recreated_exactly_and_its_leftovers_become_concepts.py": {
+  "part": 6
+ },
+ "projects/behemoth_eye/eye/recreate/tests/test_a_picture_is_recreated_through_the_eye.py": {
+  "part": 4
+ },
+ "projects/behemoth_eye/eye/recreate/tests/test_a_restored_book_leaves_a_mark.py": {
+  "part": 2
+ },
+ "projects/behemoth_eye/eye/recreate/tests/test_concept_sheets_are_atomic_and_tool_imports.py": {
+  "header": 2
+ },
+ "projects/behemoth_eye/eye/relations/book.py": {
+  "part": 1
+ },
+ "projects/behemoth_eye/eye/relations/spilled.py": {
+  "part": 5
+ },
+ "projects/behemoth_eye/eye/sound_head/makers.py": {
+  "part": 36
+ },
+ "projects/behemoth_eye/eye/sound_head/tests/__init__.py": {
+  "header": 5
+ },
+ "projects/behemoth_eye/eye/sound_head/tests/test_sound_makers_are_exact.py": {
+  "part": 5
+ },
+ "projects/behemoth_eye/eye/taxonomy.py": {
+  "part": 4
+ },
+ "projects/behemoth_eye/eye/tensegrity/simulated.py": {
+  "part": 6
+ },
+ "projects/behemoth_eye/eye/tensegrity/trainer.py": {
+  "part": 1
+ },
+ "projects/behemoth_eye/eye/tests/test_a_book_concept_the_layer_lacks_is_joined.py": {
+  "part": 2
+ },
+ "projects/behemoth_eye/eye/tests/test_a_cascade_ends_at_its_turn.py": {
+  "part": 6
+ },
+ "projects/behemoth_eye/eye/tests/test_a_clips_pieces_are_read_once_for_all_its_smaller_things.py": {
+  "part": 12
+ },
+ "projects/behemoth_eye/eye/tests/test_a_failed_solver_keeps_its_matrix.py": {
+  "part": 4
+ },
+ "projects/behemoth_eye/eye/tests/test_a_first_save_waits_for_the_teaching.py": {
+  "part": 2
+ },
+ "projects/behemoth_eye/eye/tests/test_a_held_read_only_measures.py": {
+  "part": 3
+ },
+ "projects/behemoth_eye/eye/tests/test_a_kg_example_trained_on_is_never_held.py": {
+  "part": 1
+ },
+ "projects/behemoth_eye/eye/tests/test_a_labeled_pairs_subnetwork_is_held.py": {
+  "part": 3
+ },
+ "projects/behemoth_eye/eye/tests/test_a_learned_answer_is_watched.py": {
+  "part": 3
+ },
+ "projects/behemoth_eye/eye/tests/test_a_lesson_fits_its_rows_while_it_gets_better.py": {
+  "part": 3
+ },
+ "projects/behemoth_eye/eye/tests/test_a_lesson_fits_its_turn.py": {
+  "part": 5
+ },
+ "projects/behemoth_eye/eye/tests/test_a_lesson_is_taught_on_what_it_read_when_its_rows_were_marked.py": {
+  "part": 2
+ },
+ "projects/behemoth_eye/eye/tests/test_a_living_pair_takes_the_labs_best_only_if_its_training_holds.py": {
+  "part": 5
+ },
+ "projects/behemoth_eye/eye/tests/test_a_living_writer_keeps_its_turn_past_an_hour.py": {
+  "part": 2
+ },
+ "projects/behemoth_eye/eye/tests/test_a_loop_stops_when_it_settles_not_at_a_count.py": {
+  "part": 3
+ },
+ "projects/behemoth_eye/eye/tests/test_a_lost_pair_is_reloaded_not_a_crash.py": {
+  "part": 9
+ },
+ "projects/behemoth_eye/eye/tests/test_a_mix_solves_each_candidate_once.py": {
+  "part": 2
+ },
+ "projects/behemoth_eye/eye/tests/test_a_pair_is_sized_when_it_is_saved.py": {
+  "part": 2
+ },
+ "projects/behemoth_eye/eye/tests/test_a_pair_is_sized_without_being_read_back.py": {
+  "part": 2
+ },
+ "projects/behemoth_eye/eye/tests/test_a_part_set_aside_is_not_taught_or_trained_and_is_kept.py": {
+  "part": 1
+ },
+ "projects/behemoth_eye/eye/tests/test_a_picture_lesson_uses_both_reads.py": {
+  "header": 4,
+  "part": 16
+ },
+ "projects/behemoth_eye/eye/tests/test_a_put_back_controller_edits_the_live_network.py": {
+  "part": 4
+ },
+ "projects/behemoth_eye/eye/tests/test_a_put_back_pass_is_read_on_the_same_rows.py": {
+  "header": 1,
+  "part": 7
+ },
+ "projects/behemoth_eye/eye/tests/test_a_refined_pair_is_taken_in_only_if_it_holds.py": {
+  "part": 9
+ },
+ "projects/behemoth_eye/eye/tests/test_a_resting_part_comes_back_within_a_share.py": {
+  "header": 5,
+  "part": 5
+ },
+ "projects/behemoth_eye/eye/tests/test_a_save_keeps_what_the_activation_layer_names.py": {
+  "part": 10
+ },
+ "projects/behemoth_eye/eye/tests/test_a_split_survives_a_failed_solver.py": {
+  "part": 3
+ },
+ "projects/behemoth_eye/eye/tests/test_a_temporary_write_splits_its_stages.py": {
+  "part": 2
+ },
+ "projects/behemoth_eye/eye/tests/test_a_test_cascade_is_not_filed_in_the_live_archive.py": {
+  "part": 1
+ },
+ "projects/behemoth_eye/eye/tests/test_a_test_without_the_conftest_still_files_nothing_live.py": {
+  "part": 3
+ },
+ "projects/behemoth_eye/eye/tests/test_a_token_that_already_has_a_pair_is_taught_not_made_again.py": {
+  "part": 6
+ },
+ "projects/behemoth_eye/eye/tests/test_a_turn_ends_on_the_fine_clock.py": {
+  "part": 4
+ },
+ "projects/behemoth_eye/eye/tests/test_a_whole_reply_is_made_in_one_pass.py": {
+  "part": 4
+ },
+ "projects/behemoth_eye/eye/tests/test_actions_are_saved_alone.py": {
+  "part": 1
+ },
+ "projects/behemoth_eye/eye/tests/test_actions_are_taught_their_choice.py": {
+  "part": 10
+ },
+ "projects/behemoth_eye/eye/tests/test_an_error_is_said_not_used_as_an_answer.py": {
+  "part": 2
+ },
+ "projects/behemoth_eye/eye/tests/test_augment.py": {
+  "part": 2
+ },
+ "projects/behemoth_eye/eye/tests/test_carry_keeps_each_names_looks.py": {
+  "part": 3
+ },
+ "projects/behemoth_eye/eye/tests/test_carry_trusts_its_own_file_by_stat.py": {
+  "part": 4
+ },
+ "projects/behemoth_eye/eye/tests/test_cascade_timing.py": {
+  "header": 2
+ },
+ "projects/behemoth_eye/eye/tests/test_compact_tags.py": {
+  "part": 4
+ },
+ "projects/behemoth_eye/eye/tests/test_company_is_read_once_for_all.py": {
+  "part": 3
+ },
+ "projects/behemoth_eye/eye/tests/test_concept_pairs_made.py": {
+  "part": 4
+ },
+ "projects/behemoth_eye/eye/tests/test_concept_scale.py": {
+  "part": 2
+ },
+ "projects/behemoth_eye/eye/tests/test_concept_web.py": {
+  "header": 1
+ },
+ "projects/behemoth_eye/eye/tests/test_each_look_counts_parent_unserved.py": {
+  "part": 1
+ },
+ "projects/behemoth_eye/eye/tests/test_each_pair_has_its_own_activation_node.py": {
+  "part": 7
+ },
+ "projects/behemoth_eye/eye/tests/test_each_part_is_given_its_smallest_batch.py": {
+  "header": 1,
+  "part": 5
+ },
+ "projects/behemoth_eye/eye/tests/test_each_retrain_payment_is_kept.py": {
+  "part": 1
+ },
+ "projects/behemoth_eye/eye/tests/test_each_subconcept_connection_carries_its_signal.py": {
+  "part": 3
+ },
+ "projects/behemoth_eye/eye/tests/test_every_mix_reads_the_sums_once.py": {
+  "part": 2
+ },
+ "projects/behemoth_eye/eye/tests/test_every_piece_through_the_door_is_counted.py": {
+  "part": 3
+ },
+ "projects/behemoth_eye/eye/tests/test_eye.py": {
+  "part": 17
+ },
+ "projects/behemoth_eye/eye/tests/test_frozen_eval_is_the_state_folders_own.py": {
+  "header": 3,
+  "part": 2
+ },
+ "projects/behemoth_eye/eye/tests/test_growth_and_training.py": {
+  "part": 17
+ },
+ "projects/behemoth_eye/eye/tests/test_hidden_finder_no_square.py": {
+  "part": 6
+ },
+ "projects/behemoth_eye/eye/tests/test_hierarchy.py": {
+  "part": 9
+ },
+ "projects/behemoth_eye/eye/tests/test_hierarchy_relations_are_kept_when_nothing_moved.py": {
+  "part": 10
+ },
+ "projects/behemoth_eye/eye/tests/test_kept_sides_stay_within_the_room.py": {
+  "part": 3
+ },
+ "projects/behemoth_eye/eye/tests/test_kg_block_examples_are_held_back_too.py": {
+  "part": 5
+ },
+ "projects/behemoth_eye/eye/tests/test_learning_to_say_keeps_to_its_turn.py": {
+  "part": 2
+ },
+ "projects/behemoth_eye/eye/tests/test_looks_are_read_together.py": {
+  "part": 3
+ },
+ "projects/behemoth_eye/eye/tests/test_loops.py": {
+  "part": 8
+ },
+ "projects/behemoth_eye/eye/tests/test_master_practice_fit.py": {
+  "part": 6
+ },
+ "projects/behemoth_eye/eye/tests/test_merge_lock_owner.py": {
+  "part": 3
+ },
+ "projects/behemoth_eye/eye/tests/test_merging.py": {
+  "part": 7
+ },
+ "projects/behemoth_eye/eye/tests/test_mixes_are_worked_out_a_few_at_a_time.py": {
+  "part": 5
+ },
+ "projects/behemoth_eye/eye/tests/test_mixes_only_for_names_that_moved.py": {
+  "part": 4
+ },
+ "projects/behemoth_eye/eye/tests/test_name_projection.py": {
+  "part": 7
+ },
+ "projects/behemoth_eye/eye/tests/test_nested_saves_release_each_relation.py": {
+  "part": 7
+ },
+ "projects/behemoth_eye/eye/tests/test_node_counts.py": {
+  "header": 5,
+  "part": 13
+ },
+ "projects/behemoth_eye/eye/tests/test_node_counts_carry_birth.py": {
+  "part": 5
+ },
+ "projects/behemoth_eye/eye/tests/test_one_token_written_two_ways_is_one_concept.py": {
+  "part": 6
+ },
+ "projects/behemoth_eye/eye/tests/test_organic_scale.py": {
+  "header": 3,
+  "part": 5
+ },
+ "projects/behemoth_eye/eye/tests/test_painter_training.py": {
+  "header": 5,
+  "part": 30
+ },
+ "projects/behemoth_eye/eye/tests/test_pairs_are_read_from_the_tensor_book.py": {
+  "part": 2
+ },
+ "projects/behemoth_eye/eye/tests/test_picture_codes.py": {
+  "part": 2
+ },
+ "projects/behemoth_eye/eye/tests/test_pictures_are_learned_at_full_size_in_colour.py": {
+  "part": 1
+ },
+ "projects/behemoth_eye/eye/tests/test_practice_receipt_names_the_frozen_read.py": {
+  "header": 3,
+  "part": 2
+ },
+ "projects/behemoth_eye/eye/tests/test_prime_home_is_kept.py": {
+  "part": 1
+ },
+ "projects/behemoth_eye/eye/tests/test_quality_reference_identity.py": {
+  "part": 3
+ },
+ "projects/behemoth_eye/eye/tests/test_raw_training_keeps_to_its_time.py": {
+  "part": 1
+ },
+ "projects/behemoth_eye/eye/tests/test_refeed_child_fires_are_counted.py": {
+  "part": 2
+ },
+ "projects/behemoth_eye/eye/tests/test_refeed_fires_are_counted.py": {
+  "part": 1
+ },
+ "projects/behemoth_eye/eye/tests/test_refined_intake_records_refusal_errors.py": {
+  "header": 1
+ },
+ "projects/behemoth_eye/eye/tests/test_relations.py": {
+  "part": 12
+ },
+ "projects/behemoth_eye/eye/tests/test_save_keys_are_receipted_and_checked_by_trust.py": {
+  "part": 3
+ },
+ "projects/behemoth_eye/eye/tests/test_seen_pictures_from_another_warp_are_named_here.py": {
+  "header": 3,
+  "part": 2
+ },
+ "projects/behemoth_eye/eye/tests/test_settling_ends_at_its_turn.py": {
+  "header": 1,
+  "part": 6
+ },
+ "projects/behemoth_eye/eye/tests/test_signal_carried_reads_in_chunks.py": {
+  "part": 2
+ },
+ "projects/behemoth_eye/eye/tests/test_signal_check_reads_a_spread_of_places.py": {
+  "part": 2
+ },
+ "projects/behemoth_eye/eye/tests/test_step_room.py": {
+  "part": 4
+ },
+ "projects/behemoth_eye/eye/tests/test_summary_keeps_pairs_deferred.py": {
+  "part": 6
+ },
+ "projects/behemoth_eye/eye/tests/test_taxonomy.py": {
+  "header": 5,
+  "part": 23
+ },
+ "projects/behemoth_eye/eye/tests/test_tensegrity_and_warp_eye.py": {
+  "part": 18
+ },
+ "projects/behemoth_eye/eye/tests/test_the_action_sides_relations_hold_only_its_own.py": {
+  "part": 2
+ },
+ "projects/behemoth_eye/eye/tests/test_the_books_save_splits_its_jobs.py": {
+  "part": 2
+ },
+ "projects/behemoth_eye/eye/tests/test_the_concept_cycle_keeps_the_tree_rules.py": {
+  "part": 2
+ },
+ "projects/behemoth_eye/eye/tests/test_the_concept_web_is_not_made_when_nothing_moved.py": {
+  "part": 17
+ },
+ "projects/behemoth_eye/eye/tests/test_the_ending_write_works_out_no_mix.py": {
+  "part": 3
+ },
+ "projects/behemoth_eye/eye/tests/test_the_eye_files_keep_their_notes.py": {
+  "part": 1
+ },
+ "projects/behemoth_eye/eye/tests/test_the_eye_reads_its_looks_together.py": {
+  "part": 1
+ },
+ "projects/behemoth_eye/eye/tests/test_the_eye_save_times_its_inside.py": {
+  "part": 3
+ },
+ "projects/behemoth_eye/eye/tests/test_the_gap_finder_reads_the_relations_once.py": {
+  "part": 3
+ },
+ "projects/behemoth_eye/eye/tests/test_the_held_tally_shows_both_writes.py": {
+  "part": 7
+ },
+ "projects/behemoth_eye/eye/tests/test_the_made_line_says_whether_the_edge_set_moved.py": {
+  "part": 10
+ },
+ "projects/behemoth_eye/eye/tests/test_the_map_is_worked_out_not_trained_out.py": {
+  "header": 5,
+  "part": 7
+ },
+ "projects/behemoth_eye/eye/tests/test_the_master_orders_the_action_side.py": {
+  "part": 7
+ },
+ "projects/behemoth_eye/eye/tests/test_the_master_retrains_what_it_used.py": {
+  "part": 1
+ },
+ "projects/behemoth_eye/eye/tests/test_the_masters_check_rows_are_held_back.py": {
+  "part": 3
+ },
+ "projects/behemoth_eye/eye/tests/test_the_picture_eye_is_its_own_folder_s.py": {
+  "part": 2
+ },
+ "projects/behemoth_eye/eye/tests/test_the_save_is_written_in_pieces.py": {
+  "part": 1
+ },
+ "projects/behemoth_eye/eye/tests/test_the_say_pair_climbs_from_the_shortest_answer.py": {
+  "part": 1
+ },
+ "projects/behemoth_eye/eye/tests/test_the_survey_says_how_its_pairs_were_sized.py": {
+  "part": 7
+ },
+ "projects/behemoth_eye/eye/tests/test_the_turn_holds_every_claimant_to_its_time.py": {
+  "header": 1,
+  "part": 13
+ },
+ "projects/behemoth_eye/eye/tests/test_the_turn_is_split_by_pace.py": {
+  "part": 3
+ },
+ "projects/behemoth_eye/eye/tests/test_the_warps_door_to_the_eye_takes_dehydrated_tags_only.py": {
+  "part": 3
+ },
+ "projects/behemoth_eye/eye/tests/test_the_web_key_names_the_inputs_that_moved.py": {
+  "part": 5
+ },
+ "projects/behemoth_eye/eye/tests/test_tokens_and_tasks.py": {
+  "part": 3
+ },
+ "projects/behemoth_eye/eye/tests/test_training_is_kept_only_if_held_out_holds.py": {
+  "part": 3
+ },
+ "projects/behemoth_eye/eye/tests/test_training_is_spent_where_it_is_fastest.py": {
+  "header": 5,
+  "part": 4
+ },
+ "projects/behemoth_eye/eye/tests/test_training_leans_on_what_helps.py": {
+  "header": 5,
+  "part": 16
+ },
+ "projects/behemoth_eye/eye/tests/test_two_pairs_claiming_one_token.py": {
+  "part": 4
+ },
+ "projects/behemoth_eye/eye/tests/test_two_saves_never_share_a_temporary_file.py": {
+  "part": 4
+ },
+ "projects/behemoth_eye/eye/tests/test_two_writers_keep_both_learnings.py": {
+  "part": 4
+ },
+ "projects/behemoth_eye/eye/tests/test_unexplained_read_is_paced.py": {
+  "header": 2,
+  "part": 6
+ },
+ "projects/behemoth_eye/eye/tests/test_web_and_stages.py": {
+  "part": 15
+ },
+ "projects/behemoth_eye/eye/token_collision.py": {
+  "part": 1
+ },
+ "projects/behemoth_eye/eye/token_fold.py": {
+  "part": 1
+ },
+ "projects/behemoth_eye/eye/true_input/tests/__init__.py": {
+  "header": 5
+ },
+ "projects/behemoth_eye/eye/true_input/tests/test_the_frame_is_one_maker_for_every_modality.py": {
+  "part": 6
+ },
+ "projects/behemoth_eye/pairs/compensate.py": {
+  "part": 1
+ },
+ "projects/behemoth_eye/pairs/one_node_at_a_time.py": {
+  "part": 1
+ },
+ "projects/behemoth_eye/pairs/pop_source.py": {
+  "part": 1
+ },
+ "projects/behemoth_eye/pairs/tests/test_a_new_concept_pair_is_born_from_the_labs_best.py": {
+  "part": 3
+ },
+ "projects/behemoth_eye/pairs/tests/test_a_saved_network_comes_back_without_being_built_from_nothing.py": {
+  "part": 4
+ },
+ "projects/behemoth_eye/pairs/tests/test_an_edit_is_judged_on_rows_it_never_learned.py": {
+  "part": 6
+ },
+ "projects/behemoth_eye/pairs/tests/test_class_probe_rows_are_capped.py": {
+  "part": 4
+ },
+ "projects/behemoth_eye/pairs/tests/test_edits_keep_ability.py": {
+  "part": 1
+ },
+ "projects/behemoth_eye/pairs/tests/test_held_rows_can_rest_and_come_back.py": {
+  "part": 3
+ },
+ "projects/behemoth_eye/pairs/tests/test_held_rows_keep_both_answers.py": {
+  "part": 5
+ },
+ "projects/behemoth_eye/pairs/tests/test_networks_are_tiny_and_grow_by_their_own_growth.py": {
+  "part": 2
+ },
+ "projects/behemoth_eye/pairs/tests/test_only_the_kept_readings_are_copied.py": {
+  "part": 2
+ },
+ "projects/behemoth_eye/pairs/tests/test_probe_rows.py": {
+  "part": 3
+ },
+ "projects/behemoth_eye/pairs/tests/test_rest.py": {
+  "part": 4
+ },
+ "projects/behemoth_eye/pairs/tests/test_the_stop_files_its_probe_loss.py": {
+  "part": 1
+ },
+ "projects/behemoth_eye/pairs/value_loss.py": {
+  "header": 5
+ },
+ "projects/centering_image/action_population.py": {
+  "part": 1
+ },
+ "projects/centering_image/concept_index.py": {
+  "part": 1
+ },
+ "projects/centering_image/concept_population.py": {
+  "part": 1
+ },
+ "projects/centering_image/concept_recurrence.py": {
+  "part": 1
+ },
+ "projects/centering_image/concept_separation.py": {
+  "part": 2
+ },
+ "projects/centering_image/controller.py": {
+  "header": 1
+ },
+ "projects/centering_image/curriculum.py": {
+  "header": 1,
+  "part": 4
+ },
+ "projects/centering_image/dedup.py": {
+  "header": 5
+ },
+ "projects/centering_image/experiment.py": {
+  "part": 5
+ },
+ "projects/centering_image/file_io.py": {
+  "header": 5,
+  "part": 1
+ },
+ "projects/centering_image/firing_rule.py": {
+  "part": 1
+ },
+ "projects/centering_image/gui.py": {
+  "header": 1,
+  "part": 4
+ },
+ "projects/centering_image/image_search.py": {
+  "part": 5
+ },
+ "projects/centering_image/master_handoff.py": {
+  "part": 3
+ },
+ "projects/centering_image/monitor.py": {
+  "header": 1
+ },
+ "projects/centering_image/research_source.py": {
+  "part": 1
+ },
+ "projects/centering_image/spaces.py": {
+  "header": 1
+ },
+ "projects/centering_image/tests/conftest.py": {
+  "header": 5
+ },
+ "projects/centering_image/tests/test_a_finished_reader_does_not_wait_for_stream_close.py": {
+  "part": 5
+ },
+ "projects/centering_image/tests/test_action_population.py": {
+  "header": 5,
+  "part": 16
+ },
+ "projects/centering_image/tests/test_concept_index.py": {
+  "header": 1,
+  "part": 11
+ },
+ "projects/centering_image/tests/test_concept_seeding.py": {
+  "header": 1,
+  "part": 8
+ },
+ "projects/centering_image/tests/test_concept_separation_and_tagging.py": {
+  "part": 4
+ },
+ "projects/centering_image/tests/test_concept_store_written_once_per_update.py": {
+  "header": 1,
+  "part": 1
+ },
+ "projects/centering_image/tests/test_concept_terms.py": {
+  "header": 1,
+  "part": 8
+ },
+ "projects/centering_image/tests/test_curriculum.py": {
+  "part": 8
+ },
+ "projects/centering_image/tests/test_display_rule.py": {
+  "header": 1,
+  "part": 12
+ },
+ "projects/centering_image/tests/test_experiment_pathway.py": {
+  "part": 6
+ },
+ "projects/centering_image/tests/test_gui.py": {
+  "header": 5
+ },
+ "projects/centering_image/tests/test_monitor.py": {
+  "header": 1,
+  "part": 7
+ },
+ "projects/centering_image/tests/test_no_reader_is_not_judged.py": {
+  "part": 3
+ },
+ "projects/centering_image/tests/test_only_passed_drawings_are_taught.py": {
+  "part": 2
+ },
+ "projects/centering_image/tests/test_reader_compares_with_a_real_picture.py": {
+  "part": 1
+ },
+ "projects/centering_image/tests/test_reader_yes_chance.py": {
+  "part": 2
+ },
+ "projects/centering_image/tests/test_references_at_full_size.py": {
+  "part": 1
+ },
+ "projects/centering_image/tests/test_research_curriculum.py": {
+  "header": 1,
+  "part": 12
+ },
+ "projects/centering_image/tests/test_research_pathway.py": {
+  "part": 16
+ },
+ "projects/centering_image/tests/test_research_source.py": {
+  "header": 1,
+  "part": 9
+ },
+ "projects/centering_image/tests/test_retry.py": {
+  "part": 9
+ },
+ "projects/centering_image/tests/test_searched_images_reader_and_tags.py": {
+  "part": 10
+ },
+ "projects/centering_image/tests/test_spaces.py": {
+  "header": 1,
+  "part": 9
+ },
+ "projects/centering_image/tests/test_subject_proposal_waits_on_silence.py": {
+  "part": 1
+ },
+ "projects/centering_image/tests/test_the_reader_turns_away_what_does_not_match.py": {
+  "part": 13
+ },
+ "projects/centering_image/tests/test_trainer.py": {
+  "part": 3
+ },
+ "projects/centering_image/tests/test_training.py": {
+  "header": 1,
+  "part": 10
+ },
+ "projects/centering_image/tests/test_visual_operations.py": {
+  "header": 5,
+  "part": 9
+ },
+ "projects/centering_image/trainer.py": {
+  "header": 1,
+  "part": 3
+ },
+ "projects/game_builder/assets.py": {
+  "header": 5,
+  "part": 5
+ },
+ "projects/game_builder/found/asteroids.py": {
+  "header": 5,
+  "part": 13
+ },
+ "projects/game_builder/found/boulder_dash.py": {
+  "header": 5,
+  "part": 69
+ },
+ "projects/game_builder/found/castle_adventure.py": {
+  "header": 5
+ },
+ "projects/game_builder/found/dig_dug.py": {
+  "header": 5,
+  "part": 24
+ },
+ "projects/game_builder/found/frogger.py": {
+  "header": 5,
+  "part": 6
+ },
+ "projects/game_builder/found/galaga.py": {
+  "header": 5
+ },
+ "projects/game_builder/found/lode_runner.py": {
+  "header": 5,
+  "part": 15
+ },
+ "projects/game_builder/found/minesweeper.py": {
+  "header": 5,
+  "part": 12
+ },
+ "projects/game_builder/found/pac_man.py": {
+  "header": 5,
+  "part": 17
+ },
+ "projects/game_builder/found/q_bert.py": {
+  "header": 5,
+  "part": 2
+ },
+ "projects/game_builder/found/rogue.py": {
+  "header": 5,
+  "part": 11
+ },
+ "projects/game_builder/found/snake.py": {
+  "header": 5,
+  "part": 2
+ },
+ "projects/game_builder/found/sokoban.py": {
+  "header": 5,
+  "unreadable": 1
+ },
+ "projects/game_builder/found/t.py": {
+  "header": 5,
+  "part": 2
+ },
+ "projects/game_builder/games/catch.py": {
+  "part": 7
+ },
+ "projects/game_builder/games/maze.py": {
+  "part": 7
+ },
+ "projects/game_builder/games/snake.py": {
+  "part": 8
+ },
+ "projects/game_builder/generator.py": {
+  "part": 3
+ },
+ "projects/game_builder/grid.py": {
+  "header": 5,
+  "part": 14
+ },
+ "projects/game_builder/online_games.py": {
+  "header": 5,
+  "part": 1
+ },
+ "projects/game_builder/reference_game.py": {
+  "header": 5,
+  "part": 5
+ },
+ "projects/game_builder/rules.py": {
+  "part": 3
+ },
+ "projects/game_builder/tests/conftest.py": {
+  "header": 5
+ },
+ "projects/game_builder/tests/test_a_copy_is_fetched_with_its_licence.py": {
+  "part": 5
+ },
+ "projects/game_builder/tests/test_builder.py": {
+  "header": 5,
+  "part": 6
+ },
+ "projects/game_builder/tests/test_coded_games.py": {
+  "part": 4
+ },
+ "projects/game_builder/tests/test_games_are_read_measured_and_chosen.py": {
+  "part": 13
+ },
+ "projects/game_builder/tests/test_reference_game.py": {
+  "header": 5,
+  "part": 2
+ },
+ "projects/game_player/coded_session.py": {
+  "part": 5
+ },
+ "projects/game_player/evaluator.py": {
+  "part": 3
+ },
+ "projects/game_player/eye_observer.py": {
+  "header": 5,
+  "part": 1
+ },
+ "projects/game_player/interactive.py": {
+  "header": 5,
+  "part": 6
+ },
+ "projects/game_player/learner.py": {
+  "part": 1
+ },
+ "projects/game_player/play.py": {
+  "header": 5,
+  "part": 1
+ },
+ "projects/game_player/policy.py": {
+  "part": 3
+ },
+ "projects/game_player/replay.py": {
+  "header": 5,
+  "part": 6
+ },
+ "projects/game_player/tests/conftest.py": {
+  "header": 5
+ },
+ "projects/game_player/tests/test_learner.py": {
+  "part": 1
+ },
+ "projects/game_player/tests/test_player.py": {
+  "header": 5,
+  "part": 2
+ },
+ "projects/game_player/tests/test_the_player_looks_ahead.py": {
+  "part": 11
+ },
+ "projects/holographic_input/_retired_phantom_tests/test_001.py": {
+  "header": 5,
+  "part": 1
+ },
+ "projects/holographic_input/run.py": {
+  "header": 1,
+  "part": 1
+ },
+ "projects/holographic_input/src/holographic_input/__init__.py": {
+  "header": 1
+ },
+ "projects/holographic_input/src/holographic_input/__main__.py": {
+  "header": 1
+ },
+ "projects/holographic_input/src/holographic_input/analysis.py": {
+  "header": 1,
+  "part": 19
+ },
+ "projects/holographic_input/src/holographic_input/attention.py": {
+  "header": 1,
+  "part": 1
+ },
+ "projects/holographic_input/src/holographic_input/baseline.py": {
+  "header": 1,
+  "part": 1
+ },
+ "projects/holographic_input/src/holographic_input/binding.py": {
+  "header": 1
+ },
+ "projects/holographic_input/src/holographic_input/cli.py": {
+  "header": 1,
+  "part": 1
+ },
+ "projects/holographic_input/src/holographic_input/codebook.py": {
+  "header": 1,
+  "part": 3
+ },
+ "projects/holographic_input/src/holographic_input/config.py": {
+  "header": 1
+ },
+ "projects/holographic_input/src/holographic_input/data.py": {
+  "header": 1
+ },
+ "projects/holographic_input/src/holographic_input/data_guard.py": {
+  "header": 1,
+  "part": 1
+ },
+ "projects/holographic_input/src/holographic_input/desktop_gui.py": {
+  "header": 1,
+  "part": 19
+ },
+ "projects/holographic_input/src/holographic_input/encoder.py": {
+  "header": 1,
+  "part": 2
+ },
+ "projects/holographic_input/src/holographic_input/flops.py": {
+  "header": 1
+ },
+ "projects/holographic_input/src/holographic_input/model.py": {
+  "header": 1
+ },
+ "projects/holographic_input/src/holographic_input/permutation.py": {
+  "header": 1
+ },
+ "projects/holographic_input/src/holographic_input/pipeline.py": {
+  "header": 1,
+  "part": 1
+ },
+ "projects/holographic_input/src/holographic_input/reports.py": {
+  "header": 1
+ },
+ "projects/holographic_input/src/holographic_input/superposition.py": {
+  "header": 1
+ },
+ "projects/holographic_input/src/holographic_input/trainer.py": {
+  "header": 1,
+  "part": 2
+ },
+ "projects/holographic_input/src/holographic_input/utils.py": {
+  "header": 1
+ },
+ "projects/image_video_to_blender/approval_and_human_review.py": {
+  "header": 5,
+  "part": 6
+ },
+ "projects/image_video_to_blender/blender_material_pipeline.py": {
+  "header": 5,
+  "part": 3
+ },
+ "projects/image_video_to_blender/environment_and_compute_probe.py": {
+  "part": 1
+ },
+ "projects/image_video_to_blender/export_and_delivery.py": {
+  "part": 7
+ },
+ "projects/image_video_to_blender/input_ingestion.py": {
+  "header": 5,
+  "part": 1
+ },
+ "projects/image_video_to_blender/interstellar_observation_research.py": {
+  "part": 3
+ },
+ "projects/image_video_to_blender/material_generation.py": {
+  "part": 3
+ },
+ "projects/image_video_to_blender/provenance_and_reproducibility.py": {
+  "header": 5
+ },
+ "projects/image_video_to_blender/random_scene.py": {
+  "part": 1
+ },
+ "projects/image_video_to_blender/random_training.py": {
+  "part": 1
+ },
+ "projects/image_video_to_blender/reconstruction_modes.py": {
+  "part": 3
+ },
+ "projects/image_video_to_blender/structure_formation_prediction.py": {
+  "header": 5,
+  "part": 1
+ },
+ "projects/image_video_to_blender/tests/test_a_blender_turn_ends_when_its_time_does.py": {
+  "part": 4
+ },
+ "projects/image_video_to_blender/tests/test_a_half_written_render_is_not_taught.py": {
+  "part": 2
+ },
+ "projects/image_video_to_blender/tests/test_batch_pace.py": {
+  "part": 7
+ },
+ "projects/image_video_to_blender/tests/test_random_training.py": {
+  "part": 6
+ },
+ "projects/master/batches.py": {
+  "part": 4
+ },
+ "projects/master/confidence.py": {
+  "part": 12
+ },
+ "projects/master/curriculum.py": {
+  "part": 1
+ },
+ "projects/master/negatives.py": {
+  "part": 4
+ },
+ "projects/master/nest.py": {
+  "part": 2
+ },
+ "projects/master/repetition.py": {
+  "part": 8
+ },
+ "projects/master/replay.py": {
+  "part": 8
+ },
+ "projects/master/runner.py": {
+  "part": 2
+ },
+ "projects/master/selection.py": {
+  "part": 1
+ },
+ "projects/master/teachers.py": {
+  "part": 1
+ },
+ "projects/master/tests/conftest.py": {
+  "header": 5
+ },
+ "projects/master/tests/test_batches.py": {
+  "part": 1
+ },
+ "projects/master/tests/test_confidence.py": {
+  "header": 5
+ },
+ "projects/master/tests/test_curriculum.py": {
+  "header": 5
+ },
+ "projects/master/tests/test_master_centroid_training.py": {
+  "part": 4
+ },
+ "projects/master/tests/test_negatives.py": {
+  "part": 1
+ },
+ "projects/master/tests/test_repetition.py": {
+  "part": 1
+ },
+ "projects/master/tests/test_replay.py": {
+  "header": 5
+ },
+ "projects/master/tests/test_runner.py": {
+  "header": 1,
+  "part": 2
+ },
+ "projects/master/tests/test_selection.py": {
+  "part": 1
+ },
+ "projects/master/tests/test_selector.py": {
+  "part": 1
+ },
+ "projects/master/tests/test_teachers.py": {
+  "part": 1
+ },
+ "projects/master/tests/test_trust.py": {
+  "header": 5
+ },
+ "projects/master/tests/test_until.py": {
+  "part": 10
+ },
+ "projects/master/tests/test_veracity.py": {
+  "part": 3
+ },
+ "projects/master/until.py": {
+  "part": 1
+ },
+ "projects/miniapex/_retired_phantom_tests/test_001.py": {
+  "header": 5,
+  "part": 2
+ },
+ "projects/miniapex/run_concept_train.py": {
+  "header": 1,
+  "part": 3
+ },
+ "projects/miniapex/run_miniapex.py": {
+  "header": 2,
+  "part": 2
+ },
+ "projects/miniapex/run_train.py": {
+  "header": 4,
+  "part": 1
+ },
+ "projects/miniapex/src/apex/__init__.py": {
+  "header": 1
+ },
+ "projects/miniapex/src/apex/core/__init__.py": {
+  "header": 1
+ },
+ "projects/miniapex/src/apex/core/probe_commit.py": {
+  "header": 1
+ },
+ "projects/miniapex/src/miniapex/__init__.py": {
+  "header": 3,
+  "part": 1
+ },
+ "projects/miniapex/src/miniapex/active_sampler.py": {
+  "header": 1
+ },
+ "projects/miniapex/src/miniapex/blocks.py": {
+  "header": 1,
+  "part": 1
+ },
+ "projects/miniapex/src/miniapex/concept_module.py": {
+  "header": 1
+ },
+ "projects/miniapex/src/miniapex/concept_trainer.py": {
+  "header": 1,
+  "part": 4
+ },
+ "projects/miniapex/src/miniapex/discovery_growth.py": {
+  "header": 5
+ },
+ "projects/miniapex/src/miniapex/front.py": {
+  "header": 3,
+  "part": 4
+ },
+ "projects/miniapex/src/miniapex/gui.py": {
+  "header": 2,
+  "part": 15
+ },
+ "projects/miniapex/src/miniapex/lifecycle.py": {
+  "header": 3,
+  "part": 5
+ },
+ "projects/miniapex/src/miniapex/model.py": {
+  "header": 1,
+  "part": 10
+ },
+ "projects/miniapex/src/miniapex/pair_bank.py": {
+  "header": 3,
+  "part": 12
+ },
+ "projects/miniapex/src/miniapex/self_trainer.py": {
+  "header": 1
+ },
+ "projects/miniapex/src/miniapex/tests/test_front.py": {
+  "header": 5,
+  "part": 5
+ },
+ "projects/miniapex/src/miniapex/trainer.py": {
+  "header": 2,
+  "part": 5
+ },
+ "projects/miniapex/src/miniapex/training_pressure.py": {
+  "header": 3,
+  "part": 8
+ },
+ "projects/miniapex/src/miniapex/viz.py": {
+  "header": 2,
+  "part": 4
+ },
+ "projects/miniapex/tests/conftest.py": {
+  "header": 5
+ },
+ "projects/miniapex/tests/test_discovery_growth.py": {
+  "header": 5,
+  "part": 9
+ },
+ "projects/miniapex/tests/test_lifecycle.py": {
+  "header": 5,
+  "part": 3
+ },
+ "projects/miniapex/tests/test_miniapex.py": {
+  "header": 5,
+  "part": 1
+ },
+ "projects/miniapex/tests/test_pair_bank.py": {
+  "header": 5,
+  "part": 2
+ },
+ "projects/miniapex/tests/test_popup_canonical.py": {
+  "part": 6
+ },
+ "projects/miniapex/tests/test_training_pressure.py": {
+  "header": 5,
+  "part": 2
+ },
+ "projects/photogrammetry_to_blender_adoption/method_transfer.py": {
+  "part": 4
+ },
+ "projects/photogrammetry_to_blender_adoption/reconstruction_import.py": {
+  "part": 5
+ },
+ "projects/photogrammetry_to_blender_adoption/reusable_blender_tools.py": {
+  "part": 4
+ },
+ "projects/photogrammetry_to_blender_adoption/validation_and_roundtrip.py": {
+  "part": 13
+ },
+ "projects/pop_growth_lab/__init__.py": {
+  "header": 5
+ },
+ "projects/pop_growth_lab/lab/concept_world.py": {
+  "part": 7
+ },
+ "projects/pop_growth_lab/lab/dials.py": {
+  "part": 2
+ },
+ "projects/pop_growth_lab/lab/divide_run.py": {
+  "part": 1
+ },
+ "projects/pop_growth_lab/lab/forms_run.py": {
+  "part": 1
+ },
+ "projects/pop_growth_lab/lab/merge.py": {
+  "part": 4
+ },
+ "projects/pop_growth_lab/lab/merge_run.py": {
+  "part": 1
+ },
+ "projects/pop_growth_lab/lab/mine.py": {
+  "part": 1
+ },
+ "projects/pop_growth_lab/lab/moves.py": {
+  "part": 5
+ },
+ "projects/pop_growth_lab/lab/study_run.py": {
+  "part": 2
+ },
+ "projects/pop_growth_lab/tests/__init__.py": {
+  "header": 5
+ },
+ "projects/pop_growth_lab/tests/test_a_change_of_structure_is_kept_when_as_right_for_fewer_weights.py": {
+  "part": 2
+ },
+ "projects/pop_growth_lab/tests/test_a_concept_is_met_in_different_mixes_of_modalities.py": {
+  "part": 3
+ },
+ "projects/pop_growth_lab/tests/test_a_hidden_concept_is_divided_out_and_tried_elsewhere.py": {
+  "part": 6
+ },
+ "projects/pop_growth_lab/tests/test_concepts_are_merged_and_each_keeps_its_name.py": {
+  "part": 4
+ },
+ "projects/pop_growth_lab/tests/test_concepts_go_into_concepts_the_eyes_way.py": {
+  "part": 3
+ },
+ "projects/pop_growth_lab/tests/test_every_rule_runs_on_a_real_network.py": {
+  "part": 4
+ },
+ "projects/pop_growth_lab/tests/test_every_rung_in_every_modality.py": {
+  "part": 4
+ },
+ "projects/pop_growth_lab/tests/test_every_setting_is_changed_alone.py": {
+  "part": 5
+ },
+ "projects/pop_growth_lab/tests/test_every_way_grows_a_node_on_the_real_network.py": {
+  "part": 4
+ },
+ "projects/pop_growth_lab/tests/test_forms_arrive_and_subgroups_follow_the_data.py": {
+  "part": 6
+ },
+ "projects/pop_growth_lab/tests/test_learning_is_watched_from_inside.py": {
+  "part": 10
+ },
+ "projects/pop_growth_lab/tests/test_paths_are_searched_from_one_node.py": {
+  "part": 15
+ },
+ "projects/pop_growth_lab/tests/test_the_dials_and_the_made_shapes.py": {
+  "part": 3
+ },
+ "projects/pop_growth_lab/tests/test_the_eyes_kept_pairs_are_counted_and_the_merge_is_dry_run.py": {
+  "part": 4
+ },
+ "projects/pop_growth_lab/tests/test_the_lab_is_a_mine_that_goes_on.py": {
+  "part": 13
+ },
+ "projects/pop_growth_lab/tests/test_the_lab_refines_a_kept_pair_and_holds_the_current_best.py": {
+  "part": 5
+ },
+ "projects/pop_growth_lab/tests/test_the_plan_of_ten.py": {
+  "part": 13
+ },
+ "projects/pop_growth_lab/tests/test_what_a_refined_pair_is_better_related_to.py": {
+  "part": 3
+ },
+ "projects/recursive_self_improvement_lab/candidate_catalog.py": {
+  "part": 2
+ },
+ "projects/recursive_self_improvement_lab/improvement_measurement.py": {
+  "part": 11
+ },
+ "projects/single_point_of_truth/_retired_code/cutouts.py": {
+  "part": 4
+ },
+ "projects/single_point_of_truth/_retired_code/gui_seven_tab.py": {
+  "header": 2,
+  "part": 18
+ },
+ "projects/single_point_of_truth/_retired_code/noise_line_families.py": {
+  "part": 1
+ },
+ "projects/single_point_of_truth/_retired_code/search.py": {
+  "header": 5,
+  "part": 17
+ },
+ "projects/single_point_of_truth/_retired_code/spot/analysis.py": {
+  "part": 4
+ },
+ "projects/single_point_of_truth/_retired_code/spot/battery.py": {
+  "part": 4
+ },
+ "projects/single_point_of_truth/_retired_code/spot/capacity.py": {
+  "part": 1
+ },
+ "projects/single_point_of_truth/_retired_code/spot/compose.py": {
+  "part": 1
+ },
+ "projects/single_point_of_truth/_retired_code/spot/data.py": {
+  "part": 2
+ },
+ "projects/single_point_of_truth/_retired_code/spot/diagnose.py": {
+  "part": 2
+ },
+ "projects/single_point_of_truth/_retired_code/spot/gpu_compose.py": {
+  "part": 7
+ },
+ "projects/single_point_of_truth/_retired_code/spot/gpu_noise.py": {
+  "part": 2
+ },
+ "projects/single_point_of_truth/_retired_code/spot/labeling.py": {
+  "part": 2
+ },
+ "projects/single_point_of_truth/_retired_code/spot/negatives.py": {
+  "part": 1
+ },
+ "projects/single_point_of_truth/_retired_code/spot/pool.py": {
+  "part": 1
+ },
+ "projects/single_point_of_truth/_retired_code/spot/prefetch.py": {
+  "part": 3
+ },
+ "projects/single_point_of_truth/_retired_code/spot/profile_run.py": {
+  "part": 2
+ },
+ "projects/single_point_of_truth/_retired_code/spot/run.py": {
+  "header": 1,
+  "part": 1
+ },
+ "projects/single_point_of_truth/_retired_code/spot/truth.py": {
+  "part": 1
+ },
+ "projects/single_point_of_truth/_retired_code/test_scene_shortcut_photographic.py": {
+  "part": 3
+ },
+ "projects/single_point_of_truth/_retired_code/tests/test_capacity.py": {
+  "part": 3
+ },
+ "projects/single_point_of_truth/_retired_code/tests/test_gpu_shortcut_parity.py": {
+  "part": 12
+ },
+ "projects/single_point_of_truth/_retired_code/tests/test_no_shortcut.py": {
+  "part": 4
+ },
+ "projects/single_point_of_truth/_retired_code/tests/test_prefetch.py": {
+  "part": 2
+ },
+ "projects/single_point_of_truth/_retired_code/tests/test_spot.py": {
+  "header": 5,
+  "part": 7
+ },
+ "projects/single_point_of_truth/_retired_code/train_old.py": {
+  "part": 3
+ },
+ "projects/single_point_of_truth/spot/__init__.py": {
+  "header": 5
+ },
+ "projects/single_point_of_truth/spot/_retired_phase2/evaluate.py": {
+  "header": 1,
+  "part": 1
+ },
+ "projects/single_point_of_truth/spot/_retired_phase2/gates.py": {
+  "part": 2
+ },
+ "projects/single_point_of_truth/spot/_retired_phase2/semantics.py": {
+  "part": 4
+ },
+ "projects/single_point_of_truth/spot/_retired_phase2/triangulate.py": {
+  "part": 1
+ },
+ "projects/single_point_of_truth/spot/_retired_surrogate_search/battery_surrogate.py": {
+  "part": 9
+ },
+ "projects/single_point_of_truth/spot/allocate.py": {
+  "header": 5,
+  "part": 1
+ },
+ "projects/single_point_of_truth/spot/analysis.py": {
+  "part": 4
+ },
+ "projects/single_point_of_truth/spot/augment.py": {
+  "part": 3
+ },
+ "projects/single_point_of_truth/spot/balance.py": {
+  "part": 2
+ },
+ "projects/single_point_of_truth/spot/complexity.py": {
+  "header": 5,
+  "part": 2
+ },
+ "projects/single_point_of_truth/spot/config.py": {
+  "part": 1
+ },
+ "projects/single_point_of_truth/spot/deep.py": {
+  "part": 2
+ },
+ "projects/single_point_of_truth/spot/ensemble.py": {
+  "part": 1
+ },
+ "projects/single_point_of_truth/spot/expressible.py": {
+  "header": 1,
+  "part": 3
+ },
+ "projects/single_point_of_truth/spot/figures.py": {
+  "part": 10
+ },
+ "projects/single_point_of_truth/spot/gui.py": {
+  "part": 18
+ },
+ "projects/single_point_of_truth/spot/model.py": {
+  "part": 4
+ },
+ "projects/single_point_of_truth/spot/motion.py": {
+  "part": 2
+ },
+ "projects/single_point_of_truth/spot/noise.py": {
+  "part": 1
+ },
+ "projects/single_point_of_truth/spot/paths.py": {
+  "part": 2
+ },
+ "projects/single_point_of_truth/spot/photos.py": {
+  "part": 1
+ },
+ "projects/single_point_of_truth/spot/reform.py": {
+  "part": 1
+ },
+ "projects/single_point_of_truth/spot/regrade.py": {
+  "part": 1
+ },
+ "projects/single_point_of_truth/spot/run_all.py": {
+  "part": 3
+ },
+ "projects/single_point_of_truth/spot/scene.py": {
+  "part": 4
+ },
+ "projects/single_point_of_truth/spot/solids.py": {
+  "part": 1
+ },
+ "projects/single_point_of_truth/spot/train.py": {
+  "part": 9
+ },
+ "projects/single_point_of_truth/spot/zones.py": {
+  "part": 4
+ },
+ "projects/single_point_of_truth/tests/conftest.py": {
+  "header": 5
+ },
+ "projects/single_point_of_truth/tests/test_allocate.py": {
+  "part": 1
+ },
+ "projects/single_point_of_truth/tests/test_analysis.py": {
+  "header": 5,
+  "part": 12
+ },
+ "projects/single_point_of_truth/tests/test_balance.py": {
+  "header": 5
+ },
+ "projects/single_point_of_truth/tests/test_checkpoint_identity.py": {
+  "header": 5,
+  "part": 2
+ },
+ "projects/single_point_of_truth/tests/test_colour_twins.py": {
+  "header": 5,
+  "part": 4
+ },
+ "projects/single_point_of_truth/tests/test_common_depth.py": {
+  "header": 5,
+  "part": 5
+ },
+ "projects/single_point_of_truth/tests/test_device.py": {
+  "header": 5
+ },
+ "projects/single_point_of_truth/tests/test_ensemble.py": {
+  "part": 8
+ },
+ "projects/single_point_of_truth/tests/test_every_module_imports.py": {
+  "part": 1
+ },
+ "projects/single_point_of_truth/tests/test_expressible.py": {
+  "part": 11
+ },
+ "projects/single_point_of_truth/tests/test_figures.py": {
+  "part": 10
+ },
+ "projects/single_point_of_truth/tests/test_grade.py": {
+  "part": 4
+ },
+ "projects/single_point_of_truth/tests/test_gui_draws.py": {
+  "part": 21
+ },
+ "projects/single_point_of_truth/tests/test_it_actually_learns.py": {
+  "part": 2
+ },
+ "projects/single_point_of_truth/tests/test_mask_history.py": {
+  "header": 5,
+  "part": 1
+ },
+ "projects/single_point_of_truth/tests/test_motion.py": {
+  "header": 5,
+  "part": 7
+ },
+ "projects/single_point_of_truth/tests/test_mup.py": {
+  "part": 3
+ },
+ "projects/single_point_of_truth/tests/test_pattern_scale.py": {
+  "header": 5,
+  "part": 5
+ },
+ "projects/single_point_of_truth/tests/test_photos.py": {
+  "header": 5,
+  "part": 6
+ },
+ "projects/single_point_of_truth/tests/test_runtime_efficiency.py": {
+  "header": 5,
+  "part": 2
+ },
+ "projects/single_point_of_truth/tests/test_scale_and_placement.py": {
+  "part": 5
+ },
+ "projects/single_point_of_truth/tests/test_scene_solids.py": {
+  "part": 5
+ },
+ "projects/single_point_of_truth/tests/test_smear.py": {
+  "part": 5
+ },
+ "projects/single_point_of_truth/tests/test_surface_sweep.py": {
+  "header": 5,
+  "part": 3
+ },
+ "projects/single_point_of_truth/tests/test_the_run_actually_runs.py": {
+  "part": 4
+ },
+ "projects/single_point_of_truth/tests/test_training_mix_cycle.py": {
+  "header": 5
+ },
+ "projects/single_point_of_truth/tests/test_void_has_no_lines.py": {
+  "part": 3
+ },
+ "projects/skills/code/observer_pattern.py": {
+  "part": 3
+ },
+ "projects/uhe/_retired_phantom_tests/test_001.py": {
+  "header": 5
+ },
+ "projects/uhe/run.py": {
+  "header": 1,
+  "part": 1
+ },
+ "projects/uhe/run_twonet.py": {
+  "header": 2,
+  "part": 1
+ },
+ "projects/uhe/scripts/train_overseer.py": {
+  "header": 5,
+  "part": 1
+ },
+ "projects/uhe/scripts/train_tori_count.py": {
+  "header": 5,
+  "part": 1
+ },
+ "projects/uhe/src/uhe/__init__.py": {
+  "header": 1
+ },
+ "projects/uhe/src/uhe/__main__.py": {
+  "header": 5
+ },
+ "projects/uhe/src/uhe/cli.py": {
+  "header": 1
+ },
+ "projects/uhe/src/uhe/config.py": {
+  "header": 1,
+  "part": 6
+ },
+ "projects/uhe/src/uhe/data/__init__.py": {
+  "header": 5
+ },
+ "projects/uhe/src/uhe/data/dataset.py": {
+  "header": 1,
+  "part": 5
+ },
+ "projects/uhe/src/uhe/data/generators/__init__.py": {
+  "header": 5
+ },
+ "projects/uhe/src/uhe/data/generators/base.py": {
+  "header": 1
+ },
+ "projects/uhe/src/uhe/data/generators/binary.py": {
+  "header": 1,
+  "part": 3
+ },
+ "projects/uhe/src/uhe/data/generators/image.py": {
+  "header": 1
+ },
+ "projects/uhe/src/uhe/data/generators/real_image.py": {
+  "header": 1,
+  "part": 21
+ },
+ "projects/uhe/src/uhe/data/modalities.py": {
+  "header": 1
+ },
+ "projects/uhe/src/uhe/decoder/__init__.py": {
+  "header": 5
+ },
+ "projects/uhe/src/uhe/decoder/head.py": {
+  "header": 1,
+  "part": 1
+ },
+ "projects/uhe/src/uhe/encoder/__init__.py": {
+  "header": 5
+ },
+ "projects/uhe/src/uhe/encoder/attention.py": {
+  "header": 5,
+  "part": 1
+ },
+ "projects/uhe/src/uhe/encoder/pipeline.py": {
+  "header": 1,
+  "part": 2
+ },
+ "projects/uhe/src/uhe/encoder/tori_encoding.py": {
+  "header": 1,
+  "part": 3
+ },
+ "projects/uhe/src/uhe/encoder/tori_pipeline.py": {
+  "header": 1,
+  "part": 3
+ },
+ "projects/uhe/src/uhe/gui.py": {
+  "header": 1,
+  "part": 61
+ },
+ "projects/uhe/src/uhe/importance.py": {
+  "header": 5,
+  "part": 1
+ },
+ "projects/uhe/src/uhe/io_utils.py": {
+  "header": 5,
+  "part": 3
+ },
+ "projects/uhe/src/uhe/loss.py": {
+  "header": 1,
+  "part": 1
+ },
+ "projects/uhe/src/uhe/metrics.py": {
+  "header": 1,
+  "part": 3
+ },
+ "projects/uhe/src/uhe/model.py": {
+  "header": 1,
+  "part": 5
+ },
+ "projects/uhe/src/uhe/overseer.py": {
+  "header": 5,
+  "part": 23
+ },
+ "projects/uhe/src/uhe/prime/__init__.py": {
+  "header": 2
+ },
+ "projects/uhe/src/uhe/prime/experiments.py": {
+  "header": 2,
+  "part": 1
+ },
+ "projects/uhe/src/uhe/prime/prime_passthrough.py": {
+  "header": 1,
+  "part": 8
+ },
+ "projects/uhe/src/uhe/prime/run_holo_prime.py": {
+  "header": 1,
+  "part": 2
+ },
+ "projects/uhe/src/uhe/primitives/__init__.py": {
+  "header": 5
+ },
+ "projects/uhe/src/uhe/primitives/adaptive_best.py": {
+  "header": 1
+ },
+ "projects/uhe/src/uhe/primitives/binding.py": {
+  "header": 1
+ },
+ "projects/uhe/src/uhe/primitives/codebook.py": {
+  "header": 1,
+  "part": 3
+ },
+ "projects/uhe/src/uhe/primitives/noise.py": {
+  "header": 1,
+  "part": 1
+ },
+ "projects/uhe/src/uhe/primitives/position.py": {
+  "header": 1
+ },
+ "projects/uhe/src/uhe/primitives/superposition.py": {
+  "header": 1
+ },
+ "projects/uhe/src/uhe/sweep_tori.py": {
+  "header": 1,
+  "part": 7
+ },
+ "projects/uhe/src/uhe/tori_count.py": {
+  "header": 5,
+  "part": 18
+ },
+ "projects/uhe/src/uhe/trainer.py": {
+  "header": 1,
+  "part": 10
+ },
+ "projects/uhe/src/uhe/trainer_alternating.py": {
+  "header": 1,
+  "part": 7
+ },
+ "projects/uhe/src/uhe/twonet/__init__.py": {
+  "header": 2
+ },
+ "projects/uhe/src/uhe/twonet/gui.py": {
+  "header": 1,
+  "part": 12
+ },
+ "projects/uhe/src/uhe/twonet/model.py": {
+  "header": 1,
+  "part": 7
+ },
+ "projects/uhe/src/uhe/twonet/trainer.py": {
+  "header": 1,
+  "part": 1
+ },
+ "projects/uhe/src/uhe/twonet/viz.py": {
+  "header": 1,
+  "part": 3
+ },
+ "projects/uhe/src/uhe/viz.py": {
+  "header": 1,
+  "part": 3
+ },
+ "projects/uhe/tests/test_dataset_mix.py": {
+  "header": 5,
+  "part": 21
+ },
+ "projects/uhe/tests/test_gui.py": {
+  "header": 5,
+  "part": 4
+ },
+ "projects/uhe/tests/test_model_integration.py": {
+  "header": 4,
+  "part": 2
+ },
+ "projects/warp2_checks/tests/test_logic_learning.py": {
+  "header": 5
+ },
+ "projects/warp2_checks/tests/test_online_concepts.py": {
+  "part": 1
+ },
+ "projects/warp_overview_maps/canonical_architecture_graph.py": {
+  "header": 5,
+  "part": 8
+ },
+ "projects/warp_overview_maps/human_observer_map.py": {
+  "header": 5,
+  "part": 7
+ },
+ "projects/warp_overview_maps/raptor_workspace.py": {
+  "header": 5,
+  "part": 20
+ },
+ "projects/warp_overview_maps/tests/test_flowchart_map.py": {
+  "header": 5
+ },
+ "projects/warp_overview_maps/tests/test_raptor_workspace.py": {
+  "header": 5
+ },
+ "warp2/app/tests/test_a_table_filled_again_touches_only_what_changed.py": {
+  "part": 2
+ },
+ "warp2/app/tests/test_capability_tabs.py": {
+  "part": 4
+ },
+ "warp2/app/tests/test_eye_tree.py": {
+  "part": 1
+ },
+ "warp2/app/tests/test_kg_view.py": {
+  "part": 1
+ },
+ "warp2/app/tests/test_now_highlight.py": {
+  "part": 4
+ },
+ "warp2/app/tests/test_one_reading_shared.py": {
+  "part": 1
+ },
+ "warp2/app/tests/test_pictures_kept.py": {
+  "part": 1
+ },
+ "warp2/app/tests/test_the_library_shows_the_kg_in_full.py": {
+  "part": 4
+ },
+ "warp2/app/tests/test_the_window_says_what_is_going.py": {
+  "part": 8
+ },
+ "warp2/app/tests/test_the_window_says_when_it_froze_and_where.py": {
+  "part": 4
+ },
+ "warp2/app/tests/test_waiting_is_not_progress.py": {
+  "part": 2
+ },
+ "warp2/app/tests/test_window_says_what_is_true.py": {
+  "part": 5
+ },
+ "warp2/ask/tests/test_a_busy_reader_is_not_a_failed_picture.py": {
+  "part": 2
+ },
+ "warp2/ask/tests/test_all_pictures.py": {
+  "part": 7
+ },
+ "warp2/ask/tests/test_asking_for_things.py": {
+  "part": 2
+ },
+ "warp2/ask/tests/test_capabilities_and_personality.py": {
+  "part": 4
+ },
+ "warp2/ask/tests/test_code_learning.py": {
+  "part": 10
+ },
+ "warp2/ask/tests/test_concept_worth.py": {
+  "part": 18
+ },
+ "warp2/ask/tests/test_conversations_as_intentions.py": {
+  "part": 1
+ },
+ "warp2/ask/tests/test_eye_trainer_and_detached_chat.py": {
+  "part": 7
+ },
+ "warp2/ask/tests/test_image_queue_and_game_arena.py": {
+  "part": 9
+ },
+ "warp2/ask/tests/test_image_removal_and_clean_chat.py": {
+  "part": 1
+ },
+ "warp2/ask/tests/test_image_search_and_research.py": {
+  "part": 1
+ },
+ "warp2/ask/tests/test_image_triage_and_chat_clean.py": {
+  "part": 1
+ },
+ "warp2/ask/tests/test_interactive_playable_games.py": {
+  "part": 18
+ },
+ "warp2/ask/tests/test_logic_learning.py": {
+  "part": 10
+ },
+ "warp2/ask/tests/test_logic_problems_are_checked.py": {
+  "part": 1
+ },
+ "warp2/ask/tests/test_model_learning.py": {
+  "part": 5
+ },
+ "warp2/ask/tests/test_normal_resolution_and_display.py": {
+  "part": 7
+ },
+ "warp2/ask/tests/test_online_concepts.py": {
+  "part": 4
+ },
+ "warp2/ask/tests/test_only_passed_pictures_are_taught.py": {
+  "part": 24
+ },
+ "warp2/ask/tests/test_own_practice_keeps_to_its_turn.py": {
+  "part": 7
+ },
+ "warp2/ask/tests/test_painter_quality_is_retained.py": {
+  "part": 1
+ },
+ "warp2/ask/tests/test_parts.py": {
+  "part": 2
+ },
+ "warp2/ask/tests/test_picture_datasets.py": {
+  "part": 23
+ },
+ "warp2/ask/tests/test_picture_judge.py": {
+  "part": 20
+ },
+ "warp2/ask/tests/test_picture_side.py": {
+  "part": 15
+ },
+ "warp2/ask/tests/test_picture_size.py": {
+  "part": 11
+ },
+ "warp2/ask/tests/test_practice_names_its_subject.py": {
+  "part": 2
+ },
+ "warp2/ask/tests/test_practice_says_when_memory_stopped_it.py": {
+  "part": 2
+ },
+ "warp2/ask/tests/test_readers_see_a_real_picture.py": {
+  "part": 2
+ },
+ "warp2/ask/tests/test_reference_worth.py": {
+  "part": 1
+ },
+ "warp2/ask/tests/test_self_confirmation.py": {
+  "part": 5
+ },
+ "warp2/ask/tests/test_subconcept_guessing.py": {
+  "part": 22
+ },
+ "warp2/ask/tests/test_subconcepts_are_trained_and_kept.py": {
+  "part": 6
+ },
+ "warp2/ask/tests/test_talking_to_the_warp.py": {
+  "part": 7
+ },
+ "warp2/ask/tests/test_the_catalog_is_read_once_per_change.py": {
+  "part": 2
+ },
+ "warp2/ask/tests/test_the_eye_trainer_needs_a_reader.py": {
+  "part": 5
+ },
+ "warp2/ask/tests/test_the_next_reference_hashes_only_what_it_uses.py": {
+  "part": 3
+ },
+ "warp2/ask/tests/test_the_round_verdict_stands.py": {
+  "part": 5
+ },
+ "warp2/ask/tests/test_the_window.py": {
+  "part": 22
+ },
+ "warp2/ask/tests/test_the_window_says_where_it_stands.py": {
+  "part": 11
+ },
+ "warp2/ask/tests/test_thread_writes_safely.py": {
+  "part": 2
+ },
+ "warp2/ask/tests/test_until.py": {
+  "part": 15
+ },
+ "warp2/ask/tests/test_video_and_search_go_through_the_loop.py": {
+  "part": 4
+ },
+ "warp2/ask/tests/test_waiting.py": {
+  "part": 4
+ },
+ "warp2/builders/tests/test_builders_are_scored_and_set_aside_by_score.py": {
+  "part": 8
+ },
+ "warp2/builders/tests/test_no_kept_bytecode_is_older_than_its_source.py": {
+  "part": 1
+ },
+ "warp2/capability/tests/test_a_dataset_it_cannot_read_is_made_from_search.py": {
+  "part": 12
+ },
+ "warp2/capability/tests/test_a_grown_concept_gets_its_parts_first.py": {
+  "part": 16
+ },
+ "warp2/capability/tests/test_a_link_is_on_disk_the_moment_it_is_made.py": {
+  "part": 8
+ },
+ "warp2/capability/tests/test_a_readable_try_is_measured_again_so_there_is_a_line.py": {
+  "part": 4
+ },
+ "warp2/capability/tests/test_a_trials_pictures_go_to_the_eye_as_web_tags.py": {
+  "part": 11
+ },
+ "warp2/capability/tests/test_a_try_says_how_often_a_guesser_does_as_well.py": {
+  "part": 7
+ },
+ "warp2/capability/tests/test_a_try_says_where_its_time_went.py": {
+  "part": 4
+ },
+ "warp2/capability/tests/test_capability.py": {
+  "part": 8
+ },
+ "warp2/capability/tests/test_only_a_picture_parts_class_is_a_candidate_for_parts.py": {
+  "part": 1
+ },
+ "warp2/capability/tests/test_parts_first_keeps_to_its_turn.py": {
+  "part": 3
+ },
+ "warp2/capability/tests/test_random_parts_takes_a_plain_concept.py": {
+  "part": 6
+ },
+ "warp2/capability/tests/test_the_eye_is_set_beside_the_standard.py": {
+  "part": 6
+ },
+ "warp2/capability/tests/test_the_hub_not_reached_is_not_a_fact_about_the_dataset.py": {
+  "part": 4
+ },
+ "warp2/capability/tests/test_the_step_stays_on_a_set_until_it_settles.py": {
+  "part": 3
+ },
+ "warp2/capability/tests/test_the_step_tries_only_what_can_be_read.py": {
+  "part": 3
+ },
+ "warp2/causal/tests/test_causal.py": {
+  "part": 2
+ },
+ "warp2/chat_learning/tests/test_a_bad_chat_turn_is_set_aside.py": {
+  "part": 1
+ },
+ "warp2/chat_learning/tests/test_an_answer_measured_to_teach_worse_is_left_out.py": {
+  "part": 3
+ },
+ "warp2/chat_learning/tests/test_chat_learning.py": {
+  "part": 25
+ },
+ "warp2/chat_learning/tests/test_chat_teaching_has_its_turns_time.py": {
+  "part": 6
+ },
+ "warp2/chat_learning/tests/test_silence_earns_no_trust.py": {
+  "part": 4
+ },
+ "warp2/chat_learning/tests/test_what_the_eye_said_in_chat_is_written_down.py": {
+  "part": 3
+ },
+ "warp2/control/tests/test_a_big_outside_program_says_who_started_it.py": {
+  "part": 1
+ },
+ "warp2/control/tests/test_a_command_file_runs_like_a_shell.py": {
+  "part": 7
+ },
+ "warp2/control/tests/test_a_failed_gate_keeps_its_output.py": {
+  "part": 4
+ },
+ "warp2/control/tests/test_a_listed_runner_reads_alive.py": {
+  "part": 1
+ },
+ "warp2/control/tests/test_a_planned_restart_waits_for_the_open_step.py": {
+  "part": 1
+ },
+ "warp2/control/tests/test_a_restart_says_how_the_runner_ended.py": {
+  "part": 5
+ },
+ "warp2/control/tests/test_a_restarting_beat_gets_its_own_window.py": {
+  "part": 7
+ },
+ "warp2/control/tests/test_a_source_change_says_what_it_touched.py": {
+  "part": 4
+ },
+ "warp2/control/tests/test_a_start_in_its_gate_is_waited_for.py": {
+  "part": 8
+ },
+ "warp2/control/tests/test_a_step_past_its_time_is_stuck_only_when_it_does_no_work.py": {
+  "part": 7
+ },
+ "warp2/control/tests/test_a_worker_that_will_not_die_lets_the_service_go_on.py": {
+  "part": 6
+ },
+ "warp2/control/tests/test_both_blind_has_its_own_alarm.py": {
+  "header": 1
+ },
+ "warp2/control/tests/test_ending.py": {
+  "part": 1
+ },
+ "warp2/control/tests/test_person_ended.py": {
+  "part": 6
+ },
+ "warp2/control/tests/test_preflight.py": {
+  "part": 11
+ },
+ "warp2/control/tests/test_restart.py": {
+  "part": 64
+ },
+ "warp2/control/tests/test_restart_requester.py": {
+  "part": 4
+ },
+ "warp2/control/tests/test_stall_trial.py": {
+  "header": 1
+ },
+ "warp2/control/tests/test_the_memory_map_is_read_on_request.py": {
+  "part": 2
+ },
+ "warp2/control/tests/test_the_restart_names_the_new_lane.py": {
+  "part": 16
+ },
+ "warp2/control/tests/test_the_runner_keeps_the_watcher_up.py": {
+  "part": 1
+ },
+ "warp2/control/tests/test_the_service_leaves_its_own_trace.py": {
+  "part": 6
+ },
+ "warp2/control/tests/test_the_warp_is_checked_when_a_watcher_is_ended.py": {
+  "part": 6
+ },
+ "warp2/control/tests/test_the_watcher_beats_through_a_restart.py": {
+  "part": 2
+ },
+ "warp2/control/tests/test_the_watcher_beats_while_busy.py": {
+  "part": 2
+ },
+ "warp2/control/tests/test_the_watcher_runs_a_bat_it_is_asked_to.py": {
+  "part": 2
+ },
+ "warp2/control/tests/test_the_window_is_kept_open_on_a_nexus.py": {
+  "part": 8
+ },
+ "warp2/corpus/kinds/tests/test_a_big_file_is_mined_a_span_at_a_time_across_turns.py": {
+  "part": 6
+ },
+ "warp2/corpus/kinds/tests/test_every_kind_is_kept_its_least_way_and_given_back.py": {
+  "part": 19
+ },
+ "warp2/corpus/tests/test_a_corpus_finds_its_names_without_opening_every_part.py": {
+  "part": 1
+ },
+ "warp2/corpus/tests/test_a_file_waits_when_its_keeping_would_not_fit.py": {
+  "part": 1
+ },
+ "warp2/corpus/tests/test_a_lift_is_sized_by_the_room_at_each_moment.py": {
+  "part": 2
+ },
+ "warp2/corpus/tests/test_numbers_that_follow_a_rule_are_kept_as_their_recipe.py": {
+  "part": 7
+ },
+ "warp2/corpus/tests/test_outside_folders_come_in_through_the_warps_own_keeper.py": {
+  "part": 1
+ },
+ "warp2/corpus/tests/test_the_records_book_pages_are_kept_in_a_corpus_and_read_back.py": {
+  "part": 6
+ },
+ "warp2/corpus/tests/test_what_is_not_dehydrated_is_found_and_kept_small.py": {
+  "part": 8
+ },
+ "warp2/decide/tests/test_ladder.py": {
+  "part": 5
+ },
+ "warp2/decide/tests/test_who_writes_sees_history.py": {
+  "part": 5
+ },
+ "warp2/equation_book/tests/test_each_rule_of_the_equation_book_rebuilds_what_it_fitted.py": {
+  "part": 4
+ },
+ "warp2/equation_book/tests/test_the_equation_book_finds_the_rule_a_file_was_made_by.py": {
+  "part": 6
+ },
+ "warp2/equation_book/tests/test_the_equation_book_gives_every_file_back_bit_for_bit.py": {
+  "part": 7
+ },
+ "warp2/gate/tests/test_candles.py": {
+  "part": 3
+ },
+ "warp2/gate/tests/test_grandfather.py": {
+  "part": 2
+ },
+ "warp2/gate/tests/test_proof.py": {
+  "part": 5
+ },
+ "warp2/gate/tests/test_the_gate.py": {
+  "part": 10
+ },
+ "warp2/given/tests/test_a_skill_part_is_held_once_the_model_does_as_well_without_it.py": {
+  "part": 9
+ },
+ "warp2/given/tests/test_the_giver_chooses_counts_and_keeps_every_try.py": {
+  "part": 6
+ },
+ "warp2/given/tests/test_the_skills_done_form_a_hierarchy_from_the_skill_bible.py": {
+  "part": 3
+ },
+ "warp2/given/tests/test_the_worker_gives_or_holds_skill_parts_and_says_how_the_try_went.py": {
+  "part": 10
+ },
+ "warp2/graph_play/tests/test_a_round_asks_keep_to_its_turn.py": {
+  "part": 2
+ },
+ "warp2/graph_play/tests/test_each_play_ask_keeps_its_request_id.py": {
+  "part": 4
+ },
+ "warp2/graph_play/tests/test_graph_play.py": {
+  "part": 5
+ },
+ "warp2/graph_play/tests/test_sides_by_kind.py": {
+  "part": 2
+ },
+ "warp2/house/held_small/tests/test_a_hold_says_its_room.py": {
+  "part": 13
+ },
+ "warp2/house/held_small/tests/test_a_small_form_miss_is_said_with_its_trace.py": {
+  "part": 1
+ },
+ "warp2/house/held_small/tests/test_a_small_form_skip_says_why.py": {
+  "part": 1
+ },
+ "warp2/house/held_small/tests/test_an_adapter_file_read_says_why.py": {
+  "part": 1
+ },
+ "warp2/house/held_small/tests/test_an_answer_gives_the_card_back.py": {
+  "part": 5
+ },
+ "warp2/house/held_small/tests/test_an_answer_leaves_room_for_its_attention.py": {
+  "part": 5
+ },
+ "warp2/house/held_small/tests/test_an_answer_reads_each_weight_once_while_there_is_room.py": {
+  "part": 4
+ },
+ "warp2/house/held_small/tests/test_an_answer_says_what_it_read_and_held.py": {
+  "part": 8
+ },
+ "warp2/house/held_small/tests/test_streamed_tensor_owners_survive_an_adapter.py": {
+  "header": 2
+ },
+ "warp2/house/held_small/tests/test_the_room_for_a_longer_answer_follows_what_was_seen.py": {
+  "part": 8
+ },
+ "warp2/house/held_small/tests/test_weights_read_for_one_answer_stay_held_for_the_next.py": {
+  "part": 3
+ },
+ "warp2/house/tests/owned_house.py": {
+  "part": 1
+ },
+ "warp2/house/tests/test_a_cut_answer_is_kept_on_the_residency_line.py": {
+  "part": 12
+ },
+ "warp2/house/tests/test_a_failed_house_ask_keeps_its_reason.py": {
+  "part": 7
+ },
+ "warp2/house/tests/test_a_house_answer_is_the_answer_not_the_thinking.py": {
+  "part": 2
+ },
+ "warp2/house/tests/test_a_house_answer_says_its_tokens.py": {
+  "part": 11
+ },
+ "warp2/house/tests/test_a_house_ask_carries_its_request_id.py": {
+  "part": 12
+ },
+ "warp2/house/tests/test_a_house_chance_says_its_tokens.py": {
+  "part": 19
+ },
+ "warp2/house/tests/test_a_house_line_says_load_and_work_time.py": {
+  "part": 15
+ },
+ "warp2/house/tests/test_a_house_load_says_where_its_seconds_went.py": {
+  "part": 12
+ },
+ "warp2/house/tests/test_a_house_model_gives_its_chance_of_yes.py": {
+  "part": 6
+ },
+ "warp2/house/tests/test_a_house_model_scores_yes_and_no_over_every_word.py": {
+  "part": 2
+ },
+ "warp2/house/tests/test_a_house_model_with_no_written_length_answers_in_full.py": {
+  "part": 3
+ },
+ "warp2/house/tests/test_a_house_oom_keeps_its_lesson.py": {
+  "part": 2
+ },
+ "warp2/house/tests/test_a_load_waits_while_room_is_coming.py": {
+  "part": 8
+ },
+ "warp2/house/tests/test_a_pending_house_line_is_rejoined_as_a_new_line.py": {
+  "part": 6
+ },
+ "warp2/house/tests/test_a_put_down_for_no_room_is_said.py": {
+  "part": 1
+ },
+ "warp2/house/tests/test_a_spoilt_card_ends_the_house.py": {
+  "part": 12
+ },
+ "warp2/house/tests/test_a_tag_turn_says_its_clock.py": {
+  "part": 1
+ },
+ "warp2/house/tests/test_a_tag_turn_says_why_it_stopped.py": {
+  "part": 1
+ },
+ "warp2/house/tests/test_an_adapter_is_kept_only_while_asks_still_get_worded_answers.py": {
+  "part": 1
+ },
+ "warp2/house/tests/test_an_adapter_keeps_the_bases_offload_folder.py": {
+  "header": 2,
+  "part": 2
+ },
+ "warp2/house/tests/test_an_asker_gives_the_card_back_before_asking.py": {
+  "part": 1
+ },
+ "warp2/house/tests/test_test_house_processes_are_owned.py": {
+  "part": 9
+ },
+ "warp2/house/tests/test_the_ask_in_flight_is_named.py": {
+  "part": 10
+ },
+ "warp2/house/tests/test_the_house_gives_room_back.py": {
+  "part": 9
+ },
+ "warp2/house/tests/test_the_house_holds_models_inside_the_warp.py": {
+  "part": 4
+ },
+ "warp2/house/tests/test_the_house_keeps_a_model_whose_put_down_cannot_help.py": {
+  "part": 1
+ },
+ "warp2/house/tests/test_the_house_keeps_what_it_held.py": {
+  "part": 12
+ },
+ "warp2/house/tests/test_the_house_says_when_it_starts_and_why_it_ends.py": {
+  "part": 14
+ },
+ "warp2/house/tests/test_the_residency_line_names_the_loader_path.py": {
+  "part": 12
+ },
+ "warp2/house/tests/test_the_room_is_looked_at_as_each_answer_begins.py": {
+  "part": 5
+ },
+ "warp2/house/tests/test_worded_readings_stay_inside_the_turn_and_the_card.py": {
+  "part": 3
+ },
+ "warp2/improve/tests/test_a_revision_that_adds_a_fault_is_not_proven.py": {
+  "part": 2
+ },
+ "warp2/integrity/tests/test_agreement.py": {
+  "part": 1
+ },
+ "warp2/integrity/tests/test_looking_at_the_work.py": {
+  "part": 1
+ },
+ "warp2/integrity/tests/test_source_watch.py": {
+  "part": 1
+ },
+ "warp2/make/tests/test_a_blind_wait_wakes_after_the_sight_span.py": {
+  "part": 2
+ },
+ "warp2/make/tests/test_a_blind_wake_leaves_a_mark.py": {
+  "part": 3
+ },
+ "warp2/make/tests/test_a_build_can_finish.py": {
+  "part": 2
+ },
+ "warp2/make/tests/test_a_retry_note_comes_from_the_judge_that_sees.py": {
+  "part": 2
+ },
+ "warp2/make/tests/test_a_verdict_needs_a_quorum.py": {
+  "part": 1
+ },
+ "warp2/make/tests/test_a_verdict_nobody_could_see_is_not_a_fail.py": {
+  "part": 3
+ },
+ "warp2/make/tests/test_an_unreachable_judge_is_skipped.py": {
+  "part": 2
+ },
+ "warp2/make/tests/test_each_sweep_judges_asks_keep_their_request_ids.py": {
+  "part": 7
+ },
+ "warp2/make/tests/test_eye_judge.py": {
+  "part": 5
+ },
+ "warp2/make/tests/test_eye_judges.py": {
+  "part": 4
+ },
+ "warp2/make/tests/test_eye_master_trains_a_missing_part.py": {
+  "part": 18
+ },
+ "warp2/make/tests/test_judge_guesses_before_after.py": {
+  "part": 11
+ },
+ "warp2/make/tests/test_judges_keep_both_readings.py": {
+  "part": 1
+ },
+ "warp2/make/tests/test_judges_read_the_fixed_options.py": {
+  "part": 1
+ },
+ "warp2/make/tests/test_kg_wiring_counts_degrees_in_one_query.py": {
+  "part": 1
+ },
+ "warp2/make/tests/test_make_cycle.py": {
+  "part": 7
+ },
+ "warp2/make/tests/test_make_parts.py": {
+  "part": 16
+ },
+ "warp2/make/tests/test_practice_moves_on_from_what_is_right.py": {
+  "part": 3
+ },
+ "warp2/make/tests/test_scoring_reads_change_nothing.py": {
+  "part": 9
+ },
+ "warp2/make/tests/test_the_agents_ask_models_in_plain_json.py": {
+  "part": 3
+ },
+ "warp2/makers/tests/test_an_empty_answer_cools_the_model.py": {
+  "part": 5
+ },
+ "warp2/makers/tests/test_code_is_fetched_written_tested_and_rewritten.py": {
+  "part": 4
+ },
+ "warp2/makers/tests/test_skills_and_practice.py": {
+  "part": 7
+ },
+ "warp2/mines/compression/tests/__init__.py": {
+  "header": 5
+ },
+ "warp2/mines/compression/tests/test_the_compression_mine_reads_a_knob_and_moves_the_best.py": {
+  "part": 7
+ },
+ "warp2/mines/tests/__init__.py": {
+  "header": 5
+ },
+ "warp2/mines/tests/test_a_mines_lesson_that_does_not_fit_is_halved.py": {
+  "part": 12
+ },
+ "warp2/mines/tests/test_a_part_of_the_eye_learns_from_both_mines.py": {
+  "part": 10
+ },
+ "warp2/models/tests/test_a_chat_ask_keeps_to_its_turn.py": {
+  "part": 7
+ },
+ "warp2/models/tests/test_an_unchanged_answer_goes_to_another_model.py": {
+  "part": 2
+ },
+ "warp2/models/tests/test_backends.py": {
+  "part": 7
+ },
+ "warp2/models/tests/test_discovery.py": {
+  "part": 5
+ },
+ "warp2/models/tests/test_exchange.py": {
+  "part": 3
+ },
+ "warp2/models/tests/test_fleet.py": {
+  "part": 2
+ },
+ "warp2/models/tests/test_harvest.py": {
+  "part": 3
+ },
+ "warp2/models/tests/test_leases.py": {
+  "part": 2
+ },
+ "warp2/models/tests/test_lifecycle.py": {
+  "part": 16
+ },
+ "warp2/models/tests/test_model_analysis.py": {
+  "part": 3
+ },
+ "warp2/models/tests/test_patience.py": {
+  "part": 4
+ },
+ "warp2/models/tests/test_roster.py": {
+  "part": 3
+ },
+ "warp2/models/tests/test_served_name.py": {
+  "part": 2
+ },
+ "warp2/models/tests/test_sizing.py": {
+  "part": 5
+ },
+ "warp2/models/tests/test_the_wait_comes_back_down_to_what_worked.py": {
+  "part": 5
+ },
+ "warp2/models/tests/test_wheel_and_backends.py": {
+  "part": 3
+ },
+ "warp2/models/tests/test_worker.py": {
+  "part": 9
+ },
+ "warp2/number_mine/tests/test_the_number_mine_keeps_rows_and_reads_that_cost_half_or_less.py": {
+  "part": 10
+ },
+ "warp2/numbers/tests/__init__.py": {
+  "header": 5
+ },
+ "warp2/parts/tests/test_blame.py": {
+  "part": 4
+ },
+ "warp2/parts/tests/test_break_down.py": {
+  "part": 5
+ },
+ "warp2/parts/tests/test_fold.py": {
+  "part": 1
+ },
+ "warp2/parts/tests/test_from_siblings.py": {
+  "part": 6
+ },
+ "warp2/parts/tests/test_parts.py": {
+  "part": 7
+ },
+ "warp2/parts/tests/test_reliable_size.py": {
+  "part": 3
+ },
+ "warp2/pieces_book/tests/test_a_source_kept_before_the_move_is_read_here.py": {
+  "part": 2
+ },
+ "warp2/pieces_book/tests/test_the_compiled_walk_keeps_the_same_bytes.py": {
+  "part": 2
+ },
+ "warp2/pieces_book/tests/test_the_pieces_book_gives_files_back.py": {
+  "part": 15
+ },
+ "warp2/pieces_book/tests/test_the_warp_s_turn_of_the_pieces_book.py": {
+  "part": 2
+ },
+ "warp2/progress/tests/test_live_memory_health.py": {
+  "part": 3
+ },
+ "warp2/progress/tests/test_progress_readings.py": {
+  "part": 8
+ },
+ "warp2/progress/tests/test_what_a_thing_learned_costs_is_read_from_the_record.py": {
+  "part": 4
+ },
+ "warp2/projects/tests/test_acting.py": {
+  "part": 4
+ },
+ "warp2/projects/tests/test_adopting_a_project.py": {
+  "part": 2
+ },
+ "warp2/projects/tests/test_what_a_run_did.py": {
+  "part": 2
+ },
+ "warp2/publish/tests/test_a_finished_build_not_yet_sent_puts_the_send_first.py": {
+  "part": 4
+ },
+ "warp2/publish/tests/test_the_source_is_checked_and_sent_by_the_warp.py": {
+  "part": 9
+ },
+ "warp2/publish/tests/test_what_is_public_is_checked_and_sent_by_the_warp.py": {
+  "part": 6
+ },
+ "warp2/record/tests/test_a_lane_says_what_it_is_doing.py": {
+  "part": 2
+ },
+ "warp2/record/tests/test_a_slow_answer_is_not_gone.py": {
+  "part": 5
+ },
+ "warp2/record/tests/test_activity.py": {
+  "part": 2
+ },
+ "warp2/record/tests/test_all_stop.py": {
+  "part": 2
+ },
+ "warp2/record/tests/test_an_answered_child_exits_before_the_next_turn.py": {
+  "part": 8
+ },
+ "warp2/record/tests/test_an_unkept_answer_is_the_step_s_error.py": {
+  "part": 2
+ },
+ "warp2/record/tests/test_bounds.py": {
+  "part": 6
+ },
+ "warp2/record/tests/test_bytecode.py": {
+  "part": 3
+ },
+ "warp2/record/tests/test_cascade.py": {
+  "part": 7
+ },
+ "warp2/record/tests/test_chain.py": {
+  "part": 8
+ },
+ "warp2/record/tests/test_children.py": {
+  "part": 12
+ },
+ "warp2/record/tests/test_deadline.py": {
+  "part": 5
+ },
+ "warp2/record/tests/test_evidence.py": {
+  "part": 8
+ },
+ "warp2/record/tests/test_guards.py": {
+  "part": 3
+ },
+ "warp2/record/tests/test_journal.py": {
+  "part": 10
+ },
+ "warp2/record/tests/test_locks.py": {
+  "part": 4
+ },
+ "warp2/record/tests/test_old_evidence_files_are_taken_out_only_when_proved.py": {
+  "part": 4
+ },
+ "warp2/record/tests/test_pathway.py": {
+  "part": 18
+ },
+ "warp2/record/tests/test_processes.py": {
+  "part": 4
+ },
+ "warp2/record/tests/test_receipts_and_resume.py": {
+  "part": 12
+ },
+ "warp2/record/tests/test_reset.py": {
+  "part": 1
+ },
+ "warp2/record/tests/test_retention.py": {
+  "part": 1
+ },
+ "warp2/record/tests/test_sandbox.py": {
+  "part": 5
+ },
+ "warp2/record/tests/test_slice.py": {
+  "part": 7
+ },
+ "warp2/record/tests/test_slow_is_not_frozen.py": {
+  "part": 12
+ },
+ "warp2/record/tests/test_stamp.py": {
+  "part": 8
+ },
+ "warp2/record/tests/test_stop.py": {
+  "part": 5
+ },
+ "warp2/record/tests/test_supervisor.py": {
+  "part": 16
+ },
+ "warp2/record/tests/test_the_gate_has_the_card_alone.py": {
+  "part": 1
+ },
+ "warp2/record/tests/test_the_warps_own_work_runs_while_it_works.py": {
+  "part": 17
+ },
+ "warp2/record/tests/test_util.py": {
+  "part": 7
+ },
+ "warp2/record/tests/test_writes.py": {
+  "part": 4
+ },
+ "warp2/refine/tests/test_built.py": {
+  "part": 4
+ },
+ "warp2/refine/tests/test_pages_are_read_by_adding_counts.py": {
+  "part": 2
+ },
+ "warp2/refine/tests/test_refine.py": {
+  "part": 13
+ },
+ "warp2/refine/tests/test_state_files_written_whole.py": {
+  "part": 2
+ },
+ "warp2/research/tests/test_a_decision_point_that_lags_is_a_weak_spot.py": {
+  "part": 1
+ },
+ "warp2/research/tests/test_a_paper_is_kept_whole_or_says_where_it_is.py": {
+  "part": 5
+ },
+ "warp2/research/tests/test_alternatives_research.py": {
+  "part": 2
+ },
+ "warp2/research/tests/test_carried_research.py": {
+  "part": 2
+ },
+ "warp2/research/tests/test_governor.py": {
+  "part": 8
+ },
+ "warp2/research/tests/test_kg_research_expansion.py": {
+  "part": 1
+ },
+ "warp2/research/tests/test_looking_things_up.py": {
+  "part": 3
+ },
+ "warp2/research/tests/test_models_say_how_far_research_can_be_relied_on.py": {
+  "part": 2
+ },
+ "warp2/research/tests/test_open_needs_are_read_from_the_needs_alone.py": {
+  "part": 1
+ },
+ "warp2/research/tests/test_papers.py": {
+  "part": 2
+ },
+ "warp2/research/tests/test_papers_are_fetched_outside_the_turn.py": {
+  "part": 2
+ },
+ "warp2/research/tests/test_reading_when_stuck_or_free.py": {
+  "part": 1
+ },
+ "warp2/research/tests/test_sources.py": {
+  "part": 3
+ },
+ "warp2/research/tests/test_the_most_on_topic_sources_are_kept.py": {
+  "part": 2
+ },
+ "warp2/room/tests/test_a_free_of_nought_says_if_it_was_read.py": {
+  "part": 2
+ },
+ "warp2/room/tests/test_a_job_keeps_its_slot_until_it_has_started.py": {
+  "part": 7
+ },
+ "warp2/room/tests/test_a_long_lived_process_moves_its_own_fence.py": {
+  "part": 9
+ },
+ "warp2/room/tests/test_a_process_short_of_room_gives_its_own_back_first.py": {
+  "part": 5
+ },
+ "warp2/room/tests/test_a_refusal_keeps_the_look_that_refused_it.py": {
+  "part": 2
+ },
+ "warp2/room/tests/test_a_step_that_sizes_itself_is_never_refused_for_room.py": {
+  "part": 2
+ },
+ "warp2/room/tests/test_a_stopped_job_holding_more_than_is_free_is_ended.py": {
+  "part": 6
+ },
+ "warp2/room/tests/test_a_stopped_job_is_ended_for_short_only_when_it_took_the_shortfall.py": {
+  "part": 5
+ },
+ "warp2/room/tests/test_a_wait_says_what_it_took_back.py": {
+  "part": 1
+ },
+ "warp2/room/tests/test_an_ended_odd_job_says_how_and_where.py": {
+  "part": 5
+ },
+ "warp2/room/tests/test_an_odd_job_that_grows_after_its_stop_is_ended.py": {
+  "part": 7
+ },
+ "warp2/room/tests/test_each_step_is_fitted_to_the_room_the_machine_has.py": {
+  "part": 9
+ },
+ "warp2/room/tests/test_every_odd_job_look_has_its_reason.py": {
+  "part": 1
+ },
+ "warp2/room/tests/test_helpers_are_only_as_many_as_fit_in_free_memory.py": {
+  "part": 3
+ },
+ "warp2/room/tests/test_look_identity_keeps_build_and_place.py": {
+  "header": 1
+ },
+ "warp2/room/tests/test_odd_job_child_voice_takes_print_options.py": {
+  "header": 5,
+  "part": 3
+ },
+ "warp2/room/tests/test_odd_job_stop_does_not_guess_memory.py": {
+  "header": 5,
+  "part": 4
+ },
+ "warp2/room/tests/test_odd_jobs_are_done_in_memory_that_is_free.py": {
+  "part": 9
+ },
+ "warp2/room/tests/test_side_jobs_do_not_forget_unreadable_state.py": {
+  "header": 5
+ },
+ "warp2/room/tests/test_side_steps_that_waited_too_long_are_done_as_odd_jobs.py": {
+  "part": 25
+ },
+ "warp2/room/tests/test_the_first_upgraded_tensor_is_read_back_by_a_fresh_process.py": {
+  "part": 5
+ },
+ "warp2/room/tests/test_the_old_vault_goes_into_the_kg_file_by_file.py": {
+  "part": 6
+ },
+ "warp2/room/tests/test_the_room_fits_the_work_instead_of_waiting_for_it.py": {
+  "part": 3
+ },
+ "warp2/room/tests/test_the_transfer_stands_aside_when_it_can_do_no_more.py": {
+  "part": 8
+ },
+ "warp2/room/tests/test_the_warp_adapts_to_what_it_has.py": {
+  "part": 3
+ },
+ "warp2/room/tests/test_the_window_goes_first_and_the_work_stands_behind.py": {
+  "part": 7
+ },
+ "warp2/room/tests/test_what_is_held_is_let_go_the_moment_memory_is_short.py": {
+  "part": 12
+ },
+ "warp2/seed/tests/test_the_seed_carries_the_whole_eye_and_public_kg.py": {
+  "part": 1
+ },
+ "warp2/seed/tests/test_the_warp_grows_its_own_seed.py": {
+  "part": 6
+ },
+ "warp2/seed/tests/test_warp3_has_its_own_seed_folder.py": {
+  "part": 5
+ },
+ "warp2/share/tests/test_reaching_the_mark_does_not_eat_the_turn.py": {
+  "part": 10
+ },
+ "warp2/store/small_kg/tests/test_a_question_naming_both_ends_reads_the_smaller.py": {
+  "part": 1
+ },
+ "warp2/store/small_kg/tests/test_ended_since_fold_is_not_rebuilt_each_step.py": {
+  "part": 1
+ },
+ "warp2/store/small_kg/tests/test_the_kg_is_the_dehydrated_tag_one.py": {
+  "part": 1
+ },
+ "warp2/store/small_kg/tests/test_the_kg_opens_when_book_page_files_are_freed.py": {
+  "part": 2
+ },
+ "warp2/store/tests/test_a_model_works_from_its_dashboard.py": {
+  "part": 5
+ },
+ "warp2/store/tests/test_a_term_s_things_stop_past_most.py": {
+  "part": 1
+ },
+ "warp2/store/tests/test_carry.py": {
+  "part": 9
+ },
+ "warp2/store/tests/test_composite_code.py": {
+  "part": 5
+ },
+ "warp2/store/tests/test_confidence_is_measured_and_judged_by_many.py": {
+  "part": 7
+ },
+ "warp2/store/tests/test_confidence_is_tested_against_reality.py": {
+  "part": 5
+ },
+ "warp2/store/tests/test_context.py": {
+  "part": 5
+ },
+ "warp2/store/tests/test_context_reading.py": {
+  "part": 1
+ },
+ "warp2/store/tests/test_contributions.py": {
+  "part": 9
+ },
+ "warp2/store/tests/test_current_value.py": {
+  "part": 4
+ },
+ "warp2/store/tests/test_formed_input.py": {
+  "part": 1
+ },
+ "warp2/store/tests/test_helped.py": {
+  "part": 2
+ },
+ "warp2/store/tests/test_index.py": {
+  "part": 7
+ },
+ "warp2/store/tests/test_inheriting_the_old_graph.py": {
+  "part": 2
+ },
+ "warp2/store/tests/test_kg_batch_write.py": {
+  "part": 2
+ },
+ "warp2/store/tests/test_logic_web.py": {
+  "part": 5
+ },
+ "warp2/store/tests/test_overgraph.py": {
+  "part": 9
+ },
+ "warp2/store/tests/test_problem_taxonomy.py": {
+  "part": 5
+ },
+ "warp2/store/tests/test_problem_web.py": {
+  "part": 5
+ },
+ "warp2/store/tests/test_procedural.py": {
+  "part": 5
+ },
+ "warp2/store/tests/test_projects.py": {
+  "part": 1
+ },
+ "warp2/store/tests/test_questions.py": {
+  "part": 2
+ },
+ "warp2/store/tests/test_raw_captures_are_dehydrated_into_the_kg.py": {
+  "part": 5
+ },
+ "warp2/store/tests/test_repeated_tag.py": {
+  "part": 5
+ },
+ "warp2/store/tests/test_store.py": {
+  "part": 8
+ },
+ "warp2/store/tests/test_tagnet.py": {
+  "part": 2
+ },
+ "warp2/store/tests/test_the_cookbook.py": {
+  "part": 1
+ },
+ "warp2/store/tests/test_the_judges_verdict_reaches_the_grade.py": {
+  "part": 5
+ },
+ "warp2/store/tests/test_the_learned_measure.py": {
+  "part": 2
+ },
+ "warp2/store/tests/test_the_notes_turn_ends_with_its_clock.py": {
+  "part": 1
+ },
+ "warp2/store/tests/test_the_notes_turn_says_where_its_time_went.py": {
+  "part": 1
+ },
+ "warp2/store/tests/test_the_peak_is_read_whatever_else_touched_the_windows_calls.py": {
+  "part": 1
+ },
+ "warp2/store/tests/test_the_upkeep_checks_the_kg_for_things_not_dehydrated.py": {
+  "part": 8
+ },
+ "warp2/store/tests/test_the_warp_builds_its_own_layers.py": {
+  "part": 8
+ },
+ "warp2/store/tests/test_the_webs.py": {
+  "part": 2
+ },
+ "warp2/store/tests/test_what_may_be_retired_and_what_never_may.py": {
+  "part": 6
+ },
+ "warp2/store/tests/test_when_nobody_said_what_it_is_for.py": {
+  "part": 1
+ },
+ "warp2/sweep/tests/test_the_judging_keeps_up.py": {
+  "part": 11
+ },
+ "warp2/tags/dehydrated/tests/test_a_form_four_segment_lives_in_its_own_file.py": {
+  "part": 2
+ },
+ "warp2/tags/dehydrated/tests/test_a_process_holds_the_lanes_book_once.py": {
+  "part": 3
+ },
+ "warp2/tags/dehydrated/tests/test_a_set_is_kept_as_its_offset_from_zipf_against_a_floating_corpus.py": {
+  "part": 7
+ },
+ "warp2/tags/dehydrated/tests/test_the_live_segment_is_written_small_as_each_line_goes_in.py": {
+  "part": 6
+ },
+ "warp2/tags/media/tests/test_a_picture_is_kept_small_as_it_is_first_opened.py": {
+  "part": 2
+ },
+ "warp2/tags/media/tests/test_a_picture_is_read_straight_from_its_pixels.py": {
+  "part": 1
+ },
+ "warp2/tags/media/tests/test_moved_pictures_are_still_found.py": {
+  "part": 3
+ },
+ "warp2/tags/media/tests/test_sound_and_video_are_kept_small.py": {
+  "part": 10
+ },
+ "warp2/tags/sentences/tests/test_the_sentence_parts_are_found_not_declared.py": {
+  "part": 4
+ },
+ "warp2/tags/structure/tests/test_the_eye_learns_the_dehydrated_form.py": {
+  "part": 1
+ },
+ "warp2/tags/structure/tests/test_the_ways_are_weighed_and_a_thing_is_its_parts.py": {
+  "part": 4
+ },
+ "warp2/tags/tests/test_a_write_reads_its_things_tags_only_when_a_rule_asks.py": {
+  "part": 1
+ },
+ "warp2/tags/tests/test_an_unusable_proposal_keeps_its_answer.py": {
+  "part": 1
+ },
+ "warp2/tags/tests/test_grounding.py": {
+  "part": 2
+ },
+ "warp2/tags/tests/test_tags.py": {
+  "part": 3
+ },
+ "warp2/tags/tests/test_the_warp_looks_for_what_needs_dehydrating_and_tags.py": {
+  "part": 1
+ },
+ "warp2/tests/test_a_stack_dump_is_not_a_sign_of_life.py": {
+  "part": 1
+ },
+ "warp2/tests/test_failed_pytest_reports_are_retained.py": {
+  "part": 1
+ },
+ "warp2/tests/test_the_entry_surface.py": {
+  "part": 10
+ },
+ "warp2/tests/test_the_tree_keeps_its_discipline.py": {
+  "part": 2
+ },
+ "warp2/tests/test_the_window.py": {
+  "part": 2
+ },
+ "warp2/tests/test_the_wiring_holds.py": {
+  "part": 13
+ },
+ "warp2/train/tests/test_a_round_is_judged_job_by_job_and_stops_when_it_stops_learning.py": {
+  "part": 1
+ },
+ "warp2/train/tests/test_all_modalities.py": {
+  "part": 1
+ },
+ "warp2/train/tests/test_arm.py": {
+  "part": 1
+ },
+ "warp2/train/tests/test_block_analyzer.py": {
+  "part": 4
+ },
+ "warp2/train/tests/test_block_sides.py": {
+  "part": 8
+ },
+ "warp2/train/tests/test_blocks_are_read_from_the_end.py": {
+  "part": 2
+ },
+ "warp2/train/tests/test_candidate_check.py": {
+  "part": 5
+ },
+ "warp2/train/tests/test_closeness.py": {
+  "part": 1
+ },
+ "warp2/train/tests/test_code_front.py": {
+  "part": 6
+ },
+ "warp2/train/tests/test_competence.py": {
+  "part": 3
+ },
+ "warp2/train/tests/test_composite_skills.py": {
+  "part": 3
+ },
+ "warp2/train/tests/test_cycle.py": {
+  "part": 9
+ },
+ "warp2/train/tests/test_dataset_curator.py": {
+  "part": 1
+ },
+ "warp2/train/tests/test_g_means_finds_how_many_groups_the_items_hold.py": {
+  "part": 9
+ },
+ "warp2/train/tests/test_geometric_k_means_gives_plain_k_means_answer_with_fewer_distances.py": {
+  "part": 4
+ },
+ "warp2/train/tests/test_held_out.py": {
+  "part": 6
+ },
+ "warp2/train/tests/test_honest_round_reports.py": {
+  "part": 3
+ },
+ "warp2/train/tests/test_image_focus.py": {
+  "part": 5
+ },
+ "warp2/train/tests/test_kg_training_blocks.py": {
+  "part": 1
+ },
+ "warp2/train/tests/test_lost_rounds.py": {
+  "part": 7
+ },
+ "warp2/train/tests/test_mistakes.py": {
+  "part": 1
+ },
+ "warp2/train/tests/test_outputs.py": {
+  "part": 12
+ },
+ "warp2/train/tests/test_part_examples.py": {
+  "part": 1
+ },
+ "warp2/train/tests/test_practice_block_says_round.py": {
+  "part": 6
+ },
+ "warp2/train/tests/test_ranks.py": {
+  "part": 3
+ },
+ "warp2/train/tests/test_readers_look_only_at_kept_pictures.py": {
+  "part": 5
+ },
+ "warp2/train/tests/test_readers_stop_when_the_turn_ends.py": {
+  "part": 5
+ },
+ "warp2/train/tests/test_reasoning_jobs.py": {
+  "part": 1
+ },
+ "warp2/train/tests/test_repair.py": {
+  "part": 1
+ },
+ "warp2/train/tests/test_skill_discovery.py": {
+  "part": 6
+ },
+ "warp2/train/tests/test_synthetic_inflator.py": {
+  "part": 1
+ },
+ "warp2/train/tests/test_the_skill_bible.py": {
+  "part": 23
+ },
+ "warp2/train/tests/test_the_weigher_checks_memory_between_readings.py": {
+  "part": 1
+ },
+ "warp2/train/tests/test_train.py": {
+  "part": 22
+ },
+ "warp2/train/tests/test_trainer_teaches_all.py": {
+  "part": 11
+ },
+ "warp2/train/tests/test_training_blocks.py": {
+  "part": 3
+ },
+ "warp2/train/tests/test_training_data_honest.py": {
+  "part": 5
+ },
+ "warp2/train/tests/test_training_stopped_part_way_keeps_what_it_did.py": {
+  "part": 2
+ },
+ "warp2/train/tests/test_universal_block.py": {
+  "part": 1
+ },
+ "warp2/train/tests/test_unjudged_picture_is_not_called_unverified.py": {
+  "part": 3
+ },
+ "warp2/train/tests/test_weigher.py": {
+  "part": 15
+ },
+ "warp2/train/tests/test_weighted_training.py": {
+  "part": 13
+ },
+ "warp2/train/tests/test_weights.py": {
+  "part": 1
+ },
+ "warp2/train/tests/test_worst_first.py": {
+  "part": 5
+ },
+ "warp2/ui/tests/test_kg_tab.py": {
+  "part": 2
+ },
+ "warp2/ui/tests/test_problem_web_ui.py": {
+  "part": 2
+ },
+ "warp2/ui/tests/test_restarts.py": {
+  "part": 2
+ },
+ "warp2/ui/tests/test_snapshot_shows_blocks_small.py": {
+  "part": 2
+ },
+ "warp2/ui/tests/test_ui.py": {
+  "part": 5
+ },
+ "warp2/vault/mined/tests/test_every_save_and_bringing_back_adds_to_the_vault.py": {
+  "part": 15
+ },
+ "warp2/vault/tests/test_capture.py": {
+  "part": 1
+ },
+ "warp2/vault/tests/test_legacy_ledger.py": {
+  "part": 2
+ },
+ "warp2/vault/tests/test_recovering_a_packed_project.py": {
+  "part": 3
+ },
+ "warp2/vault/tests/test_vault.py": {
+  "part": 12
+ },
+ "warp2/webs/connect/tests/test_the_web_connects_by_separate_sources.py": {
+  "part": 7
+ },
+ "warp2/webs/tests/test_a_catch_up_names_its_slow_part.py": {
+  "part": 1
+ },
+ "warp2/webs/tests/test_an_oracle_line_carries_the_house_attempt_id.py": {
+  "part": 23
+ },
+ "warp2/webs/tests/test_oracle_answers.py": {
+  "part": 3
+ },
+ "warp2/webs/tests/test_the_oracle_keeps_who_was_asked.py": {
+  "part": 1
+ },
+ "warp2/webs/tests/test_the_practice_web.py": {
+  "part": 4
+ },
+ "warp2/webs/tests/test_web_note_in_turns.py": {
+  "part": 4
+ },
+ "warp2/webs/tests/test_web_tags_match_fast.py": {
+  "part": 2
+ },
+ "warp2/webs/tests/test_webs_turn_times_each_part.py": {
+  "part": 1
+ },
+ "warp2/wise_men/tests/test_a_silent_answer_says_why.py": {
+  "part": 2
+ },
+ "warp2/wise_men/tests/test_a_vote_keeps_its_house_request_id.py": {
+  "part": 8
+ },
+ "warp2/wise_men/tests/test_a_vote_says_how_its_answer_was_heard.py": {
+  "part": 8
+ },
+ "warp2/wise_men/tests/test_the_panel_counts_only_when_it_votes.py": {
+  "part": 4
+ },
+ "warp2/wise_men/tests/test_the_wise_men_read_correct_by_chance.py": {
+  "part": 9
+ },
+ "warp2/wise_men/tests/test_wise_men.py": {
+  "part": 4
+ },
+ "warp2/work/side/tests/test_a_behind_step_goes_first_once_a_round.py": {
+  "part": 1
+ },
+ "warp2/work/side/tests/test_a_clip_is_taught_from_its_small_form_the_first_time_too.py": {
+  "part": 8
+ },
+ "warp2/work/side/tests/test_a_held_clip_is_read_to_measure_only.py": {
+  "part": 13
+ },
+ "warp2/work/side/tests/test_a_judge_is_asked_only_what_it_can_read.py": {
+  "part": 6
+ },
+ "warp2/work/side/tests/test_a_judged_failure_is_acted_on.py": {
+  "part": 16
+ },
+ "warp2/work/side/tests/test_a_judges_note_asked_after_the_turn_is_owed.py": {
+  "part": 4
+ },
+ "warp2/work/side/tests/test_a_lesson_with_nothing_to_learn_says_so.py": {
+  "part": 6
+ },
+ "warp2/work/side/tests/test_a_name_ask_keeps_its_receipt.py": {
+  "part": 8
+ },
+ "warp2/work/side/tests/test_a_raw_concept_the_master_used_is_learned_again.py": {
+  "part": 2
+ },
+ "warp2/work/side/tests/test_a_reload_does_not_wait_out_a_round.py": {
+  "part": 3
+ },
+ "warp2/work/side/tests/test_a_round_takes_what_was_asked_between_its_steps.py": {
+  "part": 1
+ },
+ "warp2/work/side/tests/test_a_round_turn_is_once.py": {
+  "part": 4
+ },
+ "warp2/work/side/tests/test_a_step_fallen_behind_goes_next.py": {
+  "part": 1
+ },
+ "warp2/work/side/tests/test_a_steps_turn_fits_one_unit_of_its_work.py": {
+  "part": 2
+ },
+ "warp2/work/side/tests/test_a_turn_is_not_a_chunk.py": {
+  "part": 7
+ },
+ "warp2/work/side/tests/test_a_turn_refused_for_room_is_given_back.py": {
+  "part": 4
+ },
+ "warp2/work/side/tests/test_asked_child.py": {
+  "part": 6
+ },
+ "warp2/work/side/tests/test_asked_images.py": {
+  "part": 1
+ },
+ "warp2/work/side/tests/test_behind_is_weighed_against_waiting.py": {
+  "part": 7
+ },
+ "warp2/work/side/tests/test_behind_steps_take_every_other_slot.py": {
+  "part": 1
+ },
+ "warp2/work/side/tests/test_blender_frames_are_routed_bent_and_clean.py": {
+  "part": 10
+ },
+ "warp2/work/side/tests/test_blender_step.py": {
+  "part": 3
+ },
+ "warp2/work/side/tests/test_block_teaching_runs_in_a_child.py": {
+  "part": 10
+ },
+ "warp2/work/side/tests/test_coded_games_turn.py": {
+  "part": 12
+ },
+ "warp2/work/side/tests/test_completed_cascade_observations.py": {
+  "part": 6
+ },
+ "warp2/work/side/tests/test_concept_datasets.py": {
+  "part": 4
+ },
+ "warp2/work/side/tests/test_depth_checkpoint_imports_without_projects_path.py": {
+  "header": 3
+ },
+ "warp2/work/side/tests/test_depth_lessons.py": {
+  "part": 12
+ },
+ "warp2/work/side/tests/test_depth_lessons_run_in_a_child.py": {
+  "part": 1
+ },
+ "warp2/work/side/tests/test_depth_receipt_names_the_eye_home.py": {
+  "header": 1,
+  "part": 3
+ },
+ "warp2/work/side/tests/test_depth_reteaches_by_error.py": {
+  "part": 9
+ },
+ "warp2/work/side/tests/test_each_judge_heard_leaves_a_receipt.py": {
+  "part": 13
+ },
+ "warp2/work/side/tests/test_every_new_turn_is_judged_by_a_model_in_its_turn.py": {
+  "part": 6
+ },
+ "warp2/work/side/tests/test_every_proof_check_trains.py": {
+  "part": 1
+ },
+ "warp2/work/side/tests/test_eye_needs_and_names.py": {
+  "part": 13
+ },
+ "warp2/work/side/tests/test_eye_step.py": {
+  "part": 3
+ },
+ "warp2/work/side/tests/test_math_step.py": {
+  "part": 3
+ },
+ "warp2/work/side/tests/test_one_frame_against_one_frame.py": {
+  "part": 1
+ },
+ "warp2/work/side/tests/test_one_frame_is_not_pooled.py": {
+  "part": 1
+ },
+ "warp2/work/side/tests/test_one_verdict_concepts_are_reported_apart.py": {
+  "part": 2
+ },
+ "warp2/work/side/tests/test_pair_memory_boundaries.py": {
+  "part": 12
+ },
+ "warp2/work/side/tests/test_pass_evidence.py": {
+  "part": 4
+ },
+ "warp2/work/side/tests/test_picture_needs.py": {
+  "part": 2
+ },
+ "warp2/work/side/tests/test_picture_pull.py": {
+  "part": 6
+ },
+ "warp2/work/side/tests/test_picture_receipt_geometry.py": {
+  "part": 3
+ },
+ "warp2/work/side/tests/test_picture_steps_run_in_a_child.py": {
+  "part": 14
+ },
+ "warp2/work/side/tests/test_practice_runs_the_eye_in_a_child.py": {
+  "part": 2
+ },
+ "warp2/work/side/tests/test_raw_capture_backlog_step.py": {
+  "part": 4
+ },
+ "warp2/work/side/tests/test_raw_concepts_are_learned_in_the_dehydrated_form.py": {
+  "part": 6
+ },
+ "warp2/work/side/tests/test_reading_concept_names_lets_the_eye_go.py": {
+  "part": 4
+ },
+ "warp2/work/side/tests/test_room_refusal_survives_restart.py": {
+  "header": 5
+ },
+ "warp2/work/side/tests/test_runtime_repairs.py": {
+  "part": 6
+ },
+ "warp2/work/side/tests/test_side_turns.py": {
+  "part": 6
+ },
+ "warp2/work/side/tests/test_size_that_fits.py": {
+  "part": 3
+ },
+ "warp2/work/side/tests/test_skills_are_honest.py": {
+  "part": 3
+ },
+ "warp2/work/side/tests/test_sound_and_video_lessons.py": {
+  "part": 4
+ },
+ "warp2/work/side/tests/test_tags_are_repaired_by_the_judge_for_the_newest_and_in_depth_for_the_rest.py": {
+  "part": 6
+ },
+ "warp2/work/side/tests/test_the_chat_turn_runs_in_a_child.py": {
+  "part": 1
+ },
+ "warp2/work/side/tests/test_the_code_turn_finds_writes_and_rewrites.py": {
+  "part": 12
+ },
+ "warp2/work/side/tests/test_the_eye_is_scored_on_held_out_pieces.py": {
+  "part": 2
+ },
+ "warp2/work/side/tests/test_the_eye_is_taught_to_say_the_whole_answer.py": {
+  "part": 8
+ },
+ "warp2/work/side/tests/test_the_eye_turn_is_its_share.py": {
+  "part": 5
+ },
+ "warp2/work/side/tests/test_the_eye_turn_runs_in_a_child.py": {
+  "part": 1
+ },
+ "warp2/work/side/tests/test_the_eye_turn_says_the_master_use_debt.py": {
+  "part": 2
+ },
+ "warp2/work/side/tests/test_the_front_list_shares_its_turns.py": {
+  "part": 4
+ },
+ "warp2/work/side/tests/test_the_notes_compete_to_stand.py": {
+  "part": 4
+ },
+ "warp2/work/side/tests/test_the_notes_panel_is_heard_one_judge_a_turn.py": {
+  "part": 8
+ },
+ "warp2/work/side/tests/test_the_put_down_is_on_the_line.py": {
+  "part": 10
+ },
+ "warp2/work/side/tests/test_the_sweep_says_each_parts_seconds.py": {
+  "part": 4
+ },
+ "warp2/work/side/tests/test_the_turn_given_is_on_the_line.py": {
+  "part": 5
+ },
+ "warp2/work/side/tests/test_the_warp_keeps_its_kg_small.py": {
+  "part": 1
+ },
+ "warp2/work/side/tests/test_the_warp_mines_the_lab.py": {
+  "part": 11
+ },
+ "warp2/work/side/tests/test_true_image_choice.py": {
+  "part": 3
+ },
+ "warp2/work/side/tests/test_true_image_lessons.py": {
+  "part": 27
+ },
+ "warp2/work/tests/test_a_runner_short_of_its_own_memory_starts_fresh.py": {
+  "part": 13
+ },
+ "warp2/work/tests/test_a_session_ended_by_os_error_keeps_the_host.py": {
+  "part": 2
+ },
+ "warp2/work/tests/test_a_sitting_stopped_from_outside_is_listed.py": {
+  "part": 1
+ },
+ "warp2/work/tests/test_a_step_is_spaced_by_what_it_costs_now.py": {
+  "part": 1
+ },
+ "warp2/work/tests/test_an_open_names_its_runner_and_its_gate.py": {
+  "part": 2
+ },
+ "warp2/work/tests/test_asked_goes_first.py": {
+  "part": 11
+ },
+ "warp2/work/tests/test_cadence.py": {
+  "part": 1
+ },
+ "warp2/work/tests/test_card_beat.py": {
+  "part": 1
+ },
+ "warp2/work/tests/test_cellular_healing.py": {
+  "part": 5
+ },
+ "warp2/work/tests/test_gpu_cache.py": {
+  "part": 1
+ },
+ "warp2/work/tests/test_gui_conversational_evolution.py": {
+  "part": 3
+ },
+ "warp2/work/tests/test_hands.py": {
+  "part": 3
+ },
+ "warp2/work/tests/test_lanes.py": {
+  "part": 10
+ },
+ "warp2/work/tests/test_loop.py": {
+  "part": 15
+ },
+ "warp2/work/tests/test_participants.py": {
+  "part": 3
+ },
+ "warp2/work/tests/test_patch.py": {
+  "part": 4
+ },
+ "warp2/work/tests/test_paused_training_is_not_planned.py": {
+  "part": 1
+ },
+ "warp2/work/tests/test_queue.py": {
+  "part": 5
+ },
+ "warp2/work/tests/test_session.py": {
+  "part": 1
+ },
+ "warp2/work/tests/test_settled.py": {
+  "part": 1
+ },
+ "warp2/work/tests/test_skill_practice.py": {
+  "part": 3
+ },
+ "warp2/work/tests/test_sore_point.py": {
+  "part": 11
+ },
+ "warp2/work/tests/test_sources.py": {
+  "part": 16
+ },
+ "warp2/work/tests/test_the_queue_reads_its_states_from_columns.py": {
+  "part": 1
+ },
+ "warp2/work/tests/test_the_warp_leaves_room_for_the_machine.py": {
+  "part": 9
+ },
+ "warp2/work/tests/test_truth.py": {
+  "part": 2
+ },
+ "warp2/work/tests/test_usefulness.py": {
+  "part": 4
+ },
+ "warp2/work/tests/test_warp_tasks.py": {
+  "part": 4
+ }
+}

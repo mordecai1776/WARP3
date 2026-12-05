@@ -48,7 +48,10 @@ def _pytest_module() -> types.ModuleType:
     made = types.ModuleType("pytest")
 
     def fixture(*args, **_kinds):
+        """Intention: `@pytest.fixture`, with or without () - the function is only marked, so the runner below
+        knows to call it and hand its answer to the tests that name it."""
         def mark(f):
+            """Intention: the mark itself, put on the function and the function handed back unchanged."""
             f._is_fixture = True
             return f
         return mark(args[0]) if args and callable(args[0]) else mark
@@ -57,6 +60,7 @@ def _pytest_module() -> types.ModuleType:
         """Intention: `with pytest.raises(...)`."""
 
         def __init__(self, expected) -> None:
+            """Intention: the kind of error the block is meant to raise."""
             self.expected = expected
 
         def __enter__(self):
@@ -78,8 +82,10 @@ def _pytest_module() -> types.ModuleType:
         says why, the way pytest would. Met 2026-11-30: a file the stand-in could not even read because it asks
         for this at import time."""
         def mark(f):
+            """Intention: the test as it was when the condition does not hold; else one that only says it was skipped."""
             if condition:
                 def skipped(*_a, **_k):
+                    """Intention: stands in for the test and raises the skip, with the reason given."""
                     raise Skipped(reason or "skipif")
                 skipped.__name__ = getattr(f, "__name__", "skipped")
                 skipped.__doc__ = getattr(f, "__doc__", None)
@@ -91,14 +97,18 @@ def _pytest_module() -> types.ModuleType:
         """Intention: `== pytest.approx(x)` - near enough, by the same relative nearness pytest uses."""
 
         def __init__(self, about, rel=None, abs=None) -> None:
+            """Intention: the value to be near, and how near counts (relative and absolute), as pytest takes them."""
             self.about, self.rel, self.near = about, rel, abs
 
         def _close(self, mine, theirs) -> bool:
+            """Intention: whether two numbers are near enough - pytest's own rule and its own two nearnesses when
+            none is given."""
             near = self.near if self.near is not None else 1e-12
             rel = self.rel if self.rel is not None else 1e-6
             return abs(float(mine) - float(theirs)) <= max(near, rel * abs(float(theirs)))
 
         def __eq__(self, other) -> bool:
+            """Intention: `==` against a number, a list or a dict of numbers - each one near its own."""
             if isinstance(self.about, (list, tuple)):
                 return (len(other) == len(self.about)
                         and all(self._close(a, b) for a, b in zip(other, self.about)))
@@ -108,6 +118,7 @@ def _pytest_module() -> types.ModuleType:
             return self._close(other, self.about)
 
         def __repr__(self) -> str:
+            """Intention: how it reads in a failed assert, so the failure says what was expected."""
             return f"approx({self.about!r})"
 
     made.fixture = fixture
@@ -140,6 +151,8 @@ def _parametrize(names, values, **_kinds):
     wanted = [n.strip() for n in names.split(",")] if isinstance(names, str) else list(names)
 
     def mark(f):
+        """Intention: every set of values kept on the test, each as {name: value}; sets from a mark put on
+        before this one stay after them."""
         sets = [v if isinstance(v, (list, tuple)) else (v,) for v in values]
         f._sets = [dict(zip(wanted, one)) for one in sets] + list(getattr(f, "_sets", []))
         return f
@@ -160,6 +173,8 @@ class _Marks:
     mark nobody taught the stand-in cannot stop a file from being read."""
 
     def __init__(self, skipif) -> None:
+        """Intention: the two marks that change how a test runs - skipif and parametrize; every other mark is
+        answered by __getattr__."""
         self.skipif = skipif
         self.parametrize = _parametrize
 

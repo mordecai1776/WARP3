@@ -60125,3 +60125,32 @@ Also found on the way: memory is why work is not getting done. Odd jobs were sto
 - A build's files are sent as they lie at that moment; another builder's half-written file goes with them if it passes the checks.
 
 **Needs:** the warp reloads itself.
+
+## 2661. Every part says why it is there: counted over the whole tree, and nothing new may be added without its note - 2026-12-04 (Claude, chat session)
+
+**Andrew's words:** (2026-12-04 22:32) "We need to make sure every part on GitHub has a not for reason and the code is commented." Project rule: "Intention notes of what a part of the code is meant to do and why it is there ... will be on every part of the code ... Each file will also have a header".
+
+**Found (measured over every .py file that goes to GitHub: 3,200 files, about 28,400 classes and functions).**
+- The warp's own code (`warp2/`, `bench/`, `run_tests.py`): 18 functions had no note, 3 files had no whole header. Fixed here; it now has nothing missing.
+- Tests: 890 files have something missing - 4,507 functions with no note and 416 header fields.
+- Older projects' code (`projects/`): 287 files - 1,297 functions with no note and 484 header fields. Most are in `adaptive_layers_by_attention` (377), `uhe` (223), `single_point_of_truth` (174), `behemoth_eye` (104), `miniapex` (75).
+- Found games (`projects/game_builder/found/`, 14 files): other people's code, kept as found, with where each came from and its licence in `found/sources/`. 173 functions with no note; one file is Python 2 and cannot be read. These are not ours to annotate.
+- The public repository (`mordecai1776/Warp`) holds no loose code: JSON, packed knowledge and the seed.
+
+**What changed.**
+- New `warp2/builders/notes.py`: reads every .py file of the tree and counts, by file, header fields missing (Pathway, Used by, Uses, Description, User intention), classes and functions with no note (a docstring, a comment just above, or a comment as the first line inside), and files Python cannot read. `python -m warp2.builders.notes --rebase` writes the baseline.
+- New `design/plans/notes_baseline.json`: what is missing today, by file.
+- New `design/tests/test_every_new_part_has_a_note.py` (4 tests, in CHECK_FIXES): no file may have more missing than its baseline, and a new file may have none.
+- Notes written: `bench/vm_tests.py` (11), `bench/layers_of_kept_media_bench.py`, `bench/ratio_tags_bench.py`, `bench/repeats_in_any_kind_bench.py` (2), `run_tests.py` (3). Headers: `warp2/mines/__init__.py`, `warp2/mines/compression/__init__.py` (both were empty), `warp2/room/odd_job_trace.py` (its Pathway line).
+- Old copies: `archive/2026-12-04_every_part_has_a_note/`.
+
+**Tests.** On the PC, on the tree: the new file and `test_no_new_faults.py` together, 6 passed in 10 s (the tree read takes 8 s).
+
+**Mistakes of mine on the way, fixed before this entry.** The first count said 9 functions of `warp2/` had no note - they had one, above their decorator. It said 3 files could not be read - two only had a byte-order mark. It looked for the header in the first 80 lines - one header is longer.
+
+**Not done.**
+- The 4,507 test functions and 1,297 project functions with no note, and their headers. A note has to be read out of the code and be true, so this is file-by-file work; the count can only go down from here.
+- The new check is in CHECK_FIXES, not in the start gate.
+- "User intention" in a header needs your own words; where a file has none on record, that field stays missing rather than being made up.
+
+**Needs:** nothing; the warp's own code changed only in notes.

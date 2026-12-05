@@ -188,6 +188,7 @@ def streams_of(book, raw: bytes, entries: int) -> dict:
     out, at, needs = {"web": [], "step": [], "sig": [], "time": []}, 0, {}
 
     def get(place: int) -> tuple:
+        """Intention: one whole number read from the bytes at `place`, seven bits a byte, and the place after it."""
         number = shift = 0
         while True:
             byte = raw[place]
