@@ -3,7 +3,8 @@
 # ============================================================================
 #  Pathway   : WARP3/warp2/work/side/turn_judge.py
 #  Used by   : warp2/work/side/turns.py (ORDER); tests.
-#  Uses      : warp2/work/side/step.py (Step); warp2/train/outputs.py (Outputs - each model's record: what it
+#  Uses      : warp2/work/side/step.py (Step); warp2/publish/sent_builds.py (SentBuilds - what was sent to
+#              GitHub, build by build); warp2/train/outputs.py (Outputs - each model's record: what it
 #              gave, and how it was graded); warp2/record/kept_file.py; (stdlib) json, math, re, pathlib.
 #  Description:
 #    THE JUDGE OF EVERYTHING NEW THE WARP DOES. A warp step of its own. Each turn it reads what has been written to
@@ -31,12 +32,16 @@
 #    TAG REPAIR FOR THE NEWEST (BUILD_LOG 2613): as each line is judged, the things it was about have their tags
 #    repaired (warp2/tags/repair.py) and the verdict is given to the check family of tag types. Older things are
 #    gone over in depth by a step of their own (warp2/work/side/tag_repair.py).
+#    WHAT IS SENT TO GITHUB IS JUDGED TOO (BUILD_LOG 2663): every build a sent record carried is a line of its
+#    own - the build, who built it, and what its build-log entry says it changed and proved
+#    (warp2/publish/sent_builds.py). The verdict goes on the builder's own record, like any doer's.
 #    How many lines a judge is given is the whole root of the room its prompt has, each line cut to the same;
 #    nothing is set here.
 #  User intention (Andrew, 2026-12-04 00:46): "We simply set these kind of results as failures and tack them on
 #    the models recorded and we will have each model take turns playing the role of judged of this kind of
 #    failures. The pass conditions should be improvement or proof best possible on current machine." "We should
 #    make the judge a new warp step that goes over anything new". BUILD_LOG 2609.
+#    (2026-12-04 22:56): "The judge should do the things sent to GitHub as well." BUILD_LOG 2663.
 # ============================================================================
 """The warp step that has one model at a time judge every new turn: improved, best possible, or failed."""
 from __future__ import annotations
@@ -55,12 +60,16 @@ THE_WARP = "the warp"
 # use"): beside the new turns, every part of the KG a model was given for the first time (marked by
 # warp2/store/parts_sent.py) is a line for the judge - whether being given it made that model's work better.
 NEW_VERB = "new to the model"
+# Intention (BUILD_LOG 2663; Andrew 2026-12-04 22:56: "The judge should do the things sent to GitHub as well."):
+# every build a record sent to GitHub carried is a line for the judge - whether what it changed is an improvement.
+SENT_VERB = "sent to github"
 ASKING = """You are the judge of what the warp has just done. Each numbered line is one finished turn: what was done, on what, how it ended, and what came of it.
 For each line give its number and ONE of these, in capitals:
 IMPROVED - the turn made something better, or made something new that is of use.
 BEST POSSIBLE - the turn itself shows proof that this is the best that can be done on this machine.
 FAILED - anything else: it ran and nothing came of it, it was skipped, it asked for nothing, it was turned down, or it broke.
 A line that begins NEW TO is a thing one model was given for the first time, and how the work went with it: judge whether being given it made that model's work better.
+A line that begins SENT TO GITHUB is a build of the warp's own code that was sent out, with what its builder says it changed and what tests prove it: judge whether that is an improvement, by what the line itself shows.
 Then a dash and your reason in a few words. One line for each numbered line. Say nothing else.
 
 %s"""
@@ -182,7 +191,9 @@ class JudgeTurnsStep(Step):
         kept = self.kept()
         if bool(kept.get("held")) or NewTurns(self.shared.state, kept, self.verb).waiting():
             return True
-        return bool(self.new_to_models(1, 1))
+        if self.new_to_models(1, 1):
+            return True
+        return self.sent_waiting(kept)   # BUILD_LOG 2663: a record sent to GitHub that nobody has judged
 
     def body(self) -> dict:
         """Intention: the next judge takes the seat, reads the new turns, and each verdict is written down."""
@@ -205,6 +216,9 @@ class JudgeTurnsStep(Step):
         already = {(one[0], one[2]) for one in waiting if one[1] == NEW_VERB}
         waiting += [one for one in self.new_to_models(max(0, many - len(waiting)), many)
                     if (one[0], one[2]) not in already]
+        # Intention (BUILD_LOG 2663): and every build sent to GitHub since the judging last looked there.
+        sent, sent_at = self.sent_to_github(kept, max(0, many - len(waiting)), many)
+        waiting += sent
         mine = [one for one in waiting if one[0] == judge]
         others = [one for one in waiting if one[0] != judge]
         # Intention (BUILD_LOG 2634; measured 2026-12-04 10:05: the coder was handed 97 lines at once, wrote nothing
@@ -227,6 +241,13 @@ class JudgeTurnsStep(Step):
             verdict, why = verdicts[at]
             if one[1] == NEW_VERB:
                 self.record_new(one, judge, verdict, why)
+            elif one[1] == SENT_VERB:
+                # Intention (BUILD_LOG 2663): on the builder's own record; a build is not a step, so there is no
+                # step to space out - a failed one is said in the thread, by its build and its builder.
+                self.record(one, judge, verdict, why)
+                if verdict == FAILED:
+                    self.shared.tell(f"The judge ({judge}) FAILED something sent to GitHub - {one[2]} by {one[0]}: "
+                                     f"{why or 'no reason given'}")
             else:
                 self.record(one, judge, verdict, why)
                 self.note_for_the_step(one[1], verdict, why, judge)
@@ -244,7 +265,8 @@ class JudgeTurnsStep(Step):
                 self.judge_read_nothing(judge, prompt, said, len(asked))
         held = [list(one) for one in mine + unread + not_asked]
         write_kept(self.place(), {"at": reader.end, "seat": seat + 1, "held": held, "models": tally,
-                                  "losses_at": losses_at, "slow_seen": slow_seen, "can_read": can_read})
+                                  "losses_at": losses_at, "slow_seen": slow_seen, "can_read": can_read,
+                                  "sent_at": sent_at})
         if judged:
             self.shared.tell(f"The judge ({judge}): {judged} new turns read - {counts[IMPROVED]} improved, "
                              f"{counts[BEST]} best possible, {counts[FAILED]} failed; {len(held)} held for the next judge")
@@ -302,6 +324,34 @@ class JudgeTurnsStep(Step):
             line = f"NEW TO {model}: {thing} ({about}) - given for {kind} work that {went}"
             found.append((model, NEW_VERB, str(thing), " ".join(line.split())[:max(1, int(room))]))
         return found
+
+    def sent(self):
+        """Intention (BUILD_LOG 2663): the reader of what was sent to GitHub; none for a stand-in with no tree."""
+        root = getattr(self.shared, "root", None)
+        if root is None:
+            return None
+        from warp2.publish.sent_builds import SentBuilds
+        return SentBuilds(root)
+
+    def sent_waiting(self, kept: dict) -> bool:
+        """Intention (BUILD_LOG 2663): whether a record has been sent to GitHub since the judging last looked there.
+        A folder that cannot say (no tree, no git, never sent) has nothing waiting."""
+        reader = self.sent()
+        tip = reader.tip() if reader is not None else ""
+        return bool(tip) and tip != str(kept.get("sent_at") or "")
+
+    def sent_to_github(self, kept: dict, most: int, room: int) -> tuple:
+        """Intention (BUILD_LOG 2663): (the builds sent to GitHub that nobody has judged, each as (the builder,
+        SENT_VERB, the build, the line a judge reads, no things); the record the judging now stands at). With no
+        room left this turn, nothing is taken and the place does not move."""
+        from warp2.publish.sent_builds import line_for
+        last = str(kept.get("sent_at") or "")
+        reader = self.sent()
+        if reader is None or most <= 0:
+            return [], last
+        builds, at = reader.since(last, most)
+        return [(build["by"], SENT_VERB, f"build:{build['build']}" if build["build"] else f"record:{build['record']}",
+                 line_for(build, room), ()) for build in builds], at
 
     def record_new(self, one: tuple, judge: str, verdict: str, why: str) -> None:
         """Intention: the judge's word on a thing that was new to a model, written on the thing in the KG, and

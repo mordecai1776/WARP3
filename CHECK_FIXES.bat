@@ -505,6 +505,7 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   projects/behemoth_eye/eye/tests/test_each_look_counts_parent_unserved.py ^
   projects/behemoth_eye/eye/tests/test_the_master_retrains_what_it_used.py ^
   projects/behemoth_eye/eye/tests/test_each_retrain_payment_is_kept.py ^
+  projects/behemoth_eye/eye/tests/test_an_owed_part_is_retrained_with_nothing_new.py ^
   projects/behemoth_eye/eye/ladder/tests/test_the_retina_is_a_flower_of_life.py ^
   projects/behemoth_eye/eye/ladder/tests/test_three_flowers_see_each_look.py ^
   projects/behemoth_eye/eye/ladder/tests/test_a_look_is_laid_in_bands.py ^
@@ -933,7 +934,9 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/tags/dehydrated/tests/test_a_process_holds_the_lanes_book_once.py ^
   warp2/house/held_small/tests/test_the_room_for_a_longer_answer_follows_what_was_seen.py ^
   warp2/publish/tests/test_a_finished_build_not_yet_sent_puts_the_send_first.py ^
-  design/tests/test_every_new_part_has_a_note.py
+  design/tests/test_every_new_part_has_a_note.py ^
+  warp2/work/side/tests/test_what_is_sent_to_github_is_judged.py ^
+  warp2/work/side/tests/test_a_judged_failure_is_acted_on.py
 
 
 

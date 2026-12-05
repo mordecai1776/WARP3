@@ -1,6 +1,6 @@
 # `warp2/control`
 
-27 files of code (4,435 lines), 35 test files (3,739 lines). Made by `bench/code_map.py` from each file's own header.
+30 files of code (4,852 lines), 38 test files (4,044 lines). Made by `bench/code_map.py` from each file's own header.
 
 ## Code
 
@@ -27,6 +27,14 @@ Its own alarm for the stall-trial residual "both blind": the runner's reader giv
 - **Used by:** warp2/control/supervisor.py (RunnerSupervisor._record, every look of the watcher); warp2/control/tests/test_both_blind.py.
 - **Uses:** warp2/control/overdue.py (step_in_flight, the runner's side), warp2/control/watcher_alive.py (WatcherKeeper.age, the watcher's side), warp2/control/stall_trial.py (clocks, load).
 
+### `warp2/control/changed_source.py` (72 lines)
+
+WHAT A SOURCE CHANGE TOUCHED, MEASURED. The runner leaves and starts again whenever a file of its package changes - about seven minutes each time, and whatever step was open is cut. On 2026-12-03 that happened four times in twelve hours. A restart is only NEEDED when a file this process has already loaded changed: a file not yet loaded is read new at its first import, and child processes (odd jobs, isolated steps) always load new. Whether that would save restarts depends on how many changes touch only unloaded files, which nobody has measured. This writes one line for each such ending - which changed files were loaded here and which were not - to state/diagnostics/source_changes.jsonl. It changes nothing about when the runner restarts. A restart is also what sends changed code through the start gate; any rule built on this must keep that.
+
+- **Used by:** warp2/run.py (_Reload.asked, when it ends a sitting because the source changed), warp2/control/tests/test_a_source_change_says_what_it_touched.py.
+- **Uses:** (stdlib) json, sys, time, pathlib; warp2/record/swallowed.py (a failed write is said, never fatal).
+- **User intention:** "anything we can do to make thing better".
+
 ### `warp2/control/commands.py` (445 lines)
 
 A shell by file, for any model or builder that has no shell. Write one JSON file into state/control/commands/inbox/: {"by": "Claude", "shell": "cmd" | "powershell" | "python", "run": "the command, or the Python program", "seconds": 120, "cwd": "a folder inside WARP3 (optional)"} Within seconds the watcher starts it as a child of its own, in the WARP3 folder (or the folder named inside it), with the same search path the window and the runner use, and no keyboard. Its words go to commands/out/<id>.txt. When it ends, or reaches its seconds (the whole tree is ended then — the watcher enforces it, as a parent does), the answer is written to commands/done/<id>.json: the exit code, how long it took, and the last of what it said. Every start and end is a line in commands/journal.jsonl. A command still running when the watcher reloads is picked up again by the next watcher from its record.
@@ -50,6 +58,14 @@ Record an atomic fingerprint of the environment used by a WARP3 launch.
 - **Used by:** WARP3.bat (continuous launch preflight).
 - **Uses:** stdlib platform, importlib.metadata, subprocess; warp2.util.
 - **User intention:** keep failures attributable to the exact launch environment.
+
+### `warp2/control/eye_reset.py` (103 lines)
+
+THE EYE STARTED AGAIN FROM NOTHING, WITH ALL OF THE OLD ONE KEPT. Every concept the Eye held - its parts, its masters, its synthetic and hidden networks, thousands of them - was taught on the old form (arrays, and tags whose words were plain). None of it can work with the dehydrated form, and left beside what is taught from now on it poisons it.
+
+- **Used by:** warp2/run.py (go - once, when the runner has taken the workspace and before anything opens the Eye); warp2/control/tests/test_the_eye_is_started_again_only_when_asked_and_all_of_the_old_one_is_kept.py.
+- **Uses:** warp2/record/kept_file.py (read_kept, write_kept); (stdlib) json, os, time, pathlib.
+- **User intention:** "There are thousands of eye parts every trained concept that was not trained on dehydrated forms is useles to the dehydrated form and cannot be used with it. This includes the synthetic and hidden networks they were all trained on the old form ... any place they are left in will poision the network". (17:16): "GET RID OF EVERYTHING THAT HAS NOT BEEN TRAINED IN THAT FORM IN THE EYE". Standing rule: nothing is thrown away.
 
 ### `warp2/control/files.py` (99 lines)
 
@@ -152,7 +168,7 @@ How the machine is doing, from outside it: free and total memory, how much memor
 - **Uses:** warp2/record/doing_now.py (read_now - each lane's step, 2026-11-21), warp2/control/files.py, warp2/control/regions.py (when asked for "regions"), warp2/control/memory_samples.py; stdlib json, subprocess, time.
 - **User intention:** Claude runs the warp alone while he is away — and needs to see what a person at the machine would see. (Measured the same day: the cat's practice failed with a MemoryError and nothing said how full the memory was.)
 
-### `warp2/control/supervisor.py` (267 lines)
+### `warp2/control/supervisor.py` (311 lines)
 
 Restart an expected runner only after repeated independent observations.
 
@@ -215,6 +231,14 @@ What a restart needs from Windows, and nothing more: which of the warp's own pro
 - **Uses:** warp2/record/processes.py (who is registered, and alive), warp2/control/preflight.py (what an automatic restart starts); stdlib ctypes, json, os, subprocess.
 - **User intention:** a full restart Claude can do alone while he is away from home.
 
+### `warp2/control/work_done.py` (198 lines)
+
+HOW MUCH WORK THE STEP IN FLIGHT IS ACTUALLY DOING, AND WHAT THAT SAYS OF A STEP PAST ITS TIME. Time alone does not say a step is broken (Andrew, 2026-09-11: "take away the deadlines and have it more reactive" - steps were being ended for running long while still working). So time is only the trigger. For the step in flight the processor time of the warp's own processes (each registered one and everything under it) is read at every look: * A step that ends inside its time leaves the share of a processor it used over its whole run. The LEAST such share any whole step has shown is kept - what "doing work" has never been less than on this machine. * A step past its time is watched from the moment it is first seen past it.
+
+- **Used by:** warp2/control/supervisor.py (RunnerSupervisor.observe - every look at a healthy runner); tests.
+- **Uses:** psutil (processor time of the warp's own processes and of the whole machine); warp2/record/kept_file.py (the least share a whole step ever did, kept across restarts).
+- **User intention:** "there should be a system that allocate time and compute to task and uses that to check weather it is not working properly". BUILD_LOG 2611.
+
 ## Tests
 
 - `warp2/control/tests/__init__.py` - Tests for the remote restart watcher (warp2/control/).
@@ -227,7 +251,9 @@ What a restart needs from Windows, and nothing more: which of the warp's own pro
 - `warp2/control/tests/test_a_restart_says_how_the_runner_ended.py` - The supervisor's restart says how the runner ended: it sealed its sitting (and why - "the source changed" is the planned reload), or it wrote no seal and ended mid-step (BUILD_LOG 2346).
 - `warp2/control/tests/test_a_restarting_beat_gets_its_own_window.py` - 2026-10-25 17:01 UTC: watcher 18548 was in the middle of a restart, the machine was paging, its "restarting" beat went silent past 60 s, and watcher_service ended it; the restart was lost.
 - `warp2/control/tests/test_a_runner_still_coming_up_is_not_an_ended_start.py` - BUILD_LOG 2164. (1) A start whose gate has ended but whose runner is still opening its session is waited for and answered "restarted", not "start_ended_no_beat" (restart.last.json 2026-11-21 21:49 CST said the second for a good restart).
+- `warp2/control/tests/test_a_source_change_says_what_it_touched.py` - When the runner ends a sitting because the source changed, it writes down which changed files it had loaded and which it had not.
 - `warp2/control/tests/test_a_start_in_its_gate_is_waited_for.py` - While a start is still in its regression gate, the supervisor waits for it instead of launching another start; a gate hung past the patience no longer holds a restart back, and is ended (whole tree, by force) before the new start goes (BUILD_LOG 824).
+- `warp2/control/tests/test_a_step_past_its_time_is_stuck_only_when_it_does_no_work.py` - Time is the trigger and work is the verdict. A step that ends inside its time leaves the share of a processor it used; the least ever is kept.
 - `warp2/control/tests/test_a_watcher_death_says_why.py` - When Andrew frees a dead watcher, the diagnosis also writes why it may have gone: the scheduled task's last result and stop settings, the Task Scheduler log rows for the task, and the System log's sleep, power-source and logoff rows.
 - `warp2/control/tests/test_a_worker_that_will_not_die_lets_the_service_go_on.py` - A watcher worker whose beat went stale and that does not exit even after a kill must not hold the service: the wait after the kill is bounded, the worker is noted in state/control/watcher-abandoned.jsonl, and the service is free to start a new one.
 - `warp2/control/tests/test_an_unmeasured_side_step_past_its_turn_reads_overdue.py` - BUILD_LOG 2517. On 2026-12-02 write_notes_on_the_sources, on its first turn ever, held the runner 4,220 s while status said "healthy": a step with no measured usual was never called overdue.
@@ -242,6 +268,7 @@ What a restart needs from Windows, and nothing more: which of the warp's own pro
 - `warp2/control/tests/test_stall_load_keeps_unknown_measurements.py` - A load reader that fails keeps its reason and unknown values, rather than an empty measurement.
 - `warp2/control/tests/test_stall_trial.py` - The synthetic stall trial logs its three residuals, each with both clocks and the load, says "synthetic", and keeps its record under state/diagnostics/stall_trials.jsonl. Fails on the old code (no trial).
 - `warp2/control/tests/test_the_card_counts_every_4096_row_tensor.py` - A memory card (runner or child) says exactly how many tensors/arrays have 4096 rows and how many of them are [4096, 512] probe copies — even when there is only one, too small to reach the top-20 shape list.
+- `warp2/control/tests/test_the_eye_is_started_again_only_when_asked_and_all_of_the_old_one_is_kept.py` - With no request nothing is touched.
 - `warp2/control/tests/test_the_memory_map_is_read_on_request.py` - A status request that says "regions" also writes one process's memory map (summed by kind and allocation size, resident vs not), into regions.json and a line in diagnostics/regions.jsonl; a plain request does not; a failed read is said, not raised.
 - `warp2/control/tests/test_the_restart_names_the_new_lane.py` - The runner starts the web lane only after its start-up tests, so the lane beats later than the runner. The restart answer must still name the new lane (Muse-435: a receipt with the new PIDs), and must not wait for ever when no lane comes.
 - `warp2/control/tests/test_the_runner_keeps_the_watcher_up.py` - With no watcher beating, the runner asks the watcher's task to start (at most once per RETRY_EVERY) and a watcher-started runner does not leave for a reload; with a fresh beat, or under WARP3.bat, the reload goes on as before.

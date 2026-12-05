@@ -1,6 +1,6 @@
 # `warp2/tags`
 
-64 files of code (9,646 lines), 43 test files (5,407 lines). Made by `bench/code_map.py` from each file's own header.
+65 files of code (9,849 lines), 45 test files (5,533 lines). Made by `bench/code_map.py` from each file's own header.
 
 > The tag lane's closed segments, held small and read back exactly.
 
@@ -38,13 +38,13 @@ The whole KG turned into the three types, nothing lost: 1. every entry of the ol
 - **Uses:** warp2/record/journal.py (the old lane, read), warp2/tags/lane.py (TagLane, BulkWriter, as_fact), warp2/store/store.py, warp2/webs/use_links.py (the webs' use record, into tags too).
 - **User intention:** "All of the kg and its parts should be in the form of the 3 tag types."
 
-### `warp2/tags/dehydrate.py` (224 lines)
+### `warp2/tags/dehydrate.py` (294 lines)
 
-Dehydrated tags: the KG as models see it and answer in — the tags themselves, short, nested with brackets, one per line: [[status built] a.py]      a.py has status built [[supports b.py] a.py]     a.py supports b.py [flag a.py]                a.py has the flag A type can itself be a tag, so a tag can hold tags as deep as needed; plain words are signatures. `parse` reads the same form back out of a model's answer, so what a model says is checked and applied by code. `convert_text` turns the older line form in past prompts into this one, so the training rows are all in one form.
+Dehydrated tags: the KG as models see it and answer in — the tags themselves, short, nested with brackets, one per line: [[status built] a.py]      a.py has status built [[supports b.py] a.py]     a.py supports b.py [flag a.py]                a.py has the flag A type can itself be a tag, so a tag can hold tags as deep as needed; plain words are signatures. `parse` reads the same form back out of a model's answer, so what a model says is checked and applied by code. `convert_text` turns the older line form in past prompts into this one, so the training rows are all in one form. HYDRATED FOR THE LANGUAGE MODELS (BUILD_LOG 2648): `in_words` and `hydrated` say the same facts as plain words. What a language model reads of the KG is words; the tag form is how it is stored and what the Eye reads.
 
 - **Used by:** warp2/store/context.py (render — what every model reads), warp2/store/formed.py (of_slice), warp2/make/agents/kg_plan.py (models answer in tags), warp2/make/eye_makers.py (the Eye), warp2/train/dataset.py and warp2/make/training_rows.py (every training row in the same form).
 - **Uses:** warp2/store/schema.py (the relations).
-- **User intention:** "All of the models should be trained to work through dehydrated tags".
+- **User intention:** "All of the models should be trained to work through dehydrated tags". Changed by him, 2026-11-20: "the dehydrated tag system is for storage and the Eye"; and 2026-12-04 18:51: "the dehydrated tags should just need to be hydrated they should not need a adapter and trying to use then in the dehydrated form with anything other than the eye will just make them do worse."
 
 ### `warp2/tags/dehydrated/__init__.py` (30 lines)
 
@@ -110,7 +110,7 @@ EVERY FILE OF THE KG STORED THROUGH COMPRESSION BY FUNCTION. The KG is the recor
 - **Uses:** warp2/equation_book/{kept_files,keep}.py, warp2/record/ detached.py (started outside the turn); (stdlib) concurrent.futures.
 - **User intention:** "The KG should be the dehydrated tag one. All of its files should be stored through ... compression by function." (13:25): "taking the raw binaries of the files ... then turning them into numbers, then storing that number with a function."
 
-### `warp2/tags/dehydrated/lane_source.py` (181 lines)
+### `warp2/tags/dehydrated/lane_source.py` (215 lines)
 
 THE WARP READS THE LANE IN ITS SMALL FORM. A lane's closed segments that were written small (whole_lane.py, into <lane folder>/dehydrated/) are read back from there as the very lines they were, so the record, its replay, its count, its tail and its check all work the same when the original segment is no longer beside it. While the original is there, the original is read and nothing here is used. The book (every signature and web form, kept once) is read in once and kept, and read again only when more segments have been written small. A segment whose own small file is gone is read from the KG's corpus of tags beside the book (small_bytes.py, BUILD_LOG 1621c) - the same bytes.
 
@@ -118,7 +118,7 @@ THE WARP READS THE LANE IN ITS SMALL FORM. A lane's closed segments that were wr
 - **Uses:** warp2/tags/dehydrated/{book,segment_reader,small_bytes}.py; (stdlib) json, threading, pathlib.
 - **User intention:** "Now we need to get everything training and working on the dehydrated forms." (20:03): "It should not change what it sees just make it all in dehydrated tag forms." BUILD_LOG 1503.
 
-### `warp2/tags/dehydrated/live_small.py` (265 lines)
+### `warp2/tags/dehydrated/live_small.py` (286 lines)
 
 THE KG'S LIVE SEGMENT WRITTEN SMALL AS EACH LINE GOES IN. The closed segments are written small by the upkeep; the live segment (tags.jsonl) was written plain and only taken in once it closed, so for as long as a segment was open its facts were in the KG in no dehydrated form at all. Here each line, as the lane writes it, is also written to the live segment's small bytes (state/store/tags/dehydrated/web_tagged/live/). * The bytes and the book's new page are put on disk every `EVERY` lines and whenever the lane is asked to sync, so a stop loses no more than the lines since the last one - and what it holds is said in at.json (how many lines, the hash the first line followed, the order number and time the next line steps from), so a restart goes on from there instead of writing the segment again from its first line.
 
@@ -254,7 +254,7 @@ The id of a signature or a tag: a fingerprint of what it holds. A signature's id
 - **Uses:** warp2/util.py (canonical, sha256_hex).
 - **User intention:** "the tags can nest forever".
 
-### `warp2/tags/lane.py` (284 lines)
+### `warp2/tags/lane.py` (302 lines)
 
 The KG's record, written in the three types. It is the same kind of lane as before — append only, each entry linked to the one before, rotated by size — but each entry holds the signatures and tags of one write (dehydrated, see tree.py) and which of them is the event. The store's view is still built from it, so everything that reads the KG reads it as before; `fact_entries` reads the tags back into the facts they say. A workspace is on the tag lane once it has been converted (the marker state/store/tags/converted.json), or from the start if it never had the old fact lane.
 
@@ -339,6 +339,14 @@ New tag types, made by the models — never by code on its own: 1. one model (it
 - **Used by:** warp2/work/side/tag_types.py (a turn in general training).
 - **Uses:** warp2/tags/{types,rules,families,dehydrate}.py, warp2/chat_learning/asking.py (ask, json_in), warp2/make/agents/who.py, warp2/make/{trust,ledger}.py, warp2/webs/arbiter.py (the no-fight rules), warp2/webs/home.py.
 - **User intention:** "there is no real way to automate the creation of them without building something on the same level of complexity of a model but with more work."
+
+### `warp2/tags/repair.py` (60 lines)
+
+TAG REPAIR: A THING'S TAGS PUT RIGHT BY WHAT THE TAG TYPES SAY NOW. Tags are applied by code when a fact is written (apply.py). But tag types go on being made, and a thing written before a type existed never got that type's tag - and a thing written by a process with no applier got none. Repair offers every fact that is true of the thing to the tag types again, as it was offered when it was written: each type whose rule matches and whose tag is missing puts it on. What is already there is left as it is; nothing is taken off here. A check's outcome (the judge's verdict on a turn) is offered the same way, to the types of the check family.
+
+- **Used by:** warp2/work/side/turn_judge.py (the newest things, as the judge reads them); warp2/work/side/tag_repair.py (older things, the whole KG gone over in turn); tests.
+- **Uses:** warp2/tags/apply.py (Applier - the tag types applied by code), warp2/tags/types.py (TypeBook); the store (current, applier).
+- **User intention:** "Let's have tag repair happen on the judge step and keep it elsewhere in a deeper way the judge will be for the newest and the other will be for older things." BUILD_LOG 2613.
 
 ### `warp2/tags/rules.py` (143 lines)
 
@@ -518,6 +526,7 @@ WHEN A TAG STARTS TO USE LESS DATA THAN NOT HAVING IT - which is the only honest
 
 - `warp2/tags/dehydrated/tests/__init__.py` - The tests of the tag lane held small.
 - `warp2/tags/dehydrated/tests/test_a_form_four_segment_lives_in_its_own_file.py` - THE CORPUS PATH, PROVEN FOR FORM 4 (the proof BUILD_LOG 2504/2505 said had to come before form 4 is asked for).
+- `warp2/tags/dehydrated/tests/test_a_process_holds_the_lanes_book_once.py` - A process that writes the KG's lane holds the lane's whole book once. The reader of the closed segments borrows the writer's book when that book was read from the same pages, and keeps none of its own; what it reads is the same either way.
 - `warp2/tags/dehydrated/tests/test_a_segment_is_kept_as_ratio_sets_and_opens_to_the_very_bytes.py` - FORM 3. A set of whole numbers kept as a ratio of its own offset from Zipf's law comes back exactly - empty, one number, one number over and over, a long tail - and sets written one after another are read one after another.
 - `warp2/tags/dehydrated/tests/test_a_segment_kept_as_its_fields_opens_back_the_same.py` - THAT FORM 4 OPENS BACK TO THE VERY FORM-2 BYTES, AND THAT NOTHING THAT WOULD NOT IS EVER HANDED ON.
 - `warp2/tags/dehydrated/tests/test_a_set_is_kept_as_its_offset_from_zipf_against_a_floating_corpus.py` - A set of whole numbers is kept as the shortest codes for its numbers' places in a corpus that floats, priced by the set's own offset from Zipf's law. Every set reads back exactly.
@@ -551,6 +560,7 @@ WHEN A TAG STARTS TO USE LESS DATA THAN NOT HAVING IT - which is the only honest
 - `warp2/tags/structure/tests/test_the_ways_are_weighed_and_a_thing_is_its_parts.py` - The two things the whole package stands on, held to what was measured. THE MIXTURE CANNOT LOSE: a way that predicts nothing loses its own weight and costs almost nothing, and the mixture comes out level with its best way.
 - `warp2/tags/structure/tests/test_the_written_form_comes_back_the_same.py` - THAT THE FORM IS LOSSLESS, AND THAT IT IS SELF-DESCRIBING. These are the two things that decide whether the record could ever be kept this way.
 - `warp2/tags/tests/__init__.py` - Package marker. Empty on purpose.
+- `warp2/tags/tests/test_a_fact_is_hydrated_for_a_model.py` - BUILD_LOG 2648. The same fact that is stored as a dehydrated tag is said to a language model in plain words: no bracket of a tag is in it, and why it is there and how it is known follow it.
 - `warp2/tags/tests/test_a_tag_is_kept_when_it_starts_to_use_less_data.py` - THAT THE REPEAT A TAG NEEDS IS WORKED OUT AND NOT CHOSEN, AND THAT IT CAN SAY NO. Andrew, 2026-12-01: "lets have the min repeat on tags be where it starts to use less data".
 - `warp2/tags/tests/test_a_write_reads_its_things_tags_only_when_a_rule_asks.py` - BUILD_LOG 2264. Every fact written runs the "write" tag types; the applier read back everything the thing stands under to know its tags, even when no rule asked about tags.
 - `warp2/tags/tests/test_an_unusable_proposal_keeps_its_answer.py` - When the proposing model's answer is not a proposal, the proposals log keeps what it said (cut to ANSWER_KEPT), so why can be measured.

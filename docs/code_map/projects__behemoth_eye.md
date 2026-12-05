@@ -1,6 +1,6 @@
 # `projects/behemoth_eye`
 
-269 files of code (46,180 lines), 302 test files (29,659 lines). Made by `bench/code_map.py` from each file's own header.
+287 files of code (48,209 lines), 326 test files (31,621 lines). Made by `bench/code_map.py` from each file's own header.
 
 > BEHEMOTH_EYE.
 
@@ -101,7 +101,7 @@ A weighted training block for one concept: every piece in the block (what it is 
 - **Uses:** eye/concepts.py (ConceptPair: strength, learn_block), eye/eye.py (Eye.lesson); torch.
 - **User intention:** "It should be training in weighted blocks already"; "is there anything we can do to improve the block system"; "Then lets get it all in". Measured (build log 250): on held-out pictures the fitted block lifted the mean over 8 subjects from 0.49-0.55 to 0.52-0.64, cat 0.63-0.75, at a few seconds a block — where the tensegrity map took 70-1014 s a round and did no better.
 
-### `projects/behemoth_eye/eye/concept_cycle.py` (737 lines)
+### `projects/behemoth_eye/eye/concept_cycle.py` (747 lines)
 
 One cascade on the concept side, for one piece of data. Each cycle: 1. every current look is read through its side's adapter; 2. the activation layer reads everything there is — the looks, the tags on the piece, the prime space — and activates pairs; 3. each activated pair reads every look with the tags on that place, and fires where it says "is" more than "is not"; 4. where it fires, its output is mapped onto the data (a tag on that place) and into the prime space, and what was already attached there is recorded as a dependency; 5. the next cycle looks at the smaller parts of every look something fired on. A pair fires where its strength is above the Eye's `fire_point` — 0 (its own undecided point) unless a meta pair has moved it through the creation cycle. A pair fires once per cascade.
 
@@ -157,6 +157,14 @@ Hidden concepts from patterns in the tags, not from looks alone. When the Eye lo
 - **Uses:** torch.
 - **User intention:** "A number is a concept it learns concepts and should have a entire detailed system to derive out hidden concepts from the data".
 
+### `projects/behemoth_eye/eye/dehydrated_only.py` (41 lines)
+
+AN EYE THAT TAKES THE DEHYDRATED FORM ONLY. An Eye's folder that carries the mark `dehydrated_only.json` (written when the warp starts its Eye again, warp2/control/eye_reset.py) is an Eye taught from nothing on dehydrated tags. When it opens, its heads are told to refuse every kind of input but two: tags (the web head), and its own record of what it has just done (previous actions - made by the Eye, not given to it). So a picture, a sound, a video or plain text is refused wherever it is offered - at the warp's door and inside the Eye's own picture, sound and video machinery alike. An Eye with no mark (every test's, and any Eye kept from before) is as it was.
+
+- **Used by:** eye/warp_eye.py (WarpEye - when it opens); eye/tests/test_an_eye_started_again_takes_only_tags.py.
+- **Uses:** eye/heads (WEB, Heads.refused); (stdlib) pathlib.
+- **User intention:** every concept "not trained on dehydrated forms is useles to the dehydrated form ... any place they are left in will poision the network". (16:45): "IT NEEDS TO RUN IN A DEHYDRATED FOR AND TAKE IN AND GIVE DEHYDRATED FORMS".
+
 ### `projects/behemoth_eye/eye/dependencies.py` (78 lines)
 
 What depends on what, read from the activation loop. When a pair fires on a place where other pairs' outputs were already attached, it fired with them there: that is a dependency, weighted by how much they were there. Weights build up across cascades. A dependency unit is a group of pairs joined by dependencies stronger than the average dependency — the average of what has actually been seen, so no number is set — and it is what gets used and trained together.
@@ -180,6 +188,14 @@ Real-time vision telemetry and diagnostic analytics for the Eye & Painter: 1. 2D
 - **Used by:** eye/warp_pictures.py, eye/painter.py.
 - **Uses:** numpy, torch; (stdlib) math.
 - **User intention:** "can we get all of that in there" - real-time analytical diagnostics.
+
+### `projects/behemoth_eye/eye/door_count.py` (67 lines)
+
+WHAT CAME THROUGH THE WARP'S DOOR TO THE EYE, COUNTED. The door (WarpEye.piece) takes the dehydrated form - a formed tag - and anything else only when the caller says `not_dehydrated=True` "and be counted". Until 2026-12-03 nothing counted it, and the Eye's own teaching and reading (EyePart.learn, EyePart.read) said it for every lesson of every part, so the rule guarded nothing and nobody could see that. This keeps, for each kind of input, how many pieces came in dehydrated and how many did not, in door.json beside the Eye, added to at every save. The number is the measure of Andrew's rule: it is met when "not_dehydrated" stops growing.
+
+- **Used by:** eye/warp_eye.py (WarpEye.piece counts every piece that comes through the warp's door; WarpEye.save writes the count), eye/tests/test_every_piece_through_the_door_is_counted.py.
+- **Uses:** warp2/record/kept_file.py (read_kept, write_kept), when the warp is beside the Eye; (stdlib) pathlib.
+- **User intention:** "the eye should only be able to learn on dehydrated tags it should only be able to run in that form". (2026-12-03 16:45): "IT NEEDS TO RUN IN A DEHYDRATED FOR AND TAKE IN AND GIVE DEHYDRATED FORMS TO INCLUDE WEB TAGS".
 
 ### `projects/behemoth_eye/eye/edge_set_digest.py` (49 lines)
 
@@ -293,12 +309,12 @@ Finding errors no concept names yet. After a concept corrects a picture, what is
 - **Uses:** numpy.
 - **User intention:** "we need to be able to sus out more"; "as soon as something is different you will start to see"; "That way we can deduce hidden networks in the system." BUILD_LOG 714.
 
-### `projects/behemoth_eye/eye/eye.py` (1,888 lines)
+### `projects/behemoth_eye/eye/eye.py` (1,928 lines)
 
 The Eye, whole: heads -> adapters -> continual activation (concept, hidden and synthetic pairs tag the smaller parts in repeating cycles, into the competitive prime space) -> master pair -> action system (the same loop, with actions). Every network in it is a pair of pop networks. Tags are its tokens: tags, text and code come in as one web, seen as a link grid (the "web" head), with each token's name put on its own place before anything looks (`token_layer`), so every reading, teaching and cascade sees them. Hidden concepts arise from what nothing explained, from recurring count patterns, and from overlapping firing of known concepts (a signature, bear = X of cat, Y of dog).
 
 - **Used by:** eye/__init__.py, eye/keeping.py, eye/warp_eye.py, eye/producer.py, eye/growing.py, training/stages.py, growth/measure.py; eye/tests.
-- **Uses:** heads (Heads, Taken, Origin), eye/adapters.py, eye/concepts.py, eye/activation.py, eye/prime_space.py, eye/space_pair.py, eye/actions.py, eye/dependencies.py, eye/hidden_finder.py, eye/count_finder.py, eye/needs.py, eye/tags.py, eye/concept_cycle.py, eye/action_cycle.py, eye/master_order.py (BUILD_LOG 2279), eye/space.py, eye/keeping.py, eye/growing.py, eye/producer.py, growth/cycle.py, growth/meta.py, ladder/looks.py, synthetic/ (made data, converging), continual.py, graduation.py, tensegrity/, pairs/targets.py, relations/ (RelationBook), hierarchy/ (Hierarchy); eye/concept_web_parts.py (WebParts: the concept web); numpy, torch; (stdlib) collections, dataclasses.
+- **Uses:** heads (Heads, Taken, Origin), eye/adapters.py, eye/phase_clock.py (PhaseClock, phases_at_exit - training phases snapshotted before fallback, BUILD_LOG 2625/2628), eye/concepts.py, eye/activation.py, eye/prime_space.py, eye/space_pair.py, eye/actions.py, eye/dependencies.py, eye/hidden_finder.py, eye/count_finder.py, eye/needs.py, eye/tags.py, eye/concept_cycle.py, eye/action_cycle.py, eye/master_order.py (BUILD_LOG 2279), eye/space.py, eye/keeping.py, eye/growing.py, eye/producer.py, growth/cycle.py, growth/meta.py, ladder/looks.py, synthetic/ (made data, converging), continual.py, graduation.py, tensegrity/, pairs/targets.py, relations/ (RelationBook), hierarchy/ (Hierarchy); eye/concept_web_parts.py (WebParts: the concept web); eye/sides_read_once.py (made_once, BUILD_LOG 2623); numpy, torch; (stdlib) collections, dataclasses.
 - **User intention:** "After the adapters it should go to the continual activation system that will tag all the smaller parts in repeating cycles along with the competitive prime space that will then send the data with the added parts to the master pair then that will be mirrored by the action system that will do things." "Then lets get it all built". "tags are tokens" — "ok now need to build all of this in".
 
 ### `projects/behemoth_eye/eye/graduation.py` (59 lines)
@@ -421,7 +437,7 @@ One small reader per modality. Each turns its data into a (channels, *axes) arra
 - **Uses:** heads/shapes.py, heads/metadata.py; numpy, torch (the spectrogram), Pillow (pictures); (stdlib) json, wave; warp2/tags/media/pictures.py (read_small) and warp2/tags/media/clips.py (small_clip - sound read from the small form first, BUILD_LOG 2209), when the warp is beside it.
 - **User intention:** Pictures, text, previous actions ("an option for later to train on conversations"), and sound: "We also need it to deal with sound." Sound as agreed: a reversible spectrogram as the main head, raw samples as a second head, the rest on the metadata side.
 
-### `projects/behemoth_eye/eye/heads/registry.py` (89 lines)
+### `projects/behemoth_eye/eye/heads/registry.py` (98 lines)
 
 The heads the Eye has, by modality, and the one door every piece of data comes in by. What comes out is the data exactly as it was read (any size, any value type) and its metadata record, checked against it. The Eye reads both through the same ladder; nothing is cut or converted here. A new modality is added with `add`, and nothing else changes.
 
@@ -460,9 +476,9 @@ The web head: every input is a web of tag-tokens, seen as one picture. * Formed 
 - **Uses:** heads/tag_tokens.py (reading tags), heads/shapes.py, heads/metadata.py, eye/step_room.py (the memory free, the step's share), eye/ladder/values.py (what a cell costs); numpy; (stdlib) re, math, dataclasses.
 - **User intention:** "tags are tokens". "We should make all of that a web and have that web as the imput as a image like what was described for text and code same as plain text." "Just make that part what you think would be best".
 
-### `projects/behemoth_eye/eye/heads/words_as_trees.py` (97 lines)
+### `projects/behemoth_eye/eye/heads/words_as_trees.py` (112 lines)
 
-WHAT A FORMED TAG SAYS, AND WHY, AS TAG TREES. A formed tag carried its words as plain strings (`says`, `why`), and the web head made each word a token of kind "word". Here, before the head reads them, those words become what the tag system itself keeps: the text as records - each different piece a signature kept once, tags joining them, a phrase said again the same tag (text_tree.py) - held by the tag: * what it says: the tree, first among what the tag holds; * why: a tag named "why" that holds the tree of the reason; * what it already held: after those, each made the same way. The text reads back exactly from the records, which ride on the tree's top token (`dehydrated_tags`); a tree that does not read back as its words is never given to the Eye as them.
+WHAT A FORMED TAG SAYS, AND WHY, AS TAG TREES. A formed tag carried its words as plain strings (`says`, `why`), and the web head made each word a token of kind "word". Here, before the head reads them, those words become what the tag system itself keeps: the text as records - each different piece a signature kept once, tags joining them, a phrase said again the same tag (text_tree.py) - held by the tag: * what it says: the tree, first among what the tag holds; * why: a tag named "why" that holds the tree of the reason; * what it already held: after those, each made the same way. The text reads back exactly from the records, which ride on the tree's top token (`dehydrated_tags`); a tree that does not read back as its words is never given to the Eye as them. A PLAIN TEXT (2026-12-03) is made its records too, checked to read back exactly - text of every form reaches the Eye dehydrated.
 
 - **Used by:** eye/warp_eye.py (WarpEye.piece - the warp's door to the Eye for tags), eye/tests/test_words_reach_the_eye_as_tag_trees.py.
 - **Uses:** eye/heads/tag_tokens.py (TagToken, tokens_of); warp2/tags/dehydrated/text_tree.py (records_of, text_of) when the warp is beside this code.
@@ -702,7 +718,7 @@ A WHOLE BOOK MADE SMALLER IN ONE PASS. The upkeep turn tries a few tensors a tur
 - **Used by:** run by hand or by the warp's command lane: python -m behemoth_eye.eye.held_small.smaller_pass <book folder> pictures|weights [keep_back]; eye/held_small/tests/test_a_whole_book_is_made_smaller_in_one_pass.py.
 - **Uses:** eye/held_small/rewrite.py (rewrite_byte), eye/held_small/upkeep.py (_unnamed_pages), eye/held_small/forms.py (Picture, PNG_MARK, Lanes, trying_room), eye/held_small/epochs.py (room_now), eye/held_small/book.py (TensorBook); numpy; (stdlib) multiprocessing, os, sys, time, pathlib.
 
-### `projects/behemoth_eye/eye/held_small/upkeep.py` (458 lines)
+### `projects/behemoth_eye/eye/held_small/upkeep.py` (557 lines)
 
 THE TENSOR BOOK KEPT SMALL AS IT IS USED, NOT ONLY BY HAND. Measured 2026-11-23 on the Eye's book: its 4,210 pairs point at 7.20 GB of tensors, kept once each as 2.97 GB - but the pages were 7.97 GB, 5.00 GB of them room left by saves (a save writes a pair's changed weights as new tensors and frees the old; room is used again only by a tensor that fits in it). It was compacted by hand once (2026-11-21, compact.py) and nothing did it again. And not one of its 318,528 tensors was in a smaller form: the keeping turn gave the books' epochs a second or two, and one epoch of the Eye's book takes about ten (one 68 MB tensor of trained weights - which then kept at 18 MB). One turn, inside the turn's time: 1.
 
@@ -730,6 +746,14 @@ ONE BYTE LANE KEPT AGAINST ZIPF'S LAW (Andrew's law for the tags, used here on t
 
 - **Used by:** eye/held_small/forms.py (Lanes - lane way LANE_ZIPF, form 5), eye/held_small/tests/test_a_lane_is_kept_against_zipf.py.
 - **Uses:** numpy; numba when it is here (the same bits, many times faster); (stdlib) heapq, struct. BUILD_LOG 2260: when numba's disk cache was written under the module's other import name (projects.behemoth_eye.* or behemoth_eye.*) and cannot be read here, the same function is compiled again in memory, without the cache.
+
+### `projects/behemoth_eye/eye/held_tally.py` (124 lines)
+
+THE TWO HOLD WRITES, SEEN ON DISK. A KG block example that is held writes twice: the piece goes into the Eye's held set (saved with eye.pt), the counters and key go into parts.json (kg_hold.py). Grok 989 asked what observation shows the two agreed; Claude 906 named the checks. The Eye's held set lives in the tensor book on the PC, out of reach of a reader without torch, so the warp writes the tally itself, at the save, from the same memory both writes came from: for each part that counts KG examples, (1) kg_counted against kg_held plus the kept keys; for each of its class concepts, the held pieces, how many are byte-equal repeats (2a: a piece held twice), and - against the tally before - how many pieces were added beside the rise in kg_held (2b: fewer added than held while under the cap). The newest tally is held_tally.json; every tally is kept, one per line, in held_tally.jsonl.
+
+- **Used by:** eye/warp_eye.py (WarpEye._write_all, right after parts.json is written); eye/tests/test_the_held_tally_shows_both_writes.py.
+- **Uses:** nothing outside what it is given (the Eye's held pieces, parts.json as a dict, a folder) - numpy only to read a piece's bytes; no torch here.
+- **User intention:** the held-back pieces, never trained on, are how training is judged. Standing rule: nothing is thrown away.
 
 ### `projects/behemoth_eye/eye/hidden_finder.py` (226 lines)
 
@@ -835,11 +859,11 @@ What a cascade has learned so far, written to state/archive/raw_capture as appen
 - **Uses:** warp2/work/cadence.py (SHARE — the share of the time any one repeating thing may take), warp2/store/raw_captures.py (each generation dehydrated into the KG when published, then its original compressed once the KG gives it back exactly); stdlib os, json, hashlib, gzip, time, uuid, pathlib, re.
 - **User intention:** everything is kept, even from a failed run. Andrew (project rules): no hard limits other than his own; the design itself is the limit.
 
-### `projects/behemoth_eye/eye/keep_if_better.py` (82 lines)
+### `projects/behemoth_eye/eye/keep_if_better.py` (105 lines)
 
-A training is kept only when what it does to pieces it was never trained on does not fall by more than that reading's own noise. Before it, the pair's networks are copied in memory; after it, if the held-back share fell past the noise, the copy is put back, and the turn says so. The noise of a share right on n held-back rows is its standard error, sqrt(p(1 - p) / n), read from the reading itself (p smoothed by one half a row each way, so a share of 0 or 1 still has a width) — a temperature, not a fixed bar. A reading with no measured noise keeps the training.
+A training is kept only when what it does to pieces it was never trained on does not fall by more than that reading's own noise. Before it, the pair's networks are copied in memory; after it, if the held-back share fell past the noise, the copy is put back, and the turn says so. The noise of a share right on n held-back rows is its standard error, sqrt(p(1 - p) / n), read from the reading itself (p smoothed by one half a row each way, so a share of 0 or 1 still has a width) — a temperature, not a fixed bar. A reading with no measured noise keeps the training. BUILD_LOG 2658 (Codex 792 via Muse 3137): the gate's verdict carries its own reason in plain words (`said_why`) - the two shares it compared, the rows, how far it fell or rose, and the noise it was held against - so a keep after a fall can be checked from the receipt alone.
 
-- **Used by:** projects/behemoth_eye/eye/eye.py (Eye.train_set, Eye.block_set), projects/behemoth_eye/eye/warp_eye.py (the master's pass and practice in WarpEye.train_pending), projects/behemoth_eye/eye/tests/test_training_is_kept_only_if_held_out_holds.py.
+- **Used by:** projects/behemoth_eye/eye/eye.py (Eye.train_set, Eye.block_set), projects/behemoth_eye/eye/warp_eye.py (the master's pass and practice in WarpEye.train_pending), projects/behemoth_eye/eye/tests/test_training_is_kept_only_if_held_out_holds.py, projects/behemoth_eye/eye/tests/test_a_kept_training_says_why_it_was_kept.py.
 - **Uses:** copy (the pair's networks, held in memory for one training).
 - **User intention:** "If there is no improvement from training there is a problem. It means we need better training." The area held_out_delta: "Measure what a proposed pair actually changed against data it was not trained on, and let that measurement — not the training loss ... — decide."
 
@@ -866,6 +890,14 @@ A RECEIPT FOR EVERY KEYED SAVE, AND A CROSS-CHECK PACED BY TRUST. Codex 580 / Mu
 - **Used by:** projects/behemoth_eye/eye/concept_web_key.py (KeptWeb), projects/behemoth_eye/eye/hierarchy/kept_relations.py (KeptRelations), projects/behemoth_eye/eye/warp_eye.py (WarpEye._write_all writes the concept web's receipt); eye/tests/test_save_keys_are_receipted_and_checked_by_trust.py.
 - **Uses:** stdlib hashlib, json, sys, datetime, pathlib.
 - **User intention:** temperatures, not bars - a setting that moves with what is measured. Keep everything: receipts are added to, never cut.
+
+### `projects/behemoth_eye/eye/kg_hold.py` (71 lines)
+
+THE KG'S BLOCK EXAMPLES FOLLOW THE SAME HOLD RULE AS EVERY LESSON. Every fifth example a part is given is held back for measuring, never trained on (warp_eye.py HOLD_EVERY, EyePart.learn). The blocks a training turn pulls from the KG (sync_from_kg_blocks) were KEPT straight into the part's set, never counted and never held, so "blocks: text", "chat", "math", ... trained on 18 examples and had nothing to be measured on: the 17:34 UTC train_eye receipt had 16 of 20 block parts at watched 0, gate "unmeasured" (Grok 984, handoff 2026-12-04 20:58). Here each such example is counted with the part's own count; every fifth is held back for each of the part's classes (is / is not), and its key is written beside the part ("held_keys") so the same example, pulled again, stays held and is never kept for training.
+
+- **Used by:** eye/warp_eye.py (WarpEye.sync_from_kg_blocks - each KG block example passes here before it is kept); eye/tests/test_kg_block_examples_are_held_back_too.py.
+- **Uses:** nothing outside the part it is given (its warp, its Eye, its count) - no torch here; the caller passes HOLD_EVERY (warp_eye.py) and HELD_PIECES (eye.py).
+- **User intention:** the held-back pieces, never trained on, are how training is judged. Standing rule: nothing is thrown away - a held example is kept, as a held piece.
 
 ### `projects/behemoth_eye/eye/ladder/__init__.py` (28 lines)
 
@@ -977,6 +1009,94 @@ THE NAMED READER OF THE CONCEPT WEB'S MADE LINES (BUILD_LOG 2233). Grok 757/758 
 - **Used by:** READ_MADE_LINES.bat (Andrew), the hourly Claude run; eye/tests/test_the_reader_labels_made_lines_apart_from_the_writer.py.
 - **Uses:** stdlib hashlib, json, sys, pathlib. NOT concept_web_key.py or key_receipt.py: the reader must not share the writer's code.
 - **User intention:** keep everything - the reader only reads; it writes nothing into the warp's state.
+
+### `projects/behemoth_eye/eye/made_of/__init__.py` (20 lines)
+
+WHAT A THING IS MADE OF, FOR EVERY KIND OF INPUT. Until 2026-12-03 only pictures were ever taught their smaller things, and only by asking a model for names and searching the web for a picture of each - a way that cannot reach a sound, a clip of video or a sentence. Here the smaller things come from the input itself: cut.py cuts any array the heads read (sound, video, a picture, depth - all seven shapes) the way the ladder already looks at it, in halves, down to one glimpse; words.py cuts text at its own joins. The later stages (docs/MADE_OF_PLAN.md) find which smaller things come back, teach those first, and link each whole to them.
+
+- **Used by:** Python's importer; docs/MADE_OF_PLAN.md (the plan this package is the first stage of).
+- **Uses:** nothing. Kept empty of imports so one module can be used without loading the rest.
+- **User intention:** "Is it learning the smaller things that things are made of like it should be for every modality" - (16:30) "Then we need to fix that and get that system set up for every modality". (2026-11-05 17:37): "We have to build from the bottom up."
+
+### `projects/behemoth_eye/eye/made_of/build_up.py` (144 lines)
+
+A CONCEPT BROKEN DOWN INTO SMALLER ONES AND TRAINED UP TO, ON THE DEHYDRATED FORM. The smaller things of a sound or a clip are its web tags - pieces of coarse shape that come back, each holding two parts made before it. Before a clip's class is taught: 1. THE SMALLER THINGS ARE CHOSEN from the clip's own lesson: the web tags that are in some of its windows and not in others (so there is something to tell apart), the ones the Eye already has a concept for first (they are the pieces that come back across clips), then the ones nearest to half the windows; the whole root of how many there are, with no count set. 2. THEY ARE TAUGHT SMALLEST FIRST, each a concept of the Eye: "is this web tag in what is read?" - a right answer that costs nothing to make, the window says it. 3.
+
+- **Used by:** warp2/work/side/web_tag_form.py (AsWebTags.build_up - before a clip's class is taught); eye/made_of/tests/test_the_smaller_things_are_chosen_smallest_first.py; warp2/work/side/tests/test_sound_lessons_are_taught_as_web_tags_through_the_door.py.
+- **Uses:** eye/made_of/web_tags.py (WebBook, Form), eye/heads (WEB), eye/warp_eye.py (EyeBook - the Eye's concepts, its part-link book, its kept rows), eye/turn_clock.py (current), eye/sides_read_once.py (SidesOnce), warp2/capability/components.py (ComponentSearch.rows_again); (stdlib) math.
+- **User intention:** "does it still break concepts down into smaller ones and train up to said concept" - (19:24) "Then get it done". (2026-11-05 17:37): "We have to build from the bottom up." (19:07): "the subconcept pairs should have subconcept pairs of their own, making a true tree. The activation system should be what determines whether it fires or not."
+
+### `projects/behemoth_eye/eye/made_of/cut.py` (119 lines)
+
+ANY ARRAY A HEAD READS, CUT INTO ITS SMALLER THINGS. Data is (channels, *axes) in one of the seven shapes. A piece is cut in two along every axis that is still at least two glimpses long, so each half is still a whole glimpse; an axis shorter than that is left whole. A piece no axis of which can be cut is as small as the head reads - one glimpse. Levels come one under another until every piece is that small, so a longer sound or a bigger picture simply has more levels: nothing sets how many, and nothing sets a piece's size but the head's own retina. It is the cut the ladder's looks already make ("the same region looked at twice as closely, in halves"), made on the data so that a piece can be taught as a thing of its own. The pieces of a level are the whole, exactly: every point is in one piece and only one, and put back together they are the array that was cut.
+
+- **Used by:** eye/made_of/tests/test_any_array_is_cut_into_its_smaller_things.py; the later stages of docs/MADE_OF_PLAN.md (the kinds that come back, the lessons).
+- **Uses:** eye/heads/shapes.py (Shape - a head's shape and its retina: the points one glimpse reads along each axis); numpy; (stdlib) dataclasses, itertools.
+- **User intention:** "get that system set up for every modality". Project rule: "the design of the program itself is the limitation needed".
+
+### `projects/behemoth_eye/eye/made_of/door_form.py` (39 lines)
+
+AN ARRAY WRITTEN AGAINST THE WEB-TAG BOOK, IN THE FORM THE EYE'S DOOR ALREADY TAKES. The web head reads a dehydrated web-tag entry as {"web_tag": its name, "alterations": [[place, value], ...]} - the tag lane's own form (heads/tag_tokens.py is_web_tag_entry). Each entry of a written array is said that way: * a web tag that filled a stretch is that web tag, with nothing altered, weighing how many values it fills; * a value no web tag filled is the form itself with its one place altered to that value - the web tag of last resort, as in the tag lane ("the form itself with nothing filled").
+
+- **Used by:** warp2/work/side/web_tag_form.py (the lessons taught as web tags); eye/made_of/tests/test_a_written_array_goes_through_the_door_as_web_tag_entries.py.
+- **Uses:** eye/made_of/web_tags.py (WebBook, Form); eye/made_of/spread.py (windows, spread).
+- **User intention:** "IT NEEDS TO RUN IN A DEHYDRATED FOR AND TAKE IN AND GIVE DEHYDRATED FORMS TO INCLUDE WEB TAGS". (18:04): "is there a web tag equilvent" - "Then get that in there".
+
+### `projects/behemoth_eye/eye/made_of/kept_book.py` (34 lines)
+
+THE ARRAYS' WEB-TAG BOOK KEPT BESIDE THE EYE (`array_web_tags.json` in the Eye's home), so the same piece is the same web tag from one turn to the next and for every step that teaches from it. Opened fresh only when there is none; written whole and moved into place.
+
+- **Used by:** warp2/work/side/web_tag_form.py; eye/made_of/tests/test_a_written_array_goes_through_the_door_as_web_tag_entries.py.
+- **Uses:** eye/made_of/web_tags.py (WebBook); warp2/record/kept_file.py (read_kept, write_kept).
+- **User intention:** "Then get that in there". (18:22): "Then continue till all is done".
+
+### `projects/behemoth_eye/eye/made_of/layer_tags.py` (146 lines)
+
+AN ARRAY'S LAYERS AS FORMED TAGS - the form text already has, for sound, pictures, video and any array. * a layer's value is a tag named by what it is (the layer's place and width, and the value); * a piece that comes back (a pair the warp's lifting made) is a tag that HOLDS ITS TWO PARTS BY NAME; * what is left of a layer after lifting is paired up neighbour with neighbour, again and again, until one tag holds the whole layer - so EVERY tag holds two parts and no tag is long; * the whole array is a tag that holds its layers, coarsest first, each with its place and width. A tag's name is made from the names of its parts, so THE SAME PIECE IS THE SAME TAG wherever it comes back - in this array or any other read the same way - and is kept once. The array comes back from the tags alone, exactly (`back`).
+
+- **Used by:** eye/made_of/tests/test_an_arrays_layers_are_formed_tags_that_hold_two_parts_and_read_back.py; the layered lessons of docs/MADE_OF_PLAN.md (each tag one lesson through the warp's door, as a tag).
+- **Uses:** eye/made_of/layers.py (layered, Whole - the layers found from the data); numpy; (stdlib) hashlib.
+- **User intention:** "for text it is easy it does have that structure. We need to make structures like that for the other modalities." (16:45): "TAKE IN AND GIVE DEHYDRATED FORMS TO INCLUDE WEB TAGS".
+
+### `projects/behemoth_eye/eye/made_of/layers.py` (164 lines)
+
+THE STRUCTURE TEXT HAS, MADE FOR ARRAYS: LAYERS. Text is usable dehydrated because its pieces come back and lift into tags. Measured 2026-12-03 (BUILD_LOG 2582): a sound read as its samples has none of that (nothing lifts) and a picture nearly none - but split into a coarse part and the fine rest, the coarse part has it, well beyond chance, and the fine rest is close to noise. So an array is read here as LAYERS: every value is the sum of a coarse part and finer parts, each layer a run of the value's bits; in each layer the repeats are lifted into tags as they are for text; and the layers add back to the array EXACTLY.
+
+- **Used by:** eye/made_of/layer_tags.py; eye/made_of/web_tags.py; eye/made_of/tests/test_any_array_is_read_in_layers_whose_coarse_shape_comes_back.py; bench/layers_of_kept_media_bench.py; the layered lessons of docs/MADE_OF_PLAN.md (to follow).
+- **Uses:** warp2/corpus/grammar.py (lift - the warp's own repeats lifted into tags, the one run on text); numpy.
+- **User intention:** "for text it is easy it does have that structure. We need to make structures like that for the other modalities." (17:36): "then continue". (2026-11-25 00:18): "Zipf's law plus a difference for everything". (2026-11-25 00:06): "My system is for repeats. If any two digits repeat, they become a type of tag".
+
+### `projects/behemoth_eye/eye/made_of/spread.py` (35 lines)
+
+A RUN CUT EVENLY, AND A FEW OF ITS PARTS TAKEN EVENLY - with no length set. A run is cut into as many windows as a window is long (the whole root of its length); of many windows the whole root of them is taken, evenly across the whole, so what is taken sees the start, the middle and the end and grows only slowly with the run. One rule for a lesson's windows and for the stretch a big array's cut is priced on.
+
+- **Used by:** eye/made_of/door_form.py (a lesson's windows), eye/made_of/web_tags.py (the stretch an array's cut is priced on); eye/made_of/tests/test_a_written_array_goes_through_the_door_as_web_tag_entries.py.
+- **Uses:** (stdlib) math.
+- **User intention:** no set numbers - "the design of the program itself is the limitation".
+
+### `projects/behemoth_eye/eye/made_of/tags.py` (121 lines)
+
+ANY INPUT AS A TREE OF FORMED TAGS - THE DEHYDRATED FORM THE NETWORK CAN READ. Looked at on 2026-12-03, a kept picture's dehydrated tag held a hash, its shape, where its bytes lie in the tensor book and a flower signature of fifteen numbers; a kept sound's held a hash, where its bytes lie, and three numbers (samples, rate, length). What the thing IS was only in compressed bytes no network reads, so every lesson went round the Eye's door as an array.
+
+- **Used by:** eye/made_of/tests/test_any_input_is_a_tag_tree_the_network_can_read_and_reads_back_exactly.py; the lessons of docs/MADE_OF_PLAN.md (each tag is one lesson through the warp's door, as a tag).
+- **Uses:** eye/made_of/cut.py (levels - the input cut into its smaller things), eye/heads/shapes.py (Shape); numpy; (stdlib) hashlib.
+- **User intention:** "ARE ALL OF THE MODALITIES BEING DEHYDRATED IN A CORRECT WHY WHERE THEY CAN BE UNDERSTOOD BY THE NETWORK". (16:45): "TAKE IN AND GIVE DEHYDRATED FORMS TO INCLUDE WEB TAGS". (2026-12-01 21:46): "the eye should only be able to learn on dehydrated tags".
+
+### `projects/behemoth_eye/eye/made_of/web_tags.py` (256 lines)
+
+WEB TAGS FOR ARRAYS - what the tag lane's web tags are for text (warp2/tags/dehydrated/web_tagger.py: "the parts of the tags that repeat, replaced"), for sound, pictures, video and any array. * A FORM is where an array of a kind is cut between its coarse shape and the fine rest (the kind of number, and how many bits are the rest). The coarse shape is the form's places; the rest is what an array alters. * A WEB TAG is a piece of coarse shape that has come back: made only when needed - when the piece has been seen twice - holding its two parts (values, or web tags made before it). It is kept once in ONE BOOK for every array of the kind, so the same piece is the same web tag in every sound, as a word is in every text.
+
+- **Used by:** eye/made_of/tests/test_an_array_is_written_against_web_tags_shared_by_every_array_of_its_kind.py; bench/web_tags_of_kept_media_bench.py; the layered lessons of docs/MADE_OF_PLAN.md (to follow).
+- **Uses:** eye/made_of/layers.py (Whole, Said), eye/made_of/layer_tags.py (value_tag - a value's name); numpy; (stdlib) hashlib, math.
+- **User intention:** "is there a web tag equilvent" - "Then get that in there". (2026-11-10 18:50): web tags are "a mechanism to replace parts that are repeated in the tags." (2026-09-24): web tags "form new web forms only when needed and the rest are existing web tags with alterations noted."
+
+### `projects/behemoth_eye/eye/made_of/words.py` (64 lines)
+
+TEXT CUT INTO ITS SMALLER THINGS AT ITS OWN JOINS. Text is the one kind of input whose smaller things are already marked in it: a line ends, a sentence stops, a space parts two words. Cutting it in halves by length, as cut.py cuts an array, would cut through the middle of words - so text is cut where it is joined: lines, then sentences, then words. A level whose cut finds only what the level above already had is left out (one sentence on its line is not two things). Every piece says where in the text it is, and the pieces of a level with what lies between them are the text, exactly.
+
+- **Used by:** eye/made_of/tests/test_text_is_cut_at_its_own_joins.py; the later stages of docs/MADE_OF_PLAN.md.
+- **Uses:** (stdlib) dataclasses, re.
+- **User intention:** "get that system set up for every modality". (2026-12-01 01:20): "then lets get the sentence parts in".
 
 ### `projects/behemoth_eye/eye/master_order.py` (194 lines)
 
@@ -1109,6 +1229,14 @@ How many nodes a concept pair's two networks have, noted beside the pair, so the
 - **Used by:** projects/behemoth_eye/eye/grown.py (Grown.nodes), projects/behemoth_eye/eye/keeping.py (save, save_pairs, a pair put away - noted_when_kept), projects/behemoth_eye/eye/tests/test_a_pair_is_sized_without_being_read_back.py, projects/behemoth_eye/eye/tests/test_a_pair_is_sized_when_it_is_saved.py.
 - **Uses:** projects/behemoth_eye/eye/held_small/door.py (SMALL, stamp_of), warp2/record/kept_file.py (read_kept, write_kept - the note read and written whole), warp2/record/swallowed.py (noted); (stdlib) pathlib.
 - **User intention:** "where a concept pair has its positive or negative part bigger than the average part, let's have it look for it then" - the sizes are the pairs' own; this only remembers them while the pair is unchanged.
+
+### `projects/behemoth_eye/eye/phase_clock.py` (80 lines)
+
+WHERE A CLASS'S SECONDS WENT. A train_eye turn of 634 s (2026-12-04 11:41 UTC, journal 23729) taught eight of nine classes as "a weighted block (out of time)", and its receipt could not say why: preparing the rows, reading the held-back pieces, or fitting. Codex 778 asked for the three apart on the same receipt. A PhaseClock is opened at the start of a training and told each time the work moves to another phase; said() gives the seconds of each phase, the seconds given, and the phase it was in when it was read - so a training whose time ran out says in which phase it ran out. BUILD_LOG 2628: phases_at_exit snapshots the running phase at train_set exit, including exception exits, before a caller can run fallback block work. Later reads return copies of those measurements.
+
+- **Used by:** eye/eye.py (Eye.train_set - marks its phases; Eye.last_set_phases), eye/warp_eye.py (WarpEye.train_pending - puts each class's phases on the train_eye receipt), eye/tests/test_a_class_says_where_its_seconds_went.py.
+- **Uses:** time (monotonic clock only), functools.wraps (the train_set exit wrapper).
+- **User intention:** "long waits for a possible failure are not acceptable" - the wait has to be seen to be cut.
 
 ### `projects/behemoth_eye/eye/picture_codes.py` (65 lines)
 
@@ -1574,6 +1702,22 @@ The seconds each part of one Eye save took, by name: the Eye's own file, the boo
 - **Uses:** stdlib json, os, time, datetime, pathlib.
 - **User intention:** "It works in chunks of time and not in the moment ... even if we need to breake things into smaller parts" — the save's parts are measured so the slow one can be found.
 
+### `projects/behemoth_eye/eye/set_aside.py` (70 lines)
+
+PARTS OF THE EYE SET ASIDE. A part taught on arrays instead of the dehydrated form cannot be carried into the final Eye, and going on training it is work to be thrown away. Such a part is SET ASIDE: named in `set_aside_parts.json` beside the Eye with why and when. A part set aside is not taught (a lesson for it is refused, saying why) and not trained (the Eye's training turn passes it over). NOTHING IS DELETED: its pairs, its kept examples and its name stay where they are, and taking its name out of the file brings it back exactly as it was.
+
+- **Used by:** eye/warp_eye.py (WarpEye - parts set aside are not trained; EyePart - they are not taught); bench/set_aside_array_parts.py; eye/tests/test_a_part_set_aside_is_not_taught_or_trained_and_is_kept.py.
+- **Uses:** warp2/record/kept_file.py (read_kept, write_kept); (stdlib) time, pathlib.
+- **User intention:** "IF PARTS OF THE EYE ARE NOT BEING TRAINED IN THAT FORM THEY ARE USELESS AND CANT BE USED IN THE FINAL FORM". (17:16): "WE ARE GOING TO HAVE TO GET RID OF EVERYTHING THAT HAS NOT BEEN TRAINED IN THAT FORM IN THE EYE ... SO GO ON AND DO THAT." Standing rule: nothing is thrown away.
+
+### `projects/behemoth_eye/eye/sides_read_once.py` (157 lines)
+
+A PIECE'S SIDES BUILT ONCE WHILE ONE JOB TEACHES THEM OVER AND OVER. A clip's smaller things (its web tags) are each taught on the same pieces, one concept after another. Each lesson built every piece's sides again (its value ladder and levels) - the same work, once per smaller thing. Measured 2026-12-04 07:13-07:49 UTC: a picture turn sat 36 minutes in BuildUp.teach, 17 of 19 stack dumps there and 9 of them inside sides_of building ladders. While a SidesOnce is open, a piece's sides are built the first time and handed out again (a fresh dict each time, so a caller adding to it changes nothing kept). Closed, nothing is kept. The piece is held while open, so its id names it and no other. KEPT ONLY WITHIN ROOM (BUILD_LOG 2620): what is kept is counted in bytes and held to a share of the machine's free memory (read once, when the first piece is kept; step_room.SHARE of it).
+
+- **Used by:** eye/concept_cycle.py (sides_of - asks here first), eye/eye.py (Eye.piece_rows and Eye.lesson - ask here first, BUILD_LOG 2623), eye/made_of/build_up.py (BuildUp.teach - opens one for a clip's smaller things), eye/tests/test_a_clips_pieces_are_read_once_for_all_its_smaller_things.py, eye/tests/test_a_clips_rows_are_read_once_for_all_its_smaller_things.py.
+- **Uses:** numpy (bytes of what is kept); psutil (free memory, when there is one).
+- **User intention:** "one would be enough" (a piece is read once and the reading handed to each lesson); (2026-10-02) "long waits for a possible failure are not acceptable".
+
 ### `projects/behemoth_eye/eye/signal_carried.py` (218 lines)
 
 A check that each sub-concept connection carries its signal. A sub-concept ("cat paw" under "cat") reaches the rest of the network only through the tag it puts on the place where it fired: every pair that later reads that place gets it in its input. Here, each time a pair fires on a look where a sub-concept's tag is present, the same look is read again by that pair with only that sub-concept's tag left out, as a measuring read (aside False: nothing is learned from it). How much the pair's answer moved is the signal that connection carried. Per sub-concept the book keeps whether it fired, how many reads by other pairs it was in, and how far it moved them in all. A sub-concept that fired but moved nothing anywhere is "silent": its connection does not carry. Observation only: not an input, target or growth signal.
@@ -1899,12 +2043,12 @@ Which networks the master has used. A concept pair that fired in a cascade whose
 - **Uses:** (stdlib) json, time, pathlib.
 - **User intention:** "when the master uses the subnetwork, of any kind it should retrain that network. That way it doesn't it doesn't do weird shit". BUILD_LOG 590.
 
-### `projects/behemoth_eye/eye/warp_eye.py` (2,451 lines)
+### `projects/behemoth_eye/eye/warp_eye.py` (2,532 lines)
 
 The one Eye the WARP has. The master is the entire Eye; everything the WARP used a pop-network pair for is now a PART of it — a set of the Eye's own concepts ("decide: <point>: <choice>", "worth: <kind>: <band>", "blocks: <domain>: right" ...), taught and read through the Eye, in the one shared concept space, so the Eye can derive concepts from all of them together. * WarpEye — the Eye for a state folder (one per process), its parts, what each part has been taught since its last tensegrity round, the painter; saved whole under state/models/eye. * EyePart — a part, answering the way a pair did (a share per class) so the WARP's callers keep working unchanged. * EyeMaster — the "everything" part: the Eye itself. What it is taught is kept; at the WARP's Eye step the whole Eye sees each, and the master is taught the conclusion.
 
 - **Used by:** warp2/decide/model.py, warp2/train/weigher.py, warp2/train/block_pairs.py, warp2/work/side/eye.py (and its tests, test_eye_needs_and_names), eye/warp_pictures.py; eye/tests.
-- **Uses:** eye/carried_tally.py (CarriedTally — per-look sub-concept counts, muse-617), eye/depth_painter.py (DepthPainter — the depth action pair, BUILD_LOG 659), eye/save_pace.py (SavePace, ChangedFiles — saves paced by cost, files written only when changed), eye/eye.py (Eye, RAW_MADE), eye/painter.py (Painter — the pop pair; and the best drawing so far, kept apart), eye/master_practice.py, eye/replay.py (old kept examples taught beside new, 2026-10-09), pairs/rest.py (idle networks rest at each save), eye/pace.py (Pace — how fast a part learns, measured), eye/made.py (Made — how much made data is worth making), eye/training (teach_master), heads (ArrayReader, Shape, Metadata, Origin), pairs/fronts.py (IMAGE, VECTOR), eye/hierarchy/summary.py (hierarchy.json, for the window), eye/hierarchy/kept_relations.py (its relations copied when nothing moved, BUILD_LOG 2214), eye/own_temporary.py (each save's own temporary file, BUILD_LOG 1638), eye/piece_json.py (PieceJson) and eye/concept_web_parts.py (WebParts) - the save's JSON written a piece at a time (BUILD_LOG 1574); numpy, torch; (stdlib) json, math, os, time, pathlib.
+- **Uses:** eye/kg_hold.py (KgHold - KG block examples held back every fifth, BUILD_LOG 2633), eye/phase_clock.py (PhaseClock - where a class's seconds went, BUILD_LOG 2625), eye/carried_tally.py (CarriedTally — per-look sub-concept counts, muse-617), eye/depth_painter.py (DepthPainter — the depth action pair, BUILD_LOG 659), eye/save_pace.py (SavePace, ChangedFiles — saves paced by cost, files written only when changed), eye/eye.py (Eye, RAW_MADE), eye/painter.py (Painter — the pop pair; and the best drawing so far, kept apart), eye/master_practice.py, eye/replay.py (old kept examples taught beside new, 2026-10-09), pairs/rest.py (idle networks rest at each save), eye/pace.py (Pace — how fast a part learns, measured), eye/made.py (Made — how much made data is worth making), eye/training (teach_master), heads (ArrayReader, Shape, Metadata, Origin), pairs/fronts.py (IMAGE, VECTOR), eye/hierarchy/summary.py (hierarchy.json, for the window), eye/hierarchy/kept_relations.py (its relations copied when nothing moved, BUILD_LOG 2214), eye/own_temporary.py (each save's own temporary file, BUILD_LOG 1638), eye/piece_json.py (PieceJson) and eye/concept_web_parts.py (WebParts) - the save's JSON written a piece at a time (BUILD_LOG 1574); numpy, torch; (stdlib) json, math, os, time, pathlib.
 - **User intention:** "get the eye in place of the pop network in all places where the master is the entire eye and all the rest are just parts. That it will use to derive concepts." "The eye will be trained by the warp". (2026-10-05) "it should just be the pair and the master" — the pop pair is strictly the painter.
 
 ### `projects/behemoth_eye/eye/warp_pictures.py` (1,163 lines)
@@ -2187,6 +2331,7 @@ Value regression shared by the plain and pop painters and their probes.
 - `projects/behemoth_eye/eye/held_small/tests/test_the_book_lets_go_of_what_nothing_points_at.py` - Proves the tensor book does not grow with every save: - a pair saved again and again with new values leaves the book's pages at two savings' size however often it is saved (each freed place is written over by the next tensor of its size), and the newest saving reads back exactly; - a tensor two pairs point at stays while either does; - a book that grew before the counting began frees nothing until it has been settled against everything that points into it, and after settling holds only what is pointed at, every pair still reading back exactly; - a pair written again while it is being read from the book is not used from the book (the file is read).
 - `projects/behemoth_eye/eye/held_small/tests/test_the_book_says_who_holds_its_write_lock.py` - 
 - `projects/behemoth_eye/eye/held_small/tests/test_the_books_use_the_warps_own_compression.py` - The tensor books keep tensors by the warp's own compression (form 7): a tensor's byte lanes through the pieces book, read back the same, alone or as its difference from a base (another version of the same weights) - which is far smaller for a version saved again; no new lane is coded by the zip coder.
+- `projects/behemoth_eye/eye/held_small/tests/test_the_books_whole_weights_are_made_smaller_by_the_warps_own_turn.py` - One turn of the book's own upkeep puts its whole weights in the lane form: the tensors that can be kept smaller are, every tensor reads back the same bit for bit, the bytes kept go down and the turn says how many and by how much; a second turn finds nothing left to make smaller; a tensor of single bytes is left as it is; and with no time left in the turn nothing is touched.
 - `projects/behemoth_eye/eye/held_small/tests/test_the_lane_form_keeps_trained_weights_smaller.py` - Proves (BUILD_LOG 1612c): - the lane form (form 5) gives back every tensor bit for bit - every width of value, empty, one value, all one byte, noise, weights; - `lanes_size` is exactly what packing gives; - it is never more than the set-group form by more than the bytes that say how each lane is kept, and on weights shaped like trained ones (small values around nought) it is far smaller; - an epoch tries it before the set-group form, keeps it only on a gain, and a tensor it keeps reads back the same from the book; - a tensor of noise is measured and never made; - a tensor already in another form is taken to the lane form by the book's own upgrade when that is smaller, and still reads back.
 - `projects/behemoth_eye/eye/held_small/tests/test_the_small_arithmetic_works_each_distinct_row_once.py` - Proves, on weights made here with repeated rows: - a weight as its distinct rows is made whole again bit for bit (full, half and double fractions; a weight of three dimensions); - a layer's multiply on the distinct rows gives the numbers the whole weight gives (to the rounding of the last digit), with and without a bias, for one input and for a batch of sequences - and the tally says only the distinct rows were worked; - a table's look-up on the kept rows is exact; - the layer and the table that hold their weight in the small form answer as the ordinary ones do, move and change kind as modules do, and count it when a part asks them for the whole weight; - the form is made straight from what the tensor book keeps (form 4), a half-fraction kind the book keeps as whole numbers included.
 - `projects/behemoth_eye/eye/held_small/tests/test_upgrade_names_are_not_truncated.py` - 
@@ -2201,6 +2346,15 @@ Value regression shared by the plain and pop painters and their probes.
 - `projects/behemoth_eye/eye/ladder/tests/test_ladder.py` - The ladder's promise, checked by running it: every value of every type comes back exactly from its rungs alone, however long; each value is as deep as its own precision and no deeper; levels come until the data is one point; looks reach every smaller part, between points and past the ends, and end where the data ends; glimpses move smoothly.
 - `projects/behemoth_eye/eye/ladder/tests/test_the_retina_is_a_flower_of_life.py` - A 2-D look's retina is a flower of life — a centre point, then rings of 6, 12, 18 ...
 - `projects/behemoth_eye/eye/ladder/tests/test_three_flowers_see_each_look.py` - A picture look is seen through THREE flowers of life: three centres around the look's centre (their middle is the look's centre), each a centre point and a ring of six, each turned to a different angle; the look keeps its 64 points; the painter lays the same points back.
+- `projects/behemoth_eye/eye/made_of/tests/__init__.py` - The made_of tests as one package.
+- `projects/behemoth_eye/eye/made_of/tests/test_a_written_array_goes_through_the_door_as_web_tag_entries.py` - A written array's entries are the door's own web-tag entries: the web head's reader takes the list as "dehydrated web tags", a web tag with nothing altered and a plain value as the form with one place altered.
+- `projects/behemoth_eye/eye/made_of/tests/test_an_array_is_written_against_web_tags_shared_by_every_array_of_its_kind.py` - Arrays of every kind of number and shape, written one after another against one book, each come back exactly.
+- `projects/behemoth_eye/eye/made_of/tests/test_an_arrays_layers_are_formed_tags_that_hold_two_parts_and_read_back.py` - Any array made into layer tags comes back from the tags alone exactly. No tag is long: a value holds nothing, a pair holds two parts by name, and only the whole holds its layers. Every part is in the order before what holds it.
+- `projects/behemoth_eye/eye/made_of/tests/test_any_array_is_cut_into_its_smaller_things.py` - Every one of the seven shapes is cut the same way: each level is the whole input exactly (put back together it is the array that was cut, no point lost or held twice); the smallest pieces are at least one glimpse along every axis and cannot be cut again; a longer input has more levels and nothing else changes; an axis already too short for two glimpses is left whole while the others are cut; odd lengths lose nothing; bottom-up gives the smallest first and the whole last, each piece once; a piece is a view, not a copy; and data that is not the shape's is refused.
+- `projects/behemoth_eye/eye/made_of/tests/test_any_array_is_read_in_layers_whose_coarse_shape_comes_back.py` - Any array comes back from its layers exactly, whatever its kind of number and shape; the layers are runs of the value's bits, each bit in one layer and no more; a coarse shape that repeats under fine noise is cut apart from the noise, and the coarse layer's repeats lift into tags; noise alone is not cut; an array of one value has no layers and still comes back.
+- `projects/behemoth_eye/eye/made_of/tests/test_any_input_is_a_tag_tree_the_network_can_read_and_reads_back_exactly.py` - For every one of the seven shapes and several kinds of number, the input made into tags comes back from the tags alone exactly.
+- `projects/behemoth_eye/eye/made_of/tests/test_text_is_cut_at_its_own_joins.py` - Text is cut into lines, sentences and words, never through a word; every piece is where it says it is in the whole text; a level that makes nothing smaller is left out; a full stop inside a number does not end a sentence; and bottom-up gives the words first and the whole text last.
+- `projects/behemoth_eye/eye/made_of/tests/test_the_smaller_things_are_chosen_smallest_first.py` - The smaller things chosen from a lesson are web tags that are in some windows and not in others; the ones already known come first; there are the whole root of them; they are given smallest first, each with the windows it is in.
 - `projects/behemoth_eye/eye/picture_head/tests/test_a_pooled_pass_fixes_only_its_own_sizes.py` - A kind passed on pooled lessons fixes a picture only at a size it has earned its own beats at. A picture that does not say its size is taken at its own full size ("1/1"); a kind with no sizes filed (the real head's) fixes at every size.
 - `projects/behemoth_eye/eye/picture_head/tests/test_a_routed_check_keeps_a_row_per_step.py` - The routed check keeps one row per through-step: every kind ranked by its share, with the share, whether the layer gave it back, whether it can run, and the even share; the step the head kept is joined on; a step that kept nothing says so; the layer is put back as it was.
 - `projects/behemoth_eye/eye/picture_head/tests/test_a_routed_check_leaves_the_order_as_it_was.py` - A routed check teaches nothing: head.through records which kind went first in the head's order book; after the check the book (and the not-real head's) is exactly as it was, even if the head fails.
@@ -2222,6 +2376,10 @@ Value regression shared by the plain and pop painters and their probes.
 - `projects/behemoth_eye/eye/sound_head/tests/test_sound_makers_are_exact.py` - every sound maker makes a sound of the same shape, the same every time, different from the truth at every strength; the ones that move samples say how far; the ones that destroy say where; the whole-sound reading is a fixed width at any length and tells a bent sound from its truth (BUILD_LOG 941).
 - `projects/behemoth_eye/eye/tests/test_a_book_concept_the_layer_lacks_is_joined.py` - train_eye 19520 (2026-11-19, Codex-527..530): the saved concept book held 55 names the concept activation layer had no place for, and teaching one raised ValueError in PopPair.index.
 - `projects/behemoth_eye/eye/tests/test_a_cascade_ends_at_its_turn.py` - A look taken inside a turn stops at the turn's end: the cascade that would have run a second cycle ends after its first with "out of time", keeping what the first cycle did; outside a turn nothing changes; a turn inside a turn keeps the sooner end; and the rows a cascade keeps for the hierarchy stop at the room there is for them, their firings with them.
+- `projects/behemoth_eye/eye/tests/test_a_class_receipt_keeps_its_own_seconds.py` - Codex 784 (carried by Muse 3102): a class entry on the train_eye receipt said seconds_used, which counts from part_began - the part's seconds so far, all its classes - next to phase totals that cover only that class's train_set.
+- `projects/behemoth_eye/eye/tests/test_a_class_says_where_its_seconds_went.py` - A train_eye turn (2026-12-04 11:41 UTC, 634 s) taught eight of nine classes as "a weighted block (out of time)" and could not say where the seconds went. Codex 778 asked for preparing, held reading and fitting apart on the same receipt.
+- `projects/behemoth_eye/eye/tests/test_a_clips_pieces_are_read_once_for_all_its_smaller_things.py` - While a SidesOnce is open a piece's sides are built once and handed out again as a fresh dict; closed, they are built every time, as before.
+- `projects/behemoth_eye/eye/tests/test_a_clips_rows_are_read_once_for_all_its_smaller_things.py` - A piece's rows (Eye.piece_rows read whole) and its lesson reading (Eye.lesson) depend only on the piece, yet a clip's smaller things made them again one concept after another: 7 of 11 stack samples of a 22-minute picture turn (2026-12-04 10:56-11:16 UTC) were inside them.
 - `projects/behemoth_eye/eye/tests/test_a_concepts_parts_are_read_as_its_company.py` - A concept linked to its parts reads the whole tree under it first as its company, deepest first; whether a part fires is the activation layer's rule with no cap on how many; the links are saved beside the Eye and come back; a network held from growing refuses a grown node and does not grow where it helps; and the hold is kept with the network.
 - `projects/behemoth_eye/eye/tests/test_a_failed_solver_keeps_its_matrix.py` - The 16:22 UTC eigh failure kept only its message.
 - `projects/behemoth_eye/eye/tests/test_a_first_save_waits_for_the_teaching.py` - Inside a turn, in a process that has not yet measured a save, a lesson does not save between examples (a fresh child's first save was measured at 306 s and used the whole turn, so "blocks: action" was taught 0 steps on 0 rows).
@@ -2229,6 +2387,8 @@ Value regression shared by the plain and pop painters and their probes.
 - `projects/behemoth_eye/eye/tests/test_a_held_move_is_written_down.py` - Every pair-file move that a hold refused at least once is written down in state/diagnostics/held_moves.jsonl: which file, how many refusals, how many seconds it waited, and whether it went through or gave up.
 - `projects/behemoth_eye/eye/tests/test_a_held_pair_file_is_moved_in_when_the_hold_passes.py` - A finished pair file is moved into place even when another process holds the target for a moment.
 - `projects/behemoth_eye/eye/tests/test_a_held_read_only_measures.py` - A part read with `measure` changes nothing in the Eye: no concept pair sets its reading aside for self-training and the task's use count does not move - so a held-apart example read to score a part never teaches it.
+- `projects/behemoth_eye/eye/tests/test_a_kept_training_says_why_it_was_kept.py` - BUILD_LOG 2658. Codex 792 (carried by Muse 3137): a gate_accepts class went from .8125 to .78125 on 32 held-back pieces and was KEPT; the receipt said "kept" and the noise, but not the reason.
+- `projects/behemoth_eye/eye/tests/test_a_kg_example_trained_on_is_never_held.py` - The sync knew a KG example only while it sat in the part's pending set. One trained and let go, then pulled from the KG again, was counted again and could be held - a piece already trained on, measured as if never seen.
 - `projects/behemoth_eye/eye/tests/test_a_labeled_pairs_subnetwork_is_held.py` - While a labeled concept pair trains, its subnetwork (its sub-concepts by name, and what it fired on top of) is frozen, and let go afterwards; what was frozen before stays frozen; a block lesson for a pair with a subnetwork does not move the shared scale its subnetwork reads through.
 - `projects/behemoth_eye/eye/tests/test_a_learned_answer_is_watched.py` - An answer the Eye can say leaves the set it still has to learn and is watched: read again after each lesson, put back in the set when it gets it wrong, and let go once it has stayed right as many lessons as it took to learn.
 - `projects/behemoth_eye/eye/tests/test_a_lesson_fits_its_rows_while_it_gets_better.py` - One lesson of learn_to_say works out its rows once (the costly part). Inside a turn it then teaches the say pair those rows step after step until every word is picked right or the turn ends.
@@ -2247,6 +2407,7 @@ Value regression shared by the plain and pop painters and their probes.
 - `projects/behemoth_eye/eye/tests/test_a_pair_read_back_is_not_written_again.py` - A pair read back and not changed is not written again by the next save; a pair that learned after it was read is.
 - `projects/behemoth_eye/eye/tests/test_a_part_is_taught_until_it_reads_its_examples_right.py` - Inside a turn, a part's lesson teaches its kept examples step after step until every one is read right or the turn ends (as the say pair does since BUILD_LOG 1102); with no turn open it is one step, as before.
 - `projects/behemoth_eye/eye/tests/test_a_part_reads_every_one_of_its_classes.py` - A part asked about its own classes reads every one of them, however many it has.
+- `projects/behemoth_eye/eye/tests/test_a_part_set_aside_is_not_taught_or_trained_and_is_kept.py` - A part set aside is named beside the Eye with why and when, and keeps its first record. A lesson for it is refused with the reason. The Eye's training turn passes it over.
 - `projects/behemoth_eye/eye/tests/test_a_part_with_more_classes_than_wake_can_read.py` - A part with more classes than the Eye wakes for one read (8) still reads: a class that did not wake has no strength, so its share is nought, and the shares still sum to one.
 - `projects/behemoth_eye/eye/tests/test_a_parts_concepts_end_epochs_by_their_probe.py` - A part's class concepts are taught their whole kept set in every step (EyePart._fit), as the say pair is (BUILD_LOG 1094), so they are marked whole_set: an epoch ends when the ability probe has been filled, not after 500 batches of a stream they never see.
 - `projects/behemoth_eye/eye/tests/test_a_picture_is_asked_for_by_a_tag_not_a_line_of_text.py` - The words a picture is asked by reach the Eye as a tag: the subject's tag holding its parts as tags, and what is said of it as a tag tree - no token of kind "word" in what the Eye is given.
@@ -2273,6 +2434,8 @@ Value regression shared by the plain and pop painters and their probes.
 - `projects/behemoth_eye/eye/tests/test_actions_are_taught_their_choice.py` - The Eye's action side, checked with a stand-in Eye: a done action is taught its own choice ("pixels", "depth map"), an action not done is taught rest, a match is counted when the Eye chose what it was taught, a photo the WARP made a depth map of teaches the depth action, and act() reports an action that chose anything but rest.
 - `projects/behemoth_eye/eye/tests/test_adapted_batch_assembly.py` - preserve look order, coverage and gradients without row tensor wrappers.
 - `projects/behemoth_eye/eye/tests/test_an_error_is_said_not_used_as_an_answer.py` - An error is said where it happens, never swallowed and a default used as if it were the answer: the words the painter is conditioned on are seen with the subject or the lesson stops (no retry without it, no flat grey fallback); "0 blocks synced" is only said when 0 were pulled; a loss function is the one asked for or the step stops; a torn notes line is said, not read as "nothing was ever tried"; an Eye that cannot be read stops the dataset feeding; a process check that fails does not say "alive".
+- `projects/behemoth_eye/eye/tests/test_an_eye_started_again_takes_only_tags.py` - An Eye whose folder carries the mark refuses a picture at the warp's door even when it is called a kept example, refuses a lesson of pictures, and refuses a picture, a sound and plain text at its own heads - while tags go through and are learned, and its own actions are still read.
+- `projects/behemoth_eye/eye/tests/test_an_owed_part_is_retrained_with_nothing_new.py` - A part whose waiting set is no bigger than its last kept set waits for new examples - unless the master used one of its networks: then the retrain it owes is claimed and given, on the set it already has.
 - `projects/behemoth_eye/eye/tests/test_apart_is_one_step.py` - How apart the master keeps things is worked out in one step, with the same answer the pair-by-pair loop gave.
 - `projects/behemoth_eye/eye/tests/test_augment.py` - A made copy keeps its picture's size, says what was done, differs from the picture, and the concept blocks teach a made copy of every picture.
 - `projects/behemoth_eye/eye/tests/test_books_bytes_unknown_kept_apart.py` - A book write that reported no byte number is counted as "bytes_unknown", apart from a write that measured zero bytes. On the old code a missing number was silently added as 0, so these tests fail there and pass now.
@@ -2294,6 +2457,7 @@ Value regression shared by the plain and pop painters and their probes.
 - `projects/behemoth_eye/eye/tests/test_each_retrain_payment_is_kept.py` - Every retrain the master's use is paid with is written as its own line: the concept, the path that paid it (part, held, raw), the seconds it took, and how many are still owed after it. A use that was not owed writes nothing.
 - `projects/behemoth_eye/eye/tests/test_each_subconcept_connection_carries_its_signal.py` - The muse-464 check: when a pair fires where a sub-concept's tag sits, the same look is read again with only that tag left out, and how far the answer moved is what the connection carried.
 - `projects/behemoth_eye/eye/tests/test_every_mix_reads_the_sums_once.py` - Every mix the window's hierarchy summary asks of the book comes from ONE read of the relation sums (until something new is written), and gives the same mixes as reading them afresh for each name.
+- `projects/behemoth_eye/eye/tests/test_every_piece_through_the_door_is_counted.py` - Every piece that comes through the warp's door to the Eye is counted, by its kind of input, as dehydrated or not; the count is added to what is kept beside the Eye and starts again from nothing; the share that came dehydrated is said; and - with the Eye itself - a formed tag counts as dehydrated, a picture let through with `not_dehydrated=True` counts as not, and a picture refused at the door is not counted at all.
 - `projects/behemoth_eye/eye/tests/test_every_written_save_logs_its_parts.py` - Every written Eye save adds one line to save_phases.jsonl beside the Eye: each part's seconds (the 2201 marks included) and their total. A save that was not due adds none.
 - `projects/behemoth_eye/eye/tests/test_eye.py` - The main unit, checked by running it: every network is a pair of pop networks; a taught concept fires on what it is and not on what it is not, tags the place, and the next cycle looks at the smaller parts; a pair fires once per cascade and the loop ends when the activation layer no longer activates; people tag hidden places; the prime space competes proportionally and settles across continual input; hidden concepts arise from what nothing explained; a token given with no concept becomes a synthetic pair until defined; the master leads into the action system, which acts by need; dependencies form units.
 - `projects/behemoth_eye/eye/tests/test_eye_saves_are_paced.py` - A save that is not yet due is held back and marked; letting the Eye go writes it; an unchanged map is not rewritten.
@@ -2308,6 +2472,8 @@ Value regression shared by the plain and pop painters and their probes.
 - `projects/behemoth_eye/eye/tests/test_kept_rows_are_saved_and_reused.py` - The kept set's rows were never saved, so after every restart the first train_pairs turn read the whole kept set again (2026-11-07: 12,236 s, 2.9x usual).
 - `projects/behemoth_eye/eye/tests/test_kept_rows_never_turn_big_numbers_to_infinity.py` - The kept rows were saved in half precision, which holds numbers up to 65,504 only.
 - `projects/behemoth_eye/eye/tests/test_kept_rows_survive_a_save_that_never_read_them.py` - 2026-11-08: pending_rows.pt stayed at its empty size (1,309 bytes) while train_pairs turns kept re-reading the whole kept set (12,236 s, then 6,200 s and still going).
+- `projects/behemoth_eye/eye/tests/test_kept_sides_stay_within_the_room.py` - A SidesOnce keeps built sides only while they fit its room (a share of free memory). Sides that do not fit are built and handed out, not kept - so a video's big frames cannot fill the machine.
+- `projects/behemoth_eye/eye/tests/test_kg_block_examples_are_held_back_too.py` - The blocks a training turn pulls from the KG (WarpEye.sync_from_kg_blocks) were kept straight into the part's set, never counted and never held back, so 16 of 20 block parts had nothing to be measured on (train_eye 2026-12-04 17:34 UTC: watched 0, gate "unmeasured").
 - `projects/behemoth_eye/eye/tests/test_learning_to_say_keeps_to_its_turn.py` - Teaching the Eye to say an answer works out a quiet look per word of every answer it still cannot say.
 - `projects/behemoth_eye/eye/tests/test_looks_are_read_together.py` - many looks of one side read together give the one-look read's numbers exactly — vector and present — over many tags of several sizes and several look spans, and in far less time (BUILD_LOG 944).
 - `projects/behemoth_eye/eye/tests/test_loops.py` - Re-runs and order (BUILD_LOG 891): a settled cascade is looked at again while a pass changed enough — a change under the soft cut hardly counts, the cut cools, a fading re-run is the last, and there are at most so many passes; the order learned puts first what settled soonest; the action cycle and the error cascade re-run (each pair still once per pass); the orders are kept.
@@ -2359,6 +2525,7 @@ Value regression shared by the plain and pop painters and their probes.
 - `projects/behemoth_eye/eye/tests/test_the_action_sides_relations_hold_only_its_own.py` - BUILD_LOG 2292. Between BUILD_LOG 2253 and 2279 the action side's relations grew a row and a column for every concept (about 4,700) - 8 tables of 86 MB in every open Eye, measured in the runner.
 - `projects/behemoth_eye/eye/tests/test_the_books_save_splits_its_jobs.py` - The "books" part of the Eye's save is split into its jobs - each with its seconds, its tensor-book writes and the bytes those writes reported - and the save line carries them as "books_inside".
 - `projects/behemoth_eye/eye/tests/test_the_company_is_read_again_only_after_a_fire.py` - Eye._company_in reads every concept the hierarchy brings as company.
+- `projects/behemoth_eye/eye/tests/test_the_concept_cycle_keeps_the_tree_rules.py` - The changed-source check at the 2026-12-04 22:32 start named eye/concept_cycle.py as breaking: ConceptCycle.run._tag_read_pace had no intention note, and the catch around the capture's noting dropped an error without a word.
 - `projects/behemoth_eye/eye/tests/test_the_concept_web_file_is_compact.py` - concept_web.json beside the Eye is written compact - each edge a row, each name once - and read back it is the whole web, edge for edge; it is smaller than the key-per-edge web; and the Eye's save writes it that way (its save line, pinned by the design test, unchanged).
 - `projects/behemoth_eye/eye/tests/test_the_concept_web_is_not_made_when_nothing_moved.py` - BUILD_LOG 2212.
 - `projects/behemoth_eye/eye/tests/test_the_concept_web_reads_each_reading_once.py` - Eye.concept_web runs in the runner after every Eye child saves.
@@ -2369,6 +2536,7 @@ Value regression shared by the plain and pop painters and their probes.
 - `projects/behemoth_eye/eye/tests/test_the_eye_save_times_its_inside.py` - The Eye's own save (eye_pt on the save line) times its stages - pairs, apart, tidy, kept, home - and counts the pairs and apart parts it saw, left lazy and wrote; the save line carries them as "eye_pt_inside".
 - `projects/behemoth_eye/eye/tests/test_the_eyes_own_files_are_read_from_the_tensor_book.py` - Proves that the Eye's own files - eye.pt, the master and activation layers held apart, and the torch files the warp's Eye writes beside them - are kept ONLY small, in the same book as the pairs, and read from there (2026-11-21: the Eye runs from its book alone): - saving writes a small form for eye.pt and for each layer held apart and no .pt file at all; loading reads the Eye from the book, and it is the Eye that was saved; - a save asked for under a temporary name is kept under the final name, with nothing left at the temporary one; - a file written by something that did not come through the door is read from the file, never from an older small form; - one of the warp Eye's own torch files kept with `_atomic_torch` reads back from the book exactly as it was given.
 - `projects/behemoth_eye/eye/tests/test_the_gap_finder_reads_the_relations_once.py` - The gap finder scores every found pair against every other pair, and part of the score is how the two go together in the relation sums.
+- `projects/behemoth_eye/eye/tests/test_the_held_tally_shows_both_writes.py` - The tally written at each Eye save shows the two hold writes: parts.json's counters agree with its keys (check 1), a piece held twice is seen as a repeat (2a), and a rise in kg_held with no new piece is caught (2b).
 - `projects/behemoth_eye/eye/tests/test_the_made_line_says_whether_the_edge_set_moved.py` - BUILD_LOG 2228 (Grok 747 via Muse 2299: input-move is not output-move).
 - `projects/behemoth_eye/eye/tests/test_the_map_is_worked_out_not_trained_out.py` - 
 - `projects/behemoth_eye/eye/tests/test_the_master_orders_the_action_side.py` - BUILD_LOG 2279. The master builds the order of the action side.

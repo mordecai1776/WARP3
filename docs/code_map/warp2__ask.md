@@ -1,6 +1,6 @@
 # `warp2/ask`
 
-42 files of code (17,070 lines), 66 test files (8,965 lines). Made by `bench/code_map.py` from each file's own header.
+43 files of code (17,150 lines), 66 test files (8,965 lines). Made by `bench/code_map.py` from each file's own header.
 
 ## Code
 
@@ -202,6 +202,14 @@ Evolving personality and behavioral adaptation engine that learns from interacti
 - **Used by:** warp2/ask/talk.py, warp2/ask/window.py.
 - **Uses:** warp2/util.py (atomic_write_bytes, ensure_dir); stdlib json, pathlib, re.
 - **User intention:** "We also need a way it should act and a evolving personality system that adapts to the user." Principles: Clean — grounded and strictly truthful. Adaptive — evolves its brevity, tone, and proposal calibration based on how Andrew interacts.
+
+### `warp2/ask/picture_clips.py` (80 lines)
+
+THE WARP'S OWN LABELLED PICTURES AS A LIST OF LESSONS. The curated datasets (state/datasets/curated_<topic>/ train.jsonl and test.jsonl) name pictures the warp gathered and checked, each with the topic it shows. Every such picture that is here - its file, or its small form - is a lesson with its topic as the label. A topic with more than one picture holds its last one apart (never taught), so there is something to measure with; a topic with one picture is taught only. Nothing is fetched: the pictures are the machine's own.
+
+- **Used by:** warp2/work/side/media_lessons.py (lessons_of("picture")); tests.
+- **Uses:** warp2/ask/media_clips.py (ClipList - the kept list, the place in it, the labels); warp2/tags/media/clips.py (is_small - a picture whose file was sent on is still here in its small form); (stdlib) json, pathlib.
+- **User intention:** picture, sound, video and 3D are to be experimented with until solutions are found; (23:01): "do not leave things like that form not on" - the picture lessons were paused because they gave the Eye arrays. These are the pictures in the dehydrated form. BUILD_LOG 2605.
 
 ### `warp2/ask/picture_datasets.py` (420 lines)
 

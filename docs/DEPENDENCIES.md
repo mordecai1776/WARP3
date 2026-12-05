@@ -4,13 +4,13 @@ Every package imported anywhere in the tree that is neither Python's own nor thi
 
 | module | installed as | files that import it | one of them |
 |---|---|---:|---|
-| `numpy` | numpy 2.4.4 | 494 | `bench/float_fields_bench.py` |
-| `torch` | torch 2.11.0+cu128 | 427 | `projects/adaptive_layers_by_attention/front_rig/carried.py` |
-| `pytest` | pytest 9.0.3 | 321 | `design/tests/test_every_by_hand_tool_imports.py` |
-| `PIL` | pillow 12.2.0 | 123 | `projects/behemoth_eye/eye/augment.py` |
-| `PySide6` | PySide6 6.11.2 | 56 | `bench/gui_shots.py` |
-| `adaptive_layers` | not installed here | 48 | `projects/adaptive_layers_by_attention/check_status.py` |
-| `psutil` | psutil 7.2.2 | 35 | `projects/adaptive_layers_by_attention/src/adaptive_layers/analysis.py` |
+| `numpy` | numpy 2.4.4 | 500 | `bench/float_fields_bench.py` |
+| `torch` | torch 2.11.0+cu128 | 417 | `projects/adaptive_layers_by_attention/front_rig/carried.py` |
+| `pytest` | pytest 9.0.3 | 325 | `design/tests/test_every_by_hand_tool_imports.py` |
+| `PIL` | pillow 12.2.0 | 122 | `projects/behemoth_eye/eye/augment.py` |
+| `PySide6` | PySide6 6.11.2 | 55 | `bench/gui_shots.py` |
+| `adaptive_layers` | not installed here | 46 | `projects/adaptive_layers_by_attention/check_status.py` |
+| `psutil` | psutil 7.2.2 | 38 | `projects/adaptive_layers_by_attention/src/adaptive_layers/analysis.py` |
 | `qfluentwidgets` | PySide6-Fluent-Widgets 1.11.3 | 30 | `warp2/app/pages/capability.py` |
 | `transformers` | transformers 4.57.6 | 20 | `warp2/house/held_small/picture_parts.py` |
 | `numba` | numba 0.68.1 | 10 | `projects/behemoth_eye/eye/held_small/zipf_lane.py` |
@@ -21,26 +21,20 @@ Every package imported anywhere in the tree that is neither Python's own nor thi
 | `peft` | peft 0.20.0 | 7 | `warp2/house/held_small/adapter_on.py` |
 | `accelerate` | accelerate 1.14.0 | 6 | `warp2/house/held_small/filled.py` |
 | `bpy` | not installed here | 6 | `projects/image_video_to_blender/blender_material_pipeline.py` |
-| `torchvision` | torchvision 0.26.0+cu128 | 6 | `projects/adaptive_layers_by_attention/front_rig/run.py` |
 | `cryptography` | cryptography 50.0.2 | 5 | `warp2/nexus/family.py` |
 | `small_model` | not installed here | 5 | `projects/centering_image/tests/test_display_rule.py` |
+| `torchvision` | torchvision 0.26.0+cu128 | 5 | `projects/adaptive_layers_by_attention/front_rig/run.py` |
 | `diffusers` | diffusers 0.39.0 | 4 | `warp2/house/held_small/picture_parts.py` |
 | `tomli_w` | tomli_w 1.2.0 | 4 | `projects/adaptive_layers_by_attention/src/adaptive_layers/config.py` |
 | `pyqtgraph` | pyqtgraph 0.14.0 | 3 | `warp2/app/parts/chart.py` |
 | `rich` | rich 15.0.0 | 3 | `projects/adaptive_layers_by_attention/src/adaptive_layers/cli.py` |
 | `tomli` | not installed here | 3 | `projects/adaptive_layers_by_attention/src/adaptive_layers/config.py` |
 | `typer` | typer 0.25.1 | 3 | `projects/adaptive_layers_by_attention/src/adaptive_layers/cli.py` |
-| `apex` | not installed here | 2 | `projects/miniapex/src/apex/core/__init__.py` |
 | `pypdf` | pypdf 7.1.1 | 2 | `warp2/research/tests/test_a_paper_is_kept_whole_or_says_where_it_is.py` |
-| `EMA` | not installed here | 1 | `projects/miniapex/src/miniapex/front.py` |
-| `HiddenBank` | not installed here | 1 | `projects/miniapex/src/miniapex/front.py` |
 | `OpenGL` | not installed here | 1 | `projects/game_builder/found/pac_man.py` |
-| `PopUpGraph` | not installed here | 1 | `projects/miniapex/src/miniapex/front.py` |
 | `ai` | not installed here | 1 | `projects/game_builder/found/frogger.py` |
 | `airllm` | airllm 3.1.0 | 1 | `warp2/models/airllm.py` |
 | `arcade` | not installed here | 1 | `projects/game_builder/found/frogger.py` |
-| `artifact` | not installed here | 1 | `projects/miniapex/_retired_phantom_tests/test_001.py` |
-| `artifactory` | not installed here | 1 | `projects/miniapex/_retired_phantom_tests/test_001.py` |
 | `brain` | not installed here | 1 | `projects/game_builder/found/snake.py` |
 | `compositecore` | not installed here | 1 | `projects/game_builder/found/rogue.py` |
 | `conf` | not installed here | 1 | `projects/game_builder/found/frogger.py` |

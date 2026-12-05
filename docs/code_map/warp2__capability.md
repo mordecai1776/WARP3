@@ -1,6 +1,6 @@
 # `warp2/capability`
 
-13 files of code (1,844 lines), 15 test files (1,489 lines). Made by `bench/code_map.py` from each file's own header.
+15 files of code (1,972 lines), 17 test files (1,713 lines). Made by `bench/code_map.py` from each file's own header.
 
 ## Code
 
@@ -11,6 +11,14 @@ The Eye taking on what models are trained to do: the list of tasks (tasks.py), a
 - **Used by:** Python, to make warp2/capability a package.
 - **Uses:** nothing.
 - **User intention:** 2026-09-24: "it should look for anything a model has been trained to do and try to get the eye to do it and take notes on how it does" — and "if it needs to make a new project it should do so."
+
+### `warp2/capability/by_chance.py` (36 lines)
+
+HOW OFTEN A GUESSER DOES AS WELL. A try scores the Eye on the examples it never saw - a fifth of one page, so about twenty. On twenty examples one answer is five points, and "25% against 40% for guessing" or "50% against 50%" (both read on 2026-12-03) cannot be told from luck by looking. This is the exact answer to the one question that can be asked of a single try: if something always answered at the guessing rate, how often would it get at least this many right out of this many. It is a count of chances, worked out exactly, with no bar set anywhere: the try says the number and the reader, or a later rule, judges it.
+
+- **Used by:** warp2/capability/trial.py (every scored try), warp2/capability/tests/test_a_try_says_how_often_a_guesser_does_as_well.py.
+- **Uses:** (stdlib) math.
+- **User intention:** "anything we can do to make thing better" - (16:16) "keep going".
 
 ### `warp2/capability/components.py` (464 lines)
 
@@ -35,6 +43,14 @@ The notes on how the Eye does at each task models are trained for: every try, as
 - **Used by:** warp2/work/side/capability.py, warp2/capability/trial.py, warp2/capability/project_maker.py, warp2/capability/tests.
 - **Uses:** stdlib json, pathlib, time.
 - **User intention:** 2026-09-24: "try to get the eye to do it and take notes on how it does."
+
+### `warp2/capability/picture_as_tags.py` (62 lines)
+
+A TRIAL'S PICTURES AS WEB TAGS. The trial reads each picture as a small tensor. An Eye started again on the dehydrated form refuses that. Here each picture is written against the web-tag book and given as its windows of web tags - several rows for one picture. For teaching, every window carries its picture's label. For the unseen test, a picture's answer is its windows' answers added together.
+
+- **Used by:** warp2/capability/trial.py (EyeTrial.run - a picture task tried on an Eye that takes only the dehydrated form).
+- **Uses:** warp2/work/side/web_tag_form.py (AsWebTags: the web-tag book the picture lessons use); torch (the pictures come as tensors).
+- **User intention:** "try to get the eye to do it and take notes on how it does"; 2026-12-03 23:01: "do not leave things like that form not on". BUILD_LOG 2640.
 
 ### `warp2/capability/project_maker.py` (68 lines)
 
@@ -100,7 +116,7 @@ Every task models are trained to do, as the Hugging Face hub lists them (image c
 - **Uses:** warp2/chat_learning/datasets.py (get_json — one web page as JSON); stdlib json, pathlib.
 - **User intention:** 2026-09-24: "it should look for anything a model has been trained to do and try to get the eye to do it and take notes on how it does."
 
-### `warp2/capability/trial.py` (264 lines)
+### `warp2/capability/trial.py` (294 lines)
 
 One try of the Eye at one task on one dataset: the examples are split four to one, the Eye's part for the task learns the four and is asked the one it has not seen, and what it got right is set against what always giving the commonest answer would get. The try is written down whatever happens — a dataset that could not be read, or a shape the Eye cannot take, is a note too. BUILD_LOG (2026-11-04): when the dataset cannot be read or is not shaped for the Eye, and the hub's card names the classes of a picture dataset, the warp makes its own from picture search (SearchedSet) and tries on that; the note says it was made so. A renamed dataset is noted under its new name, with the old one beside it. BUILD_LOG 1477 (2026-11-09): each try's note says where its time went (parts first, the lesson, what grew) and the memory free around it.
 
@@ -116,6 +132,8 @@ One try of the Eye at one task on one dataset: the examples are split four to on
 - `warp2/capability/tests/test_a_link_is_on_disk_the_moment_it_is_made.py` - A part link is written to prerequisites.json the moment the search makes it, and the child's Eye save at the end of a search is forced - never held back by the save pace.
 - `warp2/capability/tests/test_a_readable_try_is_measured_again_so_there_is_a_line.py` - THE STANDING MEASURE. A try that gave a readable score becomes a pair - task, dataset, examples - and is measured again at the same size, so the Eye's own curve can be read. The turns alternate, so new things are still tried.
 - `warp2/capability/tests/test_a_standing_row_keeps_its_unseen_sample.py` - BUILD_LOG 2522 (Codex 729): a try's note keeps the digest of the unseen examples it was scored on; the same examples give the same digest, other examples another; and a standing line says whether its first and last measures were on the same unseen sample, with each one's unseen count.
+- `warp2/capability/tests/test_a_trials_pictures_go_to_the_eye_as_web_tags.py` - BUILD_LOG 2640.
+- `warp2/capability/tests/test_a_try_says_how_often_a_guesser_does_as_well.py` - The chance that answering at the guessing rate gets at least a score is worked out exactly: a coin gets 2 or more of 2 a quarter of the time, any score at least none always, all of many almost never; the two scores read on 2026-12-03 (5 of 20 against 40%, 10 of 20 against 50%) come out as luck.
 - `warp2/capability/tests/test_a_try_says_where_its_time_went.py` - A try's note says how long the parts-first teaching, the lesson and the growth notes each took, and the memory free before and after the lesson.
 - `warp2/capability/tests/test_capability.py` - The task list is read and kept; a dataset's rows are read in the shape the Eye takes (a picture or a text in, a named class out) or said to be another shape; a try is noted with what the Eye got right against guessing; and a task the Eye cannot do gets one project, once.
 - `warp2/capability/tests/test_only_a_picture_parts_class_is_a_candidate_for_parts.py` - Only a class of a part that reads pictures can be a candidate for the parts search.

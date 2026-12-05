@@ -25,7 +25,7 @@ def _warp(parts: dict, pending: dict):
     warp.sync_from_kg_blocks = lambda **kwargs: 0
     warp.used_by_master = SimpleNamespace(owed=lambda names: [], paid=lambda name: None)
     warp._replay = SimpleNamespace(beside=lambda part, n: [], let_go=lambda part, item, room=0: None)
-    warp.piece = lambda data, modality: data
+    warp.piece = lambda data, modality, not_dehydrated=False: data  # stand-in: the real piece(data, modality, not_dehydrated=...)
     warp.master_practice = SimpleNamespace(practice=lambda master, seconds=0.0: {})
     given = {}
 

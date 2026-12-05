@@ -1,6 +1,6 @@
 # `warp2/room`
 
-27 files of code (2,785 lines), 23 test files (2,333 lines). Made by `bench/code_map.py` from each file's own header.
+28 files of code (3,185 lines), 29 test files (2,951 lines). Made by `bench/code_map.py` from each file's own header.
 
 > How much memory the WARP may hold on this machine now, and each step fitted to it.
 
@@ -37,6 +37,13 @@ THE COMPRESSION MINE, DUG LIKE THE VAULT'S. One reading after another while ther
 - **Used by:** warp2/room/odd_jobs.py (JOBS - the list of odd jobs).
 - **Uses:** warp2/room/odd_job.py (OddJob); warp2/room/mine.py (my_room); warp2/mines/compression/dig.py (one reading at a time); (stdlib) time, pathlib.
 - **User intention:** "There should also be a mine for the internal compression." BUILD_LOG 2427.
+
+### `warp2/room/eye_book_readback_job.py` (151 lines)
+
+THE FIRST TENSOR A TURN UPGRADED, READ BACK BY A FRESH PROCESS. keep_eye_book_small checks each tensor it makes smaller while it is making it - that proves it was written right at the time. It does not prove the book gives the same tensor back once the process that wrote it has ended. So: 1. When a turn of keep_eye_book_small has upgraded or made smaller any tensor, the first one is OWED a read-back: its book, its tag, and the turn's gain line beside it (state/room/eye_book_readback_owed.json). 2. This odd job has work while a read-back is owed and keep_eye_book_small is not running anywhere. Odd jobs run one at a time, each in its own child, so its process is a fresh one started after the writer ended. 3. It opens the book, reads that tensor back by its tag, and takes the tag again from what it read.
+
+- **Used by:** warp2/room/odd_jobs.py (JOBS, after the side steps), warp2/work/side/eye_book_small.py (KeepEyeBookSmallStep.after_child calls owe), warp2/room/tests/ test_the_first_upgraded_tensor_is_read_back_by_a_fresh_process.py.
+- **Uses:** warp2/room/odd_job.py (OddJob, room_folder), warp2/record/kept_file.py (read_kept, write_kept), warp2/work/side/eye_book_small.py (eye_book - the Eye's book through its one door), projects/behemoth_eye/eye/held_small/book.py (tag_of); (stdlib) json, os, time, pathlib.
 
 ### `warp2/room/fence.py` (180 lines)
 
@@ -126,7 +133,7 @@ WHAT AN ODD JOB IS: a name, whether it has work now, and the work itself - done 
 - **Uses:** stdlib pathlib.
 - **User intention:** "takes advantage of free ram when it is there and have it do odd jobs that would be done other places". BUILD_LOG 2306, 2307.
 
-### `warp2/room/odd_job_trace.py` (67 lines)
+### `warp2/room/odd_job_trace.py` (68 lines)
 
 one diagnostic lane per process, all scheduler outcomes with their same-decision explanation.
 
@@ -134,12 +141,12 @@ one diagnostic lane per process, all scheduler outcomes with their same-decision
 - **Uses:** warp2/record/journal.py, warp2/record/resume.py; hashlib, marshal, functools, os, sys, threading, pathlib.
 - **User intention:** Andrew's authorized hourly worker audit; relay643/644 requires observed decisions, not guessed causes.
 
-### `warp2/room/odd_jobs.py` (417 lines)
+### `warp2/room/odd_jobs.py` (618 lines)
 
-ODD JOBS DONE IN MEMORY THAT IS FREE. Every beat the room is read. When memory is free beyond what the rest of the machine is owed, and no odd job is running, the first job on the list that has work is started as a child of its own, below normal priority, so it takes what is spare and nothing else. The list is in order: the first job with work always goes first. One odd job runs at a time (state/room/odd_job.now.json says which). While it runs its memory is measured, and the most it took is kept (state/room/odd_jobs.json); next time it is started only when that much is spare. When the machine comes short, the job is asked to stop (a stop file); it stops at its next safe place - never cut in the middle of a write - and is started again when the room is back. Nothing here is a set number: spare is measured, and a job's need is what it was seen to take.
+ODD JOBS DONE IN MEMORY THAT IS FREE. Every beat the room is read. When memory is free beyond what the rest of the machine is owed, and no odd job is running, the first job on the list that has work is started as a child of its own, below normal priority, so it takes what is spare and nothing else. The list is in order: the first job with work always goes first. One odd job runs at a time (state/room/odd_job.now.json says which). While it runs its memory is measured, and the most it took is kept (state/room/odd_jobs.json); next time it is started only when that much is spare. When the machine comes short, the job is asked to stop (a stop file); it stops at its next safe place - never cut in the middle of a write - and is started again when the room is back.
 
 - **Used by:** warp2/work/card_beat.py (the runner's beat: `look` every beat); by hand: python -m warp2.room.odd_jobs look <state>   (one look, as the beat does it) python -m warp2.room.odd_jobs run <state> <job name>   (the child the look starts); tests.
-- **Uses:** warp2/room/budget.py (Budget - one reading of the room), warp2/record/kept_file.py, warp2/room/odd_job.py (OddJob, room_folder), warp2/room/old_vault_job.py (OldVault), warp2/corpus/convert/outside.py (the door for things from outside), warp2/vault/mined/run.py (a dig); psutil; stdlib os, subprocess, sys, time, pathlib.
+- **Uses:** warp2/room/budget.py (Budget - one reading of the room), warp2/record/kept_file.py, warp2/room/odd_job.py (OddJob, room_folder), warp2/room/old_vault_job.py (OldVault), warp2/room/eye_book_readback_job.py (EyeBookReadBack, BUILD_LOG 2591), warp2/corpus/convert/outside.py (the door for things from outside), warp2/vault/mined/run.py (a dig); psutil; stdlib os, subprocess, sys, time, pathlib.
 - **User intention:** "Let's have a system put in that takes advantage of free ram when it is there and have it do odd jobs that would be done other places there but for now we will have the transfer at the top of the list until it is done." BUILD_LOG 2306.
 
 ### `warp2/room/old_vault_job.py` (232 lines)
@@ -182,12 +189,12 @@ WHO GOES FIRST ON THE MACHINE. Windows shares three things by priority: the proc
 - **Uses:** psutil (processor and disk priority, the list of processes); ctypes (Windows' memory priority); stdlib os, sys.
 - **User intention:** "Let's have the window take first priority and let's try to reduce its requirements down to as little as we can get it down to."
 
-### `warp2/room/side_step_jobs.py` (233 lines)
+### `warp2/room/side_step_jobs.py` (280 lines)
 
 SIDE STEPS DONE AS ODD JOBS. Some side steps are whole in themselves - their work needs only the state folder and already runs in a child (BODIES). Inside the runner they wait for a turn, and a step can wait for days. Here each is an odd job: it has work when it has waited longer than the side steps wait on the whole (the mean wait in the runner's own book of turns), and the runner is not doing it now. Its work is one turn of the step's own body, inside a turn as long as the step usually takes (its measured mean). When it was last done here is kept (state/room/side_step_turns.json), and while it runs it says so (state/room/side_step.now.json), so the runner does not give the same step a turn at the same time.
 
 - **Used by:** warp2/room/odd_jobs.py (JOBS), warp2/work/side/turns.py (_run: a step being done as an odd job is not also given a turn), tests.
-- **Uses:** warp2/room/odd_job.py (OddJob, room_folder), warp2/record/kept_file.py, warp2/room/store_step_jobs.py (StoreStepBody: the steps that need the store, BUILD_LOG 2538), warp2/work/side/{kg_own_layers,whole_papers}.py (their steps), warp2/corpus/convert/rest.py (DehydrateRest), warp2/work/side/needs_tags.py (NeedsLook), warp2/pieces_book/warp_turn.py (PiecesTurn), projects/behemoth_eye/eye/turn_clock.py (turn); psutil; stdlib json, os, time, pathlib.
+- **Uses:** warp2/room/odd_job.py (OddJob, room_folder), warp2/record/kept_file.py, warp2/room/store_step_jobs.py (StoreStepBody: the steps that need the store, BUILD_LOG 2538), warp2/work/side/{kg_own_layers,whole_papers}.py (their steps), warp2/work/side/eye_book_small.py (EyeBookTurn: the tensor books kept compressed, 2026-12-03), warp2/corpus/convert/rest.py (DehydrateRest), warp2/work/side/needs_tags.py (NeedsLook), warp2/pieces_book/warp_turn.py (PiecesTurn), projects/behemoth_eye/eye/turn_clock.py (turn); psutil; stdlib json, os, time, pathlib.
 - **User intention:** "do odd jobs that would be done other places"; 23:44: "then keep building". (2026-11-20 02:47): "The warp should try to dehydrate everything and should apply tags to everything continuesly". BUILD_LOG 2311. (BUILD_LOG 2382; Andrew 2026-11-28 14:23: "We need to keep the warp files dehydrated") A SIDE STEP THAT SAID MORE IS LEFT HAS WORK. Each turn done here keeps what the step's own answer said (state/room/side_step_said.json).
 
 ### `warp2/room/split_load.py` (108 lines)
@@ -226,14 +233,19 @@ A step waits until what it needs (its measured peak) fits in what a new piece of
 
 - `warp2/room/tests/__init__.py` - Package marker. Empty on purpose — test modules import what they test directly, so nothing here should ever run at collection time.
 - `warp2/room/tests/test_a_free_of_nought_says_if_it_was_read.py` - A free of nought meant two things: no room, or no reading. Each reading now says free_known and free_from, and a refused step carries both, so every nought is told apart (Grok 803 via Muse 2495, BUILD_LOG 2282).
+- `warp2/room/tests/test_a_job_keeps_its_slot_until_it_has_started.py` - An odd job is asked to stop for another job's turn only once it has said a line of its own since it took the slot.
 - `warp2/room/tests/test_a_long_lived_process_moves_its_own_fence.py` - The window and the model house fence themselves: what they hold plus the room there is. When the machine has more free the fence widens; when a game takes memory it tightens. Where nothing can be capped, nothing is set.
 - `warp2/room/tests/test_a_process_short_of_room_gives_its_own_back_first.py` - A process short of room gives its own memory back first: when that makes the room it says so and the pass goes on; WHEN IT DOES NOT, IT STILL DOES NOT WAIT (BUILD_LOG 2439) - it says the room is tight and the pass goes on with the work that sizes itself to the room.
 - `warp2/room/tests/test_a_refusal_keeps_the_look_that_refused_it.py` - A step refused for no room must say the same look that refused it - free, owed, new and what the warp held - beside its measured need, so a nought room is read off the record, not guessed from later host samples (Codex 626, BUILD_LOG 2276).
 - `warp2/room/tests/test_a_step_that_sizes_itself_is_never_refused_for_room.py` - THE SECOND PLACE THE WARP WAITED FOR MEMORY, AND WHAT IT DOES NOW. Before a step's child starts, the supervisor asked the room system for the step's measured need and refused the step when nothing was free.
+- `warp2/room/tests/test_a_stopped_job_holding_more_than_is_free_is_ended.py` - An odd job asked to stop that keeps growing is ended when it holds more set aside than the machine has left free, even while the room owed to the rest of the machine reads nought (so "short" reads nought).
+- `warp2/room/tests/test_a_stopped_job_is_ended_for_short_only_when_it_took_the_shortfall.py` - An odd job asked to stop while the machine is short is ended only when what it took since it was asked is at least what the machine is short by - then it alone is the cause.
 - `warp2/room/tests/test_a_wait_says_what_it_took_back.py` - A wait for memory ends with one row: what the process gave back in all, what it took back while waiting (its own RAM rising again between givings back), and how long it waited.
 - `warp2/room/tests/test_a_windows_child_is_measured_and_never_refused.py` - On Windows a child in a fence is measured and never refused: asking for more than the room it was given is granted (no MemoryError, no crash, no error box), and the job says the most the child used - its true need, above the room.
+- `warp2/room/tests/test_an_ended_odd_job_says_how_and_where.py` - When an odd job is ended for growing after its stop, its receipt in state/room/odd_job_ended.jsonl says how it was ended (forced or asked) and the last line the job said, so a reader knows which unit it had reached and that its unwritten work after that line was lost.
+- `warp2/room/tests/test_an_odd_job_that_grows_after_its_stop_is_ended.py` - An odd job asked to stop that holds more than it did when asked, while the machine is still short, is ended and the ending kept. One that holds the same or less, or a machine that is no longer short, is left to reach its safe place.
 - `warp2/room/tests/test_each_step_is_fitted_to_the_room_the_machine_has.py` - The room is measured, not set: free less what the rest of the machine is owed.
-- `warp2/room/tests/test_every_odd_job_look_has_its_reason.py` - Decision evidence uses the values already read, without changing the decision.
+- `warp2/room/tests/test_every_odd_job_look_has_its_reason.py` - Each odd-job look writes down why it did what it did, from the reading it already took.
 - `warp2/room/tests/test_helpers_are_only_as_many_as_fit_in_free_memory.py` - Helper processes are counted by memory as well as by cores and jobs; with room for none the work is done in the process itself; the three places that start helpers all ask.
 - `warp2/room/tests/test_look_identity_keeps_build_and_place.py` - the implementation row names the Python build/options and the code's file/line next to its hash.
 - `warp2/room/tests/test_odd_job_child_voice_takes_print_options.py` - 
@@ -241,6 +253,7 @@ A step waits until what it needs (its measured peak) fits in what a new piece of
 - `warp2/room/tests/test_odd_jobs_are_done_in_memory_that_is_free.py` - With memory spare and no odd job running, the first job on the list that has work is started; the transfer is first on the list; one runs at a time; a job is started only when what it was seen to take is spare; a running job is asked to stop when the machine is short, and the door ends cleanly between handfuls.
 - `warp2/room/tests/test_side_jobs_do_not_forget_unreadable_state.py` - Odd jobs must not treat corrupt scheduling state as an empty book.
 - `warp2/room/tests/test_side_steps_that_waited_too_long_are_done_as_odd_jobs.py` - A side step whose body needs only the state has work as an odd job when it has waited longer than the side steps wait on the whole, and not while the runner is doing it; one turn of its body is run, and when is kept; while it runs the runner is told; a job higher on the list with work makes the running one stop.
+- `warp2/room/tests/test_the_first_upgraded_tensor_is_read_back_by_a_fresh_process.py` - BUILD_LOG 2591.
 - `warp2/room/tests/test_the_old_vault_goes_into_the_kg_file_by_file.py` - A vault made in the real form is taken into the KG by the job: every file comes back from the KG as its very bytes, the same bytes twice go in once, a stop is picked up where it left off, and the packs are removed only when every file is in and none was left.
 - `warp2/room/tests/test_the_room_fits_the_work_instead_of_waiting_for_it.py` - THE ROOM IS A READING, NOT A GATE. How much room there is is read at the moment it is asked for, and a machine that cannot say is never called tight.
 - `warp2/room/tests/test_the_transfer_stands_aside_when_it_can_do_no_more.py` - The transfer is first on the list of odd jobs. When a whole run of it brings nothing in, what is left outside is something it cannot bring in yet.

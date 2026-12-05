@@ -1,6 +1,6 @@
 # `warp2/corpus`
 
-46 files of code (6,238 lines), 21 test files (2,579 lines). Made by `bench/code_map.py` from each file's own header.
+46 files of code (6,239 lines), 21 test files (2,579 lines). Made by `bench/code_map.py` from each file's own header.
 
 > Every kind of file kept its least way, exactly - the ways, what was learned about them, and where it is kept.
 
@@ -325,7 +325,7 @@ ONE PART OF A CORPUS ON DISK: its tags and the anchors over them. the corpus - t
 - **Uses:** warp2/corpus/{varint,grammar,level,levels,tokens,expand,smooth}.py; warp2/util.py (atomic_write_bytes); (stdlib) json, mmap.
 - **User intention:** "the files with their tags that are incredibly compressed, and the web tags are the signifier of what's in there ... Then there should be a corpus of tags"; "keep the ease of this form but hide higher forms in each things corpus of tags". BUILD_LOG 1621c.
 
-### `warp2/corpus/parts.py` (218 lines)
+### `warp2/corpus/parts.py` (219 lines)
 
 A CORPUS ON DISK: the parts in one folder (part-0001.bin, ...). New things go in as a new part, and a part goes in only when it is smaller than what the things take where they are (when that is said - a tag enters only when the whole gets smaller, so a whole part too) and every thing in it reads back exactly as it was given (written beside as .writing first, renamed in after - never half there). A thing too big to be lifted at once is kept as pieces named "<name>#<n>" and read back joined. Which part holds which name is worked out from the parts themselves when first asked.
 

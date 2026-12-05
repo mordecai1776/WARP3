@@ -132,7 +132,11 @@ def test_a_step_whose_processes_hold_the_graphics_card_is_slow_not_stuck(tmp_pat
     LeastShare(tmp_path).learn(0.5, "index_tree")
     step = {"verb": "train_eye", "since": 3.0, "overdue": True}
     for card, expected in ((lambda pids: True, SLOW), (lambda pids: False, STUCK), (lambda pids: None, STUCK)):
-        work = StepWork(tmp_path, 2, family=lambda pids: 0.0, machine=lambda: 0.0, card=card)
+        # Intention (BUILD_LOG 2645): a sliver of processor time at each look, not none - no time at all with a
+        # fresh beat is a reading that failed and is never called stuck. This test fed it none and so failed
+        # from 2645 until it was run again on 2026-12-04.
+        used = iter(range(1, 100))  # fault: ok more slivers than the test takes looks
+        work = StepWork(tmp_path, 2, family=lambda pids: next(used) / 1000.0, machine=lambda: 0.0, card=card)  # fault: ok a thousandth of a second a look is far under the half a processor learned above
         work.look(step, [1], 0.0)
         verdicts = [work.look(step, [1], 10.0 * look) for look in range(1, 4)]
         assert verdicts[-1]["verdict"] == expected

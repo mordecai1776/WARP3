@@ -45,7 +45,7 @@ def test_each_root_is_its_own_pytest():
 
 
 def test_every_project_src_folder_is_on_the_path(tmp_path):
-    """Intention: a project that keeps its package in src/ (uhe, miniapex)
+    """Intention: a project that keeps its package in src/ (uhe)
     is importable in the run, and so is a sibling it needs (uhe needs the
     adaptive layers), as each project's own launcher arranges."""
     for rel in ("projects/a/src/a/__init__.py", "projects/b/main.py", "projects/c/src/c/__init__.py"):
@@ -64,6 +64,6 @@ def test_retired_and_archived_tests_are_not_collected():
     import subprocess
     import sys
     said = subprocess.run([sys.executable, "-m", "pytest", "--collect-only", "-q", "-p", "no:cacheprovider",
-                           "projects/uhe", "projects/miniapex"], cwd=ROOT, capture_output=True, text=True,
+                           "projects/uhe"], cwd=ROOT, capture_output=True, text=True,
                           timeout=300)
     assert "_retired" not in said.stdout and "/archive/" not in said.stdout, said.stdout[-2000:]

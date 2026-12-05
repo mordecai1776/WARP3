@@ -60154,3 +60154,60 @@ Also found on the way: memory is why work is not getting done. Odd jobs were sto
 - "User intention" in a header needs your own words; where a file has none on record, that field stays missing rather than being made up.
 
 **Needs:** nothing; the warp's own code changed only in notes.
+
+## 2662. A part that owes the master a retrain is retrained even when nothing new has come - 2026-12-05 (Claude, hourly run)
+
+**Andrew's words:** (muse-468, 2026-10-23) "when the master uses the subnetwork, of any kind it should retrain that network".
+
+**Found.** `state/models/eye/used_by_master.json` (last written 02:10 UTC): 3 owed, 0 retrained, for many runs. In `train_pending` and `claims` (`projects/behemoth_eye/eye/warp_eye.py`) a part is skipped when its waiting set is no bigger than its last kept set (`kept_after`) - and this check came BEFORE the owed check. So an owed part with nothing new is never trained and its debt never paid. Measured: `blocks: hidden_concept` holds 2 waiting examples with `kept_after` 2 - skipped every turn. (The two `decide: give_practice_syntax_*` parts have 5 waiting and kept_after 0; they wait for time, `waited_for_time` 1 - not this bug.)
+
+**What changed.** `warp_eye.py`: the nothing-new wait now applies only when no retrain is owed, in both `train_pending` and `claims`. An owed part is retrained on the set it already has. Fewer than 2 examples still waits.
+
+**Tests.** New `projects/behemoth_eye/eye/tests/test_an_owed_part_is_retrained_with_nothing_new.py` (3): 2 fail on the old code, all pass on the new; with the retrain tests 13 passed in the VM. Added to CHECK_FIXES.bat. Old copies: `archive/2026-12-05_owed_part_retrained_without_new_items/`.
+
+**Needs:** projects/ changed: loads in the next train_eye child (no restart needed for that step).
+
+## 2663. The judge of everything new also judges each build sent to GitHub - 2026-12-04 (Claude, chat session)
+
+**Andrew's words:** (2026-12-04 22:56) "The judge should do the things sent to GitHub as well."
+
+**Found.** The judge step (`judge_what_is_new`) reads every finished turn and every thing new to a model. A send to GitHub was only one of those turns ("sent, 27 files"); what was in it was never judged.
+
+**What changed.**
+- New `warp2/publish/sent_builds.py` (`SentBuilds`): for each record sent of the one branch, the builds it carried, read from the entries that record added to `docs/BUILD_LOG.md` - the number, the title, who built it, and what the entry says changed and what tests prove it. The first look takes only the newest record; after that, every record since. A record is read whole. A record with no entry is one line by its title.
+- `warp2/work/side/turn_judge.py`: each such build is a line for the judge ("SENT TO GITHUB: build N by <builder>: ..."), with one sentence added to what the judge is asked. The verdict goes on the builder's own record (`warp2/train/outputs.py`), which the training and the Eye's lessons are made from. A failed build is said in the thread. The step is behind while a sent record is unjudged. Where it stands is kept as `sent_at`.
+- Old copies: `archive/2026-12-04_the_judge_reads_what_is_sent/`.
+
+**An error of mine corrected on the way (from 2645).** `test_a_judged_failure_is_acted_on.py::test_a_step_whose_processes_hold_the_graphics_card_is_slow_not_stuck` had failed since 2645: it fed the work check no processor time at all, which 2645 made a failed reading. I had not run that file then. It now feeds a sliver each look. With all of `warp2/control/tests`: 190 passed on the tree.
+
+**Tests.** New `warp2/work/side/tests/test_what_is_sent_to_github_is_judged.py` (5). From scratch copies on the PC with `warp2/publish/tests` and every judge test: 45 passed, 2 failed - the one above, and one only because the scratch copy of the step is not the class the turns' list holds. Read on the real tree from the scratch copy: the judge would be handed "SENT TO GITHUB: build 2661 by Claude, chat session: ...".
+
+**Not done.**
+- Not seen live yet: a verdict on a sent build.
+- A judge's line is short (the root of its prompt's room), so it sees the title and the start of what changed, not the code itself.
+- Only the source repository is read this way; the public seed and knowledge send is still judged only as a turn.
+
+**Needs:** the warp reloads itself.
+
+## 2664. MiniAPEX is taken out of the tree - 2026-12-04 (Claude, chat session)
+
+**Andrew's words:** (2026-12-04 22:57) "Also we need to get rid of the mini apex project it is from a older concept".
+
+**What was done (nothing deleted).**
+- `projects/miniapex` (33 files on GitHub, 212 KB) was moved whole to `archive/2026-12-04_miniapex_retired/miniapex`, with a `RETIRED.json` beside it saying why, in your words. That is the warp's own way to take a thing out (`warp2/projects/retired.py`): the loop reads the note and does not build it again.
+- `warp2/tests/test_run_tests_reaches_every_project.py`: one test named the folder; it now names `projects/uhe` alone.
+- `docs/project_rule_debt.json`: its 28 rows for MiniAPEX files taken out (kept in the archive folder).
+- The pages made from the code were made again on the PC (`bench/code_map.py`, `bench/clarity_maps.py`); MiniAPEX's own code-map page is in the archive folder. `design/plans/notes_baseline.json` was written again: 1,161 files with something missing (was 1,191).
+- Nothing in the tree imported it.
+
+**Tests.** On the PC, on the tree: the changed test, the projects' tests, the notes test, the clarity pages test, the faults test and the judge's tests - 43 passed, 1 failed (next line).
+
+**Found, not mine and not fixed.** `warp2/tests/test_project_files_keep_the_rule.py` fails, and not because of this: 110 project files break the older header-and-note rule (`warp2/integrity/project_debt.py`, 2026-09-23) - 61 in `behemoth_eye`, 22 in `adaptive_layers_by_attention`, 14 in `game_builder`, 11 in `pop_growth_lab`. They were added after the list was made, and that test is in neither the start gate nor CHECK_FIXES, so nothing caught it. The new notes check (BUILD_LOG 2661) covers the same ground from today on.
+
+**Not done.**
+- The project is still in the KG (`project:miniapex`, state open, no areas), so `docs/FROM_THE_GRAPH.md` still has its section. Marking it held in the store was not done.
+- It is still in GitHub's history. Taking it out of history means making the repository again, which needs your "delete and remake".
+- The first MiniAPEX in the vault is untouched.
+- The archive copy is yours to delete when you want it gone from the disk.
+
+**Needs:** the warp reloads itself.

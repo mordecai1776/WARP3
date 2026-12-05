@@ -1,6 +1,6 @@
 # `warp2/train`
 
-62 files of code (15,213 lines), 60 test files (7,834 lines). Made by `bench/code_map.py` from each file's own header.
+62 files of code (15,222 lines), 60 test files (7,866 lines). Made by `bench/code_map.py` from each file's own header.
 
 ## Code
 
@@ -100,9 +100,9 @@ Centroid-based subgroup clustering and expansion training system: When reading a
 - **Uses:** warp2/train/concept_space.py, warp2/ask/reference.py, warp2/train/training_blocks.py, warp2/util.py, warp2/train/g_means.py (the outliers grouped; as many groups as they hold).
 - **User intention:** "When any training hits 100% certiny when reading something it should switch from a little data out to a big data in style. That one that is 100 is not the center of the main common group of that thing that it has encountered. By using the certiny of everyother thing in that label token or whatever it can use for it it should be able to map out how far everything is away from that center of that common label.
 
-### `warp2/train/closeness.py` (53 lines)
+### `warp2/train/closeness.py` (61 lines)
 
-How close each training step is to what needs to run first. Ring 1 is the stage being built (the true image); ring 2 what feeds it (pictures, their concepts, their datasets, image feedback, centering); ring 3 the rest of the Eye (its own pairs, depth, what it made, its tasks); ring 4 the models and the graph (chat, the wise men, graph play, datasets, the fleet); ring 5 the farthest (code, logic, maths, games). Training goes closest first: of the steps due, the closest ring runs before the farther ones, and within a ring the one that waited longest. A step that is not training keeps its usual place (ring 0).
+How close each training step is to what needs to run first. Ring 1 is the stage being built (the true image); ring 2 the Eye's lessons on the dehydrated form (first in it, 2026-12-03) and what feeds the stage (pictures, their concepts, their datasets, image feedback, centering); ring 3 the rest of the Eye (its own pairs, depth, what it made, its tasks); ring 4 the models and the graph (chat, the wise men, graph play, datasets, the fleet); ring 5 the farthest (code, logic, maths, games). Training goes closest first: of the steps due, the closest ring runs before the farther ones, and within a ring the one that waited longest. A step that is not training keeps its usual place (ring 0).
 
 - **Used by:** warp2/work/side/turns.py (which training step goes next), warp2/train/tests/test_closeness.py.
 - **Uses:** nothing.
@@ -139,7 +139,7 @@ The round governor. Three questions, asked before a round is paid for: is there 
 - **Uses:** the store, warp2/settings.py, warp2/util.py.
 - **User intention:** "we need to get this cycle continual." WHAT WAS ACTUALLY WRONG. The 2026-09-12 run trained five times and got 1.1976, 1.1949, 1.1910, 1.1914, 1.1964 — five rounds, no movement, 153 of 170 minutes. That is not a training failure. Each round loaded the same base, over the same verified corpus, for the same three epochs. The same sum came out because the same sum went in.
 
-### `warp2/train/dataset.py` (256 lines)
+### `warp2/train/dataset.py` (254 lines)
 
 Candidate dataset extraction from projects/ and warp2/. Parsing does not establish verification; source candidates remain explicitly unverified.
 
@@ -184,7 +184,7 @@ Turns one verified example into the item the trained weigher reads: how builds i
 PyTorch LoRA fine-tuning runner for local models. Trains parameter-efficient adapter layers on local models using supervised ground-truth datasets.
 
 - **Used by:** warp2/run.py (train finetune), warp2/train/runner.py, callers.
-- **Uses:** warp2.train.lora, warp2.util, warp2/tags/dehydrate.py (convert_text), warp2/house/held_small/{door,text_base}.py (the model filled from its small form), warp2/train/teach_order.py (every row, ordered by weight), warp2/train/answer_loss.py (chat_parts — prompt and answer apart), warp2/train/teach_example.py (one example, answer-weighted, in pieces), warp2/train/validation.py (rows held back, read as the round goes; the best adapter kept and the round ended when they stop improving - BUILD_LOG 1488).
+- **Uses:** warp2.train.lora, warp2.util, warp2/tags/dehydrate.py (hydrate_text), warp2/house/held_small/{door,text_base}.py (the model filled from its small form), warp2/train/teach_order.py (every row, ordered by weight), warp2/train/answer_loss.py (chat_parts — prompt and answer apart), warp2/train/teach_example.py (one example, answer-weighted, in pieces), warp2/train/validation.py (rows held back, read as the round goes; the best adapter kept and the round ended when they stop improving - BUILD_LOG 1488).
 - **User intention:** "Get the models to where they should be for a task." 2026-11-09 21:46 (BUILD_LOG 1488): "let's get all that in there" - a round is read on rows held back from it, keeps its best adapter, and ends when they stop improving.
 
 ### `warp2/train/focus.py` (66 lines)
@@ -435,11 +435,11 @@ Synthetic Data Inflation Engine operating over the Knowledge Graph Training Web 
 - **Uses:** warp2/train/training_blocks.py, warp2/util.py, warp2/models/analysis.py.
 - **User intention:** "we need to make the training block a web in the kg as well so we can use synthetic data when needed to inflate out positive or negative results to be trained against." "This should include data of all modalities."
 
-### `warp2/train/tag_skill.py` (76 lines)
+### `warp2/train/tag_skill.py` (79 lines)
 
 Reading and writing dehydrated tags, taught as a skill of its own: real facts from the KG, each as two rows — say it as a tag, and say what a tag means. Every row is checked by code before it is kept (the tag read back must be the same fact), so it is as proven as any other row.
 
-- **Used by:** warp2/train/dataset.py (every dataset carries the tag skill).
+- **Used by:** nothing now (BUILD_LOG 2649). warp2/train/dataset.py added these rows to every dataset until Andrew, 2026-12-04 18:51: the dehydrated form is for the Eye; language models get it hydrated and are not taught the tag form. Kept, not deleted.
 - **Uses:** warp2/tags/dehydrate.py, warp2/tags/grounding.py (rows weighted by how the fact is known), the store (live facts, read only).
 - **User intention:** "All of the models should be trained to work through dehydrated tags".
 

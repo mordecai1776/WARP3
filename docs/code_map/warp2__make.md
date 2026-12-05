@@ -1,6 +1,6 @@
 # `warp2/make`
 
-51 files of code (4,615 lines), 32 test files (2,621 lines). Made by `bench/code_map.py` from each file's own header.
+51 files of code (4,687 lines), 34 test files (2,830 lines). Made by `bench/code_map.py` from each file's own header.
 
 ## Code
 
@@ -44,7 +44,7 @@ The common problem agent: looks at what is about to be done against every proble
 - **Uses:** warp2/make/agents/{who,questions,known_problems}.py, warp2/chat_learning/asking.py (ask, json_in).
 - **User intention:** "The common problem looks at their actions and stops any common problems and if there are any it marks them and it retries ... Every time the common problem agent finds a problem they will do research for solutions and that will be added to the judge cycle."
 
-### `warp2/make/agents/kg_plan.py` (93 lines)
+### `warp2/make/agents/kg_plan.py` (98 lines)
 
 The KG agent: from what was learned and made at a stage, plans what to add to the knowledge graph — facts as subject, relation, object, with the relation one of a few plain kinds. Only well-formed facts are kept; they are written when the stage passes.
 
@@ -76,7 +76,7 @@ The planner: the plan of a file is its outline — every class and function it n
 - **Uses:** warp2/parts/outline_ask.py (TAIL — the outline the parts builder already asks for), warp2/parts/outline_of_a_test.py (a test's outline, when code knows it), warp2/parts/skeleton.py.
 - **User intention:** "Then a planner agent comes in and makes a plan and this all happens again."
 
-### `warp2/make/agents/proposal.py` (75 lines)
+### `warp2/make/agents/proposal.py` (79 lines)
 
 A way for the warp to improve itself, written as a project: a name, what it is for, and its areas — each a small thing to build, with what it is for. Made from one weak spot (a gate rule that keeps refusing, a task the Eye cannot do, a step that keeps failing).
 
@@ -124,7 +124,7 @@ Which model plays an agent's role: while any model has no record in it, those mo
 - **Uses:** warp2/make/ledger.py (the role records it is handed).
 - **User intention:** "tempered by how well things are doing."
 
-### `warp2/make/agents/wiring.py` (72 lines)
+### `warp2/make/agents/wiring.py` (78 lines)
 
 The KG wiring plan: given one concept that is barely connected and the concepts it most likely belongs with, a model plans how they are wired — facts between them, with the store's own relations. Only facts between the concepts offered are usable: wiring joins what is there, it does not invent new things.
 
@@ -228,12 +228,12 @@ A judge's SIGHT: how well its chance of "yes" tells plainly true questions from 
 - **Uses:** (stdlib) time, pathlib; warp2/record/kept_file.py (read_kept, write_kept - only a missing book is a fresh start; an unreadable one stops the reading and is left as it is).
 - **User intention:** a judge's output "should be weighted by their competence in said thing". (2026-10-16): no solid bars anywhere - temperatures, graded and adaptive. Measured 2026-11-17 19:00 UTC (state/control/commands/out/hc_1910.txt, hc_1911.txt; BUILD_LOG 1708): through the tag door every house judge's chance sat 0.70-0.98 whatever the question (true vs false gap 0.002-0.008), so a pass was noise.
 
-### `warp2/make/judges.py` (414 lines)
+### `warp2/make/judges.py` (471 lines)
 
 Several models judge one answer: each gives a score, whether it is right, which items of a list are wrong, and tags. The verdict is the mean of the scores, each counted 1 + its judge's trust, so an untried judge still counts and a proven one counts more; it passes when that is above one half AND more than half of the judges' weight says it is right, AND the judges who gave a readable verdict (the Eye's votes included) hold more than half of the panel's weight — the same quorum as the 3 wise men. Items most of the weight calls wrong are named. The maker of an answer never judges its own.
 
 - **Used by:** warp2/make/{stage,final_eval}.py.
-- **Uses:** warp2/make/{scoring,trust,step_trust,ledger}.py, warp2/chat_learning/asking.py (ask — one model, one prompt), warp2/make/eye_judge.py (the Eye's votes: master and combined parts), warp2/train/outputs.py (through the fleet's `outputs`: the judged work and each judge's own answer, graded), warp2/wise_men/tally.py (heard_enough — the one quorum rule), warp2/models/backends.py (Unreachable — a judge that could not be asked at all), warp2/make/judge_sight.py (JudgeSight — how well each judge tells true from false, BUILD_LOG 1708).
+- **Uses:** warp2/make/{scoring,trust,step_trust,ledger}.py, warp2/chat_learning/asking.py (ask — one model, one prompt), warp2/make/eye_judge.py (the Eye's votes: master and combined parts), warp2/train/outputs.py (through the fleet's `outputs`: the judged work and each judge's own answer, graded), warp2/wise_men/tally.py (heard_enough — the one quorum rule), warp2/models/backends.py (Unreachable — a judge that could not be asked at all), warp2/house/asking_now.py (PanelNow - the panel's work left, BUILD_LOG 2612), warp2/make/judge_sight.py (JudgeSight — how well each judge tells true from false, BUILD_LOG 1708).
 - **User intention:** "All models should give tags." (2026-10-16, item f): "JUDGES BY FIXED-OPTION SCORING" — score the fixed options directly; keep the text path only where logprobs are not available, and record which path each verdict used. "as the models get more capable the tag phase should be more shifted to the end in one big lump to speed it up".
 
 ### `warp2/make/kg_wiring.py` (119 lines)
@@ -427,6 +427,7 @@ How far a model can be trusted in a role, from 0 to 1, measured: the low end of 
 - `warp2/make/tests/test_a_verdict_needs_a_quorum.py` - A make-cycle verdict passes only when the judges heard hold more than half of the panel's weight: not on one judge of many, not on the Eye's votes alone.
 - `warp2/make/tests/test_a_verdict_nobody_could_see_is_not_a_fail.py` - A stage whose every verdict came from a panel that could not see (seeing 0, BUILD_LOG 1715) is not recorded as a fail: no lesson with score 0 for the Eye, the answer is not marked as failed, the try is not counted and the ledger is not written.
 - `warp2/make/tests/test_an_unreachable_judge_is_skipped.py` - A judge whose chance call raises Unreachable and whose text comes back empty could not be asked at all: it is counted as skipped, not listed as unreadable and not graded as a failed judge.
+- `warp2/make/tests/test_each_sweep_judges_asks_keep_their_request_ids.py` - BUILD_LOG 2632 (Codex 785).
 - `warp2/make/tests/test_every_model_plays_a_role_until_measured.py` - A role goes to every model until each has a record in it; then to the one whose record could be the best (its mean plus one standard error), so a model only loses turns once it is surely worse.
 - `warp2/make/tests/test_eye_judge.py` - The Eye judges: its judgement part, read with the level's making part, votes for its parts, and its master — which reads every part's concepts — votes too. Each counts like any judge, weighted by trust, and never judges work it made itself.
 - `warp2/make/tests/test_eye_judges.py` - Every stage, passed or failed, teaches the Eye a judgement per level: the fails the Eye was never shown before are taught as fails, the passes as passes, and each stage is taught once.
@@ -444,5 +445,6 @@ How far a model can be trusted in a role, from 0 to 1, measured: the low end of 
 - `warp2/make/tests/test_review_research_is_queued_and_retried.py` - A question raised while a finding is reviewed is put on the work list like any other; and a finding that failed review, once looked up again, is reviewed again.
 - `warp2/make/tests/test_scoring_reads_change_nothing.py` - BUILD_LOG 2491: the reads that only score the Eye (the judge's guesses, the practice answers, a try's held-out test) ask the book to change nothing (measure=True); a book with no `measure` is still read.
 - `warp2/make/tests/test_step_trust.py` - Judges earn trust at each step (against the others, never themselves), which lifts them only half way; a judge that writes Python is read; and a research question make jobs wait on is lifted by how many wait.
+- `warp2/make/tests/test_the_agents_ask_models_in_plain_json.py` - BUILD_LOG 2647. The three agents that asked a model to answer in dehydrated tags ask in plain words for plain JSON: no tag is in what the model is sent, a JSON answer is read, and an answer that still comes as tags is read too.
 - `warp2/make/tests/test_the_judges_see_the_state_everywhere.py` - BUILD_LOG 1713: the judges are given the warp's state wherever the make side asks them (the agents' review, the whole-file evaluation, practice), as staging already did - so each judge's sight (BUILD_LOG 1708) and the Eye's own vote count there too.
 - `warp2/make/tests/test_trust_is_read_where_it_is_written.py` - "Most trusted first" reads each judge's trust at the level it is being asked to judge — where trust is written — not at "*", which nothing writes (so the order was alphabetical).

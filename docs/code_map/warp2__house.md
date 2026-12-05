@@ -1,6 +1,6 @@
 # `warp2/house`
 
-32 files of code (4,693 lines), 70 test files (6,797 lines). Made by `bench/code_map.py` from each file's own header.
+36 files of code (5,608 lines), 75 test files (7,482 lines). Made by `bench/code_map.py` from each file's own header.
 
 > The WARP's own model house: language and picture models held inside the WARP, fitted to its room.
 
@@ -14,12 +14,36 @@ THE MODEL HOUSE: the WARP's own Ollama and ComfyUI. One process of the WARP's (w
 - **Uses:** warp2/house/{shelf,keeper,text_runner,image_runner,house, server,client,tag_lessons,tag_lora,fetch_model}.py.
 - **User intention:** "lets build out a system that holds models like ollama and comfy could inside the warp and go from there. We should also probably add back in loras and training those new models to give adaptation to at least run from compressed tags like the eye as well as some limited advancement but keep the bulk on the eye still." Chosen: SD 1.5; tags both ways; kept while there is room. (BUILD_LOG 1484.)
 
-### `warp2/house/client.py` (223 lines)
+### `warp2/house/adapter_aside.py` (54 lines)
+
+AN ADAPTER WORSE THAN NO ADAPTER IS MOVED ASIDE, NEVER DELETED. Its weights, its config and its list of taught lessons are moved whole into state/house/adapters_set_aside/<model>/<when>/, with a line saying why. The model's adapter folder is then empty of an adapter, so the house loads the model bare (warp2/house/text_runner.py) and the next teaching turn starts a new adapter and teaches every lesson again. The turn log and the measured costs stay where they are. A file that cannot be moved (held open) stops the move and is said; nothing is half moved back.
+
+- **Used by:** warp2/house/tag_lora.py (TagLora.teach), warp2/house/ adapter_reading.py.
+- **Uses:** stdlib os, time, pathlib.
+- **User intention:** "Clean is nothing left behind"; and his standing rule that nothing is deleted - old parts go to their own folder. BUILD_LOG 2616.
+
+### `warp2/house/adapter_reading.py` (77 lines)
+
+A READING OF EVERY HOUSE MODEL'S ADAPTER, OUTSIDE A TEACHING TURN. For each language model in the house that has an adapter: the held-back asks are answered with the adapter and bare, the tally is added to, and an adapter that reads worse than no adapter by more than one standard error is set aside (not deleted). Nothing is taught. Each model's line is printed as soon as it is read, so the run shows where it is.
+
+- **Used by:** a builder or a person, from the command line: python -m warp2.house.adapter_reading <root> <state> [asks] [model ...]
+- **Uses:** warp2/house/{shelf,tag_lora,tag_lessons,worded_check}.py, warp2/room/split_load.py (placement).
+- **User intention:** "things like this need visuals as they run"; 2026-11-15: the LoRAs are "to make the models work with the dehydrated tag system". BUILD_LOG 2616.
+
+### `warp2/house/asking_now.py` (121 lines)
+
+WHAT IS BEING ASKED RIGHT NOW, WRITTEN DOWN WHILE IT IS ASKED. AskingNow: one file per asking process, state/house/asking/<pid>.json - the house request id in flight, the door, the model, since when; when the answer comes (or fails) the same file says it ended, how, and after how many seconds. PanelNow: one file per judging process, state/work/judging_now/<pid>.json - what is judged (its target), the whole panel, who has been heard, who is being asked now, who is left. Read together, an audit tells ONE LONG REQUEST (the same request id for a long time) from MANY SLOW JUDGES (the id changing, the panel moving on), and sees what work of the panel is left. Nothing here marks any work done: a file is marked judged only by its own sweep, after its verdict. A note that cannot be written never stops the ask. (BUILD_LOG 2612.)
+
+- **Used by:** warp2/house/client.py (each ask, as it is sent and as it ends), warp2/make/judges.py (the panel: who has been asked, who is being asked, who is still to be asked).
+- **Uses:** warp2/record/kept_file.py (write_kept - never a torn file); stdlib os, time.
+- **User intention:** "get everything in working order." Relay: Codex 773 via Muse 3065 (2026-12-04): "Can the sweep's progress record name the active house request ID and remaining panel work, so the next audit can tell one long request from many slow judges".
+
+### `warp2/house/client.py` (239 lines)
 
 ASKING THE HOUSE. The house is found where it said it listens; when it is not there (never started, or ended), it is started - once - and waited for until it says where it is, or until the process it started has ended (then it says why). There is no clock on an answer: loading a model to fit can take as long as it takes; a house that died is seen as a refused connection. BUILD_LOG 1850c: before each ask, the asker gives back the card memory torch holds for it but is not using, so the house's model has the card. BUILD_LOG 2177: an asker may set `wait` - the learned patience for that model (warp2/models/patience.py) - and then an answer that has not come in that time ends the ask, as with every other model. 0 keeps no clock.
 
 - **Used by:** warp2/models/roster.py (a "house" model's answers), warp2/ask/subconcepts.py (the guesses), warp2/house/tag_lora.py (the house puts its models down before a lesson), warp2/house/picture_reader.py (a picture read), warp2/work/side/house_steps.py (the drawings).
-- **Uses:** warp2/house/server.py (address_file; started as python -m warp2.house.server), warp2/record/{quiet,kept_file}.py, warp2/record/heartbeat.py (how often to look while it starts); psutil; stdlib json, subprocess, sys, time, urllib.
+- **Uses:** warp2/house/asking_now.py (AskingNow - the ask in flight), warp2/house/server.py (address_file; started as python -m warp2.house.server), warp2/record/{quiet,kept_file}.py, warp2/record/heartbeat.py (how often to look while it starts); psutil; stdlib json, subprocess, sys, time, urllib.
 - **User intention:** "a system that holds models like ollama and comfy could inside the warp". (BUILD_LOG 1484.) Andrew, 2026-11-09 18:37: "if it has more, it needs to adjust to that."
 
 ### `warp2/house/door_lessons.py` (163 lines)
@@ -54,7 +78,7 @@ A TAG ADAPTER PUT ON FROM ITS SMALL FORM. peft puts the adapter on in its own wa
 - **Uses:** warp2/house/held_small/{door,model_files}.py; peft (only when an adapter is put on).
 - **User intention:** "We need to get the internal models all of them stored and working from the dehydrated tag form". (BUILD_LOG 1563.) BUILD_LOG 2271: while peft puts the adapter on, each base layer's weight is read off the book once (held_one_at_a_time) - peft asked each about 21 times, 384 of a 392 s coder load. BUILD_LOG 2273: and when the adapter's config says peft needs no base values (a plain LoRA), none is read at all (shapes_only) - the one read per layer was still ~20 of a ~22 s coder load.
 
-### `warp2/house/held_small/book_linear.py` (305 lines)
+### `warp2/house/held_small/book_linear.py` (547 lines)
 
 A frozen linear base reads its exact stored operand only while computing; backward reads it again.
 
@@ -150,7 +174,7 @@ A WEIGHT FILE AS A LIST OF TAGS. Each tensor of a safetensors file is put in the
 - **Uses:** projects/behemoth_eye/eye/held_small/book.py (TensorBook - the same book the Eye's pairs are kept in), projects/behemoth_eye/ eye/held_small/small_math/rows.py (SmallRows - a tensor handed on as its kept rows); safetensors, torch (only when a file is kept or a tensor is read).
 - **User intention:** "We need to get the internal models all of them stored and working from the dehydrated tag form". 2026-11-11: the models "As dehydrated tokens ... In the same way and function". (BUILD_LOG 1562.)
 
-### `warp2/house/house.py` (197 lines)
+### `warp2/house/house.py` (214 lines)
 
 THE HOUSE ITSELF, without the network: a model asked for by name is loaded if it is not held (room made first, the oldest put down), a language model whose tag adapter was written again since is loaded again, and then it answers (text), draws (a picture saved under state/house/pictures/<model>/) or reads a picture (BUILD_LOG 1485). What is held, what is on the shelf, and putting models down are said the way Ollama says them. A language model also gives its chance of "yes" to a yes/no question (BUILD_LOG 1706). Before each answer, chance, picture or reading, the room is looked at again and the other models put down until the asked one's need fits (BUILD_LOG 2136; warp2/house/keeper.py ready).
 
@@ -206,7 +230,7 @@ THE HOUSE'S OWN RECORD OF WHAT IT HELD. After each request the house writes one 
 - **Uses:** warp2/house/keeper.py (own_bytes); stdlib json, os, time, pathlib.
 - **User intention:** get everything in working order. The 17:57-18:55 UTC house growth to 15-20 GB on 2026-11-18 could not be explained: no record said which model the house held, or where (Grok's open question, carried by Muse-2021/2024). BUILD_LOG 1972.
 
-### `warp2/house/server.py` (340 lines)
+### `warp2/house/server.py` (345 lines)
 
 THE HOUSE'S ONE PROCESS. It listens on this machine only (127.0.0.1, a port the machine gives it), says where in state/house/address.json, and answers one request at a time - so two models are never loaded at once by two askers. It is on the WARP's register, so ALL_STOP ends it, and it ends itself when ALL_STOP is raised, and when its own code has been written again since it started (BUILD_LOG 1706) - the next ask starts it anew on the new code. It fences itself (on Windows, a job object around its own process) to what it holds plus the room a new piece of work may take, measured again before every request.
 
@@ -222,20 +246,20 @@ THE HOUSE'S SHELF: every model the roster puts in the house, with what kind it i
 - **Uses:** models.json (entries with "how": "house"), warp2/models/roster.py (read), warp2/record/kept_file.py; stdlib pathlib, re.
 - **User intention:** "a system that holds models like ollama and comfy could inside the warp". (BUILD_LOG 1484.)
 
-### `warp2/house/tag_lessons.py` (101 lines)
+### `warp2/house/tag_lessons.py` (128 lines)
 
-LESSONS IN THE EYE'S TAGS, BOTH WAYS. A tag is a concept's name as the Eye keeps it, short: "#" and the name with "_" for spaces. From what the Eye last wrote: - each concept's mix (what it is made of, strongest part first): tags in, tags out:   "#cat ->parts"           -> "#paw #fur" "#paw #fur ->whole"      -> "#cat" words in, tags out:  "Name the parts of cat as tags." -> "#paw #fur" tags in, words out:  "Say in words: #cat #paw #fur" -> "cat is made of paw, fur." - each concept's strongest tie:  "#cat ~?" -> "#dog" Every lesson has a key (its prompt's hash). Lessons alternate, by key, between being learned and being held back to check that learning helped.
+LESSONS IN THE EYE'S TAGS, BOTH WAYS. A tag is a concept's name as the Eye keeps it, short: "#" and the name with "_" for spaces. From what the Eye last wrote: - each concept's mix (what it is made of, strongest part first): tags in, tags out:   "#cat ->parts"           -> "#paw #fur" "#paw #fur ->whole"      -> "#cat" words in, tags out:  "Name the parts of cat as tags." -> "#paw #fur" tags in, words out:  "Say in words: #cat #paw #fur" -> "cat is made of paw, fur." - each concept's strongest tie:  "#cat ~?" -> "#dog" EVERY LESSON IS IN THE DOOR'S FORM (BUILD_LOG 2643): the prompt as the tag door gives one, the answer as the door reads one - the form the models are really asked in. The forms above are what is taught inside it. Every lesson has a key (its prompt's hash). Lessons alternate, by key, between being learned and being held back to check that learning helped.
 
 - **Used by:** warp2/house/tag_lora.py (what the house's language models are taught).
 - **Uses:** warp2/app/parts/eye_digest.py (read_digest: the Eye's hierarchy, read small in a process of its own); warp2/house/ web_tag_lessons.py (the graph's web tags, BUILD_LOG 1508); warp2/house/ door_lessons.py (every exchange with a model, tags in and out - BUILD_LOG 1657c); stdlib hashlib, re.
 - **User intention:** "training those new models to give adaptation to at least run from compressed tags like the eye" - chosen: both ways. (BUILD_LOG 1484.)
 
-### `warp2/house/tag_lora.py` (384 lines)
+### `warp2/house/tag_lora.py` (410 lines)
 
-A LITTLE LEARNING IN THE EYE'S TAGS, KEPT ONLY WHEN IT HELPS. One house language model is taught the tag lessons it has not been taught yet (half of all lessons; the other half is held back), once each, on its LoRA adapter carried on from the last turn. The held-back lessons the same size as what was taught are scored before and after; the adapter is kept only when that score did not get worse. The bulk of the learning stays with the Eye: the model only learns the Eye's tags, and only what is new since the last turn. A model too big to be taught whole in the room it was given (it would need to be read from disk) is not taught, and says so. A turn teaches only as many new lessons as fit in it, at this adapter's own measured cost (kept in turn_cost.json); the rest come round next turn (BUILD_LOG 1513).
+A LITTLE LEARNING IN THE EYE'S TAGS, KEPT ONLY WHEN IT HELPS. One house language model is taught the tag lessons it has not been taught yet (half of all lessons; the other half is held back), once each, on its LoRA adapter carried on from the last turn. The held-back lessons the same size as what was taught are scored before and after; the adapter is kept only when that score did not get worse AND the held-back asks the warp really made still get worded answers (BUILD_LOG 2616: the loss alone let the models learn to answer every ask with one code). An adapter that reads worse than no adapter is set aside. The bulk of the learning stays with the Eye: the model only learns the Eye's tags, and only what is new since the last turn. A model too big to be taught whole in the room it was given (it would need to be read from disk) is not taught, and says so.
 
 - **Used by:** warp2/work/side/house_steps.py (TagLoraStep, run in a fenced child).
-- **Uses:** warp2/house/{shelf,tag_lessons,text_runner}.py, warp2/house/held_small/{door,text_base}.py (the model filled from its small form), warp2/room/split_load.py (whether the model fits to be taught), warp2/train/lora.py (carry_lora: the adapter carried on, or a new one), warp2/train/finetune.py (LoRATrainer.train_epoch's learning rate, the one the WARP's LoRA rounds use), warp2/record/kept_file.py, projects/behemoth_eye/eye/turn_clock.py (the turn it runs inside); torch, transformers, peft.
+- **Uses:** warp2/house/{shelf,tag_lessons,text_runner}.py, warp2/house/worded_check.py (whether real asks still get worded answers; BUILD_LOG 2616), warp2/house/held_small/{door,text_base}.py (the model filled from its small form), warp2/room/split_load.py (whether the model fits to be taught), warp2/train/lora.py (carry_lora: the adapter carried on, or a new one), warp2/train/finetune.py (LoRATrainer.train_epoch's learning rate, the one the WARP's LoRA rounds use), warp2/record/kept_file.py, projects/behemoth_eye/eye/turn_clock.py (the turn it runs inside); torch, transformers, peft.
 - **User intention:** "add back in loras and training those new models to give adaptation to at least run from compressed tags like the eye as well as some limited advancement but keep the bulk on the eye still." (BUILD_LOG 1484.)
 
 ### `warp2/house/tag_oom.py` (58 lines)
@@ -246,7 +270,7 @@ What the card held when a house lesson ran out of memory, kept as measurements o
 - **Uses:** torch CUDA counters, nvidia-smi, and warp2/record/kept_file.py.
 - **User intention:** keep the evidence of an out-of-memory failure so it can be looked at afterwards (receipt 19202).
 
-### `warp2/house/text_runner.py` (363 lines)
+### `warp2/house/text_runner.py` (413 lines)
 
 ONE LANGUAGE MODEL, LOADED TO FIT. Its layers go where the room is (the card, the card and memory, or read from disk a layer at a time - warp2/room/split_load.py). Its tag adapter (a LoRA taught to read and write the Eye's tags, warp2/house/tag_lora.py) is put on when there is one, and the runner says when that adapter has been written again since it was loaded, so the house loads the newer one. An answer is the model's own words for one prompt, greedy, as long as asked - asked to answer without thinking first, and with any <think> block set aside (BUILD_LOG 1486). A yes/no question is also answered as the chance of "yes" read from the model's own next-token chances (BUILD_LOG 1706), so a judge's verdict is read from fixed options, not from its words.
 
@@ -261,6 +285,14 @@ THE MODELS LEARN THE KNOWLEDGE GRAPH'S OWN DEHYDRATED FORM. A web tag of the lan
 - **Used by:** warp2/house/tag_lessons.py (the house models' lessons).
 - **Uses:** warp2/tags/dehydrated/{book,whole_lane}.py (the knowledge graph held small, its web tags); warp2/house/tag_lessons.py (key); warp2/equation_book/kept_files.py (the record and pages read whether kept by function or not); (stdlib) json, pathlib.
 - **User intention:** "We need to train a lora for the models". (18:58): "it should learn those tags, sort of like tokens. That way, in fact, exactly like tokens, to include web tags." (2026-07-17, WARP1 tokens.py): "they will act as single tokens to train on that we can train the models to know the meaning of." BUILD_LOG 1508.
+
+### `warp2/house/worded_check.py` (280 lines)
+
+DOES THE MODEL STILL ANSWER THE WARP'S OWN ASKS WITH SOMETHING THAT SAYS SOMETHING. The tag adapter was kept on one measure only: its loss on held-back lessons. A model can lower that loss and still answer every real ask with one short code. So the held-back asks the warp really made (door lessons whose answer had words in it) are asked for real: the model writes its answer, the door reads it, and it counts as worded when the door takes it and it says something. The same asks are read three ways: with the adapter as it was, with the adapter after teaching, and with no adapter at all (bare). A bare reading is kept by the ask's key beside the adapter, because the bare model never changes.
+
+- **Used by:** warp2/house/tag_lora.py (TagLora.teach: whether the adapter is kept), warp2/house/adapter_reading.py (a reading outside a teaching turn).
+- **Uses:** warp2/house/door_lessons.py (says_nothing), warp2/models/ tag_door.py (tags_out: what the door takes from an answer), warp2/house/text_runner.py (chat_text, without_thinking), warp2/record/kept_file.py; torch (only when a model answers).
+- **User intention:** the LoRAs are "to make the models work with the dehydrated tag system". (2026-12-04): "All the wrong should be added to eye and lora training" - found on the way: the house models answered asks with one code (BUILD_LOG 2616).
 
 ## Tests
 
@@ -286,6 +318,8 @@ THE MODELS LEARN THE KNOWLEDGE GRAPH'S OWN DEHYDRATED FORM. A web tag of the lan
 - `warp2/house/held_small/tests/test_the_direct_and_training_loaders_fill_from_the_small_form.py` - Proves that a direct model is filled from its small form when it has one and answers, and is read from its weight files when it has none; and that the LoRA round asks the small form before any weight file is read (read from its source - a whole round is too heavy for a test).
 - `warp2/house/held_small/tests/test_the_house_book_lets_go_when_a_file_is_kept_again.py` - Proves that the house's book does not grow each time a weight file is written again (a tag adapter is, by every lesson): kept again and again, the pages stay at two keepings' size and the newest reads back exactly; a tensor two files hold stays while either file does; and a file written again after a model was filled from it is noticed.
 - `warp2/house/held_small/tests/test_the_reader_the_picture_model_and_the_adapter_load_from_their_small_forms.py` - Proves, on tiny models made here: - the weight files of a folder are the ones its index names, or its one file, with the variant when asked - never a stray file beside; - the picture reader from the book equals the one from its file, part for part, and its runner loads from the book; - every weighted part of a picture pipeline from the book equals the part from its files, the runner's pipeline is built from them, and the same seed draws the same picture either way; - a tag adapter put on from the book gives the same model and the same answer as peft reading its file, and peft's own reader is put back afterwards; - with no small form each of them reads its files as before.
+- `warp2/house/held_small/tests/test_the_room_for_a_longer_answer_follows_what_was_seen.py` - The room a device keeps free for an answer longer than any seen is worked out from the longest seen, by length, and never more than half the room. What was seen is kept in a file, so a house started again begins from it.
+- `warp2/house/held_small/tests/test_weights_read_for_one_answer_stay_held_for_the_next.py` - BUILD_LOG 2635. A model's weights read off the book for one answer stay held for its next answer: the next answer reads nothing again.
 - `warp2/house/tests/__init__.py` - Package marker. Empty on purpose — test modules import what they test directly, so nothing here should ever run at collection time.
 - `warp2/house/tests/owned_house.py` - reap exact process handles started by one test on every exit path.
 - `warp2/house/tests/test_a_cut_answer_is_kept_on_the_residency_line.py` - A chat answer the house stopped at the asker's wait (BUILD_LOG 2178) says `cut` to the asker; its residency line must say `cut` too, so a clean cut can be seen from the house's own record. An answer that was not cut carries no `cut` mark.
@@ -318,11 +352,13 @@ THE MODELS LEARN THE KNOWLEDGE GRAPH'S OWN DEHYDRATED FORM. A web tag of the lan
 - `warp2/house/tests/test_a_tag_turn_says_its_clock.py` - A tag turn's "began" line says how many seconds its turn had left when it began (remaining_seconds_at_begin; null with no turn open).
 - `warp2/house/tests/test_a_tag_turn_says_why_it_stopped.py` - A tag turn's "ended" line (and its result) says WHY it stopped, apart from the clock reading: "completed_all_offered" when every lesson named in "began" was taught, "forecast_would_not_fit" when the measured cost said the rest would not fit in the time left, "deadline_expired" when teaching stopped because the turn's time was up.
 - `warp2/house/tests/test_adapters_run_the_base_from_its_small_form.py` - A real LoRA adapter can run over an exact compact base layer.
+- `warp2/house/tests/test_an_adapter_is_kept_only_while_asks_still_get_worded_answers.py` - A house model's tag adapter is kept only while the warp's own held-back asks still get worded answers: a code, a bare token or nothing is not worded; the keep rule needs the loss no worse AND no fewer asks worded; an adapter that reads worse than no adapter by more than one standard error is moved aside whole (never deleted), and the house then sees no adapter and loads the model bare.
 - `warp2/house/tests/test_an_adapter_keeps_the_bases_offload_folder.py` - 
 - `warp2/house/tests/test_an_asker_gives_the_card_back_before_asking.py` - Proves the asker gives back the card memory torch caches but does not use before it asks the house, and never loads torch only to do it (BUILD_LOG 1850c).
 - `warp2/house/tests/test_door_lessons_count_what_they_skip.py` - Each read of the door lessons counts the door rows it taught and the ones it passed over, by reason, and writes that as one line in state/training/door_lessons.jsonl (BUILD_LOG 2397).
 - `warp2/house/tests/test_non_row_forms_stay_in_the_book.py` - Lane-coded weights do not become permanent dense model weights.
 - `warp2/house/tests/test_test_house_processes_are_owned.py` - a failed test reaps only servers it started.
+- `warp2/house/tests/test_the_ask_in_flight_is_named.py` - While a house ask is in flight, state/house/asking/<pid>.json names its request id, door and model, with no end; when it ends the same file says how and after how long.
 - `warp2/house/tests/test_the_house_gives_room_back.py` - The house keeps its models only while the machine has room: with room for new work nothing is put down; with none, the model used longest ago goes, one a look, until there is room again or nothing is held; and the house's serving loop looks each time it wakes.
 - `warp2/house/tests/test_the_house_holds_models_inside_the_warp.py` - The house holds the WARP's own models, like Ollama and ComfyUI: - the shelf knows a language model from a picture model; - the keeper puts down the model used longest ago when room is needed; - a tiny language model answers through the house, and over HTTP the way Ollama is asked; a tiny picture model draws a picture; - a house that cannot start says why; - the Eye's mixes and ties become tag lessons both ways, half held back; - a model learns the new lessons once, on its adapter, kept only when the held-back lessons did not get worse, and the house loads the new adapter; - a model is fetched only with an open licence, with its record; - the roster asks a "house" model through the house.
 - `warp2/house/tests/test_the_house_keeps_a_model_whose_put_down_cannot_help.py` - Seen 2026-11-25 (state/house/residency): before each granite answer the keeper put the coder model down to fit granite's 6 GB need, though the coder held 0.03-0.34 GB and putting it down could never make 6 GB fit; the coder's next ask then waited ~50 s to load again instead of ~5 s.
@@ -334,3 +370,4 @@ THE MODELS LEARN THE KNOWLEDGE GRAPH'S OWN DEHYDRATED FORM. A web tag of the lan
 - `warp2/house/tests/test_the_residency_line_names_the_loader_path.py` - The house's residency line for an ask carries the asked model's own load record (`run_small`: layers run small, streamed from the book, and `floating_buffer`), so a later timing names the real loader path straight off.
 - `warp2/house/tests/test_the_room_is_looked_at_as_each_answer_begins.py` - The house answers one request at a time, so the look between requests never comes during a long answer.
 - `warp2/house/tests/test_web_tag_lessons_read_a_kept_record.py` - The house models' web-tag lessons read the small KG's record and pages whether they are kept by function or not yet kept.
+- `warp2/house/tests/test_worded_readings_stay_inside_the_turn_and_the_card.py` - BUILD_LOG 2634. The held-back asks are read shortest first; a new ask is read only while the answerer says the card has its room; an ask already read once is read again whatever the room, so before and after are always the same asks.

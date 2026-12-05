@@ -1,6 +1,6 @@
 # `warp2/builders`
 
-8 files of code (931 lines), 4 test files (325 lines). Made by `bench/code_map.py` from each file's own header.
+9 files of code (1,097 lines), 4 test files (325 lines). Made by `bench/code_map.py` from each file's own header.
 
 > The builders that change WARP3: their scores from the record, and the ability their scores give them.
 
@@ -53,6 +53,14 @@ What the record says against a builder's entries — marks, each a thing that ca
 - **Used by:** warp2/builders/scores.py, warp2/builders/tests/.
 - **Uses:** warp2/builders/entries.py; state/receipts/receipts.jsonl and state/deadlines.json (read); (stdlib) json, re, datetime.
 - **User intention:** "giving scores for the hourly models that make changes and reduce ability based of of said scores". Measured 2026-10-30: ten hourly entries called a seven-hour step with no result "continuous Eye pipeline execution" and "sustained supervisor health". BUILD_LOG 1005.
+
+### `warp2/builders/notes.py` (166 lines)
+
+WHETHER EVERY PART OF THE CODE SAYS WHY IT IS THERE. Every .py file the tree holds (tests and projects too - all of it goes to GitHub) is read and three things are counted, by file: header      - a field of the file's header that is not there: Pathway, Used by, Uses, Description, User intention (one for each field missing; all five when the file has no header at all) part        - a class or function with no note: no docstring, no comment on the line above it (above its decorators when it has them) and no comment as its first line unreadable  - a file Python cannot read at all, so its parts cannot be checked The baseline holds what was missing on the day this was written. A file may never have MORE missing than its baseline, and a file not in the baseline may have none - so nothing new goes out without its notes. A note written into an old file lowers its count; --rebase records that.
+
+- **Used by:** design/tests/test_every_new_part_has_a_note.py (every worker's CHECK_FIXES run), `python -m warp2.builders.notes` (the report; --rebase writes the baseline).
+- **Uses:** design/plans/notes_baseline.json (what was missing on 2026-12-04, by file and kind), warp2/record/kept_file.py (the baseline read and written whole); (stdlib) ast, pathlib, sys.
+- **User intention:** "Intention notes of what a part of the code is meant to do and why it is there in reference to the code as a whole will be on every part of the code ... Each file will also have a header". (2026-12-04 22:32): "We need to make sure every part on GitHub has a not for reason and the code is commented."
 
 ### `warp2/builders/scores.py` (108 lines)
 

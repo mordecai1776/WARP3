@@ -1,6 +1,6 @@
 # `warp2/app`
 
-62 files of code (11,150 lines), 20 test files (1,952 lines). Made by `bench/code_map.py` from each file's own header.
+64 files of code (11,291 lines), 21 test files (2,016 lines). Made by `bench/code_map.py` from each file's own header.
 
 > What keeps the one window lean.
 
@@ -70,9 +70,9 @@ WHAT A COSTLY PAGE LAST READ, KEPT FOR WHEN IT IS SHOWN AGAIN. A page is let go 
 - **Uses:** nothing.
 - **User intention:** "the windows dont work it needs more info in it". BUILD_LOG 1643c.
 
-### `warp2/app/lean/parts.py` (162 lines)
+### `warp2/app/lean/parts.py` (165 lines)
 
-EVERY PART THE WINDOW CAN SHOW, AND NOTHING MADE UNTIL IT IS SHOWN. Each part is a key, the name in the side menu, a line saying what it holds, its icon, whether it sits at the bottom of the menu, and a maker that imports its page and builds it from the feed when the part is shown - so the window holds the menu, not the pages. The order is the side menu's (Home first, "Is it improving?" second, the code pages at the bottom). What the warp is doing now is not a part: it stays down the right of the window, always in view.
+EVERY PART THE WINDOW CAN SHOW, AND NOTHING MADE UNTIL IT IS SHOWN. Each part is a key, the name in the side menu, a line saying what it holds, its icon, whether it sits at the bottom of the menu, and a maker that imports its page and builds it from the feed when the part is shown - so the window holds the menu, not the pages. The order is the side menu's: what a person looks at every day at the top (Home, "Is it improving?", Chat, The Eye, Work, Problems ...), the machinery's own pages at the bottom (BUILD_LOG 2591). What the warp is doing now is not a part: it stays down the right of the window, always in view.
 
 - **Used by:** warp2/app/window.py (the side menu - every part, made only when it is shown); warp2/app/tests/test_app.py.
 - **Uses:** warp2/app/pages/*.py - each imported only when its part is shown.
@@ -142,11 +142,11 @@ The Communications & Connections page in the one window: 1. Seed Hardware Check,
 - **Uses:** warp2/seed/bloom.py (probe_hardware, fit_hardware, recommend_for_device, record_bloom, spawn_instance), warp2/golem/surface.py (SurfaceGolem), warp2/app/parts/{page,cards,table,worker}.py, PySide6, qfluentwidgets.
 - **User intention:** "ok we need to also have the comunication system in as well does it have a way to do so also we need to change the gui to fit the new capabilities and on a outside note are the projects still being done because they should be and have a pathway where they can be accepted and added into the code as a capability that is what they were meant for."
 
-### `warp2/app/pages/eye_tree.py` (356 lines)
+### `warp2/app/pages/eye_tree.py` (365 lines)
 
-THE EYE'S HIERARCHY, SEEN.
+FIRST, WHAT THE EYE IS LEARNING (BUILD_LOG 2591; parts/eye_learning.py): tags or arrays through its door, parts taught and set aside, the web-tag lessons. Then: THE EYE'S HIERARCHY, SEEN.
 
-- **Used by:** warp2/app/lean/parts.py (the Eye tree tab).
+- **Used by:** warp2/app/lean/parts.py (the Eye tab).
 - **Uses:** state/models/eye/hierarchy.json (written by the Eye on every save — projects/behemoth_eye/eye/hierarchy/summary.py), read small through warp2/app/parts/eye_digest.py (BUILD_LOG 1477), warp2/app/parts/{page,cards,tree_view,relation_bars, tiles,worker,eye_digest}.py, PySide6, qfluentwidgets; (stdlib) json, pathlib.
 - **User intention:** "Add an Eye tree tab" — "The shown data needs to be pruned out to what is needed to understand with more of a visuals centered concept". (2026-09-26) "the eye tab should have and active thing constant on the right like the warp" — "it should show the one in use that can be navigated through."
 
@@ -286,6 +286,22 @@ THE EYE'S HIERARCHY, SMALL ENOUGH FOR THE WINDOW. The Eye writes every relation 
 - **Uses:** state/models/eye/hierarchy.json (written by the Eye), warp2/record/kept_file.py; numpy; stdlib json, os, subprocess, sys.
 - **User intention:** "Yes and let's change the window to work with more plain visuals if needed." (BUILD_LOG 1477.)
 
+### `warp2/app/parts/eye_learning.py` (37 lines)
+
+The panel at the top of the Eye tab: what the Eye is being given and taught, in a few plain lines (eye_learning_reads.py). It reads a handful of small files and writes its lines again only when they differ.
+
+- **Used by:** warp2/app/pages/eye_tree.py (the top of the Eye tab).
+- **Uses:** warp2/app/parts/cards.py (Panel, KeyValue), warp2/app/parts/eye_learning_reads.py (rows).
+- **User intention:** "just have what a person would want to see on each tab".
+
+### `warp2/app/parts/eye_learning_reads.py` (90 lines)
+
+WHAT A PERSON WANTS TO KNOW ABOUT THE EYE FIRST, IN PLAIN LINES: is it being given tags or arrays (the door's own count), how many of its parts are taught on tags and how many are set aside, how the sound and video lessons taught as web tags are going (clips taught, held-apart clips right), and how big the web-tag book is. Each line is read from one small file the Eye or its lessons already keep; a file that is not there gives no line, so nothing is shown that has not happened. Nothing big is opened: the web-tag book is only weighed.
+
+- **Used by:** warp2/app/parts/eye_learning.py (the panel at the top of the Eye tab); warp2/app/tests/test_the_eye_tab_says_what_the_eye_is_learning.py.
+- **Uses:** the Eye's own small kept files, read only: state/models/eye/{door.json, set_aside_parts.json, parts.json, array_web_tags.json (its size alone)}, state/sound_learning/esc50/progress_web_tags.json, state/video_learning/kinetics_mini/progress_web_tags.json; warp2/record/kept_file.py (read_kept); (stdlib) pathlib. No Qt.
+- **User intention:** "clean it up and just have what a person would want to see on each tab". (16:45): the Eye is to "TAKE IN AND GIVE DEHYDRATED FORMS".
+
 ### `warp2/app/parts/flow.py` (190 lines)
 
 A flowchart: each step a rounded card with its title, a line under it and its state (running, passed, failed, refused, idle) as a coloured edge and dot; arrows between them in rows, loop-backs as curves round the side. The wheel zooms, dragging pans, clicking a card picks it.
@@ -389,7 +405,7 @@ Weights from -1 to 1 as bars out from a middle line: to the right in green when 
 - **Uses:** PySide6, warp2/app/theme.py.
 - **User intention:** "The shown data needs to be pruned out to what is needed to understand with more of a visuals centered concept".
 
-### `warp2/app/parts/standing_words.py` (175 lines)
+### `warp2/app/parts/standing_words.py` (177 lines)
 
 The plain words and colours for how the machine stands, kept apart from the widgets so they can be tested without a window: the state pill (stopped, paused for memory, a step running long, running, not running, or cannot tell), the main runner's step in flight with how long it has run against its usual time, a colour that warms as a step runs past its usual time or as free memory nears the runner's measured floor (a temperature, not a switch), and a stored UTC time shown in this machine's own clock.
 
@@ -515,6 +531,7 @@ The one window: a Fluent side menu down the left with every page, the page in th
 - `warp2/app/tests/test_one_reading_shared.py` - Every page handed a reading gets the same object, not its own copy.
 - `warp2/app/tests/test_one_window.py` - Opening the window again leaves one window: the newest claim wins, an older window sees it has been replaced, a window reloading in place (same process) is not replaced, and a missing or broken claim file never closes a window.
 - `warp2/app/tests/test_pictures_kept.py` - A confirmed picture is moved into the kept set — gone from where it was waiting, one file in one place — and approved and catalogued at its new place; a name already kept is never written over.
+- `warp2/app/tests/test_the_eye_tab_says_what_the_eye_is_learning.py` - The Eye tab's first lines are read from the Eye's own small files: pieces through the door as tags and as arrays, parts taught and set aside, sound lessons with their held-apart score, the web-tag book's weight.
 - `warp2/app/tests/test_the_improving_page.py` - The "Is it improving?" page and the health card draw a real reading built from files, draw an empty one without falling over, and show "—" for what nobody measured.
 - `warp2/app/tests/test_the_library_shows_the_kg_in_full.py` - A made state: a log kept in the text corpus is listed by its folder and given back in full; a thing of the KG is listed by its type and its tag and read in full; an added note, a user's tag and a dispute go through the inbox and the runner's taking writes them, after which the thing shows the tag and the dispute; the page opens, lists, opens a part and finds words in it; the Library is one of the window's parts.
 - `warp2/app/tests/test_the_window_reads_its_costly_parts_paced.py` - The memory floor (it walks every process on the machine) is read again only after its own cost times COST_TIMES; between, the last reading stands.

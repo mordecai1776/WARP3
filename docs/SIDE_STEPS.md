@@ -2,7 +2,7 @@
 
 The loop's upkeep and practice, one turn each, in the order `warp2/work/side/turns.py` holds them. "Training" steps teach a model something; the rest keep something. Each line is what the step's own class says it is for. Made by `bench/clarity_maps.py`.
 
-**63 steps, 30 of them training.**
+**66 steps, 30 of them training.**
 
 | # | step | training | file | what its class says |
 |---:|---|---|---|---|
@@ -69,3 +69,6 @@ The loop's upkeep and practice, one turn each, in the order `warp2/work/side/tur
 | 61 | `write_the_warps_own_notes` |  | `warp2/work/side/kg_own_layers.py` | each turn, the warp's own first note on as many unread sources as the turn has time for. |
 | 62 | `combine_the_layers` |  | `warp2/work/side/kg_own_layers.py` | each turn, as much of the next layer as the turn has time for, made from the layers below. |
 | 63 | `check_the_inference_web` |  | `warp2/work/side/kg_checks.py` | the logic, maths and common-error passes over as much of the web as a turn holds. |
+| 64 | `judge_the_notes` |  | `warp2/work/side/kg_note_contest.py` | one stretch of the round a turn - contenders judged, the best set to stand, new ones asked for. |
+| 65 | `judge_what_is_new` |  | `warp2/work/side/turn_judge.py` | one model, in its turn as judge, over everything new; each verdict on the doer's own record. |
+| 66 | `repair_the_tags` |  | `warp2/work/side/tag_repair.py` | the next stretch of the KG's things, each with its tags repaired, while the turn has time. |

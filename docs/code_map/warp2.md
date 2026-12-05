@@ -1,6 +1,6 @@
 # `warp2`
 
-7 files of code (4,166 lines), 0 test files (0 lines). Made by `bench/code_map.py` from each file's own header.
+7 files of code (4,181 lines), 0 test files (0 lines). Made by `bench/code_map.py` from each file's own header.
 
 ## Code
 
@@ -36,7 +36,7 @@ Self-updating, bounded bird's-eye views of the running Warp.
 - **Uses:** warp2/integrity/runtime_audit.py
 - **User intention:** Not written down in this file yet; noted to ask Andrew (2026-09-18).
 
-### `warp2/run.py` (3,152 lines)
+### `warp2/run.py` (3,167 lines)
 
 The entry surface. One command per question a person actually asks, and every one of them says what it found in words rather than in a shape only this tree understands.
 

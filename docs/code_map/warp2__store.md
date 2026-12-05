@@ -1,6 +1,6 @@
 # `warp2/store`
 
-81 files of code (18,280 lines), 57 test files (8,163 lines). Made by `bench/code_map.py` from each file's own header.
+84 files of code (18,682 lines), 59 test files (8,418 lines). Made by `bench/code_map.py` from each file's own header.
 
 ## Code
 
@@ -171,7 +171,7 @@ THE THREE PASSES OVER THE INFERENCE WEB: LOGIC, MATHS, AND THE COMMON ERRORS THA
 - **Uses:** warp2/store/notes.py (a finding is written as a note, so it contends like any other); warp2/store/layers.py (stands_on - for the ring a logic pass has to find); (stdlib) re.
 - **User intention:** the three systems reading the inference web, kept in the same KG, their findings contenders for what should be there. BUILD_LOG 2500.
 
-### `warp2/store/combine.py` (191 lines)
+### `warp2/store/combine.py` (225 lines)
 
 EVERY LAYER ABOVE THE FIRST, MADE BY COMBINING THE PARTS OF THE LAYERS BELOW IT - by the warp's own tools, with no model asked. WHICH NOTES ARE COMBINED is read off the KG's own links: the second layer has one note for every thing that several first notes' sources point at (the need they answer, the project they support); every layer beyond combines the notes below that stand on a source in common, so the web climbs until what is left shares nothing - which is "until nothing more can be inferred", said by the links and not by a count.
 
@@ -179,12 +179,12 @@ EVERY LAYER ABOVE THE FIRST, MADE BY COMBINING THE PARTS OF THE LAYERS BELOW IT 
 - **Uses:** warp2/store/notes.py (read, write, ABOUT, HOME), warp2/store/own_notes.py (BY), warp2/store/overgraph.py (tokenize - the warp's own way of breaking words, so "share a word" means what it means everywhere else), warp2/tags/grounding.py; the store (pairs, current).
 - **User intention:** "have the next level be made form combined parts form before and have every level beyond do so form the previous levels"; 15:14: "the warp should use the tools it already has to combine parts of previous layers to make the new layers". BUILD_LOG 2534.
 
-### `warp2/store/context.py` (438 lines)
+### `warp2/store/context.py` (470 lines)
 
 The context slice: given one focus, the bounded set of facts a worker actually needs, ranked, with the reason each one is in it. Derived on demand and thrown away — never stored.
 
 - **Used by:** the loop (piece 3) before it hands work to anything; later, every warp2/app/parts/kg_filter.py (is_machinery — the KG view hides it), model that needs its working set rather than the whole store.
-- **Uses:** warp2/store/store.py (facts and the structural walk), warp2/store/overgraph.py (the tag network's reach), warp2/store/tagnet.py (the knobs, weighted by use), warp2/store/helped.py (a tag that helped counts for more), warp2/store/cookbook.py (proven code, offered unasked), warp2/store/procedural.py (action memory, offered unasked), warp2/webs/reader.py (what its webs hold, when given one), warp2/tags/dehydrate.py (the slice rendered as dehydrated tags), warp2/tags/grounding.py (every fact weighted by how it is known).
+- **Uses:** warp2/store/store.py (facts and the structural walk), warp2/store/overgraph.py (the tag network's reach), warp2/store/tagnet.py (the knobs, weighted by use), warp2/store/helped.py (a tag that helped counts for more), warp2/store/notes_in_context.py (the notes of the inference web on what the slice holds), warp2/store/cookbook.py (proven code, offered unasked), warp2/store/procedural.py (action memory, offered unasked), warp2/webs/reader.py (what its webs hold, when given one), warp2/tags/dehydrate.py (the slice rendered as dehydrated tags), warp2/tags/grounding.py (every fact weighted by how it is known).
 - **User intention:** From WARP's founding design — "models get only the relevant SLICE via a weighted connection tag and spreading activation", and the board "resets per separable task, no working-view bleed". The 2026-08-27 KG map found this to be the one load-bearing capability the new store did not have. WHY IT IS DERIVED AND NOT STORED: WARP kept its board on disk and it reached 71 MB, went stale, and still had to be recomputed. A slice is a question, not an asset.
 
 ### `warp2/store/context_reading.py` (87 lines)
@@ -291,6 +291,14 @@ THE CHECK FOR THINGS IN THE KG THAT ARE NOT DEHYDRATED. The KG's home (state/sto
 - **Uses:** warp2/store/store.py (store_home - where the KG is), warp2/corpus/convert/state_text.py (text_parts - the KG's text held small), warp2/corpus/kinds/keep.py (packs_of - its other files held small), warp2/tags/dehydrated/whole_lane.py (WholeLane.record - the lane's segments written small), warp2/record/evidence_small.py (is_small - a file that is a dehydrated part by its first bytes), warp2/record/kept_file.py; (stdlib) os, sys, time, pathlib.
 - **User intention:** "Everything in the kg should be dehydrated nothing should be able to go into it unless it is dehydrated and there should be a check for nondehydrated things in the upkeep step of the warp". BUILD_LOG 2379.
 
+### `warp2/store/note_contest.py` (141 lines)
+
+THE NOTES ON ONE PIECE OF DATA COMPETE TO STAND. Every note anyone wrote on it is kept - the warp's own, each model's, the twin's - and none is taken out here. Each judge's reading of each note is written on the note itself (`judged_by:<judge>` the score out of a thousand, `judge_tags:<judge>` the tags it left), and signed in the store's own record of judgements. A judge never scores its own note. The note that stands for the piece of data is the one its judges score highest; which one that is, is written on the piece of data (`standing_note`) and worked out again every time the notes are judged, so a better note takes the place when one comes. A judge that scores the standing note at or under the pass mark is one that thinks it can do better - it is named, so the turn can have it write its own.
+
+- **Used by:** warp2/work/side/kg_note_contest.py (the turn that judges the notes); tests.
+- **Uses:** warp2/store/notes.py (notes_on, read, PARTS, BY - a contender is just another note); warp2/store/checks.py (PASSES - a pass's finding is not a contender); warp2/integrity/agree.py (Agreement.judged - each judge's reading, signed and pinned to what it read).
+- **User intention:** "It should keep all of them in a dehydrated form and they should compete to stay where the all judged the notes left tags and connection tags and what ever else was needed and then when all of that has been submitted it should be judged and continue to be judged by the eye or a model as it goes and if it thinks it is not better than what it can to it make another submission of the note". BUILD_LOG 2607.
+
 ### `warp2/store/notes.py` (164 lines)
 
 A NOTE ABOUT ONE PIECE OF DATA, AND THE FOUR THINGS IT HAS TO SAY. Andrew, 2026-12-01: "the inference layers that start with notes about each piece of data and give the shortest full accurate description of what in in there followed by what it proves what it doesn't and what it infers." So a note holds exactly four things and is refused without the first: * SAYS           - the shortest full accurate description of what is in there * PROVES         - what it proves * DOES NOT PROVE - what it does not * INFERS         - what it infers IT IS ORDINARY FACTS AND NOT A NEW SHAPE. The note is a subject; it `derives` the data it is about, which is one of the store's own ten relations; its four parts are attribute facts.
@@ -298,6 +306,14 @@ A NOTE ABOUT ONE PIECE OF DATA, AND THE FOUR THINGS IT HAS TO SAY. Andrew, 2026-
 - **Used by:** warp2/store/tests/test_a_note_says_what_it_proves_and_what_it_does_not.py; the turn that writes notes over the bottom layer, the turn that infers a layer above them, and the judging system that picks between contenders (warp2/make/judges.py).
 - **Uses:** warp2/store/store.py (assert_fact, current, as_source - a note is ordinary facts and nothing new); warp2/tags/grounding.py (of_thing - what the store grades a contender at); warp2/store/layers.py (a note's layer is one above what it is about, for free); (stdlib) hashlib.
 - **User intention:** the inference layers over the kept-compressed bottom layer, with confidence tags redone in upkeep and every model's correction a contender. BUILD_LOG 2499.
+
+### `warp2/store/notes_in_context.py` (69 lines)
+
+THE INFERENCE WEB REACHES THE MODEL COCKPIT HERE. For each thing a slice already holds, the notes written on it (what it says, proves, does not prove, infers) are offered, and then the notes on those notes - the layers above - each layer one fade step further off, until a layer has none. A note is named as what brought its lines (`via`), so the outcome of the work is folded into that note's own record (warp2/store/helped.py) and a note that helped brings a little more next time.
+
+- **Used by:** warp2/store/context.py (Context.slice: the notes on what is in the slice); tests.
+- **Uses:** warp2/store/notes.py (ABOUT, HOME, PARTS - a note is ordinary facts); warp2/store/helped.py (through the record handed in: a note that helped this kind of work counts for more).
+- **User intention:** the notes and the layers inferred from them "should then be the basis of what is given from the kg to the model cockpit". (2026-12-03 21:47): "is that filling out the model cockpit". BUILD_LOG 2601.
 
 ### `warp2/store/overgraph.py` (1,025 lines)
 
@@ -314,6 +330,14 @@ THE FIRST LAYER, WRITTEN BY THE WARP'S OWN TOOLS. A model was asked for these an
 - **Used by:** warp2/work/side/kg_own_layers.py (the turn that writes the first layer); tests.
 - **Uses:** warp2/store/notes.py (the shape a note comes in, and where it is written), warp2/tags/grounding.py (the ladder - what is proven and what is only said), warp2/store/layers.py (STANDS_ON); the store (current, payload).
 - **User intention:** "have it make the first layer with the smallest note about said thing what it proves what it does not and what it infers"; 15:14: "the warp should use the tools it already has". BUILD_LOG 2534. Since BUILD_LOG 2558 (2026-12-03, asked by Muse for the audit Codex runs): a note keeps READ_AS_OF, the newest valid_from among the facts it was read from, so store.as_of(read_as_of, source) gives back the very facts the note was made from - its input, not only "consistent with history".
+
+### `warp2/store/parts_sent.py` (125 lines)
+
+EVERY PART OF THE KG SENT TO THE COCKPIT HAS ITS OWN RECORD, BY MODEL. warp2/store/helped.py keeps a record for the TAG that brought facts in, by kind of work. This keeps one for each THING whose facts were in the context, on three boards: this kind of work; this model doing it; and this model doing it on this tag, when the work names one. Each board answers: was this part given before (its uses before now), and did the work go better with it in than that board's work goes on the whole (its lift).
+
+- **Used by:** warp2/work/loop.py (after each unit is settled: every part of the KG that was in its context); warp2/store/context.py (PartWeights: a part that helped before gets more room in the next slice); tests.
+- **Uses:** warp2/store/helped.py (Helped - the same running record, on boards of its own).
+- **User intention:** the cockpit "should have its own system for data it needs for each model doing each tag that is tracked and recorded". (2026-12-03 21:47): "if the thing had been put in before and did it help if it was in there, in all of the kg parts that are sent to the cockpit". BUILD_LOG 2601.
 
 ### `warp2/store/problem_taxonomy.py` (1,119 lines)
 
@@ -499,7 +523,7 @@ MANY KEPT PARTS IN ONE FILE. Each part of the small KG (a column of a page of fa
 - **Uses:** warp2/equation_book/keep.py, warp2/store/small_kg/cache.py.
 - **User intention:** "everything's in its smallest form until it's about to be used." (13:23): stored "in the functions by compression by function system that we already made."
 
-### `warp2/store/small_kg/phase_clock.py` (37 lines)
+### `warp2/store/small_kg/phase_clock.py` (38 lines)
 
 THE TIME EACH PART OF A BUILD TOOK. A build said only its whole time (built_in_seconds), so ~1,677 s after indexing could not be named (Grok 721, Muse 2208). The clock is told when each phase ends; the seconds since the last mark go to that phase. What it holds is written as "phases".
 
@@ -668,6 +692,7 @@ The Web Formation System. Defines named webs as lenses over relations and tags i
 - `warp2/store/tests/test_a_note_says_when_it_read_its_source.py` - BUILD_LOG 2558. The warp's own note keeps READ_AS_OF: the newest valid_from among the facts it was read from. Then store.as_of(read_as_of, source) gives back exactly what the note was made from, even after the source changes.
 - `warp2/store/tests/test_a_term_s_things_stop_past_most.py` - A term's things read with `most`: the same list as the whole walk when it covers no more than `most`, and more than `most` (so a caller dropping it drops it the same) when it covers more - without building every row.
 - `warp2/store/tests/test_a_turn_writes_notes_and_then_insight.py` - THAT THE TWO TURNS BUILD THE WEB AND THAT THE SECOND ONE STOPS BY ITSELF.
+- `warp2/store/tests/test_a_verdict_is_written_under_one_hold_of_the_lane.py` - BUILD_LOG 2637. A judge's readings of a batch of notes are written under one hold of the lane, not one hold a fact; what is written is the same as before.
 - `warp2/store/tests/test_carry.py` - Holds the carry to bringing across only what was asked for, reading a huge file in bites, and never importing text it scraped from the wrong place.
 - `warp2/store/tests/test_composite_code.py` - Verify composition of proven recipes and propagation of drift.
 - `warp2/store/tests/test_confidence_is_measured_and_judged_by_many.py` - BUILD_LOG 2510.
@@ -696,6 +721,7 @@ The Web Formation System. Defines named webs as lenses over relations and tags i
 - `warp2/store/tests/test_the_bottom_layer_is_the_sources.py` - THAT THE BOTTOM LAYER IS THE SOURCES AND NOT EVERY FILE IN THE TREE, and that the list of kinds TELLS ON ITSELF when it goes stale.
 - `warp2/store/tests/test_the_cockpit_learns_per_model_per_tag.py` - THAT WHAT A MODEL NEEDS IS LEARNED PER TAG, AND THAT NOTHING THAT CAME BEFORE CHANGED.
 - `warp2/store/tests/test_the_cookbook.py` - Holds the cookbook to the half WARP did not build: a recipe is a promotion of something already proven, it arrives unasked, and both whether it was correct and whether it helped are counted.
+- `warp2/store/tests/test_the_inference_web_reaches_the_cockpit.py` - The notes on what a slice holds come into the context a model is given, and the notes on those notes after them, each below what it is about and named as what brought its lines; a note on something else stays out; a note that helped comes in heavier; the slice still writes nothing.
 - `warp2/store/tests/test_the_judges_verdict_reaches_the_grade.py` - BUILD_LOG 2524. The grade is what governs what a model is handed and what a training row weighs, so the judges' verdict has to reach it.
 - `warp2/store/tests/test_the_learned_measure.py` - Holds the learned measure to the three things WARP's got wrong: it wrote nothing, it had two definitions of mastery, and its decay rate was never read by anything.
 - `warp2/store/tests/test_the_notes_turn_ends_with_its_clock.py` - THAT THE NOTES TURN STOPS WHEN ITS TURN ENDS. Measured 2026-12-02: its first turn ever was still asking a model, source after source, 63 minutes in against the 900 s it was given, and the runner did nothing else.

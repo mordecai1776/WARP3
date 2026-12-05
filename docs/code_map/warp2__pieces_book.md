@@ -1,6 +1,6 @@
 # `warp2/pieces_book`
 
-41 files of code (4,539 lines), 7 test files (717 lines). Made by `bench/code_map.py` from each file's own header.
+41 files of code (4,564 lines), 9 test files (805 lines). Made by `bench/code_map.py` from each file's own header.
 
 > The pieces book: files kept as walks over mined ways, read back exactly.
 
@@ -293,7 +293,7 @@ Passive, nested stage timings for one pieces-book turn, flushed at every reached
 - **Uses:** warp2/record/kept_file.py; stdlib contextlib, contextvars, os, pathlib, time, uuid.
 - **User intention:** Andrew (2026-11-09) requires measured compute; an unallocated remainder is not a measured stage.
 
-### `warp2/pieces_book/turn.py` (145 lines)
+### `warp2/pieces_book/turn.py` (163 lines)
 
 ONE TURN OF THE PIECES BOOK: A LITTLE EACH RUN. In the time it is given: (1) files not on the shelf yet are kept, and after each save the miner digs a little further into that file (the next stretch along it) for ways the first look missed; (2) with no new file, it tries to do better - when ways have been found that the shelf's files were kept without, the next EDITION of the shelf is built, every file kept again from its original with all those ways known from the start, a file or two a turn, and taken into use only when the whole edition is smaller and every file read back; otherwise it digs into the file that has waited longest. Small files are thus tried again with what was found in bigger ones. Editions are folders edition-NNNN under the shelf's root; found.json holds the ways dug up and how far along each file the digging is. An old edition is never deleted here.
 
@@ -301,7 +301,7 @@ ONE TURN OF THE PIECES BOOK: A LITTLE EACH RUN. In the time it is given: (1) fil
 - **Uses:** warp2/pieces_book/{run,shelf,holds,book,miner,cuts}.py; warp2/equation_book/kept_files.py (read); warp2/record/kept_file.py (read_kept, write_kept); (stdlib) math, time, pathlib.
 - **User intention:** "have it mine a little each run and a little each time it saves something ... keep track of what holds what fields or parts of combinations of fields". (02:41): "cover as much of the permutation space that we can at the start because we don't know what will pay off." BUILD_LOG 1710p.
 
-### `warp2/pieces_book/vault_way.py` (450 lines)
+### `warp2/pieces_book/vault_way.py` (457 lines)
 
 A FIELD KEPT AS A PLACE IN THE VAULT'S MINE. The writer's side: `use` says which vault this process keeps files against; `look` takes a file's fields before it is walked and asks the vault for all of them at once (each number is asked once - again only after the vault has grown); `where`, `near`, `part`, `shift_part` and `join` say the cheapest way found, or None. Only the writer reads the vault; the reader regenerates every number by formula with no vault at hand. OUT-OF-CORE / ON-DEMAND: `near`, `part`, `shift_part` and `join` never require the whole vault or a giant substring table to fit in memory. When the vault does not fit free RAM, `_nearest` queries only the compressed blocks touched on disk (`points.nearest`), and `_pieces` streams one compressed block at a time (`points.iter_blocks`), checking only the digit lengths actually needed by the queried fields.
 
@@ -327,7 +327,9 @@ THE PIECES BOOK'S TURN INSIDE THE WARP. Each turn, in the turn's time: the next 
 
 ## Tests
 
+- `warp2/pieces_book/tests/test_a_source_kept_before_the_move_is_read_here.py` - A shelf entry kept before the move names its source under WARP2's state folder; the pieces book reads it from the same place in this warp's state folder.
 - `warp2/pieces_book/tests/test_a_turn_keeps_its_stage_times.py` - The real keeper returns exact bytes while separately retaining the stages it reached.
+- `warp2/pieces_book/tests/test_each_vault_sweep_leaves_its_size_and_time.py` - A vault sub-part sweep and a nearest-number search each leave a timed stage in the turn's receipt.
 - `warp2/pieces_book/tests/test_first_walk_keeps_backend_evidence.py` - Observe the actual first backend decision and call without warming or rerunning it.
 - `warp2/pieces_book/tests/test_mining_observes_its_turn_inside_a_stretch.py` - BUILD_LOG 2566. A mining stretch checks its caller's time before each candidate, rather than only after a whole stretch.
 - `warp2/pieces_book/tests/test_part_counts_keep_their_costs.py` - Each completed candidate keeps its measured byte cost without changing the smallest-form choice.

@@ -1,6 +1,6 @@
 # `warp2/sweep`
 
-6 files of code (580 lines), 4 test files (281 lines). Made by `bench/code_map.py` from each file's own header.
+6 files of code (600 lines), 4 test files (281 lines). Made by `bench/code_map.py` from each file's own header.
 
 ## Code
 
@@ -20,7 +20,7 @@ A slop file taken out of the tree and made again: moved (never deleted) to archi
 - **Uses:** warp2/work/queue.py (reopen — the one writer of a unit's state); stdlib shutil, time, pathlib.
 - **User intention:** archive and remake — "old parts of code if saved will be moved to their own folder."
 
-### `warp2/sweep/kg_sweep.py` (277 lines)
+### `warp2/sweep/kg_sweep.py` (294 lines)
 
 Slop taken out of the knowledge graph. There is no list of junk words (Andrew's rule, 2026-09-08); what is taken out is found three ways: 1. echoes — a concept whose name is words from the warp's own prompts, which a model copied back instead of saying something; 2. orphans — a concept with a name and nothing else: no definition, no link to anything, nothing that supports it; 3. judged wrong — the newest concepts, a batch a turn, with their definitions and links, judged by every model; the items most of the judges' weight calls wrong are taken out. Taken out means marked untrue with the reason (store.invalidate): the record keeps them, and they can be put back.
 
@@ -44,7 +44,7 @@ What the sweep has already looked at, by what it looked like then: a file by its
 - **Uses:** warp2/util.py (sha256_hex, atomic_write_bytes); stdlib json.
 - **User intention:** clean — nothing done over for nothing.
 
-### `warp2/sweep/work_sweep.py` (140 lines)
+### `warp2/sweep/work_sweep.py` (143 lines)
 
 Slop taken out of the work. Two looks: Only files whose bytes are exactly what the loop wrote are looked at (made_by_the_loop.py) — never a person's code. 1. by code — every such file, each time its bytes change, against the rules that say code cannot work: it does not parse, defines nothing, has empty bodies, placeholders, TODOs, NotImplementedError, a value stored over its own method, values read that nothing sets, notes saying the work is not done, calls to things that do not exist; a test that has no tests or asserts nothing. (A missing header is not slop — that is an update, not a remake.) 2. by every model — one file the loop made a turn, newest first, judged whole against what its area is for; judged wrong (below half, and most of the judges' weight saying it is not right) is slop. Slop is archived and made again (archive.py).
 

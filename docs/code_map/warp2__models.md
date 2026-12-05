@@ -1,6 +1,6 @@
 # `warp2/models`
 
-32 files of code (5,857 lines), 24 test files (2,813 lines). Made by `bench/code_map.py` from each file's own header.
+32 files of code (5,872 lines), 24 test files (2,830 lines). Made by `bench/code_map.py` from each file's own header.
 
 ## Code
 
@@ -188,7 +188,7 @@ One model's own record for the trained weigher: its flaws, pass rates, and the b
 - **Uses:** warp2/models/analysis.py, warp2/train/training_blocks.py.
 - **User intention:** Feed the training blocks and each model's flaws into the trained weigher; the training text stays verified code only.
 
-### `warp2/models/patience.py` (189 lines)
+### `warp2/models/patience.py` (204 lines)
 
 How long to wait on each model, learned. A model is never ended for being slow — only for going silent (its "still here" lines stop) or for passing the far outer bound. Each time a model is ended one of those ways, the wait it gets next time doubles. When it answers, the wait that worked is kept. Kept in state/models/patience.json so it survives a restart. THE REACH GROWS TOO (BUILD_LOG 2247). One call may wait no longer than the model's reach - 600 s to start (MAX_CALL_SECONDS), so no call holds the live loop for hours at once. A model ended AT its reach gets twice the reach next time, and the reach that worked is kept. Before, the reach was a fixed 600 s: granite-4.1-3b needs ~610-700 s from a cold load and was cut at 600 s on 30 asks (its whole had doubled to 2e13 s, unused), so its answer was lost every time, 10 minutes each. AND IT COMES BACK DOWN TO WHAT WORKED (BUILD_LOG 2342).
 

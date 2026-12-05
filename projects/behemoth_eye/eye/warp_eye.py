@@ -880,14 +880,18 @@ class WarpEye:
                 self.pending.pop(part, None)
                 continue
             known = self.parts.get(part, {})
-            if len(items) < 2 or len(items) <= int(known.get("kept_after", 0)):
+            # Intention (Andrew, muse-468; BUILD_LOG 590): a part holding a
+            # network the master used is trained now, even when not yet due.
+            owed = self.used_by_master.owed([c if part == "pictures" else f"{part}: {c}" for c in classes])
+            # Intention (2026-12-05, BUILD_LOG 2662; Andrew, muse-468: "when the master uses the subnetwork ... it
+            # should retrain that network"): a part with nothing new since its last kept set waits - unless it owes a
+            # retrain, which is paid on the set it already has (measured: "blocks: hidden_concept" held 2 examples,
+            # kept_after 2, and its debt stayed unpaid every turn).
+            if len(items) < 2 or (len(items) <= int(known.get("kept_after", 0)) and not owed):
                 continue
             pace = Pace.of(known, self._parts_count())
             # Intention (2026-10-09, fix 4.8, check C3): a part not worth more
             # time rests, and is tried again when it has rested (eye/pace.py).
-            # Intention (Andrew, muse-468; BUILD_LOG 590): a part holding a
-            # network the master used is trained now, even when not yet due.
-            owed = self.used_by_master.owed([c if part == "pictures" else f"{part}: {c}" for c in classes])
             if not owed and not pace.due():
                 pace.wait()
                 pace.into(self.parts.setdefault(part, known))
@@ -1178,12 +1182,15 @@ class WarpEye:
             pace = Pace.of(known, self._parts_count())
             if not str(part).startswith(EVERYTHING):
                 classes = known.get("classes", [])
-                if not classes or len(items) < 2 or len(items) <= int(known.get("kept_after", 0)):
+                if not classes or len(items) < 2:
                     continue
                 try:
                     owed = self.used_by_master.owed([c if part == "pictures" else f"{part}: {c}" for c in classes])
                 except Exception:  # noqa: BLE001 — a claim read wrong only shifts a split; the part is tried as usual
                     owed = []
+                # Intention (BUILD_LOG 2662): nothing new since the kept set claims nothing - unless a retrain is owed.
+                if len(items) <= int(known.get("kept_after", 0)) and not owed:
+                    continue
                 if not owed and not pace.due():
                     continue
             out[part] = pace.each * len(items) if pace.rounds >= 1 and pace.each > 0.0 else None

@@ -1,18 +1,26 @@
 # `warp2/mines`
 
-9 files of code (1,042 lines), 5 test files (520 lines). Made by `bench/code_map.py` from each file's own header.
+9 files of code (1,068 lines), 5 test files (520 lines). Made by `bench/code_map.py` from each file's own header.
+
+> The warp's mines: places it digs for better ways, and what the Eye is taught from them.
 
 ## Code
 
-### `warp2/mines/__init__.py` (1 lines)
+### `warp2/mines/__init__.py` (14 lines)
 
-_(no description in its header)_
+Marks warp2/mines as a package: the mines the warp digs for better ways (compression/), and the part of the Eye taught what they find (lessons.py). It holds no code of its own.
 
+- **Used by:** Python, to find the package; nothing imports a name from here.
+- **Uses:** nothing.
+- **User intention:** "a continued space to mine for better configurations the future continuous improvement." 2026-11-29 15:19: "we need to get a part of the eye learning on both of them".
 
-### `warp2/mines/compression/__init__.py` (1 lines)
+### `warp2/mines/compression/__init__.py` (14 lines)
 
-_(no description in its header)_
+Marks warp2/mines/compression as a package: the mine that reads one change at a time to the way the warp writes what it writes (dig.py), its knobs, its best so far, its samples and the space it walks. It holds no code of its own.
 
+- **Used by:** Python, to find the package; nothing imports a name from here.
+- **Uses:** nothing.
+- **User intention:** "There should also be a mine for the internal compression."
 
 ### `warp2/mines/compression/best.py` (82 lines)
 

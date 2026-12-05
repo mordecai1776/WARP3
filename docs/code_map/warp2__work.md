@@ -1,6 +1,6 @@
 # `warp2/work`
 
-125 files of code (25,603 lines), 146 test files (18,196 lines). Made by `bench/code_map.py` from each file's own header.
+134 files of code (27,471 lines), 168 test files (20,396 lines). Made by `bench/code_map.py` from each file's own header.
 
 ## Code
 
@@ -35,6 +35,14 @@ How often a repeating thing earns its turn, decided by what it costs. A step tha
 - **Used by:** warp2/work/loop.py (which repeating steps get a turn this pass), warp2/work/queue.py (how much an expensive kind of work is worth).
 - **Uses:** warp2/record/deadline.py (what a verb has actually COST), warp2/settings.py, warp2/work/side/failures.py (StepFailures — handed in through `minds`, never imported here).
 - **User intention:** "adjust what fires by how much time it takes." What was there was `number_of % 20` — twice, for two steps that cost nothing like each other. `index_tree` costs about 20 s and training costs ten minutes, and both fired every twentieth pass: one far too rarely, the other so often it took half the machine and finished nothing. A counter cannot know that, because a counter counts passes and the thing that matters is TIME.
+
+### `warp2/work/came_up_through.py` (74 lines)
+
+What a new sitting came up through, said in its own open_session entry: this runner's pid, and the start-up gate's last result line (state/diagnostics/tests.out.txt) with when it was written and whether it was written during THIS process's start. With the pid in the open, the restart answer (restart.log.jsonl, step "launched": process == pid) and the cut sitting before it (sittings(): stop_cause by the old pid) can be tied to this session without guessing from times. It never raises.
+
+- **Used by:** warp2/work/session.py (Session.open, written into open_session), warp2/work/tests/test_an_open_names_its_runner_and_its_gate.py.
+- **Uses:** (stdlib) os, time, pathlib; psutil when present (process start).
+- **User intention:** Andrew's standing grant (2026-10-16) to fix what is found; the question is Codex 790 via Muse 3125 (a contact's suggestion, judged on its merits): "link this old runner's exit cause and the preflight gate's final result to the new session, so a stale healthy record cannot be mistaken for a successful reload while the gate is still running."
 
 ### `warp2/work/card_beat.py` (250 lines)
 
@@ -92,12 +100,12 @@ Two lanes, each its own process. The card lane is the loop as it always was: bui
 - **Uses:** warp2/record/heartbeat.py (SILENT_SECONDS, BEAT_SECONDS — the same rule every child already lives by); stdlib os, threading, time, pathlib.
 - **User intention:** 2026-09-24: "plan it out first and make sure that it will work and be the best that can be done" — then "ya go on and do so". Research had asked 108 questions and answered 6, waiting behind training on the card.
 
-### `warp2/work/loop.py` (3,428 lines)
+### `warp2/work/loop.py` (3,448 lines)
 
 The loop. One pass is: see the tree, derive work, take the best open item, build its context, do it, and settle it against its own check. Every one of those steps is an action through the pathway, so a pass leaves a complete record of itself whether it worked or not. (2026-11-03, BUILD_LOG 1119) A build the make cycle has started is carried on while it can move (carried_on), and the cycle takes a node's whole stage a turn, so builds can finish.
 
 - **Used by:** the launcher (piece 8); the tests, which run real passes; warp2/work/side/turns.py (take_what_was_asked, between the steps of a training round).
-- **Uses:** warp2/record/pathway.py (every step goes through the one door), warp2/store/dashboard.py (the board a work item's model is placed on), warp2/train/outputs.py (a write's verdict grades the answers that made it, through the fleet's `outputs`), warp2/improve/ (the models improving the warp itself: proven in a copy of the warp, kept in the self project, swapped in at start), warp2/store/{store,overgraph,tagnet,context,index,procedural}.py, warp2/work/{sources,queue,truth,reopen,usefulness,prove_next,gpu_cache}.py, warp2/settings.py, warp2/work/side/ (the side steps Loop.run gives turns to), warp2/webs/{use_links,reader,home}.py (the use webs, fed from tags_helped), warp2/tags/{apply,types,lookups}.py (tag types and delivery observations), warp2/decide/ (action models; gate_accepts also ranks who writes), warp2/given/giver.py (what each model is given with its work, part by part - handed to the worker at use, learned through decide/), warp2/gate/{mend,import_table}.py (mechanical mends, learned imports), warp2/store/helped.py (whether each tag in a context helped), warp2/projects/retired.py (areas taken out on purpose stay out), warp2/work/lanes.py (Lane — what this process may do: the card lane, or the web lane beside it), warp2/research/weak_spots.py (what the warp is bad at, asked first).
+- **Uses:** warp2/record/pathway.py (every step goes through the one door), warp2/store/dashboard.py (the board a work item's model is placed on), warp2/train/outputs.py (a write's verdict grades the answers that made it, through the fleet's `outputs`), warp2/improve/ (the models improving the warp itself: proven in a copy of the warp, kept in the self project, swapped in at start), warp2/store/{store,overgraph,tagnet,context,index,procedural}.py, warp2/work/{sources,queue,truth,reopen,usefulness,prove_next,gpu_cache}.py, warp2/settings.py, warp2/work/side/ (the side steps Loop.run gives turns to), warp2/webs/{use_links,reader,home}.py (the use webs, fed from tags_helped), warp2/tags/{apply,types,lookups}.py (tag types and delivery observations), warp2/decide/ (action models; gate_accepts also ranks who writes), warp2/given/giver.py (what each model is given with its work, part by part - handed to the worker at use, learned through decide/), warp2/gate/{mend,import_table}.py (mechanical mends, learned imports), warp2/store/helped.py (whether each tag in a context helped), warp2/store/parts_sent.py (whether each KG part in a context was given before and helped), warp2/projects/retired.py (areas taken out on purpose stay out), warp2/work/lanes.py (Lane — what this process may do: the card lane, or the web lane beside it), warp2/research/weak_spots.py (what the warp is bad at, asked first).
 - **User intention:** NO DAEMONS, as amended: nothing runs outside the one guarded pathway, and an action's body runs supervised with a deadline the caller did not have to choose. The loop is not an exception to that law — it is the first thing that has to obey it, because it is the thing that runs everything else. And it stops for stated reasons, not because someone was watching.
 
 ### `warp2/work/memory_floor.py` (85 lines)
@@ -147,9 +155,9 @@ Surgical AST Patching: repair a single failing function or method instead of rew
 - **Uses:** stdlib ast, re.
 - **User intention:** The models that do the work here are local and small, and their answers get truncated — the 08-29..09-04 run wrote truncated model answers to disk as if they were files. Repairing ONE function instead of rewriting a whole file keeps the answer inside what the model can actually produce, and leaves every line nobody asked about exactly as it was.
 
-### `warp2/work/phases.py` (134 lines)
+### `warp2/work/phases.py` (143 lines)
 
-The warp's action cycle, one phase a pass, in order: queued work → random research → wiring the KG → general training → self-improvement and again. What a person asked for is looked at on every pass, before any phase. How much of the machine a phase gets is tempered by how well things are going: the work is never passed over; training is passed over as the work gets right (one less training's share); research, wiring and self-improvement by their own trust. Trust never reaches 1, so no phase is passed over every time. Each choice is written down, one line a pass, in state/work/phase_choices.jsonl: every phase looked at, its chance of being passed over, the draw, and whether it was (BUILD_LOG 2176; Grok-705 via Muse-2158: a pause of training must be told apart from a silent skip).
+The warp's action cycle, one phase a pass, in order: queued work → random research → wiring the KG → general training → self-improvement and again. What a person asked for is looked at on every pass, before any phase. How much of the machine a phase gets is tempered by how well things are going: the work is never passed over; TRAINING IS NEVER PASSED OVER AND TAKES EVERY OTHER TURN (CYCLE, BUILD_LOG 2596 - the Eye's training is what the program is for); research, wiring and self-improvement by their own trust. Trust never reaches 1, so no phase is passed over every time. Each choice is written down, one line a pass, in state/work/phase_choices.jsonl: every phase looked at, its chance of being passed over, the draw, and whether it was (BUILD_LOG 2176; Grok-705 via Muse-2158: a pause of training must be told apart from a silent skip).
 
 - **Used by:** warp2/work/loop.py (Loop.run, the card lane, run continuously).
 - **Uses:** warp2/make/{ledger,trust}.py, warp2/util.py; stdlib hashlib, json.
@@ -195,12 +203,12 @@ How much research's rank is lifted by its own backlog: one plus the share of eve
 - **Uses:** warp2/research/weak_spots.py (boost — a weak spot's lift), warp2/research/need.py (Needs.standing — how many questions are open against how many were ever asked), warp2/work/sources.py (BASE_RANK), warp2/make/book.py (JobBook.all — the make cycle's jobs, to count who waits on each question).
 - **User intention:** 2026-10-08: chose "More research turns" — research gets a bigger share of turns the more jobs are waiting on it, and less as the backlog clears (all 28 make jobs were waiting on ~10 research answers each, none had ever finished). 2026-09-24: "ya lets do it" — research asked 108 questions in two days and answered 6, because its rank kept it behind building and testing.
 
-### `warp2/work/session.py` (407 lines)
+### `warp2/work/session.py` (413 lines)
 
 The boundary of one sitting: health, then the work, then a seal — one entry saying what the whole of it did, written as the last link in the chain.
 
 - **Used by:** warp2/run.py, which opens one around every run; the loop, which runs inside it.
-- **Uses:** warp2/record/{pathway,processes}.py, warp2/work/loop.py, warp2/work/host_at_end.py (the host at an OSError ending).
+- **Uses:** warp2/record/{pathway,processes}.py, warp2/work/loop.py, warp2/work/host_at_end.py (the host at an OSError ending), warp2/work/came_up_through.py (the runner and gate, at open).
 - **User intention:** The hand: open → health → act → close → seal. A run with no boundary has nothing that can be sealed, and a record with no seal cannot say where one sitting ended and the next began.
 
 ### `warp2/work/settled.py` (155 lines)
@@ -363,7 +371,7 @@ The Eye learning depth, on every turn this step is given: the next exact Hypersi
 - **Uses:** warp2/work/side/step.py, warp2/work/side/picture_child.py (DepthInChild), warp2/ask/visual.py (VisualLearning: the picture Eye, loaded the way every picture step does; its depth pair written by WarpEye.save_depth; answer_a_photo teaches its depth action, and save), warp2/ask/depth_frames.py (HypersimFrames), warp2/ask/thread.py (image_feed — what the Pictures tab shows), projects/behemoth_eye/eye/depth_painter.py (through the warp's `depth`), projects/behemoth_eye/pairs/pop_net.py (its growth turns, read by GrowthTurns), projects/behemoth_eye/eye/turn_clock.py (current — the turn this process is inside), warp2/work/side/true_image_lessons.py (BESIDE_FRAMES); numpy, PIL; (stdlib) json, random, time, pathlib, sys.
 - **User intention:** "just get it training on the simplest things and making pictures I can see in the picture tab"; "have the depth map as a action network pair"; "it should be just a matter of matching values". BUILD_LOG 659. 2026-09-11: a mistake "goes into the training weighted to where it needs to be". 2026-10-26: no set numbers — "any number must come from a calculable source". 2026-11-04: "Let's do all 3 and work from there."
 
-### `warp2/work/side/doctor.py` (83 lines)
+### `warp2/work/side/doctor.py` (94 lines)
 
 The doctor's sweep, a turn in general training: every changed file the loop made is checked by code (slop archived and made again), the KG's echoes and orphans are taken out, and then BOTH are judged by every model every turn — the files the loop made, and the newest concepts batch after batch while the turn has time — each given half of what is left (BUILD_LOG 2525). The step says when concepts are waiting unjudged, so the loop gives it the turns to catch up.
 
@@ -371,7 +379,7 @@ The doctor's sweep, a turn in general training: every changed file the loop made
 - **Uses:** warp2/sweep/{work_sweep,kg_sweep}.py, warp2/make/ledger.py, warp2/work/side/step.py.
 - **User intention:** "we might need to have a doctor sweep of the work and the kg to get rid of slop."
 
-### `warp2/work/side/eye.py` (622 lines)
+### `warp2/work/side/eye.py` (676 lines)
 
 One turn of the WARP training its Eye: 1. raw concept training — the next picture a person confirmed as a subject and not yet learned raw is learned as one raw example plus synthetic data (variations, void, near misses) by tensegrity training; which were learned is kept, so each is learned once; 2. every part's kept examples (decisions, worth, blocks, pictures) are trained by tensegrity training, with synthetic data, for as long as the rest of the machine has run since this step last finished — the parts that are measurably learning get that time first, and a big set is worked through over turns (#121); 3. one round of the Eye's growth (synthetics trained from their tokens for whatever time is left of the turn's, self-training, retire, merge, token merges, meta); 4. the Eye's needs are asked of a person, and an action is made on their yes (eye_needs.py); 5.
 
@@ -379,12 +387,12 @@ One turn of the WARP training its Eye: 1. raw concept training — the next pict
 - **Uses:** projects/behemoth_eye/eye/warp_eye.py (WarpEye — the WARP's one Eye), warp2/ask/visual.py (VisualLearning.references — the pictures a person confirmed), warp2/work/side/step.py, warp2/work/side/shared.py, warp2/work/side/eye_needs.py, warp2/work/side/eye_names.py, warp2/work/side/picture_child.py (EyeInChild - the turn in a child process), warp2/work/side/ asked_child.py (put_down_picture_work), projects/behemoth_eye/ pairs/kept_once.py (examples held once in memory - their count in the watch line); (stdlib) json, pathlib, time.
 - **User intention:** "The eye will be trained by the warp and tensegrity training will be the system to use small inputs." "Now lets get that on all the parts that train and use synthetic data ... Then we need to add the raw concept training to the warp itself."
 
-### `warp2/work/side/eye_book_small.py` (122 lines)
+### `warp2/work/side/eye_book_small.py` (131 lines)
 
 THE EYE'S BOOK KEPT SMALL, EVERY TURN IT GETS. One of the warp's own steps: in a child process (so its memory ends with it), inside its turn's time, the pages nothing names are moved out whole and kept beside the book (never deleted, BUILD_LOG 2223), the room saves leave is given back, and the tensors are put in their least form (held_small/upkeep.py). It says it is behind - and so goes next - when the book holds more room than tensors: then its pages are more than twice what it keeps. User intention (Andrew, 2026-11-23 18:25: "it should not be possible for the tag system to produce things bigger than they were before"; 18:28: "then fix it").
 
 - **Used by:** warp2/work/side/turns.py (ORDER), warp2/work/side/tests/test_side_turns.py (the step count), projects/behemoth_eye/eye/held_small/tests/test_the_book_keeps_itself_small.py.
-- **Uses:** warp2/work/side/step.py (Step), projects/behemoth_eye/eye/held_small/door.py (door_of, PAIRS_FOLDER - the Eye's book), warp2/house/held_small/door.py (the house's book) and warp2/tags/media/door.py (the pictures' book) - BUILD_LOG 2234, projects/behemoth_eye/eye/held_small/upkeep.py (one_turn), projects/behemoth_eye/eye/turn_clock.py (current, turn - the turn shared among the books); (stdlib) pathlib.
+- **Uses:** warp2/work/side/step.py (Step), projects/behemoth_eye/eye/held_small/door.py (door_of, PAIRS_FOLDER - the Eye's book), warp2/house/held_small/door.py (the house's book) and warp2/tags/media/door.py (the pictures' book) - BUILD_LOG 2234, projects/behemoth_eye/eye/held_small/upkeep.py (one_turn), projects/behemoth_eye/eye/turn_clock.py (current, turn - the turn shared among the books), warp2/room/eye_book_readback_job.py (owe - BUILD_LOG 2591); (stdlib) pathlib.
 
 ### `warp2/work/side/eye_debt.py` (70 lines)
 
@@ -401,6 +409,14 @@ What the Eye learned, written into the warp's knowledge graph as facts, through 
 - **Used by:** warp2/work/side/true_image_lessons.py (after each turn), warp2/work/side/tests/test_eye_facts.py.
 - **Uses:** the warp's store (store.assert_fact — the KG, written in the tag system); (stdlib) datetime.
 - **User intention:** on connecting the Eye's results into the warp's tags — "go on and do both as long as you can do so without altering its form or function". BUILD_LOG 794.
+
+### `warp2/work/side/eye_from_models.py` (339 lines)
+
+EVERYTHING A MODEL DOES TEACHES THE EYE THAT TASK. The nanny models (the fleet) are asked through one door (Fleet.ask) and every answer they give is already kept with its prompt, the kind of work it was for, and - when something judged it - whether it passed (warp2/train/outputs.py). Until now that record trained only the nanny models themselves. This step gives it to the Eye, a few answers a turn, evenly across the kinds of work: * THE EYE'S PART FOR THE KIND ("models: <kind>") IS ASKED FIRST, before it is taught: was this answer right?
+
+- **Used by:** warp2/work/side/turns.py (ORDER); warp2/work/side/tests/test_the_eye_is_taught_everything_a_model_does.py.
+- **Uses:** warp2/work/side/step.py (Step); warp2/train/outputs_rows.py (OutputsRows - every answer every model gave, with how it was graded); warp2/work/side/happenings.py (Happenings - the warp's own journal as lessons, BUILD_LOG 2598); warp2/record/kept_file.py; warp2/work/side/media_lessons.py (turn_seconds); warp2/work/side/asked_child.py (put_down_picture_work); projects/behemoth_eye/eye/made_of/spread.py (windows, spread); projects/behemoth_eye/eye/{warp_eye,turn_clock}.py and pairs/fronts.py - in the child only.
+- **User intention:** "Everything that is done by a model should train the eye on that task. EVERYTHING. It should use the nanny models to get the data for training and then train the eye parts to replace it." (21:03): "Everything that happens in the warp should become training data after it has the tags to let the model being trained know where it stands". (2026-09-25): "Everything every model does should be kept as training the fails can be just as important as the pass."
 
 ### `warp2/work/side/eye_names.py` (214 lines)
 
@@ -466,6 +482,14 @@ One round of the graph playing against itself each turn (Evolve on Graph): a sha
 - **Uses:** warp2/graph_play/ (GraphRound, PaperFacts), the loop's store, fleet and ingestor.
 - **User intention:** "Evolve on graph ... Add to the knowledge graph ... try to add that in too"; "just get it all in there". BUILD_LOG 894.
 
+### `warp2/work/side/happenings.py` (89 lines)
+
+EVERYTHING THAT HAPPENS IN THE WARP, AS LESSONS - ONCE IT HAS ITS STANDING. Every act the warp does goes through one door and is written in its journal: what was done (the verb), to what (the target), on what basis, what came of it (the value or the error), and HOW IT ENDED (the outcome). The outcome is the tag that tells a model being trained where the act stands. So an entry is a lesson only when it carries one: an act that went through ("ok", "already_done", "opened", "sealed", "noted", "done") is a pass, any other ending (an error, a refusal, a cut) is a fail, and an entry with no outcome yet is not taken. The journal is read forward from where the last reading stopped (state/training/eye_from_happenings.json), a block at a time, so every act is offered once and nothing is read twice. Where it stopped is moved on only by the caller, when every lesson of the block has been taught.
+
+- **Used by:** warp2/work/side/eye_from_models.py (one_turn - the second source of lessons); warp2/work/side/tests/test_everything_the_warp_does_becomes_a_lesson_once_it_has_its_standing.py.
+- **Uses:** state/journals/continuous.jsonl (the warp's own record of every act, read forward, never written); warp2/record/kept_file.py (read_kept, write_kept); (stdlib) json, pathlib.
+- **User intention:** "Everything that happens in the warp should become training data after it has the tags to let the model being trained know where it stands". (20:49): "Everything that is done by a model should train the eye on that task. EVERYTHING."
+
 ### `warp2/work/side/house_steps.py` (138 lines)
 
 THE HOUSE'S TWO TURNS. TagLoraStep - one house language model (the one taught longest ago) taught the new lessons in the Eye's tags, in a fenced child; the house and the runner's Eye put their models down first, so the lesson has the room. HouseDrawStep - a picture a person asked for is also drawn once by the house's picture model (SD 1.5), and shown in the thread beside the Eye's own work. The Eye's painter keeps the asked picture; this is a second look, not a replacement.
@@ -490,6 +514,14 @@ Where a domain or modality has too few good or bad examples, make a few so each 
 - **Uses:** warp2/train/synthetic_inflator.py (TrainingWebInflator.auto_inflate_sparse_domains), warp2/work/side/step.py, warp2/work/side/shared.py.
 - **User intention:** Balance the training web with examples on both sides.
 
+### `warp2/work/side/judged_failures.py` (60 lines)
+
+THE FAILURES THE JUDGE FOUND, WAITING TO BE ACTED ON. The judge of everything new says a turn failed when it ran and gave nothing. That verdict goes on the model's record - and, here, is kept by the step's name until the step's next turn, where the side lane treats it as it treats a step that broke: it is spaced out the more it fails, and a fix for the step's own file is offered as improve work (warp2/work/side/self_repair.py). A failure is taken once; a step judged to have improved has its note cleared.
+
+- **Used by:** warp2/work/side/turn_judge.py (a step judged a failure is noted here); warp2/work/side/turns.py (SideTurns - after a step's next turn, a noted failure is acted on); tests.
+- **Uses:** warp2/record/kept_file.py.
+- **User intention:** "set these kind of results as failures"; (01:17) "Then cover the things you mentioned were not in there" - a failure was recorded and nothing acted on it. BUILD_LOG 2614.
+
 ### `warp2/work/side/keep_kg_small.py` (382 lines)
 
 THE WARP KEEPS ITS OWN KNOWLEDGE GRAPH DEHYDRATED. Each turn, every closed segment of the tag lane not yet held small is written small - its repeated parts replaced by web tags, made when needed - and read back line by line before it counts, inside the seconds of the turn. A turn that ends part way keeps every segment it finished; the next turn carries on. As the lane grows, each new closed segment is taken in this way, so nobody has to run it by hand. BUILD_LOG 1618c: then every tensor book - the house's models, the Eye's pairs and own files, the pictures - is kept small by ONE shared rule: epochs one after another, a book given more while it gains as fast as the turn's epochs have so far (the models first, the pictures after).
@@ -506,13 +538,13 @@ Every answer every model gave since the last turn, and every grade given since, 
 - **Uses:** warp2/train/outputs_web.py (OutputsWeb — the record into the training web), warp2/train/outputs_backfill.py (Backfill — the journals' judged writes, once), warp2/work/side/step.py, warp2/work/side/shared.py (ingestor, tell).
 - **User intention:** "there should be nothing ever just thrown away everything the warp dose should go to the kg in one web or another for training or example or other use."
 
-### `warp2/work/side/kg_checks.py` (83 lines)
+### `warp2/work/side/kg_checks.py` (166 lines)
 
-THE WARP'S TURN THAT WALKS THE INFERENCE WEB PAST THE LOGIC, MATHS AND COMMON-ERROR PASSES. Andrew, 2026-12-01: "This inference web should also passed over by the logic system that looks for errors in logic and is kept in the same kg, the math system that is the same, and the common error system that dose that for nonlogic errors." A pass that finds something writes a note about the note, `by` that pass - so the finding is kept in the same KG, graded as it is written, tagged by the upkeep like anything else, and read as a CONTENDER against what the note says. A pass that finds nothing writes nothing. THE NOTES CHECKED LEAST RECENTLY GO FIRST, and a note a pass has already written about is not checked again for that pass until the note itself is written again - so a turn does its work on what has not been read rather than on the first few names in the store.
+THE WARP'S TURN THAT WALKS THE INFERENCE WEB PAST THE LOGIC, MATHS AND COMMON-ERROR PASSES. Andrew, 2026-12-01: "This inference web should also passed over by the logic system that looks for errors in logic and is kept in the same kg, the math system that is the same, and the common error system that dose that for nonlogic errors." A pass that finds something writes a note about the note, `by` that pass - so the finding is kept in the same KG, graded as it is written, tagged by the upkeep like anything else, and read as a CONTENDER against what the note says. A pass that finds nothing writes nothing. A NOTE THAT HAS BEEN READ IS MARKED AS READ, ON THE NOTE (`passes_read`: a mark made from its four parts), so a clean note is not read again until it is written again, and a turn does its work on what has not been read.
 
-- **Used by:** warp2/work/side/turns.py (ORDER); warp2/store/tests/test_the_three_passes_read_the_notes.py.
-- **Uses:** warp2/work/side/step.py (Step); warp2/store/checks.py (the three passes); warp2/store/notes.py (which notes there are); warp2/store/layers.py (the shape, for the ring); warp2/room/mine.py (my_room - how many a turn holds).
-- **User intention:** the three systems reading the inference web, in the same KG, their findings contenders. BUILD_LOG 2500.
+- **Used by:** warp2/work/side/turns.py (ORDER); warp2/room/side_step_jobs.py (BODIES: done in spare memory too); warp2/store/tests/test_the_three_passes_read_the_notes.py; warp2/work/side/tests/test_the_web_is_kept_going.py.
+- **Uses:** warp2/work/side/step.py (Step); warp2/store/checks.py (the three passes); warp2/store/notes.py (which notes there are); warp2/store/layers.py (STANDS_ON - the links a ring is made of); warp2/room/mine.py (my_room - how many a turn holds); warp2/work/side/kg_notes.py (out_of_turn); warp2/work/side/kg_own_layers.py (say_waiting); (stdlib) hashlib.
+- **User intention:** the three systems reading the inference web, in the same KG, their findings contenders. BUILD_LOG 2500. (2026-12-03 23:01): "Then correct it and do not leave things like that form not on".
 
 ### `warp2/work/side/kg_insight.py` (146 lines)
 
@@ -522,6 +554,14 @@ EVERY LAYER AFTER THE FIRST: WHAT CAN BE SEEN THAT NO SINGLE NOTE SAID. Andrew, 
 - **Uses:** warp2/work/side/step.py (Step); warp2/store/notes.py (the shape, and what is already written); warp2/store/layers.py (which layer is the deepest, and whether it grew); warp2/work/side/kg_notes.py (read_four, and the asking it is modelled on); warp2/room/mine.py.
 - **User intention:** a layer over the notes, and another, until nothing more can be inferred. BUILD_LOG 2500.
 
+### `warp2/work/side/kg_note_contest.py` (279 lines)
+
+THE TURN THAT JUDGES THE NOTES, ROUND AFTER ROUND. A round goes once over every piece of data that has notes. For each: every contender is put before every model as a judge; each judge's reading and tags are written on the note (note_contest.keep_verdict); the note its judges score highest is set to stand; and each judge that scored the standing note at or under the pass mark is asked to write its own note on the data, which stands beside the others as a new contender and is judged in the next round. When a round ends the next begins, so the notes go on being judged; nothing is taken out. The turn ends when its clock says so and keeps where the round stands (state/work/kg_note_contest.json).
+
+- **Used by:** warp2/work/side/turns.py (ORDER); tests.
+- **Uses:** warp2/work/side/step.py (Step); warp2/store/note_contest.py (the contest's own rules); warp2/store/notes.py; warp2/make/judges.py (Judges, PASS - every model a judge); warp2/make/ledger.py (make_ledger); warp2/work/side/kg_notes.py (ASKING, one_piece, read_four, out_of_turn - how a model is asked for a note); warp2/work/side/kg_own_layers.py (say_waiting, waiting_said); warp2/tags/grounding.py (ONE_MODEL); warp2/record/kept_file.py.
+- **User intention:** every note kept, dehydrated; "they should compete to stay"; judged "and continue to be judged by the eye or a model as it goes and if it thinks it is not better than what it can to it make another submission of the note". BUILD_LOG 2607.
+
 ### `warp2/work/side/kg_notes.py` (249 lines)
 
 THE FIRST INFERENCE LAYER: A NOTE ON EACH PIECE OF DATA. Andrew, 2026-12-01: "the inference layers that start with notes about each piece of data and give the shortest full accurate description of what in in there followed by what it proves what it doesn't and what it infers." This turn finds the sources with no note yet (warp2/store/bottom.py, warp2/store/notes.py) and asks a model for those four things about each. THE WORDS ARE THE MODEL'S WORK AND THE SHAPE IS NOT: what comes back is read into the four parts and refused if it says nothing about what is in the data, because an empty note would be read later as a real reading. IT IS WRITTEN UNDER WHO IS SPEAKING, so the note is graded as it is written and the contenders can be put in order. A second model writing on the same source does not replace the first - it stands beside it (notes.py), and the judging system chooses.
@@ -530,7 +570,7 @@ THE FIRST INFERENCE LAYER: A NOTE ON EACH PIECE OF DATA. Andrew, 2026-12-01: "th
 - **Uses:** warp2/work/side/step.py (Step); warp2/store/bottom.py (what the sources are); warp2/store/notes.py (the shape a note comes in); projects/behemoth_eye/eye/turn_clock.py (the turn this step runs inside, BUILD_LOG 2516); warp2/work/memory_gate.py (_own_private, BUILD_LOG 2519; free_commit_bytes, BUILD_LOG 2521); warp2/makers/asker.py (model_asker - a model writes the words); warp2/room/mine.py (my_room).
 - **User intention:** the notes layer over the kept-compressed sources. BUILD_LOG 2500.
 
-### `warp2/work/side/kg_own_layers.py` (138 lines)
+### `warp2/work/side/kg_own_layers.py` (184 lines)
 
 THE WARP BUILDING ITS OWN LAYERS, WITH ITS OWN TOOLS. Two turns: write_the_warps_own_notes - the first layer: the smallest note on each source, read out of what the store already holds and how it is graded (own_notes.py). No model is asked. combine_the_layers - every layer above: notes made by combining the parts of the notes below them (combine.py), until what is left shares nothing. Both run by the turn's clock - as many as the turn has time for, never a count worked out first - and both say when work is waiting, so the loop gives them the turns to catch up. What is waiting is written down at the end of each turn, so asking "are you behind" is one small file read and not a read of the store on every pass.
 
@@ -578,12 +618,12 @@ Learn one maths topic, prove it, and write it as a training block. The twin of w
 - **Uses:** warp2/ask/math_learning.py (MathLearning.learn_pass, TOPIC_PROOFS), warp2/store/logic.py (LogicStore.attach — the same concept tags logic writes), warp2/work/side/skill_work.py (build work for topics with no proof; taking back unbacked claims), warp2/train/training_blocks.py (ingest_math), warp2/work/side/step.py, warp2/work/side/shared.py.
 - **User intention:** "we need to add in math in the same way as logic is in there."
 
-### `warp2/work/side/media_lessons.py` (220 lines)
+### `warp2/work/side/media_lessons.py` (282 lines)
 
 The Eye taught real sound and real video, the way the depth lessons teach it photos. A turn takes the next clip of its source, reads it through the Eye's own head for it ("sound samples", "video"), and teaches the Eye's part for that source (e.g. "sounds: esc50") the clip's label; it goes on while the turn has the time one more clip has measurably taken. Then one clip held apart (never taught) is read, in turn, and its answer kept - the part's score is the share of held-apart clips it last answered right. The Eye is saved at the end of the turn (a child's paced save would be held back and lost). The turn runs in a child process, as the depth lessons do, so its memory ends with it. Every clip goes through the dehydrated media form (BUILD_LOG 2209): read from its file once, kept small then, and read from the small form after that (ClipReading).
 
-- **Used by:** warp2/work/side/sound_lessons.py (SoundLessonsStep), warp2/work/side/video_lessons.py (VideoLessonsStep), warp2/work/side/tests/test_sound_and_video_lessons.py.
-- **Uses:** warp2/ask/media_clips.py (SoundClips, VideoClips), projects/behemoth_eye/eye/warp_eye.py (EyeBook - a part of the Eye taught and read; WarpEye.save), projects/behemoth_eye/eye/turn_clock.py (current, turn), projects/behemoth_eye/pairs/fronts.py (VECTOR), warp2/record/kept_file.py (read_kept, write_kept), warp2/work/side/asked_child.py (put_down_picture_work), warp2/work/side/true_image_lessons.py (UNTRAINED_TURN_SECONDS), warp2/work/side/pace.py (Pace - what ClipTime is), warp2/tags/media/clips.py (is_small, keep_clip - clips kept in the dehydrated media form, BUILD_LOG 2209); (stdlib) time, pathlib.
+- **Used by:** warp2/work/side/sound_lessons.py (SoundLessonsStep), warp2/work/side/picture_lessons.py (PictureLessonsStep - the curated pictures, warp2/ask/picture_clips.py), warp2/work/side/video_lessons.py (VideoLessonsStep), warp2/work/side/tests/test_sound_and_video_lessons.py.
+- **Uses:** warp2/ask/media_clips.py (SoundClips, VideoClips), projects/behemoth_eye/eye/warp_eye.py (EyeBook - a part of the Eye taught and read; WarpEye.save), projects/behemoth_eye/eye/turn_clock.py (current, turn), projects/behemoth_eye/pairs/fronts.py (VECTOR), warp2/record/kept_file.py (read_kept, write_kept), warp2/work/side/asked_child.py (put_down_picture_work), warp2/work/side/true_image_lessons.py (UNTRAINED_TURN_SECONDS), warp2/work/side/pace.py (Pace - what ClipTime is), warp2/tags/media/clips.py (is_small, keep_clip - clips kept in the dehydrated media form, BUILD_LOG 2209); warp2/work/side/web_tag_form.py (AsWebTags - a clip as windows of web-tag entries, BUILD_LOG 2587); (stdlib) time, pathlib.
 
 ### `warp2/work/side/mine_lessons.py` (117 lines)
 
@@ -680,6 +720,14 @@ Which device a picture child runs on — the graphics card or the processor — 
 - **Used by:** warp2/work/side/asked_child.py (AskedInChild.__call__ — before the picture body runs in its child, and after it returns).
 - **Uses:** warp2/record/swallowed.py (noted — a failed ledger write is on the record); warp2/control/inside.py (_process_memory — this child's own private and working memory); stdlib ctypes, json, os, random, sys, threading, time, pathlib; torch only to ask whether the graphics card was already started in this process.
 
+### `warp2/work/side/picture_lessons.py` (51 lines)
+
+The Eye's picture lessons in the dehydrated form. A turn takes the next of the warp's curated pictures, writes it against the arrays' web-tag book, teaches its web tags smallest first, and then its topic from them - through the door, as tags only. The older picture lessons gave the Eye arrays and are paused; this is the step that stands where they stood.
+
+- **Used by:** warp2/work/side/turns.py (ORDER, FOCUS_FIRST); tests.
+- **Uses:** warp2/work/side/step.py (Step); warp2/work/side/media_lessons.py (lessons_of, MediaInChild, turn_seconds); warp2/work/side/asked_child.py (put_down_picture_work).
+- **User intention:** the Eye must "take in and give dehydrated forms to include web tags"; (23:01): "Then correct it and do not leave things like that form not on". BUILD_LOG 2605.
+
 ### `warp2/work/side/picture_needs.py` (121 lines)
 
 Each kind of the picture head asks for the pictures it shows best in. When the step it is on keeps losing — its last LOOKED lessons helped less than HELP_BELOW of the time — the dataset generation system is asked for the next of the kind's topics (lens bending: buildings, streets, rooms ...); the pictures it gathers are copied to state/visual_learning/needs/<kind>/<topic>/, which the lessons take pictures from in turn like every other source (warp2/ask/all_pictures.py "needs"). One topic at a time, no more often than ASK_EVERY for a kind.
@@ -744,12 +792,12 @@ The warp's own turn at publishing: the public seed when the seed moved, and ever
 - **Uses:** warp2/publish/publisher.py (Publisher), warp2/work/side/step.py, warp2/work/side/shared.py (tell).
 - **User intention:** "we need an automatic." (BUILD_LOG 1492.)
 
-### `warp2/work/side/publish_source.py` (43 lines)
+### `warp2/work/side/publish_source.py` (51 lines)
 
 The warp's own turn at sending its source: what changed in the tree since the last send, checked, recorded and sent to the tree's own repository - so what a reader outside sees is never more than a turn behind the tree. With nothing new, or the folder not connected, it costs a listing and says nothing. A turn that held something back says what kind of thing and where.
 
 - **Used by:** warp2/work/side/turns.py (ORDER).
-- **Uses:** warp2/publish/source_publisher.py (SourcePublisher), warp2/work/side/step.py, warp2/work/side/shared.py (tell).
+- **Uses:** warp2/publish/source_publisher.py (SourcePublisher, build_is_ahead), warp2/work/side/step.py, warp2/work/side/shared.py (tell).
 - **User intention:** "And does this update the same as the seed" - 03:15: "Do so".
 
 ### `warp2/work/side/raw_capture_backlog.py` (60 lines)
@@ -863,6 +911,14 @@ The general training phase's turn at tagging: the newest thing made that not eve
 - **Uses:** warp2/make/tag_catchup.py (turn), warp2/make/ledger.py, warp2/work/side/step.py.
 - **User intention:** "lets have the newest things made during the run that were not tagged by everything be tagged by everything in the general training".
 
+### `warp2/work/side/tag_repair.py` (65 lines)
+
+THE DEEP TAG REPAIR, FOR OLDER THINGS. The judge of everything new repairs the tags of the newest things as it reads them (warp2/work/side/turn_judge.py). This step goes over the whole KG behind it: every thing, in the order of its name, from where the last turn stopped, has every fact true of it offered again to the tag types as they stand now (warp2/tags/repair.py). When it reaches the end it begins again, so a tag type made tomorrow reaches everything written before it. The turn stops when its time is up and keeps its place (state/work/tag_repair.json).
+
+- **Used by:** warp2/work/side/turns.py (ORDER); warp2/room/side_step_jobs.py (BODIES: done in spare memory too); tests.
+- **Uses:** warp2/work/side/step.py (Step); warp2/tags/repair.py (repair_thing); the store (things_in_order, name_of); warp2/work/side/kg_notes.py (out_of_turn); warp2/record/kept_file.py.
+- **User intention:** tag repair on the judge step, "and keep it elsewhere in a deeper way the judge will be for the newest and the other will be for older things". BUILD_LOG 2613.
+
 ### `warp2/work/side/tag_types.py` (41 lines)
 
 General training's turn at the tag system: one new tag type proposed by a model, checked by code, judged by every model and decided by the arbiter. Said in the thread.
@@ -910,7 +966,15 @@ When each side step last had its turn, kept on disk. The next turn goes to the d
 - **Uses:** warp2/util.py (atomic write); state/room/side_step_turns.json, written by warp2/room/side_step_jobs.py (an odd job's turn - read, never written, from here); stdlib json, time.
 - **User intention:** 2026-09-24: "are all of the systems working, and is anything left out." Four side steps (weigh_the_gate, break_down_parts, refine_datasets, tend_the_fleet) had never run once: the turn order started again from the first step every time the warp restarted, and it restarts on every code change, so the steps at the end of the list never got a turn. 2026-12-01 (measured): and the odd jobs' turns were not in this book at all, so the rule above was being decided on half the record.
 
-### `warp2/work/side/turns.py` (1,080 lines)
+### `warp2/work/side/turn_judge.py` (463 lines)
+
+THE JUDGE OF EVERYTHING NEW THE WARP DOES. A warp step of its own. Each turn it reads what has been written to the journal since it last looked - every finished turn of every step - and puts it, a numbered line a turn, before ONE model as the judge. The models take the judge's seat in turn. For each line the judge says one of: IMPROVED       - the turn made something better, or something new that is of use; BEST POSSIBLE  - the turn shows proof this is the best that can be done on this machine; FAILED         - anything else. A turn that ran and gave nothing, was skipped, asked for nothing, or was turned down is a failure, the same as one that broke. The verdict goes on the record of the model that did the turn (warp2/train/outputs.py - the record the models are graded and trained from, and the Eye is taught from), with the judge named and its reason.
+
+- **Used by:** warp2/work/side/turns.py (ORDER); tests.
+- **Uses:** warp2/work/side/step.py (Step); warp2/publish/sent_builds.py (SentBuilds - what was sent to GitHub, build by build); warp2/train/outputs.py (Outputs - each model's record: what it gave, and how it was graded); warp2/record/kept_file.py; (stdlib) json, math, re, pathlib.
+- **User intention:** "We simply set these kind of results as failures and tack them on the models recorded and we will have each model take turns playing the role of judged of this kind of failures. The pass conditions should be improvement or proof best possible on current machine." "We should make the judge a new warp step that goes over anything new". BUILD_LOG 2609. (2026-12-04 22:56): "The judge should do the things sent to GitHub as well." BUILD_LOG 2663.
+
+### `warp2/work/side/turns.py` (1,149 lines)
 
 Gives the side steps their turns inside Loop.run. At most one side step a pass, chosen in rotation from the ones the cadence says are due, and each one run through the pathway so it has a stop check, a deadline and a journal entry.
 
@@ -924,6 +988,14 @@ The Eye's video lessons as one of the warp's own steps: real video clips (Kineti
 
 - **Used by:** warp2/work/side/turns.py (ORDER); warp2/work/side/tests/test_sound_and_video_lessons.py.
 - **Uses:** warp2/work/side/step.py (Step), warp2/work/side/media_lessons.py (MediaInChild, lessons_of, turn_seconds), warp2/work/side/asked_child.py (put_down_picture_work).
+
+### `warp2/work/side/web_tag_form.py` (71 lines)
+
+A CLIP AS THE LESSONS THE EYE'S DOOR TAKES. A clip's array is written against the arrays' web-tag book (kept beside the Eye) and given as windows of web-tag entries, spread evenly over the clip - the dehydrated form, through the door as tags, never as an array. The book is opened once a turn and kept at its end.
+
+- **Used by:** warp2/work/side/media_lessons.py (MediaLessons, when its lessons are taught as web tags); warp2/work/side/tests/test_sound_lessons_are_taught_as_web_tags_through_the_door.py.
+- **Uses:** projects/behemoth_eye/eye/made_of/{kept_book,door_form,build_up}.py (the book beside the Eye; the door's form; the smaller things taught first).
+- **User intention:** "IT NEEDS TO RUN IN A DEHYDRATED FOR AND TAKE IN AND GIVE DEHYDRATED FORMS TO INCLUDE WEB TAGS". (17:12): parts not trained in that form "ARE USELESS". (18:22): "Then continue till all is done".
 
 ### `warp2/work/side/webs.py` (99 lines)
 
@@ -1002,9 +1074,13 @@ The web lane as a process: research items, new questions and the dataset search,
 - `warp2/work/side/tests/__init__.py` - Package marker for the side-step tests.
 - `warp2/work/side/tests/test_a_behind_step_goes_first_once_a_round.py` - A step that stays behind is put first once a round, not every other turn: in a round with a training step, a step that is always behind and a plain step that has waited, the plain step gets its turn in the same round (BUILD_LOG 2261).
 - `warp2/work/side/tests/test_a_bend_across_two_heads_is_not_a_number.py` - When the reality gate sends the bent picture to one head and the clean truth to the other, bend_moved stays empty (no subtraction across two heads) and the row names both heads and says why in plain words.
+- `warp2/work/side/tests/test_a_clip_is_taught_from_its_small_form_the_first_time_too.py` - A clip read from its file for the first time is kept small and then READ AGAIN FROM THE SMALL FORM, and that second reading is what is taught; a clip already small is taught from it; both are counted as taught from the small form.
 - `warp2/work/side/tests/test_a_cut_frame_is_read_at_working_size.py` - A true-nought frame that does not fit the reading's time at the turn's size is read again at the working size the time left can pay for (the turn's own measured cost per pixel).
 - `warp2/work/side/tests/test_a_guaranteed_frame_s_overrun_has_its_own_line.py` - A frame the preview reads whatever the time (the held-apart frame and the first never-taught beside frame) can push the true-nought reading past its time.
 - `warp2/work/side/tests/test_a_held_clip_is_read_to_measure_only.py` - A turn of sound or video lessons reads its held-apart clips to MEASURE only (book.read with measure=True), and writes the whole Eye at the end of the turn only when the last lesson did not already end on a written save - the held reads after that save change nothing, so a second save wrote the same Eye again.
+- `warp2/work/side/tests/test_a_judge_is_asked_only_what_it_can_read.py` - BUILD_LOG 2634. A judge that was asked and wrote no verdict that could be read is asked one line next time; a judge that read lines is asked twice what it read. The lines not asked keep their place.
+- `warp2/work/side/tests/test_a_judged_failure_is_acted_on.py` - A step the judge called a failure is kept by name until its next turn and is then treated as a step that broke: it is counted as failed and a fix for its own file is offered; it is taken once, and a pass ends its run.
+- `warp2/work/side/tests/test_a_judges_note_asked_after_the_turn_is_owed.py` - BUILD_LOG 2618. When the turn's clock has run out by the time a piece's panel has spoken, the judges that think they can do better are not asked then: their notes are OWED, kept with the round, and asked first in the next turn.
 - `warp2/work/side/tests/test_a_lesson_with_nothing_to_learn_says_so.py` - A LESSON WITH NOTHING TO LEARN SAYS SO AND GIVES ITS TURN BACK.
 - `warp2/work/side/tests/test_a_name_ask_keeps_its_receipt.py` - BUILD_LOG 2561.
 - `warp2/work/side/tests/test_a_passed_picture_turn_is_measured.py` - A picture turn that ended "ok" is measured by how much the readers' score for that ask rose since its last round — before this, every "ok" measured nothing and only failures reached the record (BUILD_LOG 297).
@@ -1040,12 +1116,16 @@ The web lane as a process: research items, new questions and the dataset search,
 - `warp2/work/side/tests/test_depth_parts_carry_intention_notes.py` - Every class and function in the two depth files says what it is for. The warp's own source check flagged four parts without a note (HypersimFrames._read/_write, DepthLessonsStep._progress_file/_progress).
 - `warp2/work/side/tests/test_depth_receipt_names_the_eye_home.py` - A depth turn's receipt names the Eye's home it wrote to, whether its actions were saved, and the Eye's answer counts before and after the turn - so depth persistence is told apart from the draw counter.
 - `warp2/work/side/tests/test_depth_reteaches_by_error.py` - The depth lessons go through the set in order, as before; every frame taught is taught again, picked by how wrong it last was; a turn goes on while its own clock leaves time for one more frame at the measured time a frame takes (one frame with no clock); the drawing is measured on the never-taught frames beside the named one too, and averaged.
+- `warp2/work/side/tests/test_each_eye_lesson_names_its_receipt_and_the_eye_it_taught.py` - A turn of teach_eye_what_models_did says, for every lesson it taught, the lesson's id, where it came from and - for an act of the warp - that act's journal receipt; and it says which Eye was taught (the stamp of the Eye's last start from nothing).
 - `warp2/work/side/tests/test_each_frame_s_gap_is_filed.py` - Each turn files, per kind, the real head's gap on each frame it was taught (corrected minus shown), how many frames beat and lost, the median gap and the worst frames, beside the kind's real share and rung, so a stuck rung reads as the step's strength (loses on all frames alike) or a few hard frames.
 - `warp2/work/side/tests/test_each_head_s_share_of_lessons_is_filed.py` - Each turn files, per kind, how many of the kept lessons each head was given (and counted), the real head's share, and the kind's real-head rung beside it, so a low rung reads as slow or starved.
+- `warp2/work/side/tests/test_each_judge_heard_leaves_a_receipt.py` - BUILD_LOG 2629.
 - `warp2/work/side/tests/test_each_kind_keeps_its_own_size_rung.py` - Each kind keeps its own size rung and pass streak with its place (BUILD_LOG 1072): a climb one kind earned is not handed to the next kind chosen, and comes back when that kind is chosen again; an old file's one rung stays with the kind it belonged to.
 - `warp2/work/side/tests/test_each_overrun_line_says_if_it_was_the_tight_test.py` - Every guaranteed frame's overrun line carries tight_test True or False as a field of its own, so one overrun history can hold natural and tight-test lines together and a count can filter them apart, even after a line is lifted out of its reading.
+- `warp2/work/side/tests/test_every_new_turn_is_judged_by_a_model_in_its_turn.py` - The judge goes over what is new from now on: it starts at the journal's end and reads only what is written after. One model at a time takes the seat, in turn.
 - `warp2/work/side/tests/test_every_proof_check_trains.py` - every proof check is written down and is a training block, pass or fail; a part that cannot be taught is still written down; synthetic captures are isolated (BUILD_LOG 936; the old "measurement only" test is in archive/2026-10-29_everything_done_trains/).
 - `warp2/work/side/tests/test_every_step_runs.py` - Every side step Loop.run can hand a turn to is run once, for real, on a small tree. None may raise. A step that raises on every turn looks, from the loop, like a step that simply had a bad turn.
+- `warp2/work/side/tests/test_everything_the_warp_does_becomes_a_lesson_once_it_has_its_standing.py` - A journal entry is a lesson only when it has its outcome: one that went through is a pass, an error is a fail with its error in what came of it, and an entry with no outcome or no verb is not taken.
 - `warp2/work/side/tests/test_eye_facts.py` - The true-image results become "has" facts in a real warp store — each error kind, each passed step with its held-apart word, the activation's rates — written through the store's own writer; writing again changes nothing; no store, no harm.
 - `warp2/work/side/tests/test_eye_needs_and_names.py` - The Eye's needs and names, carried through the WARP, checked by running them: a need the Eye proposes is asked of a person once, and made into an action on their yes (let go on a no); every model is asked to name a found pair, and agreement of more than half (at least two) graduates it; the Eye's own actions answer beside the WARP and are taught what it did.
 - `warp2/work/side/tests/test_eye_step.py` - The WARP training its Eye, checked by running the step: what parts were taught is trained by tensegrity and let go, the everything part's kept examples teach the master, growth is tried, the Eye is saved under the state folder, and the Action Centre is told.
@@ -1063,8 +1143,10 @@ The web lane as a process: research items, new questions and the dataset search,
 - `warp2/work/side/tests/test_picture_pull.py` - The web lane owns the pull; with nothing asked it pulls nothing; with a picture asked it merges the pulled references into the ledger, keeping what was already there.
 - `warp2/work/side/tests/test_picture_receipt_geometry.py` - receipt dimensions come from actual painter calls, not reference files.
 - `warp2/work/side/tests/test_picture_steps_run_in_a_child.py` - Image practice and the true-image lessons go to a child process carrying only paths and their time; what the child noted is written by the runner; and letting the Eye go saves held-back work first (never after a child).
+- `warp2/work/side/tests/test_pictures_are_taught_as_web_tags_through_the_door.py` - The curated pictures are a list of lessons: a topic a label, only pictures that are here, the last picture of a topic with several held apart and never taught.
 - `warp2/work/side/tests/test_practice_runs_the_eye_in_a_child.py` - When the leading need is the Eye's part, practice_what_is_weakest hands back a child body (the Eye never opens in the runner); when it is the models' or a gate rule's, it runs here as before; the child tries the Eye's levels in order until one is practised; and when the Eye had nothing, the runner goes on with the rest.
 - `warp2/work/side/tests/test_raw_capture_backlog_step.py` - one bounded batch a turn, in a body that crosses into a child; what is settled is never listed again; what the live capture just wrote and what would take the machine under its memory floor wait; with nothing left a turn does nothing.
+- `warp2/work/side/tests/test_raw_concepts_are_learned_in_the_dehydrated_form.py` - BUILD_LOG 2636. A raw concept is learned from a confirmed picture's web-tag pieces: a name with no concept becomes a synthetic pair first; the pieces are trained with made ones by tensegrity training; out of time, as one weighted block.
 - `warp2/work/side/tests/test_reading_concept_names_lets_the_eye_go.py` - feed_concept_datasets opens the Eye only to read its concept names; an Eye it opened is let go again, and an Eye that was already open is left open. Fails on the old code (the Eye it opened stayed in the process).
 - `warp2/work/side/tests/test_room_refusal_survives_restart.py` - A refused admission survives restart without becoming a failed try.
 - `warp2/work/side/tests/test_runtime_repairs.py` - Regression checks for the live runtime failures. Eye tests here need the live Eye (projects/behemoth_eye) first on the import path.
@@ -1073,6 +1155,8 @@ The web lane as a process: research items, new questions and the dataset search,
 - `warp2/work/side/tests/test_size_that_fits.py` - the ladder's top is the biggest rung whose measured lesson cost fits a turn; an unmeasured rung fits; the saved rung is lowered to one that fits (BUILD_LOG 954).
 - `warp2/work/side/tests/test_skills_are_honest.py` - A topic is proven only by code written for exactly it. A topic with no such code becomes build work once, gets no training block, and is proven — with its own code as the training text — only after a test verifies what the build lane wrote.
 - `warp2/work/side/tests/test_sound_and_video_lessons.py` - Real-shaped sound and video reach the Eye: the sources list their clips with the labels taken in turn and hold a split apart; the video head reads a clip as (3, height, width, time), a frame a second; a turn of sound lessons and a turn of video lessons each teach the Eye's part for them, read one held clip, and save.
+- `warp2/work/side/tests/test_sound_lessons_are_taught_as_web_tags_through_the_door.py` - A turn of sound lessons taught as web tags: the Eye's door sees only tags (its own count says so - web pieces, and not one sound array), the new part is made and the old array part is not, a held clip is read and answered, and the web-tag book is kept beside the Eye.
+- `warp2/work/side/tests/test_tags_are_repaired_by_the_judge_for_the_newest_and_in_depth_for_the_rest.py` - A thing written before a tag type existed gets that type's tag when it is repaired, and what it already has is left alone.
 - `warp2/work/side/tests/test_taught_side_is_read_first.py` - A preview's true-nought frames are read in this order: the held-apart frame, then the frames taught bent this turn, then the never-taught beside frames.
 - `warp2/work/side/tests/test_taught_side_not_read_label.py` - When a preview's taught frames exist but none was read for the turn's reading time, the true-nought summary says "taught side not read this preview" (and files taught_side_not_read), not "none had".
 - `warp2/work/side/tests/test_the_cascade_lists_are_measured.py` - A picture child's size line says, per list the running cascade keeps between looks, how many items it holds and how much memory its tensors keep alive — so the numbers, not a guess, say which list holds the child's memory.
@@ -1080,36 +1164,45 @@ The web lane as a process: research items, new questions and the dataset search,
 - `warp2/work/side/tests/test_the_code_turn_finds_writes_and_rewrites.py` - One code turn: a task and an example looked for, the task written and fixed, a solved task written another way - each said in the thread; with no model, the looking still happens and the rest says why not; the turn is one of the side steps.
 - `warp2/work/side/tests/test_the_component_wrapper_imports_in_a_fresh_interpreter.py` - a fresh interpreter can import the side wrapper while unpickling a child body, without opening the Eye.
 - `warp2/work/side/tests/test_the_eye_is_scored_on_held_out_pieces.py` - The Eye step's score is the slope of its held-out right share across turns; its level is that share; the old within-turn rise is kept beside it; the raw concept gets its part of the turn by measured pace.
+- `warp2/work/side/tests/test_the_eye_is_taught_everything_a_model_does.py` - The answers not yet taught are taken one kind of work after another, and one already taught is never taken again. A long text is a lesson of windows spread over it; a short one is itself.
+- `warp2/work/side/tests/test_the_eye_is_taught_to_say_the_whole_answer.py` - A passed answer is taught to the Eye whole: its words in windows, in order, every word in one of them, each window said after what was asked and the window before it.
 - `warp2/work/side/tests/test_the_eye_turn_is_its_share.py` - The Eye's training turn is its share of the time since its last turn — not all of it — so a small share no longer makes each turn longer than the last (60 s, then 1,140 s, then 21,660 s).
 - `warp2/work/side/tests/test_the_eye_turn_runs_in_a_child.py` - The Eye's training turn hands back a body that crosses into a child process with the seconds the runner measured; a stand-in with no state, or WARP3_EYE_INLINE=1, runs it in the runner.
 - `warp2/work/side/tests/test_the_eye_turn_says_the_master_use_debt.py` - Each Eye turn's line says how many networks the master used were owed a retrain before and after it, and how many it paid - so whether the debt is paid down is seen turn by turn (BUILD_LOG 2318).
+- `warp2/work/side/tests/test_the_eye_turn_teaches_no_pictures_while_they_are_set_aside.py` - The Eye's training step can ask the Eye's own list whether its array picture part is set aside.
 - `warp2/work/side/tests/test_the_folder_to_the_kg.py` - A file put in WARP3/to_the_kg/ is dehydrated into the KG's corpus, given back byte for byte, named in the KG, and taken out of the folder; his design is sent in once per change, each version under its own name; the step is in the warp's turn order and is behind while the folder holds a file.
 - `warp2/work/side/tests/test_the_front_list_shares_its_turns.py` - The list of training steps a round opens with gives every other turn to the step that is not training and has waited longest.
 - `warp2/work/side/tests/test_the_game_turn_reads_measures_and_chooses.py` - One small piece of each a turn: a found copy read into its spec; a coded game measured in its own process, kept and written to the skills table; new games asked for only once every card has had its look; one variant of the game that measures above the rest, not while one is still waiting.
 - `warp2/work/side/tests/test_the_media_turn_uses_the_loops_store.py` - The media part of KeepKgSmallStep, called by the side-step round. The live Shared has no store attribute; media facts belong to the loop's existing store, as the other side steps' facts do.
 - `warp2/work/side/tests/test_the_not_real_head_passes_its_own_kinds.py` - The not-real head is taught its own lessons but was never marked passed, so it could run 0 kinds.
+- `warp2/work/side/tests/test_the_notes_compete_to_stand.py` - Every note on a piece of data is kept and they compete: each judge's reading and tags are written on the note, a judge never scores its own, the note its judges score highest is set to stand and a better one takes its place; a judge that scores the standing note at or under the pass mark writes its own note, which stands beside the others and is judged in the next round; the round is kept between turns and begins again.
+- `warp2/work/side/tests/test_the_notes_panel_is_heard_one_judge_a_turn.py` - BUILD_LOG 2619. A piece's panel is heard one judge at a time.
 - `warp2/work/side/tests/test_the_picture_child_writes_its_size.py` - A picture child writes its own memory and the machine's free memory to the device ledger while it works, so a native crash (which writes nothing) still leaves its last sizes on the record.
 - `warp2/work/side/tests/test_the_picture_device_is_a_trial.py` - The picture child's device is drawn from each device's record of finishing: an untried device gets tried, one that keeps crashing is drawn less, the processor is chosen by hiding the card from this process only, and the child writes a start line before the work and an end line after.
 - `warp2/work/side/tests/test_the_put_down_is_on_the_line.py` - (BUILD_LOG 2415) The runner's put-down of its Eye before a child (before_child) is said on the child step's journal line, apart from the step's own seconds: what it took and which steps left the Eye's save held back.
 - `warp2/work/side/tests/test_the_reading_fits_the_turn.py` - At full size the look-ahead and its controls read six 2K frames twice a turn (382 s against 20 s at 1/4; learn_true_image seq 14050 took 2592 s).
 - `warp2/work/side/tests/test_the_same_frame_is_read_at_both_sizes.py` - When a turn read any true-nought frame at a working size, one frame that was read at the turn's size is read again at that working size, and both moves are filed side by side with their difference (the shrink effect), on their own line, never in either set of averages.
 - `warp2/work/side/tests/test_the_size_line_says_what_the_eye_let_go.py` - A picture child's size line carries the Eye's room-making counts when the Eye's keeping module is loaded, under any package name, and nothing when it is not — never importing torch or the Eye to find out.
+- `warp2/work/side/tests/test_the_sweep_says_each_parts_seconds.py` - BUILD_LOG 2632 (Codex 785).
 - `warp2/work/side/tests/test_the_tag_objects_are_measured.py` - A picture child's size line says at most how much memory the cascade's kept tags take as Python objects — the per-list measure counts tensors only and sees millions of tags as nothing.
 - `warp2/work/side/tests/test_the_tag_split_says_carried_moved_new.py` - A picture child's size line splits each cycle's tags three ways: carried (same concept, same place as an earlier cycle), moved (concept seen before, new place), new (concept never seen before). "Is" and "is not" are different concepts.
 - `warp2/work/side/tests/test_the_taught_frame_gets_its_own_pair.py` - When a turn read a frame at a working size, the first never-taught frame AND the first taught frame read at the turn's size are each read again at that working size, each on its own entry (never averaged together), so the taught shrink sits beside the never-taught shrink.
 - `warp2/work/side/tests/test_the_turn_given_is_on_the_line.py` - (BUILD_LOG 2447; Codex 710) A side step's journal line carries the turn it was given (turn_seconds), so its seconds can be read against that and not only against its usual.
 - `warp2/work/side/tests/test_the_warp_keeps_its_kg_small.py` - The warp's own step keeps its knowledge graph dehydrated: it is in the round, it writes every closed segment small against web tags inside its turn, what it wrote reads back the same, and a turn with no room keeps what it did and leaves the rest for the next.
 - `warp2/work/side/tests/test_the_warp_mines_the_lab.py` - The mine is one of the warp's own steps; it runs in a child made of plain values; with no state it runs nothing in a child; the thread is told only when a setting was proven, noise got through, or the limit came.
+- `warp2/work/side/tests/test_the_web_is_kept_going.py` - The three passes find the notes by who wrote them and read each once: a clean note is marked on the note and not read again until it is written again; a pass's own finding is never read.
 - `warp2/work/side/tests/test_tight_read_once.py` - A one-shot request (state/control/tight_read_budget.request) gives the next true-nought reading no time past what the turn already spent: the held-apart frame is still read, the taught frames are left unread and named, and the "taught side not read" label shows.
 - `warp2/work/side/tests/test_true_image_choice.py` - The well picks its kind by worst times front and nothing is gated: an unproven kind is tried, a kind that does badly comes back, the front kind wins ties, every kind keeps its own place, and an old progress file is carried over.
 - `warp2/work/side/tests/test_true_image_lessons.py` - Stage 1 in the warp: a turn teaches the lens-bending error concept a lesson from a true frame, saves the concept, keeps the well's place and what it measured, and puts shown | corrected | truth in the Pictures tab.
 - `warp2/work/side/tests/test_true_image_progress_is_measured.py` - The true-image step measures its own turn: the share of the turn's lessons the concept fixed better than leaving them.
 - `warp2/work/side/tests/test_true_nought_under_read_budget.py` - The true-nought frames of a preview now come under the turn's same reading time (ReadBudget). The held-apart frame is always read. Each other frame is read only if it fits, counted once at the measured cost per pixel.
+- `warp2/work/side/tests/test_what_is_sent_to_github_is_judged.py` - Every build a record sent to GitHub carried is a line for the judge of everything new.
 - `warp2/work/tests/__init__.py` - Package marker. Empty on purpose.
 - `warp2/work/tests/test_a_runner_short_of_its_own_memory_starts_fresh.py` - BUILD_LOG 2300.
 - `warp2/work/tests/test_a_session_ended_by_os_error_keeps_the_host.py` - A sitting that ends on an OSError (the 2026-11-22 10:03 UTC WinError 1450) writes what the host looked like into its seal: free RAM, free commit, open handles. Any other ending writes no such reading.
 - `warp2/work/tests/test_a_sitting_stopped_from_outside_is_listed.py` - A sitting that a restart had to force writes no seal. It must still be listed, with its own end kind, so the record says it was cut — not that it finished, and not nothing at all.
 - `warp2/work/tests/test_a_step_is_spaced_by_what_it_costs_now.py` - BUILD_LOG 2501.
+- `warp2/work/tests/test_an_open_names_its_runner_and_its_gate.py` - A sitting's open_session entry names its runner's pid and the start-up gate it came up through (the gate's result line, when written, and whether it was written during this start), so a stale healthy record is never read as a good reload.
 - `warp2/work/tests/test_asked_goes_first.py` - While a person's request is open and its step went well, a phase's own work waits (the request goes again next pass); when the step failed, or nothing is asked, the phase's own work goes on.
 - `warp2/work/tests/test_cadence.py` - What fires, and how often, decided by what it costs rather than by a counter of passes.
 - `warp2/work/tests/test_card_beat.py` - The card lane's beat: a lane that died (beat left and silent) is gone, one that stopped cleanly or never ran is not; a runner silent past the bound writes its thread stacks once per silence; and the one turn book two lanes share keeps both lanes' turns.
@@ -1126,6 +1219,7 @@ The web lane as a process: research items, new questions and the dataset search,
 - `warp2/work/tests/test_only_the_side_steps_run.py` - While the focus file says "only_side_steps", a pass of the loop is one side turn and nothing else: no queued work is taken and no phase runs. Without it, the loop runs as before.
 - `warp2/work/tests/test_participants.py` - Holds the outside door to the thing WARP got right — an outsider meets the same refusals a part of the tree does — and to the two it got wrong: a participant gone quiet still reading active, and one never used with nothing saying so.
 - `warp2/work/tests/test_patch.py` - Verify AST traceback mapping, single-function extraction, and safe splicing.
+- `warp2/work/tests/test_paused_training_is_not_planned.py` - While Andrew's focus file pauses text-model training, the loop's training turn does not plan a round (the harvest gate's read of the whole KG took about 200 seconds between side steps); with the pause lifted, the turn runs as before.
 - `warp2/work/tests/test_queue.py` - Holds the queue to the one thing it exists for: work cannot pile up faster than it is finished, and the loop is told so.
 - `warp2/work/tests/test_ram_lines_carry_time.py` - 2026-10-28: web.log held 318 "Low free RAM" lines, two of them down to 4 MB and 14 MB, with no time on any of them, so when they happened could not be told.
 - `warp2/work/tests/test_reopen.py` - The old answers, asked the current question. A settled build unit whose area is not realised comes back open; one that is realised is left alone; and asking twice changes nothing the second time.
