@@ -189,7 +189,9 @@ class TextRunner:
             # time it began from nothing and kept half the card free until it had seen every length again.
             # A runner made without its folders (a test's own) keeps what it sees in memory only.
             home, path = getattr(self, "small_home", None), getattr(self, "path", None)
-            kept = home.parent / "seen_work" / f"{path.name}.json" if home and path else None
+            # BUILD_LOG 2667: "seen_live" - what was seen is now measured by live bytes; the files of the older
+            # measure (seen_work) are left where they are and not read.
+            kept = home.parent / "seen_live" / f"{path.name}.json" if home and path else None
             self.carried = Carried(kept=kept)
         return self.carried
 

@@ -84,6 +84,10 @@ def test_the_controls_drive_the_graph(app, tmp_path):
     page = KnowledgePage(_Feed(tmp_path))
     page.show()
     page.draw({"kg": {"nodes": NODES, "edges": EDGES}})
+    # Intention (2026-12-05): the whole view is laid out on the next turn of
+    # the window now, so that the page is on screen while it is worked out —
+    # here the turn is taken by hand.
+    app.processEvents()
     assert set(page.graph.dots) == {n["id"] for n in NODES}
     page.controls.kinds._tick("phrase", False)
     assert "phrase:e" not in page.graph.dots

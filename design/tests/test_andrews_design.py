@@ -1008,3 +1008,25 @@ def test_everything_that_happens_in_the_warp_trains_the_eye_once_it_has_its_stan
         lesson = example_of({"seq": 1, "verb": verb, "outcome": "already_done", "target": "", "value": {}})
         assert lesson is not None and lesson["passed"] and lesson["kind"] == f"did: {verb}", verb
     assert example_of({"seq": 2, "verb": "check_changed_source"}) is None, "no outcome yet, no standing, no lesson"
+
+
+def test_parts_of_the_eye_not_trained_in_the_dehydrated_form_are_not_trained_further(tmp_path):
+    """Andrew, 2026-12-03 17:12: "IF PARTS OF THE EYE ARE NOT BEING TRAINED IN THAT FORM THEY ARE USELESS AND CANT BE
+    USED IN THE FINAL FORM"; 17:16: "WE ARE GOING TO HAVE TO GET RID OF EVERYTHING THAT HAS NOT BEEN TRAINED IN THAT
+    FORM IN THE EYE". Intention: his words kept in the design (they were built in BUILD_LOG 2581 but never written
+    there); the pause that carries them works - a step named in the focus file's "paused_steps" is paused at
+    dispatch, and lifting it is a change to that file, not to the code. BUILD_LOG 2683."""
+    import json
+    design = _text(ROOT / "design" / "ANDREW_DESIGN.md")
+    for said in ("IF PARTS OF THE EYE ARE NOT BEING TRAINED IN THAT FORM THEY ARE USELESS AND CANT BE USED IN THE "
+                 "FINAL FORM",
+                 "WE ARE GOING TO HAVE TO GET RID OF EVERYTHING THAT HAS NOT BEEN TRAINED IN THAT FORM IN THE EYE",
+                 "text of all forms should be dehydrated"):
+        assert said in design, said
+    from warp2.train.focus import step_paused
+    (tmp_path / "control").mkdir()
+    focus = tmp_path / "control" / "training_focus.json"
+    focus.write_text(json.dumps({"paused_steps": ["learn_depth"]}), encoding="utf-8")
+    assert step_paused(tmp_path, "learn_depth"), "a step taught from arrays stays paused while the file names it"
+    focus.write_text(json.dumps({"paused_steps": []}), encoding="utf-8")
+    assert not step_paused(tmp_path, "learn_depth"), "lifted in the file once it is taught in the dehydrated form"

@@ -62,6 +62,15 @@ from .signal_carried import SignalCarried
 from .space import identity
 
 
+def on_the_warps_own_host() -> bool:
+    """Intention (2026-12-05, BUILD_LOG 2679): the warp runs only on Andrew's
+    Windows machine; a builder's plain script run from a Linux VM on the same
+    tree (2026-12-05: generation 769, child-8) is never the warp, so it never
+    files into the live archive. Andrew (2026-08-17 / 2026-09-18): running the
+    suite can never reach the live system."""
+    return sys.platform == "win32"
+
+
 def capture_archive_dir(repo_root: Path) -> Path:
     """Where the in-flight capture files a cascade's generation.
 
@@ -71,12 +80,13 @@ def capture_archive_dir(repo_root: Path) -> Path:
     while a test runs; the live warp never does). On 2026-10-27 a test run from
     a scratch Python (child marks 4, 5, 170) filed 100+ test cascades there as
     live generations 771 onward. Andrew (2026-08-17 / 2026-09-18): running the
-    suite can never reach the live system.
+    suite can never reach the live system. A process off the warp's own host
+    (a builder's VM) never files there either (BUILD_LOG 2679).
     """
     env_override = os.environ.get("WARP3_RAW_CAPTURE_DIR")
     if env_override:
         return Path(env_override).resolve()
-    if os.environ.get("PYTEST_CURRENT_TEST"):
+    if os.environ.get("PYTEST_CURRENT_TEST") or not on_the_warps_own_host():
         import tempfile
         return Path(tempfile.mkdtemp(prefix="warp2_raw_capture_test_")).resolve()
     warp_state = repo_root / "state"

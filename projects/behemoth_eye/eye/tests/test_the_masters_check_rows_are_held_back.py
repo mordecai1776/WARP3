@@ -66,20 +66,32 @@ def test_the_master_is_measured_on_its_check_rows():
 
 
 def test_a_picture_lesson_never_teaches_the_master_a_check_row(tmp_path):
-    """Intention: a picture and its words are kept first; the one that is a check row is not taught."""
+    """Intention: a picture and its words are kept first; the one that is a check row is not taught.
+
+    Intention (BUILD_LOG 2677, 2026-12-05): checked by PLACE, not by value. In a fresh Eye every kept row is the
+    same vector (nothing is known yet, so the picture and the words read alike: measured, six rows each summing
+    to 1, all equal), so "no taught row is near a check row" failed on correct code. Each kept row's place is
+    recorded as it is added; the master must be taught exactly the rows that are not check rows, in order.
+    """
     import numpy as np
     from PIL import Image
     from behemoth_eye.eye.warp_pictures import EyePictures
     pictures = EyePictures(tmp_path, longest=8)
+    practice = pictures.warp.master_practice
+    added = []
+    add = practice.add
+    practice.add = lambda x, *a, **k: (added.append((len(practice.inputs), x.detach().reshape(-1).float().clone())),
+                                       add(x, *a, **k))[1]
     taught = []
     learn = pictures.eye.master.learn
-    pictures.eye.master.learn = lambda x, *a, **k: (taught.extend(tuple(r.tolist()) for r in x), learn(x, *a, **k))[1]
+    pictures.eye.master.learn = lambda x, *a, **k: (taught.extend(r.detach().float().clone() for r in x),
+                                                    learn(x, *a, **k))[1]
     for i in range(3):
         path = tmp_path / f"p{i}.png"
         Image.fromarray(np.full((8, 8, 3), 40 * i, np.uint8)).save(path)
         pictures.train_example({"image_path": str(path), "tag": {"name": "cat"}, "score": 1}, side=False)
-    practice = pictures.warp.master_practice
-    checks = [tuple(practice.inputs[i].float().tolist()) for i in practice._split()[1]]
+    _, checks = practice._split()
     assert checks
-    near = lambda a, b: max(abs(x - y) for x, y in zip(a, b)) < 1e-2  # kept rows are half size
-    assert not any(near(c, t) for c in checks for t in taught)
+    meant = [row for place, row in added if place not in checks]
+    assert len(taught) == len(meant)
+    assert all(torch.allclose(t, m) for t, m in zip(taught, meant))

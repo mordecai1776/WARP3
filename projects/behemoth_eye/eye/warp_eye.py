@@ -792,6 +792,12 @@ class WarpEye:
                 # Intention (2026-11-01, measured on the 20:39 turn): before and after are read on the rows kept before
                 # this pass — the pass adds check rows, and reading after on more rows than before measured the rows,
                 # not the pass (vector: put back exactly, still read 0.2115 -> 0.1975).
+                # Intention (Codex 2680; BUILD_LOG 2681): WHERE THE MASTER'S SECONDS WENT. A pass given 35 s used 1,404 s
+                # and taught 1 of 21, and its receipt could not say whether the reading before, the look, the teaching,
+                # the actions' answers, the batch or the reading after took it. Only the look is held to its clock;
+                # the rest is now measured apart on the same receipt (eye/phase_clock.py), so it can be fixed by measure.
+                from .phase_clock import PhaseClock
+                clock = PhaseClock(left if seconds else 0.0, first="reading_before")
                 kept_before = len(getattr(self.master_practice, "inputs", None) or [])
                 practice_held = self.master_practice._measured_on()[1]
                 master_before = self.master_practice.measure(self.eye.master) if practice_held else None
@@ -807,9 +813,11 @@ class WarpEye:
                         break
                     # Intention (BUILD_LOG 1001): the look itself runs inside what is left of the turn — one look at a
                     # dense side ran 7 hours past the turn's end before this — and inside its own piece's part of it.
+                    clock.into("looking")
                     with self.eye.within(max(1e-6, min(each_clock, left - (time.monotonic() - part_began)))
                                          if seconds else None):
                         seen = self.eye.see(self.piece(item[0], item[1], not_dehydrated=True))
+                    clock.into("teaching")
                     # Intention (2026-10-09, fix 4.4): kept first; a check row is never taught.
                     if not self.master_practice.add(seen.master_input, pooled_conclusion(seen), item[2]):
                         if batched:
@@ -823,11 +831,13 @@ class WarpEye:
                     # actions on it, so every action is answered with rest. (Its label was passed here as what the WARP
                     # did - never an action's name, so the effect was the same, but a label that happened to be one
                     # would have taught that action a wrong yes.)
+                    clock.into("answering_actions")
                     self.answer_with_actions(seen, "")
                     # Intention (2026-11-22): the example's label is not something the WARP did, so it is not written
                     # as a need (it was: 55 questions like "eye action: blocks: text: right" went to Andrew). What the
                     # WARP really does is written in `answer_with_actions`.
                     taught += 1
+                clock.into("batch_learning")
                 if rows_in:
                     self.eye.master.learn(torch.cat(rows_in, dim=0), torch.cat(rows_wanted, dim=0),
                                           holdable=[False] * len(rows_in))
@@ -835,6 +845,7 @@ class WarpEye:
                 pace.add(0.0, time.monotonic() - began, max(take, 1))
                 pace.into(known)
                 known["last_each"] = (time.monotonic() - began) / max(take, 1)
+                clock.into("reading_after")
                 gate, master_after, master_tried, master_noise = "unmeasured", None, None, None
                 master_all_rows, forgot = None, 0
                 if master_before is not None and self.master_practice._measured_on(kept_before)[1]:
@@ -868,6 +879,7 @@ class WarpEye:
                              "held_out_tried": master_tried, "held_out_gate": gate,
                              "held_out_noise": master_noise, "held_out_rows_before_pass": kept_before,
                              "held_out_on_all_rows_now": master_all_rows, "rows_put_back": forgot,
+                             "phases": clock.said(),
                              "seconds_given": round(left, 1) if seconds else None,
                              "seconds_used": round(time.monotonic() - part_began, 1)})
                 rest = items[take:]
@@ -1010,7 +1022,11 @@ class WarpEye:
                 # together differed from training each alone.
                 retrained = concept in owed
                 if retrained:
-                    with self.used_by_master.paying("part", class_began):
+                    # Intention (Codex 795 via muse-3148; BUILD_LOG 2668): the receipt names the examples the
+                    # retrain used and how many were kept before this turn, so a retrain on nothing new shows it.
+                    # (BUILD_LOG 2673): the counts ride on the paying block; the call stays as Andrew's test reads it.
+                    with self.used_by_master.paying("part", class_began, inputs=len(items),
+                                                    kept_before=int(known.get("kept_after", 0))):
                         self.used_by_master.paid(concept)
                 done.append({"part": part, "class": c, "retrained_after_master_use": retrained,
                              "examples": knowledge["examples"],
@@ -1958,6 +1974,11 @@ class WarpEye:
         from .eye import HELD_PIECES
         HeldTally(self.home, HELD_PIECES).write_safely(self.eye, self.parts)
         books.mark("held_tally")
+        # Intention (BUILD_LOG 2676; Andrew: "Everything should be kept"): held pieces that left a full held set are
+        # appended, compressed, to held_retired.book beside parts.json - never dropped.
+        from .held_retired import HeldRetired
+        HeldRetired(self.home).keep_safely(self.eye)
+        books.mark("held_retired")
         # Intention (codex-465, BUILD_LOG 1642): the parts book read, merged and written in this writer's turn.
         from .merge_lock import MergeLock
         with MergeLock(self.home / "prerequisites.json"):

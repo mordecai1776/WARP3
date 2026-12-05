@@ -22,6 +22,7 @@
 # ============================================================================
 from __future__ import annotations
 
+from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
 from qfluentwidgets import BodyLabel, FlowLayout, FluentIcon, PushButton, TransparentToolButton
 
@@ -67,6 +68,9 @@ class KnowledgePage(Page):
         self.at = 0
         self.near: dict = {}
         self.marks_read = False
+        # Intention (2026-12-05): what the whole view was last laid out from,
+        # so the same picture is not worked out again (see `_render_whole`).
+        self.drawn_print: tuple | None = None
         self.controls.changed.connect(self.redraw)
         self.controls.path_asked.connect(self.find_path)
         self.controls.fit_asked.connect(self.graph.fit)
@@ -135,7 +139,15 @@ class KnowledgePage(Page):
             self.marks_read = True
             later(lambda: web_list(self.feed.state), self._marks, lambda _w: self._marks([]))
         if self.view["mode"] == "whole":
-            self.redraw()
+            # Intention (2026-12-05; Andrew: "why are most of the cockpit tabs
+            # still empty"): THE PAGE IS SHOWN BEFORE THE GRAPH IS WORKED OUT.
+            # Laying out the whole graph is seconds of work on the window's
+            # own thread (its record of its freezes, 01:13-01:15: 3.7, 3.1,
+            # 4.3, 2.4 and 9.6 seconds, all in `spring_layout`), and while it
+            # runs the window cannot paint — so a tab that was opening looked
+            # empty, and so did the one opened after it. Asked for on the next
+            # turn of the window, the cards and headings are on screen first.
+            QTimer.singleShot(0, self.redraw)
 
     def _cards(self, growth: dict) -> None:
         """Intention: one card per web, how much it holds and how fast it grew today."""
@@ -177,6 +189,9 @@ class KnowledgePage(Page):
     def _unpin(self) -> None:
         """Intention: every pin let go, and the view laid out again."""
         self.graph.unpin()
+        # Intention: pins moved what is on screen, so the picture must be laid
+        # out again even though what it is made of has not changed.
+        self.drawn_print = None
         self.redraw()
 
     def redraw(self) -> None:
@@ -223,14 +238,30 @@ class KnowledgePage(Page):
             self.graph.highlight(None)
 
     def _render_whole(self, chosen: dict) -> None:
-        """Intention: the most joined things that pass the filters — the KG's shape at a glance."""
+        """Intention: the most joined things that pass the filters — the KG's shape at a glance.
+
+        Intention (2026-12-05): LAID OUT AGAIN ONLY WHEN IT WOULD LOOK
+        DIFFERENT. A reading arrives every few seconds and the KG's counts
+        move with it, but the most joined things and the links among them
+        hardly ever do — and this was laying the same picture out again every
+        time, seconds at a go, on the window's thread. The print below is what
+        the picture is made of; the same print means there is nothing to draw.
+        """
         nodes, edges = self._passing(self.nodes, self.edges, chosen)
         nodes, edges = kf.most_joined(nodes, edges, chosen["most"])
         self.graph_panel.heading.setText(f"The {len(nodes):,} most joined things shown, of {len(self.nodes):,}")
+        print_now = (tuple(str(n.get("id")) for n in nodes), len(edges),
+                     repr(sorted(((str(k), str(v)) for k, v in chosen.items()))))
+        if print_now == self.drawn_print:
+            return
+        self.drawn_print = print_now
         self._paint_graph(nodes, edges, chosen)
 
     def _render_focus(self, chosen: dict) -> None:
         """Intention: the picked thing's neighbourhood to the chosen depth, read from the store once per depth."""
+        # Intention: another picture is on screen now, so the whole view's
+        # print no longer describes it and must be laid out again next time.
+        self.drawn_print = None
         subject, depth = self.view["subject"], chosen["depth"]
         read = self.near.get((subject, depth))
         if read is None:
@@ -260,6 +291,7 @@ class KnowledgePage(Page):
 
     def _render_path(self, chosen: dict) -> None:
         """Intention: the chain of things between two, with the links along it, lit."""
+        self.drawn_print = None
         chain = list(self.view.get("chain") or [])
         known = {n["id"]: n for n in self.nodes}
         nodes = [known.get(name, {"id": name}) for name in chain]

@@ -3,7 +3,7 @@
 # ============================================================================
 #  Pathway   : WARP3/projects/behemoth_eye/eye/held_tally.py
 #  Used by   : eye/warp_eye.py (WarpEye._write_all, right after parts.json is written);
-#              eye/tests/test_the_held_tally_shows_both_writes.py.
+#              eye/tests/test_the_held_tally_shows_both_writes.py, eye/tests/test_the_held_tally_lists_every_part.py.
 #  Uses      : nothing outside what it is given (the Eye's held pieces, parts.json as a dict, a folder) - numpy only to
 #              read a piece's bytes; no torch here.
 #  Description:
@@ -20,6 +20,14 @@
 #    repeat is seen): a repeated piece is KEPT (Andrew: nothing is thrown away) and COUNTED ONCE when measuring
 #    (an honest measure scores one example once). The tally reports both numbers ("pieces", "distinct") so the
 #    first repeat is seen against this rule, not left open.
+#    EVERY PART, WITH ZEROS (Claude 909 asked, Muse 3145 answered, Claude 2026-12-05): a part that counts no KG
+#    example is still listed, "counts_kg": false and its counters 0, so a missing line never reads as "not checked".
+#    Its concepts' marks are not written (513 classes would make each line hundreds of KB); only its count of keys.
+#    JUDGED WHEN FULL (the cap-32 question, Grok via Muse 3139/3145): at the cap the held set drops its oldest piece
+#    for each new one, in order. The marks are written in that order, so the start of today's list that matches the
+#    end of the list before is what survived, and the rest is what was held since. While anything survived, every
+#    piece held since is still in the list and 2b is judged on it (no ejected keys need recording); only when nothing
+#    survived (a whole cap or more held between two saves) is it "full, not judged".
 #  User intention (Andrew, 2026-11-01): the held-back pieces, never trained on, are how training is judged.
 #    Standing rule: nothing is thrown away.
 # ============================================================================
@@ -53,8 +61,27 @@ class PieceMark:
         return mark.hexdigest()[:16]
 
 
+class Survived:
+    """Intention: how many of the marks before are still at the start of the marks now (a full held set drops its
+    oldest first), so what was held since can be told apart from what survived."""
+
+    @staticmethod
+    def count(before: list, now: list) -> int:
+        """Intention: the longest end of `before` that is the start of `now`; 0 when nothing survived."""
+        for k in range(min(len(before), len(now)), 0, -1):
+            if list(before[-k:]) == list(now[:k]):
+                return k
+        return 0
+
+
 class PartTally:
-    """Intention: one KG-counting part's numbers from parts.json and its class concepts' held pieces."""
+    """Intention: one part's numbers from parts.json and, for a KG-counting part, its class concepts' held pieces."""
+
+    @staticmethod
+    def zero(record: dict) -> dict:
+        """Intention: a part that counts no KG example, listed with zeros - checked, nothing held back from the KG."""
+        return {"counts_kg": False, "kg_counted": 0, "kg_held": 0, "kg_kept_keys": 0,
+                "held_keys": len(record.get("held_keys") or []), "check_1": True, "concepts": {}}
 
     @staticmethod
     def of(name: str, record: dict, held: dict, named, before: dict, cap: int) -> dict:
@@ -62,7 +89,7 @@ class PartTally:
         counted = int(record.get("kg_counted", 0))
         held_n = int(record.get("kg_held", 0))
         kept = len(record.get("kg_kept_keys") or [])
-        out = {"kg_counted": counted, "kg_held": held_n, "kg_kept_keys": kept,
+        out = {"counts_kg": True, "kg_counted": counted, "kg_held": held_n, "kg_kept_keys": kept,
                "held_keys": len(record.get("held_keys") or []),
                "check_1": counted == held_n + kept, "concepts": {}}
         old = (before or {}).get("concepts", {})
@@ -77,7 +104,14 @@ class PartTally:
                 added = len([m for m in marks if m not in set(old[concept].get("marks", []))])
                 row["added"] = added
                 # Intention (906 check 2b): under the cap, every rise in kg_held is one new piece in each class.
-                row["check_2b"] = "full, not judged" if len(marks) >= cap else (added >= rise)
+                if len(marks) < cap:
+                    row["check_2b"] = added >= rise
+                else:
+                    # Intention (cap-32 question): at the cap, what survived tells what was held since, in order.
+                    kept_from_before = Survived.count(old[concept].get("marks", []), marks)
+                    row["held_since"] = len(marks) - kept_from_before
+                    row["check_2b"] = ("full, not judged" if kept_from_before == 0
+                                       else row["held_since"] >= rise)
             out["concepts"][concept] = row
         return out
 
@@ -91,7 +125,7 @@ class HeldTally:
         self.cap = int(cap)
 
     def write(self, eye, parts: dict) -> dict:
-        """Intention: tally every part that has counted a KG example; write it; return it."""
+        """Intention: tally every part - one that has counted a KG example in full, any other with zeros; write it."""
         try:
             before = json.loads((self.home / "held_tally.json").read_text(encoding="utf-8")).get("parts", {})  # fault: ok the Eye's own tally, read back inside the Eye, which uses nothing outside what it is given
         except (OSError, ValueError):  # fault: ok no earlier tally, or one that cannot be read, makes this the first tally
@@ -100,8 +134,12 @@ class HeldTally:
         held = getattr(eye, "held", {}) or {}
         tally = {"when": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "rule": REPEAT_RULE, "parts": {}}
         for name, record in parts.items():
-            if isinstance(record, dict) and "kg_counted" in record:
+            if not isinstance(record, dict):
+                continue
+            if "kg_counted" in record:
                 tally["parts"][name] = PartTally.of(name, record, held, named, before.get(name), self.cap)
+            else:
+                tally["parts"][name] = PartTally.zero(record)
         text = json.dumps(tally, sort_keys=True)
         part = self.home / "held_tally.json.part"
         part.write_text(text, encoding="utf-8")

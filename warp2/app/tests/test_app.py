@@ -240,3 +240,34 @@ def test_each_part_of_the_reading_is_shown_as_soon_as_it_is_read(app, tmp_path, 
     finally:
         slow.set()
         feed.close()
+
+
+def test_a_style_sheet_file_is_read_once_not_once_per_widget(app, monkeypatch):
+    """WHAT THE WINDOW FROZE ON MOST (2026-12-05).
+
+    Intention: its own record of its freezes had 403 of them inside the
+    library's `getStyleSheetFromFile`, 523 seconds in all — the file read off
+    the disk again for every widget made, which is why a tab stayed blank
+    while it opened. Read once by its path, kept while the window runs.
+    """
+    from qfluentwidgets.common import style_sheet as sheets
+    from warp2.app import theme
+
+    reads = []
+
+    def counting(path):
+        """Intention: stands in for the library's own read, counting the files it is asked for."""
+        reads.append(str(path))
+        return "QWidget { }"
+
+    monkeypatch.setattr(sheets, "getStyleSheetFromFile", counting)
+    monkeypatch.setattr(sheets, "_warp_holds_them", False, raising=False)
+    assert theme.hold_the_style_sheets() is True
+    assert sheets.getStyleSheetFromFile("a.qss") == "QWidget { }"
+    assert sheets.getStyleSheetFromFile("a.qss") == "QWidget { }"
+    assert sheets.getStyleSheetFromFile("b.qss") == "QWidget { }"
+    assert reads == ["a.qss", "b.qss"]
+    # Intention: put in place once — a second call leaves the one holding it.
+    held = sheets.getStyleSheetFromFile
+    assert theme.hold_the_style_sheets() is True
+    assert sheets.getStyleSheetFromFile is held

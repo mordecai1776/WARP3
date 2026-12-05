@@ -321,6 +321,8 @@ class Eye:
         self.together: dict = {}
         self.aliases: dict = {}
         self.held: dict = {}
+        # Intention (BUILD_LOG 2676): held pieces that left a full held set, kept until the save writes them down.
+        self.retired_held: dict = {}
         self.taught: dict = {}
         self.history: list = []
         self.knowledge: dict = {}
@@ -1756,7 +1758,9 @@ class Eye:
         count = self.taught.get(name, 0) + 1
         self.taught[name] = count
         if holdable and count % HOLD_EVERY == 0:
-            self.held.setdefault(name, deque(maxlen=HELD_PIECES)).append((taken, bool(is_it)))
+            # Intention (BUILD_LOG 2676): past the cap the oldest held piece is kept (held_retired.py), never dropped.
+            from .held_retired import HeldRetired
+            HeldRetired.hold(self, name, (taken, bool(is_it)), HELD_PIECES)
             return {"held back": True}
         read = ready if ready is not None else self.lesson(taken)
         # Intention (Andrew, muse-463; BUILD_LOG 589): its subnetwork is held still while it learns.
@@ -1835,7 +1839,9 @@ class Eye:
 
     def hold(self, name: str, taken: Taken, is_it: bool) -> None:
         """Intention: a machine piece held back from a concept for measuring (never a person's word)."""
-        self.held.setdefault(self.named(name), deque(maxlen=HELD_PIECES)).append((taken, bool(is_it)))
+        # Intention (BUILD_LOG 2676): past the cap the oldest held piece is kept (held_retired.py), never dropped.
+        from .held_retired import HeldRetired
+        HeldRetired.hold(self, self.named(name), (taken, bool(is_it)), HELD_PIECES)
 
     def teach_action(self, name: str, seen: Seen, choice: str, again: int = 0) -> dict:
         """One action taught: after this master answer, with nothing yet done, this is the choice.

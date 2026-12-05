@@ -53,16 +53,18 @@ class OneJudge:
 
     def _timed(self, asking, name: str, prompt: str):
         """Intention (BUILD_LOG 2629): one model ask (the fleet's ask or chance) passed on as it is; its seconds
-        and the house's request id are kept whether it answered or raised."""
+        and a changed house request id are kept whether it answered or raised. An unchanged id belongs to an
+        earlier ask, not this one (BUILD_LOG 2666); the count and time still include an ask without a new id."""
+        sent = getattr(self._fleet, "request_id_of", None)
+        before = str(sent(name) or "") if callable(sent) else ""
         began = time.monotonic()
         try:
             return asking(name, prompt)
         finally:
             self.asks += 1
             self.seconds += time.monotonic() - began
-            sent = getattr(self._fleet, "request_id_of", None)
             rid = str(sent(name) or "") if callable(sent) else ""
-            if rid:
+            if rid and rid != before:
                 self.request_ids.append(rid)
 
     def receipt(self) -> dict:

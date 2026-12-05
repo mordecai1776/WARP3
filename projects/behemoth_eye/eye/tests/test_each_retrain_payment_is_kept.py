@@ -86,7 +86,7 @@ def test_every_paying_path_names_itself():
     warp_eye = (ROOT / "projects/behemoth_eye/eye/warp_eye.py").read_text(encoding="utf-8")
     eye = (ROOT / "projects/behemoth_eye/eye/eye.py").read_text(encoding="utf-8")
     side = (ROOT / "warp2/work/side/eye.py").read_text(encoding="utf-8")
-    assert 'with self.used_by_master.paying("part", class_began):' in warp_eye
+    assert 'with self.used_by_master.paying("part", class_began' in warp_eye  # counts may ride on it (BUILD_LOG 2673)
     assert "ledger=(self.home / PAYMENTS_FILE)" in warp_eye
     assert 'paid(name, path="held", seconds=spent)' in eye
     assert 'paid(name, path="raw", seconds=' in side

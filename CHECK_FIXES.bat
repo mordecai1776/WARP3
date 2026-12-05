@@ -214,6 +214,8 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/corpus/kinds/tests/test_every_kind_is_kept_its_least_way_and_given_back.py ^
   warp2/corpus/kinds/tests/test_a_big_file_is_mined_a_span_at_a_time_across_turns.py ^
   warp2/corpus/kinds/tests/test_the_keeping_says_which_file_and_way_it_is_on.py ^
+  warp2/corpus/kinds/tests/test_a_way_that_grows_memory_is_named_after_the_turn.py ^
+  warp2/house/held_small/tests/test_a_ram_copy_keeps_the_warps_least_free_and_is_said.py ^
   warp2/room/tests/test_every_odd_job_look_has_its_reason.py ^
   warp2/room/tests/test_look_identity_keeps_build_and_place.py ^
   warp2/house/tests/test_a_house_answer_says_its_tokens.py ^
@@ -338,8 +340,13 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   projects/behemoth_eye/eye/tests/test_kg_block_examples_are_held_back_too.py ^
   projects/behemoth_eye/eye/tests/test_a_kg_example_trained_on_is_never_held.py ^
   projects/behemoth_eye/eye/tests/test_the_held_tally_shows_both_writes.py ^
+  projects/behemoth_eye/eye/tests/test_the_held_tally_lists_every_part.py ^
+  projects/behemoth_eye/eye/tests/test_a_held_piece_past_the_cap_is_kept.py ^
+  projects/behemoth_eye/eye/tests/test_the_masters_check_rows_are_held_back.py ^
+  projects/behemoth_eye/eye/tests/test_a_retrain_receipt_shows_debt_and_inputs.py ^
   projects/behemoth_eye/eye/tests/test_a_kept_training_says_why_it_was_kept.py ^
   projects/behemoth_eye/eye/tests/test_a_put_back_pass_is_read_on_the_same_rows.py ^
+  projects/behemoth_eye/eye/tests/test_the_master_pass_says_where_its_seconds_went.py ^
   projects/behemoth_eye/eye/tests/test_the_concept_cycle_keeps_the_tree_rules.py ^
   warp2/make/tests/test_each_sweep_judges_asks_keep_their_request_ids.py ^
   warp2/work/side/tests/test_the_sweep_says_each_parts_seconds.py ^
@@ -933,6 +940,7 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/train/tests/test_refined_sampling.py ^
   warp2/tags/dehydrated/tests/test_a_process_holds_the_lanes_book_once.py ^
   warp2/house/held_small/tests/test_the_room_for_a_longer_answer_follows_what_was_seen.py ^
+  warp2/house/held_small/tests/test_a_weight_the_card_cannot_hold_waits_in_ram.py ^
   warp2/publish/tests/test_a_finished_build_not_yet_sent_puts_the_send_first.py ^
   design/tests/test_every_new_part_has_a_note.py ^
   warp2/work/side/tests/test_what_is_sent_to_github_is_judged.py ^

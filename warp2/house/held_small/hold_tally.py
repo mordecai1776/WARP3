@@ -32,6 +32,10 @@
 #    house's process reads that count), `peak` raises the own peak to it and
 #    the line says `own_read: "true peak"`; otherwise it says it is a lower
 #    bound (Muse 2730: "lower bound, peaks between looks missed").
+#    BUILD_LOG 2690 (Grok 1001): the RAM side too - when a weight's read form
+#    is kept in RAM, the line says `ram`: free RAM at the first look, the
+#    floor the answer kept, and the lowest free RAM seen at any look, so a
+#    reader can see the headroom left above the warp's own least free RAM.
 #  User intention (Andrew, 2026-11-10 20:09): "This should dramaticly shorten
 #    everything that uses them in the time they take." BUILD_LOG 2424.
 # ============================================================================
@@ -47,6 +51,10 @@ class HoldTally:
     def __init__(self) -> None:
         """Intention: nothing read, nothing held, nothing reused yet."""
         self.reads = self.read_bytes = self.held = self.held_bytes = self.reused = 0
+        # Intention (BUILD_LOG 2686): weights the card had no room to hold, given again from the copy kept in RAM
+        # for the rest of the answer instead of read off the book.
+        self.spared = self.spared_bytes = 0
+        self.ram_seen = None   # BUILD_LOG 2690: {"start", "floor", "lowest"} free RAM in bytes, None until a look
         self.rooms = {}   # BUILD_LOG 2430: device -> start, floor, keep, lowest, held bytes
 
     def read(self, size: int, kept: bool) -> None:
@@ -84,9 +92,22 @@ class HoldTally:
         if str(device) in self.rooms:
             self.rooms[str(device)]["held"] += max(0, int(size))
 
+    def ram(self, now: int, floor: int) -> None:
+        """Intention (BUILD_LOG 2690): one look at free RAM before keeping a weight there - the first sets the start
+        and floor; each may lower the lowest seen."""
+        if self.ram_seen is None:
+            self.ram_seen = {"start": int(now), "floor": int(floor), "lowest": int(now)}
+        self.ram_seen["lowest"] = min(self.ram_seen["lowest"], int(now))
+
     def reuse(self) -> None:
         """Intention: one held weight used again, not read."""
         self.reused += 1
+
+    def spare(self, size: int) -> None:
+        """Intention (BUILD_LOG 2686): one weight of `size` bytes put on the card from its RAM copy, not read off the
+        book."""
+        self.spared += 1
+        self.spared_bytes += max(0, int(size))
 
     def add(self, other: "HoldTally") -> None:
         """Intention: another hold's counts put with these (a chance runs one hold per step)."""
@@ -95,6 +116,13 @@ class HoldTally:
         self.held += other.held
         self.held_bytes += other.held_bytes
         self.reused += other.reused
+        self.spared += getattr(other, "spared", 0)   # BUILD_LOG 2686
+        self.spared_bytes += getattr(other, "spared_bytes", 0)
+        theirs = getattr(other, "ram_seen", None)   # BUILD_LOG 2690: the first start and floor, the lowest low
+        if theirs is not None:
+            if self.ram_seen is None:
+                self.ram_seen = dict(theirs)
+            self.ram_seen["lowest"] = min(self.ram_seen["lowest"], theirs["lowest"])
         for device, seen in other.rooms.items():   # BUILD_LOG 2430: the first start, the lowest low, the most held
             mine = self.rooms.setdefault(device, dict(seen))
             mine["lowest"] = min(mine["lowest"], seen["lowest"])
@@ -110,6 +138,12 @@ class HoldTally:
         2429) each device's room in MB, with `work_mb`, what the answer's own work took beyond its held weights."""
         said = {"reads": self.reads, "read_mb": round(self.read_bytes / MB, 1), "held": self.held,
                 "held_mb": round(self.held_bytes / MB, 1), "reused": self.reused}
+        if self.spared:   # BUILD_LOG 2686: said only when some weight came from its RAM copy
+            said["from_ram"], said["from_ram_mb"] = self.spared, round(self.spared_bytes / MB, 1)
+        if self.ram_seen is not None:   # BUILD_LOG 2690
+            said["ram"] = {"start_mb": round(self.ram_seen["start"] / MB, 1),
+                           "floor_mb": round(self.ram_seen["floor"] / MB, 1),
+                           "lowest_mb": round(self.ram_seen["lowest"] / MB, 1)}
         if self.rooms:
             said["rooms"] = {device: {"start_mb": round(s["start"] / MB, 1), "floor_mb": round(s["floor"] / MB, 1),
                                       "keep_mb": round(s["keep"] / MB, 1), "lowest_mb": round(s["lowest"] / MB, 1),

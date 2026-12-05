@@ -49,7 +49,7 @@ def _warp(monkeypatch, parts: dict, pending: dict, part_costs: dict, raises=Fals
     warp.sync_from_kg_blocks = lambda **kwargs: 0
     warp.used_by_master = SimpleNamespace(owed=lambda names: [], paid=lambda name: None, saw=lambda seen: None)
     warp._replay = SimpleNamespace(beside=lambda part, n: [], let_go=lambda part, item, room=0: None)
-    warp.piece = lambda data, modality: data
+    warp.piece = lambda data, modality, not_dehydrated=False: data  # stand-in: the real piece(data, modality, not_dehydrated=...)
     warp.answer_with_actions = lambda seen, wanted: None
     warp.master_practice = SimpleNamespace(practice=lambda master, seconds=0.0: {}, add=lambda i, c, w: False,
                                            _measured_on=lambda: ([], False))

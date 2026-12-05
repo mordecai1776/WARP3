@@ -81,7 +81,7 @@ def test_the_card_is_given_back_what_torch_only_keeps_before_the_room_is_read(mo
         def take(self, layers, seconds, read_bytes) -> None:
             order.append("taken")
 
-        def learn(self, tokens, tally) -> None:
+        def learn(self, tokens, tally, live=None) -> None:
             order.append("learned")
 
     with held_by(None, AnswerHold(room=lambda device: order.append("room read") or 1000), Offers()):
@@ -119,3 +119,29 @@ def test_between_two_seen_lengths_the_work_is_by_proportion():
     assert carried.expected(10) == 80                                        # shorter than any seen: the shortest's
     carried.seen = {20: 80, 40: 10, 600: 300}
     assert carried.expected(40) == 80 and carried.expected(320) == 190       # never under what a shorter took
+
+
+def test_the_work_is_what_was_live_not_what_torch_kept_reserved():
+    """Intention (BUILD_LOG 2667): live bytes at their peak, less what was live before the first weight and less
+    the weights the answer held - whatever the reserved room did meanwhile."""
+    live = {"now": 500, "peak": 500}
+    hold = AnswerHold(room=lambda device: 10_000, own=lambda device: 9_000, peak=lambda device, reset=False: 9_999)
+    hold.live = lambda device, peak=False: live["peak"] if peak else live["now"]
+    live["now"] = 500 + 48                      # the first weight is on the device as it is asked about
+    assert hold.keeps("cuda:0", 48)
+    assert hold.live_start == {"cuda:0": 500}, "what was live before that weight"
+    hold.keeps("cuda:0", 48)                    # a second weight held
+    live["peak"] = 500 + 96 + 70                # two weights and 70 bytes of the work, at the most
+    hold.end()
+    assert hold.live_took == {"cuda:0": 70}
+    carried = Carried()
+    carried.learn(30, hold.tally, hold.live_took)
+    assert carried.seen == {30: 70}, "the reserved room read 9,000 throughout and is not what is kept"
+
+
+def test_with_nothing_live_to_read_the_older_measure_stands():
+    """Intention: off a card (or a card that cannot be read) the work is measured as it was before."""
+    carried = Carried()
+    carried.learn(20, _tally(40), {})
+    carried.learn(21, _tally(41), None)
+    assert carried.seen == {20: 40, 21: 41}

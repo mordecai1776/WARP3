@@ -44,9 +44,47 @@ def kind_colour(subject: str) -> QColor:
     return QColor(KIND.get(kind_of(subject), "#CBD5E1"))
 
 
+def hold_the_style_sheets() -> bool:
+    """The style sheet files read once each, not once per widget. Whether it was put in place.
+
+    Intention (2026-12-05; Andrew: "why are most of the cockpit tabs still
+    empty"): THE BIGGEST SINGLE THING THE WINDOW FREEZES ON. Its own record of
+    its freezes (`state/diagnostics/ui_stalls.jsonl`, 1,000 of them): 403 were
+    inside `qfluentwidgets`'s `getStyleSheetFromFile`, 523 seconds in all —
+    the library reads its style sheet off the disk again for every widget it
+    makes, and a page is hundreds of widgets, so a tab stayed blank while the
+    same files were read over and over. The file does not change while the
+    window runs, so what was read is kept by its path. Anything unexpected and
+    the library's own way stands.
+    """
+    try:
+        from qfluentwidgets.common import style_sheet as sheets
+    except Exception:  # noqa: BLE001  # fault: ok False leaves the library's original reader untouched when this optional cache cannot import
+        return False
+    if getattr(sheets, "_warp_holds_them", False):
+        return True
+    read = sheets.getStyleSheetFromFile
+    held: dict = {}
+
+    def held_read(path):
+        """Intention: the file's words from what was read before, or read now and kept."""
+        try:
+            key = str(path)
+        except Exception:  # noqa: BLE001 - something that cannot even be named: read it as before
+            return read(path)
+        if key not in held:
+            held[key] = read(path)
+        return held[key]
+
+    sheets.getStyleSheetFromFile = held_read
+    sheets._warp_holds_them = True
+    return True
+
+
 def apply() -> None:
     """Intention: the dark Fluent theme with the accent, set once before any window is made."""
     from qfluentwidgets import Theme, setTheme, setThemeColor
+    hold_the_style_sheets()
     setTheme(Theme.DARK)
     setThemeColor(ACCENT)
     # Intention: native Qt viewports and editors share Fluent's dark theme,

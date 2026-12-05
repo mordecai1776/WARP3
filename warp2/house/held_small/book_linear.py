@@ -61,6 +61,15 @@
 #   back only when the keeper put a whole model down (it empties the cache). Now held_by empties the card's cache
 #   when its layers live on a card, after letting go.
 #   Andrew 2026-11-09 18:37: "If it has more, it needs to adjust to that."
+# BUILD_LOG 2686 (Claude, hourly run, 2026-12-05): A WEIGHT THE CARD HAS NO ROOM TO HOLD IS KEPT IN RAM FOR THE REST
+#   OF THE ANSWER, WHILE RAM HAS ROOM. Measured (state/house/residency/2026-12-05.jsonl, make_code's two granite-4.1-3b
+#   answers 12:45-13:42Z, 1,737 s and 1,688 s for 168 tokens each, 10.0-10.3 s a token): 251 of 280 weights were held
+#   on the card; the other 29 (~970 MB) were read off the book again for every token - 5,123 reads, 162,980 MB read.
+#   Reading the book is most of a read (BUILD_LOG 1951h: 61% reading pages, 28% putting on the card). Now such a
+#   weight's read form is kept in RAM (`spare`) while the machine keeps at least half the RAM it had free when the
+#   answer's first spare was kept; later tokens put it on the card from there. All let go when the answer ends.
+#   The residency line says it: `from_ram`, `from_ram_mb`. Andrew 2026-11-09 18:37: "if it doesn't have enough, it
+#   needs to adjust. If it has more, it needs to adjust to that."
 """A linear layer backed by its exact book form, without a persistent dense weight."""
 from __future__ import annotations
 
@@ -115,6 +124,29 @@ def peak_on(device, reset: bool = False) -> int | None:
         return None
 
 
+def live_on(device, peak: bool = False) -> int | None:
+    """Intention (BUILD_LOG 2667): the bytes of tensors this process has LIVE on a card now - or, with `peak`, the
+    most it has had live since the peak was last reset (peak_on's reset resets this too). Not what torch keeps
+    reserved: reserved room holds blocks that were freed and kept, so it says nothing of what the work needs.
+    None off a card, or when it cannot be read."""
+    device = torch.device(device)
+    try:
+        if device.type != "cuda":
+            return None
+        return int(torch.cuda.max_memory_allocated(device) if peak else torch.cuda.memory_allocated(device))
+    except Exception:  # fault: ok - a count that cannot be read leaves the work to be measured the older way
+        return None
+
+
+def ram_free() -> int | None:
+    """Intention (BUILD_LOG 2686): the bytes of RAM the machine has free now; None when it cannot be read."""
+    try:
+        import psutil
+        return int(psutil.virtual_memory().available)
+    except Exception:  # fault: ok - no reading means no RAM copy is kept; the book is read as before
+        return None
+
+
 def card_relief(device, size: int) -> bool:
     """Intention (BUILD_LOG 2635): when the card memory torch has reserved but is not using is at least `size`
     bytes, it is given back to the card; True when it was. Off a card, or when it cannot be read: False, nothing
@@ -156,6 +188,14 @@ class AnswerHold:
         # gives its own).
         self.relief = relief if relief is not None else card_relief
         self.tally = HoldTally()   # BUILD_LOG 2424: what this answer read and held
+        # Intention (BUILD_LOG 2667): what was live on each device just before this answer's first weight there,
+        # and the reader of it (given so a test can say it) - the answer's own work is measured from these.
+        self.live = live_on
+        self.live_start: dict = {}
+        self.live_took: dict = {}
+        # Intention (BUILD_LOG 2686): the RAM reader (given so a test can say it), and the RAM each spare must leave
+        # free - half of what was free at the first spare; None until then.
+        self.ram, self.ram_floor = ram_free, None
 
     def floor_of(self, whole: int) -> int:
         """Intention (BUILD_LOG 2639): the room a device keeps free out of `whole` bytes. With the answer's own work
@@ -183,6 +223,9 @@ class AnswerHold:
             if key not in self.tally.rooms:
                 if self.peak is not None and own is not None:   # BUILD_LOG 2435: the true peak counts from here
                     self.peak(device, reset=True)
+                    live = self.live(device) if self.live is not None else None
+                    if live is not None:   # BUILD_LOG 2667: the weight being asked about is already there - less it
+                        self.live_start[key] = max(0, int(live) - int(size))
                 self.tally.room(key, now if start is None else start, floor, self.keep, now, own)
             self.tally.room(key, 0, 0, 0, now, own)
         kept = floor is not None and now is not None and now - int(size) >= floor
@@ -197,6 +240,21 @@ class AnswerHold:
             self.tally.held_on(key, size)
         return kept
 
+    def spares(self, size: int) -> bool:
+        """Intention (BUILD_LOG 2686): whether a weight of `size` bytes the card could not hold may be kept in RAM
+        for the rest of this answer - while RAM keeps half of what it had free at the first spare, and never less than
+        the warp's own least free RAM (BUILD_LOG 2690)."""
+        now = self.ram() if self.ram is not None else None
+        if now is None:
+            return False
+        if self.ram_floor is None:
+            # Intention (BUILD_LOG 2690; Grok 1001): half of what was free, but never under the warp's own least free
+            # RAM (warp2/work/memory_gate.py MIN_FREE_MB) - with little free, half of it left the runner short.
+            from warp2.work.memory_gate import MIN_FREE_MB
+            self.ram_floor = max(int(now) // 2, int(MIN_FREE_MB) * 1024 * 1024)
+        self.tally.ram(int(now), self.ram_floor)   # BUILD_LOG 2690: the RAM side said on the residency line
+        return int(now) - int(size) >= self.ram_floor
+
     def let_go(self) -> None:
         """Intention: every weight held for this answer let go."""
         for layer in self.layers:
@@ -206,6 +264,19 @@ class AnswerHold:
     def end(self) -> None:
         """Intention (BUILD_LOG 2435): at the answer's end, each looked-at device's true own peak is read into the
         tally, before anything is let go."""
+        # Intention (BUILD_LOG 2667; measured 2026-12-05 05:20Z and 06:21Z, granite-4.1-3b: a 705-token answer was
+        # written down as 1,275 MB of own work, and after it every longer answer kept half the card free again -
+        # 91 of 280 weights held, 28 s a token): THE ANSWER'S OWN WORK IS WHAT WAS LIVE, NOT WHAT WAS RESERVED.
+        # Reserved room is what torch keeps, used or not. Right after a load it already holds room the weights
+        # then fill, so the work read as nothing; and when weights cannot be held, each is put on the card and let
+        # go again for every token, torch keeps those blocks, and the "work" swells - which keeps more room free,
+        # so fewer weights are held, so it swells again. Live bytes at their peak, less what was live before the
+        # first weight and less the weights this answer held, is what the work itself took.
+        for key, start in self.live_start.items():
+            most = self.live(key, peak=True) if self.live is not None else None
+            if most is not None:
+                held = int((self.tally.rooms.get(key) or {}).get("held", 0))
+                self.live_took[key] = max(0, int(most) - int(start) - held)
         if self.peak is None:
             return
         for key in list(self.tally.rooms):
@@ -296,9 +367,11 @@ class Carried:
         below = max(work for seen, work in self.seen.items() if seen <= under)
         return below + -(-(above - below) * (tokens - under) // (upto - under))
 
-    def learn(self, tokens: int, tally) -> None:
+    def learn(self, tokens: int, tally, live=None) -> None:
         """Intention (BUILD_LOG 2639): what this answer's own work took beyond the weights it held, kept by its
-        prompt's length - this process's own true peak when it was read, else the fall in the device's room."""
+        prompt's length - this process's own true peak when it was read, else the fall in the device's room.
+        BUILD_LOG 2667: with `live` ({device: bytes the work took, by what was live on the card}) that is the
+        measure, and the reserved-room reading is not used."""
         # Intention (BUILD_LOG 2659; found 2026-12-05 in state/house/seen_work: "1824": 0, "3065": 0 and others):
         # NOTHING MEASURED IS NOT A MEASURE OF NOUGHT. An answer made wholly from carried weights never looks at a
         # device's room, so its tally has no room in it - and that was written down as "this length takes 0 bytes",
@@ -306,8 +379,8 @@ class Carried:
         # a work of nought is never kept: every answer's work takes some room.
         if int(tokens) <= 0 or not tally.rooms:
             return
-        work = 0
-        for room in tally.rooms.values():
+        work = max(int(took) for took in live.values()) if live else 0
+        for room in ([] if live else tally.rooms.values()):
             if room.get("own_start") is not None:
                 took = int(room["own_peak"]) - int(room["own_start"]) - int(room["held"])
             else:
@@ -388,6 +461,10 @@ class OneHeld(AnswerHold):
         self.let_go()
         return True
 
+    def spares(self, size: int) -> bool:
+        """Intention (BUILD_LOG 2686): the one held weight is all that is kept; no RAM copies."""
+        return False
+
 
 class ShapesOnly(AnswerHold):
     """Intention (BUILD_LOG 2273): a weight asked only for its shape, device and kind - nothing read, nothing held."""
@@ -396,6 +473,10 @@ class ShapesOnly(AnswerHold):
 
     def keeps(self, device, size: int) -> bool:
         """Intention: never hold; the weight answered here is an unfilled stand-in."""
+        return False
+
+    def spares(self, size: int) -> bool:
+        """Intention (BUILD_LOG 2686): nothing is read, so nothing is kept in RAM."""
         return False
 
 
@@ -458,12 +539,13 @@ def held_by(model, hold, carried=None):
         hold.end()   # BUILD_LOG 2435: the true peak read while the answer's work is still held
         if carried is not None:
             carried.take(hold.layers, time.monotonic() - began, hold.tally.read_bytes)
-            carried.learn(getattr(hold, "tokens", 0), hold.tally)
+            carried.learn(getattr(hold, "tokens", 0), hold.tally, getattr(hold, "live_took", None))
             hold.layers = []
         else:
             hold.let_go()
         for layer in layers:
             layer.hold = None
+            layer.spare = None   # BUILD_LOG 2686: RAM copies last one answer
         give_back_card(layers)   # BUILD_LOG 2477: the next answer sees the room this one used
 
 
@@ -511,6 +593,7 @@ class BookLinear(torch.nn.Linear):
         self.bias = ordinary.bias
         self.register_buffer('_location', torch.empty(0, dtype=kind, device=device), persistent=False)
         self.hold = self.held = None   # BUILD_LOG 1951h: set only inside held_for_an_answer
+        self.spare = None   # BUILD_LOG 2686: the read form kept in RAM for one answer when the card has no room
 
     @property
     def weight(self):
@@ -525,13 +608,29 @@ class BookLinear(torch.nn.Linear):
         if getattr(hold, "shape_only", False):   # BUILD_LOG 2273: shape, device and kind only - the book is not read
             return torch.empty((self.out_features, self.in_features), dtype=self._location.dtype,
                                device=self._location.device)
-        weight = self.door.tensor(self.reference).to(device=self._location.device, dtype=self._location.dtype)
+        spare = getattr(self, "spare", None)
+        if spare is not None and hold is not None:
+            # Intention (BUILD_LOG 2686): the card still has no room to hold it, so it goes there from RAM again.
+            weight = spare.to(device=self._location.device)
+            size = weight.numel() * weight.element_size()
+            if hold.keeps(weight.device, size):
+                self.held, self.spare = weight, None
+                hold.layers.append(self)
+                hold.tally.held_bytes += size
+                hold.tally.held += 1
+            hold.tally.spare(size)
+            return weight
+        read = self.door.tensor(self.reference)
+        weight = read.to(device=self._location.device, dtype=self._location.dtype)
         if hold is not None:
             size = weight.numel() * weight.element_size()
             kept = hold.keeps(weight.device, size)
             if kept:
                 self.held = weight
                 hold.layers.append(self)
+            elif weight.device.type != "cpu" and hold.spares(size):
+                # Intention (BUILD_LOG 2686): on a card with no room, the read form waits in RAM for the next token.
+                self.spare = read.to(device="cpu", dtype=self._location.dtype)
             hold.tally.read(size, kept)   # BUILD_LOG 2424: counted, held or not
         return weight
 

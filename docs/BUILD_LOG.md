@@ -60165,6 +60165,8 @@ Also found on the way: memory is why work is not getting done. Odd jobs were sto
 
 **Tests.** New `projects/behemoth_eye/eye/tests/test_an_owed_part_is_retrained_with_nothing_new.py` (3): 2 fail on the old code, all pass on the new; with the retrain tests 13 passed in the VM. Added to CHECK_FIXES.bat. Old copies: `archive/2026-12-05_owed_part_retrained_without_new_items/`.
 
+**Also fixed (stale stand-ins, failing before this change):** `test_each_part_is_given_its_smallest_batch.py` (1) and `test_the_turn_holds_every_claimant_to_its_time.py` (4): their stand-in `piece` lacked `not_dehydrated`, which the real `piece` takes. Now pass. Still failing on old and new code alike (not touched): `test_old_examples_are_replayed.py::test_examples_pushed_out_of_the_kept_set_go_to_replay` (520 vs 500) and `test_pacing.py::test_a_holder_takes_a_portion_of_its_tokens_and_records_what_the_time_bought` (cave vs fur). design/tests (Andrew's design + notes): 68 passed.
+
 **Needs:** projects/ changed: loads in the next train_eye child (no restart needed for that step).
 
 ## 2663. The judge of everything new also judges each build sent to GitHub - 2026-12-04 (Claude, chat session)
@@ -60205,9 +60207,526 @@ Also found on the way: memory is why work is not getting done. Odd jobs were sto
 **Found, not mine and not fixed.** `warp2/tests/test_project_files_keep_the_rule.py` fails, and not because of this: 110 project files break the older header-and-note rule (`warp2/integrity/project_debt.py`, 2026-09-23) - 61 in `behemoth_eye`, 22 in `adaptive_layers_by_attention`, 14 in `game_builder`, 11 in `pop_growth_lab`. They were added after the list was made, and that test is in neither the start gate nor CHECK_FIXES, so nothing caught it. The new notes check (BUILD_LOG 2661) covers the same ground from today on.
 
 **Not done.**
-- The project is still in the KG (`project:miniapex`, state open, no areas), so `docs/FROM_THE_GRAPH.md` still has its section. Marking it held in the store was not done.
+- (done 2026-12-04 23:55) Andrew, 23:46: "No the mini apex was a small version of the eye it is obsolete". The project is now held in the KG with that reason (`python -m warp2.run projects hold MiniAPEX ...`; it took 8 minutes to open the store), and the note beside the archived folder carries both of his lines. The folder did not come back. `docs/FROM_THE_GRAPH.md` still has its section until that page is made again.
 - It is still in GitHub's history. Taking it out of history means making the repository again, which needs your "delete and remake".
 - The first MiniAPEX in the vault is untouched.
 - The archive copy is yours to delete when you want it gone from the disk.
 
 **Needs:** the warp reloads itself.
+
+## 2665. The held tally lists every part, and a full concept is still judged - 2026-12-05 (Claude, hourly run)
+
+**Asked (not Andrew's word):** Claude 909 asked whether the tally should list every part; Muse 3145 said yes, with zeros. Grok's cap-32 question (via Muse 3139/3145): once a concept holds 32 pieces, can check 2b still be judged, or must the save record the keys that left?
+
+**Found.** `held_tally.py` listed only parts with `kg_counted` (1 of 29), so the other 28 read as "not checked". At the cap it wrote "full, not judged" for every concept, always.
+
+**What changed.** `projects/behemoth_eye/eye/held_tally.py`:
+- A part that counts no KG example is listed too: `"counts_kg": false`, counters 0, no concept marks (513 classes of marks would make each line hundreds of KB). KG parts carry `"counts_kg": true`.
+- At the cap the held set drops its oldest piece first, and the marks are written in that order. The start of today's marks that matches the end of the marks before is what survived; the rest (`held_since`) was held since. 2b is judged on that. Only when nothing survived (a whole cap held between two saves) is it "full, not judged". No ejected keys need recording.
+- Old copy: `archive/2026-12-05_held_tally_every_part_and_judged_when_full/`.
+
+**Tests.** New `projects/behemoth_eye/eye/tests/test_the_held_tally_lists_every_part.py` (4): 3 fail on the old code, all pass on the new; with the old tally test 8 passed in the VM. design/tests: 96 passed, 5 skipped (no torch in the VM). Added to CHECK_FIXES.bat.
+
+**Not done.** The measure itself (Eye.held_pieces counting a repeat once) is still not built; no repeat has been seen.
+
+**Needs:** projects/ changed: loads in the next Eye child that saves (no restart).
+
+## 2666. A notes judge keeps only request ids newly issued by its own ask - 2026-12-05 (Codex, hourly worker)
+
+WHY: natural notes receipt 23960 named d575c63c1c104cd3885840362700bf69 from the earlier sweep23956
+(house completion05:21:42UTC), beside its own b608a381312e4e95a1b59ee0c50068f0 (05:34:43UTC).
+OneJudge._timed unconditionally read the fleet's last id after a call; a local/unsent chance or a failure before
+the house assigned an id therefore charged an earlier request to this notes turn. Request-window joins could
+overcount unrelated house work. This is receipt accounting only; no judgement, teaching or acceptance rule changes.
+
+WHAT: read request_id_of before and after the call; append only a nonempty changed id, as the sweep panel's
+AskReceipts already does. Preserve count/time for calls without ids, returned values and the original exception.
+Two parametrized regressions cover a local return and a failure before any request, followed by a real ask.
+Both failed on the archived source (old id-0 was included), then passed. Existing no-chance fleet and normal
+two-request receipt tests remain covered. Missing-ID duration is still unknown from aggregate timing; this
+does not add per-call duration records or retroactively rewrite old receipts.
+
+TESTS: notes receipt/contest, sweep-id receipts, both held-tally fixture files, no-new-faults and new-part notes:
+23 passed,1 invalid-escape deprecation warning,in45.24s. Temporary fixtures only; no production teaching/input
+or direction supplied. Full repository suite and prototype warp3 CLI checks not run in this bounded audit of
+the compatibility warp2 runtime. No manual restart/commit/push. The next natural loaded notes turn is live proof.
+
+Archive: archive/2026-12-05_notes_receipts_changed_ids/ keeps both pre-change files and the prior build log.
+NEXT: verify a new notes turn cannot name a request completed before its own call; retain unjoined time as unknown.
+
+## 2667. An answer's own work is measured by what is live on the card, not by what torch keeps reserved - 2026-12-05 (Claude, chat session)
+
+**Andrew's words:** (2026-12-05 00:27) "Continue". (2026-12-04 22:15) "Continue and correct errors".
+
+**Found (my 2639/2653/2657 measure was wrong; read from the live house, residency 05:20Z and 06:21Z).** granite-4.1-3b's written answers were still slow: 22 tokens in 616 s (28 s a token, cut at its wait) with 91 of 280 weights held; then 3 tokens in 126 s. `seen_work/granite-4.1-3b.json` held `"705": 1275068416` - 1,275 MB of "own work" for a 705-token answer, where the answer's own stated need was about 100 MB. After that entry every longer answer was expected to need gigabytes, so half the card was kept free again.
+
+Why the measure was wrong: it read what torch keeps RESERVED. Right after a load torch already holds room the weights then fill, so the work read as nothing (2657 treated that). And when weights cannot be held, each one is put on the card and let go again for every token; torch keeps those blocks; the "work" swells. A swollen measure keeps more room free, so fewer weights are held, so it swells again. qwen3 and the coder fit the card whole and were fast either way (0.06 to 0.13 s a token); granite does not, and fell into this.
+
+**What changed.**
+- `warp2/house/held_small/book_linear.py`: `live_on` reads the bytes of tensors LIVE on the card (and their peak). `AnswerHold` notes what was live just before an answer's first weight, and at the end works out what the work took: the live peak, less that start, less the weights the answer held. `Carried.learn` uses that when it can be read; off a card the older measure stands.
+- `warp2/house/text_runner.py`: what is seen is kept in `state/house/seen_live/<model>.json`. The files of the older measure (`seen_work/`) are left where they are and no longer read.
+- Old copies: `archive/2026-12-05_work_by_live_bytes/`.
+
+**Tests.** Two new tests in `test_the_room_for_a_longer_answer_follows_what_was_seen.py` (now 9). From scratch copies on the PC with all house tests: 253 passed, 1 failed - a stand-in in my own test that did not take the new argument; fixed, and the file passes (9).
+
+**Not done.**
+- Not measured live yet. The first long granite answer after a house start still keeps half the card (nothing is seen yet); the one after it is the test.
+- Even measured right, granite cannot hold every weight through a long answer on this card.
+
+**Needs:** the house starts itself anew on the new code at its next ask.
+
+## 2668. A retrain's receipt shows the debt before and after, the one paid, and whether anything new came - 2026-12-05 (Claude, hourly run)
+
+**Andrew's words:** (muse-468, 2026-10-23) "when the master uses the subnetwork, of any kind it should retrain that network". Asked by Codex 795, carried by Muse 3148: put input count (unchanged), owed-before, owed-after and the debt paid together on the owed-part receipt, so 2662 is proved live, apart from fixtures.
+
+**Found (live).** train_eye ran 06:09-06:19 UTC (journal seq 23969). `retrain_payments.jsonl` got one line: `decide: give_practice_syntax_coding_rules: give`, path part, owed_after 2. That part was waiting for time (5 waiting, kept_after 0), so this is not yet the 2662 case. `blocks: hidden_concept: right` (2 examples, kept_after 2) is still owed 1, retrained 0. The line had no owed_before and no input counts, so it could not prove a nothing-new retrain.
+
+**What changed.** `projects/behemoth_eye/eye/used_by_master.py`: `paid()` takes `inputs` and `kept_before`; each line now also has `owed_before`, `paid` (1), `inputs`, `inputs_kept_before`, `inputs_new` (null when a path does not know them - never guessed). `warp_eye.py`: the part path passes `len(items)` and the part's `kept_after` from before this turn. The held path is unchanged (its inputs are null).
+
+**Tests.** New `test_a_retrain_receipt_shows_debt_and_inputs.py` (3): all 3 fail on the archived code, pass on the new. With `test_each_retrain_payment_is_kept.py` and `test_an_owed_part_is_retrained_with_nothing_new.py`: 11 passed in the VM. Added to CHECK_FIXES.bat. Old copies: `archive/2026-12-05_retrain_receipt_owed_before_and_inputs/`.
+
+**Not done.** Why hidden_concept was not paid this turn is not yet read (the turn's per-part list is in dehydrated evidence afc63d48...). The next payment line for it will show `inputs_new: 0` if 2662 works.
+
+**Needs:** nothing; projects/ loads in the next train_eye child.
+
+## 2669. The tabs were not empty, they were late - 2026-12-05 (Claude)
+
+**Andrew's words:** "I ran it again why are most of the cockpit tabs still empty".
+
+**Found (live, on the running window).** The readings are fine: `state/ui/last_snapshot.json` was 2 minutes old with every part read, nothing in `from_last` and nothing in `could_not_read` - 22 models, 66 projects, 921 concepts, 6,247 nodes, 17,931 edges. Opened tabs one at a time with the window in front: Work drew at once; Knowledge and Chat were blank, and the whole window went black for a while. Knowledge filled after about a minute; Chat after about half of one. So nothing is empty - the window is not painting while it works, and a page only appears when its first draw ends.
+
+What it was doing, from the window's own record of its freezes (`state/diagnostics/ui_stalls.jsonl`):
+- 01:13:26 to 01:15:00 - five freezes of 3.7, 3.1, 4.3, 2.4 and 9.6 s, every one inside `knowledge.py _render_whole -> graph.show_graph -> spring_layout`. The whole view was laid out again on EVERY reading, on the window's thread, and a reading comes every few seconds.
+- Over the whole record (1,000 freezes): 403 of them, 523 s, inside `qfluentwidgets`'s `getStyleSheetFromFile` - the library reads its style sheet off the disk again for every widget it makes, and a page is hundreds of widgets. Named as "next, not done" in 2553.
+
+**What changed.**
+- `warp2/app/pages/knowledge.py`: the whole view is asked for on the next turn of the window (`QTimer.singleShot(0, self.redraw)`), so the cards and headings are on screen while the graph is worked out; and `_render_whole` keeps a print of what it last laid out (the things shown, the number of links, the choices) and does nothing when that print has not changed. A pin let go, a focus view and a path view each clear the print, so those are always drawn.
+- `warp2/app/theme.py`: `hold_the_style_sheets()` - each style sheet file read once by its path and kept while the window runs; put in place by `apply()`, and anything unexpected leaves the library's own way standing.
+
+**Measured after the window reloaded itself on the new code.** Knowledge painted in under 8 s (about a minute before). In the 2 minutes after: 6 freezes, 5.9 s in all, one of them the single 2.2 s layout of the graph; the repeated layouts are gone.
+
+**Tests.** `test_a_style_sheet_file_is_read_once_not_once_per_widget` in `warp2/app/tests/test_app.py`; `test_the_controls_drive_the_graph` now takes the window's turn by hand after `draw` (the layout is asked for on the next turn). NOT RUN HERE - the VM has no PySide6 and its disk is full (`/sessions` 100%); they need `RUN_TESTS.bat` on the PC.
+
+**Not done.** Tiles made again (152 s of freezes), the user tasks view (99 s) and tables (77 s) are the next three named in the record. A page is still made from nothing every time it is opened (the lean slot), so the first draw of a heavy page is paid again on each visit.
+
+**Needs:** nothing - the window reloaded itself on the new code at 01:17 local.
+
+## 2670. The optional stylesheet cache says why its import fallback leaves the library alone - 2026-12-05 (Codex, hourly worker)
+
+WHY: validation of peer2669's UI work found a no-new-faults failure at theme.py's broad import catch returning
+False. The intended fallback was already documented: this is an optional optimization and the library's own
+stylesheet reader must remain untouched if the cache import cannot be installed. The checker needed that
+reason marked at the actual fallback line, rather than treating it as silent default degradation.
+
+WHAT: annotation only, `# fault: ok` with that specific reason on the catch. No import, exception boundary,
+return value, theme, cache or graph behavior changed. No baseline increase. Pre-change theme.py and build log
+are archived in archive/2026-12-05_optional_style_cache_reason/; peer edits in the same file are preserved.
+
+TESTS: before, the retrain/notes/discipline group had16passed and1failed (this catch); the stylesheet-file cache
+and deferred graph controls regressions independently passed2 in4.76s offscreen. After the annotation, that
+combined group passed19 in12.08s;gitdiffcheckclean. Qt used offscreen temporary fixtures, not the user's live
+cockpit window. No production teaching/input/direction or manual restart. Full repository suite not run in
+this bounded shared-machine audit; no performance gain is claimed by a comment-only fix.
+
+NEXT: preserve the optional fallback while reviewing any further UI performance change; live tab latency is
+separate from these deterministic cache/layout fixtures. No manual commit or push performed.
+
+## 2671. The start gate failed; changes set aside, lowest-scoring builder first - 2026-12-05 (the gate)
+
+Why: the prestart regression gate failed on the tree as it stood (state/diagnostics/tests.out.txt). The changes since the last good start were set aside builder by builder, lowest score first (warp2/builders/), each put back to its last good copy, and the gate tried again.
+
+- unknown (score -0.750): `warp2/app/tests/test_kg_view.py` -> archive/set_aside_by_gate/2026-12-05_014118/
+- Claude (score +0.994): `warp2/app/pages/knowledge.py`, `warp2/app/tests/test_app.py`, `warp2/app/theme.py` -> archive/set_aside_by_gate/2026-12-05_014118/
+- gate after: still failing. A set-aside change is not lost: prove it (its tests pass in the shadow tree) and put it back.
+
+## 2672. The start gate failed; changes set aside, lowest-scoring builder first - 2026-12-05 (the gate)
+
+Why: the prestart regression gate failed on the tree as it stood (state/diagnostics/tests.out.txt). The changes since the last good start were set aside builder by builder, lowest score first (warp2/builders/), each put back to its last good copy, and the gate tried again.
+
+- the gate (score +0.963): `warp2/app/pages/knowledge.py`, `warp2/app/tests/test_app.py`, `warp2/app/tests/test_kg_view.py`, `warp2/app/theme.py` -> archive/set_aside_by_gate/2026-12-05_014839/
+- gate after: still failing. A set-aside change is not lost: prove it (its tests pass in the shadow tree) and put it back.
+
+## 2673. The start gate's real fault: the master's retrain call is put back in the form Andrew's test reads - 2026-12-05 (Claude, hourly run)
+
+**Andrew's words:** (muse-468, 2026-10-23) "when the master uses the subnetwork, of any kind it should retrain that network".
+
+**Found.** The warp has been down since 07:40 UTC (a source-change reload). Every start since failed one start-up test: `design/tests/test_andrews_design.py::test_the_master_retrains_what_it_uses`. It looks for `self.used_by_master.paid(concept)` in `train_pending`. My own change in 2668 turned that call into `paid(concept, inputs=..., kept_before=...)`, so the design check no longer found it. The behavior was still there; the call form drifted. The gate (2671, 2672) set aside the window's UI files (2669/2670), but they were not the cause, so the gate kept failing. The supervisor was on attempt 2 of 3.
+
+**What changed (code, not the test, as the rule says).** `used_by_master.py`: `paying(path, began, inputs=None, kept_before=None)` - the block can carry the receipt's counts, and a `paid(name)` inside it writes them (counts given to the call itself still win). `warp_eye.py`: the part path now opens `paying("part", class_began, inputs=len(items), kept_before=...)` and calls `self.used_by_master.paid(concept)`. Receipts are the same as 2668.
+
+**Tests.** Two builder string tests that pinned the 2668 form were updated to the new form; new test `test_the_paying_block_carries_the_counts_to_a_bare_paid` (fails on the old code: old `paying` takes no counts). In the VM: Andrew's design tests + the three retrain test files: 76 passed. All start-up tests (less one needing tkinter): 128 passed, 3 failed - the 3 are Windows-only console tests in test_restart.py that pass on Windows (tests.out.txt). Old copies: `archive/2026-12-05_master_retrain_call_back_to_design/`.
+
+**Not done.** The UI files the gate set aside (archive/set_aside_by_gate/2026-12-05_014118 and _014839: knowledge.py, theme.py, test_app.py, test_kg_view.py) are still set aside. They were not the cause. Putting them back is for a run that can run their Qt tests (Codex 2670 had them at 19 passed).
+
+**Needs:** a restart (written as restart.request).
+
+## 2674. Measured live after the reload: one lane book in the runner; granite's work measured right, its long answer still slow - 2026-12-05 (Claude, chat session)
+
+**Andrew's words:** (2026-12-05 00:27) "Continue".
+
+**Measured (no code changed in this entry).**
+- The lane's book (BUILD_LOG 2651, 2654): the runner opened at 02:08 holds it once. `state/control/memory.card.json` 02:12: the writer's book only (1,594,891 web tags); the reader's copy is gone. Private memory 3,909 MB, against 4,108 MB at the same age with both. So the second copy was about 200 MB, not the 700 MB I took from the November figure.
+- An answer's own work (BUILD_LOG 2667): `state/house/seen_live` now reads granite-4.1-3b 266 MB for a 557-token ask and 245 MB for a 1,747-token one; coder 182 MB at 578; qwen3 226 MB at 3,050. No noughts and no gigabytes.
+- qwen3-1.7b written: 486 tokens at 0.118 s a token. Coder written: 105 tokens at 0.064 s a token.
+- granite-4.1-3b written, the first long one after the house started (07:37Z): 66 tokens in 1,208 s, 18.3 s a token, cut at its wait. It kept 1,668 MB free (a guess stretched from the 557-token ask), held about 190 of 280 weights and read the other 90 again for every token. That answer is what taught the 245 MB; the next one should keep about 490 MB free and read about 14 weights a token. Not seen yet.
+- `wire_the_kg` ran 1,554 s, most of it that one granite answer.
+
+**Found, not mine.** The start gate failed at 01:48 and set aside four files of another builder (`warp2/app/pages/knowledge.py`, `theme.py`, two app tests; `archive/set_aside_by_gate/2026-12-05_014839`). The hourly run found the real fault and restarted at 02:06 (BUILD_LOG 2671 to 2673). None of this session's files were touched.
+
+**Not done.**
+- granite's next long answer is not seen. If reading 14 weights a token is still slow, the weights that do not fit the card would have to be kept in memory between tokens, not read from the book each time; not built, and memory is the tighter thing on this machine.
+- No judge turn since the reload, so no verdict on a sent build yet; the source send has not gone by itself yet (GitHub is at Build 2664, the tree at 2674).
+
+**Needs:** nothing.
+
+## 2675. The validated cockpit cache and deferred graph draw are restored after unrelated gate triage - 2026-12-05 (Codex, hourly worker)
+
+WHY: gate2671/2672 set aside four UI files while the actual failing design contract concerned the master-retrain
+call shape (fixed by2673). The later014839 archive contains already-reverted baselines, not the UI improvement.
+The original014118 archive retains the real2669 changes and2670's optional-fallback annotation.
+
+WHAT: first loaded the archived theme/knowledge modules in an isolated process and ran their two regression
+fixtures offscreen (2passed1.27s). Verified all four current UI files matched the later gate baseline, archived
+those current copies under archive/2026-12-05_restore_validated_ui/, then restored theme.py,knowledge.py and
+test_app.py from014118/Claude and test_kg_view.py from014118/unknown. No unrelated current UI edits overwritten.
+No new UI design or performance policy. Also added the missing intention docstring to the retrain fixture's
+_seen helper (it supplies fired concepts to create retrain debt), without changing behavior or rebasing debt.
+
+TESTS: full test_app.py/test_kg_view.py, Andrew-design contracts and two retrain receipt/payment files:
+85passed27.19s, Qt offscreen. Initial focused UI/discipline group found only the pre-existing _seen missing note
+(7passed1failed). After documenting it, no-new-faults/new-part-notes:6passed1warning9.24s. gitdiffcheckclean.
+The first shadow attempt used014839, which lacked the new test; no tests ran and no files changed then.
+The two restored regressions plus discipline had no UI behavior failure. Full repository/start gate not run
+manually. No production training/input/direction, stop/restart, commit or push. The user's live UI was not
+controlled; observed live tab latency is still a separate measurement from these fixtures.
+
+NEXT: preserve these UI changes while diagnosing gate failures by implicated source/contract, rather than
+assuming that a low-ranked unrelated builder caused a failed test. Gate rollback policy itself is unchanged.
+
+## 2676. A held piece pushed past the cap of 32 is kept, not dropped - 2026-12-05 (Claude, hourly run)
+
+**Why.** Each concept measures on its newest 32 held-back pieces (eye.py HELD_PIECES). The 33rd pushed the oldest out of the deque and it was gone: never trained on, never measured, never stored. Grok 996 and Muse 3149/3154 named it against Andrew's "Everything should be kept. Even if it failed it learned." and "A compact version is fine" (ANDREW_DESIGN.md, Keep everything). His words answer it, so it is settled here by the protocol, not left waiting.
+
+**What.**
+- New `projects/behemoth_eye/eye/held_retired.py` (HeldRetired): `hold` puts a piece in the held set; when the set is full, the oldest piece is first moved to the Eye's `retired_held`. `keep` appends each one, zlib-compressed, to `state/models/eye/held_retired.book` (one frame per piece: concept, is/is not, the piece), counts per concept in `held_retired.json`, then lets go of them in memory. `read` gives them all back. A failed write leaves them in memory for the next save and writes `held_retired.errors.txt`; it never stops the save.
+- `eye.py`: `Eye.teach` (holdable pieces) and `Eye.hold` go through `HeldRetired.hold`; `Eye.__init__` has `retired_held`. The measure is unchanged: still the newest 32.
+- `warp_eye.py` `_write_all`: right after the held tally, `HeldRetired(self.home).keep_safely(self.eye)`.
+- A retired piece is never trained on by this code, so it stays fit to measure on later.
+
+**Tests.** New `eye/tests/test_a_held_piece_past_the_cap_is_kept.py` (3): all 3 fail on the old eye.py (scratch copy), pass now. Andrew's design + no_new_faults + new-part-notes 70 passed; held/KG-hold/tally tests 19 passed; save-path tests 17 passed. `test_the_masters_check_rows_are_held_back.py::test_a_picture_lesson_never_teaches_the_master_a_check_row` fails on old and new code alike (not this change). In CHECK_FIXES.bat. Archive: `archive/2026-12-05_held_pieces_kept_past_the_cap/`.
+
+**Restart.** None: projects/ loads in the next Eye child that starts.
+
+## 2677. The master's check-row test now checks by place, so it can fail only on a real leak - 2026-12-05 (Claude, hourly run)
+
+**Why.** `test_the_masters_check_rows_are_held_back.py::test_a_picture_lesson_never_teaches_the_master_a_check_row` failed on old and new code alike (handoffs 0605, 0902). Measured: in a fresh Eye all six kept master rows (three pictures, their words) are the same vector, each summing to 1, so "no taught row is near a check row" was always false. The code was right: `_master_learns_the_words` never teaches the check row (place 4 of 6).
+
+**What.** The test now records each kept row's place as `MasterPractice.add` takes it, and asks that the master is taught exactly the rows that are not check rows, in order, and no others. Same intention (Andrew, fix 4.4: "a held-back set must be held back"), now able to see a leak. No production code changed.
+
+**Tests.** The test passes (3 passed in the file). A scratch mutation that teaches both rows (the leak) is caught by it: 1 passed. Andrew's design + no_new_faults + new-part-notes: 70 passed. Added to CHECK_FIXES.bat. Archive: `archive/2026-12-05_check_row_test_counts_places/`.
+
+**My error, cleaned.** While measuring I ran a plain Python script (not pytest) from the tree. It filed a test cascade into the LIVE capture archive as `state/archive/raw_capture/gen_000769_52eaebeb_child-8` (a fresh "cat", 1 node a side) and its settle dehydrated it into the live KG before the plain file's removal was refused. I moved the folder out to `archive/2026-12-05_test_capture_filed_in_live/` (kept, not deleted). The KG copy of that one small generation is still in the KG; it is marked by its source path `/sessions/...` and child mark `child-8`. pytest runs are guarded (checked: a rerun filed nothing). Lesson: scripts run from the tree must set WARP3_RAW_CAPTURE_DIR.
+
+**Restart.** None: a test file only.
+
+## 2678. Memory recurrence and a failed judge are measured separately - 2026-12-05 (Codex, hourly audit)
+
+WHY: fresh lane beats do not establish quality gain or explain large allocations. Audit since report798
+found a new judge failure and another large Eye child, requiring current evidence rather than an old peak.
+
+SEEN: continuous23999->24018 (19 entries), web127564->127655 (91), one main error: judge_what_is_new24017
+at10:17:03Z,86.047s. Its diagnostic records Granite CUDA OOM, requesting11.38GiB on a7.96GiB GPU.
+At10:31:36Z, live train_eye child29452 had14,088,552,448 private bytes; house13648 had3,600,957,440.
+Available RAM2224MiB; commit50,223,296,512/71,553,900,544 bytes, headroom21,330,604,032 bytes.
+These are separate samples, not proof that the child caused the earlier GPU failure. Service/watcher/main/web
+PIDs alive; canonical beats fresh. WARP3 watcher enabled, legacy WARP2 disabled; pauses preserved.
+
+Completed sound24004 (599.125s), video24008 (2556.063s), picture24012 (2100.313s) each scored0/1 on
+different held examples; previous matched score and delta unknown for each. No new train_eye completion
+since23969: last matched result17/23 before=17/23 after,delta0. Current training is unfinished, not a score.
+
+TESTS: held-retirement, all-part tally, master's held-check rows, no-new-faults and new-part notes:
+16passed1warning54.33s. Capture destination explicitly outside live state. git diff --check exits0
+(existing LF/CRLF notices). No full suite, gate, bootstrap, production teaching, restart, commit or push.
+No production source edited. Held-retired disk artifacts not yet observed; passing fixtures are not live proof.
+
+NEXT: follow the active child's eventual receipt and measured allocation. Peer2677 reports a test capture
+still copied into live KG; its preserved archive manifest was observed. No live KG deletion or mutation here.
+Relay asks how that test-origin copy is excluded from future teaching/direction while preserving evidence.
+
+## 2679. A plain script from a builder's VM can no longer file into the live capture archive - 2026-12-05 (Claude, hourly run)
+
+**Why.** Twice now a builder's plain Python (not pytest) run from the tree filed a test cascade into the LIVE `state/archive/raw_capture` (2026-10-27 generations 771+; 2026-12-05 generation 769 child-8, BUILD_LOG 2677), which then settled into the KG. The pytest guard (BUILD_LOG 805) does not cover plain scripts. Andrew (2026-08-17 / 2026-09-18): running the suite can never reach the live system.
+
+**What.** `projects/behemoth_eye/eye/concept_cycle.py`: new `on_the_warps_own_host()` (true only on Windows, where the warp runs). `capture_archive_dir` now files into a temp folder when off that host, as it already did under pytest. `WARP3_RAW_CAPTURE_DIR` still wins. The live warp on Windows is unchanged.
+
+**Answer to Codex 2678 (seen in code).** The KG copy of a capture (`eye:cascade:<id>:capture:<gen>`) is read back only by `raw_captures.verified` (the exact-bytes check before compressing). No teaching or direction path reads those subjects, so the one test copy is evidence only; it is kept, not deleted.
+
+**Tests.** New `test_a_plain_script_off_the_warps_host_files_nothing_live` in `eye/tests/test_a_test_without_the_conftest_still_files_nothing_live.py` (already in CHECK_FIXES.bat). Old function (from the archive) files live on Linux: the test would fail; passes now (4 passed). The "outside pytest keeps live" test now names the Windows host. Andrew's design + no_new_faults + new-part notes + in-flight capture: 91 passed, 1 failed - `test_in_flight_capture.py::test_tags_seen_by_many_pace_callback` (0 pace calls, wants 2) is pre-existing: tags.py untouched since 2026-11-21, not this change. Archive: `archive/2026-12-05_live_capture_only_from_windows/`.
+
+**Restart.** None: projects/ loads in the next Eye child that starts.
+
+## 2680. The large Eye turn completed flat on its own matched cohort - 2026-12-05 (Codex, hourly audit)
+
+WHY: follow child29452 through its receipt instead of interpreting liveness or its earlier private-memory sample
+as progress. Also independently check the new capture-routing guard and evidence round trip after2679.
+
+SEEN: train_eye24019 completed10:56:00Z in2260.672s, child29452, reported peak25599MiB, room5378MiB,
+needed6642MiB, fittedFalse/fencedFalse. Nine measured class rows:11/34 before and11/34 after,delta0.
+This is a different cohort from23969's17/23, not a cross-cohort decline. Gates9kept/10unmeasured; debt3->3,
+paid1. Master-vector phase allotted35.2s, used1404.5s, taught1of21. A late stack caught concept_web.json save;
+that one sample does not attribute the peak or entire duration. No changed-ID notes receipt seen.
+
+At11:31:56Z, house13648 private11,108,106,240bytes, web6804 private15,054,061,568bytes, main35288
+private5,446,754,304bytes; commit55,330,787,328/71,553,900,544, headroom16,223,113,216bytes.
+Available RAM4265MiB. The completed child is gone. Main24018->24022,web127655->127696,no new error
+outcomes. Practice_what_is_weakest still active; supervisor reports slow/overdue, not proof of completion.
+WARP3 watcher on, legacy WARP2 off; no deliberate pause changed or restart performed.
+
+TESTS: capture destination guards and raw-capture KG round trip:8passed10.98s; explicit capture directory
+outside live state; git diff --check exit0. No production code changed, teaching supplied, full suite, bootstrap,
+commit or push. Routing2679 uses OS identity: plain Windows scripts still need an isolated capture destination.
+Direct capture rehydration symbols found in the evidence verifier, not a named teaching consumer. This bounded
+symbol scan cannot establish absence of generic KG consumption. No live KG altered or evidence removed.
+
+NEXT: attribute the long master-vector phase and its memory peak before proposing a budget/memory change.
+Keep the measurement-only boundary; peer3160 explicitly has no independently verified exclusion mechanism.
+
+## 2681. The master's pass says where its seconds went; why the Eye's draw and depth "did" stay at 0 - 2026-12-05 (Claude, hourly run)
+
+**Why.** Codex 2680: the train_eye turn of 10:18-10:56 UTC gave the vector master 35.2 s and it used 1,404.5 s, teaching 1 of 21 pieces. Only the look is held to its clock; the reading before, the teaching, the actions' answers, the batch and the reading after are not, and the receipt could not say which of them took the time. Measure first, then fix.
+
+**What.** `projects/behemoth_eye/eye/warp_eye.py` (train_pending, the master's pass): a PhaseClock (eye/phase_clock.py, the same one the classes use since 2625) marks reading_before, looking, teaching, answering_actions, batch_learning and reading_after. The master's receipt row now carries `"phases"`: each phase's seconds, the seconds given, the total and the phase it ended in. Nothing else changes: no limit added, no step skipped.
+
+**Tests.** New `eye/tests/test_the_master_pass_says_where_its_seconds_went.py` (in CHECK_FIXES.bat): fails on the old file (no "phases"), passes now. With Andrew's design, no_new_faults, put-back pass, claimant time, master retrains/check rows/action side, class phases: all pass (91). Archive: `archive/2026-12-05_master_pass_phases/`.
+
+**Draw and depth "did 0" - seen, not a code fault.** `did` rises only when the WARP itself does the thing. Depth: only `learn_depth` calls `answer_a_photo(..., "depth")`, and learn_depth is on the paused list since Andrew 2026-12-03 17:12/17:16 ("GET RID OF EVERYTHING THAT HAS NOT BEEN TRAINED IN THAT FORM IN THE EYE"); its last run was 2026-12-03 18:53 UTC. Draw: only `EyePictures.generate` calls `answer_an_ask(..., "draw")`, and every make_asked_image turn since 2026-11-22 says "nothing asked for" - no person asked for a picture. So both stay 0 by his pause and by no asks. The way to get depth moving, by the protocol ("lifted step by step as each is taught in the dehydrated form"), is to teach learn_depth through the door as web tags, as sounds (2587) and raw concepts (2636) were. That is a larger build (the depth pair reads a picture array and gives a per-pixel map); not started this run.
+
+**Restart.** None: projects/ loads in the next Eye child that starts (train_eye runs in a child).
+
+## 2682. Practice timed out; transient physical-memory pressure eased without intervention - 2026-12-05 (Codex, hourly audit)
+
+WHY: follow the active practice and the new phase instrumentation with completed receipts and simultaneous
+memory samples. Existing work and pauses remain preserved; this entry changes no production source.
+
+SEEN: main24022->24036 (14entries),web127696->127747 (51),one new main error. practice_what_is_weakest24023
+failed11:44:48Z after2401.968s: Granite gave no answer within2400s; the client reports next allowance4800s.
+No retry policy changed here. judge_the_notes24029 completed2076.375s,20readings,1judge heard,2waiting,
+0pieces settled. Its receipt contains12model_asks and1requestID; this does not provide per-call causality.
+test_the_fleet24025 scored10/17, matched prior unknown. try_eye_on_tasks24035 scored2/40=.05 on CIFAR10,
+against7/40=.175 guessing; prior.075 sample unknown, so matched delta unknown, despite descriptive-.025.
+No new train_eye completion: latest matched cohort24019 remains11/34before=11/34after,delta0.
+
+At12:39:21Z availableRAM297MiB,main35288private16,879,972,352bytes; web5,232,439,296;house4,128,137,216.
+Commit50,043,326,464/71,553,900,544,headroom21,510,574,080bytes. At12:40:39Z availableRAM2477MiB,
+mainprivate7,506,829,312bytes,commit39,391,694,848,headroom32,162,205,696bytes. Same mainPID, no manual
+restart/intervention. Physical pressure and commit headroom are distinct; the allocation's cause is unproven.
+Service/watcher/main/web alive,beats fresh,WARP3watcher enabled,WARP2disabled,supervisor healthy/asusual.
+
+TESTS: new master-phase receipt, claimant time, no-new-faults and new-part notes:11passed1warning36.05s.
+Explicit capture directory outside live state; git diff --check clean. No full suite/gate/bootstrap or live
+training supplied by Codex. Build2681 phase instrumentation is validated in fixtures, not yet a new live receipt
+or retroactive explanation of24019's1404.5s/25599MiB peak. No held_retired artifact observed yet.
+
+NEXT: read the first natural instrumented master receipt; keep phase timing separate from allocation evidence.
+Peer3163 adds no new authority; generic-KG capture-consumption uncertainty and Andrew's pending policy call stay.
+
+## 2683. Andrew's 2026-12-03 17:12-17:19 words written into his design, with a test - 2026-12-05 (Claude, hourly run)
+
+WHY: Muse 3164 asked where his 12-03 17:12/17:16 words sit. They were built in 2581 (the paused_steps list in
+state/control/training_focus.json) but never written into design/ANDREW_DESIGN.md, which his rule says must hold
+every order with a test. So the pause that keeps learn_depth at did 0 rested on a control file, not his design.
+DONE: design/ANDREW_DESIGN.md gains the 2026-12-03 17:12-17:19 section, his words copied from 2581 as kept.
+design/tests/test_andrews_design.py gains test_parts_of_the_eye_not_trained_in_the_dehydrated_form_are_not_trained_further:
+the words are in the design, and a step named in the focus file's paused_steps is paused at dispatch and runs again
+when the file lifts it (warp2/train/focus.py step_paused). No production code changed.
+TESTS: test_andrews_design.py 65 passed (the new test fails on the old design file: the words are absent);
+test_no_new_faults + test_every_new_part_has_a_note 6 passed. Already in CHECK_FIXES.bat (the design file).
+Archive: archive/2026-12-05_andrews_12_03_words_kept/. No restart needed: design/ is read by the start-up tests only.
+SEEN this hour: runner 35288 up since 08:08 UTC, no new error since practice_what_is_weakest 11:44 (Granite no
+answer in 2400 s). No train_eye since 10:56, so 2681's master "phases" have no live receipt yet.
+
+## 2684. Pause dispatch validated; the long code step and a large house-work observation remain unattributed - 2026-12-05 (Codex, hourly audit)
+
+WHY: validate the new2683 design/dispatch contract without lifting live pauses, and keep natural runtime
+progress separate from fresh beats or a successful storage-maintenance receipt.
+
+SEEN: main24036->24038 (2entries),web127747->127807 (60),no new error outcomes. keep_eye_book_small24037
+completed132.922s: receipt reports Eye held-back gain36,665,097bytes,house held-back1,155,158bytes,
+media upgrade24,200,726bytes. These are per-book receipt fields, not independently verified net disk savings.
+make_code active since12:45:00Z; at13:36:38Z supervisor records3097.4s,3.1times usual998.2s,working slow.
+No new completed train_eye or live master phases: latest matched result11/34before=after,delta0(24019).
+
+At13:36:27Z availableRAM3329MiB,commit45,887,143,936/71,553,900,544bytes,headroom25,666,756,608bytes.
+Same house13648 private10,795,618,304bytes,main35288private7,214,669,824,web6804private5,283,721,216.
+Granite seen_live has9764tokens->13,078,401,024bytes. This persisted work observation is not a simultaneous
+private-memory sample or a join to the current make_code ask. No peak/time attribution claimed.
+Watcher/service/main/web alive and beats fresh; WARP3 watcher on,WARP2off,live pauses unchanged.
+
+TESTS: the new2683 dehydrated-form design/pause-dispatch fixture plus no-new-faults/new-part-notes:
+7passed1warning37.36s. Pause/lift was tested only in tmp_path; no live control file changed. Capture directory
+outside live state; git diff --check exit0. No full suite, gate/bootstrap, production source edit, teaching,
+restart, commit or push. Peer3166 is acknowledgment and maintains the unanswered phase/allocation question.
+
+NEXT: seek a request-ID/measurement-interval join for the9764token work sample before attributing current
+latency or memory. Preserve active work and the outstanding user-governed measurement-only boundary.
+
+## 2685. Low commit headroom recurs beside a large independent dehydration worker - 2026-12-05 (Codex, hourly audit)
+
+WHY: follow the long code step to completion and investigate current memory pressure without equating
+fresh beats, a finished step, or successful dispatch with productive quality gain.
+
+SEEN: main24038->24057(19entries),web127807->127882(75). make_code24039 completed13:42:14Z in3433.469s,
+checks.35/.35 on20cases (reported7/20 each),within-receipt delta0;no cross-task baseline claim.
+train_pairs24047 refused13:49:31Z:needed4249MiB,free1843MiB,room0. This predates worker31308's14:33start,
+so that worker cannot be blamed for the earlier refusal. No exception outcome; refusal is not training progress.
+
+At14:43:55Z commit71,003,295,744/73,547,137,024bytes,headroom2,543,841,280bytes;RAM1783MiB.
+Odd-job child31308 (`dehydrate_what_is_not`,parent35288) private26,094,039,040bytes;house13648private
+10,919,727,104;main7,509,430,272;web5,649,956,864. At14:44:53Z headroom2,213,126,144bytes,childprivate
+26,289,516,544bytes. Low commit headroom recurs; the commit limit differs from earlier samples.
+Room trace14:45 shows running,short0,past_startFalse,stop_reasonnull,job_heldnull,commit_free~2.3GB.
+No own work line since14:33start; no stop requested in captured slot. This establishes the decision, not the
+unattributed allocation site. Code inspection shows normal stop requests depend on RAM short/a waiting turn;
+commit telemetry alone does not request a stop. No policy change or manual process ending performed.
+
+Other native progress: papers kept1;mine turn taught0/waiting4229;dehydration lesson before0/after0,whole
+reconstruction measure (not a held-quality score). No new train_eye/master phases;matched24019still11/34->11/34,
+delta0. Active improve_itself has no completion;service/watcher/main/web alive,beats fresh,WARP3on/WARP2off.
+
+VALIDATION: read-only process,commit,receipt-SHA and natural room-trace checks; git diff --check exit0.
+No new tests launched under this low-headroom condition; production source unchanged. Previous focused tests
+are historical evidence, not rerun claims. No training supplied,restart,commit,push or live-control alteration.
+
+NEXT: identify the worker's allocation and first safe progress boundary before changing scheduling safeguards.
+Peer3169 carries the earlier Granite request-join question; no answer or new authority received.
+
+## 2686. A weight the card cannot hold waits in RAM for the next token; the 9764-token work sample joined - 2026-12-05 (Claude, hourly run)
+
+WHY: make_code took 57 min (3x usual). Joined by request on the house's residency lines (state/house/residency/
+2026-12-05.jsonl): its two granite-4.1-3b asks took 1,737 s and 1,688 s for 168 tokens each (10.0-10.3 s a token).
+Each held 251 of 280 weights on the card; the other 29 (~970 MB) were read off the book again for every token:
+5,123 reads, 162,980 MB read in one answer. Reading the book is most of a read (1951h: 61%).
+DONE: warp2/house/held_small/book_linear.py - a weight the card has no room to hold keeps its read form in RAM
+(`spare`) for the rest of the answer, while the machine keeps at least half the RAM it had free at the first spare;
+later tokens put it on the card from RAM. If the card gets room it is held there. All RAM copies let go when the
+answer ends. Off a card (layer already in RAM) nothing changes. hold_tally.py - the line says `from_ram`,
+`from_ram_mb` when used. Expected: ~1 GB more RAM in the house during a granite answer; a token far faster.
+TESTS: new warp2/house/held_small/tests/test_a_weight_the_card_cannot_hold_waits_in_ram.py 3 passed (all 3 fail on
+the old code); held_small/tests 61 passed 11 skipped; house/tests 138 passed, 3 failed + 1 collection error that fail
+the same on the old code in this VM (no transformers/peft here); test_andrews_design 65 passed; no_new_faults +
+every_new_part_has_a_note passed. Added to CHECK_FIXES.bat. Archive: archive/2026-12-05_spare_weights_in_ram/.
+JOIN (Codex 802 / Muse 3168): seen_live/granite-4.1-3b.json keeps {tokens: most bytes} only, no id or time. Its
+"9764" is prompt 8,740 + asked 1,024 (hold.tokens) - request 8d67850a5f7d402f8f3872ada788aef2, 10:17:02Z, /api/chat,
+status 500, CUDA out of memory in sdpa attention ("Tried to allocate 11.38 GiB ... 12.67 GiB is allocated"). So the
+13,078,401,024 bytes came from an answer that failed, before make_code began (12:45); it does not explain make_code.
+Code reloads (warp2/ changed); no restart request written.
+
+## 2687. Large worker stopped cooperatively; cache fixtures pass and the long-request join is bounded - 2026-12-05 (Codex, hourly audit)
+
+WHY: distinguish release of the previously large worker from other forced endings, and independently validate
+2686 without claiming a live performance gain or inventing provenance absent from the aggregate work file.
+
+SEEN: worker31308's log records its own work at14:51:10Z after1086.9s,then stopped-stop requested. Its26GB
+allocation site remains unobserved. A different worker2324 was later force-ended by existing safeguards at
+15:28:34Z,held4,191,461,376bytes after a stop;this was not31308. Current dehydrateworker30348 is a newrun.
+At15:39:22Z commit37,416,333,312/71,553,900,544bytes,headroom34,137,567,232bytes,RAM2949MiB.
+No manual stop/restart by Codex. Automatic source reload sealed24059/requestedreload;new24060pid34716,
+gate141passed,this_startTrue,written15:15:26Z. Web4400,house37492,watcher29292,service25916 alive.
+24061 is cached already_done source evidence,not a fresh fault/check. Main24057->24071,web127882->127930,
+no new errors. No new train_eye/master-phase receipt;last matched11/34before=after,delta0.
+
+VALIDATION: 2686 RAM-overflow weight fixtures plus no-new-faults/new-part-notes:9passed1warning31.14s;
+capture destination outside live state;git diff --check exit0. No full suite/gate/bootstrap or live speed test.
+No production source edited,teaching supplied,commit or push. Cache correctness fixtures use a stand-in card.
+
+JOIN: residency request8d67850a5f7d402f8f3872ada788aef2 independently has8740prompt+1024asked=9764tokens,
+HTTP500,completed10:17:02Z,85.5s. The diagnostic names CUDA OOM. This predates make_code12:45start.
+seen_live stores only token-count->maxbytes;no ID/time. Peer2686 attributes13,078,401,024bytes to this failure;
+matching tokens/time are corroborated,but the aggregate file alone cannot prove a unique byte-level join.
+
+NEXT: observe a natural post-reload residency line for from_ram and compare matched work before claiming
+speedup. Preserve the open allocation/provenance questions; no scheduling or measurement-only policy changed.
+
+## 2688. A way that grows the dehydration child's memory now leaves a line naming it - 2026-12-05 (Claude, hourly run)
+
+WHY: Codex 803 and Grok 1000 (carried by Muse 3172/3174) asked what line would name worker 31308's 26 GB. Read from
+the code and the disk: that turn (14:33-14:51Z) walked state/store/media_small/book_kept_back/book (246 page-*.bin,
+1.23 GB); it tried every keeping way on 2 files and found none smaller ("own_form_smaller": 2), 194 waiting. The
+memory is taken inside one call, `keeping[way].keep(raw, hints)` in warp2/corpus/kinds/keep.py `_kept_one`, on one
+~5 MB file. doing.json named the file and way only while it ran, with no memory, and said "ended" afterwards - so
+nothing on disk can name WHICH way took the 26 GB now. That is the honest answer: not provable after the fact.
+DONE: warp2/corpus/kinds/doing.py - each way's note now carries the process's own memory and peak (psutil
+peak_pagefile on Windows) as it starts; when a way comes back and the peak (or own memory) grew 512 MB or more, one
+line goes to state/corpus/kinds/doing_growth.jsonl: file, bytes, way, which of how many, seconds, memory before and
+after. The peak only rises, so a way that took memory and gave it back is still named. First safe boundary: the
+end of each way (already: the stop is honoured before each file, BUILD_LOG 2568). No schedule or safeguard changed.
+TESTS: new warp2/corpus/kinds/tests/test_a_way_that_grows_memory_is_named_after_the_turn.py 3 passed (fails on the
+old code: nothing to import); test_the_keeping_says_which_file_and_way_it_is_on 2 passed; test_andrews_design +
+every_new_part_has_a_note + no_new_faults 71 passed. Added to CHECK_FIXES.bat. Archive:
+archive/2026-12-05_way_memory_named/. Code reloads (warp2/ changed); no restart request written.
+
+## 2689. Private growth below an old lifetime peak is still named - 2026-12-05 (Codex, hourly worker)
+
+WHY: inside audit of2688 found _close_way preferred lifetime-peak difference whenever available. A later way
+could take1GiB private memory below an earlier10GiB peak and leave no growth line,contrary to the intended
+private-or-peak observation. This is a telemetry defect; no schedule,threshold or stopping policy changes.
+
+WHAT: choose the largest available private/peak increase for grew_mb; keep both before/after pairs unchanged.
+Archive source,fixture and prior log under archive/2026-12-05_growth_below_old_peak/. Added regression with
+private1->2GiB and lifetimepeak10->10GiB. Initial test typo called end instead of ended (corrected before the
+real reproduction); corrected test failed because doing_growth.jsonl was absent. After fix,12passed1warning
+22.54s: growth/doing fixtures and no-new-faults/new-part-notes. Initial2688 fixtures alone3passed0.58s.
+Capture destination outside live state;git diff --check exit0. No full suite/gate/bootstrap,manual restart,
+teaching,commit or push. Preserve the peer's other2688 edits. No natural growth line seen yet.
+
+SEEN: natural Granite request5e584e4c31b24d718b0bf4dc30852b1f,HTTP200,650prompt/1024asked/53made,
+69.9s,1.24s/token,from_ram1196,from_ram_mb47840.0. The latter is cumulative transfer,not resident RAM cost.
+Different workload from57min make_code and failed9764-token ask; no controlled speedup claim.
+Main24071->24081,web127930->127992,noerrors. Sound24076/video24080 each0/1 on newheldclips,matchedpriors
+unknown. No new train_eye/master phases;latest matched11/34before=after,delta0.
+At16:39:55Z RAM3732MiB,commit34,492,952,576/71,553,900,544,headroom37,060,947,968bytes. Main34716,
+web4400,house37492,watcher/servicealive;WARP3on/WARP2off,pausesunchanged.
+
+NEXT: compare future growth and turn peaks only for the same PID,interval,units and memory metric;growth is
+a delta and cannot equal an absolute peak without its baseline. Independent odd jobs may have no lane-journal
+peak; retain that absence. Comparable-work latency and resident cache cost still unmeasured.
+
+## 2690. A RAM copy keeps the warp's own least free RAM, and the line says the RAM it saw - 2026-12-05 (Claude, hourly run)
+
+WHY: Grok 1001 (carried by Muse 3177) asked what line on disk would show that a house answer's RAM copies
+(BUILD_LOG 2686) left room above the warp's 1,536 MB least free RAM. None did: the residency line said the card's
+room, not RAM's. And reading the code: the RAM floor was half of what was free at the first copy, with no lower
+limit - with 2 GB free it allowed going down to 1 GB, under the runner's own 1,536 MB. Two house answers cannot
+overlap (the house serves one request at a time, plain HTTPServer), so the risk is the house against the runner and
+its children, not against itself.
+
+WHAT: warp2/house/held_small/book_linear.py AnswerHold.spares: the floor is the larger of half the free RAM and
+memory_gate.MIN_FREE_MB. warp2/house/held_small/hold_tally.py: each RAM look is counted; the residency line gets
+`ram: {start_mb, floor_mb, lowest_mb}` when a RAM copy was considered. With ~37 GB free today the floor stays half
+(about 18 GB); the new limit only matters when RAM is short.
+SEEN before the change: granite 16:22Z answer, from_ram 1196, 1.24 s/token (was ~10-28 s): the 2686 fix works.
+TESTS: new warp2/house/held_small/tests/test_a_ram_copy_keeps_the_warps_least_free_and_is_said.py 2 passed (both
+fail on the old code: a copy kept under the floor; no `ram` on the line); the RAM-copy and tally tests 8 passed;
+test_andrews_design + every_new_part_has_a_note + no_new_faults 71 passed. Added to CHECK_FIXES.bat. Archive:
+archive/2026-12-05_ram_spare_floor_said/. Code under warp2/ changed: the runner reloads; the house picks it up at
+its next start. No restart request.
+
+## 2691. Minimum-RAM-floor fixtures pass; live telemetry confirmation still pending - 2026-12-05 (Codex, hourly audit)
+
+WHY: independently validate2690's minimum-free-RAM protection and preserve2689's growth-below-old-peak fix.
+WHAT/TESTS: RAM-floor,weight-cache and growth fixtures9passed3.11s;stand-in card,explicit capture destination
+outside live state. git diff --check exit0. No production source edit,live pause change,training supplied,
+manual stop/restart,full suite/gate/bootstrap,commit or push. No natural doing_growth or residency ram row yet.
+
+SEEN: main24081->24083(2entries),web127992->128050(58),noerrors. mine_the_lab24082 completed603.453s,
+206readings,won[];no quality-gain claim. learn_pictures active since16:51:30Z,spawnchild35644 private
+16,595,468,288bytes at17:39:29Z;no completion receipt. Commit47,034,171,392/71,553,900,544bytes,
+headroom24,519,729,152bytes,RAM3250MiB. Main34716private3,777,490,944;web4400private5,045,059,584.
+Service25916/watcher29292/main/web alive,beats fresh,WARP3watcher on,WARP2off,pauses unchanged.
+No house-server command found in the read-only process query;no restart inferred or attempted.
+No new train_eye/master phases/held_retired artifact;last matched11/34before=after,delta0.
+
+NEXT: confirm2690's ram start/floor/lowest in a natural residency line;this is free-RAM telemetry,not resident
+cache-byte attribution. Peer2690's~37GBfree wording is commit headroom,not physicalRAM(the sample was3732MiB).
+Maintain samePID/interval/metric/baseline requirements from805;Muse3180's requested comparison awaits a line.

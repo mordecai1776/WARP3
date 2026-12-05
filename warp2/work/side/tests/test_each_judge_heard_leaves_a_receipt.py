@@ -15,6 +15,8 @@
 """Each judge heard on a piece leaves a receipt: panel seconds, its own asks and their ids, keeping seconds."""
 from __future__ import annotations
 
+import pytest
+
 from warp2.room.store_step_jobs import SharedStandIn
 from warp2.store import notes
 from warp2.store.store import Store
@@ -96,3 +98,30 @@ def test_a_fleet_without_chances_has_none_through_one_judge():
     one = OneJudge(_Plain(), "small")
     assert getattr(one, "chance", None) is None
     assert one.ask("small", "hi") == "ok" and one.receipt()["model_asks"] == 1 and one.receipt()["request_ids"] == []
+
+
+@pytest.mark.parametrize("fails", [False, True])
+def test_an_ask_without_a_new_house_id_never_charges_the_previous_request(fails):
+    """Intention (BUILD_LOG 2666): unsent or failed chances keep their time/count, never an earlier ask's id."""
+    problem = RuntimeError("the chance never reached the house")
+
+    class _NoRequest(_Fleet):
+        """Intention: chance leaves the fleet's old id untouched; the following text ask gets a new id."""
+
+        def chance(self, name, prompt):
+            """Intention: return locally or raise before a house request exists."""
+            if fails:
+                raise problem
+            return 0.5
+
+    one = OneJudge(_NoRequest(), "small")
+    if fails:
+        with pytest.raises(RuntimeError) as caught:
+            one.chance("small", "local chance")
+        assert caught.value is problem
+    else:
+        assert one.chance("small", "local chance") == 0.5
+    assert one.ask("small", "real ask") == "1. 0.9"
+    assert one.receipt()["model_asks"] == 2
+    assert one.receipt()["model_seconds"] >= 0.0
+    assert one.receipt()["request_ids"] == ["id-1"]
