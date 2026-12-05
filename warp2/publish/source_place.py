@@ -72,6 +72,12 @@ class SourcePlace:
         does not know what was last sent (the branch has never been sent from here)."""
         return self._lines("diff", "--name-only", f"origin/{BRANCH}", "HEAD")
 
+    def sent_title(self) -> str:
+        """Intention (BUILD_LOG 2660): the title of the last record sent of the one branch; "" when this folder does
+        not know one."""
+        lines = self._lines("log", "-1", "--format=%s", f"origin/{BRANCH}")
+        return lines[0].strip() if lines else ""
+
     def unsent_addresses(self) -> list:
         """Intention: every address on the records not yet sent - who wrote each and who recorded it."""
         return sorted(set(self._lines("log", f"origin/{BRANCH}..HEAD", "--format=%ae%n%ce") or []))

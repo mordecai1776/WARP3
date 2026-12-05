@@ -60096,3 +60096,32 @@ Also found on the way: memory is why work is not getting done. Odd jobs were sto
 - granite's written answer on the new code is still not seen. A long one cannot hold every weight: its weights are about 5.9 GB of a 6.4 GB card and a 2,600-token answer's own work is about 1 GB, so some weights are read again for every token. Letting weights go only when the card really runs short, not in advance, is not built.
 
 **Needs:** the house starts itself anew on the new code at its next ask.
+
+## 2660. A finished build that has not been sent puts the source send first - 2026-12-04 (Claude, chat session)
+
+**Andrew's words:** (2026-12-04 22:17) "Make sure there is a pipeline to get any new changes to all github things".
+
+**Found (what is there).** Two things on GitHub, each with its own step in the warp:
+- The source, `mordecai1776/WARP3`, branch `work`: `publish_the_source` (`warp2/publish/source_publisher.py`). Every file is checked first (anything that could help someone into a machine, the owner's private words, a private address on a record); clean, it is recorded as one commit named for the build and the one branch is sent. Sent 4 times so far: 12-03 11:36, 12-04 04:08, 12-04 15:51, 12-05 02:04 UTC.
+- The public seed and knowledge, `mordecai1776/Warp`, branch `main` (folder `APEX/warp_public`): `publish_what_is_public`, fed by `share_public_kg` and `grow_warp_seed`. Sent 19 times; last 12-04 19:56 UTC; the folder and GitHub are at the same commit.
+- `main` of the source repository is the fallback Andrew keeps by hand (`source_place.py`); nothing moves it. It is at the commit of 2026-12-02.
+- No other folder under APEX is a git folder (WARP3_SHARE, WARP3_SEED, WARP2, WARP, Stavel).
+
+**The gap.** The source send took its turn about twice a day, so a finished build could sit on this machine for half a day. Tonight's builds 2650 to 2659 were not on GitHub.
+
+**What changed.**
+- `warp2/publish/source_publisher.py`: `newest_build` (the newest entry's number, read from the end of the log) and `build_is_ahead` (newer than the build named on the last record sent).
+- `warp2/publish/source_place.py`: `sent_title`.
+- `warp2/work/side/publish_source.py`: `behind()` - with a finished build waiting, the step is given the next turn that is not training (the turns' own rule for a step that is behind).
+- Old copies: `archive/2026-12-04_a_finished_build_is_sent_soon/`.
+
+**Done by hand tonight.** I ran one turn of the same publisher (`state/diagnostics/kg35/send_now.py`): 27 files checked, nothing held back, sent. GitHub `work` is at "Build 2659".
+
+**Tests.** `warp2/publish/tests/test_a_finished_build_not_yet_sent_puts_the_send_first.py` (4). From scratch copies on the PC with `warp2/publish/tests`: 20 passed; one failed only because the scratch copy of the step is not the class the turns' list holds. Read live from the scratch copy: newest build 2659, ahead of what was sent: False.
+
+**Not done.**
+- `main` of the source is still moved only by hand.
+- The public seed and knowledge send has no such rule; it goes at its own turn (about once or twice a day).
+- A build's files are sent as they lie at that moment; another builder's half-written file goes with them if it passes the checks.
+
+**Needs:** the warp reloads itself.

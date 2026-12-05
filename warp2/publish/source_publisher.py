@@ -2,7 +2,7 @@
 #
 # ============================================================================
 #  Pathway   : WARP3/warp2/publish/source_publisher.py
-#  Used by   : warp2/work/side/publish_source.py (PublishSourceStep), warp2/publish/tests/.
+#  Used by   : warp2/work/side/publish_source.py (PublishSourceStep: its turn, and `behind`), warp2/publish/tests/.
 #  Uses      : warp2/publish/source_place.py (SourcePlace, BRANCH, says_nothing), warp2/publish/compromising.py,
 #              warp2/record/kept_file.py (the private words); docs/BUILD_LOG.md (which build the tree is at).
 #  Description:
@@ -38,6 +38,42 @@ def tree_is_at(log_text: str) -> str:
         return "The tree as it stands"
     number, title = max(entries, key=lambda entry: int(entry[0]))
     return f"Build {number}: {title.strip()}"
+
+
+BUILD_OF = re.compile(r"^Build (\d+)\b")
+
+
+def newest_build(root) -> int:
+    """Intention (BUILD_LOG 2660): the number of the newest entry in the build log; 0 when there is none. Only the
+    end of the log is read - the newest entries are written there, and the whole log is millions of bytes."""
+    log = Path(root) / "docs" / "BUILD_LOG.md"
+    try:
+        with open(log, "rb") as file:
+            file.seek(0, 2)
+            size = file.tell()
+            file.seek(max(0, size - min(size, 1 << 18)))  # fault: ok the end of the log, where new entries are; a quarter of a megabyte holds dozens
+            tail = file.read().decode("utf-8", errors="replace")
+    except OSError:  # fault: ok no log to read is no build to send
+        return 0
+    return max((int(number) for number, _title in HEADING.findall(tail)), default=0)
+
+
+def build_is_ahead(root, place=None) -> bool:
+    """Whether the build log holds a build newer than the last one sent.
+
+    Intention (Andrew, 2026-12-04 22:17: "Make sure there is a pipeline to get any new changes to all github
+    things"; BUILD_LOG 2660): the send took its turn about twice a day (journal: 12-03 11:36, 12-04 04:08, 15:51,
+    12-05 02:04 UTC), so a finished build could sit on this machine for half a day. A build is finished when its
+    entry is in the log; each record sent is named for the build the tree was at. So the two numbers say, with one
+    small read and one question to git, whether something finished is waiting. False when the folder is not
+    connected or not on the one branch - then there is nothing this step could send.
+    """
+    from warp2.publish.source_place import BRANCH, SourcePlace
+    place = place or SourcePlace(Path(root))
+    if not place.connected() or place.branch() != BRANCH:
+        return False
+    sent = BUILD_OF.match(place.sent_title())
+    return newest_build(root) > (int(sent.group(1)) if sent else 0)
 
 
 class SourcePublisher:

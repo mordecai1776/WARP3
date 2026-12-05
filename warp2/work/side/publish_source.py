@@ -3,7 +3,7 @@
 # ============================================================================
 #  Pathway   : WARP3/warp2/work/side/publish_source.py
 #  Used by   : warp2/work/side/turns.py (ORDER).
-#  Uses      : warp2/publish/source_publisher.py (SourcePublisher), warp2/work/side/step.py,
+#  Uses      : warp2/publish/source_publisher.py (SourcePublisher, build_is_ahead), warp2/work/side/step.py,
 #              warp2/work/side/shared.py (tell).
 #  Description:
 #    The warp's own turn at sending its source: what changed in the tree since the last send, checked, recorded
@@ -24,6 +24,14 @@ class PublishSourceStep(Step):
     target = "state:publish_source"
     produced = ("state:publish_source",)
     learning = False
+
+    def behind(self) -> bool:
+        """Intention (Andrew, 2026-12-04 22:17: "Make sure there is a pipeline to get any new changes to all github
+        things"; BUILD_LOG 2660): a build finished and not yet sent means this step is behind, so it is given the
+        next turn that is not training instead of waiting half a day for its own (warp2/work/side/turns.py
+        `_behind_first`)."""
+        from warp2.publish.source_publisher import build_is_ahead
+        return build_is_ahead(self.shared.root)
 
     def body(self) -> dict:
         """Intention: one turn of sending the source; said in the thread when something was sent or held back."""

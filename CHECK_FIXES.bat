@@ -931,7 +931,8 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/train/tests/test_learned_weight.py ^
   warp2/train/tests/test_refined_sampling.py ^
   warp2/tags/dehydrated/tests/test_a_process_holds_the_lanes_book_once.py ^
-  warp2/house/held_small/tests/test_the_room_for_a_longer_answer_follows_what_was_seen.py
+  warp2/house/held_small/tests/test_the_room_for_a_longer_answer_follows_what_was_seen.py ^
+  warp2/publish/tests/test_a_finished_build_not_yet_sent_puts_the_send_first.py
 
 
 
