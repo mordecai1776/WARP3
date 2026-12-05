@@ -69,5 +69,5 @@ class CameUpThrough:
         """Intention: the whole reading for the open_session entry."""
         try:
             return {"pid": self.pid, "gate": self.gate()}
-        except Exception as error:  # noqa: BLE001 — an open is never stopped by this reading
+        except Exception as error:  # noqa: BLE001  # fault: ok an open is never stopped by this reading; what went wrong is said in the entry
             return {"pid": self.pid, "gate": None, "said": f"{type(error).__name__}: {error}"}

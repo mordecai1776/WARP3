@@ -9,6 +9,8 @@
 #    as its windows of web tags (never a tensor), each window with its picture's label; an unseen picture's
 #    answer is its windows' answers added together. An Eye that does not say it takes only that form is given
 #    the pictures as it always was.
+#    BUILD_LOG 2655: the web-tag lessons go to the task's own dehydrated-form part ("task: <id> as web tags"), never
+#    to the old array part, which is set aside and refuses lessons.
 #  User intention (Andrew, 2026-09-24): "try to get the eye to do it and take notes on how it does";
 #    2026-12-03 23:01: "do not leave things like that form not on".
 # ============================================================================
@@ -107,3 +109,30 @@ def test_a_pictures_answer_is_its_windows_answers_added():
     """Intention: two windows for one class and one for another - the class with the larger sum is the answer."""
     assert PictureAsTags.answer([{"a": 0.6, "b": 0.4}, {"a": 0.2, "b": 0.8}, {"a": 0.9, "b": 0.1}]) == "a"
     assert PictureAsTags.answer([]) is None and PictureAsTags.answer([{}]) is None
+
+
+def test_a_picture_task_as_web_tags_is_taught_to_its_own_part_not_the_set_aside_one(tmp_path, monkeypatch):
+    """Intention (BUILD_LOG 2655): the array part "task: <id>" is set aside and refuses a lesson; the web-tag
+    lessons go to "task: <id> as web tags", and the unseen pictures are read back from that same part."""
+    from projects.behemoth_eye.eye.set_aside import PartSetAside
+    form = _Form()
+    monkeypatch.setattr(picture_as_tags.PictureAsTags, "__init__", lambda self, state, given=None: setattr(self, "form", form))
+    book = _Book(only_tags=True)
+    parts_taught, parts_read = [], []
+    plain_learn, plain_read = book.learn, book.read
+
+    def learn(part, x, y, classes, kind):
+        if part == "task: image-classification":
+            raise PartSetAside("the Eye's part 'task: image-classification' is set aside")
+        parts_taught.append(part)
+        return plain_learn(part, x, y, classes, kind)
+
+    def read(part, x, measure=False):
+        parts_read.append(part)
+        return plain_read(part, x, measure)
+
+    book.learn, book.read = learn, read
+    note = EyeTrial(tmp_path, TaskNotes(tmp_path), rows=_Rows(tmp_path), book=book).run(
+        {"id": "image-classification"}, "d", 20, 1)
+    assert parts_taught == ["task: image-classification as web tags"]
+    assert set(parts_read) == {"task: image-classification as web tags"} and note["right"] == 1.0

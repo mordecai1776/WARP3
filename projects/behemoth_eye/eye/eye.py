@@ -1475,9 +1475,11 @@ class Eye:
         watched_after = self._watched_reading(trainable)
         clock.into("after")
         gate = "unmeasured"
+        # Intention (BUILD_LOG 2658): the numbers the gate compares, kept to say its reason from them.
+        compared = (best_read, watched_after, share_noise(best_read, held_rows) if best_read is not None else None)
         if noise is not None and watched_after is not None:
             gate = "kept"
-            if best_read is not None and worse(best_read, watched_after, share_noise(best_read, held_rows)):
+            if best_read is not None and worse(best_read, watched_after, compared[2]):
                 if restore(pair.pair, best_state):
                     gate = "rolled_back" if best_round == 0 else f"kept_round_{best_round}"
                     knowledge["watched_right_tried"] = watched_after
@@ -1485,6 +1487,8 @@ class Eye:
                 else:
                     gate = "kept (could not restore)"
         knowledge["held_out_gate"], knowledge["held_out_noise"] = gate, noise
+        from .keep_if_better import said_why
+        knowledge["held_out_why"] = said_why(gate, compared[0], compared[1], compared[2], held_rows)
         if live_offer is not None:
             from .live_best import settle
             knowledge["live_best"] = settle(home, live_offer, gate)     # also a line in lab_best_live.jsonl
@@ -1637,6 +1641,7 @@ class Eye:
         mistakes = did["mistakes"][:len(pieces)]
         watched_after = self._watched_reading(watched) if watched is not None else None
         gate, tried = "unmeasured", None
+        compared_after = watched_after
         if noise is not None and watched_after is not None:
             gate = "kept"
             if worse(watched_before, watched_after, noise):
@@ -1644,7 +1649,10 @@ class Eye:
                     gate, tried, watched_after = "rolled_back", watched_after, self._watched_reading(watched)
                 else:
                     gate = "kept (could not restore)"
+        from .keep_if_better import said_why
         return {"concept": name, "examples": len(pieces),
+                # Intention (BUILD_LOG 2658): the gate's reason, from the numbers it compared.
+                "held_out_why": said_why(gate, watched_before, compared_after, noise, rows),
                 "watched": rows,
                 "watched_right_before": watched_before,
                 "watched_right_after": watched_after,

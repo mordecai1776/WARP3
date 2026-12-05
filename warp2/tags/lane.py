@@ -142,6 +142,19 @@ class TagLane(Journal):
             self._live_small = LiveSmall(self.path.parent)
         return self._live_small
 
+    def _small(self):
+        """Intention (BUILD_LOG 2651): the reader of the closed segments, told it may borrow the book this lane's
+        writer holds - so a process that writes the lane holds the whole book once."""
+        source = super()._small()
+        if getattr(source, "lender", None) is None:
+            source.borrow_from(self._lent_book)
+        return source
+
+    def _lent_book(self, home, pages: int):
+        """Intention (BUILD_LOG 2651): the writer's book when it is open and covers those pages; else None."""
+        small = self._live_small
+        return small.lends(home, pages) if small is not None else None
+
     def _to_live_small(self) -> None:
         """Intention (BUILD_LOG 2399; Andrew 2026-11-28 14:43: "nothing should be able to go into it unless it is
         dehydrated"): the line just written also written small, as it goes in. THE LANE COMES FIRST: the fact is
@@ -156,6 +169,11 @@ class TagLane(Journal):
                 small.closed(getattr(self, "_rotated_to", ""))
                 self._rotated, self._rotated_to = False, ""
             small.add(line)
+            # Intention (BUILD_LOG 2654): the writer's book is open now; a reader that had read its own before
+            # lets it go at once (lane_source.let_own_go), so the process holds the book once from here on.
+            source = getattr(self, "_small_source", None)
+            if source is not None:
+                source.let_own_go()
         except Exception as trouble:  # noqa: BLE001 - the lane must not be held up by a second form of its line
             from warp2.record.swallowed import noted
             noted("warp2/tags/lane.py:TagLane._to_live_small", trouble)

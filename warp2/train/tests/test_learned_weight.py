@@ -65,15 +65,27 @@ def test_once_taught_the_weights_move(tmp_path):
     features = ExampleFeatures(store, Mistakes(store))
     a, b = (features.of(one, "tiny") for one in _examples())
     ledger = RoundLedger(tmp_path)
-    for n in range(12):
-        ledger.started("gate", 2 * n, "tiny", "live", [a], [1.0])
-        ledger.ended("gate", 2 * n, "promoted")
-        ledger.started("gate", 2 * n + 1, "tiny", "live", [b], [1.0])
-        ledger.ended("gate", 2 * n + 1, "not_promoted")
-    got = LearnedWeight(tmp_path, store, Mistakes(store)).over(_examples(), "tiny")
-    assert got["taught"] == 24
-    assert got["weights"][0] > got["weights"][1]
-    assert sum(got["weights"]) == pytest.approx(2.0)
+    # Intention (BUILD_LOG 2650): TAUGHT UNTIL ITS READINGS ARE USED. Since 2026-10-03 (Andrew: "Code weigher
+    # decision") the weigher changes no weight until it ranks lessons it had not yet learned from better than chance,
+    # so the 24 lessons this test gave could never move a weight (1.0 against 1.0). Rounds are now added a batch at a
+    # time and only the new lessons are taught, as on the live run, until the readings are used. MEASURED 2026-12-04:
+    # used after 960 lessons (209 s), 1.044 against 0.956; twice that is the most allowed.
+    got, n, taught = {}, 0, 0
+    for _look in range(120):  # fault: ok twice the 60 looks of 16 lessons measured 2026-12-04
+        for _ in range(8):  # fault: ok eight rounds each way is one batch of sixteen lessons
+            ledger.started("gate", 2 * n, "tiny", "live", [a], [1.0])
+            ledger.ended("gate", 2 * n, "promoted")
+            ledger.started("gate", 2 * n + 1, "tiny", "live", [b], [1.0])
+            ledger.ended("gate", 2 * n + 1, "not_promoted")
+            n += 1
+        got = LearnedWeight(tmp_path, store, Mistakes(store)).over(_examples(), "tiny")
+        taught += got["taught"]
+        assert sum(got["weights"]) == pytest.approx(2.0)
+        if got["used"]:
+            break
+        assert got["weights"] == pytest.approx([1.0, 1.0])   # not used yet: nothing is moved
+    assert taught == 2 * n
+    assert got["used"] and got["weights"][0] > got["weights"][1]
 
 
 def test_an_own_flaw_is_marked(tmp_path):

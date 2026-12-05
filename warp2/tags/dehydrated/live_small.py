@@ -79,6 +79,24 @@ class LiveSmall:
         # writes covers everything added since that mark - the page is ONE FILE written over, so a page that held
         # only what came since the page before would lose what the earlier ones held.
         self.mark = None
+        # Intention (BUILD_LOG 2651): which pages the book was read from - the folder, and how many of its closed
+        # segments' pages - so the lane's reader can tell whether this book covers what it would read (`lends`).
+        self.read_from = None
+        self.pages = 0
+
+    def lends(self, home, pages: int):
+        """The book this writer holds, to a reader of the same pages; None when it does not cover them.
+
+        Intention (BUILD_LOG 2651; Andrew 2026-11-09 17:45: "get the ram use down to reasonable levels"): ONE BOOK
+        IN A PROCESS, NOT TWO. Measured on the live warp 2026-12-04 20:45 (state/control/memory.card.json): the
+        runner held the whole book twice - 1,593,617 web tags under this writer and 1,589,019 under the lane's
+        reader, the same pages read in twice - and so did the web side. The writer's book is the reader's book
+        with the open segment's page on top: the same numbers stand for the same things, and the book only grows.
+        So a reader of the same folder, at the same count of closed pages, is lent this one and keeps none.
+        """
+        if self.book is None or self.read_from is None or int(pages) != self.pages:
+            return None
+        return self.book if Path(home) == self.read_from else None
 
     def _open(self) -> None:
         """Intention: the book as the warp keeps it, and the writer carried on from what is already held."""
@@ -87,7 +105,9 @@ class LiveSmall:
         from warp2.tags.dehydrated.web_tagger import WebTagger
         from warp2.tags.dehydrated.whole_lane import WholeLane
         lane = WholeLane(self.tags, say=lambda text: None, form=2)
-        self.book = lane.book(lane.record())
+        record = lane.record()
+        self.book = lane.book(record)
+        self.read_from, self.pages = Path(lane.home), len(record)
         design = chosen_design(self.tags)
         tagger = WebTagger(self.book, settled=int(design.get("settled", 50)), near=bool(design.get("near", True)))
         held = self.holds()
@@ -214,6 +234,7 @@ class LiveSmall:
         if held:
             write_kept(self.home / AT, {"closed": held, "as": str(name or "")}, indent=1)
         self.writer, self.book, self.since_kept, self.first_prev, self.mark = None, None, 0, "", None
+        self.read_from, self.pages = None, 0
         self.from_line = 0
 
     def for_segment(self, name: str) -> dict:

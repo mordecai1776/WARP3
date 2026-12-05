@@ -6,7 +6,7 @@
 - model.stage_widths = [28, 56, 112] (the mine, 2026-12-03 22:44: nowhere worse on 10 seat-seeds (5 seats), better past the noise on 1)
 
 The panel: 5 seats - 3 made-up rungs and 2 of the Eye's pairs (84 rows never shown in all; most on one seat 42).
-Readings against this best: the best itself on 10 of 10 seat-seeds; 1392 of candidates (149 candidates begun).
+Readings against this best: the best itself on 10 of 10 seat-seeds; 1520 of candidates (161 candidates begun).
 Smallest step reached: x2.
 The mine's check on itself - settings that cannot matter (18 begun, 18 finished): told from the best in 0, passed as better in 0. Any of either is the noise the measure lets through.
 

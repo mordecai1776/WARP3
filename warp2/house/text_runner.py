@@ -184,7 +184,13 @@ class TextRunner:
         """Intention (BUILD_LOG 2635): this model's own Carried, made once."""
         if getattr(self, "carried", None) is None:
             from warp2.house.held_small.book_linear import Carried
-            self.carried = Carried()
+            # Intention (BUILD_LOG 2653): what this model's answers were seen to take is kept beside the house's
+            # small models, by the model's name - the house starts again whenever its code is written, and each
+            # time it began from nothing and kept half the card free until it had seen every length again.
+            # A runner made without its folders (a test's own) keeps what it sees in memory only.
+            home, path = getattr(self, "small_home", None), getattr(self, "path", None)
+            kept = home.parent / "seen_work" / f"{path.name}.json" if home and path else None
+            self.carried = Carried(kept=kept)
         return self.carried
 
     def rest(self) -> int:
@@ -307,8 +313,10 @@ class TextRunner:
         timed = {"max_time": float(wait)} if float(wait or 0.0) > 0 else {}
         began = time.monotonic()
         keep = _attention_keep(self.model, int(inputs["input_ids"].shape[1]))   # BUILD_LOG 2349
+        # Intention (BUILD_LOG 2653): the length this answer may reach - its prompt and the tokens asked for -
+        # is what its work is expected by; a written answer grows as it is made.
         with torch.no_grad(), held_for_an_answer(self.model, keep=keep, carried=self._carried(),
-                                                 tokens=int(inputs["input_ids"].shape[1])) as hold:
+                                                 tokens=int(inputs["input_ids"].shape[1]) + max(1, int(tokens))) as hold:
             out = self.model.generate(**inputs, max_new_tokens=max(1, int(tokens)), do_sample=False,
                                       pad_token_id=pad, **timed)
         made = int(out.shape[-1]) - int(inputs["input_ids"].shape[1])

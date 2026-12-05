@@ -55,6 +55,34 @@ class LaneSource:
         self._tagged = None if home is not None else LaneSource(lane_folder, self.home / "web_tagged")
         # Intention (BUILD_LOG 1601c): how many entries this process was handed from here, by the way they were handed.
         self.handed = {"lines": 0, "whole": 0, "dehydrated": 0}
+        # Intention (BUILD_LOG 2651): who may lend this reader a book already held in this process (`borrow_from`).
+        self.lender = None
+
+    def borrow_from(self, lender) -> None:
+        """Intention (BUILD_LOG 2651): `lender(home, pages)` gives a book that covers `pages` closed pages of
+        `home`, or None. Told to the reader of the web-tagged segments too, which is the one the writer matches."""
+        self.lender = lender
+        if self._tagged is not None:
+            self._tagged.borrow_from(lender)
+
+    def let_own_go(self) -> bool:
+        """Whether this reader's own book was let go because the lender's covers the same pages.
+
+        Intention (BUILD_LOG 2654): AT ONCE, NOT AT THE NEXT READ. Measured on the live runner 2026-12-04 21:37,
+        after BUILD_LOG 2651: it still held the book twice (1,594,159 web tags under the writer, 1,589,019 under
+        this reader). A process reads the lane first and writes after, so this reader had built its own book
+        before the writer opened one - and it only looked for a lender the next time it read a closed segment,
+        which a running warp may not do again in a whole sitting. The lane calls this as its writer opens. It
+        costs two looks when nothing is held.
+        """
+        gone = self._tagged.let_own_go() if self._tagged is not None else False
+        if self._book is None or self.lender is None:
+            return gone
+        with self._lock:
+            if self._book is None or self.lender(self.home, self._book_pages) is None:
+                return gone
+            self._book, self._book_pages = None, 0
+        return True
 
     def _which(self, path):
         """Intention: the source that holds this segment - the web-tagged form first, else the first form."""
@@ -98,6 +126,12 @@ class LaneSource:
     def _whole_book(self) -> Book:
         """Intention: the book with every page written so far, read in once and kept."""
         done = self.record()
+        # Intention (BUILD_LOG 2651): THE BOOK THE WRITER ALREADY HOLDS IS USED, and this reader's own copy is let
+        # go. Measured 2026-12-04: every process that writes the lane held the whole book twice (live_small.lends).
+        lent = self.lender(self.home, len(done)) if self.lender is not None else None
+        if lent is not None:
+            self._book, self._book_pages = None, 0
+            return lent
         if self._book is None or self._book_pages != len(done):
             book = Book(reading=True)   # BUILD_LOG 1565: a reader keeps no way back from a thing to its number
             for name in sorted(done):

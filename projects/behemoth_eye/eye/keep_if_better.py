@@ -5,7 +5,8 @@
 #  Used by   : projects/behemoth_eye/eye/eye.py (Eye.train_set, Eye.block_set),
 #              projects/behemoth_eye/eye/warp_eye.py (the master's pass and
 #              practice in WarpEye.train_pending),
-#              projects/behemoth_eye/eye/tests/test_training_is_kept_only_if_held_out_holds.py.
+#              projects/behemoth_eye/eye/tests/test_training_is_kept_only_if_held_out_holds.py,
+#              projects/behemoth_eye/eye/tests/test_a_kept_training_says_why_it_was_kept.py.
 #  Uses      : copy (the pair's networks, held in memory for one training).
 #  Description:
 #    A training is kept only when what it does to pieces it was never trained
@@ -16,6 +17,10 @@
 #    sqrt(p(1 - p) / n), read from the reading itself (p smoothed by one half
 #    a row each way, so a share of 0 or 1 still has a width) — a temperature,
 #    not a fixed bar. A reading with no measured noise keeps the training.
+#    BUILD_LOG 2658 (Codex 792 via Muse 3137): the gate's verdict carries its own
+#    reason in plain words (`said_why`) - the two shares it compared, the rows,
+#    how far it fell or rose, and the noise it was held against - so a keep after
+#    a fall can be checked from the receipt alone.
 #  User intention (Andrew, 2026-11-01): "If there is no improvement from
 #    training there is a problem. It means we need better training." The
 #    area held_out_delta: "Measure what a proposed pair actually changed
@@ -79,3 +84,21 @@ def restore(pair, kept) -> bool:
     except Exception as exc:  # noqa: BLE001
         _LOG.warning("keep_if_better restore: %s: %s", type(exc).__name__, exc)
         return False
+
+
+def said_why(gate, before, after, noise, rows) -> str:
+    """Intention (BUILD_LOG 2658; Codex 792): the gate's reason in plain words, from the very numbers it compared -
+    `before` and `after` the held-back shares, `rows` the held-back pieces read, `noise` the width it was held to."""
+    gate = str(gate)
+    if not isinstance(before, (int, float)) or not isinstance(after, (int, float)) or noise is None:
+        return f"{gate}: no held-back reading on both sides, so nothing to judge by (a training with no reading is kept)"
+    moved = float(after) - float(before)
+    pieces = f" ({abs(moved) * int(rows):.0f} of {int(rows)} held-back pieces)" if rows else ""
+    if moved >= 0:
+        return f"{gate}: held-back share {float(before):.4f} to {float(after):.4f}, up {moved:.4f}{pieces} - it did not fall"
+    if worse(before, after, noise):
+        return (f"{gate}: held-back share {float(before):.4f} to {float(after):.4f}, down {-moved:.4f}{pieces}, "
+                f"past its noise {float(noise):.4f}")
+    return (f"{gate}: held-back share {float(before):.4f} to {float(after):.4f}, down {-moved:.4f}{pieces}, "
+            f"inside its noise {float(noise):.4f} (the standard error of the share on {int(rows)} rows), so not "
+            f"a fall it can tell from chance")

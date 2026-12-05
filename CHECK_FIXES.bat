@@ -337,6 +337,9 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   projects/behemoth_eye/eye/tests/test_a_class_receipt_keeps_its_own_seconds.py ^
   projects/behemoth_eye/eye/tests/test_kg_block_examples_are_held_back_too.py ^
   projects/behemoth_eye/eye/tests/test_a_kg_example_trained_on_is_never_held.py ^
+  projects/behemoth_eye/eye/tests/test_the_held_tally_shows_both_writes.py ^
+  projects/behemoth_eye/eye/tests/test_a_kept_training_says_why_it_was_kept.py ^
+  projects/behemoth_eye/eye/tests/test_a_put_back_pass_is_read_on_the_same_rows.py ^
   projects/behemoth_eye/eye/tests/test_the_concept_cycle_keeps_the_tree_rules.py ^
   warp2/make/tests/test_each_sweep_judges_asks_keep_their_request_ids.py ^
   warp2/work/side/tests/test_the_sweep_says_each_parts_seconds.py ^
@@ -923,7 +926,12 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/work/tests/test_an_open_names_its_runner_and_its_gate.py ^
   warp2/make/tests/test_the_agents_ask_models_in_plain_json.py ^
   warp2/tags/tests/test_a_fact_is_hydrated_for_a_model.py ^
-  warp2/train/tests/test_train.py
+  warp2/train/tests/test_train.py ^
+  warp2/train/tests/test_weigher.py ^
+  warp2/train/tests/test_learned_weight.py ^
+  warp2/train/tests/test_refined_sampling.py ^
+  warp2/tags/dehydrated/tests/test_a_process_holds_the_lanes_book_once.py ^
+  warp2/house/held_small/tests/test_the_room_for_a_longer_answer_follows_what_was_seen.py
 
 
 

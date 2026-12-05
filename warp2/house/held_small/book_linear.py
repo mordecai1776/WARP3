@@ -147,6 +147,9 @@ class AnswerHold:
         # Intention (BUILD_LOG 2639): the bytes this answer's own work is expected to take, from what answers to
         # prompts at least this long were seen to take (Carried.expected); None when nothing that long was seen yet.
         self.expected = None
+        # Intention (BUILD_LOG 2653): True when `expected` was worked out for a prompt longer than any seen
+        # (Carried.stretches) - then it may only lower the floor from half the room, never raise it.
+        self.stretched = False
         self.tokens = 0
         self.own, self.peak = own, peak
         # Intention (BUILD_LOG 2635): how room torch is only keeping for itself is given back (card_relief; a test
@@ -159,7 +162,12 @@ class AnswerHold:
         seen before, that much and as much again (torch needs room to move its blocks while it works), or the
         answer's stated need if more; with nothing seen, half the room, as it always was."""
         if self.expected is not None:
-            return max(2 * int(self.expected), self.keep)  # fault: ok the work's room and as much again for torch to move blocks in
+            floor = 2 * int(self.expected)  # fault: ok the work's room and as much again for torch to move blocks in
+            if self.stretched:
+                # Intention (BUILD_LOG 2653): an expectation stretched from shorter prompts is a guess; it keeps
+                # no more free than the rule it replaces did (half the room).
+                floor = min(floor, int(whole) // 2)
+            return max(floor, self.keep)
         return max(int(whole) // 2, self.keep)
 
     def keeps(self, device, size: int) -> bool:
@@ -215,31 +223,88 @@ class Carried:
     is asked, when the model is put down, or when it has sat unused for longer than reading it again would take.
     """
 
-    def __init__(self, clock=None) -> None:
-        """Intention: nothing carried yet; the clock is given so a test can say the time."""
+    def __init__(self, clock=None, kept=None) -> None:
+        """Intention: nothing carried yet; the clock is given so a test can say the time. BUILD_LOG 2653: `kept` is
+        the file what was seen is kept in, so a house started again does not begin from nothing."""
         import time
         self.clock = clock or time.monotonic
+        self.kept = kept
         self.layers: list = []
         self.cost, self.since = 0.0, None
         # Intention (BUILD_LOG 2639): {prompt tokens: the most bytes an answer's own work took on its device}.
-        self.seen: dict = {}
+        self.seen: dict = self._read_seen()
+
+    def _read_seen(self) -> dict:
+        """Intention (BUILD_LOG 2653): what earlier houses saw this model's answers take, read once; nothing kept
+        or unreadable is a fresh start."""
+        if self.kept is None:
+            return {}
+        from warp2.record.kept_file import UnreadableKept, read_kept
+        try:
+            # Intention (BUILD_LOG 2659): a nought written before is dropped as it is read - it was never a measure.
+            return {int(tokens): int(work) for tokens, work in dict(read_kept(self.kept, {})).items() if int(work) > 0}
+        except (UnreadableKept, ValueError, TypeError):  # fault: ok - an unread record is learned again
+            return {}
+
+    def _keep_seen(self) -> None:
+        """Intention (BUILD_LOG 2653): what was seen written down; a write that fails is learned again next time."""
+        if self.kept is None:
+            return
+        from warp2.record.kept_file import write_kept
+        try:
+            write_kept(self.kept, {str(tokens): work for tokens, work in sorted(self.seen.items())})
+        except OSError:  # fault: ok - what was seen stays in this house; the file is written at the next answer
+            pass
+
+    def stretches(self, tokens: int) -> bool:
+        """Intention (BUILD_LOG 2653): whether a prompt of `tokens` is longer than any seen, so its expectation is
+        stretched from shorter ones."""
+        return bool(self.seen) and int(tokens) > max(self.seen)
 
     def expected(self, tokens: int):
         """Intention (BUILD_LOG 2639; measured 2026-12-04 16:58: a 21-token yes/no question's own work took 2-38 MB
         while half the card - 1.7 to 3.2 GB - was kept free for it, so a third of the model was read again for
         every answer): the bytes an answer to a prompt of `tokens` is expected to need - the most any answer took
-        whose prompt was no longer than the shortest seen prompt at least this long. None when no prompt that long
-        has been seen: then half the room is kept, as before."""
-        longer = [seen for seen in self.seen if seen >= int(tokens)]
-        if not longer:
+        whose prompt was no longer than the shortest seen prompt at least this long. None when nothing has been
+        seen: then half the room is kept, as before.
+
+        Intention (BUILD_LOG 2653; measured 2026-12-04 23:32Z, granite-4.1-3b: a 19-token prompt came after only
+        17-token ones had been seen, half the room was kept - 3,176 MB for work that took 6.5 MB - 31 of 280
+        weights were held and the answer took 30.8 s a token; a written answer then held the runner 55 minutes):
+        A PROMPT LONGER THAN ANY SEEN IS EXPECTED BY PROPORTION. An answer's work grows with the length it reads,
+        so the longest prompt seen gives bytes a token, and that many for each token of this one - never under
+        the most any answer took. The hold is told it is a stretch (`stretches`), so it keeps no more than half."""
+        if not self.seen:
             return None
+        tokens = int(tokens)
+        longer = [seen for seen in self.seen if seen >= tokens]
+        if not longer:
+            longest = max(self.seen)
+            by_length = -(-int(self.seen[longest]) * tokens // longest) if longest > 0 else 0
+            return max(by_length, max(self.seen.values()))
         upto = min(longer)
-        return max(work for seen, work in self.seen.items() if seen <= upto)
+        above = max(work for seen, work in self.seen.items() if seen <= upto)
+        shorter = [seen for seen in self.seen if seen < tokens]
+        if upto == tokens or not shorter:
+            return above
+        # Intention (BUILD_LOG 2659; measured 2026-12-05 04:07Z, granite-4.1-3b: a 21-token yes/no question, with 19
+        # and 20 tokens seen at 84 and 28 MB and one 610-token prompt at 306 MB, was expected at the 610-token work;
+        # 612 MB was kept free, 17 held weights were let go to make it and read again): BETWEEN TWO SEEN LENGTHS THE
+        # WORK IS BY PROPORTION - from the most any prompt up to the shorter one took, to the most up to the longer,
+        # by how far between them this prompt is. Never under what a shorter prompt took.
+        under = max(shorter)
+        below = max(work for seen, work in self.seen.items() if seen <= under)
+        return below + -(-(above - below) * (tokens - under) // (upto - under))
 
     def learn(self, tokens: int, tally) -> None:
         """Intention (BUILD_LOG 2639): what this answer's own work took beyond the weights it held, kept by its
         prompt's length - this process's own true peak when it was read, else the fall in the device's room."""
-        if int(tokens) <= 0:
+        # Intention (BUILD_LOG 2659; found 2026-12-05 in state/house/seen_work: "1824": 0, "3065": 0 and others):
+        # NOTHING MEASURED IS NOT A MEASURE OF NOUGHT. An answer made wholly from carried weights never looks at a
+        # device's room, so its tally has no room in it - and that was written down as "this length takes 0 bytes",
+        # which leaves only the answer's stated need kept free the next time. Such an answer teaches nothing, and
+        # a work of nought is never kept: every answer's work takes some room.
+        if int(tokens) <= 0 or not tally.rooms:
             return
         work = 0
         for room in tally.rooms.values():
@@ -248,7 +313,12 @@ class Carried:
             else:
                 took = int(room["start"]) - int(room["lowest"]) - int(room["held"])
             work = max(work, took)
-        self.seen[int(tokens)] = max(int(self.seen.get(int(tokens), 0)), max(0, work))
+        was = self.seen.get(int(tokens))
+        if max(int(was or 0), work) <= 0:
+            return
+        self.seen[int(tokens)] = max(int(was or 0), work)
+        if was != self.seen[int(tokens)]:
+            self._keep_seen()
 
     def bytes(self) -> int:
         """Intention: the bytes of the weights carried now."""
@@ -357,6 +427,7 @@ def held_for_an_answer(model, room=room_on, keep: int = 0, own=own_on, peak=peak
     hold.tokens = int(tokens or 0)
     if carried is not None and hold.tokens:
         hold.expected = carried.expected(hold.tokens)
+        hold.stretched = carried.stretches(hold.tokens)   # BUILD_LOG 2653
     with held_by(model, hold, carried) as hold:
         yield hold
 
@@ -369,6 +440,13 @@ def held_by(model, hold, carried=None):
     import time
     layers = [m for m in model.modules() if isinstance(m, BookLinear)] if model is not None else []
     began = time.monotonic()
+    # Intention (BUILD_LOG 2657; measured 2026-12-05 03:53Z, qwen3-1.7b's first answer after its load: 2,688 MB of
+    # weights were held, the card's room fell only 2,418 MB, and the answer's own work was said to be 0 MB for a
+    # prompt of 1,017 tokens and 629 made): BEFORE THE ROOM IS READ, WHAT TORCH ONLY KEEPS FOR ITSELF GOES BACK TO
+    # THE CARD. Loading leaves torch holding room it is not using; the weights then went into that room, so the
+    # card looked no fuller and the work looked like nothing - and what is seen is what the next answer's room is
+    # kept by (Carried.learn). Read after this, the start is the true start.
+    give_back_card(layers)
     hold.brought = carried.offer(hold) if carried is not None else 0
     for layer in layers:
         layer.hold = hold

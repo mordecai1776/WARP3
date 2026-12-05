@@ -62,7 +62,7 @@ def test_a_put_back_pass_leaves_the_master_and_its_rows_as_they_were(monkeypatch
     warp.sync_from_kg_blocks = lambda **kwargs: 0
     warp.used_by_master = SimpleNamespace(owed=lambda names: [], paid=lambda name: None, saw=lambda seen: None)
     warp._replay = SimpleNamespace(beside=lambda part, n: [], let_go=lambda part, item, room=0: None)
-    warp.piece = lambda data, modality: data
+    warp.piece = lambda data, modality, not_dehydrated=False: data   # BUILD_LOG 2658: the stand-in takes the flag the real piece() now takes
     warp.answer_with_actions = lambda seen, wanted: None
     warp.master_practice = practice
     rows = {f"x{i}": (torch.randn(8, generator=g) * 3, torch.rand(SPACE_WIDTH, generator=g) * 2 - 1)
@@ -93,7 +93,7 @@ def test_each_class_is_given_its_share_and_the_block_its_class_end(monkeypatch):
     warp.sync_from_kg_blocks = lambda **kwargs: 0
     warp.used_by_master = SimpleNamespace(owed=lambda names: [], paid=lambda name: None, saw=lambda seen: None)
     warp._replay = SimpleNamespace(beside=lambda part, n: [], let_go=lambda part, item, room=0: None)
-    warp.piece = lambda data, modality: data
+    warp.piece = lambda data, modality, not_dehydrated=False: data   # BUILD_LOG 2658: the stand-in takes the flag the real piece() now takes
     warp.master_practice = SimpleNamespace(practice=lambda master, seconds=0.0: {})
     given, clocks = {}, []
 

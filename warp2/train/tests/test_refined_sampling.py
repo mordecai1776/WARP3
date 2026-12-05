@@ -277,3 +277,11 @@ def test_block_pairs_train_step_updates_history_and_kg_store():
         assert "train_count" in attrs2
         assert int(attrs2["train_count"]) == 1
         assert float(attrs2["movement_score"]) > 0.0
+
+        # Intention (BUILD_LOG 2650): THE EYE'S SMALL BOOK IS LET GO BEFORE THE FOLDER IS. The pairs are kept in a
+        # small book since 2026-11-22 and its door holds index.sqlite3 open; on Windows the temp folder could then
+        # not be removed (WinError 32) and this test failed after every check in it had passed. A door opens its
+        # book again by itself the next time it is used.
+        from projects.behemoth_eye.eye.held_small.door import DOORS
+        for door in list(DOORS.values()):
+            door.close()

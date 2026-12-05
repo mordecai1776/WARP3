@@ -1023,6 +1023,8 @@ class WarpEye:
                              "watched_right_tried": knowledge.get("watched_right_tried"),
                              "held_out_gate": knowledge.get("held_out_gate"),
                              "held_out_noise": knowledge.get("held_out_noise"),
+                             # Intention (BUILD_LOG 2658; Codex 792): the gate's reason beside its verdict.
+                             "held_out_why": knowledge.get("held_out_why"),
                              # Intention (muse-2185, 2026-11-22: "keep them in and report them apart"): how many
                              # held-back pieces are the concept and how many are not, so a one-verdict reading
                              # (every piece one answer) can be told apart from the rest of the held-out score.
@@ -1943,6 +1945,12 @@ class WarpEye:
         books = BooksInside()
         self._json_if_changed("parts.json", self.parts)
         books.mark("parts_json")
+        # Intention (Grok 989/990, Claude 906; BUILD_LOG 2651): the KG-held pieces tallied beside parts.json from the
+        # same memory both hold writes came from, so the two writes can be checked on disk without torch.
+        from .held_tally import HeldTally
+        from .eye import HELD_PIECES
+        HeldTally(self.home, HELD_PIECES).write_safely(self.eye, self.parts)
+        books.mark("held_tally")
         # Intention (codex-465, BUILD_LOG 1642): the parts book read, merged and written in this writer's turn.
         from .merge_lock import MergeLock
         with MergeLock(self.home / "prerequisites.json"):

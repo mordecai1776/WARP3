@@ -54,7 +54,7 @@ def test_an_answer_on_a_card_empties_its_cache_when_it_ends(monkeypatch):
     layer = _layer(on_card=True)
     with held_for_an_answer(layer, room=lambda device: 10 ** 9):
         pass
-    assert calls == [1]
+    assert calls == [1, 1]   # BUILD_LOG 2657: once before its room is read, once as it ends
     assert layer.held is None and layer.hold is None
 
 
@@ -66,7 +66,7 @@ def test_an_answer_on_a_card_empties_its_cache_even_when_it_fails(monkeypatch):
             raise RuntimeError("the answer failed")
     except RuntimeError:
         pass
-    assert calls == [1]
+    assert calls == [1, 1]   # BUILD_LOG 2657: before its room is read, and still as it ends when it failed
 
 
 def test_an_answer_off_a_card_empties_nothing(monkeypatch):

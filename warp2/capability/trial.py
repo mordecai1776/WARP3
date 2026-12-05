@@ -204,6 +204,12 @@ class EyeTrial:
         # (projects/behemoth_eye/pairs/fronts.py IMAGE, VECTOR).
         eye_kind = "image" if kind == "image" else "vector"
         book = self.book()
+        # Intention (BUILD_LOG 2655; Andrew 2026-12-03 17:16: "GET RID OF EVERYTHING THAT HAS NOT BEEN TRAINED IN
+        # THAT FORM IN THE EYE"): A PICTURE TASK GIVEN AS WEB TAGS IS TAUGHT TO ITS OWN DEHYDRATED-FORM PART. The old
+        # part "task: <id>" was taught on arrays and is set aside (kept, not taught), so a lesson to it is refused;
+        # the web-tag lessons go to "task: <id> as web tags", named as the picture and sound tag parts are.
+        if kind == "image" and getattr(getattr(book, "warp", None), "dehydrated_only", False):
+            part = f"{part} as web tags"
         # Intention (Andrew, 2026-11-05: "We have to build from the bottom up"): the parts already known for the
         # task's classes are taught first; after the lesson, what grew is noted for the component search.
         first_at = time.monotonic()

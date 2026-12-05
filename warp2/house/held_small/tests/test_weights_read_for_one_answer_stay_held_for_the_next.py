@@ -163,7 +163,8 @@ def test_the_room_kept_free_is_what_the_work_was_seen_to_take_not_half():
     tally.held_on("cuda:0", 250)
     carried.learn(30, tally)
     assert carried.seen == {30: 50}, "own peak 400 less own start 100 less the 250 held is the work"
-    assert carried.expected(20) == 50 and carried.expected(30) == 50 and carried.expected(31) is None
+    assert carried.expected(20) == 50 and carried.expected(30) == 50
+    assert carried.expected(60) == 100 and carried.stretches(60) and not carried.stretches(30)   # BUILD_LOG 2653
     hold.expected = carried.expected(20)
     assert hold.floor_of(1000) == 100, "the work seen, and as much again"
     hold.keep = 120
@@ -174,8 +175,10 @@ def test_a_short_prompt_is_never_expected_to_need_less_than_a_shorter_one_took()
     """Intention: the expectation is the most seen up to the next longer prompt - never under what a shorter took."""
     carried = Carried()
     carried.seen = {10: 90, 40: 30, 200: 500}
-    assert carried.expected(5) == 90 and carried.expected(25) == 90 and carried.expected(100) == 500
-    assert carried.expected(201) is None
+    assert carried.expected(5) == 90 and carried.expected(25) == 90 and carried.expected(200) == 500
+    assert carried.expected(120) == 295   # BUILD_LOG 2659: half way from 40 to 200, so half way from 90 to 500
+    assert carried.expected(400) == 1000   # BUILD_LOG 2653: by the longest seen, 500 for 200, so 1000 for 400
+    assert carried.expected(201) == 503    # rounded up
 
 
 def test_with_the_work_known_every_weight_is_held_and_the_next_answer_reads_none():
