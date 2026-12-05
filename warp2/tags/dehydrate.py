@@ -19,8 +19,16 @@
 #    model's answer, so what a model says is checked and applied by code.
 #    `convert_text` turns the older line form in past prompts into this one,
 #    so the training rows are all in one form.
+#    HYDRATED FOR THE LANGUAGE MODELS (BUILD_LOG 2648): `in_words` and
+#    `hydrated` say the same facts as plain words. What a language model
+#    reads of the KG is words; the tag form is how it is stored and what the
+#    Eye reads.
 #  User intention (Andrew, 2026-09-24): "All of the models should be trained
-#    to work through dehydrated tags".
+#    to work through dehydrated tags". Changed by him, 2026-11-20: "the
+#    dehydrated tag system is for storage and the Eye"; and 2026-12-04 18:51:
+#    "the dehydrated tags should just need to be hydrated they should not
+#    need a adapter and trying to use then in the dehydrated form with
+#    anything other than the eye will just make them do worse."
 # ============================================================================
 from __future__ import annotations
 
@@ -170,6 +178,68 @@ def render(items, why: bool = True) -> list:
         reason = f"   ({'; '.join(said)})" if said else ""
         lines.append(f"- {of_item(item)}{reason}")
     return lines
+
+
+# Intention (BUILD_LOG 2648): the one line a model is handed with the facts in words - how to read what follows
+# each fact. No tag form is asked of it.
+IN_WORDS = ("What is known, one fact a line. After each fact, in brackets, is why it is here and how it is known: "
+            "stated and proven are ground truth; checked, judged, one model and not known are less sure, in that order.")
+
+
+def in_words(item: dict) -> str:
+    """One fact HYDRATED - the tag said as plain words.
+
+    Intention (Andrew, 2026-12-04 18:51: "the dehydrated tags should just need to be hydrated they should not need
+    a adapter and trying to use then in the dehydrated form with anything other than the eye will just make them
+    do worse"; 2026-11-20: "the dehydrated tag system is for storage and the Eye"): the same fact `of_item` writes
+    as a tag, written the way this file's own header reads each tag out - [[status built] a.py] is "a.py has
+    status built", [[supports b.py] a.py] is "a.py supports b.py", [flag a.py] is "a.py has the mark flag".
+    """
+    subject, relation = str(item.get("subject") or ""), str(item.get("relation") or "")
+    if relation in ("", "has"):
+        attr, value = str(item.get("attr") or "").replace("_", " "), item.get("value")
+        if value in (None, ""):
+            return f"{subject} has the mark {attr}"
+        return f"{subject} has {attr}: {value}"
+    return f"{subject} {relation.replace('_', ' ')} {item.get('object')}"
+
+
+def hydrated(items, why: bool = True) -> list:
+    """Intention (BUILD_LOG 2648): context items as lines of plain words, each with why it is there and how it is
+    known - what a language model reads. The Eye reads the tags themselves (`as_formed`)."""
+    from warp2.tags.grounding import NAMES
+    lines = []
+    for item in items:
+        said = [str(item["why"])] if why and item.get("why") else []
+        if item.get("proof") is not None:
+            said.append(NAMES.get(int(item["proof"]), "not known"))
+        reason = f"   ({'; '.join(said)})" if said else ""
+        lines.append(f"- {in_words(item)}{reason}")
+    return lines
+
+
+_TAG_LINE = re.compile(r"^- (\[.*\])(\s{3}\(.*\))?$")
+
+
+def hydrate_text(text: str) -> str:
+    """A prompt that carried the KG as dehydrated tags, with each tag line said in plain words.
+
+    Intention (BUILD_LOG 2649; Andrew, 2026-12-04 18:51: the dehydrated form is for the Eye; anything else gets it
+    hydrated): prompts kept since 2026-09-24 hold their context as tag lines under the key to the tag form. A
+    language model's training row is put in the form it is now asked in: the key becomes the one line that says
+    how to read the facts, and each line that is exactly one fact as a tag becomes that fact in words, with its
+    reason kept. A line that is not one such tag is left as it is.
+    """
+    out = []
+    for line in str(text or "").splitlines():
+        if line == KEY:
+            out.append(IN_WORDS)
+            continue
+        hit = _TAG_LINE.match(line)
+        facts = parse(hit.group(1)) if hit else []
+        out.append(f"- {in_words(facts[0])}{hit.group(2) or ''}" if hit and len(facts) == 1 and len(trees(hit.group(1))) == 1
+                   else line)
+    return "\n".join(out)
 
 
 def as_formed(items) -> list:

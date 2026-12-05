@@ -439,14 +439,15 @@ class Context:
     # actually consumed in. Kept here so the shape of the rendering is one
     # decision rather than one per caller.
     def render(self, sliced: dict) -> str:
-        # Intention: AS DEHYDRATED TAGS (Andrew, 2026-09-24: "All of the
-        # models should be trained to work through dehydrated tags"). Every
-        # model is handed the KG in the form it is kept in, with a short key,
-        # and answers in the same form (warp2/tags/dehydrate.py).
-        from warp2.tags.dehydrate import KEY, render as dehydrated
+        # Intention (BUILD_LOG 2648; Andrew, 2026-12-04 18:51: "the dehydrated tags should just need to be
+        # hydrated ... trying to use then in the dehydrated form with anything other than the eye will just make
+        # them do worse"): HYDRATED FOR THE MODEL. From 2026-09-24 every model was handed the KG as dehydrated
+        # tags with a key and asked to answer in the same form. Now each fact is said in plain words
+        # (warp2/tags/dehydrate.py `hydrated`); the tags stay as they are stored, and the Eye reads those.
+        from warp2.tags.dehydrate import IN_WORDS, hydrated
         lines = [f"# context for {sliced['focus']} "
-                 f"({sliced['used']} of {sliced['available']} facts)", KEY]
-        lines += dehydrated(sliced["items"])
+                 f"({sliced['used']} of {sliced['available']} facts)", IN_WORDS]
+        lines += hydrated(sliced["items"])
         # Intention: the recipes are rendered as WHAT THEY ARE FOR, not as
         # code — a worker asks for the body of the one it wants. Pasting three
         # snippets into every slice is how a window gets spent on answers to

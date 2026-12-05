@@ -2,7 +2,10 @@
 #
 # ============================================================================
 #  Pathway   : WARP3/warp2/train/tag_skill.py
-#  Used by   : warp2/train/dataset.py (every dataset carries the tag skill).
+#  Used by   : nothing now (BUILD_LOG 2649). warp2/train/dataset.py added these
+#              rows to every dataset until Andrew, 2026-12-04 18:51: the
+#              dehydrated form is for the Eye; language models get it hydrated
+#              and are not taught the tag form. Kept, not deleted.
 #  Uses      : warp2/tags/dehydrate.py, warp2/tags/grounding.py (rows weighted by
 #              how the fact is known), the store (live facts, read only).
 #  Description:

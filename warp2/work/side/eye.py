@@ -53,6 +53,46 @@ from pathlib import Path
 from warp2.work.side.step import Step
 
 
+class RawFromWebTags:
+    """Intention (BUILD_LOG 2636): raw concept training from one confirmed picture, in the dehydrated form.
+
+    The picture is written against the web-tag book (warp2/work/side/web_tag_form.py) and each of its windows is
+    given to the Eye as a piece of web tags through the warp's door. The concept is then trained on those pieces
+    with made ones (void, near misses) by tensegrity training, exactly as Eye.learn_raw does for one piece; out of
+    time, as one weighted block. A name the Eye has no concept for becomes a synthetic pair first, as there.
+    """
+
+    def __init__(self, state, warp, eye) -> None:
+        """Intention: the state folder (where the web-tag book is kept), the warp's door to the Eye, and the Eye."""
+        self.state, self.warp, self.eye = state, warp, eye
+
+    def pieces(self, path) -> list:
+        """Intention: the picture's windows of web tags, each a piece through the door."""
+        from projects.behemoth_eye.eye.heads import WEB
+        from warp2.work.side.web_tag_form import AsWebTags
+        data, _meta = self.eye.heads.readers["picture"].read(path)
+        form = AsWebTags(self.state)
+        made = [self.warp.piece(window, WEB) for window in form.lessons(data)]
+        form.keep()
+        return made
+
+    def learn(self, name: str, path, by: str, seconds: float = 0.0) -> dict:
+        """Intention: the concept taught from the picture's pieces; what the round found, as learn_raw says it."""
+        from projects.behemoth_eye.eye.eye import RAW_MADE
+        from projects.behemoth_eye.eye.tensegrity.trainable import TrainingBudgetExpired
+        eye = self.eye
+        name = eye.named(name)
+        if name not in eye.concepts.pairs:
+            pair = eye.concepts.add_synthetic(name, by)
+            eye.concept_activation.join(pair.name)
+            eye.growth.record("synthetic", pair.name, f"raw example given by {by} with no concept")
+        given = [(piece, True) for piece in self.pieces(path)]
+        try:
+            return eye.train_set(name, given, made=RAW_MADE, seconds=seconds)
+        except TrainingBudgetExpired:
+            return eye.block_set(name, given, made=RAW_MADE)
+
+
 class EyeStep(Step):
     """One turn of training the WARP's Eye.
 
@@ -427,8 +467,6 @@ class EyeStep(Step):
         1,000, so the turn can pay dozens. The first is always paid; after that one more is paid only while what
         is left of the turn still holds what the raw concept's own measured pace says one takes.
         """
-        if self._pictures_set_aside(warp):
-            return
         paid = []
         while True:
             left = earned - (time.monotonic() - trained)
@@ -439,14 +477,11 @@ class EyeStep(Step):
             if row is None:
                 break
             name = eye.named(str(row["subject"]).lower())
-            reader = eye.heads.readers["picture"]
-            data, meta = reader.read(row["path"])
-            meta.origin.maker, meta.origin.how = str(row["subject"]), "captured"
             began = time.monotonic()
             with eye.within(max(1e-6, given)):
-                knowledge = eye.learn_raw(name, eye.heads.take("picture", data, meta),
-                                          "a person's confirmed reference, again: the master used it",
-                                          seconds=max(1e-6, given))
+                knowledge = RawFromWebTags(self.shared.state, warp, eye).learn(
+                    name, row["path"], "a person's confirmed reference, again: the master used it",
+                    seconds=max(1e-6, given))
             self._raw_measured(time.monotonic() - began, knowledge)
             self._raw_round_kept(given, time.monotonic() - began, knowledge)
             warp.used_by_master.paid(name, path="raw", seconds=time.monotonic() - began)
@@ -539,21 +574,22 @@ class EyeStep(Step):
         # Intention (BUILD_LOG 2588; Andrew 2026-12-03 17:12: a part not trained in the dehydrated form is
         # "USELESS"): the raw concepts are taught from pictures inside the Eye, never through the door. While the
         # Eye's picture parts are set aside this turn teaches none - said in the turn's line, so it is seen.
-        pictures_aside = self._pictures_set_aside(warp)
-        if pictures_aside:
-            said["picture_round"] = "not run: the Eye's picture parts are set aside (taught on arrays)"
-        row = None if pictures_aside else self._next_raw(learned)
+        # Intention (BUILD_LOG 2636; Andrew 2026-12-03 23:01: "do not leave things like that form not on"; 2026-12-04
+        # 16:03: "Then fix what is not done"): THE RAW CONCEPTS ARE LEARNED IN THE DEHYDRATED FORM. From 2588 this
+        # round was simply not run while the Eye's picture parts were set aside, so on the new Eye no raw concept
+        # was learned at all. Now a confirmed picture is written against the web-tag book and given as tags through
+        # the door (RawFromWebTags) - the same form the picture lessons use - so the round runs again.
+        said["picture_round"] = "raw concepts from confirmed pictures, as web tags through the door"
+        row = self._next_raw(learned)
         if row is not None:
-            reader = eye.heads.readers["picture"]
-            data, meta = reader.read(row["path"])
-            meta.origin.maker, meta.origin.how = str(row["subject"]), "captured"
             # Intention (BUILD_LOG 929): the raw concept gets what is LEFT of the turn, not the whole turn again.
             # Intention (Andrew, 2026-11-01): and only ITS PART of it, by measured pace (`_raw_seconds`).
             given = self._raw_seconds(warp, max(1e-6, earned - (time.monotonic() - trained)))
             raw_began = time.monotonic()
             with eye.within(max(1e-6, given)):
-                knowledge = eye.learn_raw(str(row["subject"]).lower(), eye.heads.take("picture", data, meta),
-                                          "a person's confirmed reference", seconds=max(1e-6, given))
+                knowledge = RawFromWebTags(self.shared.state, warp, eye).learn(
+                    str(row["subject"]).lower(), row["path"], "a person's confirmed reference",
+                    seconds=max(1e-6, given))
             self._raw_measured(time.monotonic() - raw_began, knowledge)
             self._raw_round_kept(given, time.monotonic() - raw_began, knowledge)
             learned.add(row["digest"])
@@ -580,7 +616,10 @@ class EyeStep(Step):
         # parts are given theirs.
         left_now = max(1e-6, earned - (time.monotonic() - trained))
         # Intention (2026-11-07): the claims are read or the turn says why; growth is not quietly given nothing.
-        growth_share = left_now / (len(warp.claims()) + 2)
+        # Intention (BUILD_LOG 2636): of what is truly left, not of the floor above - a turn that earned nothing
+        # gives growth nothing (the floor's millionth of a second had been handed on as a share, and growth was
+        # started with it; warp2/work/side/tests/test_runtime_repairs.py had been failing on that).
+        growth_share = max(0.0, earned - (time.monotonic() - trained)) / (len(warp.claims()) + 2)
         said["parts"] = warp.train_pending(made=1, limit=1, seconds=max(1e-6, left_now - growth_share))
         # Intention (Andrew, 2026-11-01): the score read on held-back pieces, the old within-turn rise beside it.
         said["held_out"] = self._held_out(said["parts"])

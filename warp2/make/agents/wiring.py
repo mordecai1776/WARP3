@@ -24,9 +24,9 @@ from warp2.make.agents.kg_plan import RELATIONS
 PROMPT = (
     "These are concepts in a knowledge graph. The first one is barely connected to the rest.\n\n"
     "{concepts}\n\n"
-    "Plan how they are really connected. Answer only with facts as tags, one a line: "
-    "[[<relation> <a concept name above>] <a concept name above>], the relation one of {relations}. "
-    "Only facts that are true; no tags if none are.")
+    "Plan how they are really connected. Answer with a JSON list and nothing else. Each item is "
+    "{{\"subject\": <a concept name above>, \"relation\": <one of {relations}>, \"object\": <a concept name above>}}. "
+    "Only facts that are true; an empty list [] if none are.")
 
 
 def ask(fleet, model: str, what: str, known: str, refused: str = "") -> tuple:
@@ -36,11 +36,17 @@ def ask(fleet, model: str, what: str, known: str, refused: str = "") -> tuple:
         said = fleet.ask(model, PROMPT.format(concepts=known, relations=", ".join(RELATIONS)) + extra)
     except Exception as exc:
         return "", f"{type(exc).__name__}: {exc}"
-    # Intention (BUILD_LOG 1657c): the plan comes back as dehydrated tags - facts - and is read as them.
-    found = [{"subject": f["subject"], "relation": f["relation"], "object": f["object"]}
-             for f in parse(str(said or "")) if f.get("object") is not None]
+    # Intention (BUILD_LOG 2647; Andrew, 2026-12-04 18:51: the dehydrated form is for the Eye, not the models): the
+    # plan is asked for and read as plain JSON; a plan that came back as tags (BUILD_LOG 1657c) is still read.
+    from warp2.chat_learning.asking import json_in
+    listed = json_in(str(said or ""))
+    found = [{"subject": row.get("subject"), "relation": row.get("relation"), "object": row.get("object")}
+             for row in (listed if isinstance(listed, list) else []) if isinstance(row, dict) and row.get("object") is not None]
     if not found:
-        return "", "it gave no wiring plan as facts in tags"
+        found = [{"subject": f["subject"], "relation": f["relation"], "object": f["object"]}
+                 for f in parse(str(said or "")) if f.get("object") is not None]
+    if not found:
+        return "", "it gave no wiring plan as a list of facts"
     text = json.dumps(found, sort_keys=True)
     return (text, "") if not read(text, known)[1] else ("", read(text, known)[1])
 

@@ -165,10 +165,12 @@ def test_the_knobs_change_the_slice(tmp_path):
 
 def test_it_renders_as_lines_a_model_can_read(tmp_path):
     store, context = _world(tmp_path)
-    from warp2.tags.dehydrate import KEY, parse
+    from warp2.tags.dehydrate import IN_WORDS, trees
     text = context.render(context.slice("kg/store.py", budget=4))
     assert text.startswith("# context for kg/store.py")
-    # Intention: as dehydrated tags since 2026-09-24 — the key, then one tag a line.
-    assert KEY in text and "(the thing itself; " in text
+    # Intention (BUILD_LOG 2648): hydrated for the model - one line saying how to read it, then one fact a line in
+    # plain words; no tag is in what a model reads.
+    assert IN_WORDS in text and "(the thing itself; " in text
     assert text.count("\n") == 5
-    assert len(parse(text.split(KEY, 1)[1])) == 4
+    facts = [line for line in text.split(IN_WORDS, 1)[1].splitlines() if line.startswith("- ")]
+    assert len(facts) == 4 and all("kg/store.py" in line for line in facts[:1]) and not trees(text)

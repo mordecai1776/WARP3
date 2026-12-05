@@ -5,7 +5,8 @@
 #  Used by   : warp2/run.py, which opens one around every run; the loop, which
 #              runs inside it.
 #  Uses      : warp2/record/{pathway,processes}.py, warp2/work/loop.py,
-#              warp2/work/host_at_end.py (the host at an OSError ending).
+#              warp2/work/host_at_end.py (the host at an OSError ending),
+#              warp2/work/came_up_through.py (the runner and gate, at open).
 #  Description:
 #    The boundary of one sitting: health, then the work, then a seal — one
 #    entry saying what the whole of it did, written as the last link in the
@@ -116,9 +117,14 @@ class Session:
         # answers it instead of another round of inference.
         wired = self.machine.cascade.registered()
         self.report["wired"] = wired
+        # Intention (Codex 790 via Muse 3125): the open names its runner (pid) and the start-up gate
+        # it came up through, so the restart that launched it and the sitting it cut are tied to it.
+        from warp2.work.came_up_through import CameUpThrough
+        came = CameUpThrough(self.machine.state).read() if hasattr(self.machine, "state") else {}
+        self.report["came_up_through"] = came
         self.machine.pathway.journal.append({
             "verb": "open_session", "outcome": OPENED, "role": self.role,
-            "health": state, "wired": wired, "note": self.note,
+            "health": state, "wired": wired, "note": self.note, "came_up_through": came,
         })
         return self.report
 

@@ -210,7 +210,19 @@ class EyeTrial:
         first = self._parts_first(book, part, classes)
         learned_at = time.monotonic()
         free_before = free_memory_mb()
-        lesson = (book.learn(part, train_x, train_y, classes, eye_kind) or {}).get("task") or {}
+        # Intention (BUILD_LOG 2640; Andrew 2026-12-03 23:01: "do not leave things like that form not on"): AN EYE
+        # THAT TAKES ONLY THE DEHYDRATED FORM IS GIVEN A PICTURE TASK AS WEB TAGS. The step was paused because a
+        # picture went in as an array. Now each picture is written against the web-tag book and given as its
+        # windows (warp2/capability/picture_as_tags.py); words were always given as tags. The standard learners
+        # beside the Eye still read the pictures themselves.
+        webbed = None
+        eye_train, eye_labels, eye_part_kind = train_x, train_y, eye_kind
+        if kind == "image" and getattr(getattr(book, "warp", None), "dehydrated_only", False):
+            from warp2.capability.picture_as_tags import PictureAsTags
+            webbed = PictureAsTags(self.state_dir)
+            eye_train, eye_labels = webbed.rows(train_x, train_y)
+            eye_part_kind = "vector"
+        lesson = (book.learn(part, eye_train, eye_labels, classes, eye_part_kind) or {}).get("task") or {}
         taught_at = time.monotonic()
         # Intention (BUILD_LOG 2453, Codex 717): how the survey sized the Eye's pairs, beside its seconds.
         sized = {}
@@ -227,8 +239,13 @@ class EyeTrial:
                 "read": lesson.get("taught"), "left": lesson.get("left"), "steps": lesson.get("steps")}
         # Intention (BUILD_LOG 2491): the held-out test only scores the try - it teaches the Eye nothing.
         from warp2.make.measure_read import measure_read
-        read_back = measure_read(book, part, test_x)
-        guessed = [max(shares, key=shares.get) for shares in read_back]
+        if webbed is not None:
+            # Intention (BUILD_LOG 2640): an unseen picture's answer is its windows' answers added together.
+            guessed = [webbed.answer(measure_read(book, part, webbed.windows(picture))) for picture in test_x]
+            webbed.keep()
+        else:
+            read_back = measure_read(book, part, test_x)
+            guessed = [max(shares, key=shares.get) for shares in read_back]
         right = sum(g == t for g, t in zip(guessed, test_y)) / len(test_y)
         guessing = Counter(test_y).most_common(1)[0][1] / len(test_y)
         book.save()

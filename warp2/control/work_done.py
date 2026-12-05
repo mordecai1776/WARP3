@@ -156,6 +156,16 @@ class StepWork:
         wall = now - self.past["at"]
         if wall <= 0:
             return {"verb": key[0], "verdict": SLOW, "why": "no time has passed since it was seen past its time"}
+        if used <= self.past["used"]:
+            # Intention (BUILD_LOG 2645; seen live 2026-12-04 18:56: derive_work read as "share of a processor 0.0" for
+            # 310 s while its own stack showed it decoding the KG's book and the runner's beat was fresh; it was
+            # called STUCK and the warp was restarted - which cut a working step and sent the tree through the
+            # start gate): NO PROCESSOR TIME AT ALL, WITH A FRESH BEAT, IS A READING THAT FAILED. A live runner's
+            # beating thread alone uses some. The same rule a whole step already has (`_ended`); the look is not
+            # counted toward stuck.
+            self.past["looks"] -= 1
+            return {"verb": key[0], "verdict": SLOW, "share_of_a_processor": None,
+                    "why": "its processor time could not be read (none at all, while the runner's beat is fresh)"}
         share = max(0.0, used - self.past["used"]) / wall
         others = max(0.0, (float(self.machine()) - self.past["machine"]) / wall - share)
         least = self.shares.least()

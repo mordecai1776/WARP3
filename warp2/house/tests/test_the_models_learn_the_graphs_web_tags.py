@@ -38,7 +38,9 @@ def test_web_tags_are_taught_both_ways(tmp_path, monkeypatch):
     asks = {one["prompt"]: one["answer"] for one in lessons}
     holds = [p for p in asks if p.endswith("->holds")]
     assert holds and all(asks[f"web tag: {asks[p]} ->token"] == p.split(" ")[2] for p in holds)
-    assert set(lesson["key"] for lesson in lessons) <= {one["key"] for one in TagLessons(state, digest={}).lessons()}
+    # Intention (BUILD_LOG 2643): the house's lessons hold every web-tag lesson, in the door's form.
+    from warp2.house.tag_lessons import in_the_doors_form
+    assert {in_the_doors_form(lesson)["key"] for lesson in lessons} <= {one["key"] for one in TagLessons(state, digest={}).lessons()}
 
 
 def test_nothing_held_small_gives_no_web_tag_lessons(tmp_path):

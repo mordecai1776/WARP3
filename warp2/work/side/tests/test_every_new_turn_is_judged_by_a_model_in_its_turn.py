@@ -114,7 +114,7 @@ def test_a_line_the_judge_gave_no_verdict_for_waits_for_the_next_judge_and_the_s
     step.body()
     _write(state, [_turn(2, "wire_the_kg", {"linked": 0})])
     assert step.body() == {"judge": "large", "judged": 1, "improved": 0, "best_possible": 0, "failed": 1,
-                           "held_for_the_next_judge": 0, "asked": 1, "tags_repaired": 0,
+                           "held_for_the_next_judge": 0, "asked": 1, "judge_can_read": 2, "tags_repaired": 0,
                            "cut_steps_failed": 0, "slow_steps_failed": 0}
     _write(state, [_turn(3, "wire_the_kg", {"linked": 0})])
     held = step.body()

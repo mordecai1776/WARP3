@@ -206,9 +206,18 @@ class JudgeTurnsStep(Step):
         waiting += [one for one in self.new_to_models(max(0, many - len(waiting)), many)
                     if (one[0], one[2]) not in already]
         mine = [one for one in waiting if one[0] == judge]
-        asked = [one for one in waiting if one[0] != judge]
-        verdicts = read_verdicts(self.ask(judge, ASKING % "\n".join(
-            f"{at}. {one[3]}" for at, one in enumerate(asked, start=1)))) if asked else {}
+        others = [one for one in waiting if one[0] != judge]
+        # Intention (BUILD_LOG 2634; measured 2026-12-04 10:05: the coder was handed 97 lines at once, wrote nothing
+        # that could be read, and all 97 were held - the next judge would be handed all 97 again): A JUDGE IS ASKED
+        # ONLY AS MANY LINES AS IT HAS SHOWN IT CAN READ. Each judge's count is kept: it doubles from what it read
+        # last time, and falls to one line when it read none (BUILD_LOG 2641). The lines not asked
+        # keep their place for the next turn.
+        can_read = dict(kept.get("can_read") or {})
+        limit = max(1, min(len(others), int(can_read.get(judge) or len(others) or 1)))  # fault: ok one line is the least a judge can be asked
+        asked, not_asked = others[:limit], others[limit:]
+        prompt = ASKING % "\n".join(f"{at}. {one[3]}" for at, one in enumerate(asked, start=1))
+        said = self.ask(judge, prompt) if asked else ""
+        verdicts = read_verdicts(said) if asked else {}
         tally = dict(kept.get("models") or {})
         counts, unread, repaired = {IMPROVED: 0, BEST: 0, FAILED: 0}, [], 0
         for at, one in enumerate(asked, start=1):
@@ -225,15 +234,23 @@ class JudgeTurnsStep(Step):
             counts[verdict] += 1
             row = tally.setdefault(one[0], {IMPROVED: 0, BEST: 0, FAILED: 0})
             row[verdict] = int(row.get(verdict, 0)) + 1
-        held = [list(one) for one in mine + unread]
-        write_kept(self.place(), {"at": reader.end, "seat": seat + 1, "held": held, "models": tally,
-                                  "losses_at": losses_at, "slow_seen": slow_seen})
         judged = sum(counts.values())
+        if asked:
+            # Intention (BUILD_LOG 2641; measured 2026-12-04 17:25: qwen3 was handed 133 lines, took 393 s and wrote
+            # one code; halving would have cost seven more such turns): a judge that read NOTHING is asked one line
+            # next time, and doubles from what it reads - the search starts again from the floor.
+            can_read[judge] = max(1, 2 * judged) if judged else 1  # fault: ok doubling is the step of the search, one line its floor
+            if not judged:
+                self.judge_read_nothing(judge, prompt, said, len(asked))
+        held = [list(one) for one in mine + unread + not_asked]
+        write_kept(self.place(), {"at": reader.end, "seat": seat + 1, "held": held, "models": tally,
+                                  "losses_at": losses_at, "slow_seen": slow_seen, "can_read": can_read})
         if judged:
             self.shared.tell(f"The judge ({judge}): {judged} new turns read - {counts[IMPROVED]} improved, "
                              f"{counts[BEST]} best possible, {counts[FAILED]} failed; {len(held)} held for the next judge")
         return {"judge": judge, "judged": judged, "improved": counts[IMPROVED], "best_possible": counts[BEST],
                 "failed": counts[FAILED], "held_for_the_next_judge": len(held), "asked": len(asked),
+                "judge_can_read": int(can_read.get(judge) or 0),
                 "tags_repaired": repaired, "cut_steps_failed": cut, "slow_steps_failed": slow}
 
     def record(self, one: tuple, judge: str, verdict: str, why: str) -> None:
@@ -246,6 +263,18 @@ class JudgeTurnsStep(Step):
         outputs.graded(oid, passed=passed, score=float(passed), faults=() if passed else (why or "nothing came of it",),
                        by={judge: float(passed)}, how=f"the judge of new turns: {verdict}", kind=f"turn: {verb}",
                        about=target, target=target)
+
+    def judge_read_nothing(self, judge: str, prompt: str, said: str, asked: int) -> None:
+        """Intention (BUILD_LOG 2634; Andrew 2026-12-04: "All the wrong should be added to eye and lora training"):
+        a judge that was asked and wrote no verdict that could be read has failed as a judge - that goes on the
+        judge's own record, with what it was asked and what it wrote."""
+        from warp2.train.outputs import Outputs
+        outputs = Outputs.for_state(self.shared.state)
+        oid = outputs.keep(judge, prompt, said, kind="turn: judge_what_is_new", about="the judge's own answer")
+        outputs.graded(oid, passed=False, score=0.0,
+                       faults=(f"asked for a verdict on {asked} lines and wrote none that could be read",),
+                       by={"the warp": 0.0}, how="read by the judge step: no numbered verdict in the answer",
+                       kind="turn: judge_what_is_new", about="the judge's own answer", target="judge_what_is_new")
 
     def store(self):
         """Intention: the KG, where what was new to a model is marked; none for a stand-in with no loop."""

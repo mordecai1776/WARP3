@@ -95,6 +95,8 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/house/tests/test_a_house_line_says_load_and_work_time.py ^
   warp2/house/tests/test_a_house_load_says_where_its_seconds_went.py ^
   warp2/work/tests/test_paused_training_is_not_planned.py ^
+  warp2/work/side/tests/test_each_judge_heard_leaves_a_receipt.py ^
+  warp2/pieces_book/tests/test_each_vault_sweep_leaves_its_size_and_time.py ^
   warp2/house/tests/test_a_house_model_gives_its_chance_of_yes.py ^
   warp2/house/tests/test_a_house_model_scores_yes_and_no_over_every_word.py ^
   warp2/record/tests/test_a_judged_fail_is_something_taught.py ^
@@ -332,6 +334,12 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   projects/behemoth_eye/eye/tests/test_a_clips_pieces_are_read_once_for_all_its_smaller_things.py ^
   projects/behemoth_eye/eye/tests/test_a_clips_rows_are_read_once_for_all_its_smaller_things.py ^
   projects/behemoth_eye/eye/tests/test_a_class_says_where_its_seconds_went.py ^
+  projects/behemoth_eye/eye/tests/test_a_class_receipt_keeps_its_own_seconds.py ^
+  projects/behemoth_eye/eye/tests/test_kg_block_examples_are_held_back_too.py ^
+  projects/behemoth_eye/eye/tests/test_a_kg_example_trained_on_is_never_held.py ^
+  projects/behemoth_eye/eye/tests/test_the_concept_cycle_keeps_the_tree_rules.py ^
+  warp2/make/tests/test_each_sweep_judges_asks_keep_their_request_ids.py ^
+  warp2/work/side/tests/test_the_sweep_says_each_parts_seconds.py ^
   projects/behemoth_eye/eye/tests/test_kept_sides_stay_within_the_room.py ^
   warp2/integrity/tests/test_the_files_the_runner_named_keep_the_discipline.py ^
   projects/behemoth_eye/eye/tests/test_actions_are_saved_alone.py ^
@@ -905,7 +913,17 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/app/tests/test_a_table_filled_again_touches_only_what_changed.py ^
   warp2/house/tests/test_the_ask_in_flight_is_named.py ^
   warp2/house/tests/test_an_adapter_is_kept_only_while_asks_still_get_worded_answers.py ^
-  warp2/work/side/tests/test_the_notes_panel_is_heard_one_judge_a_turn.py
+  warp2/work/side/tests/test_the_notes_panel_is_heard_one_judge_a_turn.py ^
+  warp2/work/side/tests/test_a_judge_is_asked_only_what_it_can_read.py ^
+  warp2/house/tests/test_worded_readings_stay_inside_the_turn_and_the_card.py ^
+  warp2/house/held_small/tests/test_weights_read_for_one_answer_stay_held_for_the_next.py ^
+  warp2/work/side/tests/test_raw_concepts_are_learned_in_the_dehydrated_form.py ^
+  warp2/store/tests/test_a_verdict_is_written_under_one_hold_of_the_lane.py ^
+  warp2/capability/tests/test_a_trials_pictures_go_to_the_eye_as_web_tags.py ^
+  warp2/work/tests/test_an_open_names_its_runner_and_its_gate.py ^
+  warp2/make/tests/test_the_agents_ask_models_in_plain_json.py ^
+  warp2/tags/tests/test_a_fact_is_hydrated_for_a_model.py ^
+  warp2/train/tests/test_train.py
 
 
 

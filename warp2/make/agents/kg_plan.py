@@ -30,10 +30,10 @@ PROMPT = (
     "This was just done: {level} — {what}\n\n"
     "What was known and learned:\n{known}\n\n"
     "What was made:\n{made}\n\n"
-    "Plan what to add to a knowledge graph, as dehydrated tags, one per line: "
-    "[[relation object] subject], where relation is one of {relations}, "
-    "and subject and object are short names (quote a name that has spaces).\n"
-    "Example:\n[[depends_on \"shortest path\"] \"priority queue\"]")
+    "Plan what to add to a knowledge graph. Answer with a JSON list and nothing else. Each item is "
+    "{{\"subject\": ..., \"relation\": ..., \"object\": ...}}, where relation is one of {relations}, "
+    "and subject and object are short names.\n"
+    "Example:\n[{{\"subject\": \"priority queue\", \"relation\": \"depends_on\", \"object\": \"shortest path\"}}]")
 
 
 def _name(text) -> str:
@@ -54,12 +54,14 @@ def call(fleet, ledger, level: str, what: str, known: str, made: str) -> dict:
     # still read, so a model still learning the form is not wasted. How much
     # of what it said was well-formed tags is its score at this role, so the
     # models that use the form well are picked for it more (who.py).
-    from warp2.tags.dehydrate import parse, trees
-    tagged = [f for f in parse(heard) if f["relation"] != "has"]
-    said = tagged or json_in(heard)
-    if model and ledger is not None:
-        from warp2.make.agents.who import played
-        played(ledger, ROLE, model, len(tagged) / max(1, len(trees(heard))) if trees(heard) else 0.0)
+    # Intention (BUILD_LOG 2647; Andrew, 2026-12-04 18:51: "trying to use then in the dehydrated form with anything
+    # other than the eye will just make them do worse"): THE MODEL IS ASKED IN PLAIN WORDS AND ANSWERS IN PLAIN JSON;
+    # the warp turns what it said into tags itself (`write`). An answer that came as tags is still read, so nothing
+    # a model says in the old form is wasted. Its score at this role is the share of what it listed that was a
+    # well-formed fact.
+    from warp2.tags.dehydrate import parse
+    listed = json_in(heard)
+    said = listed if isinstance(listed, list) and listed else [f for f in parse(heard) if f["relation"] != "has"]
     facts = []
     for row in said if isinstance(said, list) else []:
         if not isinstance(row, dict):
@@ -68,6 +70,9 @@ def call(fleet, ledger, level: str, what: str, known: str, made: str) -> dict:
         relation = str(row.get("relation") or "")
         if subject and obj and relation in RELATIONS and (subject, relation, obj) not in facts:
             facts.append((subject, relation, obj))
+    if model and ledger is not None:
+        from warp2.make.agents.who import played
+        played(ledger, ROLE, model, len(facts) / len(said) if said else 0.0)
     return {"model": model, "facts": facts}
 
 

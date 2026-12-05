@@ -115,18 +115,52 @@ def peak_on(device, reset: bool = False) -> int | None:
         return None
 
 
+def card_relief(device, size: int) -> bool:
+    """Intention (BUILD_LOG 2635): when the card memory torch has reserved but is not using is at least `size`
+    bytes, it is given back to the card; True when it was. Off a card, or when it cannot be read: False, nothing
+    done."""
+    device = torch.device(device)
+    try:
+        if device.type != "cuda":
+            return False
+        if int(torch.cuda.memory_reserved(device)) - int(torch.cuda.memory_allocated(device)) < int(size):
+            return False
+        torch.cuda.empty_cache()
+        return True
+    except Exception:  # fault: ok - a card that cannot be read gives nothing back; the weight is read each time, as before
+        return False
+
+
 class AnswerHold:
     """Intention: the weights held during one answer, and the room each device must keep - half its room at the
     start."""
 
-    def __init__(self, room=room_on, keep: int = 0, own=own_on, peak=peak_on) -> None:
+    def __init__(self, room=room_on, keep: int = 0, own=own_on, peak=peak_on, relief=None) -> None:
         """Intention: nothing held; the room reader is given so a test can say the room. BUILD_LOG 2349: `keep` is
         the least room each device keeps free whatever it began with - the room the answer's own work needs.
         BUILD_LOG 2431: `own` reads what this process holds on a device (given so a test can say it).
         BUILD_LOG 2435: `peak` reads (and at the first look resets) the device's true own peak."""
         self.room, self.floor, self.layers, self.keep = room, {}, [], max(0, int(keep or 0))
+        # Intention (BUILD_LOG 2635): the bytes already held on a device as the answer began (carried in from the
+        # last answer) - counted with the room, so the floor is half of the same whole as before.
+        self.already: dict = {}
+        # Intention (BUILD_LOG 2639): the bytes this answer's own work is expected to take, from what answers to
+        # prompts at least this long were seen to take (Carried.expected); None when nothing that long was seen yet.
+        self.expected = None
+        self.tokens = 0
         self.own, self.peak = own, peak
+        # Intention (BUILD_LOG 2635): how room torch is only keeping for itself is given back (card_relief; a test
+        # gives its own).
+        self.relief = relief if relief is not None else card_relief
         self.tally = HoldTally()   # BUILD_LOG 2424: what this answer read and held
+
+    def floor_of(self, whole: int) -> int:
+        """Intention (BUILD_LOG 2639): the room a device keeps free out of `whole` bytes. With the answer's own work
+        seen before, that much and as much again (torch needs room to move its blocks while it works), or the
+        answer's stated need if more; with nothing seen, half the room, as it always was."""
+        if self.expected is not None:
+            return max(2 * int(self.expected), self.keep)  # fault: ok the work's room and as much again for torch to move blocks in
+        return max(int(whole) // 2, self.keep)
 
     def keeps(self, device, size: int) -> bool:
         """Intention: whether a weight of `size` bytes may be held on `device` and leave it its floor."""
@@ -134,7 +168,7 @@ class AnswerHold:
         start = None
         if key not in self.floor:
             start = self.room(device)
-            self.floor[key] = None if start is None else max(start // 2, self.keep)
+            self.floor[key] = None if start is None else self.floor_of(start + int(self.already.get(key, 0)))
         floor, now = self.floor[key], self.room(device)
         if floor is not None and now is not None:   # BUILD_LOG 2430: the room said on the residency line
             own = self.own(device) if self.own is not None else None   # BUILD_LOG 2431
@@ -144,6 +178,13 @@ class AnswerHold:
                 self.tally.room(key, now if start is None else start, floor, self.keep, now, own)
             self.tally.room(key, 0, 0, 0, now, own)
         kept = floor is not None and now is not None and now - int(size) >= floor
+        if not kept and floor is not None and now is not None and self.relief(device, int(size)):
+            # Intention (BUILD_LOG 2635; measured 2026-12-04, qwen3-1.7b's written answers: 73 of 392 weights held,
+            # the rest read again for every token - 18 GB read for 10 tokens): after the prompt has been read, torch
+            # still keeps the room that work took, so the card looked full for the rest of the answer. When what
+            # torch keeps unused is itself enough for this weight, it is given back and the room is read again.
+            now = self.room(device)
+            kept = now is not None and now - int(size) >= floor
         if kept:
             self.tally.held_on(key, size)
         return kept
@@ -161,6 +202,112 @@ class AnswerHold:
             return
         for key in list(self.tally.rooms):
             self.tally.peak(key, self.peak(key))
+
+
+class Carried:
+    """Intention (BUILD_LOG 2635): THE WEIGHTS ONE MODEL KEEPS HELD FROM ONE ANSWER TO THE NEXT.
+
+    Measured 2026-12-04 (state/house/residency): a one-token yes/no chance read the whole model off the book
+    (qwen3-1.7b: 392 weights, 5,376 MB, 42-46 s), held nearly all of it, used none of it again, and let it all go
+    as the answer ended - so the next chance, seconds later, read it all again. A panel of judges is dozens of
+    such chances in a row. Now what an answer held is kept for the model's next answer. It is let go when the next
+    answer needs the room (the same floor as before: half the room, or the answer's own need), when another model
+    is asked, when the model is put down, or when it has sat unused for longer than reading it again would take.
+    """
+
+    def __init__(self, clock=None) -> None:
+        """Intention: nothing carried yet; the clock is given so a test can say the time."""
+        import time
+        self.clock = clock or time.monotonic
+        self.layers: list = []
+        self.cost, self.since = 0.0, None
+        # Intention (BUILD_LOG 2639): {prompt tokens: the most bytes an answer's own work took on its device}.
+        self.seen: dict = {}
+
+    def expected(self, tokens: int):
+        """Intention (BUILD_LOG 2639; measured 2026-12-04 16:58: a 21-token yes/no question's own work took 2-38 MB
+        while half the card - 1.7 to 3.2 GB - was kept free for it, so a third of the model was read again for
+        every answer): the bytes an answer to a prompt of `tokens` is expected to need - the most any answer took
+        whose prompt was no longer than the shortest seen prompt at least this long. None when no prompt that long
+        has been seen: then half the room is kept, as before."""
+        longer = [seen for seen in self.seen if seen >= int(tokens)]
+        if not longer:
+            return None
+        upto = min(longer)
+        return max(work for seen, work in self.seen.items() if seen <= upto)
+
+    def learn(self, tokens: int, tally) -> None:
+        """Intention (BUILD_LOG 2639): what this answer's own work took beyond the weights it held, kept by its
+        prompt's length - this process's own true peak when it was read, else the fall in the device's room."""
+        if int(tokens) <= 0:
+            return
+        work = 0
+        for room in tally.rooms.values():
+            if room.get("own_start") is not None:
+                took = int(room["own_peak"]) - int(room["own_start"]) - int(room["held"])
+            else:
+                took = int(room["start"]) - int(room["lowest"]) - int(room["held"])
+            work = max(work, took)
+        self.seen[int(tokens)] = max(int(self.seen.get(int(tokens), 0)), max(0, work))
+
+    def bytes(self) -> int:
+        """Intention: the bytes of the weights carried now."""
+        return sum(layer.held.numel() * layer.held.element_size() for layer in self.layers
+                   if getattr(layer, "held", None) is not None)
+
+    def offer(self, hold) -> int:
+        """Intention: as an answer begins, the carried weights are handed to it when that still leaves the device its
+        floor - half of the room there would be without them, or the answer's own need if that is more. Else they
+        are let go first, as every answer used to begin. The bytes brought in."""
+        mine = self.bytes()
+        if not mine:
+            self.let_go()
+            return 0
+        device = next(layer.held.device for layer in self.layers if getattr(layer, "held", None) is not None)
+        now = hold.room(device)
+        if now is None:
+            layers = list(self.layers)
+            self.let_go()
+            give_back_card(layers)
+            return 0
+        # Intention: only as much is let go as the floor needs - the weights read last go first - so an answer that
+        # held right up to its floor still hands nearly all of it on.
+        dropped = []
+        while self.layers and now < hold.floor_of(now + mine):
+            layer = self.layers.pop()
+            size = layer.held.numel() * layer.held.element_size()
+            layer.held = None
+            dropped.append(layer)
+            now, mine = now + size, mine - size
+        if dropped:
+            give_back_card(dropped)
+        if not self.layers:
+            self.let_go()
+            return 0
+        hold.layers = list(self.layers)
+        hold.already[str(torch.device(device))] = mine
+        return mine
+
+    def take(self, layers: list, seconds: float, read_bytes: int) -> None:
+        """Intention: as an answer ends, what it held is kept. What reading it again would cost is worked out from
+        this answer's own pace - its seconds for the bytes it read - so no time is set."""
+        self.layers = [layer for layer in layers if getattr(layer, "held", None) is not None]
+        if read_bytes > 0 and seconds > 0:
+            self.cost = float(seconds) * self.bytes() / float(read_bytes)
+        self.since = self.clock()
+
+    def worth_keeping(self) -> bool:
+        """Intention: held weights are worth their room while they have sat unused for no longer than reading them
+        again would take."""
+        return bool(self.layers) and self.since is not None and self.clock() - self.since <= self.cost
+
+    def let_go(self) -> int:
+        """Intention: every carried weight let go; the bytes that were held."""
+        was = self.bytes()
+        for layer in self.layers:
+            layer.held = None
+        self.layers, self.cost, self.since = [], 0.0, None
+        return was
 
 
 class OneHeld(AnswerHold):
@@ -199,27 +346,44 @@ def held_one_at_a_time(model):
 
 
 @contextmanager
-def held_for_an_answer(model, room=room_on, keep: int = 0, own=own_on, peak=peak_on):
+def held_for_an_answer(model, room=room_on, keep: int = 0, own=own_on, peak=peak_on, carried=None, tokens: int = 0):
     """Intention: during the `with`, each BookLinear in `model` keeps the weight it read while there is room; all
     let go at the end, whatever happened. BUILD_LOG 2349: at least `keep` bytes stay free on each device.
     BUILD_LOG 2431: `own` reads what this process holds there, for the own/others split. BUILD_LOG 2435: `peak`
     reads the device's true own peak."""
-    with held_by(model, AnswerHold(room, keep, own, peak)) as hold:
+    hold = AnswerHold(room, keep, own, peak)
+    # Intention (BUILD_LOG 2639): `tokens` is the prompt's length - with a model's own Carried, the room kept free is
+    # what answers to prompts that long were seen to take.
+    hold.tokens = int(tokens or 0)
+    if carried is not None and hold.tokens:
+        hold.expected = carried.expected(hold.tokens)
+    with held_by(model, hold, carried) as hold:
         yield hold
 
 
 @contextmanager
-def held_by(model, hold):
+def held_by(model, hold, carried=None):
     """Intention: each BookLinear in `model` answers to `hold` during the `with`; all let go at the end, whatever
-    happened."""
+    happened. BUILD_LOG 2635: with `carried` (a model's own Carried), what the last answer held is brought in when
+    the room allows, and what this answer holds is kept for the next instead of let go."""
+    import time
     layers = [m for m in model.modules() if isinstance(m, BookLinear)] if model is not None else []
+    began = time.monotonic()
+    hold.brought = carried.offer(hold) if carried is not None else 0
     for layer in layers:
-        layer.hold, layer.held = hold, None
+        layer.hold = hold
+        if not hold.brought:
+            layer.held = None
     try:
         yield hold
     finally:
         hold.end()   # BUILD_LOG 2435: the true peak read while the answer's work is still held
-        hold.let_go()
+        if carried is not None:
+            carried.take(hold.layers, time.monotonic() - began, hold.tally.read_bytes)
+            carried.learn(getattr(hold, "tokens", 0), hold.tally)
+            hold.layers = []
+        else:
+            hold.let_go()
         for layer in layers:
             layer.hold = None
         give_back_card(layers)   # BUILD_LOG 2477: the next answer sees the room this one used

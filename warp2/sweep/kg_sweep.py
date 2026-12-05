@@ -194,6 +194,17 @@ def _a_batch(store, seen, concepts: dict, room: int) -> list:
     return batch
 
 
+def add_receipts(total: dict, more: dict) -> dict:
+    """Intention (BUILD_LOG 2632, Codex 785): one panel's per-judge receipts added to the turn's - asks and seconds
+    summed, request ids kept in order - so the whole turn's model calls can be joined to the house's lines."""
+    for model, got in (more or {}).items():
+        into = total.setdefault(model, {"model_asks": 0, "model_seconds": 0.0, "request_ids": []})
+        into["model_asks"] += int(got.get("model_asks", 0))
+        into["model_seconds"] = round(into["model_seconds"] + float(got.get("model_seconds", 0.0)), 3)
+        into["request_ids"] += list(got.get("request_ids", []))
+    return total
+
+
 def by_models(state, store, fleet, ledger, room: int = 0, seconds: float = 0.0) -> dict:
     """Intention: the newest unjudged concepts judged by every model - BATCH AFTER BATCH WHILE THE TURN HAS TIME
     (BUILD_LOG 2525).
@@ -208,6 +219,8 @@ def by_models(state, store, fleet, ledger, room: int = 0, seconds: float = 0.0) 
     seen = Seen(state, "kg_judged")
     concepts = _concepts(store)
     rounds, judged_now, taken_all, refused_all, readings = 0, 0, [], [], 0
+    # Intention (BUILD_LOG 2632): every batch's panel receipts and seconds, summed for the turn.
+    receipts, panels = {}, 0.0
     while True:
         batch = _a_batch(store, seen, concepts, room)
         if not batch:
@@ -218,6 +231,8 @@ def by_models(state, store, fleet, ledger, room: int = 0, seconds: float = 0.0) 
         taken_all += answer["taken_out"]
         refused_all += answer["the_gate_refused"]
         readings += answer["readings"]
+        add_receipts(receipts, answer.get("receipts", {}))
+        panels += float(answer.get("panel_seconds", 0.0))
         if seconds <= 0.0 or time.monotonic() - began >= float(seconds):
             break
     seen.save()
@@ -230,7 +245,8 @@ def by_models(state, store, fleet, ledger, room: int = 0, seconds: float = 0.0) 
                 "graded": graded, "remeasured": remeasured}
     return {"did": "judged", "judged": judged_now, "batches": rounds, "readings": readings,
             "taken_out": taken_all, "the_gate_refused": refused_all, "reckoned": reckoned, "graded": graded,
-            "remeasured": remeasured, "seconds": round(time.monotonic() - began, 1)}
+            "remeasured": remeasured, "seconds": round(time.monotonic() - began, 1),
+            "judge_receipts": receipts, "panel_seconds": round(panels, 3)}
 
 
 def _one_batch(state, store, fleet, ledger, seen, batch: list) -> dict:
@@ -273,4 +289,5 @@ def _one_batch(state, store, fleet, ledger, seen, batch: list) -> dict:
                     refused.append(cid)
     for cid, line in batch:
         seen.looked(cid, looks_of(line), "taken out" if cid in taken else "kept")
-    return {"taken_out": taken, "the_gate_refused": refused, "readings": readings, "score": verdict["score"]}
+    return {"taken_out": taken, "the_gate_refused": refused, "readings": readings, "score": verdict["score"],
+            "receipts": verdict.get("receipts", {}), "panel_seconds": verdict.get("panel_seconds", 0.0)}

@@ -43,6 +43,7 @@ import numpy as np
 
 from warp2.vault.mined import points, shifts, yields
 from warp2.vault.mined.rule import made  # noqa: F401 (the reader's side, used by named.py)
+from warp2.pieces_book.timing import phase
 
 # Intention: the vault in use, what it was when last asked, and optional in-memory cache when small enough.
 _now: dict = {"home": None, "mark": None, "all": None}
@@ -298,7 +299,11 @@ def _pieces(values: np.ndarray) -> None:
                     split_queries.append((i, v, pad, left, right, l_back, r_back))
     if not want_set:
         return
-    hits = _find_subparts(np.array(sorted(want_set), dtype=np.int64))
+    # Intention (BUILD_LOG 2630): each sweep of the vault for sub-parts leaves its size and time in the turn's receipt.
+    sweep = {"values": int(values.size), "sought": len(want_set), "streamed": _now["all"] is None, "hits": None}
+    with phase("vault_subparts", sweep):
+        hits = _find_subparts(np.array(sorted(want_set), dtype=np.int64))
+        sweep["hits"] = len(hits)
     if not hits:
         return
     # 2. Evaluate single sub-parts (VAULT_PART for SAME/BACK; VAULT_SHIFT_PART for TURN/UP/TIMES/FROM_TEN).
@@ -414,7 +419,9 @@ def look(fields) -> int:
             if _now["all"] is not None:
                 rest = rest[_bits(rest) > int(_now["all"][2].min())]
             if rest.size:
-                _nearest(rest)
+                # Intention (BUILD_LOG 2630): the nearest-number search is timed apart from the sub-part sweep.
+                with phase("vault_nearest", {"values": int(rest.size)}):
+                    _nearest(rest)
                 _pieces(rest)
     if new.size:
         _record_yields(new.tolist())

@@ -39,12 +39,19 @@ def _step_and_warp(tmp_path, owed):
 
 def test_an_owed_raw_concept_is_learned_from_its_picture_and_paid(tmp_path, monkeypatch):
     step, warp, eye, learned, used = _step_and_warp(tmp_path, ["sphere front meridian"])
+    # Intention (BUILD_LOG 2636): the raw concept is learned from the picture's web tags through the door now
+    # (warp2/work/side/eye.py RawFromWebTags); a stand-in for it records what was learned.
+    from warp2.work.side import eye as eye_step
+    monkeypatch.setattr(eye_step, "RawFromWebTags", lambda state, warp, eye: SimpleNamespace(
+        learn=lambda name, path, by, seconds=0.0: learned.append(name) or {"goal_before": 1.0, "goal_after": 0.5}))
     asked = []
-    monkeypatch.setattr(step, "_owed_raw_row", lambda w: asked.append(w.owed_raw()) or
-                        {"subject": "Sphere Front Meridian", "path": "p.png"})
+    # Intention (BUILD_LOG 2636): one row is owed, then none - the retrain pays as many as the turn has time for
+    # (BUILD_LOG 2465), so a stand-in that always has a row would be paid again until the turn's time was gone.
+    rows = [{"subject": "Sphere Front Meridian", "path": "p.png"}]
+    monkeypatch.setattr(step, "_owed_raw_row", lambda w: asked.append(w.owed_raw()) or (rows.pop() if rows else None))
     said = {}
     step._retrain_owed_raw(warp, eye, said, 10.0, __import__("time").monotonic())
-    assert asked == [["sphere front meridian"]]
+    assert asked == [["sphere front meridian"], []], "asked once while owed, and once more to find nothing owed"
     assert learned == ["sphere front meridian"]
     assert used.owed(["sphere front meridian"]) == []
     assert said["retrained_after_master_use"]["concept"] == "sphere front meridian"

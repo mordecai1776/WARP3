@@ -6,7 +6,8 @@
 #              warp2/train/block_pairs.py, warp2/work/side/eye.py (and its
 #              tests, test_eye_needs_and_names),
 #              eye/warp_pictures.py; eye/tests.
-#  Uses      : eye/phase_clock.py (PhaseClock - where a class's seconds went, BUILD_LOG 2625),
+#  Uses      : eye/kg_hold.py (KgHold - KG block examples held back every fifth, BUILD_LOG 2633),
+#              eye/phase_clock.py (PhaseClock - where a class's seconds went, BUILD_LOG 2625),
 #              eye/carried_tally.py (CarriedTally — per-look sub-concept counts, muse-617),
 #              eye/depth_painter.py (DepthPainter — the depth action pair, BUILD_LOG 659),
 #              eye/save_pace.py (SavePace, ChangedFiles — saves paced by cost,
@@ -641,6 +642,9 @@ class WarpEye:
             evidence = Evidence(store_home(state_dir) / "evidence") if state_dir else None
         except Exception:  # noqa: BLE001 — no evidence store is no words, not a stop
             evidence = None
+        from .eye import HELD_PIECES
+        from .kg_hold import KgHold
+        holder = KgHold(HOLD_EVERY, WEB, HELD_PIECES)
         synced = 0
         for block in blocks:
             domain = str(block.domain or "general")
@@ -648,7 +652,7 @@ class WarpEye:
             examples = sides(block, evidence)
             if not examples:
                 continue
-            self.part(part_name, [RIGHT, WRONG], VECTOR)
+            part = self.part(part_name, [RIGHT, WRONG], VECTOR)
             existing = self.pending.get(part_name, [])
             existing_keys = {
                 _example_key((item[0], item[1], item[2]))
@@ -657,6 +661,11 @@ class WarpEye:
             for tags, label, weight in examples:
                 key = _example_key((tags, WEB, label))
                 if key not in existing_keys:
+                    # Intention (BUILD_LOG 2633; eye/kg_hold.py): the KG's examples follow the every-fifth hold
+                    # rule too - a held one is measured on, never kept for training.
+                    if holder.held_back(part, tags, label, key):
+                        existing_keys.add(key)
+                        continue
                     w = max(0.05, float(weight))
                     self.keep(part_name, tags, WEB, label, weight=w)
                     self.keep(f"{EVERYTHING}: {WEB}", tags, WEB, f"{part_name}: {label}", weight=w)
@@ -976,6 +985,9 @@ class WarpEye:
                         done.append({"part": part, "class": c, "out_of_time": True, "examples": 0,
                                      "where_the_time_went": self._where_the_time_went(remaining),
                                      "seconds_given": round(left, 1),
+                                     # Intention (Codex 784, BUILD_LOG 2631): this class's own seconds, apart from
+                                     # seconds_used (kept as it was: the part's seconds so far, all classes in it).
+                                     "class_seconds": round(time.monotonic() - class_began, 3),
                                      "seconds_used": round(time.monotonic() - part_began, 1)})
                         late = True
                         break
@@ -1018,6 +1030,10 @@ class WarpEye:
                              # Intention (Codex 778, BUILD_LOG 2625): preparing, held reading and fitting apart.
                              "where_the_time_went": self._where_the_time_went(remaining, block_seconds),
                              "seconds_given": round(left, 1) if seconds else None,
+                             # Intention (Codex 784, BUILD_LOG 2631): this class's own seconds (its train_set, any
+                             # block and any master payment), apart from seconds_used, which stays the part's
+                             # seconds so far across its classes, as before.
+                             "class_seconds": round(time.monotonic() - class_began, 3),
                              "seconds_used": round(time.monotonic() - part_began, 1)})
                 gained.append(float(knowledge["right_after"]) - float(knowledge["right_before"]))
                 worth = [a or b for a, b in zip(worth, knowledge["keep"])]

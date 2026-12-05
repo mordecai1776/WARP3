@@ -219,10 +219,10 @@ def test_training_export_rechecks_both_files_and_keeps_real_prompt(tmp_path):
     store.assert_fact('thing.py', 'has', attr='asked_for', value='Write a behavioral test of f returning 1')
     synth = GroundTruthSynthesizer(root, tmp_path / 'state', store=store)
     rows = synth.extract_examples()
-    # Intention: the test AND the code it proves, part by part (2026-09-23),
-    # then the tag skill beside them (2026-09-24, warp2/train/tag_skill.py).
+    # Intention: the test AND the code it proves, part by part (2026-09-23). The tag form is no longer taught to
+    # the language models beside them (BUILD_LOG 2649; Andrew 2026-12-04: the dehydrated form is for the Eye).
     assert [row['kind'] for row in rows][:2] == ['test', 'part']
-    assert {row['kind'] for row in rows[2:]} == {'tag_form'}
+    assert not any(row['kind'] == 'tag_form' for row in rows)
     assert rows[0]['verification'] == 'hash_bound' == rows[1]['verification']
     assert rows[0]['response'] == test.read_bytes().decode('utf-8')
     assert rows[1]['response'] == '# path: thing.py\ndef f(): return 1\n'
@@ -337,8 +337,11 @@ def test_model_graduation_promotes_to_roster_and_fleet(tmp_path, monkeypatch):
     )
 
     # Graduation now requires a benchmark, even when the data gate is bypassed.
+    # Intention (BUILD_LOG 2649): the check also says what the round would replace did on the same jobs ("against"),
+    # as the real check does; since the best-so-far rule (build log 327) a round with nothing to beat is not promoted,
+    # and this test had failed since then for want of it.
     result = runner.run_training("gate_compliance", force_unverified=True,
-                                 prove=lambda model: {"pass_rate": 1.0,
+                                 prove=lambda model: {"pass_rate": 1.0, "against": 0.4,  # fault: ok a test's own made-up rates
                                                       "passed_tasks": 5, "total_tasks": 5})
     assert result["status"] == "completed"
     assert result["promotion"] == "promoted"

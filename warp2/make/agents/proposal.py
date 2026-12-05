@@ -20,10 +20,9 @@ import json
 PROMPT = (
     "The system that asked you this builds and trains itself. It is weak here: {what}\n\n"
     "What is known:\n{known}\n\n"
-    "Propose one project that would make it stronger here. Answer only with tags, one a line: "
-    "[[project <a_short_snake_case_name>] proposal], [[for \"<what the project is for, in one plain sentence>\"] "
-    "<the project's name>], and for each area [[area <a_short_snake_case_name>] <the project's name>] and "
-    "[[for \"<the one small thing this area builds>\"] <the area's name>].")
+    "Propose one project that would make it stronger here. Answer with one JSON object and nothing else: "
+    "{{\"project\": \"<a_short_snake_case_name>\", \"for\": \"<what the project is for, in one plain sentence>\", "
+    "\"areas\": [{{\"name\": \"<a_short_snake_case_name>\", \"for\": \"<the one small thing this area builds>\"}}]}}")
 
 
 def ask(fleet, model: str, what: str, known: str, refused: str = "") -> tuple:
@@ -33,9 +32,14 @@ def ask(fleet, model: str, what: str, known: str, refused: str = "") -> tuple:
         said = fleet.ask(model, PROMPT.format(what=what, known=known or "(nothing yet)") + extra)
     except Exception as exc:
         return "", f"{type(exc).__name__}: {exc}"
-    found = _from_tags(str(said or ""))
+    # Intention (BUILD_LOG 2647; Andrew, 2026-12-04 18:51: the dehydrated form is for the Eye, not the models): the
+    # proposal is asked for and read as plain JSON; one that came back as tags (BUILD_LOG 1657c) is still read.
+    from warp2.chat_learning.asking import json_in
+    found = json_in(str(said or ""), "{", "}")
+    if not (isinstance(found, dict) and found.get("project")):
+        found = _from_tags(str(said or ""))
     if not found:
-        return "", "it gave no proposal as tags"
+        return "", "it gave no proposal"
     text = json.dumps(found, sort_keys=True)
     return (text, "") if not read(text)[1] else ("", read(text)[1])
 

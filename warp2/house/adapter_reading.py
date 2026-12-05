@@ -3,7 +3,7 @@
 # ============================================================================
 #  Pathway   : WARP3/warp2/house/adapter_reading.py
 #  Used by   : a builder or a person, from the command line:
-#              python -m warp2.house.adapter_reading <root> <state> [asks]
+#              python -m warp2.house.adapter_reading <root> <state> [asks] [model ...]
 #  Uses      : warp2/house/{shelf,tag_lora,tag_lessons,worded_check}.py,
 #              warp2/room/split_load.py (placement).
 #  Description:
@@ -61,8 +61,12 @@ def main(argv: list) -> int:
     from warp2.house.shelf import Shelf
     root, state = argv[0], argv[1]
     count = int(argv[2]) if len(argv) > 2 else 0
+    # Intention (BUILD_LOG 2641): names after the count read only those models.
+    only = set(argv[3:])
     shelf = Shelf(root, state)
     for name in shelf.names("text"):
+        if only and name not in only:
+            continue
         print(json.dumps({"reading": name}), flush=True)
         print(json.dumps(AdapterReading(root, state, shelf.find(name)).now(count), default=str), flush=True)
     return 0

@@ -87,6 +87,7 @@ def test_a_judge_that_thinks_it_can_do_better_writes_its_own_and_the_rounds_go_o
         step = _Contest(SharedStandIn(tmp_path, store, lambda said: None), [first, second],
                         {"large": "SAYS: the reader stops one byte early\nPROVES: the length is read short"})
         said = step.body()
+        assert len(said.pop("judge_receipts")) == 2   # BUILD_LOG 2629: one receipt for each judge heard
         assert said == {"judged": 1, "readings": 3, "standing_set": 1, "new_notes": 1, "left_in_round": 0,
                         "round": 1, "judges": 2, "owed_paid": 0, "owed_left": 0, "judges_heard": 2,
                         "judges_waiting_on_the_piece": 0}

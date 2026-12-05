@@ -78,13 +78,27 @@ def test_past_its_time_and_doing_nothing_is_stuck_after_enough_looks(tmp_path):
     blind = StepWork(tmp_path / "none", 3, clock.family, clock.machine, card=lambda pids: None)
     blind.look(_past("do_work", 4.0), [1], 0.0)
     for look in range(1, 6):
+        clock.mine += 0.001   # fault: ok a stand-in sliver of processor time, so the reading is a real one
         said = blind.look(_past("do_work", 4.0), [1], 10.0 * look)
     assert said["verdict"] == SLOW and "no whole step has been measured" in said["why"]
     LeastShare(tmp_path).learn(0.5, "index_tree")
     work = StepWork(tmp_path, 3, clock.family, clock.machine, card=lambda pids: None)
     work.look(_past("do_work", 5.0), [1], 0.0)
-    verdicts = [work.look(_past("do_work", 5.0), [1], 10.0 * look)["verdict"] for look in range(1, 5)]
+    verdicts = []
+    for look in range(1, 5):
+        clock.mine += 0.001   # fault: ok a stand-in sliver of processor time: far under the least, but a real reading
+        verdicts.append(work.look(_past("do_work", 5.0), [1], 10.0 * look)["verdict"])
     assert verdicts == [SLOW, SLOW, STUCK, STUCK]
+
+
+def test_no_processor_time_at_all_is_a_reading_that_failed_not_a_stuck_step(tmp_path):
+    """Intention (BUILD_LOG 2645): look after look of exactly nought is never called stuck - the reading failed."""
+    clock = _Clock()
+    LeastShare(tmp_path).learn(0.5, "index_tree")
+    work = StepWork(tmp_path, 3, clock.family, clock.machine, card=lambda pids: None)
+    work.look(_past("derive_work", 5.0), [1], 0.0)
+    said = [work.look(_past("derive_work", 5.0), [1], 10.0 * look) for look in range(1, 8)]
+    assert all(one["verdict"] == SLOW for one in said) and "could not be read" in said[-1]["why"]
 
 
 class _Hands:
@@ -119,6 +133,7 @@ def test_the_supervisor_asks_for_a_restart_only_for_a_stuck_step_and_once(tmp_pa
     for _ in range(sup.MISSING_OBSERVATIONS + 3):
         asked.append(watcher.observe(files, _Hands()))
         now[0] += 10.0
+        clock.mine += 0.001   # fault: ok a stand-in sliver of processor time, so the reading is a real one
         files.runner_beat.write_text("beat", encoding="utf-8")
         import os
         os.utime(files.runner_beat, (now[0], now[0]))

@@ -206,13 +206,14 @@ class GroundTruthSynthesizer:
         # "Everything should train from weighted training blocks with weighted training
         # blocks pulled from the kg"). Verified code/logic blocks from the KG.
         examples += self._kg_block_examples()
-        # Intention: EVERY ROW IN DEHYDRATED TAGS (Andrew, 2026-09-24: "All of
-        # the models should be trained to work through dehydrated tags").
-        # Prompts asked before the change carried the older fact lines; they
-        # are put in the same form, so every model learns one form.
-        from warp2.tags.dehydrate import convert_text
-        from warp2.train.tag_skill import rows as tag_rows
-        examples = [{**e, "instruction": convert_text(e.get("instruction", ""))} for e in examples]
+        # Intention (BUILD_LOG 2649; Andrew, 2026-12-04 18:51: "the dehydrated tags should just need to be hydrated
+        # they should not need a adapter and trying to use then in the dehydrated form with anything other than the
+        # eye will just make them do worse"): EVERY ROW IN PLAIN WORDS. From 2026-09-24 every row was put into the
+        # tag form and the tag form itself was taught as a skill (warp2/train/tag_skill.py). Now a prompt that
+        # carried the KG as tags is hydrated, so a language model is trained in the form it is asked in, and the
+        # tag-form rows are no longer added. The Eye's own training reads the tags (warp2/train/block_pairs.py).
+        from warp2.tags.dehydrate import hydrate_text
+        examples = [{**e, "instruction": hydrate_text(e.get("instruction", ""))} for e in examples]
         # Intention: AND EACH ROW WEIGHTED BY HOW WELL WHAT IT RESTS ON IS
         # KNOWN (Andrew, 2026-09-25) — the artifact's grade in the KG.
         from warp2.tags import grounding
@@ -223,10 +224,7 @@ class GroundTruthSynthesizer:
                 grades[about] = grounding.of_thing(self.store, about)
             if about:
                 e["weight"] = float(e.get("weight", 1.0)) * grounding.weight(grades[about])
-        # Intention: AND THE TAG FORM ITSELF, AS A SKILL — as many facts as
-        # there are other rows, each checked by code (warp2/train/tag_skill.py).
-        # With nothing proven there is nothing to train on, the tag skill too.
-        return examples + tag_rows(self.store, len(examples))
+        return examples
 
     def _web(self):
         """Intention: the connection web reads the KG this dataset is built from."""

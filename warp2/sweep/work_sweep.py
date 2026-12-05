@@ -134,6 +134,9 @@ def by_models(root, state, store, queue, fleet, ledger, projects) -> dict:
         if slop:
             done = archive_and_remake(root, store, queue, path,
                                       f"judged wrong by the models (score {verdict['score']}, right {verdict['right']})")
-            return {"did": "swept", "file": path, **done}
-        return {"did": "kept", "file": path, "score": verdict["score"], "right": verdict["right"]}
+            return {"did": "swept", "file": path, **done, "receipts": verdict.get("receipts", {}),
+                    "panel_seconds": verdict.get("panel_seconds", 0.0)}
+        # Intention (BUILD_LOG 2632, Codex 785): the panel's asks and house request ids go into the step's record.
+        return {"did": "kept", "file": path, "score": verdict["score"], "right": verdict["right"],
+                "receipts": verdict.get("receipts", {}), "panel_seconds": verdict.get("panel_seconds", 0.0)}
     return {"did": "nothing", "why": "every file the loop made has been judged as it is"}

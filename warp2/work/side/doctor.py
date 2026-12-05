@@ -18,6 +18,8 @@
 # ============================================================================
 from __future__ import annotations
 
+import time
+
 from warp2.work.side.step import Step
 
 
@@ -55,8 +57,13 @@ class DoctorSweepStep(Step):
         loop = self.shared.loop
         store, queue, fleet = loop.store, loop.queue, getattr(loop, "fleet", None)
         root, state = self.shared.root, self.shared.state
-        said = {"work": work_sweep.by_code(root, state, store, queue),
-                "kg": kg_sweep.by_code(store)}
+        # Intention (BUILD_LOG 2632, Codex 785): each part's own seconds, so the step's whole time divides into
+        # the code checks, the two judgings (their model asks are in their receipts) and the rest.
+        part_seconds, began = {}, time.monotonic()
+        said = {"work": work_sweep.by_code(root, state, store, queue)}
+        part_seconds["work_by_code"], began = round(time.monotonic() - began, 3), time.monotonic()
+        said["kg"] = kg_sweep.by_code(store)
+        part_seconds["kg_by_code"], began = round(time.monotonic() - began, 3), time.monotonic()
         # Intention (BUILD_LOG 2525, Andrew 2026-12-02 09:43: "Then speed it up"): BOTH ARE JUDGED EVERY TURN NOW,
         # EACH GIVEN HALF THE TIME THE TURN HAS LEFT - not one of them on alternate turns. The alternation made
         # sense while each did exactly one thing; measured 2026-12-02 it meant the KG's 2,407 concepts were judged
@@ -68,10 +75,14 @@ class DoctorSweepStep(Step):
             ledger = make_ledger(state)
             left = self._seconds()
             said["judged"] = work_sweep.by_models(root, state, store, queue, fleet, ledger, loop.projects)
+            part_seconds["work_by_models"], began = round(time.monotonic() - began, 3), time.monotonic()
             room = max((fleet.room_for_prompt(n) for n in fleet.names()), default=0) // 3
             said["judged_kg"] = kg_sweep.by_models(state, store, fleet, ledger, room,
                                                   seconds=None if left is None else left / 2.0)
+            part_seconds["kg_by_models"], began = round(time.monotonic() - began, 3), time.monotonic()
             ledger.save()
+            part_seconds["ledger_save"] = round(time.monotonic() - began, 3)
+        said["part_seconds"] = part_seconds
         swept = [s["path"] for s in said["work"]["slop"]]
         self.shared.tell(f"Doctor sweep: {len(swept)} slop file(s) archived and set to be made again; "
                          f"{len(said['kg']['echoes'])} echo and {len(said['kg']['orphans'])} orphan concept(s) "

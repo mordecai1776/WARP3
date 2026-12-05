@@ -238,8 +238,12 @@ class TagLora:
         # and again after, and the adapter is kept only when no fewer of them are worded.
         from projects.behemoth_eye.eye.turn_clock import current, over
         from warp2.house.worded_check import WordedReading, keeps
+        # Intention (BUILD_LOG 2634): the reading before teaching stops while the turn still holds what the
+        # teaching will take (TurnCost), so the readings never take the lessons' time.
+        clock = current()
         reading = WordedReading(self.state, self.adapter, model, tokenizer, self.answer_room(), held, len(check),
-                                over=lambda: over(current()))
+                                over=lambda: over(clock) or (clock is not None and clock.left() is not None
+                                                             and clock.left() <= cost.needs(len(new))))
         worded_before = reading.before()
         began = time.monotonic()
         reached = self._learn(model, tokenizer, new)

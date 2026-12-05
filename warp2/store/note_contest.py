@@ -70,27 +70,32 @@ def keep_verdict(store, batch: list, verdict: dict) -> int:
     from warp2.integrity.agree import Agreement
     from warp2.record.swallowed import noted
     signed, kept = Agreement(store), 0
-    for at, (note, maker, line) in enumerate(batch, start=1):
-        before = readings(store, note)
-        for judge, score in (verdict.get("by") or {}).items():
-            if str(judge) == str(maker):
-                continue
-            called_wrong = at in set((verdict.get("wrong_by") or {}).get(judge) or [])
-            sure = (1.0 - float(score)) if called_wrong else float(score)
-            said = int(round(sure * 1000.0))   # fault: ok the store's scale of a judgement is 1..1000 (agree.py)
-            store.assert_fact(note, "has", attr=f"{JUDGED}{judge}", value=str(said))
-            tags = (verdict.get("tags") or {}).get(judge)
-            if tags:
-                store.assert_fact(note, "has", attr=f"{TAGS}{judge}", value=", ".join(str(tag) for tag in tags))
-            kept += 1
-            try:
-                # Intention: a judge reading the same note again in a later round may see it differently; the
-                # signed record takes a changed score on the same words only with the reason for the change.
-                signed.judged(note, str(judge), max(1, said), saw=line.encode("utf-8"),
-                              why=(verdict.get("why") or {}).get(judge, ""),
-                              correcting="judged again in a later round of the notes" if judge in before else "")
-            except Exception as exc:  # fault: ok a judge that already scored these exact bytes is not signed twice
-                noted("warp2/store/note_contest.py:keep_verdict", exc)
+    # Intention (BUILD_LOG 2637; measured 2026-12-04 16:42: one judge's 20 readings took 188 s to write down - about
+    # ten facts a reading, each taking the lane's lock, matching the view and syncing the disk by itself): ONE HOLD
+    # OF THE LANE FOR THE WHOLE VERDICT (Store.batch). The same facts in the same order; only the lock, the view
+    # check and the sync are shared.
+    with store.batch():
+        for at, (note, maker, line) in enumerate(batch, start=1):
+            before = readings(store, note)
+            for judge, score in (verdict.get("by") or {}).items():
+                if str(judge) == str(maker):
+                    continue
+                called_wrong = at in set((verdict.get("wrong_by") or {}).get(judge) or [])
+                sure = (1.0 - float(score)) if called_wrong else float(score)
+                said = int(round(sure * 1000.0))   # fault: ok the store's scale of a judgement is 1..1000 (agree.py)
+                store.assert_fact(note, "has", attr=f"{JUDGED}{judge}", value=str(said))
+                tags = (verdict.get("tags") or {}).get(judge)
+                if tags:
+                    store.assert_fact(note, "has", attr=f"{TAGS}{judge}", value=", ".join(str(tag) for tag in tags))
+                kept += 1
+                try:
+                    # Intention: a judge reading the same note again in a later round may see it differently; the
+                    # signed record takes a changed score on the same words only with the reason for the change.
+                    signed.judged(note, str(judge), max(1, said), saw=line.encode("utf-8"),
+                                  why=(verdict.get("why") or {}).get(judge, ""),
+                                  correcting="judged again in a later round of the notes" if judge in before else "")
+                except Exception as exc:  # fault: ok a judge that already scored these exact bytes is not signed twice
+                    noted("warp2/store/note_contest.py:keep_verdict", exc)
     return kept
 
 

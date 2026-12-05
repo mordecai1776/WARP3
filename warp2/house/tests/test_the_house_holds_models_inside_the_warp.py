@@ -215,11 +215,16 @@ def test_the_eyes_mixes_and_ties_become_tag_lessons_both_ways():
     """Intention: tags to tags, words to tags, tags to words; a tie; half learned, half held back."""
     from warp2.house.tag_lessons import TagLessons
     lessons = TagLessons(None, digest=_digest()).lessons()
-    said = {lesson["prompt"]: lesson["answer"] for lesson in lessons}
-    assert said["tags: #cat ->parts"] == "#fur #paw" and said["tags: #fur #paw ->whole"] == "#cat"
-    assert said["Name the parts of cat as tags."] == "#fur #paw"
-    assert said["Say in words: #cat #fur #paw"] == "cat is made of fur, paw."
-    assert said["tags: #cat ~?"] == "#dog" and said["tags: #dog ~?"] == "#cat"
+    # Intention (BUILD_LOG 2643): every lesson is in the door's form - asked as the door gives a prompt, answered
+    # as the door reads one; what is taught inside it is as before.
+    from warp2.models.tag_door import tags_in, tags_out
+    by_prompt = {lesson["prompt"]: lesson["answer"] for lesson in lessons}
+    said = lambda prompt: tags_out(by_prompt[tags_in(prompt)])[0]   # noqa: E731
+    assert all(tags_out(lesson["answer"])[1] for lesson in lessons), "an answer the door would not take"
+    assert said("tags: #cat ->parts") == "#fur #paw" and said("tags: #fur #paw ->whole") == "#cat"
+    assert said("Name the parts of cat as tags.") == "#fur #paw"
+    assert said("Say in words: #cat #fur #paw") == "cat is made of fur, paw."
+    assert said("tags: #cat ~?") == "#dog" and said("tags: #dog ~?") == "#cat"
     learn, held = TagLessons.halves(lessons)
     assert len(learn) + len(held) == len(lessons) and not set(l["key"] for l in learn) & set(l["key"] for l in held)
 

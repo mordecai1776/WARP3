@@ -3,7 +3,7 @@
 # ============================================================================
 #  Pathway   : WARP3/warp2/train/finetune.py
 #  Used by   : warp2/run.py (train finetune), warp2/train/runner.py, callers.
-#  Uses      : warp2.train.lora, warp2.util, warp2/tags/dehydrate.py (convert_text),
+#  Uses      : warp2.train.lora, warp2.util, warp2/tags/dehydrate.py (hydrate_text),
 #              warp2/house/held_small/{door,text_base}.py (the model filled from its small form),
 #              warp2/train/teach_order.py (every row, ordered by weight),
 #              warp2/train/answer_loss.py (chat_parts — prompt and answer apart),
@@ -368,7 +368,7 @@ class LoRATrainer:
                 # autocast they always had.
                 amp_dtype = (weights if weights != torch.float32 else torch.float16) if use_cuda else torch.float32
 
-                from warp2.tags.dehydrate import convert_text
+                from warp2.tags.dehydrate import hydrate_text   # BUILD_LOG 2649: rows are taught in plain words
                 from warp2.train.answer_loss import chat_parts
                 from warp2.train.teach_example import teach_example
                 from warp2.train.teach_order import teach_order
@@ -385,7 +385,7 @@ class LoRATrainer:
 
                 def parts_of(row):
                     """Intention: a row's prompt and answer, exactly as it is taught."""
-                    return chat_parts(convert_text(row.get("instruction", "")), row.get("response", ""))
+                    return chat_parts(hydrate_text(row.get("instruction", "")), row.get("response", ""))
 
                 def read_held_back(ep, step):
                     """Intention (BUILD_LOG 1488): the loss on the rows held back; the adapter kept when it is the
@@ -425,7 +425,7 @@ class LoRATrainer:
                         sample = active_samples[sample_idx]
                         # Intention: every row taught in dehydrated tags, whatever made it
                         # (Andrew, 2026-09-24) — the one place all training text passes.
-                        prompt, answer = chat_parts(convert_text(sample.get("instruction", "")),
+                        prompt, answer = chat_parts(hydrate_text(sample.get("instruction", "")),
                                                     sample.get("response", ""))
                         weight = weight_of(sample)
                         # Intention: AN EXAMPLE THE CARD CANNOT HOLD IS TAUGHT IN

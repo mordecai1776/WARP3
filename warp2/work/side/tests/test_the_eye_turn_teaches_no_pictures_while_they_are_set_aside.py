@@ -5,9 +5,9 @@
 #  Used by   : pytest; bench/vm_tests.py; CHECK_FIXES.bat.
 #  Uses      : warp2/work/side/eye.py (EyeStep._pictures_set_aside, _retrain_owed_raw); (stdlib) types.
 #  Description:
-#    The Eye's training step asks the Eye's own list whether its picture part is set aside. When it is, the
-#    retraining of raw picture concepts does not read one owed row; when it is not, or the Eye has no list (a
-#    stand-in), the step goes on as before.
+#    The Eye's training step can ask the Eye's own list whether its array picture part is set aside. (BUILD_LOG
+#    NNNN: the raw concepts no longer stop for it - they are learned from web tags through the door; see
+#    test_raw_concepts_are_learned_in_the_dehydrated_form.py.)
 #  User intention (Andrew, 2026-12-03 17:12): "IF PARTS OF THE EYE ARE NOT BEING TRAINED IN THAT FORM THEY ARE
 #    USELESS ... YOU HAVE JUST BEEN HAVEING IT MAKE THINGS THAT WILL HAVE TO BE THROWN AWAY".
 # ============================================================================
@@ -28,13 +28,3 @@ def test_the_step_reads_the_eyes_own_list():
     assert EyeStep._pictures_set_aside(_warp(["pictures", "parts: dog"]))
     assert not EyeStep._pictures_set_aside(_warp(["sounds: esc50"]))
     assert not EyeStep._pictures_set_aside(SimpleNamespace())
-
-
-def test_no_owed_picture_retrain_is_read_while_pictures_are_set_aside():
-    """Intention: the retraining of raw picture concepts stops before it reads anything."""
-    def never(warp):
-        raise AssertionError("an owed picture row was read while the picture part is set aside")
-    step = SimpleNamespace(_pictures_set_aside=EyeStep._pictures_set_aside, _owed_raw_row=never)
-    said = {}
-    assert EyeStep._retrain_owed_raw(step, _warp(["pictures"]), None, said, 10.0, 0.0) is None
-    assert "retrained_after_master_use" not in said

@@ -62,6 +62,13 @@
 #    Its chances still come, so its sight is still measured as it ages; once
 #    it can see, its text is asked on every call again. Verdicts list it
 #    ("tags_later").
+#    EACH JUDGE'S ASKS LEAVE A RECEIPT (BUILD_LOG 2632, Codex 785): every
+#    model ask a panel makes is timed, and the house request id it was given
+#    is kept (only an id that is new after the ask, so a stale one is never
+#    charged to it). Verdicts list them per judge ("receipts": model_asks,
+#    model_seconds, request_ids) with the panel's own seconds
+#    ("panel_seconds"), so a long step can be joined to the house residency
+#    lines by request id and split into its own model calls and the rest.
 #  User intention (Andrew, 2026-09-24): "All models should give tags."
 #    (2026-10-16, item f): "JUDGES BY FIXED-OPTION SCORING" — score the
 #    fixed options directly; keep the text path only where logprobs are not
@@ -75,6 +82,7 @@
 from __future__ import annotations
 
 import hashlib
+import time
 
 from warp2.house.asking_now import PanelNow
 from warp2.chat_learning.asking import ask
@@ -103,6 +111,40 @@ def _settled(scores: dict, weights: dict, waiting: float) -> bool:
         return False
     lean = sum(weights[m] * (scores[m] - PASS) for m in scores)
     return abs(lean) > waiting * max(PASS, 1.0 - PASS)
+
+
+class AskReceipts:
+    """Intention (BUILD_LOG 2632, Codex 785): what one panel's model asks cost, per judge - to be joined to the
+    house's own residency lines by request id, without counting house work that was not this panel's."""
+
+    def __init__(self, fleet) -> None:
+        """Intention: the fleet the asks go through (it knows each model's last house request id), and no asks yet."""
+        self.fleet = fleet
+        self.by: dict = {}
+
+    def _last_id(self, model: str) -> str:
+        """Intention: the house request id the fleet last sent for this model; "" when the fleet keeps none."""
+        sent = getattr(self.fleet, "request_id_of", None)
+        try:
+            return str(sent(model) or "") if callable(sent) else ""
+        except Exception as exc:
+            noted("warp2/make/judges.py:AskReceipts._last_id", exc)
+            return ""
+
+    def timed(self, model: str, asking, *args):
+        """Intention: one model ask passed on as it is; its seconds and its NEW request id kept, answered or raised."""
+        before = self._last_id(model)
+        began = time.monotonic()
+        try:
+            return asking(*args)
+        finally:
+            took = time.monotonic() - began
+            got = self.by.setdefault(str(model), {"model_asks": 0, "model_seconds": 0.0, "request_ids": []})
+            got["model_asks"] += 1
+            got["model_seconds"] = round(got["model_seconds"] + took, 3)
+            after = self._last_id(model)
+            if after and after != before:
+                got["request_ids"].append(after)
 
 
 class Judges:
@@ -200,6 +242,8 @@ class Judges:
         maker gives its tags too (not its score).
         """
         judges = self.pool(maker, level)
+        # Intention (BUILD_LOG 2632, Codex 785): each judge's asks timed, with their house request ids.
+        receipts, began = AskReceipts(self.fleet), time.monotonic()
         # Intention (BUILD_LOG 2612, Codex 773): the panel's work is written down as it goes - heard, asking, left.
         panel_now = PanelNow(self.state_dir, target or what, level, judges)
         # Intention (2026-10-08): trust earned at each step counts too (warp2/make/step_trust.py).
@@ -229,13 +273,14 @@ class Judges:
                 panel_now.passed_over(model)
                 continue
             panel_now.asking(model)
-            sure, reached = self._reading(model, yes_asked)
+            sure, reached = (receipts.timed(model, self._reading, model, yes_asked)
+                             if getattr(self.fleet, "chance", None) is not None else self._reading(model, yes_asked))
             if model in tags_later and sure is not None:
                 # Intention (BUILD_LOG 2256): a blind judge gives its chance only; its tags come at the end.
                 # With no chance to read it by, its text is asked as before.
                 said = None
             else:
-                heard = ask(self.fleet, model, asked)
+                heard = receipts.timed(model, ask, self.fleet, model, asked)
                 heard_by[model] = heard
                 said = scoring.read(heard)
             panel_now.heard(model)
@@ -285,7 +330,7 @@ class Judges:
         # grades itself (Andrew, 2026-09-24: "it should have its plan tagged by
         # all of the models").
         if everyone and maker and self.fleet is not None and maker in self.fleet.names():
-            own = scoring.read(ask(self.fleet, maker, asked))
+            own = scoring.read(receipts.timed(maker, ask, self.fleet, maker, asked))
             if own is not None:
                 tags[maker], why[maker] = own["tags"], own["why"]
         total = sum(weights[m] for m in scores)
@@ -334,7 +379,10 @@ class Judges:
                 # (warp2/store/calibration.py, warp2/store/sureness.py).
                 "wrong_by": wrong,
                 "paths": paths, "readings": readings, "skipped": skipped, "sight": sight, "by": scores, "tags": tags,
-                "why": why, "tags_later": tags_later}
+                "why": why, "tags_later": tags_later,
+                # Intention (BUILD_LOG 2632, Codex 785): each judge's asks, seconds and house request ids, and the
+                # panel's whole seconds - the rest of the panel's time is its own bookkeeping.
+                "receipts": receipts.by, "panel_seconds": round(time.monotonic() - began, 3)}
 
     def _blind(self, judges: list) -> list:
         """The judges whose kept sight is 0 - their text answer waits for the final evaluation; [] with no state.

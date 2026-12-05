@@ -51,6 +51,10 @@ def asks_of(held: list, count: int) -> list:
     """Intention: the held-back asks to read - door lessons whose own answer was worded - as many as the turn checks
     lessons, and one when it checks none."""
     picked = [lesson for lesson in held if lesson.get("kind") == DOOR and worded(lesson["prompt"], lesson["answer"])]
+    # Intention (BUILD_LOG 2634; measured 2026-12-04 15:41-16:05: a teaching turn's readings pushed its process to
+    # 6.6 GB on the card and 4.4 GB more spilled into the machine's memory): THE SHORTEST ASKS ARE READ FIRST. A
+    # short ask shows whether the model still answers in words as well as a long one does, at a fraction of the room.
+    picked.sort(key=lambda lesson: (len(lesson["prompt"]), lesson["key"]))
     return picked[:max(1, int(count))]  # fault: ok one ask is the least that can be read
 
 
@@ -60,6 +64,33 @@ class Sayer:
     def __init__(self, model, tokenizer, tokens: int) -> None:
         """Intention: the model being taught, its tokenizer, and the room an answer gets in real use."""
         self.model, self.tokenizer, self.tokens = model, tokenizer, int(tokens)
+        # Intention (BUILD_LOG 2641): the model's weights are read off the book once and stay held from one answer
+        # to the next (held_small/book_linear.py Carried), with or without the adapter - the base is the same.
+        self.carried = None
+
+    def fits(self, lesson: dict) -> bool:
+        """Intention (BUILD_LOG 2641): whether the card has room for this ask's own work - what answers to prompts
+        this long were seen to take, and as much again. With nothing that long seen yet it fits: answering it is
+        how the room is learned (half the card is kept free for it)."""
+        import torch
+        if self.carried is None or not torch.cuda.is_available():
+            return True
+        tokens = len(self.tokenizer(lesson["prompt"], add_special_tokens=False)["input_ids"])
+        expected = self.carried.expected(tokens)
+        if expected is None:
+            return True
+        free, _total = torch.cuda.mem_get_info()
+        return 2 * int(expected) <= int(free) + int(self.carried.bytes())   # fault: ok the work's room and as much again, as the house keeps (book_linear.floor_of)
+
+    def let_go(self) -> None:
+        """Intention (BUILD_LOG 2641): the held weights let go and their card room given back - before the teaching
+        that follows a reading needs the card."""
+        if self.carried is None:
+            return
+        from warp2.house.held_small.book_linear import give_back_card
+        layers = list(self.carried.layers)
+        self.carried.let_go()
+        give_back_card(layers)
 
     def can_be_bare(self) -> bool:
         """Intention: whether this model can answer with its adapter switched off."""
@@ -74,7 +105,14 @@ class Sayer:
         given = {k: inputs[k].to(device) for k in ("input_ids", "attention_mask") if k in inputs}
         pad = self.tokenizer.pad_token_id if self.tokenizer.pad_token_id is not None else self.tokenizer.eos_token_id
         self.model.eval()
-        with torch.no_grad():
+        # Intention (BUILD_LOG 2641; found 2026-12-04: the reading asked the model with nothing held, so every token
+        # read every weight off the book again - about 42 s a token. That is why the first teaching turn with
+        # readings hung for 50 minutes and a reading off the card got nowhere in 50): the answer is made as the
+        # house makes one - its weights held while there is room, and carried to the next answer.
+        from warp2.house.held_small.book_linear import Carried, held_for_an_answer
+        if self.carried is None:
+            self.carried = Carried()
+        with torch.no_grad(), held_for_an_answer(self.model, carried=self.carried, tokens=int(given["input_ids"].shape[1])):
             if bare:
                 with self.model.disable_adapter():
                     out = self.model.generate(**given, max_new_tokens=self.tokens, do_sample=False, pad_token_id=pad)
@@ -152,12 +190,19 @@ class WordedCheck:
         """Intention: {key: worded or not} for the asks reached; the first is always read, and reading stops when
         the turn is over. `only` reads just those keys (the asks an earlier reading reached)."""
         out = {}
+        fits = getattr(self.say, "fits", None)
         for lesson in self.asks:
             if only is not None and lesson["key"] not in only:
                 continue
-            if out and self.over():
+            # Intention (BUILD_LOG 2634): a new ask is read only while the turn has time and the card has its room;
+            # an ask already read once (`only`) is read again whatever the room - it fitted before.
+            if out and (self.over() or (only is None and callable(fits) and not fits(lesson))):
                 break
             out[lesson["key"]] = worded(lesson["prompt"], self.say(lesson, bare))
+        # Intention (BUILD_LOG 2641): what the answerer held for these answers is let go as the reading ends.
+        let_go = getattr(self.say, "let_go", None)
+        if callable(let_go):
+            let_go()
         return out
 
     def read_bare(self, kept: "BareKept", only=None) -> dict:

@@ -440,6 +440,7 @@ class ConceptCycle:
                 first_active = active[0]
             with run.timing.measure("tag_read"):
                 def _tag_read_pace(idx, total):
+                    """Intention: at each batch of the tag read, keep the in-flight capture and stop the read when the turn is out of time."""
                     self._in_flight_capture_hook(
                         run,
                         tags,
@@ -741,5 +742,5 @@ class ConceptCycle:
             try:
                 from warp2.record.swallowed import noted
                 noted("concept_cycle._in_flight_capture_hook", exc)
-            except Exception:
+            except Exception:  # the noting itself failed; a capture is never worth stopping the cycle for
                 pass

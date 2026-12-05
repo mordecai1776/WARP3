@@ -20,6 +20,9 @@
 #          tags in, words out:  "Say in words: #cat #paw #fur"
 #                                                -> "cat is made of paw, fur."
 #      - each concept's strongest tie:  "#cat ~?" -> "#dog"
+#    EVERY LESSON IS IN THE DOOR'S FORM (BUILD_LOG 2643): the prompt as the tag
+#    door gives one, the answer as the door reads one - the form the models are
+#    really asked in. The forms above are what is taught inside it.
 #    Every lesson has a key (its prompt's hash). Lessons alternate, by key,
 #    between being learned and being held back to check that learning helped.
 #  User intention (Andrew, 2026-11-09 19:05): "training those new models to give
@@ -41,6 +44,30 @@ def tag(name: str) -> str:
 def key(prompt: str) -> str:
     """Intention: a lesson's key - the same prompt, the same key, on any machine."""
     return hashlib.sha256(str(prompt).encode("utf-8")).hexdigest()
+
+
+# Intention: the kind the door's own lessons carry (warp2/house/door_lessons.py) - already in the door's form.
+DOOR_KIND = "(door)"
+
+
+def in_the_doors_form(lesson: dict) -> dict:
+    """A lesson as the warp really asks and reads: tags in through the door, the answer in the form the door takes.
+
+    Intention (BUILD_LOG 2643; measured 2026-12-04: with their tag adapters on, all three house models answered 0 of
+    3 real asks in words; with them off, 3 of 3. What they answered instead was "#decide:_gate_accepts:_accept",
+    '#"' and "<wt:709033>" - the bare answers of these lessons): THE LESSONS TAUGHT ANSWERS THE DOOR DOES NOT TAKE.
+    Every real ask reaches a model through the tag door (warp2/models/tag_door.py): the key to the form, the prompt
+    as tags, and "nothing outside tags is read". The Eye's tag lessons and the web-tag lessons were taught bare -
+    "tags: #cat ->parts" answered "#paw #fur", "web tag: ... ->token" answered "<wt:7>" - in the same chat form as
+    a real ask. So the adapter learned that the answer to anything is a bare code, outside every tag. Now each such
+    lesson goes in as the door gives a prompt and its answer is held as the door reads one ([[say "#paw #fur"]
+    answer]). What is taught is the same; the form is the one the model is used in. A door lesson is already so.
+    """
+    if str(lesson.get("kind") or "").endswith(DOOR_KIND):
+        return lesson
+    from warp2.models.tag_door import as_answer_tags, tags_in
+    prompt = tags_in(lesson["prompt"])
+    return {**lesson, "key": key(prompt), "prompt": prompt, "answer": as_answer_tags(lesson["answer"])}
 
 
 class TagLessons:
@@ -87,7 +114,7 @@ class TagLessons:
             # system"; BUILD_LOG 1657c): and every exchange the warp has had with a model, tags in, tags out.
             from warp2.house.door_lessons import DoorLessons
             out += DoorLessons(self.state).lessons()
-        return sorted(out, key=lambda lesson: lesson["key"])
+        return sorted((in_the_doors_form(lesson) for lesson in out), key=lambda lesson: lesson["key"])
 
     @staticmethod
     def _one(prompt: str, answer: str, kind: str) -> dict:

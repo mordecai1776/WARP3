@@ -114,6 +114,12 @@ def chance_counts(prompt_tokens: int, marks: int, most: int) -> dict:
     return dict(answer_counts(prompt_tokens, marks, most), made_are="added marks")
 
 
+def brought_said(said: dict, brought: int) -> dict:
+    """Intention (BUILD_LOG 2635): an answer's weights line with `brought_mb` - what it was handed already held from
+    the answer before - only when there was any, so a line with none reads as it always did."""
+    return dict(said, brought_mb=round(int(brought) / 2 ** 20, 1)) if brought else said
+
+
 def _ended(row, tokenizer) -> bool:
     """Intention (BUILD_LOG 2178): whether an answer ended on the model's own end-of-turn token."""
     end = getattr(tokenizer, "eos_token_id", None)
@@ -170,6 +176,35 @@ class TextRunner:
         self.parts: dict = {}
         # Intention (BUILD_LOG 1706): the next-token options the last chance was read from.
         self.looked: list = []
+        # Intention (BUILD_LOG 2635): the weights this model keeps held from one answer to the next (made at the
+        # first answer, so nothing of torch is loaded before the model is).
+        self.carried = None
+
+    def _carried(self):
+        """Intention (BUILD_LOG 2635): this model's own Carried, made once."""
+        if getattr(self, "carried", None) is None:
+            from warp2.house.held_small.book_linear import Carried
+            self.carried = Carried()
+        return self.carried
+
+    def rest(self) -> int:
+        """Intention (BUILD_LOG 2635): between asks - weights that have sat unused longer than reading them again
+        would take are let go, and their card room given back; the bytes let go."""
+        carried = getattr(self, "carried", None)
+        if carried is None or not carried.layers or carried.worth_keeping():
+            return 0
+        return self.let_go_held()
+
+    def let_go_held(self) -> int:
+        """Intention (BUILD_LOG 2635): every weight carried between answers let go now (another model is asked, or
+        the room is needed); the bytes let go."""
+        if getattr(self, "carried", None) is None:
+            return 0
+        from warp2.house.held_small.book_linear import give_back_card
+        layers = list(self.carried.layers)
+        was = self.carried.let_go()
+        give_back_card(layers)
+        return was
 
     def need(self) -> int:
         """Intention: the bytes this model takes as it will be loaded."""
@@ -272,13 +307,14 @@ class TextRunner:
         timed = {"max_time": float(wait)} if float(wait or 0.0) > 0 else {}
         began = time.monotonic()
         keep = _attention_keep(self.model, int(inputs["input_ids"].shape[1]))   # BUILD_LOG 2349
-        with torch.no_grad(), held_for_an_answer(self.model, keep=keep) as hold:
+        with torch.no_grad(), held_for_an_answer(self.model, keep=keep, carried=self._carried(),
+                                                 tokens=int(inputs["input_ids"].shape[1])) as hold:
             out = self.model.generate(**inputs, max_new_tokens=max(1, int(tokens)), do_sample=False,
                                       pad_token_id=pad, **timed)
         made = int(out.shape[-1]) - int(inputs["input_ids"].shape[1])
         # Intention (BUILD_LOG 2424): the answer's line also says what it read off the book and what it held.
         self.counted = dict(answer_counts(int(inputs["input_ids"].shape[1]), made, int(tokens)),
-                            weights=hold.tally.said())
+                            weights=brought_said(hold.tally.said(), getattr(hold, "brought", 0)))
         # Intention: stopped by the clock, not by its own end or its length.
         self.cut = bool(timed) and time.monotonic() - began >= float(wait) and made < max(1, int(tokens)) \
             and not _ended(out[0], self.tokenizer)
@@ -308,11 +344,14 @@ class TextRunner:
         from warp2.house.held_small.book_linear import held_for_an_answer
         from warp2.house.held_small.hold_tally import HoldTally
         tally = HoldTally()   # BUILD_LOG 2424: what every step of this chance read and held
+        brought = 0   # BUILD_LOG 2635: the most any step was handed from the answer before
         for step in range(CHANCE_STEPS + 1):
             keep = _attention_keep(self.model, int(ids.shape[1]))   # BUILD_LOG 2349
-            with torch.no_grad(), held_for_an_answer(self.model, keep=keep) as hold:   # BUILD_LOG 1951h
+            with torch.no_grad(), held_for_an_answer(self.model, keep=keep, carried=self._carried(),
+                                                     tokens=int(ids.shape[1])) as hold:   # BUILD_LOG 1951h
                 last = self.model(input_ids=ids, attention_mask=mask).logits[0, -1].float()
             tally.add(hold.tally)
+            brought = max(brought, int(getattr(hold, "brought", 0) or 0))
             logs = torch.log_softmax(last, dim=-1)
             top = torch.topk(logs, min(CHANCE_OPTIONS, int(logs.shape[-1])))
             picked = top.indices.tolist()
@@ -327,7 +366,7 @@ class TextRunner:
         # 81 s working) could not say how long its prompt was.
         self.counted = chance_counts(int(inputs["input_ids"].shape[1]), int(ids.shape[1]) - int(inputs["input_ids"].shape[1]),
                                      CHANCE_STEPS + 1)   # BUILD_LOG 2355
-        self.counted = dict(self.counted, weights=tally.said())   # BUILD_LOG 2424
+        self.counted = dict(self.counted, weights=brought_said(tally.said(), brought))   # BUILD_LOG 2424
         yes_ids, no_ids = self.yes_no_ids(int(logs.shape[-1]))
         if not yes_ids or not no_ids:
             return None
@@ -359,5 +398,7 @@ class TextRunner:
         return yes_ids, no_ids
 
     def close(self) -> None:
-        """Intention: the model and tokenizer let go."""
+        """Intention: the model and tokenizer let go, with any weights carried between answers."""
+        if getattr(self, "carried", None) is not None:
+            self.carried.let_go()
         self.model = self.tokenizer = None

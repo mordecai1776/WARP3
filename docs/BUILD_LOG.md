@@ -59490,3 +59490,405 @@ state; no production training input or direction supplied. Full repository suite
 Archive: archive/2026-12-04_train_set_phase_snapshot/ holds pre-change phase_clock.py, eye.py and the fixture.
 Loads in the next train_eye child (projects/); no restart requested. NEXT: inspect the next natural class receipt
 for the new interval marker and actual phase costs. No live performance or quality gain is claimed by this fix.
+
+## 2629. Each judge heard on the notes leaves a receipt, joined to the house by request id - 2026-12-04 (Claude, hourly run)
+
+WHY: judge_the_notes ran 2,259.984 s in a 30 s turn with one judge heard (granite-4.1-3b) and 20 readings, and the
+journal could only show the whole turn as one number. Codex 782 (carried by Muse 3093) asked for a per-judge receipt
+that joins request ids and splits the model's time from KG bookkeeping. What the house's own lines already show
+(state/house/residency/2026-12-04.jsonl, pid 30528): every granite /api/chance ask today took 61-64 s of work
+(124 s when one token was made), loaded=false, with all 280 layers streamed from the book each pass (6,000 MB read,
+3,140 MB held; GPU floor 3,204 MB of 6,409 MB free). So the slow judge is the machine streaming the model's weights
+every pass, not KG bookkeeping and not the judge's rule.
+
+WHAT: warp2/work/side/kg_note_contest.py - OneJudge times each fleet ask/chance it passes on (only when the fleet has
+that reader, so a fleet without chances still has none) and keeps the house request id after each (fleet.request_id_of,
+BUILD_LOG 2250). A new KgNoteContestStep.hear() keeps one judge's reading and writes its receipt; the turn's result
+carries "judge_receipts": per judge heard - data, judge, readings, panel_seconds, model_asks, model_seconds,
+request_ids, keeping_seconds. panel_seconds minus model_seconds is the judge's own bookkeeping; keeping_seconds is the
+store's. Each request id finds its one residency line. Nothing asked, judged or kept is changed.
+
+TEST: warp2/work/side/tests/test_each_judge_heard_leaves_a_receipt.py (2): fail on the archived file, pass now.
+test_the_notes_compete_to_stand.py takes the new key out before its whole-result check (archived first). The four
+notes tests and design checks: 70 pass, 4 fail on torch only (as before). no_new_faults, waiting_is_not_progress pass;
+test_restart 3 Windows-only as before. In CHECK_FIXES.bat. Archive: archive/2026-12-04_judge_receipts_per_ask/.
+
+NEXT: read the next judge_the_notes entry's judge_receipts against the residency lines. The real cost to fix is the
+streamed granite (each pass reads 6 GB from the book); that is a house/placement question, not the judges' rule.
+Needs: warp2/ change - the warp reloads itself.
+
+## 2630. Each vault sweep leaves its size and time; why the first part count took 901 s - 2026-12-04 (Claude, hourly run)
+
+WHY: Codex 783 (carried by Muse 3097) asked to break down the first 901 s part_count span of keep_in_the_pieces_book
+(job 23806) against the later 3 s spans. What I SEE: all 7 stack samples in late_keep_in_the_pieces_book_1796402364.txt
+sit in vault_way._find_subparts (under look -> _pieces), streaming vault blocks. The code says why: write_parts walks
+the same file in 26, 13, 6, 3, 1 parts, and door.walk_fast calls vault_way.look(part) for each part. In the 26-part
+walk every value is new, so each of the 26 parts runs its own full sub-part sweep of the vault (about 34 s each; the
+first one is the 37 s first_walk_body). In the later counts every value is already asked (_asked), so look does no
+sweep and the count takes 3 s. So it is 26 repeated vault sweeps, not cold start or compiling.
+Not fixed by one whole-file look: the peak was already 907 MB of 1,558 MB room for 1/26 of the values, and the
+sought set grows with the values asked (85 shifts x 19 adjustments each), so 26 times as many at once would not fit.
+
+WHAT: warp2/pieces_book/vault_way.py - look() times _nearest as stage "vault_nearest" {values}, and _pieces times
+_find_subparts as stage "vault_subparts" {values, sought, streamed, hits}. Stages are written only inside a measured
+pieces-book turn (timing.phase), so other callers are unchanged. Nothing found or kept is changed.
+
+TEST: warp2/pieces_book/tests/test_each_vault_sweep_leaves_its_size_and_time.py (2): fails on the archived file,
+passes now. pieces_book tests + the vault tests that use vault_way: pass. Design 60 pass, 4 torch-only as before;
+no_new_faults, waiting_is_not_progress pass. In CHECK_FIXES.bat. Archive: archive/2026-12-04_vault_sweep_receipts/.
+
+NEXT: read the next keep_in_the_pieces_book receipt: 26 vault_subparts stages, their sought sizes and seconds. Then
+the fix by measure: one sweep of the vault for all parts' sought values at once (held as a sorted int64 array, not a
+Python set), with each part's shift queries made and dropped part by part.
+Needs: warp2/ change - the warp reloads itself.
+
+## 2631. Each class on the train_eye receipt says its own seconds, apart from the part's - 2026-12-04 (Claude, hourly run)
+
+WHY: Codex 784 (carried by Muse 3102) asked for class time apart from part time. What I SEE in
+projects/behemoth_eye/eye/warp_eye.py: WarpEye.train_pending writes seconds_used = now - part_began on every class
+entry, so it is the part's seconds so far across all its classes, while where_the_time_went covers only that one
+class's train_set (block apart). A class with seconds_used 158.5 beside 0.2 s of phases is not 158 s of unseen work
+in that class. class_began was already kept (BUILD_LOG 2325) but not written.
+
+WHAT: both class entries (taught, and out-of-time) now also carry "class_seconds" = now - class_began (its train_set,
+any block, any master payment). seconds_used is kept exactly as it was, so nothing that reads it changes.
+
+TEST: projects/behemoth_eye/eye/tests/test_a_class_receipt_keeps_its_own_seconds.py (2): fails on the archived file,
+passes now; test_a_class_says_where_its_seconds_went.py passes. Design 60 pass, 4 torch-only as before. In
+CHECK_FIXES.bat. Archive: archive/2026-12-04_class_seconds_apart/.
+
+NEXT: read the next train_eye entry: per class, class_seconds minus where_the_time_went total minus block is the
+class's own unmeasured time.
+Needs: projects/ change - loads in the runner after a restart; picture/train children load it when they next start.
+
+## 2632. Each sweep judge's asks keep their house request ids; each sweep part says its seconds - 2026-12-04 (Claude, hourly run)
+
+WHY: sweep_out_slop (store:facts) ran 6,995.6 s (17:43-19:39 UTC). Codex 785 (carried by Muse 3107) asked whether
+its panel/request ids can be joined to the house residency lines, so the time splits into its own model calls and
+the rest, without counting other house work. What I SEE: no. The sweep's record had no request ids; Judges.judge
+kept none; state/house/asking/<pid>.json (2612) holds only the LAST ask per process, overwritten each ask. So the
+join could not be made from the record.
+
+WHAT: warp2/make/judges.py - new small class AskReceipts: every model ask a panel makes (chance, text, and the
+maker's own tags) is timed, and the house request id it was given is kept, only when the fleet's id for that model
+CHANGED across the ask (so an older ask's id is never charged to it). Each verdict now also carries "receipts"
+{judge: model_asks, model_seconds, request_ids} and "panel_seconds". warp2/sweep/work_sweep.py passes them into
+its "judged" result; warp2/sweep/kg_sweep.py sums every batch's into "judge_receipts" (add_receipts) with
+"panel_seconds"; warp2/work/side/doctor.py adds "part_seconds" (work_by_code, kg_by_code, work_by_models,
+kg_by_models, ledger_save). Nothing judged, scored or kept is changed. Limit: an ask that failed inside
+chat_learning.asking.ask has its id on the error, which ask swallows, so a failed text ask is timed but its id
+may be missing.
+
+TEST: warp2/make/tests/test_each_sweep_judges_asks_keep_their_request_ids.py (3) and
+warp2/work/side/tests/test_the_sweep_says_each_parts_seconds.py (1): fail on the archived files, pass now.
+warp2/make/tests + warp2/sweep/tests + 2629's receipt test: 111 pass, 1 torch-only fail, 1 skip. Design 64 pass,
+4 torch-only as before; no_new_faults, waiting_is_not_progress pass. In CHECK_FIXES.bat.
+Archive: archive/2026-12-04_sweep_judge_receipts/.
+
+NEXT: on the next sweep_out_slop entry, join judged.receipts and judged_kg.judge_receipts request ids to
+state/house/residency lines: step seconds = part_seconds; each judging = model_seconds (house) + the rest.
+Needs: warp2/ change - the warp reloads itself.
+
+## 2633. The KG's block examples are held back every fifth too, so block parts can be measured - 2026-12-04 (Claude, hourly run)
+
+WHY: Grok 984 (carried by Muse 3110) asked why the Eye's held-out gate stays "unmeasured". The 17:34 UTC train_eye
+receipt: 16 of 20 block parts had watched 0. What I SEE: parts.json has "seen" None or 2 for blocks text, logic,
+visual, multimodal, math, hidden_concept, project, chat, while the receipt says blocks: text trained on 18 examples.
+The cause is in projects/behemoth_eye/eye/warp_eye.py WarpEye.sync_from_kg_blocks: every training turn pulls blocks
+from the KG and KEEPS their examples straight into the part's set (self.keep). It never counts them and never holds
+any back, so the every-fifth hold rule (HOLD_EVERY, EyePart.learn) never ran for them. Only parts also taught through
+EyePart.learn (code 14, game 8) had any held pieces. Not a judging question.
+
+WHAT: new small file projects/behemoth_eye/eye/kg_hold.py (KgHold). sync_from_kg_blocks asks it before it keeps a
+new example: the example is counted with the part's own count (seen); every fifth is held back for each class of the
+part (is / is not), not kept, not trained on (nor put in "everything: web"). Its key is kept in the part's record
+("held_keys", as many as the Eye's held pieces per concept, HELD_PIECES 32), so the same example pulled again stays
+held and is not counted again. Nothing already kept is moved or thrown away; new examples only.
+
+TEST: projects/behemoth_eye/eye/tests/test_kg_block_examples_are_held_back_too.py (2): fails on the archived file,
+passes now. Design 60 pass, 4 torch-only as before; no_new_faults, waiting_is_not_progress pass. Torch tests of the
+sync (warp2/train/tests/test_kg_training_blocks.py) cannot run in the VM; they still keep >= 2 examples, as they
+assert. In CHECK_FIXES.bat. Archive: archive/2026-12-04_kg_blocks_held_back/.
+
+NEXT: on the next train_eye receipts, the block parts' watched should rise from 0 as new KG examples arrive (one
+held per five new). If a part gets no new examples, it stays unmeasured: then look at whether pull_from_kg brings
+the same 32 blocks each turn.
+Needs: projects/ change - loads in the runner after a restart; train children load it when they next start.
+
+## 2634. A judge is asked only what it can read; the adapter readings stay inside the turn and the card; practice_centering paused - 2026-12-04 (Claude, chat session)
+
+**Andrew's words:** (16:03) "Then fix what is not done".
+
+**Measured today.**
+- judge_what_is_new (10:05): the coder was handed 97 lines at once, wrote nothing that could be read, and all 97 were held for the next judge - who would be handed all 97 again.
+- teach_house_tags (15:39, the first turn with the worded readings of 2616): at 16:05 its process held 6.6 GB of the 8 GB card and 4.4 GB more had spilled into the machine's memory; the turn was past its usual time.
+- practice_centering (06:19): failed - it gives the Eye a picture as an array, and the new Eye takes only the dehydrated form.
+- Every model answer is slow because the machine has no free memory: 16 GB, 0.4-2.4 GB free. The house cannot hold a model (granite needs 6.5 GB, the qwens 2.9-3.9 GB), so each one runs from its kept rows and reads the whole model again for every token: about 42 s a token for the qwens, 64 s for granite; granite's written answers took 1,207-3,653 s.
+
+**What changed.**
+- `warp2/work/side/turn_judge.py`: each judge's count of lines is kept (`can_read`). It doubles from what the judge read last time and halves from what it was asked when it read none, down to one line. Lines not asked keep their place. A judge that read nothing is a failure on that judge's own record (Outputs), with what it was asked and what it wrote - so it goes into the Eye's and the LoRA training with the other wrongs.
+- `warp2/house/worded_check.py`: the held-back asks are read shortest first. The answerer measures the card memory each answer took; a new (longer) ask is read only if the card has that room grown by the square of the extra length. Asks already read are read again after teaching whatever the room, so before and after are the same asks. The card's cache is given back after each answer.
+- `warp2/house/tag_lora.py`: the reading before teaching stops while the turn still holds what the teaching will cost (TurnCost).
+- `state/control/training_focus.json`: practice_centering is paused with the other picture steps that still give arrays (learn_depth, learn_image_feedback, learn_true_image, try_eye_on_tasks, train_eye_blender, search_components_for_grown_concepts).
+
+**Tests.** `warp2/work/side/tests/test_a_judge_is_asked_only_what_it_can_read.py` (2), `warp2/house/tests/test_worded_readings_stay_inside_the_turn_and_the_card.py` (3); the older judge test's expected result gained judge_can_read. On the builder's machine: all pass. In CHECK_FIXES.bat.
+
+**Not done.**
+- THE MEMORY. Nothing here gives the machine more room. Until the house can hold a model, every model answer costs minutes, and the notes, the judge and the research steps crawl.
+- The seven paused picture steps are not moved to the dehydrated form; they are only stopped from failing.
+- The card-room rule is not yet seen on a real model (the turn running at 16:05 had the old code).
+
+**Needs:** the warp reloads itself.
+
+## 2635. A model's weights read for one answer stay held for the next; room torch only keeps for itself is given back - 2026-12-04 (Claude, chat session)
+
+**Andrew's words:** (16:13) "Why the fuck are you not fixing these problems". (2026-11-12) the models are "stored and working from the dehydrated tag form".
+
+**Measured (state/house/residency/2026-12-04.jsonl).**
+- A one-token yes/no chance read the whole model off the book every time: qwen3-1.7b 392 weights / 5,376 MB / 42-46 s; the coder 4,998 MB / 42 s; granite 6,000-12,000 MB / 62-124 s. It held nearly all of it, used none of it again (reused 0), and let it all go as the answer ended. The next chance, seconds later, read it all again. A panel of judges is dozens of chances in a row.
+- A written answer held little: qwen3 held 73 of 392 weights and read 18 GB for 10 tokens (142 s); granite held 3 weights and read 209 GB for 35 tokens (2,074 s). After the prompt was read, torch kept the room that work had taken, so the card looked full for the rest of the answer.
+
+**What changed.**
+- `warp2/house/held_small/book_linear.py`
+  - `Carried`: what an answer held is kept for the same model's next answer. It is handed on only while the device keeps the same floor as before (half the room, or the answer's own need); only as much is let go as the floor needs, last-read first. What reading it again would cost is worked out from the answer's own pace; unused for longer than that, it is let go.
+  - `card_relief` in `AnswerHold.keeps`: before a weight is refused for room, if what torch has reserved and is not using is enough for it, that is given back to the card and the room is read again.
+- `warp2/house/text_runner.py`: each model has its own `Carried`; `rest()` and `let_go_held()`; the weights line says `brought_mb` when an answer was handed weights already held.
+- `warp2/house/house.py`: when another model is asked, the others let go of what they carried. `rest()` for the idle look.
+- `warp2/house/server.py`: each wake calls `house.rest()`.
+
+**Tests.** `warp2/house/held_small/tests/test_weights_read_for_one_answer_stay_held_for_the_next.py` (5). Run on the PC from scratch copies before going into the tree, with every test under warp2/house/held_small/tests and warp2/house/tests: 241 passed. In CHECK_FIXES.bat.
+
+**Not done / not measured yet.**
+- The gain on real answers. Expected: a chance after the first costs seconds, not 42; a written answer re-reads far less per token. Read the next residency lines (reads, reused, brought_mb, work_seconds).
+- Granite is 6 GB of weights on an 8 GB card: at most half can be held, so its written answers stay slow.
+- While another process holds the card (a teaching or Eye child), the house still has no room.
+
+**Needs:** nothing - the house ends itself when its code is written again and starts on the new code at the next ask.
+
+## 2636. Raw concepts are learned from confirmed pictures in the dehydrated form - 2026-12-04 (Claude, chat session)
+
+**Andrew's words:** (2026-09-19) "Raw concept training: one raw example plus synthetic data"; (2026-12-03 23:01) "do not leave things like that form not on"; (2026-12-04 16:03) "Then fix what is not done".
+
+**Found.** Since BUILD_LOG 2588 the Eye's training turn did not run its raw-concept round at all while the Eye's array picture part was set aside ("not run: the Eye's picture parts are set aside"). On the new Eye, which takes only the dehydrated form, that meant no raw concept was learned from a confirmed picture, and none of the raw concepts the master used was learned again.
+
+**What changed.** `warp2/work/side/eye.py`: `RawFromWebTags`. A confirmed picture is written against the web-tag book (the same book the picture lessons use), each of its windows is given as a piece of web tags through the warp's door, and the concept is trained on those pieces with made ones (void, near misses) by tensegrity training - out of time, as one weighted block. A name with no concept becomes a synthetic pair first, as before. Both the first raw round and the retraining of owed raw concepts go this way and run again.
+
+**Tests.** `test_raw_concepts_are_learned_in_the_dehydrated_form.py` (3, new). `test_a_raw_concept_the_master_used_is_learned_again.py`: its stand-in learns through RawFromWebTags, and owes one row then none (it used to hand the same row for ever). `test_the_eye_turn_teaches_no_pictures_while_they_are_set_aside.py`: the test that the owed retrain stops is taken out - it no longer stops. Run on the PC from scratch copies with the 14 test files that use the Eye step: all pass but one that already failed on the tree before this change.
+
+**Found failing before this change, and fixed:** `test_runtime_repairs.py::test_exhausted_eye_budget_does_not_start_unlimited_growth`. Its stand-in Eye had no `claims` (added). And it then showed a real fault: a turn that had earned no time still started growth, with half a millionth of a second - the floor meant for the parts' time had been shared out to growth. Growth's share is now taken from what is truly left, so nothing earned gives growth nothing.
+
+**Not done.**
+- Not yet seen on the real Eye: how many windows a picture gives, and whether the round fits its share of the turn.
+- The other picture steps that give arrays stay paused: learn_depth, learn_image_feedback, learn_true_image, practice_centering, try_eye_on_tasks, train_eye_blender, search_components_for_grown_concepts. They draw or measure pictures inside the Eye and are a larger change.
+
+**Needs:** the warp reloads itself.
+
+## 2637. A judge's readings of the notes are written under one hold of the lane - 2026-12-04 (Claude, chat session)
+
+**Measured.** judge_the_notes, 16:42-16:47, after BUILD_LOG 2635 made the model's answers fast: the judge's asks took 84 s, and writing its 20 readings down took 188 s. Each reading is about ten facts (the reading and its tags on the note, and the signed judgement), and each fact took the lane's lock, matched the view to the lane and synced the disk by itself - the cost `Store.batch` was made to share (measured 2026-10-26: about 140 ms a fact).
+
+**What changed.** `warp2/store/note_contest.py` `keep_verdict`: the whole verdict is written inside `store.batch()`. The same facts, in the same order.
+
+**Test.** `warp2/store/tests/test_a_verdict_is_written_under_one_hold_of_the_lane.py` (1), with the three note-contest test files: all pass on the builder's machine. In CHECK_FIXES.bat.
+
+**Not measured yet:** the seconds on the live store. Read `keeping_seconds` on the next judge_the_notes receipt.
+
+**Needs:** the warp reloads itself.
+
+## 2638. The concept cycle's tag-read pace has its note; the capture's last catch says why it is quiet - 2026-12-04 (Claude, hourly run)
+
+**Andrew's words:** "Intention notes of what a part of the code is meant to do and why it is there ... will be on every part of the code." Defect rule 7: no silent degradation.
+
+**Seen.** The changed-source check at the 22:32 UTC start named `projects/behemoth_eye/eye/concept_cycle.py` as breaking: `ConceptCycle.run._tag_read_pace` had no intention note (its note sat inside the body, not on it), and line 744 caught an error around the noting of a failed capture and passed with no word.
+
+**What changed.** `concept_cycle.py`: a docstring note on `_tag_read_pace`; a reason on the inner `except` (the noting itself failed; a capture is never worth stopping the cycle). No behaviour changed. Old file in `archive/2026-12-04_concept_cycle_notes/`.
+
+**Tests.** `projects/behemoth_eye/eye/tests/test_the_concept_cycle_keeps_the_tree_rules.py` (2): both fail on the old file, pass on the new. Design test 60 passed + 4 torch-only (no torch in the VM), as before. In CHECK_FIXES.bat.
+
+**Needs:** nothing - projects/ loads in the picture children on their next start.
+
+## 2639. The room an answer keeps free is what its own work was seen to take, not half the card - 2026-12-04 (Claude, chat session)
+
+**Andrew's words:** (16:57) "are all the models running one level at a time like air llm"; "then lets do the things not done".
+
+**Measured after BUILD_LOG 2635 (state/diagnostics/house_pace.txt, state/house/residency):** the same yes/no question three times running.
+- qwen3-1.7b: 32.7 s, 9.1 s, 6.9 s (before 2635: 42-46 s every time). A written answer of 18 tokens: 37 s.
+- granite-4.1-3b: 75.1 s, 32.4 s, 31.3 s (before: 62-124 s every time).
+- Why not 1 s: each answer still kept HALF the card's room free for its own work. For a 21-token question that work was 2-38 MB, while 1.7-3.2 GB was kept free - so about a third of qwen3 (58-67 of 196 weights) and half of granite was read off the book again for every answer. The Eye's own child also held 2.8 GB of the card at the time.
+
+**What changed.** `warp2/house/held_small/book_linear.py`:
+- `Carried.learn`: after each answer, what its own work took on the card beyond the weights it held is kept by the prompt's length (this process's own true peak).
+- `Carried.expected(tokens)`: the most any answer took whose prompt was no longer than the shortest seen prompt at least this long. None when no prompt that long has been seen.
+- `AnswerHold.floor_of`: with the work seen, the room kept free is that much and as much again (room for torch to move its blocks), or the answer's stated need if more. With nothing seen: half the room, as before. `Carried.offer` uses the same floor.
+- `warp2/house/text_runner.py` passes each answer's prompt length.
+
+**Tests.** Three more in `test_weights_read_for_one_answer_stay_held_for_the_next.py` (8 in all). From scratch copies on the PC with every house test: 244 passed. (A first copy had `floor_of` cut into the middle of `__init__`; 36 tests failed on it and it never went into the tree.)
+
+**Not measured yet:** the gain. Run state/diagnostics/house_pace.py again.
+
+**Not done.** Granite's 6 GB of weights and its work cannot all sit on an 8 GB card with anything else there; when the Eye's child holds the card, less can be held.
+
+## 2640. The Eye is tried on tasks again: a picture task goes to it as web tags; try_eye_on_tasks is no longer paused - 2026-12-04 (Claude, chat session)
+
+**Andrew's words:** (2026-09-24) "it should look for anything a model has been trained to do and try to get the eye to do it and take notes on how it does". (2026-12-03 23:01) "do not leave things like that form not on". (2026-12-04 16:57) "then lets do the things not done".
+
+**Found.** try_eye_on_tasks was paused whole with the picture steps that give the Eye arrays. Read: a task given as words already reaches the Eye as tags; only a picture task gave it a tensor.
+
+**What changed.**
+- `warp2/capability/picture_as_tags.py` (new): a trial's picture written against the web-tag book (the one the picture lessons use) and given as its windows of web tags; every window carries its picture's label; an unseen picture's answer is its windows' answers added together.
+- `warp2/capability/trial.py`: when the Eye says it takes only the dehydrated form, a picture task is taught and scored through PictureAsTags, as a tag part. An Eye that does not say so is given pictures as before. The standard learners beside the Eye still read the pictures themselves.
+- `state/control/training_focus.json`: try_eye_on_tasks taken off the paused list. Still paused: learn_depth, learn_image_feedback, learn_true_image, search_components_for_grown_concepts, train_eye_blender, practice_centering.
+
+**Tests.** `warp2/capability/tests/test_a_trials_pictures_go_to_the_eye_as_web_tags.py` (3). From scratch copies on the PC with every test in warp2/capability/tests: 68 passed. In CHECK_FIXES.bat.
+
+**Not done / not seen yet.** No try has run on the real Eye since. The component search asks the Eye for a picture concept's parts by its own picture machinery and stays paused; so do the steps that draw or measure pictures inside the Eye.
+
+**Needs:** the warp reloads itself.
+
+## 2641. The adapter reading holds the model's weights while it answers; a judge that read nothing is asked one line - 2026-12-04 (Claude, chat session)
+
+**Found.**
+- The judge of new turns at 17:25: qwen3-1.7b was handed 133 lines, took 393 s, and wrote the one code "#decide:_gate_accepts:_accept" (kept on its record by BUILD_LOG 2634). The collapsed tag adapters are what stop the judge, the notes and the research from getting answers.
+- Why the adapter reading of BUILD_LOG 2616 never finished (50 minutes off the card at 01:50; the 15:39 teaching turn hung 50 minutes): it asked the model with nothing held, so every token read every weight off the book again - about 42 s a token. This builder's own fault.
+
+**What changed.**
+- `warp2/house/worded_check.py` `Sayer`: an answer is made as the house makes one - inside `held_for_an_answer` with its own `Carried`, so the weights are read once and stay held from one answer to the next, with the adapter or bare (the base is the same). `fits` asks the same seen-work record the house uses. The held weights are let go as each reading ends, before the teaching needs the card.
+- `warp2/house/adapter_reading.py`: names after the count read only those models.
+- `warp2/work/side/turn_judge.py`: a judge that read nothing is asked ONE line next time (it was half), and doubles from what it reads.
+
+**Tests.** From scratch copies on the PC: the worded-check, tag-teaching and judge tests, 30 passed. The judge test's halving expectations are now "one line".
+
+**Measured 17:37-17:53 (state/diagnostics/lora_read2.txt, lora_read3.txt), `python -m warp2.house.adapter_reading . state 3 <model>` on the card - three held-back asks the warp really made, each answered with the adapter and bare:**
+- qwen3-1.7b: with its adapter 0 of 3 worded; bare 3 of 3.
+- qwen2.5-coder-1.5b-instruct: with its adapter 0 of 3; bare 3 of 3.
+- granite-4.1-3b: with its adapter 0 of 3; bare 3 of 3.
+All three adapters were worse than no adapter and were SET ASIDE (moved whole, nothing deleted) to `state/house/adapters_set_aside/<model>/2026-12-04_23xxxx/` with WHY.txt. The house loads each model bare at its next ask; the next tag-teaching turn starts a new adapter for each and teaches every lesson again, and keeps it only while no fewer held-back asks are worded than before (BUILD_LOG 2616).
+
+**Not done.** Why the tag lessons collapse an adapter is not found - the same lessons taught again may be refused turn after turn by the keep rule. The 6,000-odd lessons each adapter had been taught are now untaught.
+
+## 2642. A KG example once trained on is never counted again, so it can never be held; the hold keeps two counters - 2026-12-05 (Claude, hourly run)
+
+WHY: Grok 987 (carried by Muse 3120) asked what check tells "no new KG data reached the part" from "it came but the hold
+write was skipped", and whether held pieces stay clean. What I SEE in WarpEye.sync_from_kg_blocks: it knows an example
+only while that example sits in the part's pending set. One trained and then let go (to replay) and pulled from the
+KG again was counted again by KgHold (BUILD_LOG 2633) and could land on the fifth count and be HELD - a piece already
+trained on, measured as if never seen. That would make the block parts' gate read recall, not learning.
+
+WHAT: projects/behemoth_eye/eye/kg_hold.py only. Each key let through for training is written beside the part
+("kg_kept_keys") and is never counted or held again. Two counters beside the part: "kg_counted" (new KG examples
+counted) and "kg_held" (of them, held). The check after a turn: kg_counted did not rise = no new KG data came;
+kg_counted rose by 5+ while kg_held and held_keys did not = the hold write failed. Nothing kept is moved or thrown
+away. Examples trained and let go BEFORE this change are not known to it (no record of them exists).
+
+TEST: projects/behemoth_eye/eye/tests/test_a_kg_example_trained_on_is_never_held.py (1): fails on the archived file,
+passes now; with the 2633 test, 3 passed. Design 60 passed, 4 torch-only as before. In CHECK_FIXES.bat.
+Archive: archive/2026-12-05_kg_hold_counts_once/.
+Needs: projects/ change - train children load it when they next start; the runner after a restart.
+
+## 2643. Every tag lesson is taught in the door's own form - why the tag adapters collapsed - 2026-12-04 (Claude, chat session)
+
+**Andrew's words:** (2026-11-15) "No model in the warp should use anything but dehydrated tags. It should give out nothing but dehydrated tags. That is the reason why the [LoRAs] were put back in." (2026-12-04 16:57) "then lets do the things not done".
+
+**The cause, found.** BUILD_LOG 2641 measured all three tag adapters as worse than no adapter (0 of 3 real asks answered in words with the adapter, 3 of 3 without) and set them aside. What the collapsed models said instead was "#decide:_gate_accepts:_accept", the two characters #" and "<wt:709033>". Those are the ANSWERS OF THE LESSONS: the Eye's tag lessons were taught as "tags: #cat ->parts" answered "#paw #fur", and the web-tag lessons as "web tag: ... ->token" answered "<wt:7>" - bare, in the same chat form as a real ask. Every real ask reaches a model through the tag door (the key to the form, the prompt as tags, "nothing outside tags is read"). So thousands of lessons taught the adapter that the answer to anything is a bare code, outside every tag - an answer the door does not take.
+
+**What changed.** `warp2/house/tag_lessons.py`: `in_the_doors_form`. Every lesson that is not already a door lesson goes in as the door gives a prompt (`tags_in`) and its answer is held as the door reads one (`as_answer_tags`: [[say "#paw #fur"] answer]). What is taught is the same; the form is the one the model is used in. A lesson's key is its prompt's hash, so these are new lessons - which they must be: the old adapters are set aside and every lesson is taught again.
+
+**Tests.** The two test files that read the lessons' form now read it through the door. From scratch copies on the PC with every house test: 157 passed (one trains a tiny model on the lessons in the new form).
+
+**Not measured yet.** Whether an adapter taught this way keeps the models' real answers worded. The keep rule of 2616 measures exactly that each teaching turn and refuses an adapter that answers worse.
+
+**Needs:** nothing for the lessons (the teaching child loads them fresh).
+
+## 2644. The start gate failed; changes set aside, lowest-scoring builder first - 2026-12-04 (the gate)
+
+Why: the prestart regression gate failed on the tree as it stood (state/diagnostics/tests.out.txt). The changes since the last good start were set aside builder by builder, lowest score first (warp2/builders/), each put back to its last good copy, and the gate tried again.
+
+- unknown (score -0.750): `warp2/house/held_small/tests/test_weights_read_for_one_answer_stay_held_for_the_next.py`, `warp2/house/tests/test_the_house_holds_models_inside_the_warp.py`, `warp2/house/tests/test_the_models_learn_the_graphs_web_tags.py`, `warp2/work/came_up_through.py`, `warp2/work/session.py`, `warp2/work/side/tests/test_a_judge_is_asked_only_what_it_can_read.py`, `warp2/work/side/tests/test_a_raw_concept_the_master_used_is_learned_again.py`, `warp2/work/side/tests/test_raw_concepts_are_learned_in_the_dehydrated_form.py`, `warp2/work/side/tests/test_runtime_repairs.py`, `warp2/work/side/tests/test_the_eye_turn_teaches_no_pictures_while_they_are_set_aside.py`, `warp2/work/tests/test_an_open_names_its_runner_and_its_gate.py` -> archive/set_aside_by_gate/2026-12-04_185809/
+- gate after: passed. A set-aside change is not lost: prove it (its tests pass in the shadow tree) and put it back.
+
+## 2645. No processor time at all, with a fresh beat, is a reading that failed - not a stuck step - 2026-12-04 (Claude, chat session)
+
+**What happened, 18:56-19:05.** The supervisor's work check (BUILD_LOG 2611, this builder's) read derive_work as "share of a processor 0.0" for 310 s, called it STUCK and restarted the warp. Its own stack at that moment (state/diagnostics/stuck_stacks-20261204-190553.txt) shows it working - decoding the KG's book for `covered_things` - and the runner's beat was fresh. The reading had failed (the machine was short of memory; the process answered nothing), and nought was taken as a measure.
+The restart then met another builder's unfinished file (`warp2/work/came_up_through.py`, one `except_default` fault), the start gate failed, and triage set aside eleven files to `archive/set_aside_by_gate/2026-12-04_185809/` - that builder's three and eight of this builder's test files, which went back to older copies that no longer matched the code. The second gate passed and the warp came up at 19:05.
+
+**What changed.**
+- `warp2/control/work_done.py` `StepWork.look`: a look that reads no processor time at all since the step went past its time is a failed reading - said as slow, "its processor time could not be read", and not counted toward stuck. A live runner's beating thread alone uses some.
+- The eight test files of this builder were put back from the set-aside folder (the copies there are the newest): the weights-held test, the two tag-lesson tests, the judge test, the three raw-concept tests and test_runtime_repairs. The other builder's three files (`came_up_through.py`, `session.py`, `test_an_open_names_its_runner_and_its_gate.py`) were left where triage put them, for that builder.
+
+**Test.** `test_a_step_past_its_time_is_stuck_only_when_it_does_no_work.py`: a new test for the failed reading; the stuck tests now hand in a sliver of real processor time. 5 pass on the builder's machine.
+
+**Not done.** Why derive_work took 310 s against a usual 118 was not looked into (this builder's test runs and the machine's short memory were both there at the time).
+
+## 2646. A sitting's open names its runner and the start gate it came up through - 2026-12-05 (Claude, hourly run)
+
+**Asked by:** Codex 790 via Muse 3125 (a contact's suggestion, judged on its merits): "link this old runner's exit cause and the preflight gate's final result to the new session, so a stale healthy record cannot be mistaken for a successful reload while the gate is still running." Under Andrew's standing grant (2026-10-16).
+
+**What was there.** The cut sitting's cause was already tied by pid on the read side (`sittings()`: stop_cause "restart-forced" when a restart in restart.log.jsonl stopped that pid). The 00:28 UTC one reads so: runner 37492 was force-stopped by the restart Claude (chat session) asked for at 00:18 UTC to load 2636-2643. What was missing: the new sitting's open_session carried no pid and no gate result, so nothing in the journal tied the new runner to the restart that launched it or to the tests it came up through.
+
+**What changed.** New `warp2/work/came_up_through.py` (`CameUpThrough`): at open it reads this runner's pid and the start gate's last result line from state/diagnostics/tests.out.txt, with when that file was written and whether it was written during THIS process's start (older = said "older than this start"; unknown start time = said). `warp2/work/session.py` writes it into open_session as "came_up_through". The restart answer's "launched" process is the same pid as the runner, so restart -> gate -> sitting is now one pid chain.
+
+**First try failed the gate - my fault.** The first copy had a bare `except Exception: return None` and a `[:200]` slice; design/tests/test_no_new_faults.py counted them (except_default, set_number), the reload gate failed at 00:58 UTC and set aside every change since the last good start (BUILD_LOG 2644), including the chat session's test files (it put its eight back, 2645). Fixed both (the None is said in the gate reading, marked "# fault: ok"; the slice removed), and put my three back from archive/set_aside_by_gate/2026-12-04_185809/ (the eight were written again from the same copies, no change). Lesson: run test_no_new_faults on every new file before it lands.
+
+**TEST:** warp2/work/tests/test_an_open_names_its_runner_and_its_gate.py (3): fails on archive/2026-12-05_open_names_its_gate/session.py, passes now. With test_session, test_a_sitting_stopped_from_outside_is_listed, test_a_session_ended_by_os_error_keeps_the_host, test_no_new_faults: all pass in the VM (3 restart tests are Windows-only there). Design 60 passed, 4 torch-only. In CHECK_FIXES.bat.
+**Needs:** nothing - warp2/ changed, so the warp reloads itself.
+
+## 2647. Models are asked in plain words and answer in plain JSON; the dehydrated form is for the Eye and storage - 2026-12-04 (Claude, chat session)
+
+**Andrew's words:** (2026-12-04 18:51) "Wait the dehydrated tags should just need to be hydrated they should not need a adapter and trying to use then in the dehydrated form with anything other than the eye will just make them do worse." (2026-11-20) "the dehydrated tag system is for storage and the Eye".
+
+**Corrections to BUILD_LOG 2643 (this builder's).** It said every real ask reaches a model through the tag door. That is wrong: since 2026-11-20 the door is put round a model only when its roster entry says `"tag_door": true`, and none does - real asks go in plain. So the tag adapters were not needed at all, and their bare-code lessons were what broke the plain answers (measured in 2641: 0 of 3 worded with an adapter, 3 of 3 without). The adapters stay set aside; **teach_house_tags is now paused** (state/control/training_focus.json), so no new adapter is made. The door-form lessons of 2643 are unused.
+
+**Found: three places still asked a language model to answer in dehydrated tags** - and read nothing else:
+- `warp2/make/agents/kg_plan.py` ("as dehydrated tags, one per line"),
+- `warp2/make/agents/wiring.py` ("Answer only with facts as tags" - its turns ended "it gave no wiring plan as facts in tags"),
+- `warp2/make/agents/proposal.py` ("Answer only with tags").
+
+**What changed.** Each asks in plain words for plain JSON (a list of {subject, relation, object}; one object for a proposal) and reads that; the warp turns it into tags itself when it writes to the store. An answer that still comes as tags is read too, so nothing is wasted. The KG planner's score at its role is the share of what it listed that was a well-formed fact.
+
+**Tests.** `warp2/make/tests/test_the_agents_ask_models_in_plain_json.py` (4). From scratch copies on the PC with every test in warp2/make/tests: 107 passed. In CHECK_FIXES.bat.
+
+**Still handing the dehydrated form to language models, not done in this entry:** the cockpit context (`warp2/store/context.py` render - the hydrated version is built and in test, next entry); `warp2/train/tag_skill.py` (training rows that teach the tag form; the LoRA rounds it feeds are paused).
+
+**Needs:** the warp reloads itself.
+
+## 2648. What a model reads of the KG is hydrated: plain words, not tags - 2026-12-04 (Claude, chat session)
+
+**Andrew's words:** (2026-12-04 18:51) "the dehydrated tags should just need to be hydrated they should not need a adapter and trying to use then in the dehydrated form with anything other than the eye will just make them do worse."
+
+**Found.** The cockpit (`warp2/store/context.py` `render`) handed every model its slice of the KG as dehydrated tags, with a key to the tag form ending "Answer with tags in the same form" - from 2026-09-24, and left so after 2026-11-20.
+
+**What changed.**
+- `warp2/tags/dehydrate.py`: `in_words(item)` says one stored fact as plain words, the way the file's own header reads each tag out - [[status built] a.py] is "a.py has status: built", [[depends_on b.py] a.py] is "a.py depends on b.py", [flag a.py] is "a.py has the mark flag". `hydrated(items)` is those lines with why each is there and how it is known. `IN_WORDS` is the one line that says how to read them; it asks for no form back.
+- `warp2/store/context.py` `render`: the slice is rendered with `hydrated` and `IN_WORDS`. Nothing stored changes; the Eye still reads the tags themselves (`as_formed`).
+
+**Tests.** `warp2/tags/tests/test_a_fact_is_hydrated_for_a_model.py` (2); `test_context.py`'s rendering test now reads plain lines and checks that no tag is in what a model reads. From scratch copies on the PC with the cockpit, tag and design tests: 167 passed, 2 failed - neither from this change: `test_lookups ... supervised_process_boundary` (the scratch runner had no main guard, so a spawned child ran it again) and the clarity "needs page" test, which was failing before. In CHECK_FIXES.bat.
+
+**Not done.**
+- `warp2/train/tag_skill.py` still makes training rows that teach the tag form; the LoRA rounds it feeds are paused.
+- Older training rows and prompts kept on disk are in the tag form.
+- Not seen live yet: a model's answers with the hydrated cockpit.
+
+**Needs:** the warp reloads itself.
+
+## 2649. Training rows for the language models are in plain words; the tag form is no longer taught to them - 2026-12-04 (Claude, chat session)
+
+**Andrew's words:** (2026-12-04 18:51) "the dehydrated tags should just need to be hydrated they should not need a adapter and trying to use then in the dehydrated form with anything other than the eye will just make them do worse."
+
+**Found.** `warp2/train/dataset.py` put every training instruction into the tag form (`convert_text`) and added as many rows again that teach the tag form itself (`warp2/train/tag_skill.py`). `warp2/train/finetune.py` put each row into the tag form again in two places. Nothing else calls `tag_skill.py`.
+
+**What changed.**
+- `warp2/tags/dehydrate.py`: `hydrate_text(text)` - the key to the tag form becomes the one plain line, each line that is one fact as a tag becomes that fact in words with its reason kept, every other line is left alone.
+- `warp2/train/dataset.py`: rows are hydrated; the tag-form rows are no longer added.
+- `warp2/train/finetune.py`: both places hydrate, not convert.
+- `warp2/train/tag_skill.py`: kept, header says nothing uses it now.
+- Old copies: `archive/2026-12-04_training_rows_in_plain_words/`.
+
+**Tests.** `warp2/tags/tests/test_a_fact_is_hydrated_for_a_model.py` (now 3); `warp2/train/tests/test_train.py` checks no tag-form row is made. From scratch copies on the PC: `warp2/train/tests` and `warp2/tags/tests/test_tags.py`, 383 passed. The first copy missed one `convert_text` in `finetune.py` (2 real-training tests failed); fixed and those pass.
+
+**Not done.**
+- (done in this entry) `test_train.py::test_model_graduation_promotes_to_roster_and_fleet` failed on the tree as it stood before this change: its stand-in check never said what the round would replace did, and since the best-so-far rule (build log 327) such a round is not promoted. The stand-in now says it. `test_train.py`, `test_tags.py` and the hydrate tests on the tree: 34 passed.
+- `test_learned_weight.py`, `test_refined_sampling.py` (a file held open on Windows), `test_weigher.py` each failed one test in the long run; these files are untouched by this change and were not run alone yet.
+- The LoRA rounds stay paused, so no model has been taught from plain rows yet.
+- Old kept prompts on disk stay in the tag form; they are hydrated when read for training.
+
+**Needs:** the warp reloads itself.

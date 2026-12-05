@@ -61,6 +61,13 @@ class House:
         if not entry:
             raise KeyError(f"{name} is not in the house (models.json, \"how\": \"house\")")
         began = time.monotonic()
+        # Intention (BUILD_LOG 2635): another model is asked - the weights the others carried between their answers
+        # are let go first, so this one has the card's room.
+        for other, row in list((getattr(self.keeper, "held", None) or {}).items()):
+            if other != name:
+                let_go = getattr(row.get("thing"), "let_go_held", None)
+                if callable(let_go):
+                    let_go()
         held = self.keeper.get(name)
         if held is not None and getattr(held, "stale", lambda: False)():
             self.keeper.put_down(name)
@@ -189,6 +196,16 @@ class House:
     def give_back(self) -> list:
         """Intention (BUILD_LOG 1487): what the keeper put down because the machine had no room left."""
         return self.keeper.give_back()
+
+    def rest(self) -> int:
+        """Intention (BUILD_LOG 2635): between asks, each held model lets go of carried weights that have sat unused
+        longer than reading them again would take; the bytes let go."""
+        freed = 0
+        for row in list((getattr(self.keeper, "held", None) or {}).values()):
+            rest = getattr(row.get("thing"), "rest", None)
+            if callable(rest):
+                freed += int(rest() or 0)
+        return freed
 
     def put_down(self, name: str = "") -> dict:
         """Intention: one model put down, or every one when no name is given."""

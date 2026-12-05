@@ -303,6 +303,11 @@ def serve(root, state, house=None, stop=None, board=None, fenced=None, residency
             # with none - the house looks at the machine's room and puts down its longest-unused model when none is
             # left for new work (warp2/house/keeper.py).
             house.give_back()
+            # Intention (BUILD_LOG 2635): weights carried between answers are let go once they have sat unused
+            # longer than reading them again would take (warp2/house/held_small/book_linear.py Carried).
+            rest = getattr(house, "rest", None)
+            if callable(rest):
+                rest()
             # Intention (BUILD_LOG 1706): its code written again since it started - it ends between requests, and
             # the next ask starts the house anew on the new code (warp2/house/client.py:start).
             if code_mark(root) > began:
