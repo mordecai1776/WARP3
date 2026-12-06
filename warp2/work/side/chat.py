@@ -77,7 +77,13 @@ class ChatStep(Step):
         earned = max(self._earned(), 1e-6)
         # Intention (BUILD_LOG 1001): the chat's turn, and every look the Eye takes inside it, ends at the turn's end
         # (eye/turn_clock.py). Measured 2026-10-30: a train_chat turn ran 72 minutes for four words taught.
-        with warp.eye.within(earned):
+        # Intention (BUILD_LOG 2714): the turn is also opened on the process's own turn clock (eye/turn_clock.py), which
+        # is what the chat's lessons read to share their time (chat_learning/even_share.py) and to stop their looks
+        # (eye/lesson_look.py TurnLeft). Only the Eye's clock was set, so live they saw no turn at all: the looks
+        # took the whole turn and the Eye was given no time to learn to say anything (measured in a test 2026-12-06:
+        # looks 302 s of 300, saying 0.3 s).
+        from projects.behemoth_eye.eye.turn_clock import turn
+        with turn(earned), warp.eye.within(earned):
             said = ChatLearning(self.shared.state, getattr(loop, "fleet", None), warp, look, seconds=earned).turn()
         # Intention: the next turn is given what the machine spends from here.
         self._since = time.monotonic()

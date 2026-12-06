@@ -49,7 +49,9 @@ def _warp(monkeypatch, parts: dict, pending: dict, part_costs: dict, raises=Fals
     warp.sync_from_kg_blocks = lambda **kwargs: 0
     warp.used_by_master = SimpleNamespace(owed=lambda names: [], paid=lambda name: None, saw=lambda seen: None)
     warp._replay = SimpleNamespace(beside=lambda part, n: [], let_go=lambda part, item, room=0: None)
-    warp.piece = lambda data, modality, not_dehydrated=False: data  # stand-in: the real piece(data, modality, not_dehydrated=...)
+    # Intention (BUILD_LOG 2715): the real piece(...) is a taken piece with a data side; the label is put on it
+    # as a whole tag (lesson_look.WholeTag), which reads the data side's shape.
+    warp.piece = lambda data, modality, not_dehydrated=False: SimpleNamespace(data=torch.zeros(1, 4))
     warp.answer_with_actions = lambda seen, wanted: None
     warp.master_practice = SimpleNamespace(practice=lambda master, seconds=0.0: {}, add=lambda i, c, w: False,
                                            _measured_on=lambda: ([], False))
@@ -61,7 +63,7 @@ def _warp(monkeypatch, parts: dict, pending: dict, part_costs: dict, raises=Fals
         held["clock"] = seconds
         yield
 
-    def see(piece):
+    def see(piece, person_tags=None, quiet=False):
         # Intention: a look fills its clock, as a picture's cascade measurably does.
         clocks.append(held["clock"])
         clock.now += held["clock"] or 0.0
@@ -85,8 +87,13 @@ def _warp(monkeypatch, parts: dict, pending: dict, part_costs: dict, raises=Fals
                 "keep": [True] * len(pairs), "pieces": [{"loss": 1.0}] * len(pairs)}
 
     master = SimpleNamespace(learn=lambda inputs, wanted, holdable=None: batches.append(inputs.shape[0]), pair=None)
+    # Intention (BUILD_LOG 2715): since 2697 a kept piece is looked at with its label as a concept of the Eye
+    # (named, concepts.pairs, lesson, teach), so the stand-in Eye answers those as the real one does.
     warp.eye = SimpleNamespace(train_set=train_set, block_set=block_set, within=within, see=see, master=master,
-                               grow=lambda seconds=0.0: [], record_outside_action=lambda seen, wanted, by: None)
+                               grow=lambda seconds=0.0: [], record_outside_action=lambda seen, wanted, by: None,
+                               named=lambda label: str(label), concepts=SimpleNamespace(pairs={}),
+                               lesson=lambda taken: {"inputs": torch.zeros(1, 4)},
+                               teach=lambda name, taken, it, holdable=True: True)
     return warp, SimpleNamespace(clocks=clocks, given=given, batches=batches, blocks=blocks, taught_one=taught_one)
 
 

@@ -12,9 +12,8 @@
 #    what was turned, which way it moved, whether it won - and taught to one
 #    part of the Eye, each reading once. The piece says the way a value moved
 #    as a ratio, not the value itself, so what is learned carries from one
-#    setting to another. The Eye here is a stand-in: what is tested is what it
-#    is handed and what is kept, not the training itself (the Eye's own
-#    training has its own tests, and needs its weights).
+#    setting to another. (BUILD_LOG 2707) Teaching is the Eye's own look now, so
+#    the teaching tests use the Eye as it is set up.
 #    Both mines are also in the warp's list of odd jobs, each sizing its own
 #    work, so they are dug in whatever memory is spare.
 #  User intention (Andrew, 2026-11-29 15:19): "The lab should be in the warp
@@ -29,38 +28,6 @@ from pathlib import Path
 from warp2.mines import lessons
 from warp2.mines.compression.home import READINGS, mine_home
 from warp2.room.odd_jobs import JOBS
-
-
-class _Eye:
-    """Intention: the Eye said out loud - which part was defined, what it was handed, and how it answered."""
-
-    def __init__(self) -> None:
-        self.concepts = self
-        self.pairs: dict = {}
-        self.defined: list = []
-        self.taught: list = []
-
-    def named(self, name: str) -> str:
-        return str(name)
-
-    def define(self, name: str, what: str, by: str) -> None:
-        self.defined.append((name, what, by))
-        self.pairs[name] = object()
-
-    def train_set(self, name: str, pieces: list, made: int = 0, most: int = 0, limit: int = 0,
-                  seconds: float = 0.0) -> dict:
-        self.taught.append((name, list(pieces)))
-        return {"right_before": 0.5, "right_after": 0.75}
-
-
-class _Warp:
-    """Intention: the warp around the stand-in Eye - a piece is the web it was made from, said back plainly."""
-
-    def __init__(self) -> None:
-        self.eye = _Eye()
-
-    def piece(self, web: list, head) -> dict:
-        return {"web": web, "head": str(head)}
 
 
 def _lab(root: Path, rows: list) -> None:
@@ -99,23 +66,28 @@ def test_both_mines_readings_are_read_as_changes(tmp_path):
     assert [held["name"] for held in web["holds"]] == ["compression", "chunk_bytes", "up by 2"]
 
 
+def _real_warp(state: Path):
+    """Intention (BUILD_LOG 2707): the Eye as it is set up - a lesson is the Eye's own look now."""
+    from projects.behemoth_eye.eye.warp_eye import EyeBook
+    return EyeBook(state, device="cpu").warp
+
+
 def test_each_reading_is_taught_once_and_where_it_got_to_is_kept(tmp_path):
     root, state = tmp_path, tmp_path / "state"
     (state / "control").mkdir(parents=True)
     _lab(root, [{"kind": "reading", "setting": "a", "value": 2.0, "better": True, "said": "a: 1.0 x 2 -> 2.0"}])
     _compression(state, [{"kind": "lost", "knob": "chunk_bytes", "best": 65536, "value": 32768, "on": "a@1"}])
-    warp = _Warp()
-    said = lessons.teach(warp, root, state)
+    warp = _real_warp(state)
+    said = lessons.teach(warp, root, state, seconds=30.0)
     assert said["taught"] == 2 and said["won"] == 1 and said["lost"] == 1 and said["waiting"] == 0
-    assert warp.eye.defined and warp.eye.defined[0][0] == lessons.NAME      # the part is made, with what it is
-    name, pieces = warp.eye.taught[0]
-    assert name == lessons.NAME and [is_it for _piece, is_it in pieces] == [True, False]
-    again = lessons.teach(warp, root, state)
-    assert again["taught"] == 0 and len(warp.eye.taught) == 1               # nothing is taught twice
+    assert warp.eye.named(lessons.NAME) in warp.eye.concepts.pairs          # the whole is made, with what it is
+    kept = len(warp.master_practice.inputs)
+    again = lessons.teach(warp, root, state, seconds=30.0)
+    assert again["taught"] == 0 and len(warp.master_practice.inputs) == kept   # nothing is taught twice
     _compression(state, [{"kind": "won", "knob": "zipf_bands", "best": 8, "value": 16, "on": "a@1"}])
-    more = lessons.teach(warp, root, state)
-    assert more["taught"] == 1 and len(warp.eye.taught) == 2                # a new reading is taught by itself
-    assert lessons.where_it_got_to(state) == {"lab": 1, "compression": 2}
+    more = lessons.teach(warp, root, state, seconds=30.0)
+    assert more["taught"] == 1                                              # a new reading is taught by itself
+    assert {k: v for k, v in lessons.where_it_got_to(state).items() if k != "fits"} == {"lab": 1, "compression": 2}
 
 
 def test_one_lesson_holds_no_more_readings_than_it_was_asked_for(tmp_path):
@@ -123,8 +95,7 @@ def test_one_lesson_holds_no_more_readings_than_it_was_asked_for(tmp_path):
     (state / "control").mkdir(parents=True)
     _compression(state, [{"kind": "lost", "knob": "chunk_bytes", "best": 65536, "value": 32768 + at, "on": "a@1"}
                          for at in range(5)])
-    warp = _Warp()
-    said = lessons.teach(warp, root, state, most=2)
+    said = lessons.teach(_real_warp(state), root, state, seconds=30.0, most=2)
     assert said["taught"] == 2 and said["waiting"] == 3
     assert lessons.where_it_got_to(state)["compression"] == 2
 

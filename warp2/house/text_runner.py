@@ -18,6 +18,8 @@
 #    BUILD_LOG 2352: a chance keeps its token counts (`counted`) as an answer does.
 #    BUILD_LOG 2355: a chance's made tokens are labelled added marks
 #    (`made_are`), so they are not read as an answer's words.
+#    BUILD_LOG 2694: a failed answer keeps what it held and its least free
+#    RAM (`weights`) on its line too.
 #  Description:
 #    ONE LANGUAGE MODEL, LOADED TO FIT. Its layers go where the room is
 #    (the card, the card and memory, or read from disk a layer at a time -
@@ -317,10 +319,19 @@ class TextRunner:
         keep = _attention_keep(self.model, int(inputs["input_ids"].shape[1]))   # BUILD_LOG 2349
         # Intention (BUILD_LOG 2653): the length this answer may reach - its prompt and the tokens asked for -
         # is what its work is expected by; a written answer grows as it is made.
-        with torch.no_grad(), held_for_an_answer(self.model, keep=keep, carried=self._carried(),
-                                                 tokens=int(inputs["input_ids"].shape[1]) + max(1, int(tokens))) as hold:
-            out = self.model.generate(**inputs, max_new_tokens=max(1, int(tokens)), do_sample=False,
-                                      pad_token_id=pad, **timed)
+        hold = None
+        try:
+            with torch.no_grad(), held_for_an_answer(self.model, keep=keep, carried=self._carried(),
+                                                     tokens=int(inputs["input_ids"].shape[1]) + max(1, int(tokens))) as hold:
+                out = self.model.generate(**inputs, max_new_tokens=max(1, int(tokens)), do_sample=False,
+                                          pad_token_id=pad, **timed)
+        except BaseException:
+            # Intention (BUILD_LOG 2694; Grok 1003 via Muse 3188): an answer that fails part-way still says what it
+            # held and the least free RAM it saw (`ram.lowest_mb`) on the house's line - before, only an answer that
+            # finished wrote `weights`, so the floor a failed answer reached was lost with it. The error still goes on.
+            if hold is not None:
+                self.counted = dict(self.counted, weights=brought_said(hold.tally.said(), getattr(hold, "brought", 0)))
+            raise
         made = int(out.shape[-1]) - int(inputs["input_ids"].shape[1])
         # Intention (BUILD_LOG 2424): the answer's line also says what it read off the book and what it held.
         self.counted = dict(answer_counts(int(inputs["input_ids"].shape[1]), made, int(tokens)),

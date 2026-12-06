@@ -90,7 +90,9 @@ def test_a_real_eye_is_taught_a_picture_as_tags_only(tmp_path):
     with turn(90.0):
         said = lessons_of("picture", state).body(book)
     assert said["taught"] >= 1 and said["form"] == "web tags through the door" and said["classes"] == 2
-    assert "pictures: curated as web tags" in book.warp.parts
+    # Intention (BUILD_LOG 2697): a picture's topic is the Eye's own concept, made by the look - no flat part.
+    assert "pictures: curated as web tags" not in book.warp.parts
+    assert any(name.startswith("pictures: curated as web tags: ") for name in book.warp.eye.concepts.pairs)
     kept, fresh = door_count.read(home), book.warp.door.fresh
     assert kept["dehydrated"].get(WEB, 0) + fresh["dehydrated"].get(WEB, 0) > 0
     assert not kept["not_dehydrated"] and not fresh["not_dehydrated"]

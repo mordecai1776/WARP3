@@ -133,9 +133,9 @@ def test_real_train_set_snapshots_on_all_exit_paths():
 
 def test_each_class_on_the_receipt_says_where_its_time_went():
     """Intention: train_pending clears the clock for each class and puts it on both the taught and the
-    out-of-time entries."""
-    source = ast.unparse(_function(HERE / "warp_eye.py", "WarpEye", "train_pending"))
-    cleared = [n for n in ast.walk(_function(HERE / "warp_eye.py", "WarpEye", "train_pending"))
+    out-of-time entries. (BUILD_LOG 2709: read from _train_pending, the body train_pending runs inside its SidesOnce.)"""
+    source = ast.unparse(_function(HERE / "warp_eye.py", "WarpEye", "_train_pending"))
+    cleared = [n for n in ast.walk(_function(HERE / "warp_eye.py", "WarpEye", "_train_pending"))
                if isinstance(n, ast.Assign) and "self.eye.last_set_phases" in ast.unparse(n.targets[0])]
     assert cleared and ast.unparse(cleared[0].value) in ("(None, None)", "None, None")
     assert source.count("'where_the_time_went': self._where_the_time_went(") == 2

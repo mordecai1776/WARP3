@@ -3,6 +3,8 @@
 # ============================================================================
 #  Pathway   : WARP3/warp2/work/side/progress.py
 #  Used by   : warp2/work/side/turns.py (SideTurns._record_gain, SideTurns.shares).
+#              BUILD_LOG 2720: share_factors moved to archive/2026-12-06_older_needs_counted_in - the shares
+#              go by need now (need.py); the progress record is still kept here.
 #  Uses      : warp2/work/side/step.py (Step.progress and Step.level, read
 #              through the step).
 #  Description:
@@ -110,26 +112,3 @@ def smoothed(old: float | None, new: float) -> float:
 def rate_of(score: float, seconds: float) -> float:
     """Intention: learning progress per second of the machine; with no time measured, the progress itself."""
     return float(score) / float(seconds) if seconds and seconds > 0.0 else float(score)
-
-
-def share_factors(rates: dict, verbs: list) -> dict:
-    """How many times the ordinary share each step gets, from its measured rate.
-
-    Intention: a step never measured gets 1 (the ordinary share — tried
-    before judged). A measured step gets its rate over the measured steps'
-    mean rate, so the measured steps together keep the time they had. No step
-    gets under one step's even part (1 / the number of steps), so a stalled
-    step keeps a small turn and can show it recovered.
-    """
-    floor = 1.0 / max(len(verbs), 1)
-    measured = {v: float(rates[v]) for v in verbs if rates.get(v) is not None}
-    mean = sum(measured.values()) / len(measured) if measured else 0.0
-    factors = {}
-    for verb in verbs:
-        if verb not in measured:
-            factors[verb] = 1.0
-        elif mean <= 0.0:
-            factors[verb] = floor
-        else:
-            factors[verb] = max(floor, measured[verb] / mean)
-    return factors

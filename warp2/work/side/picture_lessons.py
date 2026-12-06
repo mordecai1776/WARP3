@@ -27,6 +27,12 @@ class PictureLessonsStep(Step):
     produced = ("state:picture_learning",)
     learning = True
 
+    def level(self, value) -> float | None:
+        """Intention (BUILD_LOG 2719): how good it is now - the held-apart clips answered right (media_lessons.py
+        held_level); its need for training is worked out from it (need.py)."""
+        from warp2.work.side.media_lessons import held_level
+        return held_level(value)
+
     def body(self) -> dict:
         """Intention: the turn run here (a stand-in with no child, or a test)."""
         from warp2.work.side.media_lessons import lessons_of

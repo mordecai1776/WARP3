@@ -3,12 +3,15 @@
 # ============================================================================
 #  Pathway   : WARP3/projects/behemoth_eye/eye/growing.py
 #  Used by   : eye/eye.py (Eye.grow).
-#  Uses      : growth/gaps.py, growth/retire.py, growth/close.py
+#  Uses      : divide_out.py (DivideOut - base concepts found inside concepts, BUILD_LOG 2697),
+#              growth/gaps.py, growth/retire.py, growth/close.py
 #              (merge_close), growth/meta.py (moved),
 #              training/stages.py (self_train), synthetic/converging.py
 #              (through eye.convergence).
 #  Description:
 #    One round of growth for an Eye:
+#     -1. base concepts divided out (BUILD_LOG 2697, eye/divide_out.py): for each concept taught by a labelled look
+#         this turn, the node of its own network that is a part of it becomes a hidden concept linked under it;
 #      0. every synthetic pair that holds tokens it was not trained on is
 #         trained from them (Eye.train_held), for the time this round has
 #         and in the order of what each is measurably learning a second
@@ -50,6 +53,13 @@ def grow(eye, seconds: float = 0.0) -> list:
         """Intention: stop between indivisible growth steps when the budget is spent."""
         return deadline is not None and time.monotonic() >= deadline
 
+    # Intention (BUILD_LOG 2697; Andrew 2026-12-05 13:53: "it should also have a system to find more base concepts of
+    # things and all the funtions of mergeing and droping that it had before"): first the base concepts are
+    # divided out of the concepts this turn's looks taught; the merging and dropping below then work on them too.
+    from .divide_out import DivideOut
+    for divided in DivideOut(eye).run(expired):
+        if divided.get("divided"):
+            receipts.append({"decision": f"divided out {divided['divided']} of {divided['concept']}", **divided})
     eye.growth.known = None
     for trained in eye.train_held(limit=1, seconds=seconds):
         receipts.append(eye.growth.record("synthetic trained", trained["synthetic"],
@@ -103,9 +113,9 @@ def grow(eye, seconds: float = 0.0) -> list:
             continue
 
         def change(t=token, c=concept, h=holder.name):
-            # Intention: the token now leads to the concept it converged
-            # into; its holder lets it go, and a holder left holding nothing
-            # has nothing more to do and retires.
+            """Intention: the token now leads to the concept it converged
+            into; its holder lets it go, and a holder left holding nothing
+            has nothing more to do and retires."""
             eye.aliases[t] = c
             eye.concepts.pairs[h].holds.pop(t, None)
             if not eye.concepts.pairs[h].holds:
@@ -122,6 +132,7 @@ def grow(eye, seconds: float = 0.0) -> list:
         after = moved(setting, before, direction, confidence)
 
         def change(s=setting, v=after):
+            """Intention: the Eye's setting takes the value meta proposed; the trial keeps it or puts it back."""
             eye.settings[s] = v
         receipt = eye.growth.trial(eye, "meta", setting, f"{direction} {before:.4g} -> {after:.4g}", change)
         eye.meta.learn(setting, inputs, direction if receipt["decision"].startswith("kept") else "keep")

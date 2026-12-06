@@ -4,6 +4,8 @@
 #  Pathway   : WARP3/warp2/work/side/eye_from_models.py
 #  Used by   : warp2/work/side/turns.py (ORDER);
 #              warp2/work/side/tests/test_the_eye_is_taught_everything_a_model_does.py.
+#  Receipt scope (BUILD_LOG 2722): right_before is cumulative history; current_before_known/current_before_total
+#    and current_right_before describe only this turn's answers. Missing readings are never backfilled.
 #  Uses      : warp2/work/side/step.py (Step); warp2/train/outputs_rows.py (OutputsRows - every answer every model
 #              gave, with how it was graded); warp2/work/side/happenings.py (Happenings - the warp's own journal
 #              as lessons, BUILD_LOG 2598); warp2/record/kept_file.py; warp2/work/side/media_lessons.py
@@ -19,7 +21,8 @@
 #        right? What it says is set against what the judges said - the share it gets right is the measure of how
 #        near it is to doing the judging the models do now;
 #      * THEN IT IS TAUGHT the answer with its grade - passes and fails both ("the fails can be just as
-#        important as the pass");
+#        important as the pass") - as a whole look by the Eye with the grade on it, so the grade is a concept and
+#        the Eye makes its own hidden concepts under it (BUILD_LOG 2697, eye/lesson_look.py; no flat part);
 #      * and for an answer that passed, the Eye is taught TO SAY how it opens after the prompt, so the part learns
 #        to do the work as well as to judge it.
 #    Everything goes through the Eye's door as text, which the door dehydrates (BUILD_LOG 2581): no array, no
@@ -164,15 +167,6 @@ class Progress:
         write_kept(self.path, self.said)
 
 
-def _added(rows: list) -> dict:
-    """Intention: the answers to a lesson's windows added into one - each class's share summed."""
-    total: dict = {}
-    for shares in rows:
-        for name, share in (shares or {}).items():
-            total[name] = total.get(name, 0.0) + float(share)
-    return total
-
-
 def eye_generation(state) -> str:
     """Intention (BUILD_LOG 2602; Codex 771 via Muse 3056): which Eye was taught - the stamp of the last time the
     Eye was started again from nothing (state/control/eye_reset.done.jsonl), or "first" when it never was."""
@@ -186,17 +180,17 @@ def eye_generation(state) -> str:
 
 
 def teach_one(book, example: dict):
-    """Intention: one answer - the Eye asked first whether it was right (when it has the part), then taught the
-    answer with its grade; whether the Eye had it right before. Saying the answer is `say_on`, link by link."""
-    from projects.behemoth_eye.pairs.fronts import VECTOR
+    """Intention: one answer - the Eye asked first, by a quiet look, whether it was right (each grade's share is how
+    strongly its concept fired; nothing fired is no answer), then the answer looked at by the whole Eye with its
+    grade on it, so the grade is a concept and the Eye's own hidden concepts are made under it (BUILD_LOG 2697;
+    Andrew 2026-12-05: "The eye works of of fucking concepts not god dam classes"); whether the Eye had it right
+    before. Saying the answer is `say_on`, link by link."""
     part = part_of(str(example.get("kind") or "answer"))
     label = "passed" if example.get("passed") else "failed"
     given = lesson_of(example)
-    was_right = None
-    if part in book.warp.parts:
-        shares = _added(book.read(part, given, measure=True))
-        was_right = (max(shares, key=shares.get) == label) if shares else None
-    book.learn(part, given, [label] * len(given), CLASSES, VECTOR, everything=False)
+    shares = book.answer(part, given, CLASSES)
+    was_right = (max(shares, key=shares.get) == label) if shares else None
+    book.look(part, given, label, CLASSES)
     return was_right
 
 
@@ -262,6 +256,11 @@ def one_turn(state, seconds: float, book=None, examples=None) -> dict:
                      "passed": bool(example.get("passed")), "eye_was_right_before": was_right,
                      "id": example.get("output"), "source": example.get("source"),
                      "receipt": example.get("receipt") or ""})
+    # Intention (BUILD_LOG 2697; Andrew 2026-12-05 13:53: "all the funtions of mergeing and droping that it had
+    # before"): after the looks, the Eye's own growth round in what is left of the turn - merges, drops, folds.
+    from projects.behemoth_eye.eye.turn_clock import turn
+    with turn(time_left()):
+        grew = book.grow()
     book.warp.save(force=True)
     progress.said["last_taught"] = len(done)
     # Intention: the journal's block is passed by only when every lesson in it has been taught - else it is read
@@ -273,12 +272,18 @@ def one_turn(state, seconds: float, book=None, examples=None) -> dict:
     kinds = progress.said.get("kinds", {})
     asked = sum(kind["asked"] for kind in kinds.values())
     right = sum(kind["right"] for kind in kinds.values())
+    # Intention (BUILD_LOG 2722): history is not this batch's baseline. Unknown current readings stay unknown;
+    # name both scopes without changing the existing historical measure used by the step's level/progress.
+    current_before = [one["eye_was_right_before"] for one in done if one["eye_was_right_before"] is not None]
     return {"taught": len(done), "answers": done,
             "still_waiting": len(in_turn(examples, progress.taught())),
             "links_said": links_said, "answers_still_being_said": len(progress.saying()),
             "eye_generation": eye_generation(state),
             "kinds": kinds, "right_before": (right / asked) if asked else None,
-            "seconds_an_answer": round(each, 1)}
+            "right_before_scope": "cumulative_history", "right_before_known": asked,
+            "current_before_total": len(done), "current_before_known": len(current_before),
+            "current_right_before": sum(current_before) / len(current_before) if current_before else None,
+            "seconds_an_answer": round(each, 1), "grew": grew}
 
 
 class EyeFromModelsInChild:
@@ -304,6 +309,12 @@ class EyeFromModelsStep(Step):
     target = "component:eye"
     produced = ("state:models",)
     learning = True
+
+    def level(self, value) -> float | None:
+        """Intention (BUILD_LOG 2719; Andrew 2026-12-05 22:57: "includes how things are doing"): how good it is now -
+        the share it answered right (right_before); its need for training is worked out from it (need.py)."""
+        from warp2.work.side.need import measured_share
+        return measured_share(value, "right_before")
 
     def progress(self, value) -> float | None:
         """Intention: how often the Eye already had the judges' answer before it was taught - the nearer one, the

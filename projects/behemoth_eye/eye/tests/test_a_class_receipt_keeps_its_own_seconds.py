@@ -21,11 +21,11 @@ HERE = Path(__file__).resolve().parents[1]
 
 
 def _train_pending() -> ast.FunctionDef:
-    """Intention: WarpEye.train_pending, read from its file."""
+    """Intention: WarpEye.train_pending's body (_train_pending since BUILD_LOG 2709), read from its file."""
     for node in ast.walk(ast.parse((HERE / "warp_eye.py").read_text(encoding="utf-8"))):
         if isinstance(node, ast.ClassDef) and node.name == "WarpEye":
             for item in node.body:
-                if isinstance(item, ast.FunctionDef) and item.name == "train_pending":
+                if isinstance(item, ast.FunctionDef) and item.name == "_train_pending":  # BUILD_LOG 2709: the body, inside train_pending's SidesOnce
                     return item
     raise AssertionError("WarpEye.train_pending not found")
 

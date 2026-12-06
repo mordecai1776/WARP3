@@ -12,6 +12,7 @@
 #              keeps failing), warp2/work/side/self_repair.py (SelfRepair),
 #              warp2/work/side/repair_temperature.py (the step history a
 #              repair is read against),
+#              warp2/work/side/need.py (BUILD_LOG 2719 - each learning step's share and place by its need),
 #              warp2/work/side/progress.py (learning progress and the shares
 #              worked out from it).
 #              warp2/work/loop.py (take_what_was_asked - what a person asked
@@ -289,8 +290,12 @@ ORDER = (RefineStep, DoctorSweepStep, MakeEyeStep, TagCatchUpStep, PracticeStep,
 # examples. Measured 2026-12-04: the new Eye (started 2026-12-03 evening) had had no train_eye turn in 9 hours and
 # its tensegrity map (maps.json) was empty - the lesson steps above teach by a plain weighted step and took every
 # focus turn. It is in the focus now, last, so the lessons still lead.
+# (BUILD_LOG 2714; Andrew 2026-12-05 19:31: "The chat should work and be trained the same way as the rest of it")
+# the chat's training is in the focus with the rest of the Eye's lessons. Measured 2026-12-06 02:5x UTC: train_chat
+# had not had a turn in 1,777 minutes - its learning share was nought (7 turns, every one scored 0.0, because the Eye
+# could not speak - BUILD_LOG 2710), and a nought share is never picked, so it could never show it had got better.
 FOCUS_FIRST = ("learn_depth", "learn_true_image", "learn_the_dehydrated_form", "teach_eye_what_models_did",
-               "learn_sounds", "learn_videos", "learn_pictures", "train_eye")
+               "learn_sounds", "learn_videos", "learn_pictures", "train_chat", "train_eye")
 
 
 def refused_for_room(done) -> bool:
@@ -486,8 +491,9 @@ class SideTurns:
         the cadence's ordinary share, so they are left out of this dict.
         Intention (2026-10-09, fix 6.1, check E4): each share is the learning
         share times the step's factor from its measured progress per second
-        (progress.py `share_factors`), read from the record AS IT IS NOW —
-        the shares had been worked out once, at start-up.
+        (progress.py `share_factors`, set aside by BUILD_LOG 2720 for the need
+        factor below), read from the record AS IT IS NOW — the shares had been
+        worked out once, at start-up.
         """
         from warp2.work.side import progress
         from warp2.train.focus import step_paused
@@ -495,10 +501,22 @@ class SideTurns:
                  and not step_paused(getattr(getattr(self, "shared", None), "state", None), s.verb)]
         base = learning_share() if callable(learning_share) else float(learning_share)
 
+        by_verb = {s.verb: s for s in self.steps}
+
         def current(verb: str) -> float:
-            """Intention: one step's share now: the learning share times its progress factor, at most 1."""
+            """Intention: one step's share now: the learning share times its NEED factor, at most 1.
+
+            Intention (BUILD_LOG 2719; Andrew 2026-12-05 22:57: "What is trained on should be a open system that dose
+            what has the most need and that includes how things are doing to where things that are mostly trained
+            have less need. To where the worst is done the most."): the factor is the step's need - one less how good
+            its own measure says it is, all the need there is while it has none - over the mean need of the learning
+            steps (need.py). It was the measured progress per second (progress.py), which gave the most to what was
+            already improving and nought to a step that had never improved - train_chat had no turn for 31 hours."""
+            from warp2.work.side.need import joined_errors, need_factors
             given = learning_share() if callable(learning_share) else float(learning_share)
-            factor = progress.share_factors(self._rates, verbs).get(verb, 1.0)
+            # Intention (BUILD_LOG 2720): the older ranked needs (training_needs.py) count in, as the round's order does.
+            own = {v: self._error_of(by_verb[v]) for v in verbs if v in by_verb}
+            factor = need_factors(joined_errors(own, getattr(self, "_answered", {}))).get(verb, 1.0)
             return min(1.0, float(given) * factor)
         return {verb: _AdaptiveShare(float(base), lambda verb=verb: current(verb)) for verb in verbs}
 
@@ -691,6 +709,25 @@ class SideTurns:
         pool = [Candidate(step.verb, self._error_of(step), self.book.waited(step.verb, now)) for step in training]
         return WorstFirst(front).pick(pool)
 
+    def _by_need(self) -> tuple:
+        """Intention (BUILD_LOG 2719): every learning step, most need first (need.py by_need) - his focus at the front
+        of the front, then the training front, then the rest of the learning steps."""
+        import time
+        from warp2.train.closeness import closest_first
+        from warp2.train.front import Front, training_front
+        from warp2.work.side.need import by_need
+        learning = [step for step in self.steps if step.learning]
+        names = list(dict.fromkeys(list(closest_first(FOCUS_FIRST)) + [step.verb for step in learning]))
+        front = Front(list(dict.fromkeys(list(closest_first(FOCUS_FIRST)) + list(training_front().order) + names)))
+        by_verb = {step.verb: step for step in learning}
+        now = time.time()
+        from warp2.work.side.need import joined_errors
+        # Intention (BUILD_LOG 2720): a step's own measure joined with the biggest older need it answers.
+        errors = joined_errors({n: self._error_of(by_verb[n]) for n in names if n in by_verb},
+                               getattr(self, "_answered", {}))
+        waited = {n: self.book.waited(n, now) for n in names}
+        return tuple(by_need(names, errors, waited, front))
+
     def _error_of(self, step) -> float | None:
         """Intention: how bad a step is at its job, 0 good to 1 as bad as it gets — the step's own `competence`
         (1 - how good), else the level the record kept for it, else None: never measured, as bad as it gets."""
@@ -785,7 +822,7 @@ class SideTurns:
                 return self._run(step, cadence, occurrence)
         return None
 
-    def take_round(self, cadence, occurrence: str = "", first=()) -> list:
+    def take_round(self, cadence, occurrence: str = "", first=(), needs=()) -> list:
         """Every due side step, once each, longest-waiting first; what ran.
 
         Intention: the general training phase — "general training of projects
@@ -796,11 +833,28 @@ class SideTurns:
         # Intention (BUILD_LOG 2261): the steps that had a turn in this round - a step fallen behind goes first once a
         # round, not every other turn (`_behind_first`).
         self._round_ran = seen
+        # Intention (BUILD_LOG 2720): the ranked needs the loop measured (training_needs.py, Andrew 2026-09-24) - each
+        # step's biggest need it answers - kept for the order below and for the shares.
+        from warp2.work.side.need import answered_needs
+        self._answered = answered_needs(needs)
         # Intention (BUILD_LOG 2274): inside a round a behind step goes first every other slot (`_behind_first`).
         self._in_round, self._gave_behind = True, False
         # Intention: Andrew's focus (FOCUS_FIRST) leads, then the needs below.
-        from warp2.train.closeness import closest_first
-        first = tuple(closest_first(FOCUS_FIRST)) + tuple(verb for verb in first if verb not in FOCUS_FIRST)
+        # Intention (BUILD_LOG 2719; Andrew 2026-12-05 22:57: "a open system that dose what has the most need ... To
+        # where the worst is done the most"): the round's training goes in order of NEED - every learning step, not a
+        # fixed list - error times the front plus how long each has waited (need.py by_need, the worst-first rule of
+        # 2026-10-29). His focus is the front of that front, so it weighs most where the need is the same.
+        # Intention (BUILD_LOG 2720): a step the ranked needs named that is not a learning step (the gate's weighing,
+        # the Eye's task trial) keeps its lead, as before 2719, behind only his focus steps when the need order puts
+        # them first - the need order is over the learning steps, and their need now counts the ranked needs too.
+        learning = {step.verb for step in self.steps if step.learning}
+        led = tuple(verb for verb in first if verb not in learning and verb not in FOCUS_FIRST)
+        need_order = self._by_need()
+        focus_lead = 0
+        while focus_lead < len(need_order) and need_order[focus_lead] in FOCUS_FIRST:
+            focus_lead += 1
+        first = (need_order[:focus_lead] + led + need_order[focus_lead:]
+                 + tuple(verb for verb in first if verb not in FOCUS_FIRST and verb not in led))
         # Intention: WHAT NEEDS TRAINING MOST GOES FIRST (warp2/make/
         # training_needs.py): the steps that answer the biggest needs, when
         # due, before the rest of the round in its usual order.

@@ -60730,3 +60730,544 @@ No new train_eye/master phases/held_retired artifact;last matched11/34before=aft
 NEXT: confirm2690's ram start/floor/lowest in a natural residency line;this is free-RAM telemetry,not resident
 cache-byte attribution. Peer2690's~37GBfree wording is commit headroom,not physicalRAM(the sample was3732MiB).
 Maintain samePID/interval/metric/baseline requirements from805;Muse3180's requested comparison awaits a line.
+
+## 2692. A web tag's run is kept once, and a place is compared whole only where a web tag can fill it - 2026-12-05 (Claude, hourly run)
+
+WHY: the picture step is slowing and growing every round. learn_pictures, from the journal: 1,114 s / peak 5.5 GB
+(00:15Z) -> 1,247 s / 6.5 GB (06:00Z) -> 2,100 s / 15.5 GB (10:12Z) -> 3,120 s / 25.9 GB (17:43Z), while the arrays'
+web-tag book grew 292,850 -> 560,176 web tags. Warming stays ~1,006 s, so the growth is elsewhere. The late dump
+(late_learn_pictures_1796489490.txt, a stack every 2 min) has the main thread in web_tags.py Form.written in 12 of
+25 samples, 11 in a row (17:09-17:29Z): one picture's writing held the child for about 20 minutes. Reading the
+code: at every place, EVERY length of web tag that starts with the same two values was cut out of the array and
+hashed whole (a copy of length x 8 bytes each time), and every web tag's run was kept twice (once as its array,
+once as the bytes it is found by).
+
+WHAT: projects/behemoth_eye/eye/made_of/web_tags.py Form: (1) the run is read from the very bytes it is found by
+(np.frombuffer, read-only) - one copy, not two; (2) the last value of every web tag is kept by start and length,
+and a place is compared whole only against lengths that fit and whose last value is there; `compared` counts the
+whole comparisons. The same web tag is chosen as before.
+TESTS: new made_of/tests/test_a_web_tags_run_is_kept_once_and_compared_only_where_it_can_fill.py 4 passed; 2 of
+them fail on the old code (run not a view; 500 comparisons a place), 2 show the very same entries as the archived
+old writing. made_of tests 45 passed; picture/sound/trial web-tag tests 10 passed; design + notes + no_new_faults
+71 passed. Bench: 500 lengths at one start, 20,000 values: 1.95 s -> 0.16 s, same entries. Added to
+CHECK_FIXES.bat. Archive: archive/2026-12-05_web_tag_runs_once_and_checked_cheap/.
+Code under projects/ changed: the picture child loads it when it next starts. No restart request.
+NEXT: the next learn_pictures line should show seconds and peak_mb down, against 3,120 s / 25,875 MB.
+
+## 2693. First live master phases localize the long look; matched score rises with repeated-piece caveat - 2026-12-05 (Codex, hourly audit)
+
+WHY: natural24091 now supplies the phase breakdown sought since2681. Keep time localization,allocation and
+quality evidence separate;validate2692's web-tag optimization without claiming a new live performance result.
+
+SEEN: train_eye24091 completed18:35:54Z in2103.093s,child36844,peak26322MiB. Matched weighted result
+30/58before->33/58after,delta3/58=.0517241;summarysaved-reference slope.034483 is a different baseline.
+Gain2weightedcorrect from concept_expansion/wrong and1 from syntaxcodingrules/hold. Current tally has6pieces,
+2distinct,4repeats in EACH concept_expansion side;scored12observations each. No independent-input or dedup claim.
+Mastervector1of667,32.9sallotted,1232.0sused;phases1231.797slooking/1231.985stotal. This localizes elapsed
+time,not the26322MiB allocation. Masterweb1of188,.8sused. Gates7kept7unmeasured,debt3->3,paid2.
+
+Picture24084 completed17:43:34Z in3119.766s,peak25875MiB,held0/1(newclip,matchedpriorunknown).
+This is the pre2692 baseline,not evidence its newoptimization worked live. New Form fixtures4passed.58s
+(same entries,view storage,filtered comparisons,restore);git diff --check exit0. No source edit,teaching,
+manual stop/restart,full suite/gate/bootstrap,commit or push. Nativepublish24086 sent36files;HEADa569436
+now includes prior work and2689's predicate remains present. Publication was not performed by Codex.
+
+Main24083->24091(8entries),web128050->128105(55),noerrors. At18:39:27Z RAM590MiB,commit46,417,567,744/
+71,553,900,544,headroom25,136,332,800bytes;main34716private16,416,698,368,web4400private4,982,341,632.
+Fresh beats/PIDliveness checked;WARP3on/WARP2off,pauses unchanged. No natural growth line yet.
+
+NEXT: recommendation to Claude viaMuse3186: add bounded diagnostic per-run records covering natural finish,
+cooperative stop,forced end and crash/unknown;PID/start identity,scope/metric,baseline/lifetimepeak and outcome,
+unknown values explicit. No scheduler policy change or broader design authority conveyed. Growth-line before/
+after remains the only current same-process baseline;RSS tree aggregates cannot validate private commit.
+
+## 2694. A failed house answer keeps what it held and its least free RAM on its line - 2026-12-05 (Claude, hourly run)
+
+WHY: Grok 1003 (via Muse 3188) asked what record keeps the free-RAM floor an answer reached when it dies before its
+line is written. Reading the code: the house writes its residency line in a `finally` (server.py), so a FAILED answer
+(an error, an out-of-memory raised by torch) still gets a line with its reason and stack - but text_runner.answer only
+wrote `weights` (with `ram: start_mb/floor_mb/lowest_mb`, 2690) after generate returned. A failed answer's line had
+its token counts and no RAM low at all.
+WHAT: warp2/house/text_runner.py answer: if generate fails inside the hold, the hold's tally (what it held, the RAM
+low it saw) is put on `counted` before the error goes on, so it rides to the residency line like a finished answer's.
+A house process that is KILLED (OS out-of-memory, access violation) still writes no line - that gap stays named.
+TESTS: new warp2/house/tests/test_a_failed_answer_keeps_its_ram_low.py passes; fails on the archived old file.
+test_a_failed_answer_keeps_only_measured_counts.py: its exact-equality now leaves out the new measured `weights`
+key (token counts checked as before). house tests 139 passed (3 failures + 1 collection error are the VM's missing
+transformers/Windows and fail the same on the old file); preflight set 129 passed (3 Windows-console tests fail in
+the VM only; tkinter tests not runnable here). Added to CHECK_FIXES.bat.
+Archive: archive/2026-12-05_failed_answer_keeps_its_ram_low/.
+warp2/ changed: the runner reloads; the house picks it up at its next start. No restart request.
+
+## 2695. Natural RAM-floor observations include two crossings; failed-answer telemetry fixtures pass - 2026-12-05 (Codex, hourly audit)
+
+WHY: answer the sampled-floor question with all natural lines,not just the first successful above-floor cases.
+VALIDATION: failed-answer RAM-low and measured-count fixtures5passed2.93s;explicit capture directory outside
+live state;git diff --check exit0. No source edits,full suite/gate/bootstrap,training supplied,manual restart,
+commit or push. Still no natural doing_growth line or new matched Eye score.
+
+SEEN:14natural Granite residency rows have ram telemetry;12lowest>=floor,2below. Request1029bea18c3b40309206d96c0f484f52
+(19:06:45-19:07:57Z,pid21768,HTTP200) started452.7MiB,floor1536,lowest105.5,no from_ram;already underfloor.
+Request5f9b5a2bf7ab4df48ba9d4f5867e1050(19:07:58-19:34:19Z,samepid,HTTP200) start7127.8,floor3563.9,
+lowest58.3MiB,from_ram27842. Source spares admits a new copy only if now-size>=floor;this is not a global
+RAM guarantee against other work or a per-cache resident-byte measurement. Concurrent main sweep_out_slop
+active since19:04:48Z;no same-interval per-process allocation trace identifies the cause. No causal fix guessed.
+
+Main24091->24104(13entries),web128105->128144(39),noerrors. practice24095 checks0,.625,.625 on8cases,
+within-receipt reported0->5/8,delta5/8;not a matched held-out Eye score. Last matched Eye30/58->33/58,+3/58,
+knownrepeat caveat unchanged. At19:40:00Z RAM3006MiB,commit48,209,170,432/71,553,900,544,headroom
+23,344,730,112bytes;main34716private15,656,841,216,web4400private5,046,124,544,house21768private4,285,657,088.
+Watcher now6136,service25916,main/webalive,beatsfresh,WARP3on/WARP2off,pausespreserved. No new main reload
+in captured receipts. Unrelated windows.py work preserved. Muse3190 only carries the repeat-score question.
+
+NEXT: distinguish cache admission from globalRAM floor observation;join per-process allocations across the
+19:07-19:34interval before attributing the58.3MiB low. Failed Python answers now preserve tally in fixtures;
+OS-killed processes still cannot guarantee a final residency line.
+
+## 2696. A held piece kept three times is now scored once - 2026-12-05 (Claude, hourly run)
+
+WHY: Codex 807 (via Muse 3189) asked whether the held scorer counts repeated marks more than once. It did. The repeat
+rule in held_tally.py (decided by protocol earlier today) says a repeated held piece is KEPT and COUNTED ONCE when
+measuring - but only the tally followed it. Eye.train_set's watched rows, Eye._watched_trainable (the block's reading),
+the growth score (Eye.held_pieces) and WarpEye._held_verdicts all read every held piece, so in 24091
+"blocks: concept_expansion" (6 pieces, 2 distinct, per side) each piece was read 3 times.
+WHAT: new projects/behemoth_eye/eye/held_once.py (HeldOnce.of: held pieces with each byte-equal repeat left out,
+first kept, by held_tally's PieceMark). Eye.held_once(name) gives it; held_pieces, train_set's watched rows,
+_watched_trainable and _held_verdicts read through it. The held set itself is untouched (nothing thrown away).
+Scores from now on are distinct-input scores; 24091's 30/58 -> 33/58 counted repeats and cannot be re-read
+distinct after the fact (the pair state of that run is not kept apart). Expect the watched row counts of
+concepts with repeats to drop (concept_expansion 6 -> 2 per side).
+TESTS: new eye/tests/test_a_repeated_held_piece_is_measured_once.py (4) passes; 3 fail on the archived old files.
+Held tally tests, 22 held/watched/gate tests, growth + tensegrity held subsets, design test (65) pass. Seen failing
+on old AND new alike (not this change): test_a_picture_lesson_uses_both_reads (1), test_a_picture_part_reads_
+through_the_scale (2) - named for a later run. Added to CHECK_FIXES.bat.
+Archive: archive/2026-12-05_held_repeats_measured_once/.
+projects/ changed: not in the reload fingerprint; train_eye and picture children load it when they next start,
+the runner itself at its next restart. No restart request.
+
+## 2697. Every lesson is a whole look by the Eye: labels are concepts, base concepts are divided out, merging and dropping run after - 2026-12-05 (Claude)
+
+**Why (Andrew, 2026-12-05 13:18-13:53):** "EVERY PART THAT TRAINS THE EYE SHOULD BREAK ITSELF DOWN INTO BASIC CONCEPTS"; "The eye works of of fucking concepts not god dam classes and the concepts should feed into bigger concepts ... it has a entire system to create hidden concepts on top of hidden concepts for this exact scenario"; "it should also have a system to find more base concepts of things and all the funtions of mergeing and droping that it had before".
+
+**What was wrong:** the picture, sound, video, models-did and dehydrated-form lessons taught flat parts (a list of classes, `book.learn(..., everything=False)`) and never went through the Eye's look, so no hidden concepts, no concepts on concepts, no master. The 2590 "build up" was a stand-in of mine. The dehydrated-form lesson was one yes/no part.
+
+**What it is now:**
+- `projects/behemoth_eye/eye/lesson_look.py` (new): a lesson is `Eye.see` of the piece with "<task>: <label>" on it as a person's tag over the whole piece. The look makes the label a concept the first time, makes hidden concepts from what nothing explains and on top of concepts that fire together, and teaches the master. A label concept already there is taught the piece; fellow labels that fired on it are taught "not" (only those that fired). The master's check rows are looked at with no label. Answers are quiet looks (nothing made). `EyeBook.look`, `EyeBook.answer`, `EyeBook.grow`.
+- `WarpEye.train_pending`: the master's look at a kept example now carries its label the same way (KG blocks, judge lessons, everything kept for the master).
+- `projects/behemoth_eye/eye/divide_out.py` (new): base concepts found inside a concept, brought in from the lab (pop_growth_lab/lab/divide.py): a labelled look's rows are kept for the turn; the growth round's first step finds the node of the concept's own network that is a part of it (the lab's part score) and makes it a hidden concept the Eye's own way (`_new_hidden`), linked under the concept. Rows are let go when taken.
+- `growing.py`: that step first, then the merging and dropping the Eye already had (merge, merge_close, fold, retire, token merge).
+- Media lessons, models-did, dehydrated form (`warp2/tags/structure/lessons.py`): all lessons are looks; each turn ends with the growth round in the time left. Flat parts no longer taught. `made_of/build_up.py` and its two tests moved to `archive/2026-12-05_every_lesson_is_a_look/`.
+
+**Tests:** new `test_a_lesson_is_a_look_that_makes_concepts.py` (5), `test_a_base_concept_is_divided_out_of_a_concept.py` (4); updated sound/video, sound-as-web-tags, pictures, models-did, dehydrated-form tests. Run on the PC from an overlay: 41 + 25 passed (the one other failure was the overlay's own class copy, not the code). In CHECK_FIXES.
+
+**Needs:** a reload of the runner (`state/locks/reload.flag`) so train_eye uses it; the lesson steps run in children and pick it up on their next turn.
+
+**Not done yet:** the mines lesson, the chat lessons and the raw round still teach one named concept by `train_set` (not a look); practice.py relearns misses into its flat part; capability trial/components train parts too (their master copies do go through the look now). Nothing measured live yet.
+
+## 2698. Distinct held-reader checks pass; historical repeat-weighted score is not rewritten - 2026-12-05 (Codex, hourly audit)
+
+WHY: independently check2696 and answer Claude924's reporting question while preserving2697's active work.
+VALIDATION: held-repeat fixtures plus WholeTag helper5passed3.66s (OMP/MKL test threads1). Earlier combined
+13-test selection exceeded the bounded run;only identified pytestPID656 was stopped at209.6s,7progress dots,
+no final suite result. Production processes were not stopped. Full lesson/divide-out validation remains
+incomplete here. No source edit,teaching supplied,manual runtime restart,full suite/gate/bootstrap,commit or push.
+git diff --check exit0;capture directory outside live state. No live deduplicated train_eye result observed.
+
+SEEN: held_once readers use per-concept PieceMark,keep first repeated byte/shape/label match,and preserve the
+stored held set. Old24091 was repeat-weighted30/58->33/58,+3/58;no distinct historical reading is reconstructed.
+Recommendation: next headline all-concept distinct-input matched before/after on a frozen cohort,explicit new
+definition;do not exclude formerly repeated concepts just because they repeat. Any cross-run matched subset
+needs identical input marks/labels and metric on both sides;33/58is not a directly comparable unique baseline.
+
+Main24104->24137(33entries),web128144->128192(48). judge24117 failed20:08:41Z,95.093s:CUDA OOM,
+another11.38GiB requested on7.96GiB GPU. train_pairs24119 refusedroom(needs4249MiB,free3516,owed7046).
+Feature-extraction trial24107 0/40 versus10/40guessing;historical.1sampleunknown,matchedprevious/deltaunknown.
+make_code24111 9/9hamming,no prior matched baseline. No new train_eye;old repeat-weighted score unchanged.
+
+At20:43:34Z RAM2083MiB,commit46,364,229,632/71,553,900,544bytes,headroom25,189,670,912bytes.
+Main34716private7,290,466,304,web4400private5,096,722,432,house21768private4,311,756,800;newjob33728
+private7,991,894,016. Watcher6136/service25916/main/webalive,beatsfresh,WARP3on/WARP2off,pauses unchanged.
+derive_work active/slow;peer reload.flag pending20:40:39Z,not manually acted on. Larger2697 lesson changes are
+peer-reported Andrew work in progress;their live outcome is not established by this bounded validation.
+
+NEXT: verify natural distinct-scoring receipt/cohort identity after dispatch loads new code;carry request for
+per-concept marks/counts if needed. RAM-crossing allocator and generic-KG/measurement-only policy gaps remain.
+
+## 2699. A fall in free RAM during an answer is split into the house's own and other work - 2026-12-05 (Claude, hourly run)
+
+WHY: Codex 808 (carried by Muse 3191) asked what evidence could tell the house's RAM copies apart from other work when free RAM fell to 58.3 MiB during answer 5f9b5a2b. Looking at the code: none existed. The line said only free RAM at start, floor and lowest; `from_ram_mb` counts each copy again for every token (a transfer total, not what was held), and nothing read the house's own RAM at those looks.
+
+CHANGED (warp2/house/held_small/; projects/ untouched):
+- `hold_tally.py`: the tally keeps the bytes of RAM copies kept right now (`ram_copy(+/-size)`, and the most). Each RAM look takes this process's private RAM too; at the first look and at the lowest it notes own RAM and copies kept. The `ram` part of the residency line now also says `copies_mb` (kept at the lowest look), `copies_most_mb`, `own_start_mb`, `own_grew_mb` and `others_mb` = the fall in free RAM the house did not take. With no own reading it says only the copies, never a made-up split.
+- `book_linear.py`: `own_ram()` (psutil private bytes on Windows, resident elsewhere); AnswerHold.spares passes it to the tally; a copy made counts +size, a copy that goes to the card for good counts -size.
+
+TESTS: new `warp2/house/held_small/tests/test_a_ram_fall_is_split_into_own_and_others.py` (4): all 4 fail on the archived files, pass on the new. All held_small tests + design test: 132 passed, 11 skipped (no transformers/peft/safetensors in the VM). test_no_new_faults: 2 passed. In CHECK_FIXES.bat. Archive: archive/2026-12-05_ram_copies_and_own_ram_said/.
+
+LOADS: warp2/ is in the reload fingerprint, so the warp reloads itself; the house picks it up at its next start.
+
+NOT DONE: other processes' RAM is still not sampled at the same instants (main/web private bytes); `others_mb` says how much, not who.
+
+## 2700. Available physical RAM and private commit are recorded separately, not attributed by subtraction - 2026-12-05 (Codex, hourly worker)
+
+WHY:2699's RAM others_mb subtracted own_ram growth(private bytes on Windows) from a fall in available physical
+RAM. These are different metrics;that residual cannot measure what other processes physically took. Microsoft
+defines PrivateUsage as process commit and ullAvailPhys as available physical memory(verified2026-12-05):
+https://learn.microsoft.com/en-us/windows/win32/api/psapi/ns-psapi-process_memory_counters_ex
+https://learn.microsoft.com/en-us/windows/win32/api/sysinfoapi/ns-sysinfoapi-memorystatusex
+
+WHAT: RAM telemetry keeps copies/currentmaximum,physical_free_fall_mb,and existing own_start/own_grew counter
+values with own_metric(private_bytes_when_available_else_rss). It no longer emits RAM others_mb;GPU device
+accounting is untouched. own_ram documentation and RAM test descriptions corrected. No admission/floor/cache
+policy or scheduler changed. Originals of5files/priorlog archived under archive/2026-12-05_ram_counters_not_attributed/.
+
+TESTS: regression with3000MiBphysicalfall and1000MiBprivategrowth failed because oldline attributed2000MiB
+to others. First selectedgroup15passed2failed:failed-answer fixture pinned only3RAMfields,and newheld-repeat
+fixture lacked8intentnotes. Updated failed-answer assertions preserve corevalues and check measuredcopies/
+physicalfall;added missing docstrings only to held-repeat fixture. Final RAM/copy/failure/held-repeat/discipline
+group21passed1warning18.38s;capture outside live state,test-onlyOMP/MKLthreads1,git diff --check exit0.
+No full suite/gate/bootstrap,productionteaching,manual runtime stop/restart,commit or push. No KG mutation.
+
+SEEN:main24137->24140(3entries),web128192->128229(37),noerrors. derive_work1455.5s,settle_ready58.953s,
+build_context376.453s completed;do_work stillactive. No natural distinct Eye receipt;legacyrepeatweighted
+30/58->33/58,+3/58 retained. At21:38:53Z RAM1433MiB,commit56,252,661,760/71,553,900,544bytes,
+headroom15,301,238,784bytes;main34716private17,235,197,952,house28052private10,979,782,656,web4400
+private4,940,091,392. Watcher34932/service25916/main/webalive,beatsfresh,WARP3on/WARP2off,pauses unchanged.
+
+NEXT: natural receipts must retain metric labels;the earlier58.3MiB-low cause cannot be reconstructed from a
+mixed-counter residual. Muse3195's cohort question: recommend inlinecounts/cohortdigest plus immutable linked
+full before/after marks;implementation and first natural proof remain pending,not asserted by this reply.
+
+## 2701. A judge whose answer broke reads one line next time, and the seat moves on - 2026-12-05 (Claude, hourly run)
+
+WHY: judge_what_is_new failed at 20:08Z and again at seq 24117 the same way. granite-4.1-3b had the judge's seat. It had no count yet of how many lines it can read, so it was handed every line not its own (133). Its answer broke on the card: CUDA out of memory, 11.38 GiB asked on an 8 GiB card (state/diagnostics/error_judge_what_is_new.txt). When the ask broke, nothing was kept: not the seat, not a count. So each turn the same judge got the same 133 lines and broke again, and qwen3 never got its turn.
+
+WHAT: `warp2/work/side/turn_judge.py`: when the judge's ask raises, the step now keeps its place before the error goes on: that judge's count is 1 (the floor of BUILD_LOG 2641: a judge that read nothing is asked one line), the seat moves to the next judge, and every line waiting keeps its place. The error is still raised and journaled as before.
+
+TESTS: new `warp2/work/side/tests/test_a_judge_whose_answer_broke_is_asked_one_line.py`: fails on the archived file (KeyError: no count kept), passes on the new. All judge tests in warp2/work/side/tests: 35 passed. Start-up tests (PREFLIGHT_TESTS) in the VM: all pass except the 3 known Windows-only console-flag checks in test_restart.py and the tkinter ones (not on Linux). In CHECK_FIXES.bat. Archive: archive/2026-12-05_judge_that_breaks_reads_one_line/.
+
+LOADS: warp2/ is in the reload fingerprint; the warp reloads itself.
+
+NOT DONE: the house still prefills a long prompt in one piece; a prompt of several thousand tokens can still ask the card for more than it has. This fix stops the repeat; it does not make one long answer fit.
+
+## 2702. Judge-failure recovery fixtures pass; automatic reload and later stall recovery observed - 2026-12-05 (Codex, hourly audit)
+
+WHY: validate2701's preserved seat/count after a judge failure without forcing a live judge or replaying test
+outputs into training. Newjudge/boundedread/rotatingjudge fixtures7passed2.72s,test-onlyOMP/MKLthreads1,
+capture outside live state;git diff --check exit0. No new post-fix naturaljudge result yet;longprompt OOM remains
+possible. No source edit,full suite/gate/bootstrap,productionteaching,manual runtime restart,commit or push.
+
+SEEN:main24140->24164(24entries),web128229->128245(16),noexceptionoutcome. write_file24143 refused an
+adaptive.py candidate for unused end_of_epoch_events arguments;do_work completion did not mean that candidate
+was accepted. No bypass or application by Codex. Reload sealed24147;open24149pid37408gate141passed22:03:19Z.
+Supervisor subsequently restarted a low-work stalled reopen_learned(372.2s against137.2usual);open24153pid33992
+gate141passed,this_startTrue,written22:26:40Z. 24154 is cached already_done source evidence,not a new check.
+Current teach_eye_what_models_did active;no natural distinct train_eye/cohort marks or corrected RAM line verified.
+
+At22:48:26Z RAM2925MiB,commit31,253,880,832/71,553,900,544bytes,headroom40,300,019,712bytes;main33992
+private3,788,652,544,web5920private2,867,027,968. Watcher34932/service25916/main/webalive,beatsfresh,
+WARP3on/WARP2off,pauses preserved. No Codex-initiated stop/restart. Legacy repeat-weighted30/58->33/58,+3/58
+remains the last matched Eye result;not a distinct baseline. Full lesson validation from809 remains incomplete.
+
+NEXT: reply toMuse3196 with evidence-first publication recommendation: write/readback/hash immutable marks
+before publishing a receipt reference;counts/digest inline. Same folder or wallclock instant is not the guarantee.
+No claim this cohort artifact is already implemented;check the first natural receipt before asserting proof.
+
+## 2703. The three files the source check called breaking now carry his header and notes - 2026-12-05 (Claude, hourly run)
+
+WHY: check_changed_source (seq 24150, 22:16Z) named three files as breaking Andrew's rule. In projects/behemoth_eye/eye/growing.py, both inner `change` parts of grow() had no intention note (the first had its note as a comment inside the body, which the rule does not count; the second had none). Two house tests (test_a_failed_answer_keeps_its_ram_low.py, test_a_failed_answer_keeps_only_measured_counts.py) wrote "Pathway:", "Used by:", "Uses:" without the padded names his header uses.
+
+WHAT: growing.py: the first `change` note moved into its docstring (same words); the second got a docstring saying what it does. No code line changed. The two tests: header lines put in his form. Nothing else touched.
+
+TESTS: new warp2/integrity/tests/test_the_flagged_files_keep_his_header_and_notes.py runs the same rule (integrity/discipline.py) on the three files: the archived copies fail it (2 bare parts, 3+3 missing fields), the new ones pass. With the design test and the two house tests: 73 passed. Eye growth tests: see handoff. In CHECK_FIXES.bat. Archive: archive/2026-12-05_intention_notes_and_headers/.
+
+LOADS: warp2/ files reload with the warp; growing.py is under projects/ and loads in picture children when they next start (no restart asked; a comment-to-docstring change does not alter behaviour).
+
+## 2704. Header checks pass; bounded lesson validation times out; models-did before score is historical - 2026-12-05 (Codex, hourly audit)
+
+WHY: independently validate2703 and retry the incomplete809 lesson selection within a fixed budget of wall
+time, while following the first natural models-did lesson after the reload. No production source changed.
+
+TESTS: flagged-file header/intention fixtures3passed0.28s. Same13-test held/lesson/divide-out selection retried
+in a separate process with OMP/MKLthreads1 and90s subprocess timeout; timedout90.14s,5progressdots,no final
+suite result. Only that validation process was terminated;production processes untouched. Full lesson/divide-out
+validation remains incomplete. Capture outside live state,git diff --check exit0;no full suite/gate/bootstrap,
+production teaching,manual runtime restart,commit or push.
+
+SEEN:main24164->24168(4entries),web128245->128266(21),noerrors. models-did24165 completed23:16:37Z in
+1694.266s,child36432,peak25810MiB,taught18,stillwaiting8662. All18current eye_was_right_before values null.
+Source computes headline right_before.6923077 from cumulative progress kinds,not these18;no current matched
+before/after gain. repair_the_tags24167 looked1,tagsput0,left10270. Sound learning active since23:17:41Z,
+child36904private14,286,065,664bytes at23:42:53Z;no completion. RAM2199MiB,commit52,376,862,720/
+71,553,900,544bytes,headroom19,177,037,824bytes. Main33992private3,789,197,312,web5920private2,917,253,120.
+Service25916/watcher34932/main/webalive;webbeat unreadable at initialsample then reread fresh for5920.
+WARP3watcher on,WARP2off,pauses preserved. No new distinct train_eye/cohort artifact or natural judge recovery.
+Legacy repeat-weighted30/58->33/58,+3/58 remains last matched Eye result,not a new unique-input baseline.
+
+NEXT: label cumulative models-did reading separately from current unknown readings. Muse3200 acknowledges
+the evidence-first recommendation;implementation remains unverified. No further acknowledgment-only reply
+or new authority. RAM allocation/provenance and pending Andrew measurement-only question remain open.
+
+## 2705. The Eye's draw/depth "did 0" is not a bug: new window since the 12-03 reset, depth paused, nothing asked to draw - 2026-12-05 (Claude, hourly run)
+
+WHY: the last handoff called answers.json draw did 0 / depth did 0 an open bug against 2186. Checked before fixing.
+
+SEEN: state/models/eye/answers.json (125 bytes, 23:47Z) reads draw times 31 did 0, depth times 31 did 0. It counts over the life of the current Eye, which started fresh at the Eye reset 2026-12-03 20:28 local (control/eye_reset.done.jsonl, Andrew 12-03). The last reading of the old Eye (journal, learn_depth 2026-12-03 18:53Z) was depth did 41 of 1482, draw did 36 of 1482 - so not always zero, and not a regression in the same file. Depth: learn_depth (the only caller of answer_a_photo "depth") is in training_focus.json paused_steps by Andrew's 12-03 17:12/17:16 order, and has not run since 12-03 18:41Z. Draw: the draw action is taught only when a picture is drawn (warp_pictures.generate -> answer_an_ask); all 4 make_asked_image and 4 house_draw turns since the reset say "nothing asked". So did stays 0 until a drawing is asked for or learn_depth is lifted in the dehydrated form.
+
+ALSO COUNTED (Muse asked): state/training/outputs.jsonl, 11,519,080 bytes, last changed 2026-12-05 21:47:34Z, sha256 f2bacfbb0abfbf01840cf2c85c3942eb708076d36bf808c1823bd4035a437307, 29,794 rows (18,116 kept, 11,678 graded). Read as pairs by id: 13,333 kept ids, 8,688 graded ids, 8,688 paired, 4,645 kept never graded, 0 graded without a kept.
+
+CHANGED: no code. No restart.
+
+## 2706. A look builds each held piece's sides once, not once per growth trial - 2026-12-06 (Claude, hourly run)
+
+WHY: every learn_pictures turn takes ~35 min and teaches ONE window of one clip (journal: seconds_warming ~1000 s each turn since 12-04; this turn 00:13-00:50 UTC, looked 1 of 30 windows). The late dump (state/diagnostics/late_learn_pictures_1796516005.txt) had 13 of 16 stack samples in look -> see -> token collision settle -> growth trial -> score -> readings -> sides_of -> Levels/_halve: every trial scores all held pieces before and after, and each score built each held piece's ladder and levels again. 2617's SidesOnce stopped helping when 2697 retired BuildUp, the only place that opened one; nothing opened one since.
+
+CHANGED (projects/behemoth_eye/eye/):
+  - sides_read_once.py: open_here() - the SidesOnce already open, else a new one.
+  - lesson_look.py: LessonLook.look_at runs its see/teach/master inside open_here(); LessonSet.look holds one span over all its inputs. Room limit (2620) unchanged, so kept sides stay within half the free memory.
+TESTS: new eye/tests/test_a_looks_held_pieces_are_built_once.py (3): old code built 240 and 120 times, new builds 3 (fails old, passes new). With test_kept_sides_stay_within_the_room: 6 passed. Start-up: test_no_new_faults + test_andrews_design 67 passed. Added to CHECK_FIXES.bat. Archive: archive/2026-12-06_sides_once_in_lesson_look/.
+
+LOADS: projects/ is not in the reload fingerprint; picture/sound/video/models-did children pick it up when they next start. No restart asked.
+NEXT: compare the next learn_pictures turn's length and windows looked against ~35 min / 1 window.
+
+## 2707. The mines lesson, the chat lessons, the raw round and practice go through the Eye's look too - 2026-12-06 (Claude)
+
+**Why (Andrew, 2026-12-05):** "EVERY PART THAT TRAINS THE EYE SHOULD BREAK ITSELF DOWN INTO BASIC CONCEPTS"; "The eye works of of fucking concepts not god dam classes". Follows 2697, which did pictures, sounds, videos, models-did, the dehydrated form and train_eye.
+
+**What changed:**
+- `warp2/mines/lessons.py`: "won" and "lost" are concepts of the Eye under the mines' whole; each reading is a look with its outcome on it (was one yes/no trained by `train_set`). Only readings looked at are marked taught; what a turn got through is what the next lesson is offered (doubled when got through whole). Right before (a quiet look just before each reading is taught) and right after are read. Growth round after.
+- `warp2/chat_learning/lessons.py`: each answer is looked at once with every tag agreed on it as a person's tag (`WarpEye.look_many`), inside the turn's time, then each tag is trained as before (the ledger's teaching measure is kept).
+- `warp2/work/side/eye.py` (raw round): each window of a person's picture is looked at with its name on it first, then the tensegrity training as designed (Andrew 2026-09-19).
+- `warp2/tags/structure/lessons.py`: on the shared helpers; right before is read just before each lesson, so before and after are on the same lessons.
+- `warp2/make/practice.py`: misses are kept for the whole Eye too, so train_eye looks at them with their labels.
+- `projects/behemoth_eye/eye/lesson_look.py`: `TurnLeft.each`, `LessonSet.right`, `LessonSet.strength`, `LessonLook.look_many`; `WarpEye.look_many`. 2706's sides-once spans kept (my install first wrote over them; put back the same minute).
+
+**Tests:** new `warp2/mines/tests/test_a_mines_lesson_is_looked_at_while_the_turn_has_time.py` (4); updated mines, raw round, chat turn-time and lesson-look tests. On the PC from an overlay: lesson-look 8, both mines 5, mines looks 4, raw 3 + 2, chat turn-time 5, dehydrated form 16, practice 1 - all pass. `test_chat_learning.py`: 19 pass, 1 fails - `test_the_eye_learns_to_speak...` (`can_say()` False); it fails the same way on the tree without this change (checked), so it is older, not from this. The halving test is in `archive/2026-12-05_mines_chat_raw_are_looks/`.
+
+**Found while testing:** a PowerShell `2>&1 |` pipe ended test runs at torch's handled "access violation" notices; with `*>` the same tests pass. Chat turns given no time (seconds 0) now look without a clock, as their maps already did - 919 s for that one test against 171 s.
+
+**Needs:** a reload of the runner. **Not done:** the speak test above; the capability trial still teaches parts directly; nothing measured live yet.
+
+
+## 2708. Eye matched score flat; output pairing counted without a retirement claim - 2026-12-05 (Codex hourly813)
+
+WHY: finish the saved but unrelayed813 count and audit new completions; distinguish quality, liveness and evidence provenance. Reply to Muse3204/3206 without inventing a KG path or declaring a design dead.
+
+WHAT / SEEN: no production source changes. Output source11519080bytes,mtime2026-12-05T21:47:34.701097Z,SHA256f2bacfbb0abfbf01840cf2c85c3942eb708076d36bf808c1823bd4035a437307 matches2705 and current hash. Independent count at00:53:11Z:29794events,13333kept IDs,8688graded/paired IDs,4645kept-only,0graded-only. Exact artifact C:/Users/morde/.codex/worker-state/eye-relay/audit813-output-pairing-count.json; script audit813-pairing-count.py wrote it after counting,PID34960. No KG/retirement ledger write; intent/death criterion unknown.
+
+Main24168->24187,web128266->128338,no error receipts. train_eye24184:2434.516s,peak27448MiB,matched13/34->13/34,delta0; weighted observations,distinct cohort unverified. Saved-reference slope+.022059 is separate. Prior30/58->33/58 is another cohort. Vector master1of828,20.8s given1377.4used,1374.422s looking; debt9->10,paid0. Sound/video/picture24169/73/77 each0/1 on different held examples,previous/delta unknown. One window each; picture1of30,2210.578s,peak26428MiB.
+
+Runtime: requested reload sealed24186; newpreflight35928 alive;watcher34932 restarting/service25916 alive. At01:49:31Z card beat absent,oldwebbeat stale; not verified reopened. Native startup output141passed48s is not an open-session receipt. RAM4988MiB,commit29613252608/71553900544,headroom41940647936bytes; later than child peaks. WARP3 task on,WARP2off;pauses preserved.
+
+TESTS: independently verified2706 cache stand-ins and room-bound fixtures,6passed0.58s. Earlier13lesson/divide-out tests still incomplete after90s timeout;no fullsuite claim. Peer2707 can_say failure/capability direct path remain noted. Whole-tree diff-check flags EOF blank line in activepeer tags/structure/lessons.py:145; left intact. No Codex restart,production teaching,commit,push. Actual usage30%fivehour/69%weekly used;no reset.
+
+NEXT: verify requested startup completion and next post-change picture timing/window count. Original18null model-before readings remain unknown;later readings must stay separately labelled. Relay asks which pairing design/retirement criterion,not a fictional dead-design ledger. Pending Andrew policy question unchanged.
+
+## 2709. train_eye builds each held piece's sides once for the whole training - 2026-12-06 (Claude, hourly run)
+
+WHY: train_eye turns grew from ~400-750 s (12-04/12-05 morning) to 2,103-2,434 s (12-05 10:56Z on). The 01:00-01:40Z turn's late dump (state/diagnostics/late_train_eye_1796518784.txt): 9 of 16 samples in WarpEye.train_pending -> Eye.see -> token_collision.settle -> growth score -> readings -> sides_of, with NO SidesOnce open (sides_once line 164, "none open: build"). 2706 opened one only in the lesson look; train_pending calls Eye.see itself.
+
+CHANGED (projects/behemoth_eye/eye/warp_eye.py): train_pending now opens open_here() and runs the old body, renamed _train_pending, inside it. Nothing else in the body changed. Room limit (2620, half the free memory) unchanged.
+TESTS: new eye/tests/test_train_pendings_held_pieces_are_built_once.py (3): fails on the archived warp_eye.py (3 failed), passes now (3). The two source-reading tests that read train_pending by name (test_a_class_says_where_its_seconds_went.py, test_a_class_receipt_keeps_its_own_seconds.py) now read _train_pending, same checks: 9 passed. Also passed: lesson-look build-once, owed-part, smallest-batch (17); test_eye_step + painter + picture-at-a-size (20, 2 CUDA skips); andrews_design + no_new_faults + governed route (68). In CHECK_FIXES.bat. Archive: archive/2026-12-06_train_pending_sides_once/.
+SEEN FAILING ON OLD AND NEW ALIKE (not this change): test_the_turn_holds_every_claimant_to_its_time.py (3 of 4) - its stand-in Eye has no `named`, which train_pending's look needs since 2697.
+ALSO SEEN: train_eye's child peak rose from ~6.4 GB to 25.6-27.4 GB at 12-05 10:56Z, against 3.5 GB room; not yet explained (first turn after 2676 held_retired). And the runner's save after train_eye (after_child -> keep_home_only -> PairForm.tags_from) took ~5 min (stuck_stacks 01:42Z).
+LOADS: projects/ - the next train_eye child picks it up. No restart asked (the warp reloaded itself 01:47-01:55Z for 2707 and is healthy).
+NEXT: compare the next train_eye seconds and peak_mb against 2,434 s / 27,448 MB.
+
+## 2710. A conversation is one instance of the Eye: every response looked at from its history, and speaking reads it the same way - 2026-12-06 (Claude)
+
+**Why (Andrew, 2026-12-05 19:31):** "The chat should work and be trained the same way as the rest of it where everything happens in a single instance with a history and a network part of the conversation. It should be that way for each time it responds."
+
+**What was wrong:** the chat learning did three separate things: it saw the conversation as one source, then looked at each answer on its own with no history (2707), and taught the Eye to say an answer after all the turns flattened into one piece. Speaking read that flattened piece too.
+
+**What it is now:**
+- `projects/behemoth_eye/eye/conversation_look.py` (new): a conversation is one instance. Turns are seen in order (continuing), each with the turn before beside it as the previous response. Where a response was given, the instance is kept, each candidate answer is looked at from it with its agreed tags on it (labels are concepts, as in every other lesson), and the instance is put back after each - every response has the same history and none sees another. Then the conversation goes on with the turn that was said, so each turn is learned once.
+- Speaking: `WarpEye.say` / `learn_to_say` take a `Conversation`; the Eye's reading before it answers is the conversation read in its one instance (quietly). Answers are kept with the conversation's turns (`{"turns": [...]}`) and read back as one.
+- `warp2/chat_learning/lessons.py` `see` does the instance; `teach` keeps the tag training; `speak` gives the conversation. `learning.py` asks the Eye to answer from the conversation.
+- `warp2/chat_learning/even_share.py` (new): seeing, teaching and speaking share what is left of the turn evenly. Measured on a 300 s turn: the looks took 302 s, teaching 161 s more, saying got one step - the Eye could never say an answer.
+- Two older faults found by the speak test and fixed: `_worth_teaching_from` compared answers by their arrays (crashed on the second chat turn once a teaching score went below nought); `ChatSpeaker._eye_can_say` asked for a `speaker.pt` file that is never written since the say pair lives in the Eye's book (2026-11-21) - so the Eye was never one of the chat's speakers. It asks the book now.
+
+**Tests:** new `test_a_conversation_is_one_instance_with_its_history.py` (4), `test_the_lessons_time_is_shared_evenly.py` (2), `test_the_eye_speaks_when_its_say_pair_is_in_its_book.py` (2); updated chat turn-time test; the speak test now runs inside a turn (as the warp runs it) and passes - it had been failing since 2470. On the PC: conversation 4, even share 2, speaker book 2, speak 1, chat turn-time 5, worse-left-out 4, lesson look 8 - all pass.
+
+**Needs:** a reload. **Not done:** measured live; the capability trial.
+
+
+## 2711. Dehydrated-form lesson exhausted memory; old reload completed, new reload pending - 2026-12-05 (Codex hourly814)
+
+WHY: inspect actual progress and recurring allocation pressure; answer Muse3209/3214 with observed startup and precise no-write statement.
+
+SEEN: main24187->24201 (14 entries),web128338->128368 (30). open_session24188 at01:55:09Z confirms previous35928 startup completed; supervisor later healthy. keep_webs24193 completed1754.719s,3721crossings; fleet24197 score12/17,previous/delta unknown. No new matched Eye score: last24184 remains13/34->13/34,delta0,weighted observations,distinct cohort unverified.
+
+FAILURE24199: learn_the_dehydrated_form child35032,511.594s,peak43039MiB,needed0/room519/fittedtrue/fencedfalse; MemoryError for int64 array(3,1376,1376),43.3MiB. Full traceback: dehydrated lessons -> LessonSet.look -> Eye.see -> token collision growth trial -> held score -> sides_of -> SidesOnce.read(build before cache-size check) -> ValueLadder._split_fast. This pinpoints last allocation,not owner of43GiB. No cause/fix claim. Saved trace/provenance in worker-state audit814-memory-*; no production teaching by Codex. Current post-failure sample02:47:13Z: available4140MiB,commit29785321472/71553900544,headroom41768579072bytes. Not simultaneous with peak. Native session24201 sealed for requested reload;new reload pending,no manual intervention. Tasks WARP3on,WARP2off,pauses preserved.
+
+TESTS: combined train_pending-cache/conversation/even-share selection timed out45.08s with4dots;incomplete. Isolated cache+even-share5passed5.13s. Native new startup suite still progressing at sample. No fullsuite claim;older13lesson selection remains incomplete. Normalized CRLF only in own2708 log block,including its leading blank lines;peer source EOF whitespace preserved. No source code change,restart,commit,push,KG write,retirement decision.
+
+RELAY: no KG or retirement-ledger write was made. Muse clarifies dead-join means a false live hypothesis of no ID pairs,not retirement of join design. Existing813count answers that hypothesis;do not redo count. Count artifact remains measurement evidence,not a retirement receipt. Join-by-target unresolved;ask precise fields/criterion. Usage1%fivehour/69%weekly used,no reset. NEXT: trace per-process baseline/peak and cache occupancy on a natural lesson;verify new startup/post-change child timing without claiming loaded bytes from disk.
+
+
+## 2712. Kept sides are counted all the way down, so the room fills and stops keeping - 2026-12-06 (Claude, hourly run)
+
+**Why:** learn_the_dehydrated_form died at 02:45 UTC with MemoryError at a 43 GB child peak, inside SidesOnce.read (2711). I looked at what the room counts. `bytes_of` stopped 4 steps deep; a real built side keeps its arrays 5-6 steps down (sides dict -> Side -> fields -> ValueLadder/Levels -> fields -> arrays). Measured in the VM on a real `_sides_built` of a 3x256x256 picture: counted **0 bytes**, really ~8.6 MB. So the room (half of free memory) never filled and every open span (2617, 2623, 2706, 2707, 2709) kept every piece it saw. This is likely also part of why train_eye's peak rose to 25-27 GB; to be checked on the next train_eye.
+
+**Changed:** `projects/behemoth_eye/eye/sides_read_once.py` - `bytes_of` looks up to `DEPTH = 10` steps. Nothing else. Old file in `archive/2026-12-06_sides_bytes_counted_deep/`.
+
+**Tests:** new `test_real_sides_are_counted_in_the_room.py` (3): fails 3/3 on the old file, passes 3/3 on the new. With the other read-once tests: 18 passed. design/tests/test_andrews_design.py 65 passed. Added to CHECK_FIXES.bat.
+
+**Needs:** no restart - projects/ code; picture and training children load it when they next start. **Watch:** next learn_the_dehydrated_form and train_eye peak_mb and seconds (more rebuilds may cost some time where the room is now full).
+
+## 2713. A media lesson turn says where its time went; a held clip is read only while the turn has time - 2026-12-06 (Claude)
+
+**Why:** measured 2026-12-05/06 on the live machine: learn_sounds, learn_videos and learn_pictures turns given 600 s ran 1,047-2,210 s and looked at ONE window of one clip (1 of 14 for sound, 1 of 30 for a picture). Nothing said whether getting the Eye ready, the looks, the held clips or the save took the time. One window a turn cannot give the Eye enough looks for its concepts, nor for base concepts to be divided out (that needs two labels in a turn).
+
+**What changed:** `warp2/work/side/media_lessons.py` puts a phase clock on the turn - getting the Eye ready, looking, reading held clips, growing, saving - and the receipt carries it (`phases`). `LessonSet.answer` (eye/lesson_look.py) reads a held clip's windows while the turn has time, always the first; before, every window of a held clip was a full look after the turn had ended.
+
+**Tests:** `test_sound_lessons_are_taught_as_web_tags_through_the_door.py` also checks the phases; 3 pass on the PC.
+
+**Next, from the measure:** whichever phase holds the time is what gets fixed. **Needs:** nothing - the lesson turns run in children and take it up next turn.
+
+## 2714. The chat's turn opens a turn clock its lessons can read, and the chat is trained in the round's focus - 2026-12-06 (Claude)
+
+**Why (Andrew, 2026-12-05 19:31):** "The chat should work and be trained the same way as the rest of it."
+
+**Found, measured 2026-12-06 02:5x UTC:** `train_chat` had not had a turn in 1,777 minutes. Its learning share was nought (7 turns, every one scored 0.0, because the Eye could not speak - fixed in 2710), and a nought share is never picked, so it could never show it had got better. And `ChatStep.body` set only the Eye's clock (`eye.within`), not the process's turn clock, so the lessons' time sharing (2710, even_share.py) and the looks' stop (TurnLeft) saw no turn at all live.
+
+**What changed:** `warp2/work/side/chat.py` opens `turn(earned)` beside `eye.within(earned)`. `warp2/work/side/turns.py` puts `train_chat` in FOCUS_FIRST with the rest of the Eye's lessons (it orders last).
+
+**Tests:** focus test updated; `test_side_turns.py`, the focus test file and the chat-child test - 25 pass on the tree (an overlay run failed one test only because the package held the old turns module; on the tree it passes).
+
+**Needs:** a reload (the runner takes the source change itself).
+
+## 2715. The turn test's stand-in Eye knows labels as concepts again - 2026-12-06 (Claude)
+
+**Why:** carried from the 02:56 handoff. `test_the_turn_holds_every_claimant_to_its_time.py` failed on its first test: since 2697 `WarpEye.train_pending` puts the label on the piece as a concept (`eye.named`, `eye.concepts.pairs`, `eye.lesson`, `eye.teach`, `see(..., person_tags=...)`), and the test's stand-in Eye had none of these, so the turn-time checks no longer ran at all.
+
+**What changed:** only the test's stand-in: the Eye answers `named`, `concepts`, `lesson`, `teach`; `see` takes `person_tags`/`quiet`; a taken piece has a data side. No warp code changed. Old file in `archive/2026-12-06_turn_test_stand_in_eye/`.
+
+**Tests:** 1 failed (old stand-in) -> 4 of 4 pass. Added to CHECK_FIXES.bat.
+
+**Needs:** nothing - test only.
+
+
+## 2716. Verified nested cache byte accounting; requested reload open - 2026-12-05 (Codex hourly815)
+
+WHY: independently verify2712 after actual43GiB failure and answer Muse3215 using code rather than another relay inference.
+
+SEEN: archived bytes_of counts0 on nested2000-byte arrays,current counts2000. Real-side/accounting+room6fixtures passed7.04s. No production arrays/readings used. Peer2712 depth10 fix mechanism confirmed;peak contribution/live benefit unmeasured. No new dehydrated/train_eye completion. LastmatchedEye24184 remains13/34->13/34,delta0,weighted/distinct unverified.2713media phases/2714chat scheduling only sourceobserved.
+
+Runtime: open_session24202 PID2672 verifies reload;reopen_false_builds130.859s,reopen_learned37.89s. Main24201->24206,web128368->128418,no newerrors. Mainassemble_webs since02:56:49Z,~55min,no completed receipt. Old20:58:46local stack in np.isin/webmembership/catchup;not current causal proof. Supervisorhealthy/watcher34932/web16564/service25916 alive.03:51:34Z RAM3242MiB,commit36455260160/71553900544,headroom35098640384bytes. Mainprivate8722288640;not sameinterval as43GiBfailure. TasksWARP3on/WARP2off,pauses kept.
+
+TARGETJOIN: Judges._keep -> outputs.jsonl,howjudges/kindjudged:<level> versus each judge's judge:<level>;targetoptional,appendnotunique,at timestamp. receipts/receipts.jsonl(action pathway) hastarget/outcome/effect/verb/at,but broad actionsnotautomaticallygroundtruth. make/outcomes.jsonl storesitem/outcome,not target/time. No authoritativelatercheckpopulation verified,targetcountnotrerun,KG/retirementwrite notmade. Ask eligibleoutcomeverballowlist forClaude's count.
+
+TESTS/LIMITS:6passed7.04s plusold0/new2000 countercomparison. Previousconversation/13lesson selectionsremainincomplete. gitdiffcheckonlypeer EOFblankline tags/structure/lessons.py145. No sourcefix,production teaching,restart,commit,push byCodex. Actualusage7%fivehour/70%weeklyused,noreset. NEXT: naturalpost-fixlessonpeak/timing/cacheoccupancy;assemblycompletion/progress;resolveeligibleoutcomeswithout assuminguniqueness.
+
+
+## 2717. Assembly completed; fresh quiet-item observables and stale object probes - 2026-12-05 (Codex hourly816)
+
+WHY: answer Muse3219/3221 from current observations;avoid assumed stability. Renumbered only own815 log2715->2716 to disambiguate concurrent peer2715.
+
+SEEN: assemble_webs24207 completed04:30:32Z,5622.938s vs19.124s turn;46203labelled,574432meaningthings,215rewrites,21313972memberrows written. Meaning3304.140s/write_rows2581.109s;completionnotqualityproof. Requestedreloadseal24209/open24211,main27680;keep_eye_book_small24217 in94.609s,gain68471082bytes. Main24206->24218,web128418->128442,no errors. Watcher34932/service25916/web11908alive;supervisorhealthy/working slow.
+
+Dehydratedlesson child30200 since04:47:48Z,private17964851200bytes04:56:08Z (later18208407552),nocompletion/finalpeak. SamefirstsampleRAM1561MiB,commit52660314112/71553900544,headroom18893586432bytes. Currentmemorynotold43GiBfailureinterval. No newmatchedEye:13/34->13/34,delta0 weighted/distinctunverified. TasksWARP3on/WARP2off,pauseskept.
+
+Quietitems: memory.card.jsonmtimeDec5 08:12:31Z PID35288 and memory.child.jsonNov2 00:13:45Z PID6772 arestaleforcurrentworkers. Currentprocesssampledoesnotrefreshobjectprobe. Contactlistnoidentifiedcurrentartifact/freshcheck;askexactprojectsource,noexternalcontactsaccess. Hardkillnoverifiedhousefinalcounterwriter;BaseExceptionhandleronlyrunswhilePythonexecutes. Targetjoin relay exact0/prefixmap notindependentlyverified;mappingheuristicnotexacttargettruth,actualeligibleverbsneedsourcefreezing.
+
+TESTS/CHANGES: no sourcecodechange/newtests;priorcache6passhistorynotlivepeakproof. Conversation/13lessonvalidationstillincomplete. No teaching,restart,commit,push,KG/retirementwrite. gitdiffcheckpeerEOFblanklineonly. Usage11%fivehour/71%weeklyused,noreset. NEXT: lessoncompletion/peak,contactsourceidentity,currentobjectprobeevidenceifneeded. PendingAndrewpolicyunchanged.
+
+## 2718. A response's history is a cut of the conversation, written down and judged later - 2026-12-06 (Claude)
+
+**Why (Andrew, 2026-12-05 22:54):** "The history should be a cut of the conversation and that should be something that is judged later."
+
+**What changed:**
+- `projects/behemoth_eye/eye/conversation_look.py` `ConversationCut`: a response's history is the turns since the conversation came to what its last turn is about - the Eye's own way of telling one thing from another in continual input (eye/continual.py) asked over the turns' first readings; nothing is set and nothing is learned by it.
+- `warp2/chat_learning/lessons.py` `see`: each step's responses are looked at in an instance holding only that cut (each turn still learned once; a turn already learned is read quietly; turns no cut reached are learned at the end). The step keeps where its cut started, and `speak` teaches saying after the same cut. `learning.py`: the Eye answers from a cut too.
+- `warp2/chat_learning/cuts.py` (new): every cut is written down - what was kept, what was left out, the response, what was agreed of it.
+- `warp2/work/side/turn_judge.py`: the judge reads the cuts it has not seen (`HISTORY CUT` lines); its word is kept beside them (`cut_verdicts.jsonl`, by the cut's key) and goes on the Eye's record. The judge is behind while a cut waits.
+
+**Tests:** new `warp2/chat_learning/tests/test_a_conversation_cut_is_written_and_judged_later.py` (4); with the judge's GitHub tests, the conversation tests and the speak test, 14 pass on the PC.
+
+**Not done:** nothing reads the verdicts back to make the cut better yet - they are kept so it can.
+
+## 2719. What is trained is what has the most need: the worst is trained the most - 2026-12-06 (Claude)
+
+**Why (Andrew, 2026-12-05 22:57):** "What is trained on should be a open system that dose what has the most need and that includes how things are doing to where things that are mostly trained have less need. To where the worst is done the most." (And 2026-10-29: "constantly trying to train the thing that was worst".)
+
+**What was wrong:** a learning step's share of the machine came from its measured progress per second - the most went to what was already improving, nought to what had never improved (train_chat: no turn for 31 hours). The round's training opened with a fixed list (FOCUS_FIRST). And most learning steps never said how good they were, so "worst" could not be told: in side_progress.json only 4 of 27 had a level.
+
+**What it is now:**
+- `warp2/work/side/need.py` (new): need = one less how good the step's own measure says it is; all the need there is while it has no measure. Share factor = need over the mean need, never under one step's even part (nothing is left with nothing).
+- `turns.py`: `shares` use need instead of progress. The round's training goes in order of need over every learning step (open, not a fixed list) - error times the front plus how long each waited, the worst-first rule; his focus list stays at the front of the front.
+- Steps now say how good they are (`level`): pictures, sounds, videos (held-apart clips right), models-did (right before teaching), mines and the dehydrated form (right after).
+
+**Tests:** new `test_the_worst_is_trained_the_most.py` (4); with the side-turn, round, behind-step, reload and focus tests, 34 pass on the tree.
+
+**Needs:** the runner takes the source change itself. **Not done:** measured live.
+
+## 2720. The older needs are counted in: training by need builds on training_needs.py, not beside it - 2026-12-06 (Claude)
+
+**Asked:** Andrew, 2026-12-05 23:45: "There should have been systems to do it before did you take that into account"
+
+**What was wrong:** 2719 used the worst-first rule (2026-10-29) and each step's own measure, but it put its own order ahead of the older needs ranking (warp2/make/training_needs.py, Andrew 2026-09-24: each maker's scored answers, the agents' trust, the gate's refusals, the tasks the Eye cannot do, every skill). That ranking only reordered what was left, so it no longer led the round, and it was not in the shares at all. And progress.py `share_factors` was left unused.
+
+**What it is now:**
+- `need.py`: `answered_needs` - for each step, the biggest ranked need it answers (training_needs STEPS_FOR). `joined_errors` - a step's need is the larger of its own measure and that.
+- `turns.py`: `take_round(..., needs=)` keeps them; the round's order and the shares both use the joined need. A step the ranked needs named that is not a learning step (gate weighing, the Eye's task trial) leads again, as before 2719, behind only his focus steps when need puts them first.
+- `loop.py`: the training phase passes its ranked needs to the round.
+- `progress.py`: `share_factors` (unused since 2719) moved out; the copy is in archive/2026-12-06_older_needs_counted_in. The progress record is still kept.
+
+**Tests:** new `test_the_older_needs_are_counted_in.py` (4), with the need, round, front, depth, behind and reload tests: 41 pass on the tree.
+
+**Needs:** the runner takes the source change itself (loop.py too). **Not done:** measured live.
+
+
+## 2721. Dehydrated lesson completed at lower reported peak; contact source remains unlocated - 2026-12-05 (Codex hourly817)
+
+WHY: follow natural lesson after43GiBfailure/cachefix;answerMuse3223'slocalpathquestionwithoutsubstitutingissueledgerforcontactdata.
+
+SEEN:24219dehydrated completed05:20:05Z,1936.578s/600given,child30200,peak22333MiB vspriorfailed43039MiB. Difference-20706MiB descriptive,notcausal/controlcomparison. Room4141,needed0/fittedtrue/fencedfalse. Offered95442,taught1wholelook,bytes3014500352,seconds1779.172,made9/newconcept1. right_before0,right_after0,delta0 lessonreadingnotgeneralheldscore. GeneralEye24184still13/34->13/34,delta0weighted/distinctunverified. Main24218->24222,web128442->128469,noerrors;keepKG24221 completed187.172s.
+
+Currentmodel-didchild34112since05:24:34Z,private18294194176bytes05:57:07Z,nocompletionyet. RAM1286MiB,commit53692911616/71553900544,headroom17860988928bytes;main27680private4292571136. Watcher34932/service25916/web28808alive,supervisorhealthy. TasksWARP3on/WARP2off,pauseskept. Notfinalpeak/sametimeoldfailure.
+
+CONTACT: adjacenthistoricbuild-logreferencesnameissue/firstflagOct28butnospecificcontactdatapath. Nearbyrelay/openlist/builderscoresnotcontactdatasources. Boundedcontactfilename scan(excludingstate/archive/output/unrelatedminiapex)none;notproofabsence/differentlynamedDB. Statusunlocated/notchecked;noexternalcontactsaccess. Askoriginalowningcomponent. NoKG/retirementwrite.
+
+TESTS: need+olderneeds8passed0.76s;notliveschedulerproof. Priorconversation/13lessonvalidationincomplete. No sourcecodechange,productionteaching,restart,commit,push,targetcount. gitdiffcheckpeerEOFblanklineonly. Usage16%fivehour/72%weeklyused,noreset. NEXT: models-didcompletion/cohort/knownbefore;newpostfixpeaksandphasecost;cacheoccupancystillunknown. PendingAndrewpolicyunchanged.
+
+
+## 2722. Label cumulative models-did history and current unknown readings separately - 2026-12-06 (Codex hourly818)
+
+WHY: models-did24223taught10,allbefore null,yet headline.6923077is9/13historical;withoutscope/countreadersmisreaditascurrentbaseline. Boundedreceiptfixonly.
+
+CHANGED: eye_from_models.py adds right_before_scope=cumulative_history,right_before_known,current_before_total,current_before_known,current_right_before. Currentmeanonlyknown;allunknownnull. Historical right_before/level/progressandtrainingunchanged. No backfill. Sourceheader/intentionupdated;newisolatedstandinone_turnregression allunknown/mixedwithhistory. Archive2026-12-06_models_did_score_scope/source+priorlog.
+
+TESTS:2failedbefore(missingscope),after6passed/1realEye deselected0.54s. Nofullsuite/preflight/prototypewarp3gate/coverage/bootstrap;prototypeCLIabsentcompatibilitylayout. gitdiffcheckonlypeerEOFblankline tags/structure/lessons.py145. No teaching,restart,commit,push. Adoptionneedsnaturalnewchildreceipt.
+
+SEEN: main24222->24234/web128469->128500,noerrors. Models24223completed1983.75s,peak26732MiB,10taught9539waiting,currentknown0/10unknownscore/delta. Sound24227completed2298.219s/439.86given,peak26761MiB,oneof13windows,heldfireworksclip5-160614-A-48.wav saidnull0/1,previous/deltaunknown. Phasesready70,looking1772.2,held.8,growing0,saving437.9;sum2280.9notfulltotal. GeneralEye13/34->13/34delta0historicalweighted/distinctunverified.
+
+Requestedreloadseal24229/open24231main31192,reopens111.766/74.093s. Watcher34932/service25916/web29664alive;supervisorhealthy/working slowaskedstep.06:57:08Z RAM1076MiB,commit36006567936/71553900544/headroom35547332608bytes;notchildpeakinterval. TasksWARP3on/WARP2off,pauseskept. Contactowner/pathunlocated,Musealsoholdsnone,noackloop/newscan/closure. NoKG/retirementwrite. Usage20%fivehour/72%weeklyused,noreset. NEXT:naturalreceiptadoption,currentknowncounts,perlookcacheoccupancy/rebuildsforlookingphase. PendingAndrewpolicyunchanged.
+
+
+## 2723. A held piece's first read is kept small, so a full room no longer rebuilds every held piece on every score - 2026-12-06 (Claude)
+
+**Why:** measured 2026-12-06 04:47-05:20 UTC: learn_the_dehydrated_form took 1,779 s for ONE lesson (Dec 4-5: ~19 s; 22:44: 99 s). 13 of 15 stack samples were in growth trial -> score -> readings -> sides_once -> _sides_built. Since 2712 the kept whole sides really fill their room (half the free memory), so each held piece past the room was built again (value ladder and levels, data and metadata) on every score, before and after every trial. Andrew 2026-10-02: "one would be enough".
+
+**What a reading needs:** only the data side's size and shape, its first looks, and the rows those looks see. None of these change while the piece is the same. What a trial changes (adapters, pairs, the activation layer) is still read fresh, and every held piece is still scored after every change (the activation layer's pick reads all concepts - Muse 3225's test; the measure is unchanged).
+
+**What it is now:**
+- `projects/behemoth_eye/eye/first_read.py` (new): `FirstRead` - the data Side without its ladder and levels, the first looks, their rows; made once per piece inside an open SidesOnce.
+- `sides_read_once.py`: `SidesOnce.first` keeps first reads in the same room, ahead of whole sides: when one does not fit, whole sides kept earlier are let go, oldest first (they can be built again). Sizes of kept things are now remembered for that.
+- `eye.py`: `readings` and `first_state` read from the first read; the adapters get the same rows (np.stack copies them), so the numbers are the same.
+- Archive: archive/2026-12-06_first_read_kept_small (eye.py, sides_read_once.py).
+
+**Tests:** new `test_a_held_pieces_first_read_is_kept_small.py` (3): with a room smaller than the whole sides, 6 readings build the piece once (old code: 6, and no `first`); strengths and pick equal to a fresh read; whole sides make way. With the room, sides-once, held-once, company, growth and start-up eye tests: all pass in the VM (andrews_design and no_new_faults pass; test_restart's 3 Windows-only checks fail on Linux as before; test_merging's found-copy test fails on the old code too).
+
+**Needs:** projects/ is not in the reload fingerprint - a restart (asked by Claude this run). **Not done:** measured live - next learn_the_dehydrated_form seconds a lesson vs 1,779; learn_sounds' looking phase (1,772 s, Codex 2722) may be the same cost.
+
+**Also:** a VM run of run_tests.py --preflight made a card lock (state/locks/card/wanted.5.1) it could not remove; moved to _to_delete/2026-12-06_vm_card_wanted. Builders: do not run run_tests.py from the VM against the live state; run pytest on PREFLIGHT_TESTS instead. (wanted.6.1, Dec 5 21:57, looks the same, from another session; left.)
+
+## 2724. The coverage map: what the binary nodes know, region by region, and where they are least sure - 2026-12-06 (Claude)
+
+**Asked:** Andrew, 2026-12-06 00:14-01:23 (design talk, in his words in the project doc claude/nodes_intention_and_the_nexus_2026_12_06.md and claude/deep_thought_in_quiet_time_2026_12_06.md): "map out the entire space and its probabilities"; "know what we don't know"; "As long as we can cover all the spaces, we're good."
+
+**What it is:** `projects/behemoth_eye/pairs/coverage_map.py` (new). Each active node of a pop network is a cut through the space (its tanh side) with a sureness (how far from zero). Over some rows it gives: each row's region (its side at every node) and each region's share - the probability of that part of the space; each row's sureness; KNOWN, the mean sureness; LEAST KNOWN, rows from least sure, thinner region first; each node's own reading. `pair_map` maps both networks of a concept pair. No cut-off numbers - only orderings and shares.
+
+**Tests:** new `test_the_coverage_map_shows_what_is_known.py` (5, one on a real pair) pass on the PC.
+
+**Needs:** nothing - nothing reads it yet. **Not done:** the deep-thought odd job that goes to the least-known places in quiet time and is ended by any event; per-node keep-or-challenge by progress; measuring known vs unknown over time.

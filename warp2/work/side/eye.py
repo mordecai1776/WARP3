@@ -35,6 +35,8 @@
 #         actions matched what the WARP did (answers.json);
 #      7. its size and the turn's time are kept a line a turn (watch.jsonl)
 #         and said.
+#    BUILD_LOG 2707: a raw example's windows are each looked at by the whole Eye with the person's name on them
+#    first (projects/behemoth_eye/eye/lesson_look.py), so hidden concepts are made under it; then tensegrity.
 #    2026-11-22: a raw concept the master used is learned again from its own
 #    confirmed picture (WarpEye.owed_raw, VisualLearning.first_reference
 #    subjects=), and its retrain debt paid.
@@ -86,11 +88,21 @@ class RawFromWebTags:
             pair = eye.concepts.add_synthetic(name, by)
             eye.concept_activation.join(pair.name)
             eye.growth.record("synthetic", pair.name, f"raw example given by {by} with no concept")
-        given = [(piece, True) for piece in self.pieces(path)]
+        pieces = self.pieces(path)
+        # Intention (BUILD_LOG 2707; Andrew 2026-12-05: "EVERY PART THAT TRAINS THE EYE SHOULD BREAK ITSELF DOWN INTO
+        # BASIC CONCEPTS"): each window of the picture is first looked at by the whole Eye with the person's name on
+        # it (WarpEye.look_many, eye/lesson_look.py), so the Eye makes its own hidden concepts under the name and the
+        # master is taught;
+        # then the concept is trained by tensegrity training with synthetic data in what is left, as the raw
+        # training was designed (Andrew 2026-09-19: "tensegrity training will be the system to use small inputs").
+        from projects.behemoth_eye.eye.lesson_look import TurnLeft
+        looked = [self.warp.look_many(piece, [name]) for piece in TurnLeft.each(pieces)]
+        given = [(piece, True) for piece in pieces]
         try:
-            return eye.train_set(name, given, made=RAW_MADE, seconds=seconds)
+            knowledge = eye.train_set(name, given, made=RAW_MADE, seconds=seconds)
         except TrainingBudgetExpired:
-            return eye.block_set(name, given, made=RAW_MADE)
+            knowledge = eye.block_set(name, given, made=RAW_MADE)
+        return {**knowledge, "looked": len(looked), "made_by_looks": sum(len(one["made"]) for one in looked)}
 
 
 class EyeStep(Step):

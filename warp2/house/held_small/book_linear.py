@@ -68,6 +68,9 @@
 #   Reading the book is most of a read (BUILD_LOG 1951h: 61% reading pages, 28% putting on the card). Now such a
 #   weight's read form is kept in RAM (`spare`) while the machine keeps at least half the RAM it had free when the
 #   answer's first spare was kept; later tokens put it on the card from there. All let go when the answer ends.
+# BUILD_LOG 2699 (Claude, hourly run, 2026-12-05; Codex 808): each RAM look also reads this process's private RAM,
+#   and the tally keeps the bytes of RAM copies kept right then, so the residency line can say how much of a fall
+#   in free RAM was the house's own and how much was other work on the machine.
 #   The residency line says it: `from_ram`, `from_ram_mb`. Andrew 2026-11-09 18:37: "if it doesn't have enough, it
 #   needs to adjust. If it has more, it needs to adjust to that."
 """A linear layer backed by its exact book form, without a persistent dense weight."""
@@ -147,6 +150,20 @@ def ram_free() -> int | None:
         return None
 
 
+def own_ram() -> int | None:
+    """Intention (2699/2700): private committed bytes when available, otherwise RSS, at each RAM look.
+
+    This process counter is recorded beside available physical RAM; it cannot be subtracted from that RAM to
+    attribute a remainder to other work. None when it cannot be read.
+    """
+    try:
+        import psutil
+        info = psutil.Process().memory_info()
+        return int(getattr(info, "private", 0) or info.rss)
+    except Exception:  # fault: ok - no reading means the line says only the copies kept, not the split
+        return None
+
+
 def card_relief(device, size: int) -> bool:
     """Intention (BUILD_LOG 2635): when the card memory torch has reserved but is not using is at least `size`
     bytes, it is given back to the card; True when it was. Off a card, or when it cannot be read: False, nothing
@@ -196,6 +213,7 @@ class AnswerHold:
         # Intention (BUILD_LOG 2686): the RAM reader (given so a test can say it), and the RAM each spare must leave
         # free - half of what was free at the first spare; None until then.
         self.ram, self.ram_floor = ram_free, None
+        self.ram_own = own_ram   # BUILD_LOG 2699: this process's private RAM at each RAM look (a test can say it)
 
     def floor_of(self, whole: int) -> int:
         """Intention (BUILD_LOG 2639): the room a device keeps free out of `whole` bytes. With the answer's own work
@@ -252,7 +270,8 @@ class AnswerHold:
             # RAM (warp2/work/memory_gate.py MIN_FREE_MB) - with little free, half of it left the runner short.
             from warp2.work.memory_gate import MIN_FREE_MB
             self.ram_floor = max(int(now) // 2, int(MIN_FREE_MB) * 1024 * 1024)
-        self.tally.ram(int(now), self.ram_floor)   # BUILD_LOG 2690: the RAM side said on the residency line
+        own = self.ram_own() if getattr(self, "ram_own", None) is not None else None   # BUILD_LOG 2699
+        self.tally.ram(int(now), self.ram_floor, own)   # BUILD_LOG 2690: the RAM side said on the residency line
         return int(now) - int(size) >= self.ram_floor
 
     def let_go(self) -> None:
@@ -614,6 +633,7 @@ class BookLinear(torch.nn.Linear):
             weight = spare.to(device=self._location.device)
             size = weight.numel() * weight.element_size()
             if hold.keeps(weight.device, size):
+                hold.tally.ram_copy(-spare.numel() * spare.element_size())   # BUILD_LOG 2699: its RAM copy let go
                 self.held, self.spare = weight, None
                 hold.layers.append(self)
                 hold.tally.held_bytes += size
@@ -631,6 +651,7 @@ class BookLinear(torch.nn.Linear):
             elif weight.device.type != "cpu" and hold.spares(size):
                 # Intention (BUILD_LOG 2686): on a card with no room, the read form waits in RAM for the next token.
                 self.spare = read.to(device="cpu", dtype=self._location.dtype)
+                hold.tally.ram_copy(self.spare.numel() * self.spare.element_size())   # BUILD_LOG 2699
             hold.tally.read(size, kept)   # BUILD_LOG 2424: counted, held or not
         return weight
 

@@ -65,6 +65,13 @@ class Form:
         # (measured 2026-12-03: searching took 33.7 s on 1.2 million values of one video colour).
         self._starts: dict = {}
         self._lengths: dict = {}
+        # Intention (BUILD_LOG 2692): the last value of every web tag by how it starts and its length - so a place
+        # is compared whole only against the lengths whose last value is there. Before, every length at a start was
+        # cut out and hashed whole at every place (seen 2026-12-05 17:09-17:29 UTC: one picture's writing held the
+        # learn_pictures child for 20 minutes as the book reached 560,176 web tags, and the step grew from 1,114 s
+        # to 3,120 s in four rounds).
+        self._ends: dict = {}
+        self.compared = 0          # Intention: how many runs were compared whole - what the writing cost.
 
     def _values_of(self, ref: int) -> np.ndarray:
         """Intention: the values a part stands for - a web tag's run, or the one value."""
@@ -79,7 +86,10 @@ class Form:
             return self._number_of[said]
         number = len(self.parts)
         self.parts.append((int(first), int(second)))
-        self.flat.append(run)
+        # Intention (BUILD_LOG 2692): the run kept ONCE - read from the very bytes it is found by, not kept a second
+        # time as its own array (the two copies were the most of the learn_pictures child's memory, which rose from
+        # 5.5 GB to 25.9 GB in three rounds as the book grew). It is only ever read.
+        self.flat.append(np.frombuffer(said, dtype=np.uint64))
         self.uses.append(0)
         self._number_of[said] = number
         start = (int(run[0]), int(run[1]))
@@ -88,6 +98,7 @@ class Form:
             by_length[run.size] = {}
             self._lengths[start] = sorted(by_length, reverse=True)   # Intention: the one that fills the most first.
         by_length[run.size][said] = number
+        self._ends.setdefault(start, {}).setdefault(run.size, set()).add(int(run[-1]))
         return number
 
     def learn(self, coarse: np.ndarray) -> int:
@@ -108,11 +119,19 @@ class Form:
         each = np.dtype(np.uint64).itemsize
         out = []
         at = 0
-        while at < len(values):
+        size = len(values)
+        while at < size:
             took = None
-            start = (values[at], values[at + 1]) if at + 1 < len(values) else None
+            start = (values[at], values[at + 1]) if at + 1 < size else None
+            ends = self._ends.get(start)
             for length in self._lengths.get(start, ()):
-                took = self._starts[start][length].get(raw[at * each:(at + length) * each])
+                # Intention (BUILD_LOG 2692): a length that runs past the end, or whose last value is not there,
+                # cannot fill this place - passed over without cutting the run out; the same web tag is chosen.
+                end = at + length
+                if end > size or values[end - 1] not in ends[length]:
+                    continue
+                self.compared += 1
+                took = self._starts[start][length].get(raw[at * each:end * each])
                 if took is not None:
                     break
             if took is None:

@@ -5,9 +5,9 @@
 #  Used by   : warp2/work/side/sound_lessons.py (SoundLessonsStep), warp2/work/side/picture_lessons.py
 #              (PictureLessonsStep - the curated pictures, warp2/ask/picture_clips.py), warp2/work/side/video_lessons.py
 #              (VideoLessonsStep), warp2/work/side/tests/test_sound_and_video_lessons.py.
-#  Uses      : warp2/ask/media_clips.py (SoundClips, VideoClips), projects/behemoth_eye/eye/warp_eye.py (EyeBook - a
-#              part of the Eye taught and read; WarpEye.save), projects/behemoth_eye/eye/turn_clock.py (current, turn),
-#              projects/behemoth_eye/pairs/fronts.py (VECTOR), warp2/record/kept_file.py (read_kept, write_kept),
+#  Uses      : warp2/ask/media_clips.py (SoundClips, VideoClips), projects/behemoth_eye/eye/warp_eye.py (EyeBook.look
+#              and EyeBook.answer - a lesson as whole looks, eye/lesson_look.py, BUILD_LOG 2697; WarpEye.save), projects/behemoth_eye/eye/turn_clock.py (current, turn),
+#              warp2/record/kept_file.py (read_kept, write_kept),
 #              warp2/work/side/asked_child.py (put_down_picture_work), warp2/work/side/true_image_lessons.py
 #              (UNTRAINED_TURN_SECONDS), warp2/work/side/pace.py (Pace - what ClipTime is),
 #              warp2/tags/media/clips.py (is_small, keep_clip - clips kept in the
@@ -25,12 +25,20 @@
 #    what it cost to get the part ready (BUILD_LOG 2472): the first clip of a turn is measured apart from the clips
 #    after it, this turn's own clips are the pace once there are any, and the held clips read have a pace of their
 #    own - so a turn teaches as many clips as it has time for instead of one.
+#    A LESSON IS A LOOK, NOT A CLASS LIST (BUILD_LOG 2697): each window of a clip is looked at by the whole Eye with
+#    "<part>: <label>" on it as a person's tag (EyeBook.look, eye/lesson_look.py). The Eye's own system does the
+#    rest - the label becomes a concept, what nothing explains becomes hidden concepts under it, concepts that fire
+#    together make hidden concepts on top of them, the master is taught. A held clip is answered by quiet looks:
+#    each label's share is how strongly its concept fired (EyeBook.answer). No flat part is taught any more, and the
+#    stand-in breakdown of 2590 (BuildUp) is gone.
 #    AS WEB TAGS (BUILD_LOG 2587): the sound lessons no longer give the Eye an array. A clip is written against
 #    the arrays' web-tag book kept beside the Eye and taught, through the door, as windows of web-tag entries
 #    spread evenly over the clip; a held clip is read the same way and its windows' answers added into one.
 #  User intention (Andrew, 2026-11-23 10:57, "suere" - to: a sound step feeding real audio to the Eye, a video
 #    reader, and a step that teaches from it). (2026-12-03 16:45): "IT NEEDS TO RUN IN A DEHYDRATED FOR AND TAKE
-#    IN AND GIVE DEHYDRATED FORMS TO INCLUDE WEB TAGS".
+#    IN AND GIVE DEHYDRATED FORMS TO INCLUDE WEB TAGS". (2026-12-05 13:18-13:42): "EVERY PART THAT TRAINS THE EYE
+#    SHOULD BREAK ITSELF DOWN INTO BASIC CONCEPTS"; "The eye works of of fucking concepts not god dam classes and the
+#    concepts should feed into bigger concepts".
 # ============================================================================
 """Sound and video lessons for the Eye, from real clips."""
 from __future__ import annotations
@@ -136,15 +144,6 @@ class MediaLessons:
         web tags, else the clip's array with its head named (the form being set aside)."""
         return form.lessons(data) if form is not None else [(data, self.modality)]
 
-    @staticmethod
-    def _one_answer(rows: list) -> dict:
-        """Intention: the answers to a clip's windows added into one - each class's share summed over the windows."""
-        total: dict = {}
-        for shares in rows:
-            for name, share in (shares or {}).items():
-                total[name] = total.get(name, 0.0) + float(share)
-        return total
-
     def body(self, book=None) -> dict:
         """Intention: clips taught while the turn has time for one more (at least one), one held clip read, the
         Eye saved; what was done said."""
@@ -162,7 +161,11 @@ class MediaLessons:
             return {"taught": [], "checked": None, "why": f"the {self.modality} clips cannot be listed: {nothing}"}
         if not classes:
             return {"taught": [], "checked": None, "why": f"no {self.modality} clip is here yet"}
-        from projects.behemoth_eye.pairs.fronts import VECTOR
+        # Intention (BUILD_LOG 2713): WHERE THE TURN'S TIME GOES, on its receipt. Measured 2026-12-05/06: a 600 s
+        # turn ran 1,047-2,210 s and looked at one window of a clip (1 of 14 for sound, 1 of 30 for a picture), and
+        # nothing on the receipt said whether getting the Eye ready, the looks, the held clips or the save took it.
+        from projects.behemoth_eye.eye.phase_clock import PhaseClock
+        clock = PhaseClock(0.0, first="getting_the_eye_ready")
         if book is None:
             from projects.behemoth_eye.eye.warp_eye import EyeBook
             book = EyeBook(self.state)
@@ -177,23 +180,25 @@ class MediaLessons:
         # lesson (measured 0.9 s against 17.8 s for sound, 3.4 s against 8.5 s for video). They get their own pace,
         # so neither kind of work is paced by the other's seconds.
         held_timing = ClipTime(progress, "seconds_per_held")
-        taught, built = [], []
+        taught, looked = [], []
+        clock.into("looking")
         while not taught or timing.one_more():
             began = time.monotonic()
             path, label, name = self.clips.next()
             data = reading.read(path, label)
             given = self._given(form, data)
-            # Intention (BUILD_LOG 2590; Andrew 2026-12-03 19:23: "break concepts down into smaller ones and train
-            # up to said concept"): the clip's smaller things - its web tags - are taught first, smallest first,
-            # and linked under the class; then the class is taught, read from its parts.
-            if form is not None:
-                built.append(form.build_up(book, f"{self.part}: {label}"))
-            book.learn(self.part, given, [label] * len(given), classes, VECTOR, everything=False)
+            # Intention (BUILD_LOG 2697; Andrew 2026-12-05 13:42: "it has a entire system to create hidden concepts on
+            # top of hidden concepts for this exact scenario"): the clip is looked at by the whole Eye, window by
+            # window, with its label on it - the Eye breaks it into its own concepts and builds up to the label.
+            said = book.look(self.part, given, label, classes)
+            looked.append({"clip": name, "label": label, "looked": said["looked"], "of": said["of"],
+                           "new_concepts": said["new_concepts"], "made": len(said["made"])})
             # Intention (BUILD_LOG 2472): the FIRST clip of the turn pays for the part being made ready in this
             # child process, so its seconds are the warm-up's, not a clip's.
             timing.measured(time.monotonic() - began, warming=not taught)
             taught.append({"clip": name, "label": label})
             progress["taught"] = int(progress.get("taught", 0)) + 1
+        clock.into("reading_held_clips")
         held_clips = self.clips.held_apart(len(classes))
         checked, checked_now = None, []
         # Intention (BUILD_LOG 2463): held clips are read while the turn has the time one more takes, so the share
@@ -205,7 +210,7 @@ class MediaLessons:
             data = reading.read(path, label)
             # Intention (BUILD_LOG 2489; Andrew's law: a self-test is a measure and a store, never a training input):
             # a held clip is read to MEASURE only - nothing from it is set aside for the Eye's self-training.
-            shares = self._one_answer(book.read(self.part, self._given(form, data), measure=True))
+            shares = book.answer(self.part, self._given(form, data), classes)
             said = max(shares, key=shares.get) if shares else None
             held.noted(name, said == label)
             held_timing.measured(time.monotonic() - began, warming=not checked_now)
@@ -216,22 +221,37 @@ class MediaLessons:
         # Intention (BUILD_LOG 2489): the Eye is written at the end of the turn unless the last lesson already ended on
         # a written save - the held reads after it change nothing, so a second whole save wrote the same Eye again
         # (measured 2026-12-01 12:21-12:41 UTC: two full saves in one learn_sounds turn, the second ~3 of its 20 min).
+        # Intention (BUILD_LOG 2697; Andrew 2026-12-05 13:53: "all the funtions of mergeing and droping that it had
+        # before"): after the looks, the Eye's own growth round in what is left of the turn - merges, drops, folds.
+        clock.into("growing")
+        grew = book.grow()
+        clock.into("saving")
         saved = "already" if getattr(book.warp, "lesson_ended_saved", False) else "now"
         if saved == "now":
             book.warp.save(force=True)
+        clock.into("done")
         from warp2.record.kept_file import write_kept
         self.progress_file.parent.mkdir(parents=True, exist_ok=True)
         write_kept(self.progress_file, progress)
         web_tags = form.keep() if form is not None else None
         return {"taught": len(taught), "clips": taught, "taught_in_all": progress["taught"], "held_checked": checked,
                 "form": "web tags through the door" if form is not None else "arrays", "web_tags": web_tags,
-                "built_up": built,
+                "looked": looked, "made_this_turn": sum(x["made"] for x in looked), "grew": grew,
                 "held_checked_this_turn": len(checked_now),
                 "held_right": held.share(), "held_read": len(held.answers), "classes": len(classes),
                 "seconds_per_clip": round(float(progress["seconds_per_clip"]["mean"]), 1),
                 "seconds_warming": round(float(progress["seconds_per_clip_warming"]["mean"]), 1),
                 "seconds_per_held": round(float(progress["seconds_per_held"]["mean"]), 1),
-                "read": dict(reading.counts), "saved": saved}
+                "read": dict(reading.counts), "saved": saved,
+                "phases": {name: round(sec, 1) for name, sec in clock.seconds.items()}}
+
+
+def held_level(value):
+    """Intention (BUILD_LOG 2719; Andrew 2026-12-05 22:57: "includes how things are doing"): how good a media lesson
+    step is now - the share of its held-apart clips it last answered right; None before any was read. What its
+    need is worked out from (warp2/work/side/need.py)."""
+    from warp2.work.side.need import measured_share
+    return measured_share(value, "held_right")
 
 
 class MediaInChild:

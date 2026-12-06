@@ -1,8 +1,8 @@
 # WARP3/warp2/house/tests/test_a_failed_answer_keeps_only_measured_counts.py
-# Pathway: warp2/house/tests/test_a_failed_answer_keeps_only_measured_counts.py
-# Used by: pytest, CHECK_FIXES.bat.
-# Uses: warp2/house/{text_runner,house,server}.py.
-# Description: failed generation keeps measured input counts and no invented output count.
+#  Pathway   : WARP3/warp2/house/tests/test_a_failed_answer_keeps_only_measured_counts.py
+#  Used by   : pytest, CHECK_FIXES.bat.
+#  Uses      : warp2/house/{text_runner,house,server}.py.
+#  Description: failed generation keeps measured input counts and no invented output count.
 # User intention: report the cause of failed model work without stale or unmeasured numbers.
 import pytest
 import torch
@@ -74,7 +74,9 @@ def test_generation_failure_retains_input_counts_and_propagates(tmp_path, wait):
     house, runner = _house(tmp_path)
     with pytest.raises(torch.OutOfMemoryError, match="simulated generation"):
         house.chat("model", "input", tokens=8, wait=wait)
-    assert runner.counted == {"prompt_tokens": 3, "made_tokens": None, "asked_tokens": 8}
+    # BUILD_LOG 2694: a failed answer also keeps what its hold measured (`weights`); the token counts stay as measured.
+    assert {k: v for k, v in runner.counted.items() if k != "weights"} == {
+        "prompt_tokens": 3, "made_tokens": None, "asked_tokens": 8}
     assert house.last["answer"] == runner.counted
     line = took_from(10.0, house.last)
     assert line["answer"]["made_tokens"] is None
@@ -100,5 +102,5 @@ def test_http_failure_has_the_counts_available_to_its_residency_line(tmp_path):
     handler._answer({"model": "model", "prompt": "input", "options": {"num_predict": 8}})
     assert sent[0][0] == 500
     assert "simulated generation" in sent[0][1]["error"]
-    assert took_from(10.0, house.last)["answer"] == {
+    assert {k: v for k, v in took_from(10.0, house.last)["answer"].items() if k != "weights"} == {
         "prompt_tokens": 3, "made_tokens": None, "asked_tokens": 8}

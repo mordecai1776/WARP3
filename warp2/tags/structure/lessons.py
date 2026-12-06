@@ -7,6 +7,8 @@
 #  Uses      : warp2/tags/structure/made_of.py (Made - the parts and the ways over them),
 #              warp2/tags/structure/ways.py (TINY); projects/behemoth_eye/eye/heads.py (WEB - the head a row of
 #              words is read through); warp2/record/kept_file.py (read_kept, write_kept - where it got to);
+#              projects/behemoth_eye/eye/lesson_look.py (LessonSet, TurnLeft - a lesson as a whole look, BUILD_LOG
+#              NNNN); projects/behemoth_eye/eye/turn_clock.py (turn);
 #              (stdlib) pathlib.
 #  Description:
 #    THE EYE TAUGHT ON THE DEHYDRATED FORM, AND THEN USED AS ONE MORE WAY IN IT.
@@ -22,8 +24,11 @@
 #    the record smaller and a failing Eye makes it no bigger. Nothing is risked and nothing is written.
 #    EXACTNESS IS UNTOUCHED: the Eye only ever shifts a chance; every way remains a chance over the whole
 #    alphabet, so anything it did not expect is still sayable and the bytes come back the same either way.
+#    AS CONCEPTS (BUILD_LOG 2697): each way is a concept of the Eye and each lesson a whole look with its way on it,
+#    so the Eye's own system breaks the lessons into hidden concepts and builds up to the ways (teach).
 #  User intention (Andrew, 2026-12-01): "have the eye training on the dehydrated form"; and his rule from the
-#    same night - nothing is an atom while it is made of smaller things that repeat. BUILD_LOG 2483.
+#    same night - nothing is an atom while it is made of smaller things that repeat. BUILD_LOG 2483. (2026-12-05):
+#    "The eye works of of fucking concepts not god dam classes and the concepts should feed into bigger concepts".
 # ============================================================================
 """The Eye taught which way the dehydration will trust, from the dehydrated form itself."""
 from __future__ import annotations
@@ -98,42 +103,44 @@ def keep_where_it_got_to(state, at: dict) -> None:
 
 
 def teach(warp, rows: list, seconds: float = 0.0, limit: int = 1) -> dict:
-    """Intention: the lessons taught to the Eye's own part for them, made the first time with what it is.
+    """Intention: each lesson looked at by the whole Eye with the way that won on it as a person's tag.
 
-    One way is picked out as the thing to say yes to - the way that won most often in these rows - so the part is
-    a yes/no the Eye can actually learn, in the same shape every other part of it is taught (train_set).
+    BUILD_LOG 2697 (Andrew 2026-12-05 13:18-13:42: "EVERY PART THAT TRAINS THE EYE SHOULD BREAK ITSELF DOWN INTO
+    BASIC CONCEPTS"; "The eye works of of fucking concepts not god dam classes"): every way is a concept of the Eye
+    ("<NAME>: <way>"), made by the look the first time it is given and taught after; what no concept explains in a
+    lesson becomes the Eye's hidden concepts, and concepts that fire together make hidden concepts on top of them
+    (eye/lesson_look.py). It used to be one yes/no part for the way that won most (train_set), which broke nothing
+    down. Each lesson is answered by a quiet look before and after the turn's teaching - the way whose concept
+    fired strongest is the Eye's answer - so right before and right after are read on the same lessons.
+    `limit` is kept for callers; a look has no rounds.
     """
-    from projects.behemoth_eye.eye.heads import WEB
-    eye = warp.eye
+    from projects.behemoth_eye.eye.lesson_look import LessonGrowth, LessonSet, TurnLeft
+    from projects.behemoth_eye.eye.turn_clock import turn
     if not rows:
         return {"taught": 0, "part": NAME, "why": "no lesson is waiting"}
+    eye = warp.eye
+    # Intention: the whole the ways are part of, with what it is - the bigger concept the ways feed.
     if eye.named(NAME) not in eye.concepts.pairs:
         eye.concepts.define(NAME, WHAT_IT_IS, "the dehydration")
     counts: dict = {}
     for row in rows:
         counts[row["way"]] = counts.get(row["way"], 0) + 1
-    asked = max(counts.items(), key=lambda pair: pair[1])[0]
-    pieces = [(warp.piece(said(row), WEB), row["way"] == asked) for row in rows]
-    # Intention (BUILD_LOG 2514; measured live 2026-12-02 05:07 UTC, seq 23085): when the turn's time runs out
-    # before the map's first round finishes, the Eye's train_set hands back TrainingBudgetExpired ("examples
-    # retained") and leaves the fall-back to its caller, as chat_learning/lessons.py and mines/lessons.py already
-    # do. Here it was not caught: the whole turn failed, nothing was taught, and where it got to was not moved on,
-    # so the same segment would fail the same way every turn. Now the turn still teaches - the lessons as one
-    # weighted block (the Eye's block_set), the same way every other out-of-time part is taught.
-    try:
-        taught = eye.train_set(NAME, pieces, limit=int(limit), seconds=float(seconds))
-        how = "map"
-    except Exception as exc:  # noqa: BLE001 - only the Eye's out-of-time is caught; anything else goes on up
-        if not _ran_out_of_time(exc):
-            raise
-        taught = eye.block_set(NAME, pieces)
-        how = "block, the turn's time ran out before the map's first round"
-    return {"taught": len(rows), "part": NAME, "asked_about": asked,
+    ways = sorted(counts)
+    lessons = LessonSet(warp)
+    with turn(float(seconds) if seconds else None):
+        looked, before = [], []
+        for row in TurnLeft.each(rows):
+            # Intention: each lesson answered by a quiet look just before it is taught, so before and after are
+            # read on the same lessons - the ones the turn got to.
+            before.append(lessons.right(NAME, [([said(row)], row["way"])], ways))
+            looked.append(lessons.look(NAME, [said(row)], row["way"], ways))
+        before = sum(before) / len(before) if before else None
+        after = lessons.right(NAME, [([said(row)], row["way"]) for row in rows[:len(looked)]], ways)
+        # Intention (BUILD_LOG 2697; Andrew 2026-12-05 13:53): the Eye's merging and dropping after the looks.
+        grew = LessonGrowth(eye).round()
+    return {"grew": grew, "taught": len(looked), "part": NAME, "ways": ways,
             "each_way": dict(sorted(counts.items(), key=lambda pair: -pair[1])),
-            "right_before": taught.get("right_before"), "right_after": taught.get("right_after"), "taught_as": how}
+            "new_concepts": sum(x["new_concepts"] for x in looked), "made": sum(len(x["made"]) for x in looked),
+            "right_before": before, "right_after": after, "taught_as": "looks with the way on them"}
 
 
-def _ran_out_of_time(exc: BaseException) -> bool:
-    """Intention: the Eye's own "the turn's time ran out, the examples are kept" (TrainingBudgetExpired), known by
-    its name so this file never imports the Eye's training (and torch) just to recognise it."""
-    return any(kind.__name__ == "TrainingBudgetExpired" for kind in type(exc).__mro__)

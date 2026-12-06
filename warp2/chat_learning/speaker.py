@@ -60,7 +60,12 @@ class ChatSpeaker:
         home = Path(self.state) / "models" / "eye"
         manifest = home / "speaking.json"
         weights = home / "speaker.pt"
-        if not manifest.is_file() or not weights.is_file():
+        # Intention (BUILD_LOG 2710): the say pair's weights are kept in the Eye's tensor book only, under the file's
+        # name (warp_eye._atomic_torch, since 2026-11-21: "the Eye run from its book alone") - no speaker.pt is ever
+        # written, so asking for the file said "cannot speak" for ever and the Eye was never one of the speakers.
+        # Found 2026-12-06 when the speak test reached this line. The book is asked; a file is still taken.
+        from projects.behemoth_eye.eye.held_small.door import has_home
+        if not manifest.is_file() or not (weights.is_file() or has_home(weights)):
             return False
         try:
             import json

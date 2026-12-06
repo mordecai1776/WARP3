@@ -60,10 +60,11 @@ def _clips_of_two_tones(state):
                                                 else _two_tones(1800.0, 2600.0)), text=lambda url: CSV)
 
 
-def test_a_class_is_broken_into_its_web_tags_taught_first_and_linked_under_it(tmp_path):
-    """Intention (Andrew, 2026-12-03 19:23: "break concepts down into smaller ones and train up to said concept"):
-    before a clip's class is taught its web tags are taught as concepts of the Eye and linked under the class in
-    the part-link book - and the Eye is still given nothing but tags."""
+def test_a_clip_is_looked_at_whole_and_its_label_is_the_eyes_concept(tmp_path):
+    """Intention (BUILD_LOG 2697; Andrew 2026-12-05: "The eye works of of fucking concepts not god dam classes and
+    the concepts should feed into bigger concepts"): each window of a clip is looked at by the whole Eye with its
+    label on it - the label is the Eye's own concept, the looks are kept for the master, the Eye's growth round
+    runs after them, and the Eye is still given nothing but tags."""
     from projects.behemoth_eye.eye import door_count
     from projects.behemoth_eye.eye.heads import WEB
     from projects.behemoth_eye.eye.turn_clock import turn
@@ -75,14 +76,13 @@ def test_a_class_is_broken_into_its_web_tags_taught_first_and_linked_under_it(tm
     with turn(90.0):
         said = MediaLessons(state, _clips_of_two_tones(state), part, "sound samples", "progress_web_tags.json",
                             as_web_tags=True).body(book)
-    built = [one for one in said["built_up"] if one.get("smaller")]
-    assert built and said["web_tags"]["smaller_taught"] >= 1, said["built_up"]
     eye = book.warp.eye
     label = said["clips"][0]["label"]
-    parts = eye.prerequisites.of(f"{part}: {label}")
-    assert parts and all(name.startswith("web tag: <wt:") and name in eye.concepts.pairs for name in parts), parts
-    assert built[0]["linked_under_the_class"] >= 1 and built[0]["smallest"] <= built[0]["largest"]
-    assert (state / "models" / "eye" / "prerequisites.json").is_file()
+    assert said["looked"][0]["looked"] >= 1 and eye.named(f"{part}: {label}") in eye.concepts.pairs
+    assert part not in book.warp.parts and len(book.warp.master_practice.inputs) >= said["looked"][0]["looked"]
+    assert isinstance(said["grew"], list) and "smaller_taught" not in said["web_tags"]
+    # Intention (BUILD_LOG 2713): the receipt says where the turn's time went.
+    assert {"getting_the_eye_ready", "looking", "reading_held_clips", "growing", "saving"} <= set(said["phases"])
     kept, fresh = door_count.read(state / "models" / "eye"), book.warp.door.fresh
     assert kept["dehydrated"].get(WEB, 0) + fresh["dehydrated"].get(WEB, 0) > 0
     assert not kept["not_dehydrated"] and not fresh["not_dehydrated"]
@@ -109,8 +109,9 @@ def test_a_turn_of_sound_lessons_goes_through_the_door_as_web_tags_only(tmp_path
                             as_web_tags=True).body(book)
     assert said["taught"] >= 1 and said["form"] == "web tags through the door"
     assert said["web_tags"]["web_tags"] > 0 and said["web_tags"]["windows"] >= said["web_tags"]["clips"] >= 2
-    assert said["held_read"] >= 1 and said["held_checked"]["said"] in ("dog", "rain")
-    assert part in book.warp.parts and "sounds: esc50" not in book.warp.parts
+    # Intention (BUILD_LOG 2697): a held clip is answered by a quiet look - None when no label's concept fired.
+    assert said["held_read"] >= 1 and said["held_checked"]["said"] in ("dog", "rain", None)
+    assert part not in book.warp.parts and "sounds: esc50" not in book.warp.parts
     # Intention: the door's count is written beside the Eye when it is saved (the turn ends on a save); what is
     # not yet written is added, so the whole turn is in the sum.
     from projects.behemoth_eye.eye import door_count

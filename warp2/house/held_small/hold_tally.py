@@ -36,6 +36,12 @@
 #    is kept in RAM, the line says `ram`: free RAM at the first look, the
 #    floor the answer kept, and the lowest free RAM seen at any look, so a
 #    reader can see the headroom left above the warp's own least free RAM.
+#    BUILD_LOG 2699/2700: each RAM look records copies held and a process
+#    memory counter beside available physical RAM. Windows private bytes
+#    measure commit, not physical residency, so the RAM line does not
+#    subtract them or attribute a remainder to other work. `from_ram_mb`
+#    counts repeated transfers, never resident bytes. The card's separate
+#    device-memory accounting is unchanged.
 #  User intention (Andrew, 2026-11-10 20:09): "This should dramaticly shorten
 #    everything that uses them in the time they take." BUILD_LOG 2424.
 # ============================================================================
@@ -55,6 +61,8 @@ class HoldTally:
         # for the rest of the answer instead of read off the book.
         self.spared = self.spared_bytes = 0
         self.ram_seen = None   # BUILD_LOG 2690: {"start", "floor", "lowest"} free RAM in bytes, None until a look
+        # Intention (BUILD_LOG 2699): the bytes of RAM copies this answer keeps right now, and the most it kept.
+        self.copies = self.copies_most = 0
         self.rooms = {}   # BUILD_LOG 2430: device -> start, floor, keep, lowest, held bytes
 
     def read(self, size: int, kept: bool) -> None:
@@ -92,12 +100,21 @@ class HoldTally:
         if str(device) in self.rooms:
             self.rooms[str(device)]["held"] += max(0, int(size))
 
-    def ram(self, now: int, floor: int) -> None:
+    def ram(self, now: int, floor: int, own=None) -> None:
         """Intention (BUILD_LOG 2690): one look at free RAM before keeping a weight there - the first sets the start
-        and floor; each may lower the lowest seen."""
+        and floor; each may lower the lowest seen. BUILD_LOG 2699: `own` is what this process holds privately at
+        this look; with the copies kept, it is noted at the first look and at the lowest."""
         if self.ram_seen is None:
-            self.ram_seen = {"start": int(now), "floor": int(floor), "lowest": int(now)}
-        self.ram_seen["lowest"] = min(self.ram_seen["lowest"], int(now))
+            self.ram_seen = {"start": int(now), "floor": int(floor), "lowest": int(now) + 1,
+                             "own_start": None if own is None else int(own), "copies_start": self.copies}
+        if int(now) < self.ram_seen["lowest"]:
+            self.ram_seen.update({"lowest": int(now), "own_low": None if own is None else int(own),
+                                  "copies_low": self.copies})
+
+    def ram_copy(self, size: int) -> None:
+        """Intention (BUILD_LOG 2699): a weight's read form now kept in RAM (+size) or no longer (-size)."""
+        self.copies = max(0, self.copies + int(size))
+        self.copies_most = max(self.copies_most, self.copies)
 
     def reuse(self) -> None:
         """Intention: one held weight used again, not read."""
@@ -122,7 +139,9 @@ class HoldTally:
         if theirs is not None:
             if self.ram_seen is None:
                 self.ram_seen = dict(theirs)
-            self.ram_seen["lowest"] = min(self.ram_seen["lowest"], theirs["lowest"])
+            if theirs["lowest"] < self.ram_seen["lowest"]:   # BUILD_LOG 2699: the lowest look keeps its own split
+                self.ram_seen.update({k: v for k, v in theirs.items() if k in ("lowest", "own_low", "copies_low")})
+        self.copies_most = max(self.copies_most, getattr(other, "copies_most", 0))   # BUILD_LOG 2699
         for device, seen in other.rooms.items():   # BUILD_LOG 2430: the first start, the lowest low, the most held
             mine = self.rooms.setdefault(device, dict(seen))
             mine["lowest"] = min(mine["lowest"], seen["lowest"])
@@ -144,6 +163,7 @@ class HoldTally:
             said["ram"] = {"start_mb": round(self.ram_seen["start"] / MB, 1),
                            "floor_mb": round(self.ram_seen["floor"] / MB, 1),
                            "lowest_mb": round(self.ram_seen["lowest"] / MB, 1)}
+            said["ram"].update(self.ram_split(self.ram_seen, self.copies_most))
         if self.rooms:
             said["rooms"] = {device: {"start_mb": round(s["start"] / MB, 1), "floor_mb": round(s["floor"] / MB, 1),
                                       "keep_mb": round(s["keep"] / MB, 1), "lowest_mb": round(s["lowest"] / MB, 1),
@@ -151,6 +171,25 @@ class HoldTally:
                              for device, s in self.rooms.items()}
             for device, s in self.rooms.items():
                 said["rooms"][device].update(self.own_split(s))
+        return said
+
+    @staticmethod
+    def ram_split(seen: dict, most: int) -> dict:
+        """Intention (2700): keep available physical RAM and the process counter side by side, not subtracted.
+
+        Windows private bytes are committed memory, not resident physical RAM. The difference between a free-RAM
+        fall and that counter's growth cannot identify other processes. Keep the measured copies and both raw
+        observations; `own_*` retain their names but explicitly name the caller's private-bytes/RSS counter.
+        """
+        said = {"copies_mb": round(int(seen.get("copies_low", seen.get("copies_start", 0)) or 0) / MB, 1),
+                "copies_most_mb": round(int(most) / MB, 1),
+                "physical_free_fall_mb": round(max(0, seen["start"] - seen["lowest"]) / MB, 1)}
+        start, low = seen.get("own_start"), seen.get("own_low", seen.get("own_start"))
+        if start is None or low is None:
+            return said
+        grew = int(low) - int(start)
+        said.update({"own_start_mb": round(int(start) / MB, 1), "own_grew_mb": round(grew / MB, 1),
+                     "own_metric": "private_bytes_when_available_else_rss"})
         return said
 
     @staticmethod

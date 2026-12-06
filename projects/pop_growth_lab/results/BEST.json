@@ -13,6 +13,11 @@
    ],
    "shown_by": "the mine, 2026-12-03 22:44: nowhere worse on 10 seat-seeds (5 seats), better past the noise on 1",
    "when": "2026-12-03 22:44:04"
+  },
+  "train.weight_decay": {
+   "value": 0.0008750812402803671,
+   "shown_by": "the mine, 2026-12-05 17:53: nowhere worse on 14 seat-seeds (7 seats), better past the noise on 1",
+   "when": "2026-12-05 17:53:39"
   }
  },
  "history": []

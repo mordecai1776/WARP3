@@ -69,8 +69,11 @@ def eye(state_dir, ledger, level: str) -> dict:
     if not missed:
         ledger.add(PRACTICED, "eye:parts", level, 1.0)
         return {"did": "nothing", "why": f"the Eye already gets all {len(rows)} at {level} right"}
+    # Intention (BUILD_LOG 2707; Andrew 2026-12-05: "EVERY PART THAT TRAINS THE EYE SHOULD BREAK ITSELF DOWN INTO
+    # BASIC CONCEPTS"): the misses are kept for the whole Eye too, so train_eye looks at each with its label on it
+    # and the Eye makes its own concepts from them (eye/lesson_look.py), as well as the part being taught.
     book.learn(task, [r["eye_tags"] for r in missed], [r["library_id"] for r in missed],
-               Library(state_dir).ids(level), VECTOR, everything=False)
+               Library(state_dir).ids(level), VECTOR)
     book.save()
     share = sum(right) / len(right)
     ledger.add(PRACTICED, "eye:parts", level, share)

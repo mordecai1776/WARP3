@@ -111,12 +111,15 @@ def test_a_turn_of_lessons_teaches_the_eye_s_part_and_reads_a_held_clip(tmp_path
     part, modality = ("sounds: esc50", "sound samples") if kind == "sound" else ("videos: kinetics_mini", "video")
     book = EyeBook(state, device="cpu")
     with turn(30.0):
-        said = MediaLessons(state, clips, part, modality, "progress.json").body(book)
+        said = MediaLessons(state, clips, part, modality, "progress.json", as_web_tags=True).body(book)
     assert said["taught"] >= 1 and said["classes"] == 2
     assert said["held_checked"]["label"] in ("dog", "rain", "archery", "bowling")
     # Intention (BUILD_LOG 2463): held clips are read while the turn has time for one more, so one or more are
     # read and the share right is made of as many answers as the machine could give.
-    assert said["held_read"] >= 1 and said["held_checked_this_turn"] >= 1 and part in book.warp.parts
+    # Intention (BUILD_LOG 2697): the door takes the dehydrated form only, and a lesson is the Eye's own look - the
+    # clip's label is the Eye's concept, no flat part.
+    assert said["held_read"] >= 1 and said["held_checked_this_turn"] >= 1 and part not in book.warp.parts
+    assert book.warp.eye.named(f"{part}: {said['clips'][0]['label']}") in book.warp.eye.concepts.pairs
     assert said["held_read"] <= len(clips.held_apart(said["classes"]))
     assert (clips.home / "progress.json").is_file()
 

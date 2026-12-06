@@ -31,6 +31,9 @@
 #    teaches nothing and marks nothing taught; the next lesson holds half as
 #    many readings, and one that finishes may hold twice as many (BUILD_LOG
 #    2485) - the size is found by measuring, and kept in taught.json.
+#    AS CONCEPTS (BUILD_LOG 2707): "won" and "lost" are the Eye's concepts and each reading a whole look with its
+#    outcome on it (teach; projects/behemoth_eye/eye/lesson_look.py), so the Eye's own system breaks the readings
+#    into hidden concepts and builds up to the outcome.
 #  User intention (Andrew, 2026-11-29 15:19): "we need to get a part of the eye
 #    learning on both of them to internalize their results to the eye in case
 #    we need them in the future." BUILD_LOG 2428.
@@ -191,29 +194,34 @@ def _keep_fits(state, fits: int) -> None:
     keep_where_it_got_to(state, {**where_it_got_to(state), "fits": max(1, int(fits))})
 
 
-def _ran_out_of_time(exc: BaseException) -> bool:
-    """Intention: the Eye's own "the turn's time ran out, the examples are kept" (TrainingBudgetExpired), known by
-    its name so this file never imports the Eye's training (and torch) just to recognise it."""
-    return any(kind.__name__ == "TrainingBudgetExpired" for kind in type(exc).__mro__)
-
-
 def waiting(root, state) -> list:
     """Intention: the readings not taught yet, oldest first - what the next lesson is made of."""
     at = where_it_got_to(state)
     return [row for row in rows_of(root, state) if int(row["at"]) >= at.get(row["mine"], 0)]
 
 
+WON, LOST = "won", "lost"
+
+
 def teach(warp, root, state, seconds: float = 0.0, limit: int = 1, most: int = 0) -> dict:
-    """Intention: the readings not taught yet, taught to the Eye's own part for them, and where it got to kept.
-    The part is made the first time, with what it is written down (`define`), so it is a concept of the Eye's own
-    and not a nameless holder. `most` keeps one lesson from growing past what a turn can hold: the oldest waiting
-    readings are taught first and the rest wait for the next turn."""
-    from projects.behemoth_eye.eye.heads import WEB
+    """Intention: the readings not taught yet, each looked at by the whole Eye with whether it won on it, and where
+    it got to kept.
+
+    BUILD_LOG 2707 (Andrew 2026-12-05: "The eye works of of fucking concepts not god dam classes and the concepts
+    should feed into bigger concepts"): "won" and "lost" are concepts of the Eye under the whole (NAME, made the
+    first time with what it is written down); each reading is a look with its outcome on it (eye/lesson_look.py),
+    so the Eye makes its own hidden concepts from the readings and builds up to the outcome. It used to be one
+    yes/no trained by train_set. A turn looks at readings while it has time - always the first - and only the
+    readings looked at are marked taught; the rest wait. What a turn got through is kept as what the next lesson
+    is offered (`fits`), doubled when a lesson was got through whole; `most` (the room) still caps it. `limit` is
+    kept for callers; a look has no rounds. Right before and right after are read by quiet looks on the readings
+    looked at. The Eye's growth round (base concepts divided out, merging, dropping) runs after, in the time left.
+    """
+    from projects.behemoth_eye.eye.heads import WEB  # noqa: F401 - the door's form, named for readers of this file
+    from projects.behemoth_eye.eye.lesson_look import LessonGrowth, LessonSet, TurnLeft
+    from projects.behemoth_eye.eye.turn_clock import turn
     eye = warp.eye
     rows = waiting(root, state)
-    # Intention (BUILD_LOG 2485, measured 2026-12-01 11:28 UTC: a 529-s turn handed 64 readings ran out of time
-    # inside the first round's map, so nothing was taught - and in two days the step never taught once): a lesson
-    # holds no more than the last turn showed fits, as well as no more than the room allows.
     fits = lesson_fits(state)
     cap = min(int(most), fits) if (most and fits) else (int(most) or fits)
     if cap:
@@ -222,29 +230,26 @@ def teach(warp, root, state, seconds: float = 0.0, limit: int = 1, most: int = 0
         return {"taught": 0, "won": 0, "lost": 0, "waiting": 0, "where": where_it_got_to(state)}
     if eye.named(NAME) not in eye.concepts.pairs:
         eye.concepts.define(NAME, WHAT_IT_IS, "the mines")
-    pieces = [(warp.piece(said(row), WEB), bool(row["won"])) for row in rows]
-    try:
-        taught = eye.train_set(NAME, pieces, limit=int(limit), seconds=float(seconds))
-    except Exception as exc:  # fault: ok - only the Eye's own "time ran out" is met here; any other goes on up
-        if not _ran_out_of_time(exc):
-            raise
-        # Intention: the time ran out before one round was done - nothing was learned and nothing is marked taught
-        # (the readings wait, as the Eye says: "examples retained"). The next lesson holds half as many, so a turn
-        # finds the size that fits by measuring, not by a number set here.
-        half = max(1, len(rows) // 2)
-        _keep_fits(state, half)
-        return {"taught": 0, "won": 0, "lost": 0, "cut": True, "held": len(rows), "fits_next": half,
-                "waiting": len(waiting(root, state)), "where": where_it_got_to(state), "part": NAME}
+    lessons = LessonSet(warp)
+    outcome = {True: WON, False: LOST}
+    with turn(float(seconds) if seconds else None):
+        looked, before = [], []
+        for row in TurnLeft.each(rows):
+            # Intention: each reading answered by a quiet look just before it is taught - what the Eye knew of it.
+            before.append(lessons.right(NAME, [([said(row)], outcome[bool(row["won"])])], [WON, LOST]))
+            looked.append((row, lessons.look(NAME, [said(row)], outcome[bool(row["won"])], [WON, LOST])))
+        asked = [([said(row)], outcome[bool(row["won"])]) for row, _said in looked]
+        right_after = lessons.right(NAME, asked, [WON, LOST])
+        grew = LessonGrowth(eye).round()
+    done = [row for row, _said in looked]
     at = where_it_got_to(state)
-    # Intention: a lesson that was held to what fits and finished may try twice as many next time - the room
-    # (`most`) still caps it - so one slow turn does not keep every later lesson small.
-    if fits and len(rows) >= fits:
-        at["fits"] = fits * 2
-    for row in rows:
+    at["fits"] = max(1, len(done) * 2 if len(done) == len(rows) else len(done))
+    for row in done:
         at[row["mine"]] = max(int(at.get(row["mine"], 0)), int(row["at"]) + 1)
     keep_where_it_got_to(state, at)
-    return {"taught": len(rows), "won": sum(1 for row in rows if row["won"]),
-            "lost": sum(1 for row in rows if not row["won"]),
+    return {"taught": len(done), "offered": len(rows), "won": sum(1 for row in done if row["won"]),
+            "lost": sum(1 for row in done if not row["won"]),
             "waiting": len(waiting(root, state)), "where": at,
-            "right_before": taught.get("right_before"), "right_after": taught.get("right_after"),
-            "part": NAME}
+            "new_concepts": sum(s["new_concepts"] for _r, s in looked), "made": sum(len(s["made"]) for _r, s in looked),
+            "right_before": sum(before) / len(before) if before else None, "right_after": right_after, "grew": grew, "part": NAME,
+            "taught_as": "looks with the outcome on them"}

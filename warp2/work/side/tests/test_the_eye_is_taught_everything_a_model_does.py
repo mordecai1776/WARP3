@@ -87,10 +87,16 @@ def test_a_turn_teaches_a_real_eye_each_kind_of_work_through_the_door_as_tags_on
     with turn(120.0):
         said = eye_from_models.one_turn(tmp_path, 0.0, book=book, examples=examples)
     assert said["taught"] == 4 and said["still_waiting"] == 0
-    assert "models: build" in book.warp.parts and "models: judge" in book.warp.parts
-    assert [one["eye_was_right_before"] is None for one in said["answers"]] == [True, True, False, False], \
-        "the Eye is asked once it has the part - on each kind's second answer"
-    assert said["kinds"]["build"]["taught"] == 2 and said["kinds"]["build"]["asked"] == 1
+    # Intention (BUILD_LOG 2697): each grade is the Eye's own concept, made by the look - no flat part; the Eye
+    # answers by a quiet look, and before a kind has a concept nothing fires, so there is no answer.
+    eye = book.warp.eye
+    assert "models: build" not in book.warp.parts and "models: judge" not in book.warp.parts
+    assert eye.named("models: build: passed") in eye.concepts.pairs
+    assert eye.named("models: judge: failed") in eye.concepts.pairs
+    answers = [one["eye_was_right_before"] for one in said["answers"]]
+    assert answers[0] is None and answers[1] is None, "nothing fires before a kind has a concept"
+    assert said["kinds"]["build"]["taught"] == 2 and said["kinds"]["build"]["asked"] == int(answers[2] is not None)
+    assert isinstance(said["grew"], list)
     kept, fresh = door_count.read(home), book.warp.door.fresh
     assert kept["dehydrated"].get("web", 0) + fresh["dehydrated"].get("web", 0) > 0
     assert not kept["not_dehydrated"] and not fresh["not_dehydrated"]

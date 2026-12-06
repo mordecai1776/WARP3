@@ -32,6 +32,15 @@ import subprocess
 RUNNER_ROLES = ("run",)
 LANE_ROLES = ("web",)
 WINDOW_COMMANDS = ("-m warp2.app", "-m warp2.ui.observer", "-m warp2.ask.window")
+# Intention (BUILD_LOG 2695): the kinds of window that are a command box, not the warp's window. Found 2026-12-05:
+# the window process had been hidden since 08:13 while the keeper counted the box OPEN_WINDOW.bat runs in (py.exe's
+# console, which also matches "-m warp2.app") as the window on the screen, so it was never started again.
+CONSOLE_CLASSES = ("ConsoleWindowClass", "CASCADIA_HOSTING_WINDOW_CLASS", "PseudoConsoleWindow")
+
+
+def is_a_console(class_name: str) -> bool:
+    """Intention (BUILD_LOG 2695): whether a window of this class is a command box rather than a window of the warp."""
+    return str(class_name or "") in CONSOLE_CLASSES
 # Intention (BUILD_LOG 940): the web lane's own command, so a restart finds a lane that is there but no longer
 # registered (one whose run ended and whose process stayed), not only the one on the register.
 LANE_COMMANDS = ("-m warp2.run web",)
@@ -152,14 +161,20 @@ class WindowsHands:
         user.GetWindowThreadProcessId.restype = wintypes.DWORD
         user.IsWindowVisible.argtypes = (wintypes.HWND,)
         user.IsWindowVisible.restype = wintypes.BOOL
+        user.GetClassNameW.argtypes = (wintypes.HWND, wintypes.LPWSTR, ctypes.c_int)
+        user.GetClassNameW.restype = ctypes.c_int
         seen = set()
 
         def look(handle, _unused):
-            """Intention: one window - kept when it belongs to a wanted process and can be seen."""
+            """Intention: one window - kept when it belongs to a wanted process, can be seen, and is not a command
+            box (BUILD_LOG 2695: the box the window was started from is not the window)."""
             owner = wintypes.DWORD(0)
             user.GetWindowThreadProcessId(handle, ctypes.byref(owner))
             if int(owner.value) in want and user.IsWindowVisible(handle):
-                seen.add(int(owner.value))
+                kind = ctypes.create_unicode_buffer(256)  # fault: ok room for a window class name; Windows caps them at 256
+                user.GetClassNameW(handle, kind, 256)  # fault: ok the same cap
+                if not is_a_console(kind.value):
+                    seen.add(int(owner.value))
             return True
 
         user.EnumWindows(each_window(look), 0)

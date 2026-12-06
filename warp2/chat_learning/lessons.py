@@ -30,16 +30,21 @@
 #      4. The ledger keeps, for whoever gave each answer, how much it taught
 #         each tag (from the map) and how strongly it conveyed it, and for
 #         each tagger how well its tags matched what was agreed.
+#    (BUILD_LOG 2718) The history of each response is a CUT of the conversation, written down and judged later
+#    (warp2/chat_learning/cuts.py; the judge step reads them).
+#    (BUILD_LOG 2710) 1 is the conversation as ONE INSTANCE of the Eye: its turns in order, the turn before beside
+#    each, and every candidate answer looked at in it from the history so far with its agreed tags on it (the tags
+#    are the Eye's concepts and its hidden concepts are made under them); 3 is said after the conversation read the
+#    same way (eye/conversation_look.py).
 #  User intention (Andrew, 2026-09-20): "we can have them all learn off of
-#    this and form the previous response part from this".
+#    this and form the previous response part from this". (2026-12-05): "The eye works of of fucking concepts not
+#    god dam classes and the concepts should feed into bigger concepts".
 # ============================================================================
 """What the Eye learns from a conversation the models acted out."""
 from __future__ import annotations
 
 from warp2.chat_learning.ledger import CONVEYING, TAGGING, TEACHING
 from warp2.chat_learning.tagging import matched
-
-PREVIOUS = "previous response"
 
 
 def said(turn: dict, agreed: list = ()) -> list:
@@ -49,20 +54,66 @@ def said(turn: dict, agreed: list = ()) -> list:
              "holds": [{"name": t["name"], "weight": float(t["weight"]), "holds": []} for t in agreed]}]
 
 
-def see(warp, simulation: dict) -> int:
-    """Intention: the conversation as it went, as one continuing source, each turn with the previous response beside it."""
+def see(warp, simulation: dict, seconds: float = 0.0, cuts=None) -> int:
+    """Intention: every response looked at in an instance of the Eye whose history is a cut of the conversation.
+
+    BUILD_LOG 2710 (Andrew, 2026-12-05 19:31: "everything happens in a single instance with a history and a network
+    part of the conversation. It should be that way for each time it responds"): the history turns are seen in
+    order in one instance (continuing), each with the turn before it beside it as the previous response; every
+    candidate answer is looked at from that history with the tags agreed on it as a person's tags, and the instance
+    is put back after each (eye/conversation_look.py).
+    BUILD_LOG 2718 (22:54: "The history should be a cut of the conversation and that should be something that is
+    judged later"): the history is a CUT - the turns since the conversation came to what its last turn is about
+    (ConversationCut) - and each cut is written down with the response it was given for (`cuts`, a CutRecord), to
+    be judged by the judge step. Each turn is learned from once: a turn already learned in an earlier cut is read
+    there quietly; turns no cut reached are learned at the end, in one instance of their own. Where the cut
+    started is kept on the step (`cut`), so the Eye learns to say the answer after the same history.
+    Held to the turn's time (`seconds`; 0 is none). How many responses were looked at.
+    """
+    from projects.behemoth_eye.eye.conversation_look import ConversationCut, ConversationLook
     from projects.behemoth_eye.eye.heads import WEB
-    agreed_at = {}
-    for step in simulation["steps"]:
-        agreed_at[len(step["context"])] = step["candidates"][step["chosen"]]["agreed"]
-    warp.eye.new_instance()
-    warp.eye.new_source()
-    previous = None
-    for at, turn in enumerate(simulation["turns"]):
-        piece = warp.piece(said(turn, agreed_at.get(at, [])), WEB)
-        warp.eye.see(piece, continuing=True, alongside={PREVIOUS: previous} if previous is not None else None)
-        previous = piece
-    return len(simulation["turns"])
+    from projects.behemoth_eye.eye.lesson_look import TurnLeft
+    from projects.behemoth_eye.eye.turn_clock import turn
+    turns = list(simulation["turns"])
+    pieces = [warp.piece(said(one), WEB) for one in turns]
+    key = conversation_key(turns)
+    learned, looked = set(), 0
+    look = ConversationLook(warp)
+    with turn(float(seconds) if seconds and seconds > 0 else None):
+        for step in sorted(simulation["steps"], key=lambda s: len(s["context"])):
+            if looked and TurnLeft.over():
+                break
+            at = len(step["context"])
+            start = ConversationCut(warp.eye).start(pieces[:at]) if at else 0
+            step["cut"] = start
+            look.begin()
+            for number in range(start, at):
+                look.go_on(pieces[number], quiet=number in learned)
+                learned.add(number)
+            candidates = list(step["candidates"].values())
+            answers = [(warp.piece(said({"role": "assistant", "text": c["text"], "speaker": c["speaker"]}), WEB),
+                        [t["name"] for t in c["agreed"] if t["weight"] > 0.0]) for c in candidates]
+            done = look.responses(answers)
+            look.end()
+            looked += len(done)
+            if cuts is not None:
+                for c in candidates[:len(done)]:
+                    cuts.add(key, [str(one.get("text", "")) for one in turns[:at]], start, ConversationCut.HOW,
+                             c["text"], [t["name"] for t in c["agreed"] if t["weight"] > 0.0], str(c["speaker"]))
+        rest = [number for number in range(len(turns)) if number not in learned]
+        if rest and not (looked and TurnLeft.over()):
+            look.begin()
+            for number in rest:
+                look.go_on(pieces[number])
+            look.end()
+    return looked
+
+
+def conversation_key(turns: list) -> str:
+    """Intention (BUILD_LOG 2718): one conversation's name in the cuts record - the same turns, the same name."""
+    import hashlib
+    text = "\n".join(f"{one.get('role', '')}: {one.get('text', '')}" for one in turns)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:24]
 
 
 def _now() -> float:
@@ -105,6 +156,8 @@ def teach(warp, simulation: dict, ledger, made: int = 1, limit: int = 1, seconds
         for c in step["candidates"].values():
             piece = warp.piece(said({"role": "assistant", "text": c["text"], "speaker": c["speaker"]}), WEB)
             answers.append((piece, {t["name"]: t["weight"] for t in c["agreed"]}, c["speaker"]))
+    # Intention (BUILD_LOG 2710): every answer was already looked at in its conversation's instance, with its tags
+    # on it (`see`); here each tag is trained as before.
     taught = []
     for name in sorted({n for _, weights, _ in answers for n in weights}):
         here = _worth_teaching_from(ledger, name, answers)
@@ -142,7 +195,11 @@ def _worth_teaching_from(ledger, thing: str, answers: list) -> list:
              and ledger.mean(TEACHING, row[2], thing)[0] < 0.0]
     if not worse:
         return answers
-    left = [row for row in answers if row not in worse]
+    # Intention (BUILD_LOG 2710): left out by which answer it is, not by comparing its contents - a row holds the
+    # answer's piece, whose arrays cannot be compared with `==` (measured 2026-12-06: the second chat turn raised
+    # "operands could not be broadcast" here as soon as a teaching score went below nought).
+    worse_ones = {id(row) for row in worse}
+    left = [row for row in answers if id(row) not in worse_ones]
     kept_sides = {weights.get(thing, 0.0) > 0.0 for _, weights, _ in left}
     return left if len(kept_sides) > 1 else answers
 
@@ -158,8 +215,15 @@ def speak(warp, simulation: dict) -> int:
     from projects.behemoth_eye.eye.heads import WEB
     from projects.behemoth_eye.eye.heads.web import TOKEN
     taught = 0
+    from projects.behemoth_eye.eye.conversation_look import Conversation
     for step in simulation["steps"]:
-        prompt = warp.piece([tag for turn in step["context"] for tag in said(turn)], WEB)
+        if not step["context"]:
+            continue
+        # Intention (BUILD_LOG 2710): what the answer is said after is the conversation so far, read in its one
+        # instance, turn by turn (eye/conversation_look.py) - not its turns flattened into one piece. (BUILD_LOG
+        # NNNN) Its history is the step's cut, the same one the answer was looked at from (`see`).
+        context = step["context"][int(step.get("cut", 0) or 0):] or step["context"][-1:]
+        prompt = Conversation([warp.piece(said(turn), WEB) for turn in context])
         chosen = step["candidates"][step["chosen"]]
         conveys = [t["name"] for t in chosen["agreed"] if t["weight"] > 0.0]
         taught += warp.learn_to_say(prompt, TOKEN.findall(chosen["text"]), conveys)

@@ -62,6 +62,12 @@ class MineLessonsStep(Step):
     produced = ("state:models",)
     learning = True
 
+    def level(self, value) -> float | None:
+        """Intention (BUILD_LOG 2719; Andrew 2026-12-05 22:57: "includes how things are doing"): how good it is now -
+        the share it answered right (right_after); its need for training is worked out from it (need.py)."""
+        from warp2.work.side.need import measured_share
+        return measured_share(value, "right_after")
+
     def progress(self, value) -> float | None:
         """Intention: how much the part got better on this turn's readings - what it answered right after the
         teaching against before it. Nothing taught, nothing learned: None, so the step keeps its old score."""

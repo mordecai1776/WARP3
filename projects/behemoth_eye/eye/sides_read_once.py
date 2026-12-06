@@ -3,9 +3,9 @@
 # ============================================================================
 #  Pathway   : WARP3/projects/behemoth_eye/eye/sides_read_once.py
 #  Used by   : eye/concept_cycle.py (sides_of - asks here first), eye/eye.py (Eye.piece_rows and Eye.lesson - ask
-#              here first, BUILD_LOG 2623), eye/made_of/build_up.py (BuildUp.teach - opens one for a clip's smaller
-#              things), eye/tests/test_a_clips_pieces_are_read_once_for_all_its_smaller_things.py,
-#              eye/tests/test_a_clips_rows_are_read_once_for_all_its_smaller_things.py.
+#              here first, BUILD_LOG 2623), eye/tests/test_a_clips_rows_are_read_once_for_all_its_smaller_things.py.
+#              (BUILD_LOG 2697: BuildUp, which opened one for a clip's smaller things, is retired; a SidesOnce is
+#              open only where a caller opens one.)
 #  Uses      : numpy (bytes of what is kept); psutil (free memory, when there is one).
 #  Description:
 #    A PIECE'S SIDES BUILT ONCE WHILE ONE JOB TEACHES THEM OVER AND OVER. A clip's smaller things (its web tags)
@@ -24,6 +24,11 @@
 #    smaller thing - measured 2026-12-04 10:56-11:16 UTC: 7 of 11 stack samples of a 22-minute picture turn inside
 #    piece_rows/lesson (token_layer, looks_seen). While open, each is made once and handed out again, within the
 #    same room.
+#    FIRST READS GO FIRST (BUILD_LOG 2723): a measure's first read of a piece (eye/first_read.py: a few KB) is kept
+#    ahead of whole sides (MB to GB): when it does not fit, whole sides kept earlier are let go, oldest first, to
+#    make way. Whole sides can be built again; a first read let go would mean building them again on every score.
+#    COUNTED ALL THE WAY DOWN (BUILD_LOG 2712): bytes_of looked only 4 steps deep, and a real Side keeps its
+#    ladder's and levels' arrays 5-6 steps down, so built sides counted 0 bytes and the room never filled.
 #  User intention (Andrew, 2026-10-02): "one would be enough" (a piece is read once and the reading handed to each
 #    lesson); (2026-10-02) "long waits for a possible failure are not acceptable".
 # ============================================================================
@@ -51,6 +56,8 @@ class SidesOnce:
         self.not_kept = 0
         self.kept_bytes = 0
         self.room_bytes = room_bytes
+        # Intention (BUILD_LOG 2723): the bytes each kept thing was counted at, so whole sides can be let go.
+        self.sizes: dict = {}
 
     def __enter__(self) -> "SidesOnce":
         """Intention: from now, sides_of asks here first."""
@@ -62,6 +69,7 @@ class SidesOnce:
         if self in _OPEN:
             _OPEN.remove(self)
         self.kept.clear()
+        self.sizes.clear()
         self.kept_bytes = 0
         return False
 
@@ -81,6 +89,7 @@ class SidesOnce:
             size = bytes_of(held[1])
             if self.kept_bytes + size <= self._room():
                 self.kept[key] = held
+                self.sizes[key] = size
                 self.kept_bytes += size
             else:
                 self.not_kept += 1
@@ -99,12 +108,51 @@ class SidesOnce:
             size = bytes_of(held[1])
             if self.kept_bytes + size <= self._room():
                 self.kept[key] = held
+                self.sizes[key] = size
                 self.kept_bytes += size
             else:
                 self.not_kept += 1
         else:
             self.handed += 1
         return dict(held[1]) if isinstance(held[1], dict) else held[1]
+
+    def first(self, taken, make):
+        """Intention (BUILD_LOG 2723): a piece's first read (eye/first_read.py) - made the first time and handed out
+        again after; kept within the same room, and whole sides kept earlier are let go (oldest first) to make way."""
+        key = (id(taken), "first")
+        held = self.kept.get(key)
+        if held is not None and held[0] is taken:
+            self.handed += 1
+            return held[1]
+        held = (taken, make(taken))
+        self.built += 1
+        size = bytes_of(held[1])
+        self._make_way(size)
+        if self.kept_bytes + size <= self._room():
+            self.kept[key] = held
+            self.sizes[key] = size
+            self.kept_bytes += size
+        else:
+            self.not_kept += 1
+        return held[1]
+
+    def _make_way(self, size: int) -> None:
+        """Intention (BUILD_LOG 2723): whole sides kept (keys with a bool second part), oldest first, let go until
+        `size` more bytes fit the room or none are left; first reads and made rows stay."""
+        for key in [k for k in self.kept if isinstance(k[1], bool)]:
+            if self.kept_bytes + size <= self._room():
+                return
+            self.kept.pop(key, None)
+            self.kept_bytes -= self.sizes.pop(key, 0)
+
+
+def open_here():
+    """Intention (BUILD_LOG 2706): a span inside which a piece's sides are built once - the one already open when
+    there is one (so an outer span keeps its pieces for every look inside it), else a new SidesOnce."""
+    if _OPEN:
+        from contextlib import nullcontext
+        return nullcontext(_OPEN[-1])
+    return SidesOnce()
 
 
 def made_once(taken, kind: str, make):
@@ -130,10 +178,17 @@ def _machine_free() -> int:
         return 0  # Intention: no reading keeps nothing, the safe way
 
 
+# Intention (BUILD_LOG 2712): how deep bytes_of looks. Real built sides hold their arrays six steps down
+# (sides dict -> Side -> its fields -> Levels -> its fields -> list of arrays); a cap of 4 counted them as 0 bytes,
+# so the room never filled and every piece was kept (learn_the_dehydrated_form, 2026-12-06 02:45 UTC: MemoryError
+# at a 43 GB peak inside SidesOnce.read).
+DEPTH = 10
+
+
 def bytes_of(thing, _seen: set | None = None, _depth: int = 0) -> int:
     """Intention: the bytes of the arrays (and tensors) held in built sides or made rows, each counted once."""
     seen = set() if _seen is None else _seen
-    if id(thing) in seen or _depth > 4:
+    if id(thing) in seen or _depth > DEPTH:
         return 0
     seen.add(id(thing))
     if isinstance(thing, np.ndarray):
@@ -147,6 +202,14 @@ def bytes_of(thing, _seen: set | None = None, _depth: int = 0) -> int:
         return sum(bytes_of(v, seen, _depth + 1) for v in thing)
     inside = getattr(thing, "__dict__", None)
     return bytes_of(inside, seen, _depth + 1) if isinstance(inside, dict) else 0  # fault: ok a thing with no fields holds no array, so it keeps no bytes
+
+
+def first_once(taken, make):
+    """Intention (BUILD_LOG 2723): a piece's first read from the innermost open SidesOnce, or made now when none is
+    open (as before)."""
+    if not _OPEN:
+        return make(taken)
+    return _OPEN[-1].first(taken, make)
 
 
 def sides_once(taken, alongside: bool, prefix: str, build) -> dict:

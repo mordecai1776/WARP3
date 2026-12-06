@@ -4,7 +4,8 @@
 #  Pathway   : WARP3/warp2/work/side/turn_judge.py
 #  Used by   : warp2/work/side/turns.py (ORDER); tests.
 #  Uses      : warp2/work/side/step.py (Step); warp2/publish/sent_builds.py (SentBuilds - what was sent to
-#              GitHub, build by build); warp2/train/outputs.py (Outputs - each model's record: what it
+#              GitHub, build by build); warp2/chat_learning/cuts.py (CutRecord, line_for - the history cuts of
+#              conversations, BUILD_LOG 2718); warp2/train/outputs.py (Outputs - each model's record: what it
 #              gave, and how it was graded); warp2/record/kept_file.py; (stdlib) json, math, re, pathlib.
 #  Description:
 #    THE JUDGE OF EVERYTHING NEW THE WARP DOES. A warp step of its own. Each turn it reads what has been written to
@@ -35,6 +36,9 @@
 #    WHAT IS SENT TO GITHUB IS JUDGED TOO (BUILD_LOG 2663): every build a sent record carried is a line of its
 #    own - the build, who built it, and what its build-log entry says it changed and proved
 #    (warp2/publish/sent_builds.py). The verdict goes on the builder's own record, like any doer's.
+#    A CONVERSATION'S HISTORY CUTS ARE JUDGED TOO (BUILD_LOG 2718): every cut a response was given as its history
+#    (warp2/chat_learning/cuts.py) is a line - what was kept, what was left out, the response; the word is kept
+#    beside the cuts and goes on the Eye's record.
 #    How many lines a judge is given is the whole root of the room its prompt has, each line cut to the same;
 #    nothing is set here.
 #  User intention (Andrew, 2026-12-04 00:46): "We simply set these kind of results as failures and tack them on
@@ -56,6 +60,8 @@ from warp2.work.side.step import Step
 KEPT = ("work", "turn_judge.json")
 IMPROVED, BEST, FAILED = "IMPROVED", "BEST POSSIBLE", "FAILED"
 THE_WARP = "the warp"
+# Intention (BUILD_LOG 2718): who a history cut's verdict goes on - the Eye made the cut.
+EYE_DOER = "the eye"
 # Intention (BUILD_LOG 2610; Andrew 2026-12-04 00:49: "in that step they should judge anything new to the model in
 # use"): beside the new turns, every part of the KG a model was given for the first time (marked by
 # warp2/store/parts_sent.py) is a line for the judge - whether being given it made that model's work better.
@@ -63,12 +69,17 @@ NEW_VERB = "new to the model"
 # Intention (BUILD_LOG 2663; Andrew 2026-12-04 22:56: "The judge should do the things sent to GitHub as well."):
 # every build a record sent to GitHub carried is a line for the judge - whether what it changed is an improvement.
 SENT_VERB = "sent to github"
+# Intention (BUILD_LOG 2718; Andrew 2026-12-05 22:54: "The history should be a cut of the conversation and that should
+# be something that is judged later"): every cut of a conversation given to a response as its history is a line for
+# the judge (warp2/chat_learning/cuts.py) - whether it kept what the response needed and left out what it did not.
+CUT_VERB = "conversation cut"
 ASKING = """You are the judge of what the warp has just done. Each numbered line is one finished turn: what was done, on what, how it ended, and what came of it.
 For each line give its number and ONE of these, in capitals:
 IMPROVED - the turn made something better, or made something new that is of use.
 BEST POSSIBLE - the turn itself shows proof that this is the best that can be done on this machine.
 FAILED - anything else: it ran and nothing came of it, it was skipped, it asked for nothing, it was turned down, or it broke.
 A line that begins NEW TO is a thing one model was given for the first time, and how the work went with it: judge whether being given it made that model's work better.
+A line that begins HISTORY CUT is the part of a conversation a response was given as its history, what was left out, and the response: judge whether the cut kept what the response needed and left out only what it did not need (IMPROVED), or not (FAILED).
 A line that begins SENT TO GITHUB is a build of the warp's own code that was sent out, with what its builder says it changed and what tests prove it: judge whether that is an improvement, by what the line itself shows.
 Then a dash and your reason in a few words. One line for each numbered line. Say nothing else.
 
@@ -193,7 +204,9 @@ class JudgeTurnsStep(Step):
             return True
         if self.new_to_models(1, 1):
             return True
-        return self.sent_waiting(kept)   # BUILD_LOG 2663: a record sent to GitHub that nobody has judged
+        if self.sent_waiting(kept):   # BUILD_LOG 2663: a record sent to GitHub that nobody has judged
+            return True
+        return self.cut_record().waiting(int(kept.get("cuts_at") or 0))   # BUILD_LOG 2718: a history cut not judged
 
     def body(self) -> dict:
         """Intention: the next judge takes the seat, reads the new turns, and each verdict is written down."""
@@ -219,6 +232,9 @@ class JudgeTurnsStep(Step):
         # Intention (BUILD_LOG 2663): and every build sent to GitHub since the judging last looked there.
         sent, sent_at = self.sent_to_github(kept, max(0, many - len(waiting)), many)
         waiting += sent
+        # Intention (BUILD_LOG 2718): and every history cut of a conversation since the judging last read them.
+        cuts, cuts_at = self.cuts_to_judge(kept, max(0, many - len(waiting)), many)
+        waiting += cuts
         mine = [one for one in waiting if one[0] == judge]
         others = [one for one in waiting if one[0] != judge]
         # Intention (BUILD_LOG 2634; measured 2026-12-04 10:05: the coder was handed 97 lines at once, wrote nothing
@@ -230,7 +246,20 @@ class JudgeTurnsStep(Step):
         limit = max(1, min(len(others), int(can_read.get(judge) or len(others) or 1)))  # fault: ok one line is the least a judge can be asked
         asked, not_asked = others[:limit], others[limit:]
         prompt = ASKING % "\n".join(f"{at}. {one[3]}" for at, one in enumerate(asked, start=1))
-        said = self.ask(judge, prompt) if asked else ""
+        try:
+            said = self.ask(judge, prompt) if asked else ""
+        except Exception:  # fault: ok - the step's error still goes on, after its place is kept
+            # Intention (BUILD_LOG 2701; live 2026-12-05 20:08Z and again: granite-4.1-3b, with no count yet, was
+            # handed all 133 held lines, its answer broke - CUDA out of memory, 11.38 GiB asked on an 8 GiB card -
+            # and nothing was kept, so the same judge was handed the same 133 lines the next turn and broke the
+            # same way): A JUDGE WHOSE ANSWER BROKE READ NOTHING. It is asked one line next time (BUILD_LOG 2641's
+            # floor), the seat moves on, and every line keeps its place for the next judge.
+            can_read[judge] = 1
+            write_kept(self.place(), {"at": reader.end, "seat": seat + 1, "held": [list(one) for one in waiting],
+                                      "models": dict(kept.get("models") or {}), "losses_at": losses_at,
+                                      "slow_seen": slow_seen, "can_read": can_read, "sent_at": sent_at,
+                                      "cuts_at": cuts_at})
+            raise
         verdicts = read_verdicts(said) if asked else {}
         tally = dict(kept.get("models") or {})
         counts, unread, repaired = {IMPROVED: 0, BEST: 0, FAILED: 0}, [], 0
@@ -241,6 +270,11 @@ class JudgeTurnsStep(Step):
             verdict, why = verdicts[at]
             if one[1] == NEW_VERB:
                 self.record_new(one, judge, verdict, why)
+            elif one[1] == CUT_VERB:
+                # Intention (BUILD_LOG 2718): the word on the cut is kept beside the cuts, by the cut's key, and goes on
+                # the Eye's record (the cut is the Eye's), so how each kind of cut does can be read and learned from.
+                self.cut_record().judged(one[2], verdict, why, judge)
+                self.record(one, judge, verdict, why)
             elif one[1] == SENT_VERB:
                 # Intention (BUILD_LOG 2663): on the builder's own record; a build is not a step, so there is no
                 # step to space out - a failed one is said in the thread, by its build and its builder.
@@ -266,7 +300,7 @@ class JudgeTurnsStep(Step):
         held = [list(one) for one in mine + unread + not_asked]
         write_kept(self.place(), {"at": reader.end, "seat": seat + 1, "held": held, "models": tally,
                                   "losses_at": losses_at, "slow_seen": slow_seen, "can_read": can_read,
-                                  "sent_at": sent_at})
+                                  "sent_at": sent_at, "cuts_at": cuts_at})
         if judged:
             self.shared.tell(f"The judge ({judge}): {judged} new turns read - {counts[IMPROVED]} improved, "
                              f"{counts[BEST]} best possible, {counts[FAILED]} failed; {len(held)} held for the next judge")
@@ -352,6 +386,18 @@ class JudgeTurnsStep(Step):
         builds, at = reader.since(last, most)
         return [(build["by"], SENT_VERB, f"build:{build['build']}" if build["build"] else f"record:{build['record']}",
                  line_for(build, room), ()) for build in builds], at
+
+    def cut_record(self):
+        """Intention (BUILD_LOG 2718): the chat's record of history cuts and of the judge's word on them."""
+        from warp2.chat_learning.cuts import CutRecord
+        return CutRecord(Path(self.shared.state) / "chat_learning")
+
+    def cuts_to_judge(self, kept: dict, most: int, room: int) -> tuple:
+        """Intention (BUILD_LOG 2718): (the history cuts nobody has judged, each as (the Eye, CUT_VERB, the cut's
+        key, the line a judge reads, no things); the line the reading now stands at)."""
+        from warp2.chat_learning.cuts import line_for
+        found, at = self.cut_record().since(int(kept.get("cuts_at") or 0), most)
+        return [(EYE_DOER, CUT_VERB, cut["key"], line_for(cut, room), ()) for cut in found], at
 
     def record_new(self, one: tuple, judge: str, verdict: str, why: str) -> None:
         """Intention: the judge's word on a thing that was new to a model, written on the thing in the KG, and

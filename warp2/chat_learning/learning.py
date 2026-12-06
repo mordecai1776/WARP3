@@ -48,7 +48,8 @@ from pathlib import Path
 
 from warp2.chat_learning import datasets
 from warp2.chat_learning.lessons import said, score, score_held, see, speak, teach
-from warp2.chat_learning.lesson_share import LessonShare
+from warp2.chat_learning.cuts import CutRecord
+from warp2.chat_learning.lesson_share import LessonShare  # (and even_share.py, inside _act, BUILD_LOG 2710)
 from warp2.chat_learning.ledger import TEACHING, Ledger
 from warp2.chat_learning.scenario import from_conversation, generated
 from warp2.chat_learning.shelf import Shelf, row_sha
@@ -316,9 +317,20 @@ class ChatLearning:
             simulation = converse(self.fleet, scenario, models, self.ledger, self._eye_answer)
         share.rows(sum(len(s["candidates"]) for s in simulation["steps"]))
         with share.lessons(own):
-            seen = see(self.warp, simulation)
-            taught = teach(self.warp, simulation, self.ledger, seconds=self.seconds)
-            words = speak(self.warp, simulation)
+            # Intention (BUILD_LOG 2710; measured 2026-12-06: on a 300 s turn the looks took 302 s and saying got one
+            # step, so the Eye could never say an answer): the three parts share what is left of the turn evenly,
+            # each when it starts (even_share.py); outside a turn nothing changes.
+            from projects.behemoth_eye.eye.turn_clock import turn as part_of_turn
+            from warp2.chat_learning.even_share import EvenShare
+            parts = EvenShare(3)
+            with part_of_turn(parts.next()):
+                seen = see(self.warp, simulation, seconds=self.seconds, cuts=CutRecord(self.home))
+            given = parts.next()
+            with part_of_turn(given):
+                taught = teach(self.warp, simulation, self.ledger,
+                               seconds=given if given is not None else self.seconds)
+            with part_of_turn(parts.next()):
+                words = speak(self.warp, simulation)
         score(simulation, self.ledger)
         return {"source": scenario.source, "answers": sum(len(s["candidates"]) for s in simulation["steps"]),
                 "turns": seen, "taught": taught, "words_taught": words,
@@ -342,10 +354,22 @@ class ChatLearning:
 
     def _eye_answer(self, turns: list) -> str:
         """Intention: what the Eye says after the conversation so far, once it can speak."""
+        from projects.behemoth_eye.eye.conversation_look import Conversation
         from projects.behemoth_eye.eye.heads import WEB
-        if not self.warp.can_say():
+        if not self.warp.can_say() or not turns:
             return ""
-        return self.warp.say(self.warp.piece([tag for turn in turns for tag in said(turn)], WEB))
+        # Intention (BUILD_LOG 2710; Andrew 2026-12-05 19:31: "It should be that way for each time it responds"): the
+        # Eye answers from the conversation read in its one instance, turn by turn (eye/conversation_look.py).
+        # (BUILD_LOG 2718; 22:54: "The history should be a cut of the conversation and that should be something that
+        # is judged later") from a cut of it, and the cut it answered from is written down to be judged.
+        from projects.behemoth_eye.eye.conversation_look import ConversationCut
+        from warp2.chat_learning.lessons import conversation_key
+        pieces = [self.warp.piece(said(turn), WEB) for turn in turns]
+        start = ConversationCut(self.warp.eye).start(pieces)
+        answer = self.warp.say(Conversation(pieces[start:]))
+        CutRecord(self.home).add(conversation_key(turns), [str(t.get("text", "")) for t in turns], start,
+                                 ConversationCut.HOW, answer, (), "eye")
+        return answer
 
     def turn(self) -> dict:
         """Intention: real chat turns, then one scenario; the ledger, the shelf and how far datasets were read, kept."""

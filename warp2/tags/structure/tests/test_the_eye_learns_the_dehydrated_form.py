@@ -11,8 +11,11 @@
 #    won on it. These tests hold that line, and hold the parts of a web tag to being the form and the filled
 #    places the book itself gives. No Eye is loaded here - a stand-in stands where it goes, because what is being
 #    checked is what it is TOLD, not what it learns.
+#    (BUILD_LOG 2697) The teaching itself is the Eye's own look now, so the tests of what is taught use the Eye as
+#    it is set up; the stand-in stays for what the lessons are TOLD.
 #  User intention (Andrew, 2026-12-01): "have the eye training on the dehydrated form" - and his standing rule
-#    that every change gets its tests. BUILD_LOG 2483.
+#    that every change gets its tests. BUILD_LOG 2483. (2026-12-05): "The eye works of of fucking concepts not god
+#    dam classes".
 # ============================================================================
 """That the dehydrated lessons tell the Eye only what was knowable, and the right answer that really won."""
 from __future__ import annotations
@@ -176,28 +179,62 @@ def test_nothing_waiting_teaches_nothing_and_makes_no_part():
     assert said["taught"] == 0 and warp.eye.concepts.pairs == {} and warp.eye.sets == []
 
 
-def test_the_part_is_made_the_first_time_with_what_it_is():
-    """Intention: a part of the Eye is a concept of its own with its meaning written down, not a nameless holder
-    - and it is made once, not again on every turn."""
-    warp = StandInWarp()
+def _real_warp(folder):
+    """Intention (BUILD_LOG 2697): the Eye as it is set up - lessons are its own looks now, so a stand-in that only
+    remembers what it was told cannot stand where they go."""
+    from projects.behemoth_eye.eye.warp_eye import EyeBook
+    return EyeBook(Path(folder) / "state", device="cpu").warp
+
+
+def test_the_part_is_made_the_first_time_with_what_it_is(tmp_path):
+    """Intention: the whole the ways feed is a concept of its own with its meaning written down, made once; each
+    way is a concept of the Eye under it, made by the look the first time it is given."""
+    warp = _real_warp(tmp_path)
     rows = [{"kind": "53:4", "last": 1, "part": 2, "way": "plain", "chances": [0.3, 0.2, 0.1]}]
-    lessons.teach(warp, rows)
-    held = warp.eye.concepts.pairs[warp.eye.named(lessons.NAME)]
-    assert held[0] == lessons.WHAT_IT_IS and held[1] == "the dehydration"
-    lessons.teach(warp, rows)
-    assert len(warp.eye.concepts.pairs) == 1 and len(warp.eye.sets) == 2
+    lessons.teach(warp, rows, seconds=120.0)
+    whole = warp.eye.concepts.pairs[warp.eye.named(lessons.NAME)]
+    assert whole.definition == lessons.WHAT_IT_IS
+    assert warp.eye.named(f"{lessons.NAME}: plain") in warp.eye.concepts.pairs
+    count = len(warp.eye.concepts.pairs)
+    said = lessons.teach(warp, rows, seconds=120.0)
+    assert said["new_concepts"] == 0 and warp.eye.concepts.pairs[warp.eye.named(lessons.NAME)] is whole
+    assert len(warp.eye.concepts.pairs) >= count
 
 
-def test_the_way_asked_about_is_the_one_that_won_most():
-    """Intention: the Eye is taught a yes or no, so one way has to be the thing asked about. It is the way that
-    won most often in these lessons, which is the one there is most to learn about."""
-    rows = ([{"kind": "a", "last": 1, "part": 2, "way": "in its kind", "chances": []}] * 7
-            + [{"kind": "a", "last": 1, "part": 3, "way": "plain", "chances": []}] * 2)
-    warp = StandInWarp()
-    said = lessons.teach(warp, rows)
-    assert said["asked_about"] == "in its kind"
-    yeses = [bool(yes) for _piece, yes in warp.eye.sets[0][1]]
-    assert sum(yeses) == 7 and len(yeses) == 9
+def test_every_way_is_a_concept_not_one_yes_or_no(tmp_path):
+    """Intention (BUILD_LOG 2697; Andrew 2026-12-05: "The eye works of of fucking concepts not god dam classes"):
+    the ways that won are each the Eye's own concept, not one yes/no about the way that won most."""
+    warp = _real_warp(tmp_path)
+    rows = [{"kind": "a", "last": 1, "part": 2, "way": "in its kind", "chances": []},
+            {"kind": "a", "last": 1, "part": 3, "way": "plain", "chances": []}]
+    said = lessons.teach(warp, rows, seconds=120.0)
+    assert said["ways"] == ["in its kind", "plain"] and said["taught"] == 2
+    for way in said["ways"]:
+        assert warp.eye.named(f"{lessons.NAME}: {way}") in warp.eye.concepts.pairs
+    assert said["right_before"] is not None and said["right_after"] is not None
+
+
+def test_a_turn_out_of_time_still_looks_at_its_first_lesson(tmp_path):
+    """Intention (BUILD_LOG 2514, kept): out of time, the turn still teaches - its first lesson is looked at."""
+    warp = _real_warp(tmp_path)
+    rows = [{"kind": "1:0", "last": n, "part": n + 1, "way": "plain", "chances": [0.1]} for n in range(3)]
+    said = lessons.teach(warp, rows, seconds=1e-6)
+    assert said["taught"] == 1
+
+
+def test_any_failure_in_a_look_goes_on_up(tmp_path):
+    """Intention: a real fault in the Eye's look is never hidden."""
+    warp = _real_warp(tmp_path)
+
+    def broken(*_args, **_kw):
+        """Intention: a look that fails for real."""
+        raise ValueError("a real fault")
+    warp.eye.see = broken
+    try:
+        lessons.teach(warp, [{"kind": "1:0", "last": 1, "part": 2, "way": "plain", "chances": [0.1]}])
+    except ValueError:
+        return
+    raise AssertionError("a real fault was hidden")
 
 
 def test_where_it_got_to_goes_round_the_record_and_counts_the_round():
@@ -248,53 +285,3 @@ def test_a_whole_tag_is_one_part_of_no_kind():
     """Intention: the whole form has to be the SAME arithmetic with one kind for everything, or the two numbers
     would differ by more than whether the tag was taken apart."""
     assert whole_tags(781) == ((None, 781),)
-
-
-class TrainingBudgetExpired(TimeoutError):
-    """Intention: stands for the Eye's own out-of-time error, matched by name as the real one is."""
-
-
-class OutOfTimeEye(StandInEye):
-    """Intention: an Eye whose map runs out of time before its first round, as the live one did 2026-12-02."""
-
-    def __init__(self) -> None:
-        """Intention: nothing taught yet, and no block taught yet."""
-        super().__init__()
-        self.blocks: list = []
-
-    def train_set(self, name, pieces, limit=1, seconds=0.0) -> dict:
-        """Intention: the map out of time, with the examples kept - the Eye's own words."""
-        raise TrainingBudgetExpired("eye training budget exhausted; examples retained")
-
-    def block_set(self, name, pieces, made=0) -> dict:
-        """Intention: the lessons taken as one block."""
-        self.blocks.append((name, list(pieces)))
-        return {"right_before": 0.5, "right_after": 0.6}
-
-
-def test_a_turn_out_of_time_still_teaches_as_a_block():
-    """Intention (BUILD_LOG 2514): out of time before the first round, the turn still teaches - as one weighted
-    block - and says so, instead of the whole turn failing and the same segment failing again next turn."""
-    warp = StandInWarp()
-    warp.eye = OutOfTimeEye()
-    rows = [{"kind": "1:0", "last": 3, "part": 4, "way": "plain", "chances": [0.1]},
-            {"kind": "1:0", "last": 4, "part": 5, "way": "in its kind", "chances": [0.2]},
-            {"kind": "1:0", "last": 5, "part": 6, "way": "plain", "chances": [0.3]}]
-    said = lessons.teach(warp, rows, seconds=1.0, limit=1)
-    assert len(warp.eye.blocks) == 1 and len(warp.eye.blocks[0][1]) == 3
-    assert said["taught"] == 3 and said["taught_as"].startswith("block")
-    assert said["right_after"] == 0.6
-
-
-def test_any_other_failure_still_goes_on_up():
-    """Intention: only the Eye's out-of-time is caught; a real fault is never hidden as a block."""
-    warp = StandInWarp()
-
-    def broken(name, pieces, limit=1, seconds=0.0):
-        raise ValueError("a real fault")
-    warp.eye.train_set = broken
-    try:
-        lessons.teach(warp, [{"kind": "1:0", "last": 1, "part": 2, "way": "plain", "chances": [0.1]}])
-    except ValueError:
-        return
-    raise AssertionError("a real fault was hidden")

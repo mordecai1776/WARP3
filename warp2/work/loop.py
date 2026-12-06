@@ -2871,7 +2871,7 @@ class Loop:
         if phase == TRAINING:
             # Intention: the round starts with what needs training most
             # (warp2/make/training_needs.py, Andrew 2026-09-24).
-            first = []
+            first, ranked = [], []
             if self.fleet is not None:
                 try:
                     from warp2.make.ledger import make_ledger
@@ -2881,7 +2881,8 @@ class Loop:
                     first = steps_first(ranked)
                 except Exception as exc:
                     report["needs_error"] = f"{type(exc).__name__}: {exc}"
-            report["round"] = side.take_round(cadence, occurrence=occurrence, first=first)
+            # Intention (BUILD_LOG 2720): the ranked needs go in as well, so each step's need counts them.
+            report["round"] = side.take_round(cadence, occurrence=occurrence, first=first, needs=ranked)
             # Intention (BUILD_LOG 2537): a round that ended early to make way for a reload is not followed by the
             # long training turn - the reload is taken first, at the boundary, and training comes on the new code.
             if getattr(side, "made_way_for_reload", False):

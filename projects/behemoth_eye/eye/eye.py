@@ -16,6 +16,7 @@
 #              ladder/looks.py, synthetic/ (made data, converging),
 #              continual.py, graduation.py, tensegrity/, pairs/targets.py,
 #              relations/ (RelationBook), hierarchy/ (Hierarchy);
+#              eye/held_once.py (HeldOnce - a repeated held piece read once, BUILD_LOG 2696);
 #              eye/concept_web_parts.py (WebParts: the concept web); eye/sides_read_once.py (made_once, BUILD_LOG 2623);
 #              numpy, torch; (stdlib) collections, dataclasses.
 #  Description:
@@ -90,6 +91,7 @@ from .concepts import IS, IS_NOT, ConceptBook
 from .continual import Continual
 from .count_finder import CountFinder
 from .dependencies import Dependencies
+from .first_read import FirstRead
 from .growth.cycle import CreationCycle
 from .growth.meta import MetaPairs
 from .graduation import Graduation
@@ -1178,10 +1180,13 @@ class Eye:
 
     def first_state(self, taken: Taken) -> torch.Tensor:
         """Intention: what the activation layer would first read for this piece, with no tags on it yet."""
-        sides = sides_of(taken)
-        looks = [look for look in first_looks(sides) if look.side == "data"]
-        adapted, _ = self.concept_cycle.read_looks(sides, looks)
-        return self.concept_cycle.state(adapted, self.token_layer(taken, sides)[0], [])
+        # Intention (BUILD_LOG 2723): the piece's first read, made once per piece while a SidesOnce is open.
+        first = FirstRead.of(taken)
+        if not first.looks:
+            sides = sides_of(taken)
+            adapted, _ = self.concept_cycle.read_looks(sides, first.looks)
+            return self.concept_cycle.state(adapted, self.token_layer(taken, sides)[0], [])
+        return self.concept_cycle.state(first.adapted(self.concept_cycle), self.token_layer(taken, first.sides())[0], [])
 
     def readings(self, taken: Taken, names: list = None, part: str = "", aside: bool = True) -> tuple:
         """Every concept's strength on the whole of a piece, and which the activation layer would activate.
@@ -1205,9 +1210,17 @@ class Eye:
         Intention (BUILD_LOG 2489; Andrew's law: a self-test is a measure and a store, never a training input):
         with `aside` False the read only measures - no pair sets its reading aside for self-training.
         """
-        sides = sides_of(taken)
-        looks = [look for look in first_looks(sides) if look.side == "data"]
-        adapted, _ = self.concept_cycle.read_looks(sides, looks)
+        # Intention (BUILD_LOG 2723; measured 2026-12-06: 1,779 s for one dehydrated lesson, 13 of 15 stack samples
+        # building held pieces' whole sides inside growth scores): only the data side's size, first looks and their
+        # rows are needed here - made once per piece inside an open SidesOnce (eye/first_read.py), the same numbers.
+        first = FirstRead.of(taken)
+        if not first.looks:
+            sides = sides_of(taken)
+            adapted, _ = self.concept_cycle.read_looks(sides, first.looks)
+        else:
+            sides = first.sides()
+            adapted = first.adapted(self.concept_cycle)
+        looks = first.looks
         empty = self.token_layer(taken, sides)[0]
         data = sides["data"]
         own = [n for n in (names or []) if n in self.concepts.pairs]
@@ -1236,10 +1249,16 @@ class Eye:
         return strengths, active
 
     def held_pieces(self):
-        """Intention: every held-back (concept, piece, is it) — what growth measures on."""
-        for name, pieces in self.held.items():
-            for taken, is_it in pieces:
+        """Intention: every held-back (concept, piece, is it) — what growth measures on; a repeat read once (held_once.py)."""
+        for name in list(self.held):
+            for taken, is_it in self.held_once(name):
                 yield name, taken, is_it
+
+    def held_once(self, name: str) -> list:
+        """Intention (BUILD_LOG 2696; held_tally.py's repeat rule): the concept's held pieces as a measure reads them -
+        each byte-equal repeat once. The held set is kept whole."""
+        from .held_once import HeldOnce
+        return HeldOnce.of(self.held.get(name, ()))
 
     # -- small sets: tensegrity training and raw concepts -----------------------
 
@@ -1410,7 +1429,7 @@ class Eye:
         inputs = pair.seen(torch.cat([r.to(rows[0].device) for r in rows]))
         spreads = targets.normal(torch.tensor(labels), 2)
         watched_rows, watched_labels = [], []
-        for taken, is_it in self.held.get(name, ()):
+        for taken, is_it in self.held_once(name):
             x = self.piece_rows(taken)
             watched_rows.append(x)
             watched_labels += [0 if is_it else 1] * x.size(0)
@@ -1540,7 +1559,7 @@ class Eye:
         """Intention: the concept's held-back pieces as a set to read (never to train), or None with none held."""
         from ..pairs import targets
         from .tensegrity import PairTrainable
-        held = list(self.held.get(name, ()))
+        held = self.held_once(name)
         if not held:
             return None
         pair = self.concepts.pairs[name]

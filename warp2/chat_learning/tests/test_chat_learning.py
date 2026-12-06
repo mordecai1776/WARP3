@@ -196,10 +196,17 @@ def test_the_eye_learns_to_speak_answers_beside_the_models_and_speaks_when_it_co
     state = tmp_path / "state"
     warp = WarpEye.for_state(state)
     learning = ChatLearning(state, _Fleet(), warp, get=lambda url: None)
-    first = learning.turn()
+    # Intention (BUILD_LOG 2710): the turns run inside a turn's clock, as the warp's chat step runs them (the side
+    # turns' door opens one). Outside a turn the say pair takes one step a lesson (WarpEye._fit, BUILD_LOG 1102) and
+    # can never have said an answer right after one lesson, so can_say (BUILD_LOG 2470: asked of what it has learned)
+    # was false here - the test predated 2470, it was not the Eye.
+    from projects.behemoth_eye.eye.turn_clock import turn
+    with turn(300.0):
+        first = learning.turn()
     assert first["acted"][0]["words_taught"] > 0 and warp.can_say()
     assert learning.query("greeting", ["a", "b"]) == learning.query("greeting", ["b", "a"])
-    second = learning.turn()
+    with turn(300.0):
+        second = learning.turn()
     assert second["acted"][0]["eye_answered"] >= 1
     assert any(k.startswith(f"{CONVEYING}|eye|") for k in learning.ledger.scores)
     speaker = ChatSpeaker(_Fleet(), state)

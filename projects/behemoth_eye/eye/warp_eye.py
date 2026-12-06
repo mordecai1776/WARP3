@@ -6,7 +6,11 @@
 #              warp2/train/block_pairs.py, warp2/work/side/eye.py (and its
 #              tests, test_eye_needs_and_names),
 #              eye/warp_pictures.py; eye/tests.
-#  Uses      : eye/kg_hold.py (KgHold - KG block examples held back every fifth, BUILD_LOG 2633),
+#  Uses      : eye/sides_read_once.py (open_here - train_pending's held pieces built once, BUILD_LOG 2709),
+#              eye/conversation_look.py (Conversation, ConversationLook - a conversation as one instance, for
+#              saying and learning to say, BUILD_LOG 2710),
+#              eye/lesson_look.py (LessonSet, LabelTaught, MasterTaught, WholeTag - a lesson as a whole look with
+#              its label on it, BUILD_LOG 2697), eye/kg_hold.py (KgHold - KG block examples held back every fifth, BUILD_LOG 2633),
 #              eye/phase_clock.py (PhaseClock - where a class's seconds went, BUILD_LOG 2625),
 #              eye/carried_tally.py (CarriedTally — per-look sub-concept counts, muse-617),
 #              eye/depth_painter.py (DepthPainter — the depth action pair, BUILD_LOG 659),
@@ -674,6 +678,16 @@ class WarpEye:
         return synced
 
     def train_pending(self, made: int = 1, limit: int = 0, seconds: float = 0.0, skip=()) -> list:
+        """Intention (BUILD_LOG 2709; Andrew 2026-10-02: "one would be enough"): every part's kept examples trained,
+        inside one SidesOnce, so each held piece's sides are built once for the whole training and not again for
+        every growth trial's score. Measured 2026-12-06 01:00-01:40 UTC: a 2,434 s train_eye turn sat 9 of 16 stack
+        samples in see -> growth trial -> score -> readings -> sides_of with no span open (2706 opened one only in
+        the lesson look). Kept sides stay within the span's room (half the free memory, BUILD_LOG 2620)."""
+        from .sides_read_once import open_here
+        with open_here():
+            return self._train_pending(made=made, limit=limit, seconds=seconds, skip=skip)
+
+    def _train_pending(self, made: int = 1, limit: int = 0, seconds: float = 0.0, skip=()) -> list:
         """Every part's kept examples trained by tensegrity training, with synthetic data.
 
         Intention: `skip` names parts left for this turn (build log 250: a
@@ -784,6 +798,15 @@ class WarpEye:
                 w_past = known.get("held_out_changes") or {}
                 batched = int(w_past.get("n", 0) or 0) >= 2 and float(w_past.get("mean", 0.0) or 0.0) < 0.0
                 rows_in, rows_wanted = [], []
+                # Intention (BUILD_LOG 2697; Andrew 2026-12-05 13:42: "the concepts should feed into bigger concepts"):
+                # the labels kept beside this master's pieces, so a label's fellows of the same lesson can be taught
+                # "not this" when they fire on a piece that is not them (eye/lesson_look.py LabelTaught).
+                labels_here = {str(i[2]) for i in items}
+
+                def fellows_of(label: str) -> list:
+                    """Intention: the kept labels of the same lesson as `label` - the same words before its last ": "."""
+                    lesson = str(label).rsplit(": ", 1)[0]
+                    return [other for other in labels_here if other.rsplit(": ", 1)[0] == lesson]
                 began = time.monotonic()
                 taught = 0
                 # Intention (Andrew, 2026-11-01; eye/keep_if_better.py): the master's pass is kept only if its check
@@ -814,10 +837,24 @@ class WarpEye:
                     # Intention (BUILD_LOG 1001): the look itself runs inside what is left of the turn — one look at a
                     # dense side ran 7 hours past the turn's end before this — and inside its own piece's part of it.
                     clock.into("looking")
+                    # Intention (BUILD_LOG 2697; Andrew 2026-12-05 13:18-13:42: "EVERY PART THAT TRAINS THE EYE SHOULD
+                    # BREAK ITSELF DOWN INTO BASIC CONCEPTS"; "The eye works of of fucking concepts not god dam
+                    # classes"): THE LABEL IS ON THE PIECE WHEN THE EYE LOOKS. It is put on as a person's tag over the
+                    # whole piece (eye/lesson_look.py), so the look makes the label a concept the first time and the
+                    # hidden concepts it makes from what nothing explains, and on top of concepts that fire together,
+                    # are made under it; a label concept already there is taught the piece. A check row is looked at
+                    # with no label and nothing taught from it, so it still measures.
+                    from .lesson_look import LabelTaught, MasterTaught, WholeTag
+                    taken = self.piece(item[0], item[1], not_dehydrated=True)
+                    check = MasterTaught(self).check_next()
+                    label = self.eye.named(item[2])
+                    had = label in self.eye.concepts.pairs
                     with self.eye.within(max(1e-6, min(each_clock, left - (time.monotonic() - part_began)))
                                          if seconds else None):
-                        seen = self.eye.see(self.piece(item[0], item[1], not_dehydrated=True))
+                        seen = self.eye.see(taken, person_tags=[] if check else [WholeTag.of(label, taken)])
                     clock.into("teaching")
+                    if not check:
+                        LabelTaught(self.eye).teach(taken, label, had, seen, fellows_of(item[2]))
                     # Intention (2026-10-09, fix 4.4): kept first; a check row is never taught.
                     if not self.master_practice.add(seen.master_input, pooled_conclusion(seen), item[2]):
                         if batched:
@@ -1170,7 +1207,9 @@ class WarpEye:
             return None
         named = getattr(self.eye, "named", None)
         try:
-            return held_verdicts(held.get(named(concept) if callable(named) else concept, ()))
+            # Intention (BUILD_LOG 2696): verdicts counted on the pieces the score reads - a repeat once.
+            from .held_once import HeldOnce
+            return held_verdicts(HeldOnce.of(held.get(named(concept) if callable(named) else concept, ())))
         except Exception as exc:  # noqa: BLE001 — a reading beside the training, never its reason to fail
             logging.getLogger(__name__).warning("held verdicts: %s: %s", type(exc).__name__, exc)
             return None
@@ -1244,6 +1283,12 @@ class WarpEye:
             return (0, 0, -first)
 
         return sorted(parts, key=where)
+
+    def look_many(self, taken, labels, continuing: bool = False, alongside: dict = None) -> dict:
+        """Intention (BUILD_LOG 2707): one piece that is several things at once, looked at by the whole Eye with every
+        label on it as a person's tag (eye/lesson_look.py LessonLook.look_many) - the chat lessons' door to it."""
+        from .lesson_look import LessonLook
+        return LessonLook(self).look_many(taken, labels, continuing=continuing, alongside=alongside)
 
     def answer_with_actions(self, seen, did: str) -> None:
         """The Eye's own actions, answering beside the WARP.
@@ -1321,6 +1366,9 @@ class WarpEye:
         not tell prompts apart.)
         """
         from .space import names_vector
+        from .conversation_look import Conversation
+        # Intention (BUILD_LOG 2710): of a conversation, the part read is the turn being answered.
+        prompt = prompt.last if isinstance(prompt, Conversation) else prompt
         given, _ = self.eye.token_layer(prompt)
         concepts = [c for c in self.speaking.get("concepts", []) if c in self.eye.concepts.pairs]
         found = self.eye.readings(prompt, concepts)[0] if concepts else {}
@@ -1336,11 +1384,33 @@ class WarpEye:
         before every word (measured 2026-11-02: 3320 looks a lesson; the longest kept answer, 1130 words, was 1131
         looks). The look is the costly part; it is taken once and every place of the reply reads it.
         """
+        # Intention (BUILD_LOG 2710; Andrew 2026-12-05 19:31: "everything happens in a single instance with a history
+        # and a network part of the conversation. It should be that way for each time it responds"): a conversation
+        # is read in its one instance - every turn in order, the turn before beside each (eye/conversation_look.py).
+        from .conversation_look import Conversation, ConversationLook
+        if isinstance(prompt, Conversation):
+            return ConversationLook(self).read(prompt)
         self.eye.new_instance()
         self.eye.history = []
         seen = self.eye.see(prompt, previous=True, quiet=True)
         self.eye.new_instance()
         return seen.master
+
+    def _prompt_tags(self, prompt):
+        """Intention (BUILD_LOG 2710): a prompt as kept beside an answer - one piece's tags, or a conversation's turns'
+        tags in order ({"turns": [...]})."""
+        from .conversation_look import Conversation
+        if isinstance(prompt, Conversation):
+            return {"turns": [self.eye.heads.readers[WEB].write(p.data, p.metadata) for p in prompt.pieces]}
+        return self.eye.heads.readers[WEB].write(prompt.data, prompt.metadata)
+
+    def _prompt_from(self, kept):
+        """Intention (BUILD_LOG 2710): a kept prompt as the Eye reads it again - a conversation's turns through the
+        door as one Conversation, or one piece."""
+        from .conversation_look import Conversation
+        if isinstance(kept, dict) and "turns" in kept:
+            return Conversation([self.piece(turn, WEB) for turn in kept["turns"]])
+        return self.piece(kept, WEB)
 
     def _say_rows_at(self, master: torch.Tensor, part: torch.Tensor, places: int) -> torch.Tensor:
         """What the say action reads for each place of a reply, as one stack: the look, the prompt's part, the place.
@@ -1402,7 +1472,7 @@ class WarpEye:
             return 0
         known = set(self.speaking.get("concepts", []))
         self.speaking["concepts"] = sorted(known | {str(c) for c in conveys})
-        tags = self.eye.heads.readers[WEB].write(prompt.data, prompt.metadata)
+        tags = self._prompt_tags(prompt)
         same = [e for e in self.to_say + self.watched if e["prompt"] == tags and e["words"] == words]
         self.to_say = [e for e in self.to_say if e not in same]
         self.watched = [e for e in self.watched if e not in same]
@@ -1507,7 +1577,7 @@ class WarpEye:
 
     def _say_rows(self, entry: dict, prompt, tags):
         """Intention: what the say action reads for each place of one kept answer, and for its rest, as one stack - from one look (BUILD_LOG 1497)."""
-        piece = prompt if entry["prompt"] == tags else self.piece(entry["prompt"], WEB)
+        piece = prompt if entry["prompt"] == tags else self._prompt_from(entry["prompt"])
         return self._say_rows_at(self._look_to_say(piece), self._prompt_part(piece), len(entry["words"]) + 1)
 
     def _recheck(self, speaker, rows: list, prompt, tags, taught: list = None) -> None:
@@ -2538,6 +2608,28 @@ class EyeBook:
             said["everything"] = self.pair(self.everything_name(kind), [], kind).learn(
                 inputs, [f"{task}: {label}" for label in labels])
         return said
+
+    def look(self, task: str, inputs, label: str, classes=()) -> dict:
+        """Intention (BUILD_LOG 2697; Andrew 2026-12-05: "The eye works of of fucking concepts not god dam classes and
+        the concepts should feed into bigger concepts"): a lesson taken the way the Eye learns - each input looked at
+        by the whole Eye with "<task>: <label>" on it as a person's tag (eye/lesson_look.py): the label's concept
+        made or taught, hidden concepts made from what nothing explains and on top of concepts that fire together,
+        the master taught. No part with a flat list of classes is taught."""
+        from .lesson_look import LessonSet
+        return LessonSet(self.warp).look(task, inputs, label, classes)
+
+    def grow(self) -> list:
+        """Intention (BUILD_LOG 2697; Andrew 2026-12-05 13:53: "all the funtions of mergeing and droping that it had
+        before"): the Eye's growth round after a turn's looks, in what is left of the turn (eye/lesson_look.py
+        LessonGrowth) - merges, drops, folds and token merges, each kept only when the Eye does as well."""
+        from .lesson_look import LessonGrowth
+        return LessonGrowth(self.warp.eye).round()
+
+    def answer(self, task: str, inputs, classes) -> dict:
+        """Intention (BUILD_LOG 2697): a lesson's answer by quiet looks - nothing made or taught - each class's share
+        how strongly its concept ("<task>: <class>") fired, added over the inputs."""
+        from .lesson_look import LessonSet
+        return LessonSet(self.warp).answer(task, inputs, classes)
 
     def read(self, task: str, inputs: torch.Tensor, measure: bool = False) -> list:
         """Intention: a task's reading; a task the Eye has no part for is an error, not an empty answer. With
