@@ -65,9 +65,11 @@ class Carry:
         # Intention (BUILD_LOG 2207; save_phases.jsonl 2026-11-23 16:20/16:43: all 4081 mixes came due, 110 s a save):
         # "mixes_looks" is kept too - without it every name looked unseen, so whenever the sets moved, every mix came
         # due again and BUILD_LOG 1721's "only the names whose own looks moved" never held after the first save.
+        # "mixes_own_looks" too (BUILD_LOG 2738): the own counts that now decide which mixes are due.
         for name in ("concepts", "actions"):
             before[name] = {key: value for key, value in summary[name].items()
-                            if key in ("mixes", "mixes_sets", "mixes_left", "mixes_ended", "mixes_looks", "sets",
+                            if key in ("mixes", "mixes_sets", "mixes_left", "mixes_ended", "mixes_looks",
+                                       "mixes_own_looks", "sets",
                                        "space")}
         stat = _stat_of(self.source) if self.source.is_file() else None
         write_kept(self.path, {"sha256": digest, "stat": stat, "clean": self.learned["clean"],

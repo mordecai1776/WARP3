@@ -59,16 +59,16 @@ def test_a_save_that_differs_names_the_first_field_and_how_many(tmp_path, caplog
     pairs.mkdir()
     door = PairDoor(pairs)
     form = door._form()
-    real = form.back
+    real = form.back_checked   # BUILD_LOG 2739: keep_only reads back through back_checked now
 
-    def changed(handle):
+    def changed(handle, placed):
         """Intention: a read-back where two fields came back different."""
-        back = real(handle)
+        back = real(handle, placed)
         back["weights"] = back["weights"] + 1
         back["rate"] = 0.5
         return back
 
-    form.back = changed
+    form.back_checked = changed
     with caplog.at_level("INFO"):
         door.keep_only(pairs / "two.pt", _pair())
     (row,) = _rows(door)
@@ -93,15 +93,15 @@ def test_a_save_that_differs_is_raised_in_the_conversation(tmp_path):
     talking = tmp_path / "state" / "asked" / "talking.jsonl"
     assert not talking.exists()
     form = door._form()
-    real = form.back
+    real = form.back_checked   # BUILD_LOG 2739: keep_only reads back through back_checked now
 
-    def changed(handle):
+    def changed(handle, placed):
         """Intention: a read-back where one field came back different."""
-        back = real(handle)
+        back = real(handle, placed)
         back["rate"] = 0.5
         return back
 
-    form.back = changed
+    form.back_checked = changed
     door.keep_only(pairs / "odd.pt", _pair())
     (turn,) = [json.loads(line) for line in talking.read_text(encoding="utf-8").splitlines()]
     assert turn["who"] == "warp" and turn["system"] is True

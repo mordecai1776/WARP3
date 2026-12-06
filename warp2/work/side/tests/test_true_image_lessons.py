@@ -98,6 +98,13 @@ def _step(tmp_path, monkeypatch):
     return true_image_lessons, true_image_lessons.TrueImageLessonsStep(SimpleNamespace(root=ROOT, state=tmp_path / "state"))
 
 
+def _kept_in_the_book(path):
+    """Intention (BUILD_LOG 2732; Andrew 2026-11-21 19:10, "then do so" - the Eye run from its book alone): the picture
+    head is kept only small, in the Eye's tensor book beside its pairs (warp_eye._atomic_torch); no .pt file is written."""
+    from projects.behemoth_eye.eye.held_small.door import has_home
+    return has_home(path)
+
+
 def _on_cpu(concept):
     """Intention: tests run on the processor, whatever the machine has."""
     import torch
@@ -117,7 +124,7 @@ def test_a_turn_teaches_saves_keeps_and_shows_the_true_image(tmp_path, monkeypat
     assert said["taught"] == 1 and said["lessons_in_all"] == 1 and said["rechecked"] is None
     assert said["kind"] == "lens bending" and said["smaller_by"] == 1 and said["strength"] == -0.35  # strongest first (BUILD_LOG 723)
     # (BUILD_LOG 816: the concept is the Eye's own, in its picture head, written beside the Eye every turn.)
-    assert (tmp_path / "state" / "models" / "eye" / "picture_head.pt").is_file(), "the concept is written every turn"
+    assert _kept_in_the_book(tmp_path / "state" / "models" / "eye" / "picture_head.pt"), "the concept is written every turn"
     shown = said["shown"]
     with Image.open(shown["image"]) as image:
         assert image.size == (3 * 32, 24), "shown | corrected | truth"
@@ -185,6 +192,10 @@ def test_a_concept_kept_the_old_way_is_kept_beside_and_a_new_one_started(tmp_pat
 def test_the_next_turn_retrains_the_same_concept_and_goes_on_in_its_own_place(tmp_path, monkeypatch):
     """Intention: kept and retrained — the second turn's concept has the first turn's steps; the frames go on; depth's place is untouched."""
     module, step = _step(tmp_path, monkeypatch)
+    # Intention (BUILD_LOG 2732): the kind's own concept is the learner both turns (worst-first would try the head
+    # learner on the second, leaving this concept only measured), so its being kept and retrained can be read.
+    from warp2.work.side import true_image_choice
+    monkeypatch.setattr(true_image_choice.KindChoice, "choose", lambda self, progress, now=None: "lens bending")
     step.body()
     step.body()
     # (BUILD_LOG 816: the concept is the Eye's own, in its picture head; read back from what was written beside the Eye.)
@@ -296,10 +307,16 @@ def test_every_row_carries_its_model_design_and_own_step_count(tmp_path, monkeyp
     """Intention (Codex-167, Muse-638; BUILD_LOG 720): each lesson row and each held-apart row says, at scoring time, which design scored it and that model's own steps."""
     from projects.behemoth_eye.eye.errors.error_concept import DESIGN
     module, step = _step(tmp_path, monkeypatch)
+    # Intention (BUILD_LOG 2732): both turns teach the same learner, the kind's own concept, so its step count can be
+    # read climbing 1, 2. Left to choose, worst-first (true_image_choice.py, BUILD_LOG 903/904) tries the untried head
+    # learner on the second turn; the kind's concept is then only measured and rightly still says 1.
+    from warp2.work.side import true_image_choice
+    monkeypatch.setattr(true_image_choice.KindChoice, "choose", lambda self, progress, now=None: "lens bending")
     said = step.body()
     step.body()
     kept = json.loads((tmp_path / "state" / "visual_learning" / "true_image" / "progress.json").read_text())
     rows = kept["results"]
+    assert [r["learner"] for r in rows] == ["lens bending", "lens bending"], "the one learner both turns"
     assert [r["design"] for r in rows] == [DESIGN, DESIGN]
     assert [r["steps"] for r in rows] == [1, 2], "the model's own steps after the lesson, written in the row"
     assert said["shown"]["design"] == DESIGN and kept["shown"][0]["design"] == DESIGN
@@ -863,7 +880,7 @@ def test_a_cut_turn_keeps_its_saved_lessons_and_is_filed_as_its_own_marker_row(t
     kept = json.loads((home / "progress.json").read_text())
     assert kept["lessons"] == 2, "the two lessons taught before the cut reached disk (the old code lost them all)"
     assert kept["turn_open"]["turn"] == 0 and kept["turn_open"]["saved_at"], "the turn is still marked open"
-    assert (tmp_path / "state" / "models" / "eye" / "picture_head.pt").is_file(), "the concepts were saved part-way"
+    assert _kept_in_the_book(tmp_path / "state" / "models" / "eye" / "picture_head.pt"), "the concepts were saved part-way"
     monkeypatch.setattr(module.TrueImageLessonsStep, "_teach", real)
     monkeypatch.setattr(module, "UNTRAINED_TURN_SECONDS", 0.0)
     said = step.body()

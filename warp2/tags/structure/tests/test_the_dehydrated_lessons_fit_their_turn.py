@@ -3,7 +3,8 @@
 # ============================================================================
 #  Pathway   : WARP3/warp2/tags/structure/tests/test_the_dehydrated_lessons_fit_their_turn.py
 #  Used by   : CHECK_FIXES.bat; run_tests.py.
-#  Uses      : warp2/work/side/dehydrated_lessons.py (teach_while_the_turn_lasts, evenly_first, TaughtSoFar).
+#  Uses      : warp2/work/side/dehydrated_lessons.py (teach_while_the_turn_lasts, evenly_first, TaughtSoFar);
+#              warp2/tags/structure/lessons.py (its `teach`, stood in for by a slow one - BUILD_LOG 2728).
 #  Description:
 #    That one turn of the dehydrated lessons stays inside its turn: taught in chunks sized by what a lesson was
 #    measured to cost, starting at one lesson, and no chunk begun once the time is gone - and that whatever part
@@ -17,6 +18,9 @@ from __future__ import annotations
 
 import time
 
+import pytest
+
+from warp2.tags.structure import lessons
 from warp2.work.side.dehydrated_lessons import TaughtSoFar, evenly_first, teach_while_the_turn_lasts
 
 
@@ -42,11 +46,12 @@ class SlowEye:
         """Intention: the Eye's own name for a part."""
         return f"warp:{name}"
 
-    def train_set(self, name, pieces, limit=1, seconds=0.0) -> dict:
+    def taught(self, rows) -> dict:
         """Intention: the chunk taken, at its cost in time."""
-        self.sets.append(list(pieces))
-        time.sleep(self.each * len(pieces))
-        return {"right_before": 0.5 + len(self.sets) / 100.0, "right_after": 0.6 + len(self.sets) / 100.0}
+        self.sets.append(list(rows))
+        time.sleep(self.each * len(rows))
+        return {"taught": len(rows), "right_before": 0.5 + len(self.sets) / 100.0,
+                "right_after": 0.6 + len(self.sets) / 100.0}
 
 
 class SlowWarp:
@@ -59,6 +64,14 @@ class SlowWarp:
     def piece(self, array, modality):
         """Intention: the piece as it came."""
         return (modality, array)
+
+
+@pytest.fixture(autouse=True)
+def slow_teaching(monkeypatch):
+    """Intention (BUILD_LOG 2728): what is checked here is how the turn cuts its lessons into chunks, so
+    lessons.teach - since 2697 whole looks by the real Eye's heads - is stood in for by the slow Eye's own
+    measured cost a lesson. The turn calls it as `lessons.teach`, so the stand-in is what it reaches."""
+    monkeypatch.setattr(lessons, "teach", lambda warp, rows, seconds=0.0, limit=1: warp.eye.taught(rows))
 
 
 def rows(count: int) -> list:

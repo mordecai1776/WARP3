@@ -26,6 +26,8 @@
 #    only if its file was not written again while it was read.
 #    BUILD_LOG 2396: a file kept ONLY small (no file to fall back on) waits out
 #    another process's lock on the book before its read is given up.
+#    BUILD_LOG 2739: keep_only's read-back compares one tensor at a time
+#    (PairForm.back_checked), not a whole second copy of the pair.
 #  User intention (Andrew, 2026-11-11 16:53): "yes and get something in for
 #    when the other part is done"; 18:40: "the important thing is that ours
 #    are faster than normal files"; 20:24, on the Eye loading from the book
@@ -191,14 +193,18 @@ class PairDoor:
         # running warp and a one-off tool may keep the same pair at once.
         from ..own_temporary import own_temporary
         temporary = own_temporary(beside)
+        placed: list = []   # BUILD_LOG 2739: the things put in the book, in order, for the one-at-a-time read-back
         with temporary.open("wb") as handle:
             handle.write(STAMP.pack(0, time.time_ns()))
-            form.small_into(saved, handle)
+            form.small_into(saved, handle, placed)
         wrote = clock()
         parts = {"write": round(wrote - began, 3), "bytes": temporary.stat().st_size}
         with temporary.open("rb") as handle:
             handle.seek(STAMP.size)
-            check = ReadBack(saved, form.back(handle))
+            # Intention (BUILD_LOG 2739): read back one tensor at a time against the saved one - the 14:59Z
+            # learn_sounds child died of memory loading a whole second copy here.
+            check = ReadBack(saved, form.back_checked(handle, placed))
+        placed.clear()
         # Intention (Muse-2152, BUILD_LOG 2172): every save says the result of its read-back check in one line.
         check.keep(self.small, final.name)
         said = check.first

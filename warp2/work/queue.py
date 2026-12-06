@@ -648,9 +648,15 @@ class WorkQueue:
     def _finished_since(self, since) -> list:
         """Intention (2026-11-22): the work units whose standing state is DONE and that were finished after `since`, as
         their state facts (with valid_from). Only the facts recorded since then are read - a fact is recorded at or
-        after the time it is valid from - and each is kept when it is still the unit's state."""
+        after the time it is valid from - and each is kept when it is still the unit's state.
+
+        Intention (2026-12-06, BUILD_LOG 2727): NO subject_begins="work:" here. That condition made the KG walk and
+        read the name of every thing beginning "work:" in its book on each call (the live stacks of 08:20 and 08:28
+        UTC were inside names.beginning under this line), and derive_work's offering ran 1,149 s for 6 items. The
+        answer does not need it: `finished` holds only work units, so a DONE state fact of anything else is dropped
+        by the same membership check below."""
         finished = {f["subject"] for f in self._work_states() if f["value"] == DONE}
-        recent = self.store.facts(attr="state", value=DONE, subject_begins="work:", since=since.isoformat())
+        recent = self.store.facts(attr="state", value=DONE, since=since.isoformat())
         newest: dict = {}
         for fact in recent:   # oldest first, so a unit said DONE twice keeps its newest, as current() did
             if fact["subject"] in finished:

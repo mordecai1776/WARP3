@@ -349,6 +349,8 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   projects/behemoth_eye/eye/tests/test_train_pendings_held_pieces_are_built_once.py ^
   projects/behemoth_eye/eye/tests/test_real_sides_are_counted_in_the_room.py ^
   projects/behemoth_eye/eye/tests/test_a_held_pieces_first_read_is_kept_small.py ^
+  projects/behemoth_eye/eye/tests/test_the_read_once_builds_are_counted.py ^
+  warp2/work/tests/test_finished_work_is_found_without_walking_every_work_name.py ^
   projects/behemoth_eye/eye/tests/test_the_turn_holds_every_claimant_to_its_time.py ^
   projects/behemoth_eye/eye/tests/test_a_class_says_where_its_seconds_went.py ^
   projects/behemoth_eye/eye/tests/test_a_class_receipt_keeps_its_own_seconds.py ^
@@ -943,6 +945,7 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/work/side/tests/test_the_notes_panel_is_heard_one_judge_a_turn.py ^
   warp2/work/side/tests/test_a_judge_is_asked_only_what_it_can_read.py ^
   warp2/work/side/tests/test_a_judge_whose_answer_broke_is_asked_one_line.py ^
+  warp2/work/side/tests/test_a_judge_is_asked_within_its_own_room.py ^
   warp2/integrity/tests/test_the_flagged_files_keep_his_header_and_notes.py ^
   warp2/house/tests/test_worded_readings_stay_inside_the_turn_and_the_card.py ^
   warp2/house/held_small/tests/test_weights_read_for_one_answer_stay_held_for_the_next.py ^

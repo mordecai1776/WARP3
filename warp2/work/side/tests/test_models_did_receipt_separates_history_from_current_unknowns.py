@@ -1,7 +1,7 @@
 # WARP3/warp2/work/side/tests/test_models_did_receipt_separates_history_from_current_unknowns.py
-# Pathway: pytest -> eye_from_models.one_turn receipt; no production Eye or training data.
-# Used by: pytest.
-# Uses: eye_from_models.Progress/one_turn with stand-in lessons and book.
+#  Pathway   : pytest -> eye_from_models.one_turn receipt; no production Eye or training data.
+#  Used by   : pytest.
+#  Uses      : eye_from_models.Progress/one_turn with stand-in lessons and book.
 # Description: Build2722 - a historical score must not look like the current batch's before score.
 # User intention: report score, previous score and delta; unmatched baselines stay unknown (hourly worker).
 from types import SimpleNamespace

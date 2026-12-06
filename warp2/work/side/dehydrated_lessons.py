@@ -8,7 +8,7 @@
 #              to); warp2/tags/structure/web_tags.py (the record's dehydrated form as a stream of parts);
 #              warp2/tags/structure/made_of.py (Either - which form is smaller - and Made); warp2/work/side/media_lessons.py (turn_seconds);
 #              warp2/work/side/asked_child.py (put_down_picture_work); warp2/room/mine.py (my_room, _held_by_me);
-#              projects/behemoth_eye/eye/{warp_eye,turn_clock}.py - in the child only.
+#              projects/behemoth_eye/eye/{warp_eye,turn_clock,sides_read_once}.py - in the child only.
 #  Description:
 #    THE WARP'S OWN STEP THAT TEACHES THE EYE THE DEHYDRATED FORM. One segment of the record a turn: its web
 #    tags read BOTH WAYS - whole, and broken into the smaller things they are built from - and the lessons made
@@ -31,6 +31,9 @@
 #    TAUGHT IN CHUNKS THAT FIT THE TURN (BUILD_LOG 2567): a lesson's cost is measured on the turn's first lesson
 #    and every next chunk is what the time and room left hold, so a turn never again holds a whole segment's
 #    pieces at once (seen 2026-12-03: 63 minutes and 17.7 GB on a turn of 436 s).
+#    THE TURN SAYS HOW OFTEN A PIECE WAS BUILT (BUILD_LOG 2725): `read_once` in the receipt - for whole sides, made
+#    rows and first reads, how many were built, handed out again, not kept and let go during the turn
+#    (projects/behemoth_eye/eye/sides_read_once.py's tally), so a lesson's seconds can be read beside its builds.
 #  User intention (Andrew, 2026-12-01 04:37): "Then lets get it in there and working and have the eye training on
 #    the dehydrated form." His standing directive since 2026-11 was the same - train on the dehydrated tags of
 #    all past work. BUILD_LOG 2483.
@@ -166,6 +169,8 @@ def teach_while_the_turn_lasts(warp, picked: list, seconds: float) -> dict:
     import time
     from warp2.room.mine import _held_by_me, my_room
     from warp2.tags.structure import lessons
+    from projects.behemoth_eye.eye.sides_read_once import ReadOnceTally, tally
+    counted = tally()  # Intention (BUILD_LOG 2725): the process's builds before this turn, to say this turn's.
     began = time.monotonic()
     ends = began + float(seconds) if seconds and float(seconds) > 0 else None
     so_far, at = TaughtSoFar(), 0
@@ -185,7 +190,9 @@ def teach_while_the_turn_lasts(warp, picked: list, seconds: float) -> dict:
         after = _held_by_me()
         so_far.add(said, size, time.monotonic() - started, (after - held) if held is not None and after is not None else None)
         at += size
-    return so_far.says(len(picked))
+    said = so_far.says(len(picked))
+    said["read_once"] = ReadOnceTally.since(counted, tally())
+    return said
 
 
 def whole_tags(tag) -> tuple:

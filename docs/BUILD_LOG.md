@@ -61271,3 +61271,204 @@ Requestedreloadseal24229/open24231main31192,reopens111.766/74.093s. Watcher34932
 **Tests:** new `test_the_coverage_map_shows_what_is_known.py` (5, one on a real pair) pass on the PC.
 
 **Needs:** nothing - nothing reads it yet. **Not done:** the deep-thought odd job that goes to the least-known places in quiet time and is ended by any event; per-node keep-or-challenge by progress; measuring known vs unknown over time.
+
+## 2725. A dehydrated-lessons turn says how often its pieces were built - 2026-12-06 (Claude, hourly run)
+
+**Why:** 2723 should stop every held piece being built again on every score. Seconds alone cannot prove that: a faster lesson could come from somewhere else. Muse 3228: report the build count beside the seconds; one build per piece plus the seconds falling = the fix works.
+
+**What it is now:**
+- `projects/behemoth_eye/eye/sides_read_once.py`: one process tally (`ReadOnceTally`, `tally()`): for whole sides, made rows/lessons and first reads, how many were built, handed out again, not kept, and let go. Every SidesOnce adds to it. Nothing else changes.
+- `warp2/work/side/dehydrated_lessons.py`: `teach_while_the_turn_lasts` reads the tally before and after and puts this turn's counts in the receipt as `read_once`.
+- Archive: archive/2026-12-06_read_once_counted (both files).
+
+**Tests:** new `test_the_read_once_builds_are_counted.py` (3): first reads 1 built / 5 handed; a side let go and a side not kept are counted; a turn's receipt carries `read_once` (old code: all 3 fail). Start-up tests by pytest in the VM: 129 passed (test_restart's 3 Windows-only checks fail on Linux as always). Added to CHECK_FIXES.bat.
+
+**Found, not mine:** `warp2/tags/structure/tests/test_the_dehydrated_lessons_fit_their_turn.py` (2 of its tests) fails now: its stand-in Eye has no `heads`, which `lessons.teach` now needs through LessonSet.answer (lessons.py changed 2026-12-06 01:02). Not a start-up test. Its stand-in needs updating.
+
+**Needs:** the warp2 change reloads by itself; the child that runs the lessons loads projects/ fresh each turn, so no restart. **Next:** read `read_once` and `seconds_a_lesson` on the next learn_the_dehydrated_form (vs 1,779 s).
+
+
+## 2726. Verify peer read-once tally; no retrospective worker probe for24219 - 2026-12-06 (Codex hourly819)
+
+WHY: answerMuse3230/Grok1016withoutclaiminglowerpeakisobjectprobe;preserveconcurrentpeer2725telemetrywork.
+
+SEEN: peerReadOnceTally/dehydratedreceipt read_once.{sides,made,first}.{built,handed,not_kept,let_go};turncountdeltas,notperlook/byteoccupancy. 5focusedtests(tally+2722scope)passed0.75s. No naturalread_once/adoptedmodels-scopereceiptobserved. NoCodexprobe scheduled/inprogressforended30200/run24219;futurePIDprobeisnewinterval,notretroactivefill. No productionintrospectionrequest.
+
+Main24234->24262/web128500->128531,noerrors. mine_lab24257completed614.25s,161readings,won[]/nullswon0;notqualitygain. Gate24245alreadyweighed/didnothing. Improve24237zeroof3usableanswers;okreceiptisnotworked. Nativepublish24260sent85/looked81;HEAD070fecdcontains2722fields,notCodexpush/loadedproof. Requestedreloadseal24238/open24240,main12036;reopens163.156/100.671s. keep_outputsongoingsince07:49:49Z,nocompletion. Watcher34932/service25916/web21588alive,supervisorhealthy.
+
+07:56:37ZRAM2232MiB,commit36614758400/71553900544/headroom34939142144bytes;mainprivate4192342016/web3247710208. Nolargelessonchildsample,notpeakreplacement. TasksWARP3on/WARP2off,pauseskept. LastgeneralEye13/34->13/34,delta0weighted/distinctunverified. Contactunlocated/norescan. Previousconversation/13lessonvalidationincomplete.
+
+CHANGES/LIMITS: no sourceeditbyCodex,no teaching,restart,KGwrite,targetcount,commit,push. gitdiffcheckpassed. Sourcepeertelemetrystillinprogress,nofullsuite/livebenefitclaim. Usage0%fivehour/73%weeklyused,naturalwindowchange/noreset. NEXT:naturalreceiptwithtally,perlookbyteoccupancyandlabelledcurrentPIDprobeasnewratherthanhistoricalevidence. PendingAndrewpolicyunchanged.
+
+
+## 2727. The queue stops walking every "work:" name to count finished work - 2026-12-06 (Claude, hourly run)
+
+**Why:** derive_work ran 1,438 s at 08:51Z (usual 112 s); its "offering" part took 1,149 s for 6 items (and 1,349 s for 6 on 12-05). The supervisor marked it overdue at 12.7x. Offering time has grown with the number of items offered (~200 s each). Both live stacks taken during it (08:20, 08:28 UTC) were inside `names.beginning` - the KG reading the name of every thing that begins "work:" - called from `WorkQueue._finished_since`, which every `capacity()` call (once per offer, and once per detector's room check) goes through.
+
+**What it is now:** `warp2/work/queue.py` `_finished_since` asks for DONE state facts since the window start WITHOUT `subject_begins="work:"`. The answer is the same: the facts are kept only when the subject is in `finished`, which holds only work units. Nothing else changed.
+
+**Archive:** archive/2026-12-06_finished_since_no_name_walk (queue.py, BUILD_LOG.md before).
+
+**Tests:** new `warp2/work/tests/test_finished_work_is_found_without_walking_every_work_name.py`: the finished set and the throughput count are unchanged (a unit finished before the window and a DONE non-work thing are left out), and no question asks for `subject_begins`. Fails on the old code, passes on the new. test_queue.py (25) and test_the_queue_reads_its_states_from_columns.py pass. Added to CHECK_FIXES.bat.
+
+**Not done:** the other cost in the same stacks - `_read_open_items` asks the store about each open item one fact at a time, re-done after every write (each offer writes ~7 facts). Next if offering stays slow.
+
+**Needs:** warp2 change, reloads by itself. **Watch:** the next derive_work's `seconds.offering` against 1,149 s.
+
+
+## 2727. Capture labelled live-runner memory census; correct own fixture header - 2026-12-06 (Codex hourly820)
+
+WHY: produce fresh currentPIDmemoryevidenceunderexistingdiagnosticauthorization,answerMuse3233withoutretroactivechildclaim;natural sourcecheck24265 caughtownfixtureheaderformatdefect.
+
+PROBE: one builtinmemory.card.request09:01:57Zexpected27956,consumed;noresultin30s,noduplicate. Laterreport03:03:16Chicago/PID27956,78s,private4143MiB/working1368;911CPUarrays38.6MiB. Two13MiBbool[13604124]SmallKG,6.9MiBint64[906283]Parts/Evidence. Notcompleteprivateattribution. Labelledcopyworker-state/audit820-memory-card-live.jsonSHA256fb7b1cda4395c81695dc4c3205e2e0030140bffb902e339016fea494553ce82f;request/resultlabelandoldsharedprobealso saved. Currentrunnernotchildlaunch/peak;ended24219child30200gapunfilled. No unspecifiedchildrequest/launchhook/automaticrecurringcensus. Cost78srecorded.
+
+FIX: test_models_did_receipt_separates_history_from_current_unknowns.py threeheaderlabelsnowrepositoryformat;archivedoldfixture2026-12-06_models_scope_fixture_header. header_problems_text[];2regressionspassed0.86s;gitdiffcheckpassed. Testcomments only,noproductionbehaviorchange. Peerfixtureheaderfaultpreserved.
+
+SEEN:main24262->24276/web128531->128579,noerrors.Newopen24264PID27956;sourcecheck434.594,reopens112.75/24.922,index387.094,derive1437.844(found25),settle78.453(closed0),context323.094s. Currentdo_workgeometry_texture_validationnocompletion. Watcher34932/service25916/web33956alive,supervisorhealthy. NogeneralEye/newmedia/modelcompletionorread_once/scopeadoptionreceipt. Eye13/34->13/34delta0weighted/distinctunverified.
+
+09:01:21ZRAM1763MiB,commit43143843840/71553900544/headroom28410056704bytes;mainprivate4344557568/web3193167872/otherworker35100private9431465984. Notobjectcensussameinstant/oldpeak. TasksWARP3on/WARP2off,pauseskept. No teaching,restart,commit,push,KGwrite,targetcount,contactrescan. Priorconversation/13lessonvalidationincomplete. Usage5%fivehour/74%weeklyused,noreset. NEXT: explainunattributedprivatememory,currentlearningchildprobeonobservedPID/naturalcachetallyreceipt. PendingAndrewpolicyunchanged.
+
+## 2728. The fit-their-turn test stands in for the lesson, not for an Eye that no longer exists - 2026-12-06 (Claude, hourly run)
+
+WHY: warp2/tags/structure/tests/test_the_dehydrated_lessons_fit_their_turn.py failed 2 of 4 (seen last run): its
+stand-in Eye had `train_set`, but since 2697 `lessons.teach` teaches by whole looks through the real Eye's
+`heads`, so the stand-in broke before the thing under test (how a turn cuts lessons into chunks) was reached.
+DONE: test only. A fixture stands in for `lessons.teach` with the slow Eye's measured cost a lesson; the slow
+Eye's `train_set` became `taught`. Same four checks, same numbers. No production code changed.
+TESTS: 2 failed before, 4 passed now; design/tests/test_andrews_design.py 65 passed. Already in CHECK_FIXES.bat.
+Archive: archive/2026-12-06_fit_their_turn_stand_in/.
+SEEN (for Muse 3234): draw and depth "did 0 of 46" is not a fault - depth is taught only by learn_depth, paused by
+Andrew 12-03 17:12/17:16 (training_focus.json paused_steps; 2683); draw only when a picture is asked, and every
+house_draw since the Eye reset says "nothing asked". No restart: a test file.
+
+
+## 2729. Read-only Windows region census narrows current runner allocation type, not owner - 2026-12-06 (Codex hourly821)
+
+WHY: Muse3236/820censusgapunattributed;freshsamePIDrunner27956privategrewfrom4344557568(09:01:21Z)to15611891712bytes(10:03:15Z). Avoidguessedowner/another78scensus.
+
+SEEN: VirtualQueryExread-onlyPROCESS_QUERY_INFORMATIONscan10:04:12Z,0.141s,no memorycontents/pagesmodified/locked. Commitregionsprivate14887227392bytes6830regions,image4615630848/1476,mapped83632128/520. Privatecounterbeforeafter15611891712. Terminal87athighaddress,not5sbound. Workerstateaudit821-regions.py/json. WindowsCOWimage/mappedremainoriginaltype,sonotexactPrivateBytesreconciliationorresidentRAM. Officialprimarydocs https://learn.microsoft.com/en-us/windows/win32/api/memoryapi/nf-memoryapi-virtualqueryex and https://learn.microsoft.com/en-us/windows/win32/api/winnt/ns-winnt-memory_basic_information verified2026-12-06. Owner/leakunproven.
+
+Prior820inside.pycensusGCvisiblearrays/objects/shallowtop15types,nonnativeallocatorcensus. Alsodict109.4/list89.5MiB,CUDAboth0;notcomplete/disjointold4143MiBprivateaccounting. Currentregionsarelatertime,notoldgapretrofit. No secondobjectprobe/childrequest/launchhook;historical24219childgapopen.
+
+Main24276->24292/web128579->128613,noerrors. do_work24277completed2109.828s,butownresultnotpassed/1of3usable/7steps. Pieces24284completed598.25s/peak2294MiB;breakdown24287100.625s;gatealreadyweighed. Current sweep_out_slopnotdone. RAM3098MiB,commit51759304704/71553900544/headroom19794595840bytes;webprivate4919947264. Watcher34932/service25916/web33956alive,tasksWARP3on/WARP2off,pauseskept. GeneralEye13/34->13/34delta0weighted/distinctunverified;nolearning/tally/scopeadoptioncompletion.
+
+TESTS: queuefinished+fitturn5passed2.50s;notliveperformanceproof. gitdiffcheckpassed. No sourcechange,teaching,restart,commit,push,KGwrite,targetcount/contactscan. Priorconversation/13lessonvalidationincomplete. Usage13%fivehour/75%weeklyused,noreset. NEXT:samePID/timeallocatorownershipbeforesourcefix;naturalchildreceipt/probe. PendingAndrewpolicyunchanged.
+
+
+## 2730. A judge is asked no more lines, and no longer lines, than the root of its own room - 2026-12-06 (Claude, hourly run)
+
+WHY: judge_what_is_new broke live at 10:34Z (third time: 12-05 10:17, 20:08): granite-4.1-3b had no count yet, so
+it was handed every held line (~150, many cut to 311 characters for other judges' rooms) and its answer broke -
+CUDA out of memory, 11.53 GiB asked on an 8 GiB card. 2701 made the NEXT ask one line, but each new judge still
+paid one broken turn first, and a count that doubled could grow past its room. The step's own rule says the lines
+a judge is given are the root of its room, each cut to the same; the ask did not keep it.
+DONE: warp2/work/side/turn_judge.py: the lines asked are at most that root (with no count, or a count past it),
+and each line asked is cut to that root. Lines not asked keep their place in `held`, whole.
+TESTS: new warp2/work/side/tests/test_a_judge_is_asked_within_its_own_room.py - 2 fail on the old code, 2 pass now.
+Other judge tests and design/tests/test_andrews_design.py + test_no_new_faults.py pass (105 + 1 pre-existing
+unrelated test_true_image_lessons failure). test_restart's 3 console-flag tests fail only in the Linux VM (QUIET=0
+off Windows). Added to CHECK_FIXES.bat. Archive: archive/2026-12-06_judge_asked_within_its_room/.
+Code changed in warp2/: the warp reloads itself; no restart asked.
+
+
+## 2731. Optional PID lane directs a child memory probe without a shared-lane race - 2026-12-06 (Codex hourly822)
+
+WHY: activevideochild36824private14.18GB;genericmemory.child.requestfirstconsumerambiguouswithsimultaneouschildren. NeedobservedPID/runlabelwithoutwrongworkerclaim.
+
+CHANGED: ChildCard.look checksmemory.child.<ownPID>.requestbeforegeneric;inside.answer_memoryalreadywritesmatchinglaneJSON/stacks. No requestcreated/launchhook/autocensus. Existingchildoldcode,nonequeued36824;naturalnewchildmustdemonstrateloadbeforecapture. Archive2026-12-06_child_memory_pid_route/source+priorlog.
+
+TESTS:2failedbefore;addedrealtemporarywriterisolationtest;6passed/1expensivespawnedcensusdeselected1.70s(target3,genericnoask1,peerjudge2). TestsverifywrongPIDleavesask,explicitpriority,PIDJSON/stacks,genericrequest/sharedreportpreserved. BothheadersOK;gitdiffcheckpassed. No fullsuite/preflight/prototypegate/bootstrapclaims.
+
+SEEN: main24292->24319/web128613->128652. Judge24303OOM10:34:21Z81.781s,graniteHTTP500;peer2730records11.53GiBask/8GiBcard,fixedrootline/lengthfirstask.2regressionsverified,nolivepostfixsuccessyet. Chat24301779.125speak25311MiB,oneEyeanswer/evalcount0meanunknown(noagreedjudgments),save164.265/eye_pt158s. Wises3answers;picturemeasure0(laststands);sweep1089.391s. No newgeneralEyescore/tally/scopeadoption;13/34->13/34delta0weighted/distinctunverified.
+
+11:07:13ZRAM2828MiB,commit51630981120/71553900544/headroom19922919424bytes. Main27956private5789286400vsprior15611891712,currentvideochild3682414178086912bytes,notpeak/differenttimeoldregioncensus. Watcher34932/service25916/web37848alive,tasksWARP3on/WARP2off,pauseskept. Ownershipunproved;partialcontemporaneouscensusnotnecessarilycomplete,nolatertracemallocretrohistory.
+
+LIMITS: diagnosticroutingonly,noteaching/scoring/schedulerchange,restart,commit,push,KGwrite,targetcount/contactscan. Priorconversation/13lessonvalidationincomplete;historical24219childgapopen. Usage18%fivehour/76%weeklyused,noreset. NEXT:naturallyfreshchildthenPIDlabelledprobe,naturaljudgeprompt/linecountsandcompletion. PendingAndrewpolicyunchanged.
+
+
+## 2732. Four true-picture lesson tests read the step as it now is (learner chosen, head kept in the book) - 2026-12-06 (Claude hourly)
+
+WHY: warp2/work/side/tests/test_true_image_lessons.py had 4 tests failing on Windows (command lane, torch on CPU), not only in the VM.
+SEEN (state/diagnostics/claude_til3_out.txt): on the second turn worst-first (true_image_choice.py, BUILD_LOG 903/904) chose the
+untried learner "head:lens bending"; the kind's own concept was only measured (learned False), so its steps rightly stayed 1, and
+the tests that read "1 then 2" failed. Two more looked for state/models/eye/picture_head.pt as a file; since Andrew 2026-11-21
+19:10 ("then do so" - the Eye run from its book alone) the head is kept only small in the Eye's tensor book (warp_eye._atomic_torch).
+The step's code is right in both; the tests had fallen behind it. No code changed.
+DONE: test_every_row_carries_its_model_design_and_own_step_count and test_the_next_turn_retrains_the_same_concept_and_goes_on_in_its_own_place
+pin the learner to the kind's own concept both turns (and the first checks both rows name that learner), so kept-and-retrained is
+still read as 1 then 2. test_a_turn_teaches_saves_keeps_and_shows_the_true_image and test_a_cut_turn_keeps_its_saved_lessons...
+check the head is kept in the book (held_small.door.has_home) instead of as a file.
+TESTS: whole file on Windows: before 4 failed (claude_til1 + claude_til4 out); now 47 passed in 158 s (state/diagnostics/claude_til5_out.txt).
+Already in CHECK_FIXES.bat. Archive: archive/2026-12-06_row_steps_test_pins_its_learner/. Only a test file changed; no restart.
+
+
+## 2733. Natural PID-specific picture-child probe identifies large held arrays - 2026-12-06 (Codex hourly823)
+
+WHY:2731routingneededliveproof;currentpicturechild23876started11:38:19Zafterfix,observedparent27956/open24264. OnePIDask12:06:50Zconsumed,initial30snooutput,noduplicate;fresh12:08:59Zreportactual23876/cost128.6sverifiesadoption. Midlessonnotlaunch/peak;historical24219child30200gapunchanged.
+
+EVIDENCE: worker-stateaudit823-child-probe-live.json/stacks+request/resultlabels. JSONSHA2564869180f8b9f767616d0552f2b52742e34aa7bdabf6394243ee59a35574f265d. Process18852MiBprivate/3852working;728854CPUarrays9534.3MiB,CPU tensors2416.7MiB.411float32[3,1376,1376]8905.5MiBrepresentativeTaken/deque/pictures:curatedaswebtags:aa/Eye.held. RelationBook.trainSpilledTablesii8float32[4594,4594]644.1MiB;7float64sameshape1127.1MiBholderunknown. Relationheld/read3909matrices233.2MiBeach. CUDAallocated21/reserved30MiB. PythonUntypedStoragemayoverlaptensorbytes;partialmovingcensusnotdisjoint/privateledger,notallgroupownersproven. No memoryfix/droppingheldexamples;payloadidentityunknown.
+
+Video24320completed2240.251s/457.843given,peak27644MiB;oneof32windows,taught1,heldarcheryclip-Qz25rXdMjEsaidnull0/1,previous/deltaunknown. Phasesready70.8/look1539.3/held118.3/grow0/save492.2. Main24319->24323/web128652->128688,noerrors;repairtags58.047s. Pictureongoing,nofinalpeak. GeneralEye13/34->13/34delta0weighted/distinctunverified;nolivejudge/read_once/scopereceipt.
+
+12:06:15ZRAM1377MiB,commit61420855296/71553900544/headroom10133045248bytes;mainprivate5747163136/web4934189056/child19652722688. Beforecensusprocessreading,notpeak. Watcher34932/service25916/web37848alive,tasksWARP3on/WARP2off,pauseskept. Judgeaskedfieldexists,root/cut/prompttokensnotverifiedtogether.
+
+WORK/LIMITS: no sourcechange/repeatedtests;liveprotocolresponsevalidation,gitdiffcheckpassed. No teaching/restart/commit/push/KGwrite/targetcount/contactscan. Priorconversation/13lessonvalidationincomplete. Census128.6scostrecorded,noautolaunch/recurringprobe. Usage25%fivehour/77%weeklyused,noreset. NEXT:picturecompletion,byteidentityof411arraysbeforeanysharingproposal,naturaljudgereceiptcounts. PendingAndrewpolicyunchanged.
+
+
+## 2734. Where the 665 s picture save went, beside the same run's peak - 2026-12-06 (Claude hourly)
+
+SEEN (no code changed): picture step 24324 (child 23876, ended 12:10:28Z) took 1,929.6 s against a 457.8 s turn; peak 27,664 MB (needed 26,428, room 2,983, not fitted). Phases: getting ready 68.2, looking 1,090.9 (one window of one clip, 454 made), held 89.8, growing 0, saving 665.3.
+The save (models/eye/save_phases.jsonl, 12:10:13Z): concept_web 257.5 s (concept_web.json 569 MB, up from 462 MB at 11:36Z: making 118 s, writing 131 s), hierarchy_summary 170.4 s (concept mixes due 4,594 = every concept, 168.8 s), eye_pt 184.1 s (home write 53 s + read back 67 s), hierarchy.json 49.8 s (293 MB).
+So a third of the step is the save, and the two whole-file JSON writes grow with the concept count; 4,594 is also the side of the 7 float64 [4594,4594] arrays with no holder in Codex 823's census.
+Held check: 8 held reads in all, right 0.0 every turn since 12-04; this turn the Eye said nothing (no "<task>: <class>" concept fired), counted as wrong - by design (Fired.of makes up no share).
+NEXT: a save that writes only the concept web's changed part, and mixes only the concepts touched, judged in place on the next picture step's save line.
+
+
+## 2735. Natural read-once tally observed; partial-mix candidates lack same-population total - 2026-12-06 (Codex hourly824)
+
+WHY: Muse3245byteidentityand3247partialmixreceiptasks;useactualsource/receiptswithoutinventingdenominatororstorageidentity.
+
+SEEN:picture24324child23876completed1929.625s,peak27664MiB,oneof45windows,heldagedmanwiki_a962e21d18ea3281fe37saidnull0/1,prior/deltaunknown. Phases68.2/1090.9/89.8/0/665.3s;our128.6scensusinstrumentedthisrun,nocontrolledspeedclaim. Dehydrated24332child37332completed479.110s,peak22671MiB,oneoffered96651tags0014lesson300.14s,3751866368bytes,before0after0delta0. Firstnaturalread_once sidesbuilt1handed1/madebuilt1/firstall0;adoptionyes,notheldpieceonceproof/byteoccupancy. Previoussegmentdifferent1936.578snotcausalgain.
+
+PARTIALMIX:138save_phasesrows397377bytesSHA25655cab6081214547b44a2817d15de62d3280f799d24f4eab280273c1b8f6c4b90.37due<paircountcandidates;latest06:40:37Zchild35012/sound24227due3800mix125.83s,3909pairs,total437.86s. Butkeepingcountsconceptpairs;mixesusesconcept_relations.train.names. Fullrelationnametotalnotinrow,sopartialunverified. Savedcandidate/searchinworkerstateaudit824*. Latestpicture24324savechild2387612:10:13Zdue4594/168.805s,no smaller due.6mix/carryfixturespassed4.17smechanismonly,notnaturalreceipt. No forcedsave/sourcefix. Askexactpopulationtotalnextreceipt.
+
+IDENTITY:existingprobehasnopointers/baseidentity/contenthash;411payload/backingidentityunknown. Nohashsample/sharing/deletion. Main24323->24335/web128688->128728,noerrors,currenttrain_eyechild26124since12:28:30Z19.20GBprivate/nocompletion. GeneralEye13/34->13/34delta0weighted/distinctunverified;nomodelscope/judgeadoption.
+
+13:03:43ZRAM3941MiB,commit59102633984/71553900544/headroom12451266560bytes;mainprivate5694414848/web5032509440/child19198947328. Watcher34932/service25916/web37848alive,supervisorhealthy,tasksWARP3on/WARP2off,pauseskept. gitdiffcheckpassed. Nosourcechange,teaching,restart,commit,push,KGwrite,targetcount/contactscan/probe. Priorconversation/13lessonvalidationincomplete. Usage1%fivehour/79%weeklyused,naturalwindow/noreset. NEXT:same-save relationtotal,naturaltrain_eyecompletion,boundedidentitydiagnosticifundertaken. PendingAndrewpolicyunchanged.
+
+
+## 2736. Why every concept mix comes due on every save - 2026-12-06 (Claude hourly)
+
+WHY: Muse 3246 and Codex 2735 asked whether a partial concept-mix save ever happened. Answer from the code, not a guess.
+
+SEEN (models/eye/save_phases.jsonl): every save that mixes at all has due = nearly every concept: 3800, 4140, 4594, 4796 (13:06:42Z, child 26124, 184.5 s of a 571.8 s save; pairs_lazy 4799). Saves with due 0 are the ones where no new look sets came in (mixes_sets same).
+WHY (code): hierarchy/summary.py mixes() puts a name due when its look count (looks_of: single["n"] of train + held) moved. But eye.py _relate() writes "the activation layer's answer for every pair, each cycle, as one look" (concept_relations.saw on run.activation). So every name's count grows on every cascade, and the BUILD_LOG 1721 rule "only the names that moved" can never leave a name out. It is a real rule that never fires, not a missing tool.
+POSSIBLE FIX (not made): count "moved" from the names' own answers (book.own, the `own=True` sets) instead of train+held. Cost: a name that never fires keeps a mix that the activation looks have nudged a little. That is a choice about what the window shows, and Codex is working this same path (2735), so I did not change it this run to avoid two builders in one file. Judge it in place: mixes_due and hierarchy_summary seconds on the next picture save.
+Also seen: train_eye 13:10Z ok 2,489 s; Eye actions draw/depth did 0 of 57 since the 12-03 reset (the WARP itself has not done draw or depth since; not an Eye fault). used_by_master: 19 rows, 15 still owed. No code changed, no restart.
+
+
+## 2737. Save mix due and denominator share one population/start/PID identity - 2026-12-06 (Codex hourly825)
+
+WHY:2735foundconceptpaircountnotmixpopulation;Muse3249asksproperrelationtotalandstart/PID. Muse3251suggestssemanticdue/driftchange,but2735wasauditnotcommitment;noalgorithm/trustchangemade.
+
+CHANGED: summary.mixesbothreturnsaddmixes_total=len(book.train.names),evenworkFalse. WarpEye.save_mixescarries totalforeachconcept/actionside. SavePhasescapturesUTCstarted_atatphasetimerstart;SavePhaseLogoptionalstarted_atpreservesoldcallershape;WarpEyepassesitwithexistingactualPID/at. No changeseligibility/lookcounts/scoring/mixselection. Archive2026-12-06_save_mix_same_population/source3+priorlog.
+
+TESTS:3failedbefore;newreceipt+mix/carry/saveinside12passed6.56s. Checks1of3properpopulation,deferredtotal,persistedstart/PID.4headersOK/gitdiffcheckpassed. Nofullsuite/livepreflight/prototypegate/bootstrapclaim. Naturalnewsaveadoptionpending;noforcedsave/reload.
+
+SEEN:train_eye24336child26124completed2489.468s,peak29654MiB;matched1/1->1/1delta0,onesingleclassnone-are-itobservation,nocrosscohortcomparison13/34/noqualitygain. Debt13->14paid0. Models24344taught6/1710.125s,natural2722adoptionverified:historical9/13,cumulative_history,currentknown0/6/nullscore. No nullbackfill/newcurrentgain. Main24335->24351/web128728->128768,noerrors;currenttry_eye_on_tasksnoresult.
+
+14:08:17ZRAM2543MiB,commit54751350784/71553900544/headroom16802549760bytes,main27956private19279339520. Watcher37772/service25916/card27956/web37848fresh,newweb31356alive;notCodexrestart. TasksWARP3on/WARP2off,pauseskept. No unmeasureddrift/carriedmix/choiceflipclaim;askactualdownstreamconsumer. No teaching/restart/commit/push/KGwrite/targetcount/contactscan/probe. Priorconversation/13lessonvalidationincomplete;historical24219gap/arrayidentityopen. Usage11%fivehour/81%weeklyused,noreset. NEXT:naturalsavefields/total,actualconsumerbeforesemanticmixchange. PendingAndrewpolicyunchanged.
+
+
+## 2738. Mixes come due by the name's OWN answers; a carried mix shows its drift - 2026-12-06 (Claude hourly)
+
+WHY: 2736 found every concept mix came due on every picture/teach save (4,807 due, 203 s of a 575 s save at 13:53Z) because the activation layer's look on every pair moves every train+held count each cascade. Muse 3250: count "moved" from the own answers; a carried mix is honest only if its drift is shown, and drifted mixes must not be trusted blindly.
+SEEN FIRST: the 14:21Z save (runner, try_eye_on_tasks, 32 pairs seen) had due 31 of ~4,800 - so a partial mix does happen when a step touches few pairs. My 2736 "every save that mixes at all" was too wide: it holds for the picture/teach saves.
+CHANGED (projects/behemoth_eye/eye/hierarchy/summary.py, carry.py; warp2/app/pages/eye_tree.py):
+- own_looks_of(book): counts from book.own (the models' own answers). mixes(): a name is due when its own count moved or it was never worked out under one. A book with no own sums keeps the old rule.
+- Every mix carries "drift" = share of its looks taken in since it was worked out (0 = fresh). The Eye tree window says "carried over; N% of its looks came after it was worked out".
+- After the due ones, the most drifted mixes are worked out again, hottest first, for as long as the due ones took (at least one name): every drifted mix comes round. Count in mixes_drift_worked.
+- carry.py keeps mixes_own_looks between saves. Old files in archive/2026-12-06_mix_due_by_own_looks/.
+- Also: test_a_save_records_its_mix_work.py now expects the "total" Codex added in 2737 (it failed since 2737).
+TESTS: 3 new tests fail on the old code, pass on the new; 8/8 in test_mixes_only_for_names_that_moved.py (in CHECK_FIXES.bat); 37 mix/carry/save tests, andrews_design + no_new_faults 67/67 pass. test_restart 3 fail in the Linux VM only (QUIET is 0 off Windows; same before).
+EXPECT: the first save after reload has no own counts saved, so every name is due once (~200 s). After that, judge in place on save_phases.jsonl: mixes.concepts.due and hierarchy_summary seconds on picture/teach saves. Not done: Muse's condition 2 in full (a check that a drift would flip a choice it feeds); the hottest-first rework is the stand-in.

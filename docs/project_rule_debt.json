@@ -16,7 +16,6 @@
  "projects/adaptive_layers_by_attention/tests/smoke_test.py": 1,
  "projects/adaptive_layers_by_attention/tools/plot_run.py": 4,
  "projects/behemoth_eye/eye/concepts.py": 2,
- "projects/behemoth_eye/eye/growing.py": 2,
  "projects/behemoth_eye/eye/ladder/values.py": 2,
  "projects/behemoth_eye/eye/organic_scale.py": 1,
  "projects/behemoth_eye/eye/painter_training.py": 3,

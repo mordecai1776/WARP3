@@ -34,6 +34,12 @@
 #    ONLY THE NAMES THAT MOVED (2026-11-18, BUILD_LOG 1721): when the sets
 #    move, only names whose own count of looks moved since their mix was
 #    worked out come due — not every name.
+#    BY ITS OWN ANSWERS (2026-12-06, BUILD_LOG 2738): "its own looks" is now
+#    counted from the sets of the models' own answers (book.own), since the
+#    activation layer's look on every pair moved every count every cascade.
+#    A carried mix shows its drift (share of its looks taken in since it was
+#    worked out), and the most drifted are worked out again, hottest first,
+#    for as long as the due ones took (Muse 3250).
 #    KEPT WHEN NOTHING MOVED (2026-11-23, BUILD_LOG 2214): given `kept`
 #    (hierarchy/kept_relations.py), a side's relations are copied from the
 #    last hierarchy.json when their key is the same - 452 MB made again in
@@ -73,8 +79,24 @@ def looks_of(book) -> dict:
     its count — so a count that has not moved since its mix was worked out
     says its own relations have not moved either.
     """
+    return _counts_of((book.train, getattr(book, "held", None)))
+
+
+def own_looks_of(book) -> dict:
+    """How many sets of the models' OWN answers each name was in: {name: count}; None when the book keeps none.
+
+    Intention (BUILD_LOG 2738; 2736: every save had ~4,800 of ~4,800 mixes due, 184-204 s a save): the
+    activation layer's answer for every pair is written as one look each cycle (eye.py _relate), so every
+    name's train+held count moves on every cascade and the 1721 rule never left a name out. A name's own
+    count moves only when its own model answered — that is what "its own looks moved" means.
+    """
+    return _counts_of((getattr(book, "own", None),))
+
+
+def _counts_of(grams) -> dict:
+    """Intention: each name's count of looks summed over the given sets of sums; None when one cannot say."""
     out = {}
-    for gram in (book.train, getattr(book, "held", None)):
+    for gram in grams:
         single = getattr(gram, "single", None) if gram is not None else None
         index = getattr(gram, "index", None) if gram is not None else None
         if single is None or index is None or "n" not in single:
@@ -85,11 +107,19 @@ def looks_of(book) -> dict:
     return out
 
 
+def drift_of(then: float, now: float) -> float:
+    """Intention (Muse 3250: a carried mix shows how far it may have moved): the share of a name's looks taken in
+    since its mix was worked out, 0..1 — a temperature, not a bar."""
+    if then is None or not now or now <= then:
+        return 0.0
+    return round(1.0 - float(then) / float(now), 4)
+
+
 def mixes(book, before: dict = None, clock=time.time, work: bool = True) -> dict:
     """Each name's proven mix, {name: {part: weight}} with how much of the held-back looks it explains, and which names wait their turn.
 
     Returns {"mixes", "mixes_sets", "mixes_left", "mixes_ended",
-    "mixes_looks", "mixes_due", "mixes_seconds"}. Intention
+    "mixes_looks", "mixes_due", "mixes_total", "mixes_seconds"}. Intention
     (Andrew, 2026-11-08: "It says its still not running fix it"; BUILD_LOG
     1445): carried over while the relations are unchanged. When they have
     moved, the names whose own looks moved since their mix was worked out
@@ -107,43 +137,87 @@ def mixes(book, before: dict = None, clock=time.time, work: bool = True) -> dict
     `clock` is how time is read, so a test can say it.
     """
     before = before or {}
+    # Intention (BUILD_LOG 2737): the denominator is this same relation-name population, not concept pairs.
+    # This is receipt metadata only; neither the due rule nor the mix calculations change.
     names = list(book.train.names)
     here = set(names)
     out = {n: v for n, v in (before.get("mixes") or {}).items() if n in here}
     left = [n for n in before.get("mixes_left", []) if n in here]
     counts = looks_of(book)
+    own = own_looks_of(book)
     seen = {n: c for n, c in (before.get("mixes_looks") or {}).items() if n in here}
+    seen_own = {n: c for n, c in (before.get("mixes_own_looks") or {}).items() if n in here}
     due = 0
-    if before.get("mixes_sets", before.get("sets")) != book.sets:
+    moved_sets = before.get("mixes_sets", before.get("sets")) != book.sets
+    if moved_sets:
         waiting = set(left)
-        moved = [n for n in names if n not in waiting
-                 and (counts is None or n not in seen or seen[n] != counts.get(n))]
+        if own is None or counts is None:
+            moved = [n for n in names if n not in waiting
+                     and (counts is None or n not in seen or seen[n] != counts.get(n))]
+        else:
+            # Intention (BUILD_LOG 2738): due when the name's OWN answers moved (or it was never worked out under
+            # an own count); a name only the activation layer's looks touched is carried over with its drift.
+            moved = [n for n in names if n not in waiting
+                     and (n not in seen_own or n not in seen or seen_own[n] != own.get(n, 0.0))]
         due = len(moved)
         left = left + moved
+    out = {n: dict(v) for n, v in out.items()}
     ended = before.get("mixes_ended")
     # Intention (BUILD_LOG 2135; 2026-11-20 06:31 exit_stacks.txt): `work` False when the process is ending - no
     # new mix is worked out, every due name keeps its place for the next process, so the ending write never holds
     # the runner past the watcher's patience (it was still in combined_corr 120 s after the run ended).
     if not left or not work:
+        _mark_drift(out, seen, counts)
         return {"mixes": out, "mixes_sets": book.sets, "mixes_left": left, "mixes_ended": ended,
-                "mixes_looks": seen, "mixes_due": due, "mixes_seconds": 0.0}
+                "mixes_looks": seen, "mixes_own_looks": seen_own, "mixes_due": due, "mixes_drift_worked": 0,
+                "mixes_total": len(names), "mixes_seconds": 0.0}
     started = clock()
     allowance = started - float(ended) if ended else 0.0
     while left:
-        name = left.pop(0)
-        found = book.mix(name)
-        if found:
-            out[name] = {"parts": {p: round(w, 4) for p, w in found["parts"].items()},
-                         "held": round(found["held"], 4)}
-        else:
-            out.pop(name, None)
-        if counts is not None and name in counts:
-            seen[name] = counts[name]
+        _work_out(book, left.pop(0), out, seen, seen_own, counts, own)
         if clock() - started >= allowance:
             break
+    # Intention (Muse 3250 condition 2; BUILD_LOG 2738): the carried mixes that drifted most are worked out again,
+    # hottest first, for as long as the due ones just took (at least one name), so every drifted mix comes round.
+    drifted = 0
+    if moved_sets and not left and own is not None and counts is not None:
+        spent = clock() - started
+        hot = sorted((n for n in out if n in seen and drift_of(seen[n], counts.get(n)) > 0.0),
+                     key=lambda n: -drift_of(seen[n], counts.get(n)))
+        begun = clock()
+        for name in hot:
+            _work_out(book, name, out, seen, seen_own, counts, own)
+            drifted += 1
+            if clock() - begun >= spent or clock() - started >= allowance:
+                break
+    _mark_drift(out, seen, counts)
     finished = clock()
     return {"mixes": out, "mixes_sets": book.sets, "mixes_left": left, "mixes_ended": finished,
-            "mixes_looks": seen, "mixes_due": due, "mixes_seconds": round(finished - started, 3)}
+            "mixes_looks": seen, "mixes_own_looks": seen_own, "mixes_due": due, "mixes_drift_worked": drifted,
+            "mixes_total": len(names), "mixes_seconds": round(finished - started, 3)}
+
+
+def _work_out(book, name, out, seen, seen_own, counts, own) -> None:
+    """Intention: one name's mix worked out now, and the counts it was worked out under kept beside it."""
+    found = book.mix(name)
+    if found:
+        out[name] = {"parts": {p: round(w, 4) for p, w in found["parts"].items()},
+                     "held": round(found["held"], 4)}
+    else:
+        out.pop(name, None)
+    if counts is not None and name in counts:
+        seen[name] = counts[name]
+    if own is not None:
+        seen_own[name] = own.get(name, 0.0)
+
+
+def _mark_drift(out, seen, counts) -> None:
+    """Intention (Muse 3250 condition 1): each mix shows, beside itself, how far it may have drifted since it was
+    worked out (0 = just worked out), so the window and the judge see a carried mix as carried."""
+    if counts is None:
+        return
+    for name, mix in out.items():
+        mix["drift"] = drift_of(seen.get(name), counts.get(name))
 
 
 def side(book, hierarchy, before: dict = None, streamed: bool = False, work: bool = True, kept=None,

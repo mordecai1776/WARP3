@@ -2142,7 +2142,9 @@ class WarpEye:
                             kept=kept_relations)
         del before
         phases.mark("hierarchy_summary")
+        # Intention (BUILD_LOG 2737): due and total name the same relation population in this save's summary.
         self.save_mixes = {name: {"due": int(hierarchy[name].get("mixes_due") or 0),
+                                  "total": hierarchy[name].get("mixes_total"),
                                   "seconds": float(hierarchy[name].get("mixes_seconds") or 0.0)}
                            for name in ("concepts", "actions") if isinstance(hierarchy.get(name), dict)}
         # Intention: nested relations arrive one row at a time and are consumed exactly once.
@@ -2199,7 +2201,7 @@ class WarpEye:
                                                files=self.changed.take_outcomes(),
                                                web={"action": action, "reason": reason},
                                                inside=getattr(self.eye, "save_inside_last", None),
-                                               books=getattr(self, "save_books", None))
+                                               books=getattr(self, "save_books", None), started_at=phases.started_at)
         if unlogged:
             print(f"[WARP3] the save's part seconds were not logged: {unlogged}", file=sys.stderr, flush=True)
         return sorted(self.parts)

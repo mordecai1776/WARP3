@@ -50,7 +50,8 @@ def test_a_written_save_keeps_each_sides_mix_work_and_a_held_save_none(tmp_path)
     warp.save(force=True)
     assert set(warp.save_mixes) == {"concepts", "actions"}
     for got in warp.save_mixes.values():
-        assert set(got) == {"due", "seconds"}
+        # BUILD_LOG 2737 added the population total beside them; 2738 kept the test in step.
+        assert set(got) == {"due", "seconds", "total"}
         assert isinstance(got["due"], int) and got["due"] >= 0
         assert got["seconds"] >= 0.0
     warp.pace.cost, warp.pace.last_end = 40.0, clock.now

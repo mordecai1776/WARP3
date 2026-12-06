@@ -243,9 +243,14 @@ class JudgeTurnsStep(Step):
         # last time, and falls to one line when it read none (BUILD_LOG 2641). The lines not asked
         # keep their place for the next turn.
         can_read = dict(kept.get("can_read") or {})
-        limit = max(1, min(len(others), int(can_read.get(judge) or len(others) or 1)))  # fault: ok one line is the least a judge can be asked
+        # Intention (BUILD_LOG 2730; live 2026-12-06 10:34Z: granite-4.1-3b, with no count yet, was handed all ~150
+        # held lines - more than its room's root, and lines cut for other judges' rooms (up to 311 characters) -
+        # and broke again, CUDA out of memory, 11.53 GiB asked on an 8 GiB card): NO JUDGE IS ASKED MORE LINES THAN
+        # THE ROOT OF ITS OWN ROOM, NOR ANY LINE LONGER THAN THAT ROOT, whatever its count says or when it has none.
+        # The count still searches below that; a line cut shorter here keeps its whole text in `held`.
+        limit = max(1, min(len(others), many, int(can_read.get(judge) or many)))  # fault: ok one line is the least a judge can be asked
         asked, not_asked = others[:limit], others[limit:]
-        prompt = ASKING % "\n".join(f"{at}. {one[3]}" for at, one in enumerate(asked, start=1))
+        prompt = ASKING % "\n".join(f"{at}. {one[3][:many]}" for at, one in enumerate(asked, start=1))
         try:
             said = self.ask(judge, prompt) if asked else ""
         except Exception:  # fault: ok - the step's error still goes on, after its place is kept

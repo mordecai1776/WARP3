@@ -24,6 +24,9 @@ import torch
 
 def parts(a, b, where: str = "") -> str:
     """Intention: "" when the two are the same; otherwise the first place they part and how."""
+    if a is b and (torch.is_tensor(a) or isinstance(a, np.ndarray)):
+        # Intention (BUILD_LOG 2739): one and the same tensor is the same bit for bit - its bytes are not copied twice.
+        return ""
     if type(a) is not type(b):
         return f"{where}: {type(a).__name__} against {type(b).__name__}"
     if torch.is_tensor(a):

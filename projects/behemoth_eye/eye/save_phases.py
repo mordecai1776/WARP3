@@ -16,6 +16,7 @@
 #    BUILD_LOG 2206 (2026-11-23): every written save also adds one line to
 #    save_phases.jsonl beside the Eye (SavePhaseLog), whichever step saved -
 #    train_chat runs seldom, so its receipt alone left the 2201 marks unseen.
+#    BUILD_LOG 2737: callers can attach the save timer's UTC started_at beside the existing writer PID and at.
 #    BUILD_LOG 2422 (2026-11-29; Muse 2706): the same line carries how many
 #    pairs this save wrote and how many pairs this process read back (and of
 #    those, from the tensor book) since its last save (ReadsSinceSave), so
@@ -42,6 +43,8 @@ class SavePhases:
     def __init__(self, clock=time.monotonic) -> None:
         """Intention: the clock starts when the save starts; no part is measured yet."""
         self._clock = clock
+        # Intention (BUILD_LOG 2737): wall-clock identity of this save's start, separate from its final log time.
+        self.started_at = datetime.now(timezone.utc).isoformat()
         self._last = clock()
         self.seconds: dict = {}
 
@@ -89,7 +92,7 @@ class SavePhaseLog:
         self.path = Path(home) / LOG_NAME
 
     def add(self, seconds: dict, mixes=None, carry=None, reads=None, files=None, web=None, inside=None,
-            books=None) -> str:
+            books=None, started_at=None) -> str:
         """Intention (BUILD_LOG 2206; Grok 731 via Muse 2242): one line per written save - when, which process,
         each part's seconds, their total and the mix work - so the slow part shows on every save, whichever step
         saved. Gives "" when written, else why not (the caller says it aloud): the save never fails for its log.
@@ -100,6 +103,8 @@ class SavePhaseLog:
         last save - on the same line, so the two numbers the 2421 mark compares come from one record."""
         line = {"at": datetime.now(timezone.utc).isoformat(), "pid": os.getpid(), "seconds": dict(seconds),
                 "total": round(sum(float(v) for v in seconds.values()), 3), "mixes": dict(mixes or {})}
+        if started_at is not None:
+            line["started_at"] = str(started_at)
         if carry is not None:
             line["carry"] = dict(carry)
         if reads is not None:

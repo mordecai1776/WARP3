@@ -27,6 +27,10 @@
 #    FIRST READS GO FIRST (BUILD_LOG 2723): a measure's first read of a piece (eye/first_read.py: a few KB) is kept
 #    ahead of whole sides (MB to GB): when it does not fit, whole sides kept earlier are let go, oldest first, to
 #    make way. Whole sides can be built again; a first read let go would mean building them again on every score.
+#    THE WORK SAVED IS COUNTED (BUILD_LOG 2725): every SidesOnce in the process adds to one tally - for each kind
+#    (whole sides, made rows/lessons, first reads) how many were built, handed out again, not kept, let go - so a
+#    step's receipt can say whether a piece was built once or again on every score (Muse 3228: the build count is
+#    what proves a faster lesson came from 2723 and not from somewhere else).
 #    COUNTED ALL THE WAY DOWN (BUILD_LOG 2712): bytes_of looked only 4 steps deep, and a real Side keeps its
 #    ladder's and levels' arrays 5-6 steps down, so built sides counted 0 bytes and the room never filled.
 #  User intention (Andrew, 2026-10-02): "one would be enough" (a piece is read once and the reading handed to each
@@ -42,6 +46,41 @@ SHARE = 0.5
 
 # Intention: the open ones, innermost last; empty is the usual way (built every time, as before).
 _OPEN: list = []
+
+
+class ReadOnceTally:
+    """Intention (BUILD_LOG 2725): what every SidesOnce in this process did, by kind - counts only, never reset,
+    so a step reads it before and after and says the difference."""
+
+    KINDS = ("sides", "made", "first")
+    WHATS = ("built", "handed", "not_kept", "let_go")
+
+    def __init__(self) -> None:
+        """Intention: nothing counted yet."""
+        self.counts = {kind: dict.fromkeys(self.WHATS, 0) for kind in self.KINDS}
+
+    def add(self, kind: str, what: str) -> None:
+        """Intention: one more of `what` for `kind`."""
+        self.counts[kind][what] += 1
+
+    def now(self) -> dict:
+        """Intention: a copy of the counts as they stand."""
+        return {kind: dict(each) for kind, each in self.counts.items()}
+
+    @staticmethod
+    def since(before: dict, after: dict) -> dict:
+        """Intention: what was counted between two readings of `now`."""
+        return {kind: {what: after[kind][what] - before.get(kind, {}).get(what, 0) for what in after[kind]}
+                for kind in after}
+
+
+# Intention (BUILD_LOG 2725): the one tally of this process.
+TALLY = ReadOnceTally()
+
+
+def tally() -> dict:
+    """Intention (BUILD_LOG 2725): the process's counts as they stand, for a step to read before and after."""
+    return TALLY.now()
 
 
 class SidesOnce:
@@ -86,6 +125,7 @@ class SidesOnce:
         if held is None or held[0] is not taken:
             held = (taken, build(taken, alongside, prefix))
             self.built += 1
+            TALLY.add("sides", "built")
             size = bytes_of(held[1])
             if self.kept_bytes + size <= self._room():
                 self.kept[key] = held
@@ -93,8 +133,10 @@ class SidesOnce:
                 self.kept_bytes += size
             else:
                 self.not_kept += 1
+                TALLY.add("sides", "not_kept")
         else:
             self.handed += 1
+            TALLY.add("sides", "handed")
         return dict(held[1])
 
     def made(self, taken, kind: str, make):
@@ -105,6 +147,7 @@ class SidesOnce:
         if held is None or held[0] is not taken:
             held = (taken, make(taken))
             self.built += 1
+            TALLY.add("made", "built")
             size = bytes_of(held[1])
             if self.kept_bytes + size <= self._room():
                 self.kept[key] = held
@@ -112,8 +155,10 @@ class SidesOnce:
                 self.kept_bytes += size
             else:
                 self.not_kept += 1
+                TALLY.add("made", "not_kept")
         else:
             self.handed += 1
+            TALLY.add("made", "handed")
         return dict(held[1]) if isinstance(held[1], dict) else held[1]
 
     def first(self, taken, make):
@@ -123,9 +168,11 @@ class SidesOnce:
         held = self.kept.get(key)
         if held is not None and held[0] is taken:
             self.handed += 1
+            TALLY.add("first", "handed")
             return held[1]
         held = (taken, make(taken))
         self.built += 1
+        TALLY.add("first", "built")
         size = bytes_of(held[1])
         self._make_way(size)
         if self.kept_bytes + size <= self._room():
@@ -134,6 +181,7 @@ class SidesOnce:
             self.kept_bytes += size
         else:
             self.not_kept += 1
+            TALLY.add("first", "not_kept")
         return held[1]
 
     def _make_way(self, size: int) -> None:
@@ -144,6 +192,7 @@ class SidesOnce:
                 return
             self.kept.pop(key, None)
             self.kept_bytes -= self.sizes.pop(key, 0)
+            TALLY.add("sides", "let_go")
 
 
 def open_here():

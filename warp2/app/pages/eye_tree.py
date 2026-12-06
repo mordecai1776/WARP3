@@ -356,7 +356,11 @@ class EyeTreeView(Page):
         self.name_ties.set([(short(o), v) for o, v in sorted(mine, key=lambda r: -abs(r[1]))[:BARS]])
         found = (side.get("mixes") or {}).get(name)
         if found:
-            self.mix_note.setText(f"As a mix of others — explains {float(found['held']):.0%} of looks it never learned from:")
+            # Intention (Muse 3250, BUILD_LOG 2738): a carried mix says how far it may have drifted since worked out.
+            drift = float(found.get("drift") or 0.0)
+            carried = f" (carried over; {drift:.0%} of its looks came after it was worked out)" if drift > 0 else ""
+            self.mix_note.setText(f"As a mix of others — explains {float(found['held']):.0%} of looks it never "
+                                  f"learned from{carried}:")
             parts = sorted(found["parts"].items(), key=lambda kv: -abs(kv[1]))[:BARS]
             self.mix_bars.set([(short(p), w) for p, w in parts])
         else:
