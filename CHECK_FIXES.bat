@@ -915,6 +915,8 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/corpus/tests/test_web_block_costs_name_their_turn.py ^
   warp2/corpus/tests/test_the_pack_seconds_are_split.py ^
   warp2/work/tests/test_the_offering_seconds_are_split.py ^
+  warp2/work/tests/test_the_needs_detector_is_timed_by_parts.py ^
+  warp2/work/tests/test_the_kg_catch_up_is_timed_alone.py ^
   warp2/graph_play/tests/test_a_right_answer_is_scored_right_however_its_name_is_marked.py ^
   warp2/house/tests/test_the_house_says_when_it_starts_and_why_it_ends.py ^
   warp2/corpus/tests/test_a_single_row_that_fits_is_useful_progress.py ^
@@ -943,6 +945,8 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/store/tests/test_a_turn_writes_notes_and_then_insight.py ^
   warp2/work/side/tests/test_a_reload_does_not_wait_out_a_round.py ^
   warp2/control/tests/test_a_settled_source_change_is_taken_up.py ^
+  warp2/control/tests/test_a_long_pass_reads_slow.py ^
+  warp2/control/tests/test_a_slow_pass_names_its_steps.py ^
   warp2/work/side/tests/test_the_front_list_shares_its_turns.py ^
   warp2/tags/dehydrated/tests/test_a_form_four_segment_lives_in_its_own_file.py ^
   warp2/app/tests/test_the_window_says_when_it_froze_and_where.py ^

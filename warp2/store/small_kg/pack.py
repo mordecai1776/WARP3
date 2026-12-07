@@ -65,6 +65,27 @@ class PackWriter:
         return where + len(listed) + _TAIL.size
 
 
+def read_trouble(pack, number: int, start: int, length: int, trouble: OSError) -> str:
+    """Intention: when reading a part fails, say which file, which part, where it starts and how long
+    it is, the parts beside it, and what the file is now (size, Windows file attributes), so the
+    failure can be traced to its cause (Grok 1047, Muse 3322/3327: web receipt 129499, OSError 22)."""
+    told = [f"{trouble.strerror or trouble}", f"pack {pack.path}", f"part {number} of {pack.parts}",
+            f"starts at {start}", f"length {length}"]
+    told.append("starts beside it " + str([int(v) for v in pack.starts[max(number - 1, 0):number + 3]]))
+    try:
+        seen = os.fstat(pack._handle.fileno())
+        told.append(f"open file size {seen.st_size}")
+    except (OSError, ValueError) as unseen:
+        told.append(f"open file size unreadable ({unseen!r})")
+    try:
+        named = os.stat(pack.path)
+        told.append(f"file on disk size {named.st_size}, changed {named.st_mtime:.0f}")
+        told.append(f"file attributes {hex(getattr(named, 'st_file_attributes', 0))}")
+    except OSError as unseen:
+        told.append(f"file on disk unreadable ({unseen!r})")
+    return "; ".join(told)
+
+
 class Pack:
     """Intention: a pack file read part by part; each part unfolded only when asked for."""
 
@@ -83,8 +104,13 @@ class Pack:
     def kept(self, number: int) -> bytes:
         """Intention: part `number` as it is kept (not unfolded)."""
         with self._lock:
-            self._handle.seek(int(self.starts[number]))
-            return self._handle.read(int(self.starts[number + 1] - self.starts[number]))
+            start = int(self.starts[number])
+            length = int(self.starts[number + 1] - self.starts[number])
+            try:
+                self._handle.seek(start)
+                return self._handle.read(length)
+            except OSError as trouble:
+                raise OSError(trouble.errno, read_trouble(self, number, start, length, trouble)) from trouble
 
     def values(self, number: int) -> np.ndarray:
         """Intention: part `number`, a column of whole numbers, unfolded (or as unfolded a moment ago)."""

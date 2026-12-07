@@ -337,7 +337,7 @@ def unbuilt_areas(projects, limit: int = 50) -> list:
     return out
 
 
-def unanswered_needs(needs, limit: int = 50, store=None, projects=None) -> list:
+def unanswered_needs(needs, limit: int = 50, store=None, projects=None, parts: dict | None = None) -> list:
     """Questions raised against an intention or knowledge frontier that nobody has looked into.
 
     Intention: Andrew: "it should be allowed to and want to do research that just
@@ -350,37 +350,86 @@ def unanswered_needs(needs, limit: int = 50, store=None, projects=None) -> list:
         return []
     out = []
     store = store or getattr(needs, "store", None)
+    # Intention (2026-12-07, BUILD_LOG 2784, Muse 3324/3325): THE NEEDS DETECTOR IS TIMED BY ITS PARTS when a `parts`
+    # dict is given: open_list (reading the open needs), need_reads (each need's research_status read), boost (the
+    # weak-spot lift), and the counts read / kept / skipped. Measuring only: what is read and returned is unchanged.
+    clock = _NeedClock(parts)
 
     # Intention (2026-11-22): the open needs are read one at a time and the reading stops at the limit (each_open_need),
     # where every open need's facts used to be read first. A stand-in without it gives its list.
     each = getattr(needs, "each_open_need", None)
-    for row in (each() if callable(each) else needs.open_needs()):
+    rows = iter(clock.timed("open_list", lambda: each() if callable(each) else needs.open_needs()))
+    while True:
+        row = clock.timed("open_list", lambda: next(rows, None))
+        if row is None:
+            break
         if len(out) >= limit:
             break
+        clock.count("read")
         about = str(row.get("about") or "")
         # Intention (2026-10-09, fix 5.4, check D6): a question about a need or
         # a finding is a real question — it is what a review raises about the
         # finding under review — and is queued; only internal tickets are not.
         # They were all skipped, so the review waited for research nobody did.
         if about.startswith(("work:", "receipt:")):
+            clock.count("skipped")
             continue
         if store is not None and about:
-            if any(f.get("value") == "generally_proven"
-                   for f in store.current(subject=about, attr="research_status")):
+            if clock.timed("need_reads", lambda: any(f.get("value") == "generally_proven"
+                           for f in store.current(subject=about, attr="research_status"))):
+                clock.count("skipped")
                 continue
         # Intention: A WEAK SPOT'S QUESTION IS LIFTED BY ITS WEAKNESS
         # (warp2/research/weak_spots.py) — 1 for an ordinary question, up to 2
         # for a rule that refuses everything.
         from warp2.research.weak_spots import boost
+        weight = clock.timed("boost", lambda: boost(store, row["need"]))
+        clock.count("kept")
         out.append({
             "id": f"research:{row['need'].split(':', 1)[-1]}",
             "kind": "research",
             "target": row["need"],
             "verification": f"the need is answered or set down: {row['question']}",
             "why": "research to gain knowledge and expand the knowledge graph",
-            "weight": boost(store, row["need"]),
+            "weight": weight,
         })
+    clock.close()
     return out
+
+
+class _NeedClock:
+    """Intention: add up the seconds and counts of unanswered_needs' parts into the caller's dict; with no dict it
+    does nothing but run the part (BUILD_LOG 2784)."""
+
+    PARTS = ("open_list", "need_reads", "boost")
+    COUNTS = ("read", "kept", "skipped")
+
+    def __init__(self, parts):
+        """Intention: start every part at 0 in the given dict, so a part that never ran still reads 0."""
+        self.parts = parts
+        if parts is not None:
+            for name in self.PARTS + self.COUNTS:
+                parts.setdefault(name, 0)
+
+    def timed(self, name, ask):
+        """Intention: run one part and add its seconds under its name."""
+        import time
+        began = time.perf_counter()
+        got = ask()
+        if self.parts is not None:
+            self.parts[name] = self.parts[name] + (time.perf_counter() - began)
+        return got
+
+    def count(self, name):
+        """Intention: add one to a count."""
+        if self.parts is not None:
+            self.parts[name] = self.parts[name] + 1
+
+    def close(self):
+        """Intention: round the seconds for the journal."""
+        if self.parts is not None:
+            for name in self.PARTS:
+                self.parts[name] = round(self.parts[name], 3)
 
 
 def unfinished_writes(gateway, limit: int = 50) -> list:
@@ -628,6 +677,15 @@ def rank_of(queue, item: dict) -> float:
     return round(min(1.0, base * (1.0 + progress(queue, item["kind"]))), 6)
 
 
+def _kg_catch_up(store, timed) -> int:
+    """Intention (BUILD_LOG 2785): the store's KG brought up to the record, timed as "kg_catch_up"; how many record
+    entries it read. A store with no KG of its own (a test's stand-in) is not timed and reads none."""
+    catch_up = getattr(getattr(store, "kg", None), "catch_up", None)
+    if not callable(catch_up):
+        return 0
+    return int(timed("kg_catch_up", catch_up))
+
+
 def derive(store, queue, overgraph=None, receipts=None, gateway=None,
            projects=None, needs=None, proving=None, fleet=None, per_detector: int = 25,
            wanted=None) -> dict:
@@ -670,6 +728,12 @@ def derive(store, queue, overgraph=None, receipts=None, gateway=None,
     from warp2.work.research_lift import lift, rerank, waiting_on
     # Intention (2026-11-22, measured on the PC: a derive_work pass took 41 s while its timed detectors added up to
     # 0.09 s): the reads before the detectors are timed too, so the receipt names where a pass's time goes.
+    # Intention (BUILD_LOG 2785, measured 2026-12-07: research_lift took 7-68 s a pass while the same "state" read a
+    # moment later, in unanswered_needs, took 0.05-1.3 s): the first store read of a pass pays the KG catching up on
+    # everything written since the last pass. It is done here first, on its own clock, with how many record entries
+    # it read - the same catch-up the first read would do anyway - so the receipt says whether research costs the
+    # time or the catching up does.
+    report["kg_catch_up_entries"] = _kg_catch_up(store, timed)
     research_weight = timed("research_lift", lambda: lift(needs))
     # Intention (Andrew, 2026-10-08: "More research turns"): questions the
     # make cycle's jobs are blocked on go first, by how many jobs wait.
@@ -714,7 +778,8 @@ def derive(store, queue, overgraph=None, receipts=None, gateway=None,
     found += [dict(one, weight=research_weight * float(one.get("weight", 1.0))
                    * (1.0 + float(waiting.get(str(one.get("target") or ""), 0)))) for one in
               ask("unanswered_needs", ("research",),
-                  lambda: unanswered_needs(needs, per_detector, store=store, projects=projects))]
+                  lambda: unanswered_needs(needs, per_detector, store=store, projects=projects,
+                                           parts=report.setdefault("unanswered_needs_seconds", {})))]
     found += ask("undescribed_things", ("describe",), lambda: undescribed_things(store, overgraph, per_detector))
     found += ask("unproven_skills", ("practice",),
                  lambda: unproven_skills(store, proving=proving, fleet=fleet, limit=per_detector))

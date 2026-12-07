@@ -17,6 +17,8 @@
 #    away — and needs to see what a person at the machine would see. (Measured
 #    the same day: the cat's practice failed with a MemoryError and nothing
 #    said how full the memory was.)
+#  2026-12-07 (BUILD_LOG 2781): the workload also says the pass in flight and
+#    whether it is far past its own phase's usual length (warp2/control/pass_clock.py).
 # ============================================================================
 """Memory and processes, written down on request."""
 from __future__ import annotations
@@ -90,6 +92,13 @@ def status(state=None) -> dict:
                 workload["overall"] = "overdue"
         except Exception as exc:  # noqa: BLE001 — a reading that fails says so and changes nothing else
             workload["step"] = {"failed": type(exc).__name__}
+        # Intention (BUILD_LOG 2781): the pass in flight beside the step - a pass far past its own phase's usual
+        # length reads "slow" (warp2/control/pass_clock.py). Said only; "overall" is left to the step and the beat.
+        try:
+            from warp2.control.pass_clock import pass_in_flight
+            workload["pass"] = pass_in_flight(Path(state))
+        except Exception as exc:  # noqa: BLE001 - fault: ok a reading that fails says so and changes nothing else
+            workload["pass"] = {"failed": type(exc).__name__}
         # Intention (2026-11-21, "each lane says what step it's in"): every lane's own 'now' file beside it - the
         # web lane (research) included, which the step in flight above does not cover (warp2/record/doing_now.py).
         from warp2.record.doing_now import read_now

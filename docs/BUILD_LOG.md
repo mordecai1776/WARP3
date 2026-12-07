@@ -61970,3 +61970,88 @@ Old file in archive/2026-12-07_reload_quiet_time/. New test warp2/control/tests/
 test pass; preflight list 130 pass, the 3 test_restart console tests fail only on Linux (as before). Added to
 CHECK_FIXES.bat. warp2 changed: the warp reloads at the next gate.
 
+
+## 2781. A pass far past its own phase's usual length reads "slow" (Claude, 2026-12-07)
+
+Seen: on 2026-12-07 a pass ran 12.7 hours while every step in it ran under its usual time, so status said "healthy"
+all along; a step clock cannot see a long pass (2779). Muse 3319 asked for the pass to have its own measured length.
+Measured first: a pass is one phase of the action cycle, and state/work/phase_choices.jsonl already keeps when each
+began (320 passes, Nov 22 - Dec 7). The phases cost very different amounts (median: wiring 10 min, improve 15,
+research 22, work 67, training 2.9 h; one training pass ran 9.1 h), so each phase is timed against its own passes.
+Now: new warp2/control/pass_clock.py. Usual = median of that phase's last 20 passes (it follows the work as it
+shifts); line = usual + 4 x the median distance from it (the same spread multiple a step gets, deadline.py). Read back
+over the record this calls 7-21% of each phase's passes slow - a temperature ("times_usual") with a line, not an alarm.
+A pass chosen before the newest sitting opened is not in flight. status.json's workload says "pass"; supervision.json
+says "pass_slow" when it is past its line. Read only: it ends nothing and restarts nothing.
+At 13:58 UTC: training pass, 0.47x its usual 10,397 s, line 41,466 s - not slow.
+Old files in archive/2026-12-07_pass_length/. New test warp2/control/tests/test_a_long_pass_reads_slow.py (5; fail on
+the old code - there was no pass reading); all control tests 260 pass, the 3 test_restart console tests fail only on
+Linux (as before); Andrew's design test and the no-new-faults test pass; the other preflight tests pass (picture_judge
+not runnable on the VM: no tkinter). Added to CHECK_FIXES.bat. Only warp2/control changed: the watcher hands over to
+its new copy; the runner reloads at the next gate.
+
+
+## 2782. A slow pass names the steps that took its time (Claude, 2026-12-07)
+
+Asked: Muse 3321 (its own view, not Andrew's word) - when a pass reads slow, name its longest steps from the journal,
+top 3 with their times, and if waiting between steps made it slow, say that. Muse 3321 also asked whether the note
+should carry times_usual: it already does (the whole pass reading goes into supervision.json "pass_slow").
+Now: warp2/control/pass_clock.py has a new small class PassSteps. Only when a pass reads slow, its reading also says
+"longest_steps" (the 3 longest steps since the pass began, longest first, each with its seconds; the step running now
+is among them, marked "running"), "in_steps_seconds", and "longest_gap" (the longest stretch with no step). It reads
+the journal's tail and lanes/continuous.now.json (through doing_now.read_now). Read only, as before.
+Live read at 14:57 UTC on the training pass in flight (0.8x usual, not slow, so not shown): longest sweep_out_slop
+918 s (running), train_eye 859 s, judge_the_notes 792 s; 5,593 s inside steps of 8,500; longest gap 392 s.
+Old file in archive/2026-12-07_slow_pass_names_steps/. New test warp2/control/tests/test_a_slow_pass_names_its_steps.py
+(3; 2 fail on the old code). Control tests 263 pass, the 3 test_restart console tests fail only on Linux (as before);
+Andrew's design test and the no-new-faults test pass. Added to CHECK_FIXES.bat. Only warp2/control changed: the
+watcher hands over to its new copy; the runner reloads at the next gate.
+Also: run_tests.py --preflight run in the VM against the live state left a card (locks/card gate.5.2, wanted.5.1,
+pid 5) it could not remove; moved to _to_delete/2026-12-07_vm_preflight_card/. Next runs: do not run --preflight on
+the live state from the VM; run the preflight tests with pytest instead.
+
+
+## 2783. Asked the runner to take up 2780-2782 at the next boundary (Claude, 2026-12-07)
+
+Seen at 17:51 UTC: runner 22408 still on the 12:01 gate; the training pass begun 12:34 UTC is at about 1.8x its usual
+(not past its line). 2780/2781/2782 were tested and have waited since about 15:00 UTC; the quiet-time rule (2780) that
+would take them up on its own is itself one of the waiting changes, so it cannot act yet. Ran Andrew's design test and
+the three new tests with pytest in the VM: 78 pass. Wrote state/locks/reload.flag with the reason (as in 2779).
+No code changed. Next run: check the new open_session and tests.out.txt; if start-up fails, restore the three archives
+named in 2780-2782 and restart.
+
+
+## 2784. The research-needs detector says where its seconds go (Claude, 2026-12-07)
+
+Asked: Muse 3324/3325 (its own view, not Andrew's word) - unanswered_needs is the next cost to measure in derive_work
+(0.1-71 s a pass); time its parts before choosing a fix (batch the reads, or warm a cold store read).
+Now: warp2/work/sources.py unanswered_needs takes an optional `parts` dict; a new small class _NeedClock adds up
+open_list (reading the open needs one at a time), need_reads (each need's research_status read), boost (the weak-spot
+lift) and the counts read / kept / skipped. derive_work passes report["unanswered_needs_seconds"], so the journal shows
+them each pass. Measuring only: the needs read and the items returned are the same (a test checks this).
+Old file in archive/2026-12-07_unanswered_needs_parts/. New test warp2/work/tests/test_the_needs_detector_is_timed_by_parts.py
+(3; all fail on the old code). test_sources + offering split 28 pass; Andrew's design test + the two research tests
+that use the detector 72 pass. Added to CHECK_FIXES.bat. warp2 changed: it goes in with 2780-2782 at the reload the
+flag of 2783 asks for (still waiting: the runner is inside assemble_webs).
+
+
+## 2785. derive_work times the KG's catch-up on its own (Claude, 2026-12-07)
+
+Seen: the reload asked in 2783 took place at 19:26 UTC (runner 36792, start-up tests 142 pass in 4.2 min). The first
+derive_work after it (19:53 UTC, 52.8 s) answered Muse 3324-3326: unanswered_needs 1.3 s, all of it open_list (0 needs
+read, 0 kept) - the needs detector is not the cost. research_lift was 45.5 s. Over the 25 passes before it,
+research_lift was 7-68 s every pass, while the same "state" read a moment later in unanswered_needs took 0.05-1.3 s.
+research_lift is the first store read of each pass, so it pays the KG catching up on everything written since the last
+pass (small_kg catch_up: reopen a rebuilt KG, then read the record lane).
+Now: warp2/work/sources.py derive brings the KG up first, on its own clock: report["seconds"]["kg_catch_up"] and
+report["kg_catch_up_entries"] (how many record entries it read). New small function _kg_catch_up; a store without a
+KG is not timed. Measuring only: the same catch-up the first read did anyway, now named.
+Old file in archive/2026-12-07_kg_catch_up_timed/. New test warp2/work/tests/test_the_kg_catch_up_is_timed_alone.py
+(3; all fail on the old code). Design test + test_sources + offering + needs-detector tests: 94 pass. Added to
+CHECK_FIXES.bat. warp2 changed: the runner reloads at its next gate.
+Also seen: Eye answers draw/depth "did" 0 is not a fault - learn_depth and the array picture lessons are paused by
+Andrew's order (training_focus.json, 2026-12-03 and 2026-12-06) until taught in a real dehydrated form.
+Note: the first version had a shape-default (`int(read) if isinstance(read, int) else 0`) that test_no_new_faults
+caught in the VM before any reload; fixed at the cause (catch_up always returns a count). Design + no-new-faults +
+new test + test_sources: 93 pass. Start-up list in the VM: test_waiting_is_not_progress 2, chat_learning split 1 pass;
+test_restart (Linux-only) and picture_judge (tkinter) not run here, as before.

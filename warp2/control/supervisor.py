@@ -26,6 +26,8 @@
 #  2026-12-04 (BUILD_LOG 2611): a step past its time is weighed by the work its
 #    processes do (warp2/control/work_done.py): slow and working is said and
 #    left; stuck is acted on - the runner is started again, once for that step.
+#  2026-12-07 (BUILD_LOG 2781): a pass far past its own phase's usual length
+#    is said as "pass_slow" (warp2/control/pass_clock.py) - said only.
 # ============================================================================
 """Conservative runner supervision for the restart watcher."""
 from __future__ import annotations
@@ -238,6 +240,15 @@ class RunnerSupervisor:
             if work:
                 row["step_work"] = work
             row["working"] = work.get("verdict") or "as usual"
+            # Intention (BUILD_LOG 2781): a pass far past its own phase's usual length is said too - a step clock
+            # could not see the 12.7-hour pass of 2026-12-07 (warp2/control/pass_clock.py). Said only.
+            try:
+                from warp2.control.pass_clock import pass_in_flight
+                passing = pass_in_flight(files.state)
+                if passing.get("slow"):
+                    row["pass_slow"] = passing
+            except Exception:  # noqa: BLE001 - fault: ok no reading is no verdict; the record is still written
+                pass
         atomic_write_bytes(files.supervision, json.dumps(row, indent=1).encode("utf-8"))
 
 
