@@ -217,4 +217,5 @@ def _webs(state: Path, until) -> dict:
     kept = keep_webs(state, say=lambda _line: None, until=until)
     return {"did": kept.get("did", "kept"), "why": kept.get("why", ""), "rows": kept.get("rows", 0),
             "bytes_now": kept.get("bytes", 0), "db_bytes": kept.get("db_bytes", 0),
-            "seconds": kept.get("seconds", 0.0)}
+            "seconds": kept.get("seconds", 0.0),
+            "this_turn": kept.get("this_turn")}   # Intention (2771): where this turn began and ended, blocks it landed

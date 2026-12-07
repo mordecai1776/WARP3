@@ -143,6 +143,39 @@ class MasterTaught:
         return not checked
 
 
+class FitUntilStill:
+    """Intention (BUILD_LOG 2763; Andrew 2026-12-06 16:24: "you can learn from as little as one example you just
+    overfit faster", 20:58: "what it takes for a single node to learn a concept"): ONE STEP IS NOT A LESSON. A look
+    taught a label's concept one step, and nothing taught it again - so a label had about three steps after 25
+    pictures, while the lab's single nodes need many passes over their examples. After a look, the label's concept is
+    fitted on everything of this lesson kept this turn - its own pieces as "is", the other labels' pieces as "is not" -
+    by the Eye's own weighted block (concept_blocks.fitted_block, 2026-10-03): each piece weighted by how wrong the
+    concept is on it, both sides weighing the same, stepped again while the mean mistake still falls, the
+    concept's subnetwork held still, stopping at the turn's end. No count of steps is set here."""
+
+    @staticmethod
+    def block_of(kept: list, name: str) -> list:
+        """Intention: the kept rows ([(label, rows)]) as a block of (reading, is it) - a reading is what Eye.lesson
+        gives, of which a block uses the rows and how many looks they are."""
+        return [({"inputs": rows, "looks": int(rows.shape[0])}, label == name) for label, rows in kept]
+
+    @classmethod
+    def lesson(cls, eye, task: str, name: str) -> dict | None:
+        """Intention: the label's concept fitted on this lesson's rows kept this turn (divide_out.LessonRows), or
+        None when it has no pair yet or nothing is kept."""
+        import torch
+        from .concept_blocks import fitted_block
+        from .divide_out import LessonRows
+        pair = eye.concepts.pairs.get(name)
+        kept = (getattr(eye, LessonRows.ATTR, None) or {}).get(str(task)) or []
+        if pair is None or not kept:
+            return None
+        device = next(iter(pair.pair.normal.model.parameters())).device
+        rows = [(label, r.to(device=device, dtype=torch.float32)) for label, r in kept]
+        said = fitted_block(eye, name, cls.block_of(rows, name))
+        return {k: said.get(k) for k in ("steps", "right_before", "right_after", "why") if k in said}
+
+
 class LessonLook:
     """Intention: a lesson looked at by the whole Eye with its label on it; an answer read by a quiet look."""
 
@@ -173,9 +206,12 @@ class LessonLook:
             with eye.within(TurnLeft.seconds()):
                 seen = eye.see(taken, person_tags=[] if check else [WholeTag.of(name, taken)])
             taught = {"it": None, "not": []} if check else LabelTaught(eye).teach(taken, name, had, seen, siblings)
+            # Intention (BUILD_LOG 2763): then the label's concept is fitted on the lesson's kept rows until it stops
+            # rising - a look's one step is not a lesson.
+            fitted = None if check else FitUntilStill.lesson(eye, name.rsplit(": ", 1)[0], name)
             master_taught = master.teach(seen, name)
         return {"label": name, "check": check, "new": (not had) and name in eye.concepts.pairs,
-                "made": list(seen.made), "taught": taught, "master_taught": master_taught, "seen": seen}
+                "made": list(seen.made), "taught": taught, "fitted": fitted, "master_taught": master_taught, "seen": seen}
 
     def look_many(self, taken, labels, continuing: bool = False, alongside: dict = None) -> dict:
         """Intention (BUILD_LOG 2707): one piece that is several things at once (an answer the models agreed carries
@@ -207,6 +243,32 @@ class LessonLook:
         with eye.within(TurnLeft.seconds()):
             seen = eye.see(taken, quiet=True)
         return {names[n]: s for n, s in Fired.of(seen, list(names)).items()}
+
+
+class PairsSay:
+    """Intention (BUILD_LOG 2760; Andrew 2026-12-06 16:24: "a steady line of improvement. That is our goal post"): how
+    sure each label's OWN concept pair is that a piece is it - read straight from the pair, not from whether the
+    activation nodes happened to fire it in a quiet look. A quiet look's answer (`LessonLook.answer`) says what the
+    whole Eye does; this says what the label concepts have learned. Both are measures; neither teaches."""
+
+    def __init__(self, warp) -> None:
+        """Intention: the WARP's Eye."""
+        self.warp = warp
+
+    def answer(self, array, modality: str, labels, not_dehydrated: bool = False) -> dict:
+        """Intention: {label: how much more its concept says "is" than "is not" over the piece's looks, -1..1 (the
+        concept's own strength, read to measure only)}; a label with no concept yet is left out (no share is made up
+        for it)."""
+        eye = self.warp.eye
+        taken = self.warp.piece(array, modality, not_dehydrated=not_dehydrated)
+        read = eye.lesson(taken)
+        out = {}
+        for label in labels:
+            concept = eye.concepts.pairs.get(eye.named(label))
+            if concept is None:
+                continue
+            out[str(label)] = float(concept.strength(read["inputs"], aside=False).mean())
+        return out
 
 
 class GivenRow:

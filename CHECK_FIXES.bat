@@ -176,6 +176,7 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   projects/behemoth_eye/eye/ladder/tests/test_a_video_sees_through_the_flower.py ^
   projects/behemoth_eye/eye/held_small/tests/test_the_book_keeps_itself_small.py ^
   projects/behemoth_eye/eye/held_small/tests/test_nothing_let_go_is_lost.py ^
+  projects/behemoth_eye/eye/held_small/tests/test_a_save_reads_back_one_tensor_at_a_time.py ^
   projects/behemoth_eye/eye/held_small/tests/test_a_let_go_keeps_back_in_one_turn.py ^
   projects/behemoth_eye/eye/held_small/tests/test_a_compacted_page_is_let_go_once_all_it_held_is_kept.py ^
   projects/behemoth_eye/eye/held_small/tests/test_a_whole_book_is_made_smaller_in_one_pass.py ^
@@ -318,6 +319,8 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/models/tests/test_generation_failures_remain_issues.py ^
   projects/behemoth_eye/eye/tests/test_a_pair_read_back_is_not_written_again.py ^
   projects/behemoth_eye/eye/tests/test_the_save_line_carries_its_reads.py ^
+  projects/behemoth_eye/eye/tests/test_the_save_line_carries_its_peak_memory.py ^
+  projects/behemoth_eye/eye/tests/test_the_held_pieces_are_kept_apart.py ^
   warp2/models/tests/test_a_chat_ask_keeps_to_its_turn.py ^
   warp2/work/side/tests/test_room_refusal_survives_restart.py ^
   "warp2/work/side/tests/test_every_step_runs.py::test_every_side_step_runs_without_raising[refine_datasets]" ^
@@ -908,6 +911,7 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/equation_book/tests/test_a_lanes_shift_costs_the_same_for_any_lane_count.py ^
   warp2/corpus/tests/test_a_web_picture_cut_part_way_goes_on_from_where_it_stopped.py ^
   warp2/corpus/tests/test_a_web_block_is_cut_to_fit_the_turn.py ^
+  warp2/corpus/tests/test_each_web_block_says_what_it_cost.py ^
   warp2/graph_play/tests/test_a_right_answer_is_scored_right_however_its_name_is_marked.py ^
   warp2/house/tests/test_the_house_says_when_it_starts_and_why_it_ends.py ^
   warp2/corpus/tests/test_a_single_row_that_fits_is_useful_progress.py ^
@@ -945,6 +949,9 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/work/side/tests/test_the_notes_panel_is_heard_one_judge_a_turn.py ^
   warp2/work/side/tests/test_a_judge_is_asked_only_what_it_can_read.py ^
   warp2/work/side/tests/test_a_judge_whose_answer_broke_is_asked_one_line.py ^
+  warp2/work/side/tests/test_a_judge_is_never_again_handed_what_it_broke_on.py ^
+  projects/behemoth_eye/eye/tests/test_standing_rows_are_read_a_row_at_a_time.py ^
+  projects/behemoth_eye/eye/tests/test_web_edges_are_read_a_row_at_a_time.py ^
   warp2/work/side/tests/test_a_judge_is_asked_within_its_own_room.py ^
   warp2/integrity/tests/test_the_flagged_files_keep_his_header_and_notes.py ^
   warp2/house/tests/test_worded_readings_stay_inside_the_turn_and_the_card.py ^
@@ -965,7 +972,13 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/publish/tests/test_a_finished_build_not_yet_sent_puts_the_send_first.py ^
   design/tests/test_every_new_part_has_a_note.py ^
   warp2/work/side/tests/test_what_is_sent_to_github_is_judged.py ^
-  warp2/work/side/tests/test_a_judged_failure_is_acted_on.py
+  warp2/work/side/tests/test_a_judged_failure_is_acted_on.py ^
+  projects/behemoth_eye/eye/made_of/tests/test_a_form_is_called_dehydrated_only_when_it_is_smaller_than_the_raw_data.py ^
+  projects/game_builder/tests/test_a_found_copy_says_why_it_is_kept.py ^
+  projects/behemoth_eye/eye/made_of/tests/test_a_picture_is_kept_smaller_as_its_changes.py
+  projects/behemoth_eye/eye/heads/tests/test_a_picture_comes_in_as_its_changes.py ^
+  projects/behemoth_eye/eye/tests/test_a_label_is_fitted_until_it_stops_rising.py ^
+  projects/behemoth_eye/eye/tests/test_each_label_is_read_from_its_own_concept_pair.py ^
 
 
 

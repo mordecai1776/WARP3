@@ -38,8 +38,6 @@
 #    something computed from the geometry alone is that correction applied one
 #    level up: `express` can never legitimately exceed `contain`, and if it
 #    does, the measurement is wrong rather than the figure being remarkable.
-import sys
-from pathlib import Path
 #
 #    NO TRAINED NETWORK IS INVOLVED ANYWHERE IN THIS FILE. Everything here is a
 #    property of the figure, the stroke, and the frame. Andrew: "bullshit I can

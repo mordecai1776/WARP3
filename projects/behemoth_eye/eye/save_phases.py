@@ -21,6 +21,9 @@
 #    pairs this save wrote and how many pairs this process read back (and of
 #    those, from the tensor book) since its last save (ReadsSinceSave), so
 #    "files written against pairs read" comes from one record.
+#    BUILD_LOG 2741 (Muse 3257): the same line carries the saving process's
+#    peak memory so far and the peak on the log's last line that had one
+#    (SaveMemory), so a before/after of a save change is one line.
 #  User intention (Andrew, 2026-11-11 21:31): "It works in chunks of time and
 #    not in the moment ... even if we need to breake things into smaller
 #    parts" — the save's parts are measured so the slow one can be found.
@@ -84,6 +87,55 @@ class ReadsSinceSave:
         return line
 
 
+class SaveMemory:
+    """The saving process's memory, and the peak the log's last line carried."""
+
+    # Intention (BUILD_LOG 2741): only the log's end is read for the last peak - the log grows every save.
+    TAIL_BYTES = 65536
+
+    @staticmethod
+    def now() -> dict:
+        """Intention (BUILD_LOG 2741; Muse 3257): this process's peak memory so far and its memory now, in MB -
+        on Windows the peak working set, elsewhere the most it ever held. {} when it cannot be read."""
+        try:
+            import psutil
+            info = psutil.Process().memory_info()
+            peak = getattr(info, "peak_wset", None)
+            if peak is None:
+                import resource
+                peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss * 1024
+            return {"process_peak_mb": round(int(peak) / 2**20), "now_mb": round(int(info.rss) / 2**20)}
+        except Exception:  # fault: ok - the save never fails for its log; the line then has no memory
+            return {}
+
+    @classmethod
+    def last_peak(cls, path) -> int | None:
+        """Intention (BUILD_LOG 2741): the peak on the log's last line that carried one, None when none did."""
+        try:
+            with open(path, "rb") as handle:
+                handle.seek(0, os.SEEK_END)
+                handle.seek(max(0, handle.tell() - cls.TAIL_BYTES))
+                tail = handle.read().decode("utf-8", "replace").splitlines()
+        except OSError:  # fault: ok - no log yet (or unreadable): there is no last peak to set beside this one
+            return None
+        for text in reversed(tail):
+            try:
+                peak = json.loads(text).get("memory", {}).get("process_peak_mb")
+            except (ValueError, AttributeError):
+                continue
+            if peak is not None:
+                return int(peak)
+        return None
+
+    @classmethod
+    def line(cls, path) -> dict:
+        """Intention (BUILD_LOG 2741): this save's memory beside the peak the last line carried."""
+        memory = cls.now()
+        if memory:
+            memory["previous_peak_mb"] = cls.last_peak(path)
+        return memory
+
+
 class SavePhaseLog:
     """Every written save's part seconds, one line each, beside the Eye."""
 
@@ -125,6 +177,10 @@ class SavePhaseLog:
         # job's seconds, tensor-book writes and bytes - so the part is not read as one write.
         if books is not None:
             line["books_inside"] = dict(books)
+        # Intention (BUILD_LOG 2741; Muse 3257): the saving process's peak memory beside the last line's peak.
+        memory = SaveMemory.line(self.path)
+        if memory:
+            line["memory"] = memory
         try:
             with open(self.path, "a", encoding="utf-8") as out:
                 out.write(json.dumps(line, ensure_ascii=False) + "\n")

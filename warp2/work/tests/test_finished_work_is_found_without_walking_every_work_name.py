@@ -37,6 +37,7 @@ class _Watched:
         return getattr(self._store, name)
 
 
+# Intention: no question walks every work name and the answer holds.
 def test_no_question_walks_every_work_name_and_the_answer_holds(tmp_path):
     store = Store(tmp_path / "state", run="fin", view_path=tmp_path / "view.sqlite3")
     queue = WorkQueue(store)

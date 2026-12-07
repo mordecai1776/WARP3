@@ -4,7 +4,7 @@
 #  Pathway   : WARP3/projects/behemoth_eye/eye/heads/registry.py
 #  Used by   : eye/eye.py; heads/tests; eye/tests.
 #  Uses      : heads/readers.py, heads/video.py (VideoReader), heads/shapes.py, heads/metadata.py,
-#              heads/web.py; numpy.
+#              heads/web.py, heads/picture_changes_reader.py (PictureChangesReader); numpy.
 #  Description:
 #    The heads the Eye has, by modality, and the one door every piece of data
 #    comes in by. What comes out is the data exactly as it was read (any
@@ -27,6 +27,7 @@ from .metadata import METADATA_SHAPE, Metadata
 from .readers import (ActionsReader, PictureReader, SoundSamplesReader,
                       SoundSpectrumReader, TextReader)
 from .shapes import Shape
+from .picture_changes_reader import PictureChangesReader
 from .web import WebReader
 
 
@@ -67,8 +68,9 @@ class Heads:
         self.refused: set = set()
         # Intention (Andrew, 2026-11-23 10:57; heads/video.py): the video head - pictures through time - is one of them.
         from .video import VideoReader
+        # Intention (BUILD_LOG 2758; Andrew 2026-12-06 17:25): a picture in its dehydrated form - its changes - is a head too.
         for reader in (PictureReader(), TextReader(), ActionsReader(),
-                       SoundSamplesReader(), SoundSpectrumReader(), WebReader(), VideoReader()):
+                       SoundSamplesReader(), SoundSpectrumReader(), WebReader(), VideoReader(), PictureChangesReader()):
             self.add(reader)
 
     def add(self, reader) -> None:

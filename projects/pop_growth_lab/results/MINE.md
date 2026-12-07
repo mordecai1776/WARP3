@@ -6,32 +6,32 @@
 - model.stage_widths = [28, 56, 112] (the mine, 2026-12-03 22:44: nowhere worse on 10 seat-seeds (5 seats), better past the noise on 1)
 - train.weight_decay = 0.0008750812402803671 (the mine, 2026-12-05 17:53: nowhere worse on 14 seat-seeds (7 seats), better past the noise on 1)
 
-The panel: 19 seats - 3 made-up rungs and 16 of the Eye's pairs (703 rows never shown in all; most on one seat 51).
-Readings against this best: the best itself on 38 of 38 seat-seeds; 1556 of candidates (110 candidates begun).
-Smallest step reached: x2.
-The mine's check on itself - settings that cannot matter (18 begun, 6 finished): told from the best in 0, passed as better in 0. Any of either is the noise the measure lets through.
+The panel: 3 seats - 3 made-up rungs and 0 of the Eye's pairs (0 rows never shown in all; most on one seat 0).
+Readings against this best: the best itself on 38 of 6 seat-seeds; 2718 of candidates (235 candidates begun).
+Smallest step reached: x1.414.
+The mine's check on itself - settings that cannot matter (35 begun, 35 finished): told from the best in 0, passed as better in 0. Any of either is the noise the measure lets through.
 
 ## Candidates still standing (not yet lost), the most seats better first
 
 | the change | better on | worse (inside the noise) on | read on |
 |---|---|---|---|
-| data.batch_size: 16 x 0.5 -> 8 | 0 | 0 | 38 |
-| data.batch_size: 16 x 2 -> 32 | 0 | 0 | 38 |
-| data.num_workers: 0 x 2 -> 1 | 0 | 0 | 38 |
-| data.val_split: 0.1 x 0.5 -> 0.05 | 0 | 0 | 38 |
-| data.val_split: 0.1 x 2 -> 0.2 | 0 | 0 | 38 |
-| data.image_size: 32 x 0.5 -> 16 | 0 | 0 | 38 |
-| data.image_size: 32 x 2 -> 64 | 0 | 0 | 23 |
-| data.augment_rotation_deg: 2.9480806174681398 x 0.5 -> 1.4740403087340699 | 0 | 0 | 14 |
-| data.augment_rotation_deg: 2.9480806174681398 x 2 -> 5.8961612349362795 | 0 | 0 | 14 |
-| data.augment_color_jitter: 0.01790125600395509 x 0.5 -> 0.008950628001977545 | 0 | 0 | 14 |
-| data.augment_color_jitter: 0.01790125600395509 x 2 -> 0.03580251200791018 | 0 | 0 | 14 |
-| data.augment_vflip: True -> False | 0 | 0 | 14 |
-| data.augment_cutout_prob: 0.43147889555685853 x 0.5 -> 0.21573944777842927 | 0 | 0 | 14 |
-| data.augment_cutout_prob: 0.43147889555685853 x 2 -> 0.8629577911137171 | 0 | 0 | 14 |
-| data.data_fraction: 0.5690443689615098 x 0.5 -> 0.2845221844807549 | 0 | 0 | 14 |
-| data.data_fraction: 0.5690443689615098 x 2 -> 1.1380887379230196 | 0 | 0 | 14 |
-| data.category_fraction: 0.9952820604325998 x 0.5 -> 0.4976410302162999 | 0 | 0 | 14 |
-| data.category_fraction: 0.9952820604325998 x 2 -> 1.9905641208651996 | 0 | 0 | 14 |
-| model.stage_widths: [28, 56, 112] x 0.5 -> [14, 28, 56] | 0 | 0 | 14 |
-| model.stage_widths: [28, 56, 112] x 2 -> [56, 112, 224] | 0 | 0 | 14 |
+| data.batch_size: 16 x 0.5 -> 8 | 0 | 0 | 6 |
+| data.batch_size: 16 x 2 -> 32 | 0 | 0 | 6 |
+| data.num_workers: 0 x 2 -> 1 | 0 | 0 | 6 |
+| data.val_split: 0.1 x 0.5 -> 0.05 | 0 | 0 | 6 |
+| data.val_split: 0.1 x 2 -> 0.2 | 0 | 0 | 6 |
+| data.image_size: 32 x 0.5 -> 16 | 0 | 0 | 6 |
+| data.image_size: 32 x 2 -> 64 | 0 | 0 | 6 |
+| data.augment_rotation_deg: 2.9480806174681398 x 0.5 -> 1.4740403087340699 | 0 | 0 | 6 |
+| data.augment_rotation_deg: 2.9480806174681398 x 2 -> 5.8961612349362795 | 0 | 0 | 6 |
+| data.augment_color_jitter: 0.01790125600395509 x 0.5 -> 0.008950628001977545 | 0 | 0 | 6 |
+| data.augment_color_jitter: 0.01790125600395509 x 2 -> 0.03580251200791018 | 0 | 0 | 6 |
+| data.augment_vflip: True -> False | 0 | 0 | 6 |
+| data.augment_cutout_prob: 0.43147889555685853 x 0.5 -> 0.21573944777842927 | 0 | 0 | 6 |
+| data.augment_cutout_prob: 0.43147889555685853 x 2 -> 0.8629577911137171 | 0 | 0 | 6 |
+| data.data_fraction: 0.5690443689615098 x 0.5 -> 0.2845221844807549 | 0 | 0 | 6 |
+| data.data_fraction: 0.5690443689615098 x 2 -> 1.1380887379230196 | 0 | 0 | 6 |
+| data.category_fraction: 0.9952820604325998 x 0.5 -> 0.4976410302162999 | 0 | 0 | 6 |
+| data.category_fraction: 0.9952820604325998 x 2 -> 1.9905641208651996 | 0 | 0 | 6 |
+| model.stage_widths: [28, 56, 112] x 0.5 -> [14, 28, 56] | 0 | 0 | 6 |
+| model.stage_widths: [28, 56, 112] x 2 -> [56, 112, 224] | 0 | 0 | 6 |

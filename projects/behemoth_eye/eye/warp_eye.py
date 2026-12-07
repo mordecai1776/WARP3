@@ -1846,11 +1846,15 @@ class WarpEye:
         warp's side of the boundary is now the dehydrated form only, and the Eye's own picture side is measured,
         named, and still to be brought in.
         """
-        if modality != WEB and getattr(self, "dehydrated_only", False):
+        # Intention (BUILD_LOG 2758; Andrew 2026-12-06 17:25): THE DEHYDRATED KINDS - tags, and a picture as its change
+        # form (made_of/picture_changes.py, given as the form's bytes and checked smaller by its head). Nothing else.
+        from .heads.picture_changes_reader import PICTURE_CHANGES
+        dehydrated_kinds = (WEB, PICTURE_CHANGES)
+        if modality not in dehydrated_kinds and getattr(self, "dehydrated_only", False):
             raise ValueError(
                 f"this Eye was started again on the dehydrated form and takes only {WEB!r}: a piece of "
                 f"{modality!r} is refused, kept example or not. Write it against the web-tag book and give it as tags.")
-        if modality != WEB and not not_dehydrated:
+        if modality not in dehydrated_kinds and not not_dehydrated:
             raise ValueError(
                 f"the Eye learns and runs on dehydrated tags: the warp's door takes {WEB!r}, not {modality!r}. "
                 f"Dehydrate it into a formed tag first, or - only when reading back one of the Eye's own kept "
@@ -1859,7 +1863,7 @@ class WarpEye:
         # EyePart.learn and EyePart.read say not_dehydrated for every lesson of every part (eye/door_count.py).
         door = getattr(self, "door", None)   # a stand-in for the door in a test has no count; the Eye's own always has
         if door is not None:
-            door.seen(modality, modality == WEB)
+            door.seen(modality, modality in dehydrated_kinds)
         meta = Metadata(modality, origin=Origin(maker="the WARP", how="derived"))
         if modality == WEB:
             # Intention (Andrew, 2026-11-13: "everything should run from dehydrated forms"; BUILD_LOG 1598c): THE
@@ -1868,6 +1872,9 @@ class WarpEye:
             # tags in the warp comes through here, so this is the one place.
             data, meta = self.eye.heads.readers[WEB].read(words_as_trees.tree_formed(array), meta.origin)
             return self.eye.heads.take(WEB, data, meta)
+        if modality == PICTURE_CHANGES:
+            data, meta = self.eye.heads.readers[PICTURE_CHANGES].read(bytes(array), meta.origin)
+            return self.eye.heads.take(PICTURE_CHANGES, data, meta)
         if modality == RECORDS:
             return self.eye.heads.take(modality, np.asarray(array, dtype=np.float32).reshape(1, -1), meta)
         return self.eye.heads.take(modality, np.asarray(array), meta)

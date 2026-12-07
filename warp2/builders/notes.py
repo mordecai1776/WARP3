@@ -69,6 +69,14 @@ def parts_without_a_note(text: str) -> list:
                   if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and not _noted(node, lines))
 
 
+FOUND_COPIES = "projects/game_builder/found/"
+
+
+def is_found_copy(path) -> bool:
+    """Intention: whether this file is a game copy the warp found and keeps as it was found (fetch_copy.py)."""
+    return FOUND_COPIES in Path(path).as_posix() and "/sources/" not in Path(path).as_posix()
+
+
 def missing_in(path: Path) -> list:
     """Intention: [(kind, line, what)] for one file - its header's missing fields, its parts with no note, or the
     one line saying Python cannot read it."""
@@ -77,7 +85,11 @@ def missing_in(path: Path) -> list:
     text = Path(path).read_text(encoding="utf-8-sig", errors="replace")
     found = [("header", 1, field) for field in header_gaps(text.splitlines())]
     try:
-        found += [("part", line, name) for line, name in parts_without_a_note(text)]
+        # Intention (BUILD_LOG 2758): a game copy the warp found (projects/game_builder/found/, fetch_copy.py) is
+        # another author's code kept as it was found, under its licence - its header says why it is kept and where
+        # it came from, but its own classes and functions are not ours to write notes into.
+        if not is_found_copy(path):
+            found += [("part", line, name) for line, name in parts_without_a_note(text)]
     except (SyntaxError, ValueError) as trouble:
         found.append(("unreadable", int(getattr(trouble, "lineno", 0) or 0), type(trouble).__name__))
     return found

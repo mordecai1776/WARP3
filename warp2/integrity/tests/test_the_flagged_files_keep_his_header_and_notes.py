@@ -27,6 +27,7 @@ FILES = (
 )
 
 
+# Intention: the file keeps his header and notes.
 @pytest.mark.parametrize("rel", FILES)
 def test_the_file_keeps_his_header_and_notes(rel):
     path = ROOT / rel

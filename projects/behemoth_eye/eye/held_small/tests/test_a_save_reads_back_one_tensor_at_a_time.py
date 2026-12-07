@@ -42,11 +42,13 @@ def _pair():
 
 
 def test_keep_only_never_reads_a_whole_second_copy(tmp_path, monkeypatch):
+    """Intention (BUILD_LOG 2739): keep_only checks the read-back one tensor at a time - never the whole pair again."""
     pairs = tmp_path / "pairs"
     pairs.mkdir()
     door = PairDoor(pairs)
 
     def whole(self, kept):
+        """Intention: the whole-copy read-back; calling it fails the test."""
         raise AssertionError("keep_only read a whole second copy of the pair")
 
     monkeypatch.setattr(PairForm, "back", whole)
@@ -57,6 +59,7 @@ def test_keep_only_never_reads_a_whole_second_copy(tmp_path, monkeypatch):
 
 
 def test_what_the_book_holds_exactly_is_the_saved_thing_itself(tmp_path):
+    """Intention (BUILD_LOG 2739): a tensor read back the same stands in as the saved one, with no copy."""
     door = PairDoor(tmp_path)
     form = door._form()
     saved, placed, into = _pair(), [], io.BytesIO()
@@ -69,6 +72,7 @@ def test_what_the_book_holds_exactly_is_the_saved_thing_itself(tmp_path):
 
 
 def test_a_tensor_the_book_does_not_hold_exactly_is_named(tmp_path):
+    """Intention (BUILD_LOG 2739): a tensor that does not read back the same is the one the check names."""
     door = PairDoor(tmp_path)
     form = door._form()
     saved, placed, into = _pair(), [], io.BytesIO()

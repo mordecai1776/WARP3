@@ -1030,3 +1030,24 @@ def test_parts_of_the_eye_not_trained_in_the_dehydrated_form_are_not_trained_fur
     assert step_paused(tmp_path, "learn_depth"), "a step taught from arrays stays paused while the file names it"
     focus.write_text(json.dumps({"paused_steps": []}), encoding="utf-8")
     assert not step_paused(tmp_path, "learn_depth"), "lifted in the file once it is taught in the dehydrated form"
+
+
+def test_a_form_is_dehydrated_only_when_smaller_than_the_raw_data(tmp_path):
+    """Andrew, 2026-12-06 17:09: "Cut out anything that touched to malformed things you created. Then we will work on
+    actually dehydrated forms." Intention: his words kept in the design; the size check holds - data nothing fills
+    (noise) is written larger than itself and is refused before it reaches the Eye, while data that comes back
+    passes. BUILD_LOG 2754 (the cut), 2755 (the check)."""
+    import numpy as np
+    import pytest
+    design = _text(ROOT / "design" / "ANDREW_DESIGN.md")
+    assert "Cut out anything that touched to malformed things you created" in design
+    assert "Then we will work on actually dehydrated forms" in design
+    from projects.behemoth_eye.eye.made_of.size_check import NotSmallerThanRaw
+    from warp2.work.side.web_tag_form import AsWebTags
+    (tmp_path / "models" / "eye").mkdir(parents=True)
+    form = AsWebTags(tmp_path)
+    noise = np.random.default_rng(7).integers(0, 256, size=(3, 32, 32), dtype=np.uint8)
+    with pytest.raises(NotSmallerThanRaw):
+        form.lessons(noise)
+    assert form.lessons(np.full((3, 32, 32), 40, dtype=np.uint8)), "a form smaller than its raw data is taught"
+

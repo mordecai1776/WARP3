@@ -168,12 +168,30 @@ class FoundFolder:
         """Intention: the copy written as found/<slug>.py and its source noted, licence and all."""
         self.home.mkdir(parents=True, exist_ok=True)
         path = self.home / f"{slug}.py"
-        path.write_text(found["text"], encoding="utf-8")
+        path.write_text(self.headed(slug, found) + found["text"], encoding="utf-8")
         write_kept(self.sources / f"{slug}.json",
                    {k: found[k] for k in ("repo", "licence", "author", "url", "file")} | {"fetched": time.time(),
                                                                                           "outcome": "found"},
                    indent=1)
         return path
+
+    @staticmethod
+    def headed(slug: str, found: dict) -> str:
+        """Intention (BUILD_LOG 2758; Andrew 2026-12-04 22:32: "every part on GitHub has a not for reason"): the
+        copy's header in his form - where it came from, its author and licence, and why the warp keeps it - put
+        above the copy's own text, which follows unchanged."""
+        where = f"WARP3/projects/game_builder/found/{slug}.py"
+        return "\n".join([
+            f"# {where}", "#",
+            f"#  Pathway   : {where}",
+            "#  Used by   : projects/game_builder/cards.py (cards_from_copies: the card made from this copy).",
+            "#  Uses      : nothing of the warp - another author's game, kept as it was found.",
+            f"#  Description: an open copy of the game, fetched from {found.get('repo', '')} (file "
+            f"{found.get('file', '')}, author {found.get('author', '')}, licence {found.get('licence', '')}); where it "
+            f"came from is kept in found/sources/{slug}.json. The copy's own text follows unchanged.",
+            "#  User intention (Andrew, 2026-11-08 20:44): games \"should be able to look for new games that it wants",
+            "#    to make, look for files they can find of those games, and try to make those games either as good as",
+            "#    it is seen or better.\"", "#", ""])
 
     def missed(self, slug: str, why: str) -> None:
         """Intention: a game looked for and not found, noted with why and when."""

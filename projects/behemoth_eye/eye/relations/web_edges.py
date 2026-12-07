@@ -12,6 +12,7 @@
 #    number of every two, one tensor index at a time, and held the runner
 #    for more than two minutes after a child (stuck_stacks 2026-11-05
 #    23:50:47, eye.py line 773). Same edges, same numbers, same order.
+#    Each row's drawn twos are read at once (BUILD_LOG 2751).
 #    each_edge_of gives the same edges one at a time, so a save can write
 #    each and let it go (BUILD_LOG 1574; Andrew, 2026-11-11 21:31: "It works
 #    in chunks of time and not in the moment"); edges_of is all of them.
@@ -43,6 +44,10 @@ def each_edge_of(book, side: str, min_weight: float = 0.0):
     Intention: an edge is drawn when its value is at least `min_weight`
     away from 0, or when it stands. Rows are in the same order as the old
     two-loop walk (i, then j > i).
+    Intention (BUILD_LOG 2751): each row's drawn twos are read at once
+    (tolist), not one number at a time - 13.2M edges made concept_web.json's
+    part 168-206 s of every save (save_phases.jsonl 2026-12-06). tolist gives
+    the same Python floats float() of each element gave, so the same edges.
     """
     names = book.train.names
     n = len(names)
@@ -52,25 +57,38 @@ def each_edge_of(book, side: str, min_weight: float = 0.0):
     t = {k: _plain(raw[k]) for k in _KINDS}
     order = _plain(book.order.of())
     where = book.order.index
+    # Intention: each name's place in the order table, -1 where it has none (then the edge has no "order").
+    place = np.array([where[a] if a in where else -1 for a in names], dtype=np.int64)
     drawn = (np.abs(t["value"]) >= min_weight) | t["stands"].astype(bool)
     drawn = np.triu(drawn[:n, :n], k=1)
-    for i, j in zip(*np.nonzero(drawn)):
-        i, j = int(i), int(j)
-        a, b = names[i], names[j]
-        edge = {
-            "source": a,
-            "target": b,
-            "side": side,
-            "value": round(float(t["value"][i, j]), 4),
-            "synonym": round(float(t["synonym"][i, j]), 4),
-            "opposite": round(float(t["opposite"][i, j]), 4),
-            "broader": round(float(t["broader"][i, j]), 4),
-            "shared": round(float(t["shared"][i, j]), 1),
-            "stands": bool(t["stands"][i, j]),
-        }
-        if a in where and b in where:
-            edge["order"] = round(float(order[where[a], where[b]]), 4)
-        yield edge
+    for i in np.flatnonzero(drawn.any(axis=1)):
+        i = int(i)
+        js = np.flatnonzero(drawn[i])
+        a = names[i]
+        cols = {k: t[k][i, js].tolist() for k in _KINDS}
+        pa = int(place[i])
+        if pa >= 0:
+            pbs = place[js]
+            has = (pbs >= 0).tolist()
+            ords = order[pa, np.where(pbs >= 0, pbs, 0)].tolist()
+        else:
+            has = None
+        for at, j in enumerate(js.tolist()):
+            b = names[j]
+            edge = {
+                "source": a,
+                "target": b,
+                "side": side,
+                "value": round(cols["value"][at], 4),
+                "synonym": round(cols["synonym"][at], 4),
+                "opposite": round(cols["opposite"][at], 4),
+                "broader": round(cols["broader"][at], 4),
+                "shared": round(cols["shared"][at], 1),
+                "stands": bool(cols["stands"][at]),
+            }
+            if has is not None and has[at]:
+                edge["order"] = round(float(ords[at]), 4)
+            yield edge
 
 
 def edges_of(book, side: str, min_weight: float = 0.0) -> list:

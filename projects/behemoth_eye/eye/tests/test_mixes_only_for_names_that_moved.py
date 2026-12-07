@@ -73,11 +73,13 @@ class _Book:
         return {"parts": {name: 1.0}, "held": 0.5}
 
 
+# Intention: looks of adds both sets of sums.
 def test_looks_of_adds_both_sets_of_sums():
     book = _Book({"a": 3.0, "b": 1.0}, {"a": 1.0}, 1, _Clock(0.0))
     assert looks_of(book) == {"a": 4.0, "b": 1.0}
 
 
+# Intention: only the names whose looks moved come due.
 def test_only_the_names_whose_looks_moved_come_due():
     clock = _Clock(1000.0)
     book = _Book({"a": 5.0, "b": 2.0, "c": 7.0}, {"a": 1.0}, 9, clock)
@@ -90,6 +92,7 @@ def test_only_the_names_whose_looks_moved_come_due():
     assert found["mixes_looks"]["b"] == 2.0 and found["mixes_seconds"] == 1.0
 
 
+# Intention: a name never worked out under a count is due.
 def test_a_name_never_worked_out_under_a_count_is_due():
     clock = _Clock(1000.0)
     book = _Book({"a": 1.0, "b": 1.0}, {}, 2, clock)
@@ -97,6 +100,7 @@ def test_a_name_never_worked_out_under_a_count_is_due():
     assert book.asked == ["b"] and found["mixes_due"] == 1
 
 
+# Intention: a book that cannot say its counts puts every name due.
 def test_a_book_that_cannot_say_its_counts_puts_every_name_due():
     clock = _Clock(1000.0)
     book = _Book({"a": 1.0, "b": 1.0}, {}, 2, clock)
@@ -114,6 +118,7 @@ class _OwnBook(_Book):
         self.own = _Gram(own)
 
 
+# Intention: own looks of reads the own answers only.
 def test_own_looks_of_reads_the_own_answers_only():
     book = _OwnBook({"a": 9.0}, {"a": 1.0}, {"a": 2.0}, 1, _Clock(0.0))
     assert own_looks_of(book) == {"a": 2.0} and own_looks_of(_Book({"a": 1.0}, {}, 1, _Clock(0.0))) is None
@@ -139,6 +144,7 @@ def test_activation_looks_alone_do_not_put_a_name_due_and_its_drift_is_shown():
     assert before["mixes"]["a"] == {"parts": {}, "held": 0.1}  # the prior write's mixes are not changed in place
 
 
+# Intention: a name never worked out under an own count is due.
 def test_a_name_never_worked_out_under_an_own_count_is_due():
     clock = _Clock(1000.0)
     book = _OwnBook({"a": 2.0, "b": 2.0}, {}, {"a": 1.0, "b": 1.0}, 2, clock)
@@ -147,6 +153,7 @@ def test_a_name_never_worked_out_under_an_own_count_is_due():
     assert book.asked == ["b"] and found["mixes_due"] == 1
 
 
+# Intention: the own counts are carried to the next write.
 def test_the_own_counts_are_carried_to_the_next_write():
     from behemoth_eye.eye.hierarchy import carry
     import inspect

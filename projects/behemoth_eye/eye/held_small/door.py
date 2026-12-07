@@ -316,9 +316,10 @@ def read_home(target):
     return door_of(Path(target).parent / PAIRS_FOLDER).read(target)
 
 
-def keep_beside_only(target, saved) -> None:
-    """Intention (2026-11-21): a pair kept only small (no file); raised if it cannot be."""
-    door_of(Path(target).parent).keep_only(target, saved)
+def keep_beside_only(target, saved) -> dict:
+    """Intention (2026-11-21): a pair kept only small (no file); raised if it cannot be. BUILD_LOG 2743: gives
+    keep_only's stage seconds and bytes, so a save can name the part that was slow."""
+    return door_of(Path(target).parent).keep_only(target, saved)
 
 
 def keep_home_only(target, saved, named=None) -> dict:

@@ -24,9 +24,11 @@ from warp2.work.side.turn_judge import JudgeTurnsStep
 class _Shared:
     """Intention: what the step reads of the runner - the state folder and where a told line goes."""
 
+    # Intention: the runner's state folder and its root, with nothing told yet.
     def __init__(self, state) -> None:
         self.state, self.root, self.loop, self.told = state, state.parent, None, []
 
+    # Intention: a told line, kept so the test can read what the step said.
     def tell(self, said: str, **more) -> None:
         self.told.append(said)
 
@@ -34,16 +36,20 @@ class _Shared:
 class _Judges(JudgeTurnsStep):
     """Intention: two stand-in judges; the first one's answer breaks as the live one did."""
 
+    # Intention: the stand-in starts with nothing told or asked yet.
     def __init__(self, shared) -> None:
         super().__init__(shared)
         self.asked = []
 
+    # Intention: the one stand-in judge's name.
     def names(self) -> list:
         return ["small", "big"]
 
+    # Intention: the stand-in judge's room, small on purpose.
     def room(self, judge: str) -> int:
         return 40000   # fault: ok a stand-in model's prompt room, in characters
 
+    # Intention: the stand-in judge's answer; the prompt it was handed is kept.
     def ask(self, judge: str, prompt: str) -> str:
         self.asked.append((judge, prompt))
         if judge == "big":

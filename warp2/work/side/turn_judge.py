@@ -40,7 +40,8 @@
 #    (warp2/chat_learning/cuts.py) is a line - what was kept, what was left out, the response; the word is kept
 #    beside the cuts and goes on the Eye's record.
 #    How many lines a judge is given is the whole root of the room its prompt has, each line cut to the same;
-#    nothing is set here.
+#    nothing is set here. A judge is never again handed as many lines as its answer broke on: at most half of that
+#    count (BUILD_LOG 2745).
 #  User intention (Andrew, 2026-12-04 00:46): "We simply set these kind of results as failures and tack them on
 #    the models recorded and we will have each model take turns playing the role of judged of this kind of
 #    failures. The pass conditions should be improvement or proof best possible on current machine." "We should
@@ -249,6 +250,15 @@ class JudgeTurnsStep(Step):
         # THE ROOT OF ITS OWN ROOM, NOR ANY LINE LONGER THAN THAT ROOT, whatever its count says or when it has none.
         # The count still searches below that; a line cut shorter here keeps its whole text in `held`.
         limit = max(1, min(len(others), many, int(can_read.get(judge) or many)))  # fault: ok one line is the least a judge can be asked
+        # Intention (BUILD_LOG 2745; live 2026-12-06 18:38Z: qwen2.5-coder-1.5b-instruct, whose room is 32,768
+        # tokens, was handed 306 lines - 19,843 tokens - and broke, CUDA out of memory, 17.60 GiB asked on an 8 GiB
+        # card; granite-4.1-3b and the coder had each broken once already, and the doubling from one line climbs back
+        # to where it broke): A JUDGE IS NEVER AGAIN HANDED AS MANY LINES AS IT BROKE ON. The count it broke on is
+        # kept; its next counts stay at or under half of it, so a second break halves again. Measured per judge,
+        # nothing set here.
+        broke_at = dict(kept.get("broke_at") or {})
+        if int(broke_at.get(judge) or 0) > 0:
+            limit = max(1, min(limit, int(broke_at[judge]) // 2))  # fault: ok one line is the least a judge can be asked
         asked, not_asked = others[:limit], others[limit:]
         prompt = ASKING % "\n".join(f"{at}. {one[3][:many]}" for at, one in enumerate(asked, start=1))
         try:
@@ -260,10 +270,11 @@ class JudgeTurnsStep(Step):
             # same way): A JUDGE WHOSE ANSWER BROKE READ NOTHING. It is asked one line next time (BUILD_LOG 2641's
             # floor), the seat moves on, and every line keeps its place for the next judge.
             can_read[judge] = 1
+            broke_at[judge] = len(asked)
             write_kept(self.place(), {"at": reader.end, "seat": seat + 1, "held": [list(one) for one in waiting],
                                       "models": dict(kept.get("models") or {}), "losses_at": losses_at,
                                       "slow_seen": slow_seen, "can_read": can_read, "sent_at": sent_at,
-                                      "cuts_at": cuts_at})
+                                      "cuts_at": cuts_at, "broke_at": broke_at})
             raise
         verdicts = read_verdicts(said) if asked else {}
         tally = dict(kept.get("models") or {})
@@ -305,7 +316,7 @@ class JudgeTurnsStep(Step):
         held = [list(one) for one in mine + unread + not_asked]
         write_kept(self.place(), {"at": reader.end, "seat": seat + 1, "held": held, "models": tally,
                                   "losses_at": losses_at, "slow_seen": slow_seen, "can_read": can_read,
-                                  "sent_at": sent_at, "cuts_at": cuts_at})
+                                  "sent_at": sent_at, "cuts_at": cuts_at, "broke_at": broke_at})
         if judged:
             self.shared.tell(f"The judge ({judge}): {judged} new turns read - {counts[IMPROVED]} improved, "
                              f"{counts[BEST]} best possible, {counts[FAILED]} failed; {len(held)} held for the next judge")

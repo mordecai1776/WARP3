@@ -4,6 +4,7 @@
 #  Pathway   : WARP3/projects/behemoth_eye/eye/keeping.py
 #  Used by   : eye/eye.py (Eye.save, Eye.load); eye/tests.
 #  Uses      : eye/pair_sizes.py (noted_when_kept - a saved pair's size noted; BUILD_LOG 2452),
+#              eye/held_apart.py (HeldMark - the held-back pieces kept apart, written when changed; BUILD_LOG 2743),
 #              eye/pair_baseline.py (a read-back pair's record of what was written; BUILD_LOG 2421),
 #              eye/eye.py (Eye), eye/activation.py (REST; BUILD_LOG 1690), eye/space_pair.py, eye/concepts.py,
 #              eye/concept_scale.py (the picture scale and each concept's balance),
@@ -232,7 +233,9 @@ def kept(eye, apart: bool = False) -> dict:
         "together": [[a, b, n] for (a, b), n in eye.together.items()],
         "aliases": dict(eye.aliases),
         "taught": dict(eye.taught),
-        "held": {name: [[_piece_kept(t), bool(i)] for t, i in pieces] for name, pieces in eye.held.items()},
+        # Intention (BUILD_LOG 2743): the held-back pieces (70 of the 93 MB of the Eye's own file, 2026-12-06) are
+        # held apart with `apart`, written only when they changed (eye/held_apart.py).
+        "held": {"apart_file": APART["held"]} if apart else _held_kept(eye),
         "retired": sorted(eye.concept_activation.retired),
         "receipts": list(eye.growth.receipts),
         "meta": {s: p.kept() for s, p in eye.meta.pairs.items()},
@@ -414,7 +417,7 @@ def restored(saved: dict, device: str = "", folder=None):
     eye.aliases = dict(saved["aliases"])
     eye.taught = dict(saved["taught"])
     eye.held = {name: deque(((_piece_back(t), bool(i)) for t, i in pieces), maxlen=HELD_PIECES)
-                for name, pieces in saved["held"].items()}
+                for name, pieces in _whole(saved["held"], device, folder).items()}
     eye.concept_activation.retired = set(saved["retired"])
     eye.growth.receipts = list(saved["receipts"])
     for setting, pair in saved["meta"].items():
@@ -916,7 +919,9 @@ APART = {"master": "master.pt",
          "concept_activation": "concept_activation.pt",
          "action_activation": "action_activation.pt",
          # Intention (BUILD_LOG 2253): every pair's own detached activation node, both sides (activation.NodeStore).
-         "activation_nodes": "activation_nodes.pt"}
+         "activation_nodes": "activation_nodes.pt",
+         # Intention (BUILD_LOG 2743): the held-back pieces, written only when they changed (eye/held_apart.py).
+         "held": "held.pt"}
 
 
 def _layer_kept(layer, key: str, apart: bool):
@@ -973,7 +978,28 @@ def _apart(eye) -> dict:
     store = getattr(eye, "activation_nodes", None)
     if store is not None and len(store):
         parts["activation_nodes"] = (store, store.kept)
+    from .held_apart import HeldMark
+    parts["held"] = (HeldMark(eye), lambda: _held_kept(eye))   # BUILD_LOG 2743
     return parts
+
+
+def _held_kept(eye) -> dict:
+    """Intention (BUILD_LOG 2743): the held-back pieces as plain data - inline in an Eye kept whole, or in their own
+    small form beside the Eye's own file."""
+    return {name: [[_piece_kept(t), bool(i)] for t, i in pieces] for name, pieces in eye.held.items()}
+
+
+def _held_baseline(eye, saved: dict, folder) -> None:
+    """Intention (BUILD_LOG 2743): an Eye whose held pieces were read from their own small form takes them as already
+    written - so a picture child's one save does not write 70 MB that did not change. Its stamp is taken too, so a
+    held file another process writes afterwards is still written again by this one's next save."""
+    if not (isinstance(saved.get("held"), dict) and "apart_file" in saved["held"]):
+        return
+    from .held_apart import HeldMark
+    eye.written["held"] = _fingerprint(HeldMark(eye))
+    stamps = getattr(eye, "written_stamps", {})
+    stamps["held"] = stamp_beside(Path(folder) / APART["held"])
+    eye.written_stamps = stamps
 
 
 # Intention (the dehydration rule: an original is never deleted unverified):
@@ -1068,15 +1094,18 @@ def save(eye, path) -> None:
     # an unchanged fingerprint skipped the write and this process's eye.pt (with its new concepts) went beside the
     # other process's activation layer (without them): 55 concepts in the book the layer could not teach.
     on_disk = getattr(eye, "written_stamps", {})
+    apart_parts: dict = {}
     for key, (pair, as_data) in _apart(eye).items():
         target = folder / APART[key]
         now = _fingerprint(pair)
         inside.count("apart_seen")
         if written.get(key) != now or not kept_beside(target) or on_disk.get(key) != stamp_beside(target):
-            keep_beside_only(target, as_data())  # Intention (2026-11-21): the master and activation layers kept only small.
+            parts = keep_beside_only(target, as_data())  # Intention (2026-11-21): the master and activation layers kept only small.
             written[key] = now
             on_disk[key] = stamp_beside(target)
             inside.count("apart_written")
+            if isinstance(parts, dict):
+                apart_parts[key] = dict(parts)   # Intention (BUILD_LOG 2743; Muse 3262): each part's own write and read-back
     eye.written_stamps = on_disk
     inside.mark("apart")
     named = {pair_file(n) for n in eye.concepts.pairs} | set(APART.values())
@@ -1108,6 +1137,9 @@ def save(eye, path) -> None:
     # the small form's bytes - on the same line, so the dominant stage is split before any change is picked.
     if isinstance(home, dict):
         eye.save_inside_last["home_parts"] = dict(home)
+    # Intention (BUILD_LOG 2743; Muse 3262: "a slow part can be named instead of a slow save"): each part held apart
+    # that this save wrote, with its own write and read-back seconds and bytes.
+    eye.save_inside_last["apart_parts"] = apart_parts
 
 
 def save_pairs(eye, path, names) -> list:
@@ -1150,6 +1182,7 @@ def load(path, device: str = ""):
     # pairs remain untouched and need no restore merely to establish a hash.
     # Intention (BUILD_LOG 2421): a lazy pair takes its baseline when it is read back (_lazy.load, pair_baseline.py).
     eye.written = {n: None for n in eye.concepts.pairs}
+    _held_baseline(eye, saved, path.parent / PAIRS)   # BUILD_LOG 2743
     rejoin_unnamed(eye, path.parent)
     return eye
 

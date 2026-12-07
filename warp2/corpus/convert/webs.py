@@ -42,6 +42,15 @@
 #    fits, the picture stops and goes on next turn - so a block is never lost
 #    to the turn's end (Muse 2738). Blocks then differ in size from one run
 #    to the next; the picture is the same rows either way.
+#    (BUILD_LOG 2771) Each block that lands also writes one line of what it
+#    cost (blocks.jsonl in the making folder, kept with the picture): its
+#    rows, the key it began after and the key it ended on, the seconds to
+#    read its rows, to number and pack them (the columns' rule search is in
+#    this part), to check them back and to write them, the seconds left to
+#    the turn's end when it began (none when the turn has no end), and
+#    whether memory or the time left sized it. A turn's answer names the key
+#    it began from and the key it ended on, so going on can be told apart
+#    from doing the same rows again (Codex 838/839, Muse 3299/3302).
 #  User intention (Andrew, 2026-11-14 11:16): "lets make sure the connection
 #    web that should be over it is dehydrated like it is and that it will be
 #    there and working when we get the new kg into the warp." BUILD_LOG 1638c.
@@ -68,6 +77,7 @@ PROGRESS = "progress.json"        # Intention (2440): where a picture under way 
 WORDS_SO_FAR = "words-so-far.jsonl"   # Intention (2440): the words numbered so far, one text a line, in number order
 ROOM = 1.5        # Intention (2441): half again the slowest time a row took, so a guessed block still fits
 FEWEST_ROWS = 1   # fault: ok a database row is indivisible; any whole row that fits is useful progress
+BLOCKS = "blocks.jsonl"   # Intention (2771): what each block cost, one line a block, kept with the picture
 ROWID = "rowid"   # Intention: the column name a table's own row number is kept under, when it has no column for it
 
 
@@ -216,11 +226,13 @@ def _rows_that_fit(until, progress: dict, table: str):
     return many if many >= FEWEST_ROWS else 0
 
 
-def _pages(con, table: str, names: list, rowid: bool, keys: list, at=None, fit=None):
+def _pages(con, table: str, names: list, rowid: bool, keys: list, at=None, fit=None, note=None):
     """Intention: the table's rows, a block at a time in key order, each block as many rows as half the free
     memory holds now (measured on the first row) - from after the key `at` when a picture goes on (2440). With
     `fit` (2441), a callable giving the rows the turn's time left holds, a block is no bigger than that, and None
-    is yielded (then nothing more) when `fit` says no block fits."""
+    is yielded (then nothing more) when `fit` says no block fits. With `note` (2771), a dict, each block also leaves
+    there the rows memory allowed, the rows the time left allowed (None: no turn end or no rate yet) and the
+    seconds its rows took to read."""
     shown = ", ".join(("rowid" if name == ROWID and rowid else f'"{name}"') for name in names)
     ordered = ["rowid" if key == ROWID else f'"{key}"' for key in keys]
     order = ", ".join(ordered)
@@ -230,20 +242,35 @@ def _pages(con, table: str, names: list, rowid: bool, keys: list, at=None, fit=N
         return
     per_row = _bytes_a_row(first, len(names))
     while True:
-        many = max(1, free_bytes() // 2 // per_row)
+        by_memory = max(1, free_bytes() // 2 // per_row)
+        many = by_memory
         fits = fit() if fit is not None else None
         if fits == 0:
             yield None
             return
         if fits is not None:
             many = min(many, fits)
+        reading = _seconds()
         rows = (con.execute(f'SELECT {shown} FROM "{table}" ORDER BY {order} LIMIT ?', (many,)) if at is None else
                 con.execute(f'SELECT {shown} FROM "{table}" WHERE {after} ORDER BY {order} LIMIT ?',
                             (*at, many))).fetchall()
         if not rows:
             return
+        if note is not None:
+            note.update(memory_rows=by_memory, time_rows=fits, read_seconds=round(_seconds() - reading, 3))
         yield rows
         at = _key_of(rows, names, keys)
+
+
+def _note_block(making: Path, line: dict) -> None:
+    """Intention (2771): one line of what a block cost, added to the picture's blocks.jsonl after the block lands."""
+    with open(making / BLOCKS, "a", encoding="utf-8") as out:
+        out.write(json.dumps(line, sort_keys=True) + "\n")
+
+
+def _left(until):
+    """Intention (2771): the seconds left to the turn's end now - None when the turn has no end."""
+    return None if until is None else round(until - time.monotonic(), 1)
 
 
 def block_of(table: str, names: list, rows: list, words: Words) -> tuple:
@@ -319,6 +346,8 @@ def keep_webs(state, say=print, until=None) -> dict:
         _landed(making, progress, words)
     began = time.time() - float(progress.get("seconds") or 0.0)
     stopped = False
+    turn = {"from": {"table": progress.get("table"), "key": progress.get("key")}, "blocks": 0,
+            "left_at_start_seconds": _left(until)}   # Intention (2771): where this turn began, to tell going on from again
     con = sqlite3.connect(f"file:{copy.as_posix()}?mode=ro", uri=True)
     try:
         for table, names, rowid, keys in _tables(con):
@@ -328,19 +357,26 @@ def keep_webs(state, say=print, until=None) -> dict:
                 done["tables"][table] = {"names": names, "rowid": rowid, "blocks": [], "rows": 0, "bytes": 0}
                 progress["table"], progress["key"] = table, None
             entry = done["tables"][table]
+            note = {}
             pages = _pages(con, table, names, rowid, keys, progress["key"],
-                           fit=lambda table=table: _rows_that_fit(until, progress, table))
+                           fit=lambda table=table: _rows_that_fit(until, progress, table), note=note)
             while True:
+                left, after = _left(until), progress["key"]
+                rate = (progress.get("row_seconds") or {}).get(table)
                 started = _seconds()
                 rows = next(pages, ())
                 if not rows:
                     stopped = rows is None
                     break
+                packing = _seconds()
                 raw, values = block_of(table, names, rows, words)
+                checking = _seconds()
                 if not _same(raw, values, [None] + words.texts):
                     raise ValueError(f"webs: a block of {table} did not read back the same")
                 name = f"{table}-{len(entry['blocks']) + 1:04d}.bin"
+                writing = _seconds()
                 atomic_write_bytes(making / name, raw)
+                wrote = _seconds()
                 entry["blocks"].append(name)
                 entry["rows"] += len(rows)
                 entry["bytes"] += len(raw)
@@ -351,6 +387,18 @@ def keep_webs(state, say=print, until=None) -> dict:
                 progress["key"] = _key_of(rows, names, keys)
                 progress["seconds"] = round(time.time() - began, 1)
                 _landed(making, progress, words)
+                time_rows = note.get("time_rows")
+                _note_block(making, {"at": time.strftime("%Y-%m-%d %H:%M:%S"), "table": table, "block": name,
+                                     "rows": len(rows), "bytes": len(raw), "after_key": after,
+                                     "to_key": progress["key"], "read_seconds": note.get("read_seconds"),
+                                     "pack_seconds": round(checking - packing, 3),
+                                     "check_seconds": round(writing - checking, 3),
+                                     "write_seconds": round(wrote - writing, 3),
+                                     "left_seconds": left, "row_seconds_guessed": rate,
+                                     "memory_rows": note.get("memory_rows"), "time_rows": time_rows,
+                                     "sized_by": "time" if time_rows is not None and time_rows < note.get(
+                                         "memory_rows", 0) else "memory"})
+                turn["blocks"] += 1
                 say(f"webs: {name} - {len(rows):,} rows in {len(raw):,} bytes, every value read back the same")
             if stopped:
                 break
@@ -367,7 +415,8 @@ def keep_webs(state, say=print, until=None) -> dict:
         return {"did": "stopped part way", "why": "the turn ended - it goes on from here next turn",
                 "table": progress["table"], "tables_done": len(progress["finished"]),
                 "rows": sum(entry["rows"] for entry in done["tables"].values()), "db_bytes": done["db_bytes"],
-                "seconds": progress["seconds"]}
+                "seconds": progress["seconds"],
+                "this_turn": {**turn, "to": {"table": progress["table"], "key": progress["key"]}}}
     copy.unlink()  # Intention: the working copy this picture made for itself - not a thing the warp keeps
     raw = pack_block({}, words.texts, {"words_of": "the connection web"})
     if Columns(raw).words() != words.texts:
@@ -387,7 +436,9 @@ def keep_webs(state, say=print, until=None) -> dict:
     os.replace(making, now)
     say(f"webs: {done['rows']:,} rows of {len(done['tables'])} tables and {len(words.texts):,} words - "
         f"{done['db_bytes']:,} bytes as a database, {done['bytes']:,} in corpus form ({done['seconds']} s)")
-    return {key: value for key, value in done.items() if key != "schema"}
+    said = {key: value for key, value in done.items() if key != "schema"}
+    said["this_turn"] = {**turn, "to": "whole"}   # Intention (2771): the turn that finished the picture
+    return said
 
 
 def give_back(state, target=None, say=print) -> Path:

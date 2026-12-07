@@ -66,9 +66,16 @@ def each_standing(book):
     table = book.table()
     names = book.train.names
     for i in range(len(names)):
-        for offset in table["stands"][i, i + 1:].nonzero().flatten().tolist():
-            j = i + 1 + offset
-            yield [names[i], names[j], round(float(table["value"][i, j]), 4), round(float(table["shared"][i, j]), 1)]
+        # Intention (BUILD_LOG 2749): a row's standing twos read out of the two tables at once, not one tensor
+        # element at a time - 13.2M twos took 143 s of each save that way (save_phases.jsonl 2026-12-06 20:40Z).
+        # Same rows, same numbers (tolist gives what float() of each element gave), same order.
+        js = table["stands"][i, i + 1:].nonzero().flatten() + (i + 1)
+        if not len(js):
+            continue
+        values = table["value"][i, js].tolist()
+        shared = table["shared"][i, js].tolist()
+        for j, value, share in zip(js.tolist(), values, shared):
+            yield [names[i], names[j], round(float(value), 4), round(float(share), 1)]
 
 
 def looks_of(book) -> dict:

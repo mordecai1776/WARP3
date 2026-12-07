@@ -70,7 +70,8 @@ def test_only_an_open_licence_is_read_and_the_source_is_kept(tmp_path):
     said = FetchCopies(state, found, Asker(net)).one()
     assert said["looked"] == "Q*bert" and "MIT" in said["said"]
     assert not any("a/closed" in url for url in net.asked)  # a repository with no licence is never read
-    assert (found / "q_bert.py").read_text(encoding="utf-8") == GAME
+    # Intention (BUILD_LOG 2758): the copy's own text is kept unchanged, below the header saying why it is kept.
+    assert (found / "q_bert.py").read_text(encoding="utf-8").endswith(GAME)
     note = json.loads((found / "sources" / "q_bert.json").read_text(encoding="utf-8"))
     assert note["licence"] == "MIT" and note["author"] == "b" and note["repo"] == "https://github.com/b/qbert"
     shelf = CardShelf(state)

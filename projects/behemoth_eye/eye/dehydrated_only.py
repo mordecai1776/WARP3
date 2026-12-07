@@ -3,7 +3,7 @@
 # ============================================================================
 #  Pathway   : WARP3/projects/behemoth_eye/eye/dehydrated_only.py
 #  Used by   : eye/warp_eye.py (WarpEye - when it opens); eye/tests/test_an_eye_started_again_takes_only_tags.py.
-#  Uses      : eye/heads (WEB, Heads.refused); (stdlib) pathlib.
+#  Uses      : eye/heads (WEB, Heads.refused), eye/heads/picture_changes_reader.py (PICTURE_CHANGES); (stdlib) pathlib.
 #  Description:
 #    AN EYE THAT TAKES THE DEHYDRATED FORM ONLY. An Eye's folder that carries the mark `dehydrated_only.json`
 #    (written when the warp starts its Eye again, warp2/control/eye_reset.py) is an Eye taught from nothing on
@@ -36,5 +36,7 @@ def hold(home, heads) -> bool:
     if not marked(home):
         return False
     from .heads import WEB
-    heads.refused = {kind for kind in heads.readers if kind not in (WEB, ITS_OWN)}
+    from .heads.picture_changes_reader import PICTURE_CHANGES
+    # Intention (BUILD_LOG 2758): a picture's dehydrated form (its changes, checked smaller) is taken too.
+    heads.refused = {kind for kind in heads.readers if kind not in (WEB, ITS_OWN, PICTURE_CHANGES)}
     return True

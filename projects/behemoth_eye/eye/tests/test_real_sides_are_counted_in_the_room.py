@@ -33,6 +33,7 @@ from projects.behemoth_eye.eye import sides_read_once  # noqa: E402
 class _Levels:
     """Intention: holds its arrays in a list, the way Levels does."""
 
+    # Intention: the stand-in made with arrays of the given size.
     def __init__(self, size: int) -> None:
         self.arrays = [np.zeros(size, dtype=np.float64), np.zeros(size // 2, dtype=np.float64)]
 
@@ -40,6 +41,7 @@ class _Levels:
 class _Ladder:
     """Intention: holds its arrays in its fields, the way ValueLadder does."""
 
+    # Intention: the stand-in made with arrays of the given size.
     def __init__(self, size: int) -> None:
         self.mant = np.zeros(size, dtype=np.int64)
 
@@ -77,9 +79,11 @@ def test_real_built_sides_are_counted():
     pytest.importorskip("torch")
     from projects.behemoth_eye.eye.concept_cycle import _sides_built
 
+    # Intention: a stand-in taken picture: one real side shaped like a picture's data.
     class _Taken:
         modality = "image"
 
+        # Intention: the taken picture's one side - its name, shape and array.
         def sides(self):
             array = np.random.default_rng(0).random((3, 64, 64))
             return [("data", array.shape, array)]

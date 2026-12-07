@@ -4,7 +4,7 @@
 
 - **What it is for:** A system to create game rules, maps, and objects from learned patterns and user prompts.
 - **State:** open
-- **Areas:** 23 (5 files present, 22%)
+- **Areas:** 24 (5 files present, 21%)
 - File presence does not establish passing tests, integration, or project acceptance.
 
 | Area | What it is for | Artifact | File present |
@@ -125,6 +125,11 @@ What the found copy of minesweeper does (keep all of it):
 What it is: A classic 1980 arcade maze game where the player maneuvers through a maze, eating pellets while avoiding colored ghosts.
 What the found copy of pac man does (keep all of it):
 - rules:  | `projects/game_builder/games/pac_man.py` | no |
+| game pong | Code the game pong so a player can play it and learn it.
+What it is: Pong: a game the game maker asked to make.
+What the found copy of pong does (keep all of it):
+- things: pygame; ball; paddle; level; input; screen; clock
+- actions: update; draw; handle_i | `projects/game_builder/games/pong.py` | no |
 | game q bert | Code the game q bert so a player can play it and learn it.
 What it is: A 1982 arcade action game where Q*bert hops around isometric pyramids changing cube colors while dodging coiled snakes and hazards.
 What the found copy of q bert does (keep all of it):
