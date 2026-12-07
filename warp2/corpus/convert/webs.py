@@ -45,8 +45,9 @@
 #    (BUILD_LOG 2771) Each block that lands also writes one line of what it
 #    cost (blocks.jsonl in the making folder, kept with the picture): its
 #    rows, the key it began after and the key it ended on, the seconds to
-#    read its rows, to number and pack them (the columns' rule search is in
-#    this part), to check them back and to write them, the seconds left to
+#    read its rows, to number and pack them (BUILD_LOG 2774: split into
+#    numbering, the columns' plain-or-steps rule search, and packing the
+#    head), to check them back and to write them, the seconds left to
 #    the turn's end when it began (none when the turn has no end), and
 #    whether memory or the time left sized it. A turn's answer names the key
 #    it began from and the key it ended on, so going on can be told apart
@@ -63,6 +64,7 @@ import os
 import sqlite3
 import sys
 import time
+import uuid
 from pathlib import Path
 
 from warp2.corpus.columns import Columns, pack_block
@@ -273,16 +275,25 @@ def _left(until):
     return None if until is None else round(until - time.monotonic(), 1)
 
 
-def block_of(table: str, names: list, rows: list, words: Words) -> tuple:
+def block_of(table: str, names: list, rows: list, words: Words, clock=None) -> tuple:
     """Intention: (the packed block, its columns' values) - every column of the rows numbered, packed with a head
-    that says how each is kept."""
+    that says how each is kept. `clock`, when given, is a dict that gains (BUILD_LOG 2774) number_seconds (the
+    columns numbered, the choice left out), search_seconds (each column's plain-or-steps choice - the rule search)
+    and head_seconds (the block packed with its head)."""
+    began = _seconds()
     values = {name: [row[place] for row in rows] for place, name in enumerate(names)}
     sections, hows = {}, {}
     for name in names:
-        made, how = column_of(name, values[name], words)
+        made, how = column_of(name, values[name], words, clock)
         sections.update(made)
         hows[name] = how
+    numbered = _seconds()
     raw = pack_block(sections, [], {"table": table, "names": names, "rows": len(rows), "columns": hows})
+    if clock is not None:
+        search = clock.setdefault("search_seconds", 0.0)
+        clock["number_seconds"] = round(numbered - began - search, 3)
+        clock["search_seconds"] = round(search, 3)
+        clock["head_seconds"] = round(_seconds() - numbered, 3)
     return raw, values
 
 
@@ -346,7 +357,9 @@ def keep_webs(state, say=print, until=None) -> dict:
         _landed(making, progress, words)
     began = time.time() - float(progress.get("seconds") or 0.0)
     stopped = False
-    turn = {"from": {"table": progress.get("table"), "key": progress.get("key")}, "blocks": 0,
+    # Intention (Codex841): join cost rows to this invocation even across same-PID resumes or PID reuse.
+    turn = {"id": uuid.uuid4().hex, "pid": os.getpid(),
+            "from": {"table": progress.get("table"), "key": progress.get("key")}, "blocks": 0,
             "left_at_start_seconds": _left(until)}   # Intention (2771): where this turn began, to tell going on from again
     con = sqlite3.connect(f"file:{copy.as_posix()}?mode=ro", uri=True)
     try:
@@ -369,7 +382,8 @@ def keep_webs(state, say=print, until=None) -> dict:
                     stopped = rows is None
                     break
                 packing = _seconds()
-                raw, values = block_of(table, names, rows, words)
+                parts = {}
+                raw, values = block_of(table, names, rows, words, parts)
                 checking = _seconds()
                 if not _same(raw, values, [None] + words.texts):
                     raise ValueError(f"webs: a block of {table} did not read back the same")
@@ -389,9 +403,13 @@ def keep_webs(state, say=print, until=None) -> dict:
                 _landed(making, progress, words)
                 time_rows = note.get("time_rows")
                 _note_block(making, {"at": time.strftime("%Y-%m-%d %H:%M:%S"), "table": table, "block": name,
+                                     "turn_id": turn["id"], "pid": turn["pid"],
                                      "rows": len(rows), "bytes": len(raw), "after_key": after,
                                      "to_key": progress["key"], "read_seconds": note.get("read_seconds"),
                                      "pack_seconds": round(checking - packing, 3),
+                                     "number_seconds": parts.get("number_seconds"),
+                                     "search_seconds": parts.get("search_seconds"),
+                                     "head_seconds": parts.get("head_seconds"),
                                      "check_seconds": round(writing - checking, 3),
                                      "write_seconds": round(wrote - writing, 3),
                                      "left_seconds": left, "row_seconds_guessed": rate,

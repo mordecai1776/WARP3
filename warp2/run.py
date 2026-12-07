@@ -217,6 +217,12 @@ def _go_owned(root: Path, state: Path, passes: int = 1) -> int:
             if keeper:
                 keeper.check()
             reload.watcher.check()
+            # Intention (BUILD_LOG 2780): a settled source change asks for the reload during a long pass.
+            try:
+                reload.look()
+            except Exception as exc:  # noqa: BLE001 - a look that breaks must never stop the beat
+                from warp2.record.swallowed import noted
+                noted("warp2/run.py:also reload.look", exc)
         beat = CardBeat(state, moved=lambda: journal.stat().st_mtime, also=also)
         beat.keep_beating()
     # Intention (2026-10-09, check F1): A PERSON ENDING THE RUN TAKES DOWN
@@ -516,6 +522,13 @@ class _Reload:
         # restarts the runner once, after it ends.
         self.last_seen = self.snapshot
         self.fired = False
+        # Intention (BUILD_LOG 2780): a change also counts as settled once no changed file was written for 120
+        # minutes (warp2/control/settled_source.py) - the burst rule alone held changes one or two 12-hour passes
+        # while builders edit hourly. `first_seen` is when the change was first seen (kept for the record).
+        from warp2.control.settled_source import SettledSource
+        self.settled = SettledSource()
+        self.first_seen = None
+        self._looked = 0.0
         # Intention (2026-10-18): a runner the watcher started does not leave
         # for a reload while no watcher beats — nothing else would start it
         # again (warp2/control/watcher_alive.py).
@@ -537,8 +550,11 @@ class _Reload:
             return "a reload was requested"
         now = _source_snapshot(self.root)
         if now != self.snapshot:
-            # Intention (BUILD_LOG 914): still being edited — changed again since the last pass — so wait a pass.
-            if now != self.last_seen:
+            if self.first_seen is None:
+                self.first_seen = time.time()
+            # Intention (BUILD_LOG 914): still being edited — changed again since the last pass — so wait a pass,
+            # unless it has settled by quiet time or by age (BUILD_LOG 2780).
+            if now != self.last_seen and not self.settled.why(self.snapshot, now, self.first_seen):
                 self.last_seen = now
                 return ""
             if self.watcher.hold_reload("the source changed"):
@@ -552,6 +568,33 @@ class _Reload:
             return "the source changed"
         self.last_seen = now
         return ""
+
+    def look(self, every_seconds: float = 600.0) -> str:
+        """Intention (BUILD_LOG 2780): DURING A PASS, A SETTLED CHANGE ASKS FOR THE RELOAD. Called from the card
+        beat (once a minute); looks at most once every `every_seconds`, because walking the package costs about
+        3 s on the mount. When the source changed and has settled (warp2/control/settled_source.py) it writes
+        state/locks/reload.flag with the reason, so the round makes way (warp2/control/reload_waiting.py) and the
+        door above takes it between passes, as it takes any reload asked for. "" when nothing was asked."""
+        import time
+        if self.fired or self.flag.exists() or time.time() - self._looked < every_seconds:
+            return ""
+        self._looked = time.time()
+        now = _source_snapshot(self.root)
+        if now == self.snapshot:
+            return ""
+        if self.first_seen is None:
+            self.first_seen = time.time()
+        reason = self.settled.why(self.snapshot, now, self.first_seen)
+        if not reason:
+            return ""
+        try:
+            self.flag.parent.mkdir(parents=True, exist_ok=True)
+            self.flag.write_text(reason + "\n", encoding="utf-8")
+        except OSError as exc:
+            from warp2.record.swallowed import noted
+            noted("warp2/run.py:_Reload.look writing reload.flag", exc)
+            return ""
+        return reason
 
 
 def _source_snapshot(root: Path) -> tuple[tuple[str, int, int], ...]:

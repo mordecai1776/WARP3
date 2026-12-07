@@ -35,6 +35,7 @@
 from __future__ import annotations
 
 from collections import Counter
+import time
 
 import numpy as np
 
@@ -92,6 +93,18 @@ def _smaller(plain: np.ndarray, steps) -> tuple:
     return ("steps", steps) if _varint_bytes(steps) < _varint_bytes(plain) else ("plain", plain)
 
 
+def _chosen(plain: np.ndarray, steps, clock) -> tuple:
+    """Intention (BUILD_LOG 2774): _smaller, with its seconds added to clock["search_seconds"] when a clock is
+    given - the plain-or-steps choice (the column's rule search) measured apart from the numbering."""
+    if clock is None:
+        return _smaller(plain, steps)
+    began = time.perf_counter()
+    try:
+        return _smaller(plain, steps)
+    finally:
+        clock["search_seconds"] = clock.get("search_seconds", 0.0) + time.perf_counter() - began
+
+
 def _exception(value) -> list:
     """Intention: a value kept as itself, as [its type, a form JSON keeps exactly]."""
     if isinstance(value, float):
@@ -115,9 +128,10 @@ def _value(kept: list):
 _FOLDS = 1 << 61
 
 
-def column_of(name: str, values: list, words: Words) -> tuple:
+def column_of(name: str, values: list, words: Words, clock=None) -> tuple:
     """Intention: ({section name: numbers}, how it is kept) for one column of a block - how it is kept is the head's
-    part for it: {"kind", "mode", "exceptions"}."""
+    part for it: {"kind", "mode", "exceptions"}. `clock`, when given, is a dict that gains the seconds of the
+    plain-or-steps choice (BUILD_LOG 2774)."""
     kind = kind_of(values)
     found: dict = {}
     sections: dict = {}
@@ -131,7 +145,7 @@ def column_of(name: str, values: list, words: Words) -> tuple:
                 numbers[place] = words.of(value)
             else:
                 found[str(place)] = _exception(value)
-        mode, sections[name] = _smaller(numbers, _folded(np.diff(numbers, prepend=0)))
+        mode, sections[name] = _chosen(numbers, _folded(np.diff(numbers, prepend=0)), clock)
     elif kind == "int":
         fits = [type(value) is int and -_FOLDS < value < _FOLDS for value in values]
         for place, (value, fit) in enumerate(zip(values, fits)):
@@ -141,8 +155,8 @@ def column_of(name: str, values: list, words: Words) -> tuple:
                             count=len(values))
         if all(fits):
             steps = np.diff(whole, prepend=0)
-            mode, sections[name] = _smaller(_folded(whole), _folded(steps)
-                                            if int(np.abs(steps).max(initial=0)) < _FOLDS else None)
+            mode, sections[name] = _chosen(_folded(whole), _folded(steps)
+                                           if int(np.abs(steps).max(initial=0)) < _FOLDS else None, clock)
         else:
             # Intention: a column with places that hold no whole number keeps every number one up, 0 for those.
             mode, sections[name] = "shifted", np.where(np.asarray(fits, dtype=bool), _folded(whole) + 1, 0)

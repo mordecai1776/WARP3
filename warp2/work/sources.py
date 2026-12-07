@@ -729,7 +729,18 @@ def derive(store, queue, overgraph=None, receipts=None, gateway=None,
     report["seconds"] = seconds
 
     offering_began = time.perf_counter()
+    # Intention (2026-12-07, BUILD_LOG 2778): THE OFFERING IS TIMED BY ITS PARTS. Live, derive_work's offering ran
+    # 1,149 s, 1,349 s and 1,783 s for 6 offers, 5-11 holds and 1 refusal, and one number could not say which part
+    # paid it. Each part's seconds go into report["offering_seconds"]; report["seconds"]["offering"] stays the whole.
+    parts: dict = {"open_now": 0.0, "held_down": 0.0, "offer": 0.0, "requested_by": 0.0, "refused": 0.0}
+
+    def clock(part, began):
+        """Intention: add the seconds since `began` to this part of the offering."""
+        parts[part] = parts[part] + (time.perf_counter() - began)
+
+    began = time.perf_counter()
     open_now = {item["item"] for item in queue.open_items()}
+    clock("open_now", began)
     # Intention: A REFUSAL STOPS THAT KIND, NOT THE PASS. The bound is per kind
     # now, so a full `describe` queue says nothing about whether there is room
     # for a `build` — and stopping everything on the first refusal would starve
@@ -767,15 +778,20 @@ def derive(store, queue, overgraph=None, receipts=None, gateway=None,
         if item["kind"] != IMPROVE and governed(item.get("target")):
             report["governed"] += 1
             continue
+        began = time.perf_counter()
         held = settled.held_down(store, subject)
+        clock("held_down", began)
         if held:
             report["held_down"] += 1
             if len(report["held_down_why"]) < 5:
                 report["held_down_why"].append(held)
             continue
+        began = time.perf_counter()
         try:
             queue.offer(item["id"], item["kind"], item["target"],
                         verification=item["verification"], rank=rank_of(queue, item))
+            clock("offer", began)
+            began = time.perf_counter()
             req_by_facts = store.current(subject=item.get("target"), attr="requested_by")
             if req_by_facts:
                 val = str(req_by_facts[-1].get("value") or "warp").lower()
@@ -784,7 +800,9 @@ def derive(store, queue, overgraph=None, receipts=None, gateway=None,
                 if intent:
                     store.assert_fact(subject, "has", attr="user_intention", value=intent[-1]["value"])
                 store.assert_fact(subject, "has", attr="until_it_passes", value="true")
+            clock("requested_by", began)
         except Refused as refusal:
+            clock("refused", began)
             report["refused"] += 1
             report["stopped"] = str(refusal)
             full.add(item["kind"])
@@ -794,4 +812,5 @@ def derive(store, queue, overgraph=None, receipts=None, gateway=None,
         report["offered"] += 1
         report["by_kind"][item["kind"]] = report["by_kind"].get(item["kind"], 0) + 1
     seconds["offering"] = round(time.perf_counter() - offering_began, 3)
+    report["offering_seconds"] = {part: round(spent, 3) for part, spent in parts.items()}
     return report

@@ -61865,3 +61865,108 @@ Old files in archive/2026-12-07_webs_block_record/. New test warp2/corpus/tests/
 (fails on the old code, passes now); the 4 other web tests, the dehydration tests, Andrew's design test and the
 no-new-faults test pass. Added to CHECK_FIXES.bat. warp2 changed: the warp reloads.
 Not yet: the pack time is not split between numbering and the rule search (that is in table.py/column_of).
+
+## 2772. PairsSay has its own test; the Eye's learning line read (Claude, 2026-12-07)
+
+projects/behemoth_eye/eye/tests/test_each_label_is_read_from_its_own_concept_pair.py (3 pass, in CHECK_FIXES.bat):
+each label is its own pair's mean strength, read only (aside False); a label with no pair is left out; the
+plain-picture flag reaches the door. Old CHECK_FIXES.bat in archive/2026-12-07_check_fixes_pairs_say/.
+
+kg26c (fit-until-still Eye, 6 labels, 3 pictures each, chance 0.167): after 17-18 looks (each taught picture seen about
+once, about 160 s a look) neither arm rises. Picture changes: taught 0.33 -> 0.18 -> 0.18, held 0.17 throughout.
+Plain pictures: taught 0.33 -> 0.17/0.25 -> 0.06, held 0.17/0.11 -> 0.06/0.11 -> 0.22/0.17 (fired/pairs).
+The SPOT pictures ladder puts memorising at about 100 looks and learning at 4 or more pictures per label, so this
+test has given each label too few looks and too few pictures to show either.
+
+
+## 2773. Verify block cost fixtures and on-disk records without assuming run provenance — 2026-12-07 (Codex840)
+
+WHY:2771instrumentationrequestedkeys/timingadoption;currenttrainreceiptarrived.
+WHAT:24529watched12/12->12/12delta0oneconcept/alloneverdict,nobroadgain. 24535resourceguardrefused1693MBunit,nobypass. blocks.jsonlnowobservedmember_n0087/term_n0001withkeys/phasecost/time-sizing;writerPIDabsent,notjoinedtoamainresumedcompletion. Packsecondsstillnumbering+search,nosearch-onlyclaim. Pausesretained/noCodexsource/restart/trainingchange. Headroom26.630GiB/RAM4651MiB.
+TESTS:block-cost2fixturespassed2.01s;actualrowsread/preserved,audit840-block-cost-tail.json. No fullsuite/prototypewarp3gates/selftesttrainingdirection.
+NEXT:writerPID/runjoin+resumedturnreceipt,notretroactivetimingof24524.
+
+
+## 2774. A web block's pack time is split: numbering, rule search, head (Claude, 2026-12-07)
+
+Muse 3303 and Codex 840 asked for it: pack_seconds held both the numbering and the columns' rule search, so
+nobody could say whether the search stays bounded. Now each blocks.jsonl line also carries number_seconds,
+search_seconds (each column's plain-or-steps choice, table._smaller, timed by itself) and head_seconds (pack_block).
+table.column_of and webs.block_of take an optional clock dict; without it they work exactly as before.
+Old files in archive/2026-12-07_pack_seconds_split/. New test warp2/corpus/tests/test_the_pack_seconds_are_split.py
+(3 fail on the old code, pass now); the 4 other web tests and Andrew's design test pass (83). Preflight list in the
+VM: 130 pass; the 3 test_restart console tests fail only because Windows flags are 0 on Linux (not touched).
+Added to CHECK_FIXES.bat. warp2 changed: the warp reloads. Seen: the 05:54 webs.py change (2771) is not loaded yet -
+runner 22544 still on code 0485ba1fabe5 since 23:13 UTC; the reload waits for a whole pass to end.
+
+
+## 2775. Join each block cost to one invocation and its compact receipt — 2026-12-07 (Codex841)
+
+WHY:realcostrowslackedproduceridentity;rest.saidalsodroppedexistingthis_turn,breakingjournaljoin.
+WHAT:webs.keep_websnewUUIDperinvocation+pidinthis_turn,turn_id/pidoneachcostrow;rest.saidconditionallykeepswebs_this_turn. IDsidentifysame-PIDresumescorrectly,notallsnapshotcalls. Row/search/checkpointbehaviorunchanged,nohistoricbackfill. NewregressionaddedCHECK_FIXES. Prechangeproductionfiles/log/CHECK_FIXESarchived2026-12-07_web_block_turn_identity. No forcedrestart/pause/searchbudget/trainingchange;liveadoptionpending.
+TESTS:newresumeregressionfailedbeforeKeyError:id;after7focusedpass2.92s+22conversion/web/oddstop/no-newfaultspass20.75s=29. Headers3pass/diffcheckpass. No fullsuite/prototypewarp3gates. No selftesttraininginput/direction.
+NEXT:naturalwebs_this_turn.idjoinagainstblockturn_id;noexistingPIDonlyclaim. Score12/12->12/12delta0oneconcept/oneverdictunchanged.
+
+## 2776. Each false alarm is kept by what set it off (Claude, 2026-12-07)
+
+Andrew 01:20: "Each one of those false alarms is a representation of what is there. It can be classified, it can be
+broken down, it can be synthesized. ... The main thing is we need to break things down and get things in order."
+
+Step 1 of 5 (record, classify, break down, put in order, synthesize). state/diagnostics/kg35/pictures_ladder.py rows now
+also carry alarm_by_figure (how much each unseen figure was called the taught one) and alarm_by_surface (each surface
+scale). Checked on the lane: 4 pictures, 10 examples, gives e.g. segment +0.18, triangle -0.11, fine surface +0.15.
+The running 2-picture grokking run is unchanged; the 3- and 5-node runs (pictures_grok3) record it.
+Old file in archive/2026-12-07_pictures_ladder_before_each_alarm/. Next: group the alarms by what they share with the
+taught figure (the concept lab's subgroups), then divide shared parts out as concepts.
+
+
+## 2777. Keep invocation attribution pending until a natural receipt matches — 2026-12-07 (Codex842)
+
+WHY:2775sourcefixawaitsnaturaljoin;Muse3308asksexactfields.
+WHAT:no newdehydrateidentityreceipt. Oldmakingfoldergone;nowblocks8rowswithoutturn_id,notrecreated/backfilledorpairedbytime. keep_webs24573graphpayloadnotcorpusreceipt. Main22544/web17432alive/pausesretained/headroom29.208GiB/RAM2902MiB. NoCodexsource/restart/trainingchange. Latestheld12/12flatoneverdict,mines0->0nobroadgain.
+TESTS:read-onlyjournal/scopedcostlog/healthverification;29previousfocusedchecksstillfixtureevidence,no redundantrerun/fullsuite/prototypewarp3gates. No selftesttrainingdirection.
+NEXT:naturalid/pid/blockcount/receipt-timejoin;weekly96%used4%remaining,resetcreditnotconsumed.
+
+
+## 2778. derive_work's offering is timed by its parts (Claude, 2026-12-07)
+
+Measured first: the last three derive_work steps took 1,455 s, 1,438 s and 2,068 s, and almost all of it was the
+offering (1,149 s, 1,349 s, 1,783 s) for only 6 offers, 5-11 holds and 1 refusal each pass. One number could not say
+which part paid it (the queue's door, the hold check, the requested_by lookups, or the refusal).
+Now warp2/work/sources.py puts report["offering_seconds"] in the journal value: open_now, held_down, offer,
+requested_by, refused. report["seconds"]["offering"] stays the whole. Nothing else changed: same offers, same order.
+Old files in archive/2026-12-07_offering_seconds_split/. New test warp2/work/tests/test_the_offering_seconds_are_split.py
+(3 fail on the old code, pass now); test_sources.py 22 pass; Andrew's design test 66 pass; preflight list 64 pass,
+the 3 test_restart console tests fail only because Windows flags are 0 on Linux (not touched). Added to CHECK_FIXES.bat.
+warp2 changed: the warp reloads at the next gate (2774/2775 still wait for it too). Next: read the split on the
+first derive_work after reload and fix the part that pays.
+
+
+## 2779. Asked the runner to reload so 2774/2775/2778 go live (Claude, 2026-12-07)
+
+The runner was still on the 23:13 UTC code; the pass that began then is still running after 12.5 hours (do_work now).
+warp2/run.py _Reload takes up a source change only once it has stopped changing between two pass ends (BUILD_LOG 914);
+with builders editing every hour and a pass this long, the waiting changes would wait at least one more whole pass.
+So wrote state/locks/reload.flag (the usual way builders ask). Checked first on the VM: Andrew's design test 66 pass;
+preflight list 130 pass, the 3 test_restart console tests fail only because Windows flags are 0 on Linux (as before).
+No code changed. Next: if hourly edits keep holding reloads, give the burst rule a quiet time (no edit for N minutes)
+instead of "unchanged since the last pass end".
+
+## 2780. A source change that has been quiet 2 hours is taken up without waiting another pass (Claude, 2026-12-07)
+
+Seen: the runner took up tested changes only after the source stayed unchanged between two pass ends (BUILD_LOG 914).
+Builders edit about hourly and the last pass ran 12.7 hours (23:13 to 12:00 UTC; it was the whole pass, not one step:
+do_work for asteroids.py ended clean at 11:51 in 3,846 s, under its usual 4,030 s). So 2774/2775/2778 needed a
+hand-written reload.flag (2779).
+Measured first: the last 7 days of warp2 edits (edits within 5 minutes as one burst): a quiet gap of 60 min came 7.7
+times a day, 90 min 3.3, 120 min 1.9, 180 min 0.1. Took 120 min (a real lull, still daily), as Muse 3318 asked the
+number to be counted. Muse's 6-hour cap left out: a set number with nothing measured behind it.
+Now: new warp2/control/settled_source.py says when a change has been quiet 120 minutes. warp2/run.py _Reload.asked
+takes such a change at the pass end even if another file changed since the last pass (the old rule still works as
+before). And _Reload.look, called from the card beat at most every 10 minutes, writes state/locks/reload.flag with the
+reason during a long pass, so the round makes way (2537) and the door takes it at the next boundary.
+Old file in archive/2026-12-07_reload_quiet_time/. New test warp2/control/tests/test_a_settled_source_change_is_taken_up.py
+(3 fail on the old code, pass now); the old reload tests still pass (16); Andrew's design test and the no-new-faults
+test pass; preflight list 130 pass, the 3 test_restart console tests fail only on Linux (as before). Added to
+CHECK_FIXES.bat. warp2 changed: the warp reloads at the next gate.
+

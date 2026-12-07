@@ -155,6 +155,8 @@ def said(report: dict) -> dict:
             # held that way before were given a smaller mined form.
             "kinds_kept_quick": int(kinds.get("kept_quick", 0)), "kinds_mined_after": int(kinds.get("mined_after", 0)),
             "walk_pass_ended": report["walk"]["pass_ended"], "walk_folders_left": report["walk"]["folders_left"],
+            # Intention (Codex841): carry the same invocation identity from cost rows to the journal receipt.
+            **({"webs_this_turn": webs["this_turn"]} if webs.get("this_turn") is not None else {}),
             "seconds": report["seconds"]}
 
 
