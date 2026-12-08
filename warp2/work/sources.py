@@ -686,6 +686,13 @@ def _kg_catch_up(store, timed) -> int:
     return int(timed("kg_catch_up", catch_up))
 
 
+def _last_kg_read(store) -> dict:
+    """Intention (BUILD_LOG 2788): the parts of the store KG's last attribute read (small_kg KG.last_read) - read
+    right after research_lift, whose time is one such read - so the receipt says where that time goes. A store
+    with no KG of its own (a test's stand-in) says nothing."""
+    return dict(getattr(getattr(store, "kg", None), "last_read", None) or {})
+
+
 def derive(store, queue, overgraph=None, receipts=None, gateway=None,
            projects=None, needs=None, proving=None, fleet=None, per_detector: int = 25,
            wanted=None) -> dict:
@@ -735,6 +742,7 @@ def derive(store, queue, overgraph=None, receipts=None, gateway=None,
     # time or the catching up does.
     report["kg_catch_up_entries"] = _kg_catch_up(store, timed)
     research_weight = timed("research_lift", lambda: lift(needs))
+    report["research_lift_read"] = _last_kg_read(store)
     # Intention (Andrew, 2026-10-08: "More research turns"): questions the
     # make cycle's jobs are blocked on go first, by how many jobs wait.
     waiting = (timed("waiting_on", lambda: waiting_on(Path(store.state).parent))

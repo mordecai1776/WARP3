@@ -62055,3 +62055,52 @@ Note: the first version had a shape-default (`int(read) if isinstance(read, int)
 caught in the VM before any reload; fixed at the cause (catch_up always returns a count). Design + no-new-faults +
 new test + test_sources: 93 pass. Start-up list in the VM: test_waiting_is_not_progress 2, chat_learning split 1 pass;
 test_restart (Linux-only) and picture_judge (tkinter) not run here, as before.
+
+
+## 2786. A failed read of a KG pack part says which file, part and offsets (Claude, 2026-12-07)
+
+Asked: Grok 1047 via Muse 3327 (their view, not Andrew's word): web receipt 129499 (13:48 UTC, settle_work, 165 s)
+failed with OSError 22 "Invalid argument" in warp2/store/small_kg/pack.py Pack.kept(), and nothing on record says why.
+Seen: it happened once; no other OSError 22 in the last 30 MB of web.jsonl. The dump (diagnostics/error_settle_work.txt)
+shows only the read call, not which pack file, which part, the offsets, or the file's size - so the cause cannot be told
+(a bad offset list, a pack swapped under an open handle, or OneDrive making the file online-only are all possible).
+Now: Pack.kept() still fails the same way with the same errno (nothing hidden, no retry), but the message now names the
+pack file, the part and how many parts, where it starts, its length, the starts beside it, the open file's size, the
+file on disk's size and time, and its Windows file attributes (new small function read_trouble). The next time it
+happens the dump says which of the causes it was.
+Old file in archive/2026-12-07_pack_read_says_where/. New test warp2/store/small_kg/tests/test_a_failed_pack_read_says_where.py
+(3: the naming test fails on the old code; the good-read and same-errno tests guard that nothing else changed).
+Andrew's design test + no-new-faults 68 pass; small_kg tests 16 pass (the dehydrated-tag test left out: slow, does not
+touch this path). Added to CHECK_FIXES.bat. warp2 changed: it goes in with 2785 when the runner next reloads (the
+2-hour quiet rule of 2780 asks for it on its own).
+
+## 2787. The file miner holds only the rules that could pay - the 32 GB odd job (Claude, 2026-12-07)
+
+The odd job dehydrate_what_is_not reserved 32 GB (5.8 GB in use) and died with MemoryError in
+warp2/pieces_book/miner.py _box_rules, starving everything else on the machine (two grokking runs and the Eye's learning
+test died for lack of memory). _box_rules built every add/subtract rule for the stretch (masks x near x near of them,
+where near is the commonest repeat distance, which can be large) and held a bit per field for EVERY one before
+choosing. A rule's gain only falls as the kept ways grow, so a rule below the floor when first tried can never pay;
+now each rule is tried one at a time from a generator (_box_candidates) and only the ones that pay are held. The rules
+kept, and their order, are exactly as before.
+Test: warp2/pieces_book/tests/test_box_rules_hold_only_rules_that_pay.py (the old way written out in the test; same
+kept ways and same right fields on three patterned stretches; nothing kept on noise), in CHECK_FIXES.bat. All 41
+pieces_book tests pass on Windows. Old files in archive/2026-12-07_miner_holds_only_rules_that_pay/.
+No reload needed: each odd job runs in a new process and takes the new file when it next starts.
+
+## 2788. An attribute read of the KG says where its time went (Claude, 2026-12-08)
+
+Asked: Muse 3331/3332 (their view, not Andrew's word): judge kg_catch_up (2785) by its share of derive_work.
+Seen: in all 10 derive_work runs on fea472bf19fd (22:18 to 00:50 UTC), kg_catch_up read 0 entries in 0.0 s, yet
+research_lift still took 15-40 s (and unanswered_needs 0.03-55 s). So the catch-up is NOT where the time goes; the
+time is inside the one read research_lift makes - store.said_now("state") -> SmallKG.attributed("state").
+Now: SmallKG.attributed times its own parts (waiting for the KG's lock, catch-up, finding the facts in the pages,
+turning codes into names, the edge) and keeps them as kg.last_read (new small class _PartClock in kg.py);
+derive_work's receipt carries them as value.research_lift_read (new small function _last_kg_read in sources.py).
+Measuring only: the answer is the same. The next derive_work receipts say whether the time is lock wait (another
+thread holding the KG), cold pages, or the name decoding.
+Old files in archive/2026-12-08_attributed_read_timed/. New test
+warp2/store/small_kg/tests/test_an_attribute_read_says_where_its_time_went.py (3; all fail on the old code: no
+last_read, no _last_kg_read). Design test + new test 69 pass; small_kg tests (dehydrated-tag one left out: slow) +
+test_sources + catch-up test 44 pass; no_new_faults + waiting_is_not_progress + chat_learning split 5 pass. Added to
+CHECK_FIXES.bat. warp2 changed: the runner reloads at its next gate.

@@ -134,20 +134,33 @@ def _settings(s: _Search, reach: int, near: int) -> dict:
         s.keep_if_pays(("dl", best))
 
 
-def _box_rules(s: _Search, masks: list, near: int) -> None:
-    """Intention: add-and-subtract rules between the fields, added one at a time while one pays."""
-    cands = []
+def _box_candidates(masks: list, near: int):
+    """Intention: every add-and-subtract rule to try, one at a time, never all held at once."""
     for m in masks:
         for a in range(1, near + 1):
-            s.check_time()
-            cands.append(("st", m, a))
+            yield ("st", m, a)
             for b in range(1, near + 1):
-                s.check_time()
                 if b != a:
-                    cands.append(("df", m, a, b))
+                    yield ("df", m, a, b)
                 if b > a:
-                    cands.append(("sm", m, a, b))
-    packed = {d: np.packbits(s.hits(d)) for d in cands if d not in s.kept}
+                    yield ("sm", m, a, b)
+
+
+def _box_rules(s: _Search, masks: list, near: int) -> None:
+    """Intention: add-and-subtract rules between the fields, added one at a time while one pays.
+    ONLY THOSE THAT COULD EVER PAY ARE HELD (BUILD_LOG see below; found 2026-12-07: the warp's dehydrate odd job died
+    with MemoryError here and reserved 32 GB, starving every other job). A rule's gain is the fields it gets right that
+    the kept ways do not; the kept ways only ever grow, so a gain only ever falls. A rule below the floor the first
+    time can never pay later, and is let go as soon as it is tried - the rules kept and their order are exactly as
+    before, but what is held is the rules that pay, not every rule tried (near squared of them, each a bit per field)."""
+    packed = {}
+    for d in _box_candidates(masks, near):
+        s.check_time()
+        if d in s.kept or d in packed:
+            continue
+        h = s.hits(d)
+        if s.gain(h) >= s.floor:
+            packed[d] = np.packbits(h)
     while True:
         best, best_gain = None, s.floor - 1
         for d, bits in packed.items():

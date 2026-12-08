@@ -533,16 +533,28 @@ class SmallKG:
             return out
 
     def attributed(self, attr: str) -> list:
-        """Intention: every standing (subject, value) carrying one attribute."""
+        """Intention: every standing (subject, value) carrying one attribute.
+
+        Intention (BUILD_LOG 2788, measured 2026-12-08: derive_work's research_lift - one attributed("state") - took
+        15-40 s a pass while its own kg_catch_up read 0 entries in 0.0 s): the read's own parts are timed and kept as
+        `last_read` (waiting for the lock, catching up, finding the facts in the pages, turning codes into names, the
+        edge), so a receipt can say which part the time goes to. Measuring only: the answer is the same."""
+        clock = _PartClock(attr)
         with self._lock:
+            clock.part("lock_wait")
             self.catch_up()
+            clock.part("catch_up")
             out = []
             if self.names is not None:
                 facts, (value, subject) = self._by_way("attr", attr, live=True)
+                clock.part("pages")
                 order = np.argsort(facts, kind="stable")
                 out = list(zip(self.names.of_codes(subject[order]),
                                [_optional(v) for v in self.names.of_codes(value[order])]))
+                clock.part("names")
             out += [(row["subject"], row["value"]) for row in self._edge_rows({"attr": attr}, True)]
+            clock.part("edge")
+            self.last_read = clock.said(len(out))
             return out
 
     def history(self, subject: str) -> list:
@@ -748,6 +760,29 @@ def _number(text):
         return int(text)
     except ValueError:  # fault: ok a detail that was never a whole number is handed back as written
         return text
+
+
+
+class _PartClock:
+    """Intention (BUILD_LOG 2788): the seconds each part of one read took, in the order the parts ran."""
+
+    def __init__(self, asked: str):
+        import time
+        self._now = time.perf_counter
+        self.asked = str(asked)
+        self.began = self.mark = self._now()
+        self.parts: dict = {}
+
+    def part(self, name: str) -> None:
+        """Intention: the time since the last part, noted under this part's name."""
+        now = self._now()
+        self.parts[name] = round(now - self.mark, 3)
+        self.mark = now
+
+    def said(self, rows: int) -> dict:
+        """Intention: the read's parts, its whole time and how many rows it handed back, as one plain dict."""
+        return {"asked": self.asked, "rows": int(rows), "seconds": round(self._now() - self.began, 3),
+                **self.parts}
 
 
 def _optional(text):
