@@ -119,7 +119,11 @@ def test_a_mix_read_from_nan_ends_at_once(monkeypatch):
         calls["n"] += 1
         return real(r, parts, t, noise)
     monkeypatch.setattr(mixes_module, "_weights", counted)
-    book.train.single["si"][0] = float("nan")
+    # Intention (BUILD_LOG 2808): the target's OWN sums are spoiled. A
+    # combination now reads only its own columns, so a NaN in another name's
+    # sums no longer spoils this name's mix (it stops only when it reaches
+    # that name); a NaN in its own sums still ends it at once.
+    book.train.single["si"][book.train.index["n5"]] = float("nan")
     found = mixes_module.mix(book.train, book.held, "n5")
     assert found == {}
     assert calls["n"] <= 1, f"a NaN mix tried {calls['n']} sets of parts"

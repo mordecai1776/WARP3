@@ -297,6 +297,8 @@ class Eye:
         # Intention (BUILD_LOG 2799; Muse 3351): each hidden pair's birth rows, kept so it can be taught again.
         from .hidden_birth import HiddenBirth
         self.hidden_birth = HiddenBirth()
+        # Intention (BUILD_LOG 2801; Muse 3355): each synthetic pair's birth rows and who gave its token.
+        self.synthetic_birth = HiddenBirth()
         self.convergence = Convergence()
         self.token_pieces: dict = {}
         # Intention: what each concept pair was when it was last written
@@ -463,6 +465,9 @@ class Eye:
         self.concept_hierarchy.rename(old, new)
         self.concept_link.rename(old, new)
         self.hidden_birth.rename(old, new)  # Intention (BUILD_LOG 2799): its birth rows go with it.
+        self.synthetic_birth.rename(old, new)  # Intention (BUILD_LOG 2801): so do a synthetic pair's.
+        if self.used_by_master is not None:  # Intention (BUILD_LOG 2806): and its use and owed retrain.
+            self.used_by_master.rename(old, new)
 
     def need_action(self, name: str, choices: list, effect=None):
         """Intention: an action pair for a need, made the first time; the action side can then activate it. A hidden
@@ -817,8 +822,9 @@ class Eye:
                 if not _holds(child, side.shape, center)]
         return here, away
 
-    def teach_looks(self, name: str, sides: dict, here: list, away: list, tags=None) -> dict:
-        """Intention: a concept pair taught looks where it is and looks where it is not; the activation layer taught to activate it."""
+    def teach_looks(self, name: str, sides: dict, here: list, away: list, tags=None, birth=None) -> dict:
+        """Intention: a concept pair taught looks where it is and looks where it is not; the activation layer taught to activate it.
+        `birth`, when given, is handed the rows taught (here first) and how many are here, to keep (BUILD_LOG 2801)."""
         self._take_refined(name)
         tags = tags if tags is not None else TagLayer()
         looks = here + away
@@ -827,9 +833,11 @@ class Eye:
         pair = self.concepts.pairs[name]
         # Intention (Andrew, muse-463; BUILD_LOG 589): its subnetwork is held still while it learns.
         from .subnetwork_hold import SubnetworkHold
+        rows = torch.cat([adapted, seen.to(adapted.device)], dim=1)
+        if birth is not None:
+            birth(rows, len(here))
         with SubnetworkHold(self, name):
-            said = {"concept": pair.learn(torch.cat([adapted, seen.to(adapted.device)], dim=1),
-                                          [True] * len(here) + [False] * len(away))}
+            said = {"concept": pair.learn(rows, [True] * len(here) + [False] * len(away))}
         state = self.concept_cycle.state(adapted[:len(here)], tags, [])
         said["activation"] = self.concept_activation.learn(state.reshape(1, -1), [name])
         return said
@@ -1048,7 +1056,10 @@ class Eye:
             pair = self.concepts.add_synthetic(tag.name, tag.by)
             self.concept_activation.join(pair.name)
             here, away = self.here_and_away(sides, tag.side, tag.center, tag.span)
-            self.teach_looks(pair.name, sides, here, away, tags)
+            # Intention (BUILD_LOG 2801; Muse 3355): its birth rows are kept, with who gave it and on which piece.
+            self.teach_looks(pair.name, sides, here, away, tags,
+                             birth=lambda rows, n, name=pair.name, by=tag.by: self.synthetic_birth.record(
+                                 name, rows[:n], rows[n:], by=by, piece=f"piece {self.pieces}"))
             self.growth.record("synthetic", pair.name, f"token given by {tag.by} with no concept")
             made.append(pair.name)
         return made

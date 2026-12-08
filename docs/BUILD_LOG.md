@@ -62323,3 +62323,163 @@ Test: warp2/work/side/tests/test_owed_held_debt_is_reached_when_the_turn_is_spen
 retrained_held line on a spent turn; "w0" paid before the never-retrained "w1"). Preflight tests pass (91, 2 CUDA
 skips). eye.py is under warp2/, so the warp reloads itself.
 Next: watch the next train_eye line: retrained_held.count well above 1, owed_after below 330.
+
+## 2801. A given token's birth rows are kept, with who gave it (Claude, 2026-12-08)
+
+Muse 3353/3355: no record ties a chat-given token to its lesson, and 18 owed synthetic pairs have no pay path. Read in
+the code: Eye._synthetic_from teaches a new synthetic pair on the looks at the given place (here) and away from it,
+then the rows went with the turn. Now Eye.teach_looks takes an optional `birth` that is handed the rows taught
+(here first); _synthetic_from uses it to keep them in a new book on the Eye, eye.synthetic_birth (the same
+HiddenBirth class, compact), with who gave the token (tag.by) and the piece. HiddenBirth.record takes optional
+by/piece; they are saved and given back. Renames carry them (Eye._renamed). The save carries "synthetic_birth"
+(older saves: none). Nothing is trained by it yet. The 18 already owed were born before this; their rows are gone.
+Old eye.py, keeping.py, hidden_birth.py in archive/2026-12-08_synthetic_birth_rows/.
+Test: projects/behemoth_eye/eye/tests/test_synthetic_birth_rows_are_kept.py (fails on the old code: no
+synthetic_birth, record takes no by). test_eye.py 16 passed; preflight 91 passed, 2 CUDA skips. projects/ is not in
+the reload fingerprint: the runner picks it up on its next restart; Eye children load it when they next start.
+Next: a pay path for owed hidden and synthetic pairs from their kept birth rows (teaching -> Eye._settle).
+
+## 2802. The train_eye receipt says how many birth rows are kept (Claude, 2026-12-08)
+
+Muse 3357 asked that the keeping of birth rows (2799 hidden, 2801 given tokens) be seen in the train_eye receipt,
+not only in the code. Now each turn's line carries "birth_rows_kept": for each book on the Eye (hidden_birth,
+synthetic_birth) the pairs kept, the rows kept (is + is not) and how many have a giver; "none" for an Eye without
+the book. New HiddenBirth.count (projects/behemoth_eye/eye/hidden_birth.py); EyeStep._birth_rows_said
+(warp2/work/side/eye.py). Nothing else changes; it is a reading.
+Old files in archive/2026-12-08_birth_rows_in_receipt/.
+Test: warp2/work/side/tests/test_birth_rows_are_said_in_the_receipt.py (fails on the old code: no count, no
+_birth_rows_said); added to CHECK_FIXES.bat. Preflight 91 passed, 2 CUDA skips. eye.py is under warp2/, so the warp
+reloads; train_eye runs in a child, which loads the projects/ part when it next starts.
+Also seen: no train_eye has finished since 12:48 UTC; the 14:34 turn was refused for room (needs 11,046 MB, free
+~2-3 GB). 2800's code is still untested in a real turn.
+
+## 2803. The receipt names the owed pairs that have kept birth rows, and counts those at zero (Claude, 2026-12-08)
+
+Muse 3359: a count of kept rows can look fine while one owed pair is starved; name the owed pairs with kept rows,
+and count the owed pairs still at zero. Now each book in the train_eye line's "birth_rows_kept" also carries
+"owed": {"named_with_rows": [owed pairs this book keeps rows for], "at_zero": owed pairs of its kind (hidden /
+synthetic) it keeps none for}. New EyeStep._owed_names (the owed names from used_by_master, None when there is no
+book) and EyeStep._owed_in_book (warp2/work/side/eye.py). A reading only; nothing is trained by it. Expected first
+reading: 0 named, about 11 hidden and 18 synthetic at zero (born before the keeping began).
+Old eye.py and the 2802 test in archive/2026-12-08_owed_birth_rows_named/.
+Test: warp2/work/side/tests/test_owed_pairs_with_birth_rows_are_named.py (fails on the old code: 2 of 3); added to
+CHECK_FIXES.bat. With the 2797/2800/2802 tests: 10 passed. Preflight 91 passed, 2 CUDA skips. eye.py is under warp2/,
+so the warp reloads itself.
+
+## 2804. A too-wide graph walk is stopped at once, so evolve_on_graph cannot hold a turn for hours (Claude, 2026-12-08)
+
+Seen: evolve_on_graph started 15:07 UTC and was still running at 17:00 (6,200+ s, 3.5x its usual 1,770 s; it ran
+6,993 s once before, 11-27). Its stack (state/diagnostics/stuck_stacks.txt): Shapes.sample -> run -> _walk -> _out
+-> Sides.sees_fact -> store.current -> the KG's names unfolded from the dehydrated book, once per thing reached.
+A walk from a hub reached every child and every child's links, checking each on the KG. The runner's private
+memory grew 7.4 -> 13.3 GB during it. Now (warp2/graph_play/shapes.py Shapes._walk) a step that reaches more
+things than were looked over to start a shape (LOOK_OVER) stops at once, and a chain's last step stops past
+MOST_ANSWERS (its answers ARE that step, so it was dropped anyway). A stopped walk gives no answers, never a part
+set, so every asked shape still has its whole answer set. No new set number (both bounds were already there).
+Also: intention notes added to five of today's tests that lacked them (design/tests/test_every_new_part_has_a_note).
+Old files in archive/2026-12-08_graph_walk_bounded/.
+Test: warp2/graph_play/tests/test_a_wide_walk_is_stopped_not_finished.py (fails on the old code: the hub's walk
+gives all 430 things); added to CHECK_FIXES.bat. graph_play tests 19 passed; design tests pass; preflight list 137
+passed (3 Windows-only console-flag tests in test_restart.py fail in the Linux VM only). shapes.py is under warp2/,
+so the warp reloads itself; the walk already running finishes on the old code.
+Next: watch the next evolve_on_graph line: seconds near its 200-500 s history, and "question thrown out" vs played.
+
+## 2805. The receipt counts owed pairs of other kinds that have no kept birth rows (Claude, 2026-12-08)
+
+Muse 3361: an owed pair at zero is still owed, whatever its kind; the 2803 counts covered only hidden and synthetic
+pairs, so owed concept pairs with no rows (3 at 12:48) went uncounted. Now the train_eye line's "birth_rows_kept"
+also carries "owed_at_zero_elsewhere": the owed pairs of any other kind (concept, part, ...) that no birth-row book
+keeps rows for, counted by kind (a concept named from a hidden pair keeps its rows and is not counted). New
+EyeStep._owed_at_zero_elsewhere (warp2/work/side/eye.py). A reading only; such a pair may still be paid another way.
+Old eye.py in archive/2026-12-08_owed_at_zero_by_kind/.
+Test: warp2/work/side/tests/test_owed_pairs_of_other_kinds_at_zero_are_counted.py (fails on the old code: no
+owed_at_zero_elsewhere); added to CHECK_FIXES.bat. With the 2800/2802/2803 tests: 10 passed. Preflight list 141
+passed (3 Windows-only test_restart flag tests fail in the Linux VM only). eye.py is under warp2/, so the warp reloads.
+
+## 2806. An owed retrain follows its pair when the pair is named (Claude, 2026-12-08)
+
+Muse 3361 asked whether the receipt's names match the master's by name. Read in the code: yes by construction (the
+named list is a subset of used_by_master's own keys), but a rename broke it: when a hidden pair is named
+(Eye._renamed), its birth rows moved to the new name (2799) while used_by_master kept the use and the owed retrain
+under the old name, which no pair has any more - a debt nothing could pay. Now UsedByMaster.rename moves the row
+(adding to a row already under the new name; owed if either was), and Eye._renamed calls it.
+(projects/behemoth_eye/eye/used_by_master.py, eye.py.) Old files in archive/2026-12-08_owed_debt_follows_rename/.
+Test: projects/behemoth_eye/eye/tests/test_an_owed_retrain_follows_its_pair_when_named.py (fails on the old code: no
+rename); added to CHECK_FIXES.bat. Design tests and the birth-row tests: 78 passed. Eye tests on master use: 39 passed,
+1 failing before this change too (test_the_master_pass_says_where_its_seconds_went: its stand-in Eye has no
+`named`, which warp_eye.py has used since 12-07). projects/ is not in the reload fingerprint: Eye children load it
+when they next start; the runner on its next restart. Names already orphaned before this stay under their old name;
+2805's count shows them as kind "None".
+
+## 2807. The master-pass timing test's stand-in Eye answers as the real one does again (Claude, 2026-12-08)
+
+Seen: projects/behemoth_eye/eye/tests/test_the_master_pass_says_where_its_seconds_went.py has failed since 12-07
+(AttributeError: the stand-in Eye has no `named`), so 2681's check of where a master pass spends its seconds was
+not checking anything. Since 2697 a kept piece is looked at with its label as an Eye concept (named, concepts.pairs,
+lesson, teach, see with person_tags) on a taken piece with a data side. The stand-ins now answer those, the same
+way 2715 fixed the turn test. Only the test changed; no warp code.
+Old test in archive/2026-12-08_master_pass_stand_in_named/. Now 1 passed (it was 1 failed). Already in CHECK_FIXES.bat.
+Also decided (Muse 3363, traced renames): the Eye keeps every graduation as a growth receipt ("X named by ..."),
+so a traced move is possible; but the 11 "hidden N" names owed in used_by_master.json may still be living hidden
+pairs. Wait for the first train_eye receipt after 2805: only if owed_at_zero_elsewhere shows kind "None" is there
+an orphan to move, and then only those a receipt traces.
+
+## 2808. A combination reads only its own columns: the save's mixes no longer cost the square of the names (Claude, 2026-12-08)
+
+Seen: the first train_eye after 2800-2806 (19:00 UTC) took 1737 s; its save took 925 s (save_phases.jsonl):
+hierarchy summary 390 s (1797 new concept mixes of 7824 pairs, 0.21 s each), concept_web.json 369 s, hierarchy.json
+108 s. The Eye has grown from 58 pairs (12-07 02:25) to 7824 (7749 synthetic: one token, one synthetic pair, his
+design), so hierarchy.json is now 2.78 GB and concept_web.json 1.71 GB, and the child's peak was 14973 MB against
+800 MB of room. The late stacks showed the mixes in combined_corr: `w @ cov @ w` and `cov @ w` with w zero except
+the combination's few names - two whole-table multiplies per ask, four per mix (about 46 ms each at 7824 names).
+Now combined_corr takes only the combination's columns of the covariance (index_select), weights them, and reads the
+spread from those rows: the same numbers (max difference 0.0 measured at 7824 names), about 170x faster per ask.
+One change in behaviour, on purpose: a NaN in another name's sums no longer spoils every mix in the book; a NaN in
+the target's own sums still ends its mix at once. test_every_mix_reads_the_sums_once.py's NaN test now spoils the
+target's own sums (its intention, "a mix read from NaN ends at once", kept).
+(projects/behemoth_eye/eye/relations/mixes.py.) Old files in archive/2026-12-08_combined_corr_reads_only_its_columns/.
+Test: projects/behemoth_eye/eye/tests/test_a_combination_reads_only_its_own_columns.py (fails on the old code: a cell
+outside the combination was read); added to CHECK_FIXES.bat. Mix and relation tests: 28 passed; design tests 66
+passed. projects/ is not in the reload fingerprint; train_eye's child loads it when it next starts - no restart.
+Next: the next save_phases.jsonl line - hierarchy_summary seconds per due mix should fall from 0.21 s. Still left:
+concept_web.json (369 s) and hierarchy.json are written whole each turn and grow with every new token; that is the
+next cost to cut (write only the pieces that changed), and the child's peak RAM with it.
+Also seen: the receipt's owed_at_zero_elsewhere is {"concept": 8} - no kind "None", so no orphan to move (Muse 3363);
+owed_retrains.reach none_kinds {concept 3, hidden 11, synthetic 18}; retrained_held 1; owed 330 -> 329; the Eye's
+actions draw/depth still did 0 of 156.
+
+## 2809. Checked: mixes now 0.05 s each; draw/depth "did 0" is the 12-03 pause, not a bug; the 11 owed hidden names are alive (Claude, 2026-12-08)
+
+No code changed this hour. What I saw:
+- 2808 is live: the 19:20 save (pid 9012, a train_chat child) did 219 due mixes in 11.1 s, 0.05 s each (was 0.21 s).
+  concept_web.json was not rewritten (3.5 s, key unchanged). The cost now is hierarchy.json: 133 s, and it is 3.26 GB
+  (was 2.78 GB at 19:00). That is the next thing to cut: write only the sides that changed.
+- The Eye's actions draw/depth did 0 of 157: answers.json was started fresh with the Eye reset of 12-06, and the
+  steps that do those things are paused by Andrew's order of 2026-12-03 (control/training_focus.json paused_steps:
+  learn_depth, learn_pictures, ...; "IF PARTS OF THE EYE ARE NOT BEING TRAINED IN THAT FORM THEY ARE USELESS").
+  learn_depth last ran 2026-12-03 18:53 (then depth did 41 of 1482). No picture has been asked for (house_draw:
+  "nothing asked"), so draw has had nothing to do. Not a bug; it rises when those steps are taught in the dehydrated
+  form and unpaused, or when a picture is asked for.
+- The 11 "hidden N" names owed in used_by_master.json (hidden 2,4,6-13,15) all appear in hierarchy.json's member
+  lists (first 200 MB: hidden 1-4 about 7,800 times each, 5-30 about 130-210 times each). They are living names,
+  not orphans. They stay owed because no pay path reaches a hidden pair (reach none_kinds hidden 11).
+
+## 2810. Relation rows made again come out in runs, not one piece a row (Claude, 2026-12-08)
+
+What I saw: the 20:38 save (train_pairs child, pid 37004) took 626 s: concept_web.json 401 s (1.8 GB, key moved) and
+hierarchy.json 148 s, of which "making" was 121 s for 21.4M pieces - every relation row was its own json.dumps and its
+own piece through the writer, the hash and the file. When the relations key holds, the same part is 37 s (copied).
+What I changed: kept_relations.py _made now writes the rows in runs of 50,000 (one piece a run); each name's JSON is
+made once, each number as json.dumps writes it (float repr); a NaN, an infinity or an odd row still goes through
+json.dumps. The bytes are the same as before (checked byte for byte), so the kept key and cross-check still hold.
+Measured in the VM on 1.07M rows: 5.0 s -> 2.6 s, 1,067,974 pieces -> 24. The writer, hash and fingerprint no longer
+walk 21M pieces either. kept_relations.py is one of the relations key's makers, so the next save makes the rows
+once more under the new key, then copies as before.
+(projects/behemoth_eye/eye/hierarchy/kept_relations.py.) Old file in archive/2026-12-08_relation_rows_made_in_runs/.
+Test: projects/behemoth_eye/eye/tests/test_relation_rows_are_made_in_runs.py (fails on the old code: one piece a row);
+added to CHECK_FIXES.bat. Hierarchy tests 11 passed; start-up tests pass in the VM except the three Windows-only
+console-flag tests in test_restart.py (QUIET is 0 off Windows; nothing here touches them). projects/ is not in the
+reload fingerprint: the next Eye child loads it - no restart.
+Also seen: the VM's disk is full (28 MB free; old scratch folders in /var/tmp cannot be removed from here) - it does
+not touch the warp, only the builders' test runs. Next: concept_web.json (401 s when its key moves) is now the biggest
+save cost - the same runs-not-rows change may apply there; then hierarchy.json written only in its changed pieces.

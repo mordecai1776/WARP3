@@ -10,7 +10,7 @@
 #              (Raw, the member's bytes), eye/key_receipt.py (the earned
 #              gap, the receipts), eye/concept_web_key.py (_raw, a
 #              table's own bytes), warp2/record/kept_file.py (read_kept,
-#              write_kept); stdlib hashlib, json, os, sys, pathlib.
+#              write_kept); stdlib hashlib, json, math, os, sys, pathlib.
 #  Description:
 #    A SIDE'S RELATIONS KEPT FROM THE LAST WRITE. Measured 2026-11-23
 #    (state/models/eye/save_phases.jsonl): the "hierarchy" part took 88-114 s
@@ -41,6 +41,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import os
 import sys
 from pathlib import Path
@@ -54,6 +55,30 @@ _MAKERS = ("hierarchy/summary.py", "hierarchy/kept_relations.py", "piece_json.py
 _KINDS = ("stands", "value", "shared")
 # Intention: how much of the old file is read at a time when it is checked and copied (4 MB).
 CHUNK = 1 << 22
+
+
+# Intention (BUILD_LOG 2810): how many relation rows go out as one piece when they are made (about 3 MB).
+RUN = 50000
+
+
+def _row_text(row, said: dict) -> str:
+    """One relation row [a, b, value, shared] as json.dumps writes it, as text.
+
+    Intention (BUILD_LOG 2810): a name's JSON is made once and kept in `said`; a finite number is written as
+    json.dumps writes it (float repr); anything else (a NaN, an infinity, a row not of four) goes through json.dumps.
+    """
+    if len(row) != 4:
+        return json.dumps(row, ensure_ascii=False)
+    a, b, value, shared = row
+    if not (type(value) is float and type(shared) is float and math.isfinite(value) and math.isfinite(shared)):
+        return json.dumps(row, ensure_ascii=False)
+    ja = said.get(a)
+    if ja is None:
+        ja = said[a] = json.dumps(a, ensure_ascii=False)
+    jb = said.get(b)
+    if jb is None:
+        jb = said[b] = json.dumps(b, ensure_ascii=False)
+    return f"[{ja}, {jb}, {value!r}, {shared!r}]"
 
 
 def relations_key(book) -> str:
@@ -199,16 +224,26 @@ class KeptRelations:
 
     def _made(self, book):
         """Intention: the rows made as PieceJson writes a stream of them - "[", rows split by ", ", "]"; the sha256
-        of all of it handed back."""
+        of all of it handed back. BUILD_LOG 2810 (save_phases.jsonl 2026-12-08 20:38Z: 21.4M pieces, "making"
+        120.8 s of a 148 s hierarchy part): the rows come out in runs of RUN rows, one piece a run, each row's text
+        made by _row_text; the bytes are the same as one json.dumps per row."""
         from .summary import each_standing
         taking = hashlib.sha256()
+        said = {}
         first = True
+        run = []
         piece = b"["
         taking.update(piece)
         yield piece
         for row in each_standing(book):
-            piece = (b"" if first else b", ") + _whole(row)
-            first = False
+            run.append(_row_text(row, said))
+            if len(run) >= RUN:
+                piece = ((", " if not first else "") + ", ".join(run)).encode("utf-8")
+                first, run = False, []
+                taking.update(piece)
+                yield piece
+        if run:
+            piece = ((", " if not first else "") + ", ".join(run)).encode("utf-8")
             taking.update(piece)
             yield piece
         piece = b"]"

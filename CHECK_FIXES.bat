@@ -231,6 +231,9 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/work/side/tests/test_owed_held_pairs_are_paid_in_their_own_share.py ^
   warp2/work/side/tests/test_owed_held_debt_is_reached_when_the_turn_is_spent.py ^
   projects/behemoth_eye/eye/tests/test_hidden_birth_rows_are_kept.py ^
+  projects/behemoth_eye/eye/tests/test_synthetic_birth_rows_are_kept.py ^
+  warp2/work/side/tests/test_birth_rows_are_said_in_the_receipt.py ^
+  warp2/work/side/tests/test_owed_pairs_with_birth_rows_are_named.py ^
   warp2/room/tests/test_odd_job_stop_does_not_guess_memory.py ^
   warp2/room/tests/test_side_jobs_do_not_forget_unreadable_state.py ^
   warp2/room/tests/test_the_old_vault_goes_into_the_kg_file_by_file.py ^
@@ -743,6 +746,8 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   projects/behemoth_eye/eye/tests/test_a_save_records_its_mix_work.py ^
   warp2/train/tests/test_training_stopped_part_way_keeps_what_it_did.py ^
   projects/behemoth_eye/eye/tests/test_every_mix_reads_the_sums_once.py ^
+  projects/behemoth_eye/eye/tests/test_a_combination_reads_only_its_own_columns.py ^
+  projects/behemoth_eye/eye/tests/test_relation_rows_are_made_in_runs.py ^
   warp2/app/tests/test_the_window_words_add_no_known_fault.py ^
   projects/game_builder/tests/test_a_copy_is_fetched_with_its_licence.py ^
   projects/behemoth_eye/eye/tests/test_the_eye_reads_its_looks_together.py ^
@@ -930,6 +935,9 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/house/tests/test_the_house_says_when_it_starts_and_why_it_ends.py ^
   warp2/corpus/tests/test_a_single_row_that_fits_is_useful_progress.py ^
   warp2/graph_play/tests/test_a_round_asks_keep_to_its_turn.py ^
+  warp2/graph_play/tests/test_a_wide_walk_is_stopped_not_finished.py ^
+  warp2/work/side/tests/test_owed_pairs_of_other_kinds_at_zero_are_counted.py ^
+  projects/behemoth_eye/eye/tests/test_an_owed_retrain_follows_its_pair_when_named.py ^
   warp2/work/side/tests/test_the_turn_given_is_on_the_line.py ^
   warp2/house/held_small/tests/test_an_adapter_file_read_says_why.py ^
   warp2/ask/tests/test_own_practice_keeps_to_its_turn.py ^

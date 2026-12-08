@@ -2,8 +2,10 @@
 #
 # ============================================================================
 #  Pathway   : WARP3/projects/behemoth_eye/eye/hidden_birth.py
-#  Used by   : eye/eye.py (Eye.hidden_birth - Eye._new_hidden records, Eye._renamed renames);
+#  Used by   : eye/eye.py (Eye.hidden_birth - Eye._new_hidden records, Eye._renamed renames;
+#              Eye.synthetic_birth - Eye._synthetic_from records, through Eye.teach_looks' birth);
 #              eye/keeping.py (kept saves it, restored gives it back);
+#              warp2/work/side/eye.py (EyeStep._birth_rows_said - count, in the train_eye receipt);
 #              eye/tests/test_hidden_birth_rows_are_kept.py.
 #  Uses      : torch.
 #  Description:
@@ -14,6 +16,9 @@
 #    each new hidden pair's birth rows are kept, compact (half precision on the CPU; a number too big for half is
 #    kept at full precision), under the pair's name, saved with the Eye and given back on load. Nothing is
 #    trained by this; it only keeps what was thrown away.
+#    BUILD_LOG 2801 (Muse 3355): the same book, a second one on the Eye, keeps a synthetic pair's birth rows (a
+#    token given with no concept, taught here and away), with who gave the token and on which piece, so a later
+#    question "which lesson gave this token" has a record to point at.
 #  User intention (Andrew, muse-503, 2026-10-24): everything is kept, even from a failed run; (muse-510) a
 #    compact record satisfies that.
 # ============================================================================
@@ -41,9 +46,13 @@ class HiddenBirth:
         """Intention: none kept yet."""
         self.rows: dict = {}
 
-    def record(self, name: str, members, others) -> None:
-        """Intention: the rows `name` was born from - its group's rows (it is) and the rest (it is not)."""
+    def record(self, name: str, members, others, by: str = "", piece: str = "") -> None:
+        """Intention: the rows `name` was born from - its group's rows (it is) and the rest (it is not); who gave
+        it and on which piece, when known (BUILD_LOG 2801)."""
         self.rows[name] = {"is": _compact(members), "is_not": _compact(others)}
+        if by or piece:
+            self.rows[name]["by"] = str(by or "")
+            self.rows[name]["piece"] = str(piece or "")
 
     def rename(self, old: str, new: str) -> None:
         """Intention: a pair that is named keeps its birth rows under its new name."""
@@ -59,11 +68,19 @@ class HiddenBirth:
         labels = [True] * len(kept["is"]) + [False] * len(kept["is_not"])
         return torch.cat(parts), labels
 
+    def count(self) -> dict:
+        """Intention (BUILD_LOG 2802, Muse 3357): how much is kept - pairs, rows (is + is not) and pairs with a
+        giver - so the keeping is seen in the train_eye receipt, not only in the code."""
+        return {"pairs": len(self.rows),
+                "rows": sum(len(r.get("is", ())) + len(r.get("is_not", ())) for r in self.rows.values()),
+                "with_giver": sum(1 for r in self.rows.values() if r.get("by"))}
+
     def kept(self) -> dict:
         """Intention: the rows as plain data and tensors, for the Eye's save."""
-        return {n: {"is": r["is"], "is_not": r["is_not"]} for n, r in self.rows.items()}
+        return {n: dict(r) for n, r in self.rows.items()}
 
     def restore(self, saved) -> None:
         """Intention: the rows back from a save; a save from before this kept none."""
-        self.rows = {n: {"is": r.get("is", torch.empty(0)), "is_not": r.get("is_not", torch.empty(0))}
+        self.rows = {n: {**{k: v for k, v in r.items() if k in ("by", "piece")},
+                         "is": r.get("is", torch.empty(0)), "is_not": r.get("is_not", torch.empty(0))}
                      for n, r in (saved or {}).items()}

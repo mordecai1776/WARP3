@@ -87,15 +87,25 @@ def combined_corr(gram, target, cov: torch.Tensor = None) -> torch.Tensor:
     if cov is None:
         cov, _ = signed_cov(gram)
     combo = as_combination(target)
-    w = torch.zeros(len(gram.names), dtype=torch.float64, device=cov.device)
+    # Intention: READ ONLY THE COMBINATION'S COLUMNS. The weights are zero
+    # outside the combination, so the covariance with it is those few
+    # columns weighted, and its spread is those few rows of that; the same
+    # numbers as a whole-table multiply, without reading the whole table
+    # twice per ask (which grew with the square of the names - BUILD_LOG 2808).
+    taken = {}
     for name, weight in combo.items():
         if name in gram.index:
-            w[gram.index[name]] = weight
-    var = float(w @ cov @ w)
+            taken[gram.index[name]] = weight
+    if not taken:
+        return torch.zeros(len(gram.names), dtype=torch.float64, device=cov.device)
+    at = torch.tensor(list(taken), dtype=torch.long, device=cov.device)
+    weights = torch.tensor(list(taken.values()), dtype=torch.float64, device=cov.device)
+    with_it = cov.index_select(1, at) @ weights
+    var = float(weights @ with_it[at])
     d = cov.diagonal().clamp(min=0.0).sqrt()
     if var <= 1e-12:
         return torch.zeros(len(gram.names), dtype=torch.float64, device=cov.device)
-    out = (cov @ w) / (var ** 0.5 * d.clamp(min=1e-12))
+    out = with_it / (var ** 0.5 * d.clamp(min=1e-12))
     return torch.where(d > 1e-12, out, torch.zeros_like(out)).clamp(-1.0, 1.0)
 
 

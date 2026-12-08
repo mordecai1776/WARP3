@@ -42,13 +42,19 @@ def test_the_master_pass_row_names_each_phase_and_they_add_up(monkeypatch):
     warp.sync_from_kg_blocks = lambda **kwargs: 0
     warp.used_by_master = SimpleNamespace(owed=lambda names: [], paid=lambda name: None, saw=lambda seen: None)
     warp._replay = SimpleNamespace(beside=lambda part, n: [], let_go=lambda part, item, room=0: None)
-    warp.piece = lambda data, modality, not_dehydrated=False: data
+    # Intention (BUILD_LOG 2807, as 2715 did for the turn test): since 2697 a kept piece is looked at with its label
+    # as a concept of the Eye, on a taken piece with a data side, so the stand-ins answer as the real ones do.
+    warp.piece = lambda data, modality, not_dehydrated=False: SimpleNamespace(data=torch.zeros(1, 4), key=data)
     warp.answer_with_actions = lambda seen, wanted: None
     warp.master_practice = practice
     rows = {f"x{i}": (torch.randn(8, generator=g), torch.rand(SPACE_WIDTH, generator=g) * 2 - 1) for i in range(6)}
     warp.eye = SimpleNamespace(within=lambda s: contextlib.nullcontext(), master=master,
-                               see=lambda piece: SimpleNamespace(master_input=rows[piece][0], wanted=rows[piece][1]),
-                               grow=lambda seconds=0.0: [], record_outside_action=lambda seen, wanted, by: None)
+                               see=lambda piece, person_tags=None, quiet=False: SimpleNamespace(
+                                   master_input=rows[piece.key][0], wanted=rows[piece.key][1]),
+                               grow=lambda seconds=0.0: [], record_outside_action=lambda seen, wanted, by: None,
+                               named=lambda label: str(label), concepts=SimpleNamespace(pairs={}),
+                               lesson=lambda taken: {"inputs": torch.zeros(1, 4)},
+                               teach=lambda name, taken, it, holdable=True: True)
     monkeypatch.setattr(practice, "practice", lambda master, seconds=0.0: {}, raising=False)
     done = warp.train_pending(made=1, limit=1, seconds=None)
     row = next(d for d in done if d.get("part") == "everything: vector")

@@ -255,6 +255,8 @@ def kept(eye, apart: bool = False) -> dict:
         "graduation": eye.graduation.kept(),
         # Intention (BUILD_LOG 2799): each hidden pair's birth rows (eye/hidden_birth.py).
         "hidden_birth": eye.hidden_birth.kept(),
+        # Intention (BUILD_LOG 2801): each synthetic pair's birth rows and who gave its token.
+        "synthetic_birth": eye.synthetic_birth.kept(),
     }
 
 
@@ -442,6 +444,7 @@ def restored(saved: dict, device: str = "", folder=None):
     eye.paces = {name: dict(row) for name, row in saved.get("paces", {}).items()}
     eye.graduation.restore(saved.get("graduation", {}))
     eye.hidden_birth.restore(saved.get("hidden_birth", {}))  # Intention (BUILD_LOG 2799): none in older saves.
+    eye.synthetic_birth.restore(saved.get("synthetic_birth", {}))  # Intention (BUILD_LOG 2801): none in older saves.
     eye.rewired()
     return eye
 

@@ -58,6 +58,20 @@ class UsedByMaster:
             row["owed"] = 1
         return fired
 
+    def rename(self, old: str, new: str) -> None:
+        """Intention (BUILD_LOG 2806): a pair that is renamed (a hidden pair named) keeps its use and its debt under
+        its new name, so an owed retrain is not left on a name no pair has. Two rows that meet are added together;
+        owed if either was."""
+        row = self.rows.pop(str(old), None)
+        if row is None or str(old) == str(new):
+            if row is not None:
+                self.rows[str(old)] = row
+            return
+        have = self.rows.setdefault(str(new), {"used": 0, "owed": 0, "retrained": 0})
+        have["used"] = int(have.get("used", 0)) + int(row.get("used", 0))
+        have["retrained"] = int(have.get("retrained", 0)) + int(row.get("retrained", 0))
+        have["owed"] = 1 if (have.get("owed") or row.get("owed")) else 0
+
     def owed(self, names) -> list:
         """Intention: which of `names` are owed a retrain."""
         return [n for n in names if self.rows.get(str(n), {}).get("owed")]

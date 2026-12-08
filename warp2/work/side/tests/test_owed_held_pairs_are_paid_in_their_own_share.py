@@ -24,6 +24,7 @@ class _Eye:
     """Intention: a stand-in Eye with held pairs owed (and one with no kept piece), training in no time."""
 
     def __init__(self, held: int) -> None:
+        """Intention: `held` owed pairs used in falling order, plus "lost", which has no kept piece."""
         self.used_by_master = UsedByMaster()
         names = [f"w{i}" for i in range(held)] + ["lost"]
         for i, name in enumerate(names):
@@ -35,20 +36,24 @@ class _Eye:
         self.trained = []
 
     def _owed_held(self):
+        """Intention: the owed pairs with a kept piece, most used first (as the real Eye's)."""
         used = self.used_by_master
         names = [n for n in used.owed(list(self.concepts.pairs))
                  if any(t in self.token_pieces for t in self.concepts.pairs[n].holds)]
         return sorted(names, key=lambda n: -int(used.rows[n]["used"]))
 
     def train_set(self, name, pieces, made=0, limit=0, seconds=0.0):
+        """Intention: a training that takes no time and is written down."""
         self.trained.append(name)
         return {"right_before": 0.5, "right_after": 0.6}
 
     def within(self, seconds):
+        """Intention: no time limit in the stand-in."""
         return nullcontext()
 
 
 def test_every_owed_held_pair_is_paid_when_the_time_holds():
+    """Intention: with time enough, every owed pair with a kept piece is paid; only "lost" stays owed."""
     from projects.behemoth_eye.eye.owed_held import OwedHeld
     eye = _Eye(30)
     paid = OwedHeld(eye).pay(60.0)
@@ -57,6 +62,7 @@ def test_every_owed_held_pair_is_paid_when_the_time_holds():
 
 
 def test_the_first_is_paid_even_with_no_time_and_no_more():
+    """Intention: with no time, the first is still paid, and only it."""
     from projects.behemoth_eye.eye.owed_held import OwedHeld
     eye = _Eye(5)
     paid = OwedHeld(eye).pay(0.0)
@@ -64,6 +70,7 @@ def test_the_first_is_paid_even_with_no_time_and_no_more():
 
 
 def test_the_turn_pays_them_and_says_so(tmp_path):
+    """Intention: the Eye step pays them and its line says how many."""
     from warp2.work.side.eye import EyeStep
     import time
     eye = _Eye(12)

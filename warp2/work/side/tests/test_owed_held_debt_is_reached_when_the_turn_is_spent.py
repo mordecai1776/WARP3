@@ -23,6 +23,7 @@ from warp2.work.side.tests.test_owed_held_pairs_are_paid_in_their_own_share impo
 
 
 def test_a_spent_turn_still_pays_the_held_debt_what_the_raw_debt_took(tmp_path):
+    """Intention: a spent turn still pays the held debt what the raw debt took."""
     from warp2.work.side.eye import EyeStep
     eye = _Eye(12)
     warp = SimpleNamespace(claims=lambda: {"a": 1})
@@ -34,6 +35,7 @@ def test_a_spent_turn_still_pays_the_held_debt_what_the_raw_debt_took(tmp_path):
 
 
 def test_a_spent_turn_with_no_raw_debt_still_pays_one_and_says_so(tmp_path):
+    """Intention: a spent turn with no raw debt still pays one and says so."""
     from warp2.work.side.eye import EyeStep
     eye = _Eye(5)
     step = EyeStep(SimpleNamespace(root=tmp_path, state=tmp_path, tell=lambda *a, **k: None))
@@ -43,6 +45,7 @@ def test_a_spent_turn_with_no_raw_debt_still_pays_one_and_says_so(tmp_path):
 
 
 def test_the_least_retrained_is_paid_before_the_most_used():
+    """Intention: the least retrained is paid before the most used."""
     from projects.behemoth_eye.eye.owed_held import OwedHeld
     eye = _Eye(5)
     eye.used_by_master.rows["w0"]["retrained"] = 7

@@ -35,6 +35,7 @@ def _warp():
 
 
 def test_each_owed_network_is_counted_by_the_path_that_reaches_it():
+    """Intention: each owed network is counted by the path that reaches it."""
     from warp2.work.side.owed_reach import OwedReach
     said = OwedReach(_warp(), {"Car"}).count()
     assert said == {"parts": 1, "held": 1, "raw_picture": 1, "none": 2, "gone": 1,
@@ -42,6 +43,7 @@ def test_each_owed_network_is_counted_by_the_path_that_reaches_it():
 
 
 def test_the_turn_line_carries_the_reach(tmp_path):
+    """Intention: the turn line carries the reach."""
     from warp2.work.side.eye import EyeStep
     (tmp_path / "visual_learning").mkdir()
     warp = _warp()

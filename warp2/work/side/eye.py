@@ -696,6 +696,7 @@ class EyeStep(Step):
         if not self.in_child:
             self._ask(warp, eye, said)
         said["actions"] = {name: dict(count) for name, count in warp.answers.items()}
+        said["birth_rows_kept"] = self._birth_rows_said(eye, self._owed_names(warp))
         warp.save()
         said["watch"] = self._watch(warp, time.time() - started)
         if self.in_child:
@@ -704,6 +705,62 @@ class EyeStep(Step):
             return said
         self._say(said)
         return said
+
+    @staticmethod
+    def _owed_names(warp):
+        """Intention (BUILD_LOG 2803): the names of the networks the master used that are owed a retrain, or None when
+        the WARP keeps no used_by_master book (no record is not an empty record)."""
+        rows = getattr(getattr(warp, "used_by_master", None), "rows", None)
+        if rows is None:
+            return None
+        return [name for name, row in rows.items() if row.get("owed")]
+
+    @staticmethod
+    def _birth_rows_said(eye, owed=None) -> dict:
+        """Intention (BUILD_LOG 2802, Muse 3357: "does its receipt show the birth rows were kept"): the turn's line
+        names each birth-row book on the Eye and how much it keeps (hidden pairs, BUILD_LOG 2799; given tokens'
+        synthetic pairs, 2801), so the keeping is seen, not inferred. An Eye without a book says "none".
+        BUILD_LOG 2803 (Muse 3359: "name only the owed pairs with kept rows, plus a count of owed pairs still at
+        zero"): given the owed names, each book also says which owed pairs it keeps rows for, by name, and how many
+        owed pairs of its kind it keeps none for - so a starved pair is not hidden behind a count."""
+        said = {}
+        pairs = getattr(getattr(eye, "concepts", None), "pairs", None) or {}
+        for book, kind in (("hidden_birth", "hidden"), ("synthetic_birth", "synthetic")):
+            kept = getattr(eye, book, None)
+            try:
+                said[book] = kept.count() if kept is not None else "none"
+                if kept is not None and owed is not None:
+                    said[book]["owed"] = EyeStep._owed_in_book(kept, kind, owed, pairs)
+            except Exception as trouble:  # noqa: BLE001 - a reading; the turn's training is kept
+                said[book] = {"error": f"{type(trouble).__name__}: {trouble}"}
+        if owed is not None:
+            said["owed_at_zero_elsewhere"] = EyeStep._owed_at_zero_elsewhere(eye, owed, pairs)
+        return said
+
+    @staticmethod
+    def _owed_at_zero_elsewhere(eye, owed, pairs: dict) -> dict:
+        """Intention (BUILD_LOG 2805, Muse 3361: "an owed pair at zero is still owed, whatever its kind"): the owed
+        pairs of any kind other than hidden or synthetic (e.g. concept: a hidden pair since named) that no birth-row
+        book keeps rows for, counted by kind - so the counts add up to every owed pair with no kept rows. It says no
+        more than that: such a pair may still be paid by another path (the raw retrain)."""
+        kept = set()
+        for book in ("hidden_birth", "synthetic_birth"):
+            kept.update(getattr(getattr(eye, book, None), "rows", None) or {})
+        counts: dict = {}
+        for name in owed:
+            kind = getattr(pairs.get(name), "kind", None)
+            if name not in kept and kind not in ("hidden", "synthetic"):
+                counts[str(kind)] = counts.get(str(kind), 0) + 1
+        return dict(sorted(counts.items()))
+
+    @staticmethod
+    def _owed_in_book(kept, kind: str, owed, pairs: dict) -> dict:
+        """Intention (BUILD_LOG 2803): of the owed networks, those this book keeps birth rows for (named, sorted),
+        and how many owed pairs of the book's kind it keeps none for (at_zero)."""
+        rows = getattr(kept, "rows", None) or {}
+        named = sorted(n for n in owed if n in rows)
+        at_zero = sum(1 for n in owed if n not in rows and getattr(pairs.get(n), "kind", None) == kind)
+        return {"named_with_rows": named, "at_zero": at_zero}
 
     def _say(self, said: dict) -> None:
         """Intention: the turn said in one line on the thread."""

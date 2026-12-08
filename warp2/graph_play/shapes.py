@@ -85,19 +85,32 @@ class Shapes:
 
     def run(self, shape: Shape) -> list:
         """Intention: the shape run on the graph from its anchors — its complete answer set (sorted)."""
+        # Intention (BUILD_LOG 2804): a walk stopped for being too wide gives no answers (never a part set).
         if shape.kind in CHAINS:
-            return sorted(self._walk({shape.anchors[0]}, shape.links))
+            return sorted(self._walk({shape.anchors[0]}, shape.links, last_most=MOST_ANSWERS) or ())
         if shape.kind == "join":
             (a, ra), (b, rb) = (shape.anchors[0], shape.links[0][0]), (shape.anchors[1], shape.links[1][0])
-            return sorted(self._walk({a}, [(ra, "out")]) & self._walk({b}, [(rb, "out")]))
+            left = self._walk({a}, [(ra, "out")])
+            right = self._walk({b}, [(rb, "out")]) if left else None
+            return sorted(left & right) if left and right else []
         first = self._walk({shape.anchors[0]}, shape.links[:2])
-        return sorted(first & self._walk({shape.anchors[1]}, shape.links[2:]))
+        second = self._walk({shape.anchors[1]}, shape.links[2:]) if first else None
+        return sorted(first & second) if first and second else []
 
-    def _walk(self, start: set, links: list) -> set:
-        """Intention: every thing reached from the start by the links in order."""
+    def _walk(self, start: set, links: list, last_most: int | None = None) -> set | None:
+        """Intention: every thing reached from the start by the links in order; None (no answers, never a part
+        set) when a step reaches more things than were looked over to start a shape (LOOK_OVER), or the last
+        step more than last_most (a chain's answers ARE its last step, so past MOST_ANSWERS it is dropped anyway).
+        BUILD_LOG 2804: a hub's walk on the dehydrated KG held a turn for 6,000+ s; it now stops at once."""
         now = set(start)
-        for relation, _ in links:
-            now = {f["object"] for thing in now for f in self._out(thing, relation)}
+        for at, (relation, _) in enumerate(links):
+            most = last_most if (last_most is not None and at == len(links) - 1) else LOOK_OVER
+            ahead: set = set()
+            for thing in now:
+                ahead.update(f["object"] for f in self._out(thing, relation))
+                if len(ahead) > most:
+                    return None
+            now = ahead
             if not now:
                 break
         return now
