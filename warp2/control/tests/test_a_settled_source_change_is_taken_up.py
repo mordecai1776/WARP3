@@ -30,6 +30,7 @@ def _write(root: Path, name: str, text: str, age_seconds: float = 0.0) -> None:
 
 
 def test_quiet_and_old_changes_count_as_settled_and_fresh_ones_do_not():
+    """Intention: quiet and old changes count as settled and fresh ones do not."""
     now = 1_000_000.0
     loaded = (("a.py", int((now - 9 * 3600) * 1e9), 10),)
     rule = SettledSource()
@@ -42,6 +43,7 @@ def test_quiet_and_old_changes_count_as_settled_and_fresh_ones_do_not():
 
 
 def test_a_quiet_change_is_taken_at_the_first_pass_end(tmp_path, monkeypatch):
+    """Intention: a quiet change is taken at the first pass end."""
     from warp2 import run
     root, state = tmp_path / "tree", tmp_path / "state"
     _write(root, "a.py", "x = 1\n", age_seconds=10 * 3600)
@@ -52,6 +54,7 @@ def test_a_quiet_change_is_taken_at_the_first_pass_end(tmp_path, monkeypatch):
 
 
 def test_a_fresh_change_still_waits_a_pass(tmp_path, monkeypatch):
+    """Intention: a fresh change still waits a pass."""
     from warp2 import run
     root, state = tmp_path / "tree", tmp_path / "state"
     _write(root, "a.py", "x = 1\n", age_seconds=10 * 3600)
@@ -63,6 +66,7 @@ def test_a_fresh_change_still_waits_a_pass(tmp_path, monkeypatch):
 
 
 def test_during_a_pass_a_settled_change_writes_the_reload_flag_once(tmp_path):
+    """Intention: during a pass a settled change writes the reload flag once."""
     from warp2 import run
     root, state = tmp_path / "tree", tmp_path / "state"
     _write(root, "a.py", "x = 1\n", age_seconds=10 * 3600)

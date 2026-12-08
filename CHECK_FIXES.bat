@@ -242,6 +242,7 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/app/tests/test_key_value_keeps_its_lines.py ^
   projects/pop_growth_lab/tests/test_every_way_grows_a_node_on_the_real_network.py ^
   projects/pop_growth_lab/tests/test_every_rule_runs_on_a_real_network.py ^
+  projects/pop_growth_lab/tests/test_a_raw_concept_reads_its_modality_concepts.py ^
   projects/pop_growth_lab/tests/test_the_dials_and_the_made_shapes.py ^
   projects/pop_growth_lab/tests/test_paths_are_searched_from_one_node.py ^
   projects/pop_growth_lab/tests/test_the_plan_of_ten.py ^
@@ -919,6 +920,8 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/work/tests/test_the_kg_catch_up_is_timed_alone.py ^
   warp2/store/small_kg/tests/test_a_failed_pack_read_says_where.py ^
   warp2/store/small_kg/tests/test_an_attribute_read_says_where_its_time_went.py ^
+  warp2/store/small_kg/tests/test_the_kg_file_has_every_note.py ^
+  warp2/store/small_kg/tests/test_the_names_part_says_what_it_unfolded.py ^
   warp2/graph_play/tests/test_a_right_answer_is_scored_right_however_its_name_is_marked.py ^
   warp2/house/tests/test_the_house_says_when_it_starts_and_why_it_ends.py ^
   warp2/corpus/tests/test_a_single_row_that_fits_is_useful_progress.py ^
@@ -990,6 +993,8 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   projects/behemoth_eye/eye/tests/test_a_label_is_fitted_until_it_stops_rising.py ^
   projects/behemoth_eye/eye/tests/test_each_label_is_read_from_its_own_concept_pair.py ^
   warp2/pieces_book/tests/test_box_rules_hold_only_rules_that_pay.py ^
+  warp2/corpus/kinds/tests/test_what_failed_is_not_done_again.py ^
+  warp2/corpus/kinds/tests/test_attempts_are_kept_small_and_read_back.py ^
 
 
 

@@ -62104,3 +62104,162 @@ warp2/store/small_kg/tests/test_an_attribute_read_says_where_its_time_went.py (3
 last_read, no _last_kg_read). Design test + new test 69 pass; small_kg tests (dehydrated-tag one left out: slow) +
 test_sources + catch-up test 44 pass; no_new_faults + waiting_is_not_progress + chat_learning split 5 pass. Added to
 CHECK_FIXES.bat. warp2 changed: the runner reloads at its next gate.
+
+## 2789. Every part has its note again - kg.py and five test files (Claude, 2026-12-08)
+
+Seen: after the 03:02 UTC reload took up 2788, check_changed_source said kg.py breaks the rule: _PartClock.__init__
+(added in 2788) had no intention note. And design/tests/test_every_new_part_has_a_note.py failed on five test files
+that had parts with no note (test_a_long_pass_reads_slow, test_a_settled_source_change_is_taken_up,
+test_a_slow_pass_names_its_steps, test_an_attribute_read_says_where_its_time_went, test_the_offering_seconds_are_split).
+Now: each of those parts has its one-line intention note. Notes only; no code does anything different.
+Old files in archive/2026-12-08_part_clock_note/ and archive/2026-12-08_test_notes/. New test
+warp2/store/small_kg/tests/test_the_kg_file_has_every_note.py (fails on the old kg.py, passes on the new); added to
+CHECK_FIXES.bat. Passed: design + no_new_faults + every_new_part_has_a_note + the five test files + 2788's test (91).
+kg.py changed (a note only): the runner takes it at its next quiet reload (2 hours, rule 2780); no restart asked.
+
+## 2790. The names part of a KG read says what it unfolded (Claude, 2026-12-08)
+
+Seen: the first derive_work after the 03:02 UTC reload (03:39 UTC, the one 2788 was built for) split research_lift's
+read of attributed("state"): 42.8 s in all, 10,593 rows - lock_wait 0.0, catch_up 0.0, pages 0.025, edge 0.0,
+names 42.785. So the time is NOT a lock holder (Muse 3336's guess, 0.55) and NOT finding facts in the pages; it is
+turning codes into names (Names.of_codes: each different code read from its stretch of a book page).
+Now: the book counts what reading names unfolds - page files read and stretches unfolded, with their seconds (new
+small class UnfoldTally and helper _timed in names.py; Names.of_codes keeps last_different). attributed() puts
+names_split {different_codes, pages_unfolded, page_seconds, stretches_unfolded, stretch_seconds} in last_read
+(helpers _unfold_tally/_unfold_since and _PartClock.note in kg.py), so derive_work's research_lift_read carries it.
+Measuring only: the answer is the same. The next receipt says whether the fix is fewer page reads (pages cold or
+let go by the cache) or a faster stretch unfold.
+Old files in archive/2026-12-08_names_part_split/. New test
+warp2/store/small_kg/tests/test_the_names_part_says_what_it_unfolded.py (2; fails on the old code: no UnfoldTally,
+no names_split). Passed: design + every_new_part_has_a_note + new test (72); small_kg tests without the slow
+dehydrated-tag one (22); no_new_faults + test_sources (24). Added to CHECK_FIXES.bat. warp2 changed: the runner
+takes it at its next quiet reload (2 hours, rule 2780); no restart asked.
+
+## 2791. The file miner asks the distances the file repeats at first, and holds what it tries as bits (Claude, 2026-12-07)
+
+Andrew 21:51, on why the dehydration job ran out of memory: "That's just bad design fix that."
+
+The design fault: the miner asked every distance back from 1 up to the stretch's commonest repeat distance, in that
+order, and every pair of them - on a picture the commonest repeat is a row (thousands of fields), so almost all the
+search went to distances nothing repeats at, and the ones that matter (a pixel back, a row back) came last or never.
+And every setting it tried was held as one flag per field.
+Now (warp2/pieces_book/miner.py):
+- _Order: the distances are asked in the stretch's own order - those it repeats at most often first, the rest after.
+- _box_candidates: rules are made as they are asked for; each new distance brings its one-distance rules and its
+  pairs with every stronger distance, across all settings - so a turn that ends early has asked the rules built from
+  the strongest distances. Run to the end it asks exactly the old set of rules and keeps the same ones.
+- _Held: each setting tried is held as bits with its count (an eighth of the room), not a flag per field.
+- (2787) only the rules that pay are held.
+Tried first and set aside: asking ONLY the distances that repeat often. Measured on the VM: on 400 KB of text it got
+83.9% right at 64,000 fields where the old got 84.5%, and was too slow to reach the longer stretches; on a picture it
+stopped finding new ways at 138,894 fields (3 ways) where the old went on to 1,111,152 fields (16 ways, 95.2% right).
+So it lost ground; the order keeps everything and puts the waste last.
+Measured with the new order: text and picture give exactly the old ways and percentages (41 ways, 89.3%; 16 ways,
+95.2%) in the same or less time.
+Test: warp2/pieces_book/tests/test_box_rules_hold_only_rules_that_pay.py (4: same ways and fields as the old way;
+the same set of rules asked, strongest distance first; nothing held on noise; held bits give back the fields).
+All 43 pieces_book tests pass on Windows. Old files in archive/2026-12-07_miner_strongest_distance_first/.
+No reload needed: odd jobs start a new process each time.
+
+## 2792. The keeping names the file it is on, and what failed is not done again (Claude, 2026-12-07)
+
+Andrew 22:17: "Let's add that and let's make it have a system where it makes sure is dosnt keep doing the same work
+over and over again".
+
+- Named: every file of a megabyte or more is now said in the odd job's log as it is begun ("  on <path> (<bytes>,
+  <kind>, <phase>)"), so a turn that dies inside it names the file (KindsTurn._on).
+- Not done again: new warp2/corpus/kinds/tried_before.py, note state/corpus/kinds/tried_before.json. At the start of a
+  turn, if doing.json still says "working" for a process that is gone, the last turn died inside that way on that
+  file: it is noted ("died", with the memory it had) and said by name. A way whose form did not give the file back is
+  noted too ("not back"), including the spans way. A noted way is not tried on that file again; every other way still
+  is. It holds only while the file is written as it was and the keeping code (warp2/corpus/kinds and
+  warp2/pieces_book) is unchanged - a rewritten file or a fix to the code starts it clean. When every way has failed
+  on a file, nothing runs and its own form is NOT noted as the smallest (nothing was tried, so that would be false).
+  Before: one file killed the turn nine times on 2026-12-07, and a form that did not come back was made every turn.
+Test: warp2/corpus/kinds/tests/test_what_failed_is_not_done_again.py (4), in CHECK_FIXES.bat. All 39 kinds tests pass
+on Windows. Old files in archive/2026-12-07_kinds_tried_before/. No reload needed: odd jobs start a new process.
+
+## 2793. Every keeping attempt is written small, and read for what it says (Claude, 2026-12-07)
+
+Andrew 22:30: "We need to make system to analyze these attempts and put that data in a thing that takes up less
+space."
+
+Before, what each way did on each file was lost: learned.json keeps only each kind's totals and each way's wins, and
+the rest was lines in the odd job's log (533 KB of text for that job alone).
+New warp2/corpus/kinds/attempts.py: the attempts book, state/corpus/kinds/attempts.bin - numbers seven bits a byte, a
+kind's name written once and then its number, appended once a turn. Per file: kind, bytes, minute. Per way tried: way,
+outcome (form / no form / did not give the bytes back / the turn died inside it), bytes out, milliseconds. Measured:
+8.5 bytes an attempt; the same as lines of JSON is over five times bigger (the test holds it under a fifth).
+keep.py writes every way it runs (and the spans way), and the death of the last turn (from tried_before).
+The analysis, per kind and way: tried, smallest of its file, smaller than the file, the share of the file kept
+(median), seconds a megabyte, bytes saved a second, died, did not come back. Read with
+  python -m warp2.corpus.kinds.attempts <state folder>
+Test: warp2/corpus/kinds/tests/test_attempts_are_kept_small_and_read_back.py (5), in CHECK_FIXES.bat. All 44 kinds
+tests pass on Windows. Old files in archive/2026-12-07_kinds_attempts_book/. No reload: odd jobs start new.
+Not yet: the analysis does not steer the order the ways are tried in (choose.py still draws by wins alone); that is
+the next step once the book holds enough attempts to say which ways save the most for their time.
+
+## 2794. Lab: concepts in each modality with a raw concept above them, beside one network (Claude, 2026-12-07)
+
+Andrew 16:14: "We need all modalities to feed into concepts in that modality and then into a higher pair for the raw
+concept because I don't think their size will allow for us to have them all go into one and keep the system small."
+(On 2026-11-27 17:02 he had chosen one network a concept for the lab and the Eye; this measures the two side by side.)
+
+New projects/pop_growth_lab/lab/stacked.py and stacked_run.py. An instance is one pair of numbers shown as text, a
+picture, a sound and a 3-D volume at once, any of them there or not. Stacked: a concept pair per modality, taught only
+on its own modality, and a raw pair reading only their answers and which modalities are there (2 x 4 inputs, 18
+weights). One: the lab's one network over every modality (four times the time), its answers on the pieces there
+averaged. Read on instances never shown, every set of modalities. results/STACKED.md, stacked.jsonl (2 seeds):
+
+| concept | way | all there | one there | every set | text | picture | sound | volume | weights |
+| corner | stacked | 0.977 | 0.850 | 0.926 | 0.730 | 0.979 | 0.750 | 0.941 | 4138 |
+| corner | one | 0.730 | 0.744 | 0.734 | 0.730 | 0.730 | 0.730 | 0.783 | 1028 |
+| a_mid | stacked | 0.961 | 0.887 | 0.928 | 0.838 | 0.961 | 0.893 | 0.855 | 4130 |
+| a_mid | one | 0.883 | 0.741 | 0.806 | 0.770 | 0.895 | 0.695 | 0.605 | 771 |
+
+Stacked is right far more often (corner, all there: 0.977 against 0.730 - one network's 0.730 is the share that is
+"not", i.e. it says "not" to everything there). But it is four times the weights: each modality pair reads the whole
+shared space (the same width as the one network), so four of them cost four. Not yet: modality pairs that read only
+their own modality's part of the space (narrower, so smaller); the master fed by every pair; more concepts and seeds.
+Test: projects/pop_growth_lab/tests/test_a_raw_concept_reads_its_modality_concepts.py (3), in CHECK_FIXES.bat.
+
+## 2795. Lab: each modality's concept reads only its own modality (Claude, 2026-12-07)
+
+Andrew 22:53: "The modality networks should only read their modalities that was the point I didn't think i needed to
+explain that." My mistake in 2794: the modality pairs read the shared space (512 wide), so each was as big as the one
+network and the four cost four times.
+Now lab/stacked.py own_row: a modality's concept reads only what that modality's head sees of the piece - the rows of
+its first looks as the head gives them to that modality's adapters (each side's rows averaged, sides joined) - nothing
+from the shared space. ModalityConcept: a concept in one modality, its pair as wide as that modality's rows. The one
+network still reads the shared space, as before. The first try stopped: a picture's sides give rows of different
+widths, fixed by averaging each side apart. Old files and the shared-space results in
+archive/2026-12-07_stacked_before_own_rows/.
+results/STACKED.md (2 seeds each):
+| concept | way | all there | one there | every set | text | picture | sound | volume | weights |
+| corner | stacked | 0.986 | 0.884 | 0.946 | 0.850 | 0.990 | 0.732 | 0.965 | 1648 |
+| corner | one | 0.730 | 0.744 | 0.734 | 0.730 | 0.730 | 0.730 | 0.783 | 1028 |
+| a_mid | stacked | 0.955 | 0.857 | 0.920 | 0.830 | 0.955 | 0.707 | 0.938 | 1648 |
+| a_mid | one | 0.883 | 0.741 | 0.806 | 0.770 | 0.895 | 0.695 | 0.605 | 771 |
+Weights: text 348, picture 514, sound 348, volume 420, raw pair 18 - each modality pair a third to a half of the one
+network; all four together 1.6 to 2.1 times it, for far more right. The one network is ONE node over everything and
+stays at one node; its share right on corner is the share that is "not" (it says "not" to all).
+Not yet: the master fed by every pair; sound is the weakest modality (0.71-0.73 alone); more concepts and seeds.
+
+## 2796. Lab: stacked against one network on all seven made-up concepts, 3 seeds (Claude, 2026-12-07)
+
+The lab's world: each instance is two numbers (a, b), shown as text (a word for each), a picture (a spot: a across,
+b up), a sound (a its pitch, b its loudness) and a 3-D volume (a ball: a across, b up). The concepts: a_high (a > 0),
+b_high (b > 0), a_mid (a near the middle), corner (a > 0 and b > 0 - the top-right corner), crossed (a and b the same
+side), band_and_b (a near the middle and b > 0), corner_or_band (either of those two).
+results/STACKED.md (3 seeds):
+| concept | stacked: all there / one there / weights | one network: all there / one there / weights |
+| a_high | 0.996 / 0.875 / 1648 | 0.939 / 0.845 / 685 |
+| b_high | 0.999 / 0.862 / 1648 | 0.966 / 0.785 / 857 |
+| a_mid | 0.941 / 0.848 / 1648 | 0.885 / 0.747 / 857 |
+| corner | 0.986 / 0.880 / 1648 | 0.758 / 0.768 / 1028 |
+| crossed | 0.991 / 0.811 / 1590 | 0.882 / 0.759 / 1028 |
+| band_and_b | 0.958 / 0.839 / 1651 | 0.734 / 0.735 / 1028 (says "not" to all) |
+| corner_or_band | 0.980 / 0.860 / 1578 | 0.892 / 0.796 / 1028 |
+Stacked is ahead on every concept, most on the concepts made of two parts; it costs 1.6 to 2.4 times the weights.
+Found: the sound modality cannot see loudness at all - b_high by sound alone is 0.51 (chance) both ways, crossed 0.49;
+pitch it partly sees (a_high 0.71). The sound head's first look seems to lose how loud a sound is. To look into.

@@ -108,6 +108,34 @@ def _distances(s: _Search) -> list:
     return Counter(dist[dist > 0].tolist()).most_common()
 
 
+class _Held:
+    """Intention: a way's right fields kept as bits (an eighth of the room) with how many there are - a setting tried
+    is held this way, not as a flag per field (found 2026-12-07: a long reach held one flag per field for every
+    setting tried)."""
+
+    def __init__(self, h: np.ndarray) -> None:
+        """Intention: the bits and their count."""
+        self.bits, self.count, self.size = np.packbits(h), int(h.sum()), h.size
+
+    def fields(self) -> np.ndarray:
+        """Intention: the right fields back as one flag each."""
+        return np.unpackbits(self.bits)[:self.size].astype(bool)
+
+
+class _Order:
+    """Intention (Andrew 2026-12-07 21:51, "That's just bad design fix that."): the distances back in the order the
+    stretch itself says matter - the ones it repeats at most often first, the rest after in their own order. The
+    search used to ask distance 1, 2, 3 ... up to the farthest common repeat; on a picture that is a row (thousands
+    of fields), so nearly all of its turn went to distances nothing repeats at and the ones that matter (a pixel and
+    a row back) came last or never. Asked strongest first, a turn that ends early has already tried what pays; a turn
+    that runs to the end tries the same rules as before and keeps the same ones."""
+
+    def __init__(self, common: list, near: int) -> None:
+        """Intention: 1..near, the stretch's repeat distances first by how often they come back."""
+        counts = dict(common)
+        self.near = sorted(range(1, near + 1), key=lambda k: (-counts.get(k, 0), k))
+
+
 def _settings(s: _Search, reach: int, near: int) -> dict:
     """Intention: settings added one at a time, each the one that gets the most more fields right, while it pays."""
     have = {d[1] for d in s.kept if d[0] == "a1"}
@@ -122,31 +150,35 @@ def _settings(s: _Search, reach: int, near: int) -> dict:
             if m in have:
                 continue
             if m not in seen:
-                seen[m] = s.hits(("a1", m))
-            gain = s.gain(seen[m])
+                seen[m] = _Held(s.hits(("a1", m)))
+            gain = s.gain(seen[m].fields())
             if gain > best_gain:
                 best, best_gain = m, gain
         if best is None:
             return seen
         have.add(best)
-        s.keep(("a1", best), seen[best])
+        s.keep(("a1", best), seen[best].fields())
         s.keep_if_pays(("a2", best))
         s.keep_if_pays(("dl", best))
 
 
-def _box_candidates(masks: list, near: int):
-    """Intention: every add-and-subtract rule to try, one at a time, never all held at once."""
-    for m in masks:
-        for a in range(1, near + 1):
+def _box_candidates(masks: list, order: list):
+    """Intention: every add-and-subtract rule to try, one at a time and made as it is asked for, never all held at
+    once. Distances are taken in the stretch's own order, strongest first; each new distance brings its one-distance
+    rules and its two-distance rules with every stronger one, for every setting - so whenever the turn ends, the
+    rules asked are the ones built from the strongest distances, across all the settings. Run to the end it asks
+    exactly the rules it always did."""
+    for i, a in enumerate(order):
+        for m in masks:
             yield ("st", m, a)
-            for b in range(1, near + 1):
-                if b != a:
-                    yield ("df", m, a, b)
-                if b > a:
-                    yield ("sm", m, a, b)
+        for b in order[:i]:
+            for m in masks:
+                yield ("df", m, a, b)
+                yield ("df", m, b, a)
+                yield ("sm", m, min(a, b), max(a, b))
 
 
-def _box_rules(s: _Search, masks: list, near: int) -> None:
+def _box_rules(s: _Search, masks: list, order: list) -> None:
     """Intention: add-and-subtract rules between the fields, added one at a time while one pays.
     ONLY THOSE THAT COULD EVER PAY ARE HELD (BUILD_LOG see below; found 2026-12-07: the warp's dehydrate odd job died
     with MemoryError here and reserved 32 GB, starving every other job). A rule's gain is the fields it gets right that
@@ -154,7 +186,7 @@ def _box_rules(s: _Search, masks: list, near: int) -> None:
     time can never pay later, and is let go as soon as it is tried - the rules kept and their order are exactly as
     before, but what is held is the rules that pay, not every rule tried (near squared of them, each a bit per field)."""
     packed = {}
-    for d in _box_candidates(masks, near):
+    for d in _box_candidates(masks, order):
         s.check_time()
         if d in s.kept or d in packed:
             continue
@@ -188,12 +220,12 @@ def _mine_stretch(stretch: np.ndarray, known: list, say, until=None) -> tuple:
     for k, _ in common[:COMMONEST]:
         s.keep_if_pays(("bk", k))
         s.keep_if_pays(("ln", k))
-    masks = sorted(seen, key=lambda m: -int(seen[m].sum()))
+    masks = sorted(seen, key=lambda m: -seen[m].count)
     # Intention: a rule's "last time" needs a setting that comes round again at the rule's own place, which need not
     # be a setting that guesses well itself - so the one-place settings that come round most are tried as well.
     kept_masks = [m for m in masks if ("a1", m) in s.kept][:UNDER]
     singles = [m for m in masks if len(m) == 1 and m[0] <= near and m not in kept_masks][:UNDER]
-    _box_rules(s, kept_masks + singles, near)
+    _box_rules(s, kept_masks + singles, _Order(common, near).near)
     say(f"   mined on {s.S:,} fields: {len(s.kept)} ways ({from_book} from the book); they get "
         f"{s.right.mean() * 100:.1f}% of that stretch right; {s.tried:,} candidates tried, {time.time() - began:.0f} s",
         flush=True)

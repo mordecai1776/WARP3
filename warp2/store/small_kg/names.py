@@ -79,6 +79,43 @@ def read_json(path, fresh=None):
     return json.loads(book_bytes(path).decode("utf-8"))
 
 
+class UnfoldTally:
+    """Intention (BUILD_LOG 2790): how many page files and stretches were unfolded, and the seconds each took, so a
+    slow turning of codes into names can say whether the time went to reading pages or to unfolding stretches."""
+
+    def __init__(self) -> None:
+        """Intention: nothing unfolded yet."""
+        self.counts = {"pages": 0, "stretches": 0}
+        self.seconds = {"pages": 0.0, "stretches": 0.0}
+
+    def add(self, kind: str, seconds: float) -> None:
+        """Intention: one more `kind` ("pages" or "stretches") unfolded, taking `seconds`."""
+        self.counts[kind] = self.counts.get(kind, 0) + 1
+        self.seconds[kind] = self.seconds.get(kind, 0.0) + float(seconds)
+
+    def said(self) -> dict:
+        """Intention: the tally so far as one plain dict (a stretch's seconds include any page it had to read)."""
+        return {"pages_unfolded": self.counts["pages"], "page_seconds": round(self.seconds["pages"], 3),
+                "stretches_unfolded": self.counts["stretches"],
+                "stretch_seconds": round(self.seconds["stretches"], 3)}
+
+
+def _timed(tally, kind: str, make):
+    """Intention: `make` run with its seconds added to `tally` under `kind` (no tally, just run)."""
+    if tally is None:
+        return make
+    import time
+
+    def run():
+        """Intention: the part made, its time counted."""
+        began = time.perf_counter()
+        try:
+            return make()
+        finally:
+            tally.add(kind, time.perf_counter() - began)
+    return run
+
+
 class BookPages:
     """Intention: the book's pages in order - where each starts in the numbering, and the pieces they share."""
 
@@ -97,6 +134,8 @@ class BookPages:
             self.counts.append(int(count))
             self.pieces.extend(page.get("pieces") or [])
         self.total = (self.starts[-1] + self.counts[-1]) if self.starts else 0
+        # Intention (BUILD_LOG 2790): what reading names has unfolded, counted.
+        self.tally = UnfoldTally()
 
     def page_of(self, number: int) -> int:
         """Intention: which page holds signature `number`."""
@@ -110,7 +149,7 @@ class BookPages:
             """Intention: the page's nests unfolded, and what they weigh."""
             raw = book_bytes(path)
             return raw, len(raw) + 64
-        return UNFOLDED.get(("nests", str(path)), make)
+        return UNFOLDED.get(("nests", str(path)), _timed(getattr(self, "tally", None), "pages", make))
 
     def read_from(self, page: int, at: int, count: int) -> list:
         """Intention: `count` signatures of `page`, read from byte `at` of its nests."""
@@ -177,7 +216,8 @@ class Names:
             count = min(MARK, self.book.counts[page] - mark * MARK)
             texts = self.book.read_from(page, at, count)
             return texts, sum(len(t) for t in texts) + 64 * len(texts)
-        return UNFOLDED.get(("stretch", str(self.book.paths[page]), mark), make)
+        return UNFOLDED.get(("stretch", str(self.book.paths[page]), mark),
+                            _timed(getattr(self.book, "tally", None), "stretches", make))
 
     def _marks_of(self, page: int) -> list:
         """Intention: a page's marks found by stepping over it (a page the build did not mark), kept a while."""
@@ -209,6 +249,8 @@ class Names:
         if not len(codes):
             return []
         different, where = np.unique(codes, return_inverse=True)
+        # Intention (BUILD_LOG 2790): how many different codes the last call turned to text.
+        self.last_different = int(len(different))
         texts = [self.of_code(code) for code in different.tolist()]
         return [texts[at] for at in where.ravel().tolist()]
 

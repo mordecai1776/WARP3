@@ -48,8 +48,10 @@ def _state(tmp: str, steps: list, running=None) -> tuple:
 
 
 class ASlowPassNamesItsSteps(unittest.TestCase):
+    """Intention: a slow pass names the steps that made it slow."""
 
     def test_a_slow_pass_names_its_three_longest_steps_longest_first(self):
+        """Intention: a slow pass names its three longest steps longest first."""
         from warp2.control.pass_clock import pass_in_flight
         with tempfile.TemporaryDirectory() as tmp:
             steps = [("a", 100, 100), ("b", 4100, 4000), ("c", 4300, 200), ("d", 7300, 3000)]
@@ -62,6 +64,7 @@ class ASlowPassNamesItsSteps(unittest.TestCase):
             self.assertIn("times_usual", said)
 
     def test_a_pass_slow_from_waiting_names_the_gap(self):
+        """Intention: a pass slow from waiting names the gap."""
         from warp2.control.pass_clock import pass_in_flight
         with tempfile.TemporaryDirectory() as tmp:
             state, since = _state(tmp, [("a", 100, 100), ("b", 8900, 100)])
@@ -71,6 +74,7 @@ class ASlowPassNamesItsSteps(unittest.TestCase):
             self.assertEqual(said["in_steps_seconds"], 200.0)
 
     def test_a_pass_inside_its_line_names_nothing(self):
+        """Intention: a pass inside its line names nothing."""
         from warp2.control.pass_clock import pass_in_flight
         with tempfile.TemporaryDirectory() as tmp:
             state, since = _state(tmp, [("a", 500, 500)])

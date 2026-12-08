@@ -41,6 +41,7 @@ def test_an_offer_taken_is_timed_as_an_offer(tmp_path, monkeypatch):
     real = q.offer
 
     def slow(*args, **kwargs):
+        """Intention: a stand-in step that takes a little time, so its seconds can be seen."""
         time.sleep(0.05)
         return real(*args, **kwargs)
 

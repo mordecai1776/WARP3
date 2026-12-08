@@ -45,8 +45,10 @@ def _history(start: float) -> tuple:
 
 
 class ALongPassReadsSlow(unittest.TestCase):
+    """Intention: the pass clock reads a long pass as slow against its own history."""
 
     def test_a_pass_far_past_its_own_phases_line_reads_slow(self):
+        """Intention: a pass far past its own phases line reads slow."""
         from warp2.control.pass_clock import pass_in_flight
         with tempfile.TemporaryDirectory() as tmp:
             state = Path(tmp)
@@ -60,6 +62,7 @@ class ALongPassReadsSlow(unittest.TestCase):
             self.assertGreater(said["times_usual"], 8)
 
     def test_each_phase_is_timed_by_its_own_passes(self):
+        """Intention: each phase is timed by its own passes."""
         from warp2.control.pass_clock import pass_in_flight
         with tempfile.TemporaryDirectory() as tmp:
             state = Path(tmp)
@@ -71,6 +74,7 @@ class ALongPassReadsSlow(unittest.TestCase):
             self.assertLess(said["times_usual"], 1.0)
 
     def test_a_pass_chosen_before_the_newest_sitting_is_not_in_flight(self):
+        """Intention: a pass chosen before the newest sitting is not in flight."""
         from warp2.control.pass_clock import pass_in_flight
         with tempfile.TemporaryDirectory() as tmp:
             state = Path(tmp)
@@ -80,6 +84,7 @@ class ALongPassReadsSlow(unittest.TestCase):
             self.assertEqual(pass_in_flight(state, now=t + 9000), {})
 
     def test_too_few_passes_say_unmeasured_not_slow(self):
+        """Intention: too few passes say unmeasured not slow."""
         from warp2.control.pass_clock import pass_in_flight
         with tempfile.TemporaryDirectory() as tmp:
             state = Path(tmp)
@@ -89,6 +94,7 @@ class ALongPassReadsSlow(unittest.TestCase):
             self.assertNotIn("slow", said)
 
     def test_status_and_supervisor_say_the_pass(self):
+        """Intention: status and the supervisor both say the pass in flight and whether it is slow."""
         root = Path(__file__).resolve().parents[1]
         self.assertIn("pass_in_flight", (root / "status.py").read_text(encoding="utf-8"))
         self.assertIn('row["pass_slow"]', (root / "supervisor.py").read_text(encoding="utf-8"))

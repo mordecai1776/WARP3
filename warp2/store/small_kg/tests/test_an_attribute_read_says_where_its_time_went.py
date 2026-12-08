@@ -60,6 +60,7 @@ def test_a_slow_part_shows_under_its_own_name():
 def test_derive_reads_the_last_read_and_a_stand_in_says_nothing():
     """Intention: the receipt's research_lift_read is the KG's last read; a store with no KG gives an empty dict."""
     class _Store:
+        """Intention: a stand-in store with no KG behind it."""
         pass
 
     store = _Store()

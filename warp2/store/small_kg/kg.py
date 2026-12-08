@@ -549,9 +549,15 @@ class SmallKG:
                 facts, (value, subject) = self._by_way("attr", attr, live=True)
                 clock.part("pages")
                 order = np.argsort(facts, kind="stable")
-                out = list(zip(self.names.of_codes(subject[order]),
-                               [_optional(v) for v in self.names.of_codes(value[order])]))
+                before = _unfold_tally(self.names)
+                subjects = self.names.of_codes(subject[order])
+                different = getattr(self.names, "last_different", 0)
+                values = self.names.of_codes(value[order])
+                different += getattr(self.names, "last_different", 0)
+                out = list(zip(subjects, [_optional(v) for v in values]))
                 clock.part("names")
+                clock.note("names_split", {"different_codes": different,
+                                           **_unfold_since(before, _unfold_tally(self.names))})
             out += [(row["subject"], row["value"]) for row in self._edge_rows({"attr": attr}, True)]
             clock.part("edge")
             self.last_read = clock.said(len(out))
@@ -767,6 +773,7 @@ class _PartClock:
     """Intention (BUILD_LOG 2788): the seconds each part of one read took, in the order the parts ran."""
 
     def __init__(self, asked: str):
+        """Intention: start the clock for one read of `asked`; each part is timed from the last mark."""
         import time
         self._now = time.perf_counter
         self.asked = str(asked)
@@ -779,10 +786,25 @@ class _PartClock:
         self.parts[name] = round(now - self.mark, 3)
         self.mark = now
 
+    def note(self, name: str, value) -> None:
+        """Intention (BUILD_LOG 2790): a plain fact about a part (not a time) kept beside the parts."""
+        self.parts[name] = value
+
     def said(self, rows: int) -> dict:
         """Intention: the read's parts, its whole time and how many rows it handed back, as one plain dict."""
         return {"asked": self.asked, "rows": int(rows), "seconds": round(self._now() - self.began, 3),
                 **self.parts}
+
+
+def _unfold_tally(names) -> dict:
+    """Intention (BUILD_LOG 2790): the names' unfold tally now (empty when the names keep none)."""
+    tally = getattr(getattr(names, "book", None), "tally", None)
+    return tally.said() if tally is not None else {}
+
+
+def _unfold_since(before: dict, after: dict) -> dict:
+    """Intention (BUILD_LOG 2790): what was unfolded between two tallies - counts and seconds, part by part."""
+    return {key: round(after[key] - before.get(key, 0), 3) for key in after}
 
 
 def _optional(text):
