@@ -7,12 +7,12 @@
   },
   "model.stage_widths": {
    "value": [
-    28,
     56,
-    112
+    112,
+    224
    ],
-   "shown_by": "the mine, 2026-12-03 22:44: nowhere worse on 10 seat-seeds (5 seats), better past the noise on 1",
-   "when": "2026-12-03 22:44:04"
+   "shown_by": "the mine, 2026-12-08 07:25: nowhere worse on 44 seat-seeds (22 seats), better past the noise on 1",
+   "when": "2026-12-08 07:25:10"
   },
   "train.weight_decay": {
    "value": 0.00043754062014018355,
@@ -26,6 +26,16 @@
    "value": 0.0008750812402803671,
    "shown_by": "the mine, 2026-12-05 17:53: nowhere worse on 14 seat-seeds (7 seats), better past the noise on 1",
    "when": "2026-12-05 17:53:39"
+  },
+  {
+   "setting": "model.stage_widths",
+   "value": [
+    28,
+    56,
+    112
+   ],
+   "shown_by": "the mine, 2026-12-03 22:44: nowhere worse on 10 seat-seeds (5 seats), better past the noise on 1",
+   "when": "2026-12-03 22:44:04"
   }
  ]
 }

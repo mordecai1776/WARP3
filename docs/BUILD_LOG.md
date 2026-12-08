@@ -62263,3 +62263,63 @@ results/STACKED.md (3 seeds):
 Stacked is ahead on every concept, most on the concepts made of two parts; it costs 1.6 to 2.4 times the weights.
 Found: the sound modality cannot see loudness at all - b_high by sound alone is 0.51 (chance) both ways, crossed 0.49;
 pitch it partly sees (a_high 0.71). The sound head's first look seems to lose how loud a sound is. To look into.
+
+## 2797. The Eye turn's line says which pay path can reach each owed retrain (Claude, 2026-12-08)
+
+The master-use debt grew from 15 (12-06) to 330 (12-08) while each Eye turn paid 0 to 3 (handoff 08:55). Read in
+the code: a debt is paid three ways - a part's class, a held token with a kept piece (Eye.train_held), or a raw
+concept's confirmed picture (EyeStep._retrain_owed_raw). A concept made inside a chat lesson for a given tag
+(Eye._synthetic_from) is a synthetic pair with no held token, and a hidden concept holds none either; neither has a
+picture. So most of the 330 look unreachable by every path. Now measured, not guessed: new warp2/work/side/owed_reach.py
+(OwedReach) counts every owed network by the first path that reaches it - parts, held, raw_picture, none, gone -
+with the kinds of the "none" ones and the most used of them; EyeStep._owed_said puts it in the turn's line as
+owed_retrains.reach. Nothing is paid or changed by it. Old file in archive/2026-12-08_owed_reach/.
+Test: warp2/work/side/tests/test_the_owed_debt_says_which_path_reaches_it.py (fails on the old code: no "reach").
+Next: when the first reading lands, build the pay path for the "none" ones (or, if no material can retrain them,
+take the question to Andrew, as Muse 3347 says).
+
+## 2798. The held pairs the master used are paid in a share of the turn of their own (Claude, 2026-12-08)
+
+Read from the saved Eye (pairs_small/eye.tags, read only, no torch): of the 330 networks owed a retrain, 293 hold
+a token whose piece is kept (the held path reaches them), 4 are part classes, and only 33 no path reaches (19
+synthetic, 11 hidden, 3 concepts). So 2797's guess - that most of the debt was unreachable - was wrong. The
+ledger (retrain_payments.jsonl) shows why it still grew: the held path paid ONE a turn, always "user" (0.2 s).
+It ran only inside growth, after the base concepts were divided out, on what was left of the turn; its first
+retrain met the turn's end and the loop stopped. New projects/behemoth_eye/eye/owed_held.py (OwedHeld) pays the
+owed held pairs most-used first, each from its own kept token pieces (as Eye.train_held does), the first always,
+then one more only while the time left holds the longest retrain so far. EyeStep._retrain_owed_held runs it right
+after the raw-picture retrains, with an even claimant's share of what is left (the way growth is given), and the
+turn's line says retrained_held {count, seconds_given, each}. Old eye.py in archive/2026-12-08_owed_held_pay/.
+Test: warp2/work/side/tests/test_owed_held_pairs_are_paid_in_their_own_share.py (fails on the old code: no
+OwedHeld, no _retrain_owed_held). Next: watch owed_after fall on the next train_eye lines; then the 33 no path
+reaches (hidden and chat-given synthetics with no kept piece).
+
+## 2799. A hidden concept's birth rows are kept (Claude, 2026-12-08)
+
+Muse 3351 asked whether the rows the 11 owed hidden concepts were born from are kept anywhere. Read in the code: no.
+Eye._new_hidden teaches a new hidden pair on its group's rows (what it is) and the turn's other unexplained rows
+(what it is not), then both go with the turn - against Andrew's keep-everything word (muse-503, compact is enough:
+muse-510). So nothing could ever retrain a hidden pair the master used. Now new projects/behemoth_eye/eye/
+hidden_birth.py (HiddenBirth) keeps each new hidden pair's birth rows, both sides, compact (half precision, CPU; a
+number too big for half kept whole), under its name; they move with it when it is named (Eye._renamed); the Eye's
+save carries them ("hidden_birth" in keeping.kept) and a load gives them back (older saves: none). Nothing is
+trained by it yet. The 11 hidden ones owed now were born before this, so their rows are gone for good.
+Old eye.py and keeping.py in archive/2026-12-08_hidden_birth_rows/.
+Test: projects/behemoth_eye/eye/tests/test_hidden_birth_rows_are_kept.py (fails on the old code: no hidden_birth).
+Next: a pay path for owed hidden pairs from their kept birth rows (HiddenBirth.teaching -> Eye._settle).
+
+## 2800. The held debt is reached even when the turn is spent, least-retrained first (Claude, 2026-12-08)
+
+Read from the 12:42 UTC train_eye line (first turn on 2798's code): owed 330 before and after; no "retrained_held"
+in the line at all. The raw step and the owed raw retrain had used the turn up (raw seconds_given 0.0), so the held
+path's share was 0 and it returned without a word. And the order was most-used first, so the one pair growth's
+leftover paid was "user" every turn (retrained 7 times, owed again each turn because the master uses it each turn);
+the other 292 held pairs were never reached. Now (warp2/work/side/eye.py EyeStep._retrain_owed_held) the held
+debt, a peer of the raw debt under the same order, is given at least what the owed raw retrains took this turn,
+the first is paid even when that is nothing, and the line always says retrained_held {count, seconds_given, why}.
+OwedHeld.waiting_longest (projects/behemoth_eye/eye/owed_held.py) pays the least retrained first, most used among
+equals. Old files in archive/2026-12-08_owed_held_share_floor/ (an extra copy eye.py.stray_copy is the same file).
+Test: warp2/work/side/tests/test_owed_held_debt_is_reached_when_the_turn_is_spent.py (fails on the old code: no
+retrained_held line on a spent turn; "w0" paid before the never-retrained "w1"). Preflight tests pass (91, 2 CUDA
+skips). eye.py is under warp2/, so the warp reloads itself.
+Next: watch the next train_eye line: retrained_held.count well above 1, owed_after below 330.

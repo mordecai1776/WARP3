@@ -294,6 +294,9 @@ class Eye:
         self.watch = None
         self.finder = HiddenFinder()
         self.overlaps = HiddenFinder(key_width=SPACE_WIDTH)
+        # Intention (BUILD_LOG 2799; Muse 3351): each hidden pair's birth rows, kept so it can be taught again.
+        from .hidden_birth import HiddenBirth
+        self.hidden_birth = HiddenBirth()
         self.convergence = Convergence()
         self.token_pieces: dict = {}
         # Intention: what each concept pair was when it was last written
@@ -459,6 +462,7 @@ class Eye:
         self.concept_relations.rename(old, new)
         self.concept_hierarchy.rename(old, new)
         self.concept_link.rename(old, new)
+        self.hidden_birth.rename(old, new)  # Intention (BUILD_LOG 2799): its birth rows go with it.
 
     def need_action(self, name: str, choices: list, effect=None):
         """Intention: an action pair for a need, made the first time; the action side can then activate it. A hidden
@@ -1168,6 +1172,8 @@ class Eye:
                 return ""
         pair = self.concepts.add_hidden(pieces, pattern)
         pair.born = self.pieces
+        # Intention (BUILD_LOG 2799; Muse 3351): what it was born from is kept, not let go with the turn.
+        self.hidden_birth.record(pair.name, members, others)
         self.concept_activation.join(pair.name)
         self._settle(pair, inputs, labels)
         if run.first_state is not None:

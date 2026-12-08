@@ -9,7 +9,8 @@
 #              pictures a person confirmed), warp2/work/side/step.py,
 #              warp2/work/side/shared.py, warp2/work/side/eye_needs.py,
 #              warp2/work/side/eye_names.py, warp2/work/side/picture_child.py
-#              (EyeInChild - the turn in a child process), warp2/work/side/
+#              (EyeInChild - the turn in a child process), projects/behemoth_eye/eye/owed_held.py
+#              (OwedHeld - the owed held pairs paid, BUILD_LOG 2798), warp2/work/side/
 #              asked_child.py (put_down_picture_work), projects/behemoth_eye/
 #              pairs/kept_once.py (examples held once in memory - their count
 #              in the watch line); (stdlib) json, pathlib, time.
@@ -508,6 +509,28 @@ class EyeStep(Step):
             said["retrained_after_master_use_each"] = paid[:20]   # fault: ok how many are named in the line;
             # the count beside it is the whole, and a line that names a thousand is read by nobody
 
+    def _retrain_owed_held(self, warp, eye, said: dict, earned: float, trained: float) -> None:
+        """Intention (Andrew, muse-468: "when the master uses the subnetwork, of any kind it should retrain that
+        network"; BUILD_LOG 2798): the held pairs the master used are retrained from their kept token pieces in a
+        share of the turn of their own - an even claimant's share of what is left, as growth is given. Read from the
+        saved Eye 2026-12-08: 293 of the 330 owed were held pairs, and growth's leftover paid one a turn."""
+        claims = getattr(warp, "claims", None)
+        claimants = (len(claims()) if claims is not None else 0) + 2
+        share = max(0.0, earned - (time.monotonic() - trained)) / claimants
+        # Intention (BUILD_LOG 2800; measured 2026-12-08 12:42: the raw step and the owed raw retrain used up the turn,
+        # this share was 0, the held path returned without a word and the 330 stayed owed): the held debt is a peer
+        # of the raw debt under the same order, so it is given at least what the owed raw retrains took this turn,
+        # and the first is paid even when that is nothing (OwedHeld.pay) - said in the line either way.
+        raw_took = sum(float(p.get("seconds_used", 0.0)) for p in said.get("retrained_after_master_use_each", []))
+        why = "an even claimant's share of what is left of the turn"
+        if raw_took > share:
+            share, why = raw_took, "what the owed raw retrains took this turn (the turn had less left)"
+        from projects.behemoth_eye.eye.owed_held import OwedHeld
+        with eye.within(max(1e-6, share)):
+            paid = OwedHeld(eye).pay(share)
+        said["retrained_held"] = {"count": len(paid), "seconds_given": round(share, 1), "why": why,
+                                  "each": paid[:20]}   # fault: ok how many are named; the count is the whole
+
     def _ask(self, warp, eye, said: dict) -> None:
         """Intention: the Eye's needs asked of a person, and what it found named by the models and the web."""
         from warp2.work.side.eye_names import EyeNames
@@ -568,6 +591,17 @@ class EyeStep(Step):
         said["owed_retrains"] = {"owed_before": before["owed"], "owed_after": after["owed"],
                                  "paid_this_turn": after["retrained"] - before["retrained"] if known else None,
                                  "record": {"before": before["record"], "after": after["record"]}}
+        # Intention (BUILD_LOG 2797; Andrew, muse-468: "of any kind it should retrain that network"): which pay path
+        # can reach each owed network, or none - said only where the WARP has an Eye and a book to read.
+        if getattr(warp, "eye", None) is not None and after["record"] != "unavailable":
+            from warp2.record.swallowed import noted
+            from warp2.work.side.owed_reach import OwedReach, confirmed_subjects
+            try:
+                said["owed_retrains"]["reach"] = OwedReach(
+                    warp, confirmed_subjects(self.shared.root, self.shared.state)).count()
+            except Exception as trouble:  # noqa: BLE001 - the count is a reading; the turn's training is kept
+                noted("warp2/work/side/eye.py:EyeStep._owed_said.reach", trouble)
+                said["owed_retrains"]["reach"] = {"error": f"{type(trouble).__name__}: {trouble}"}
         return said
 
     def _turn(self, warp, eye, said: dict, earned: float, trained: float, started: float) -> dict:
@@ -611,6 +645,7 @@ class EyeStep(Step):
                            "goal_before": knowledge["goal_before"], "goal_after": knowledge["goal_after"],
                            "seconds_given": round(given, 1), "seconds_used": round(time.monotonic() - raw_began, 1)}
         self._retrain_owed_raw(warp, eye, said, earned, trained)
+        self._retrain_owed_held(warp, eye, said, earned, trained)
         # Intention: ONE round per kept set a turn. A pass is small on purpose
         # (turns.py); every part is also taught its set in one step each time
         # it learns, so one tensegrity round a turn is the careful part, not

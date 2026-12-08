@@ -227,6 +227,10 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/graph_play/tests/test_each_play_ask_keeps_its_request_id.py ^
   warp2/room/tests/test_helpers_are_only_as_many_as_fit_in_free_memory.py ^
   warp2/work/side/tests/test_the_eye_turn_says_the_master_use_debt.py ^
+  warp2/work/side/tests/test_the_owed_debt_says_which_path_reaches_it.py ^
+  warp2/work/side/tests/test_owed_held_pairs_are_paid_in_their_own_share.py ^
+  warp2/work/side/tests/test_owed_held_debt_is_reached_when_the_turn_is_spent.py ^
+  projects/behemoth_eye/eye/tests/test_hidden_birth_rows_are_kept.py ^
   warp2/room/tests/test_odd_job_stop_does_not_guess_memory.py ^
   warp2/room/tests/test_side_jobs_do_not_forget_unreadable_state.py ^
   warp2/room/tests/test_the_old_vault_goes_into_the_kg_file_by_file.py ^
