@@ -204,12 +204,11 @@ class EyeTrial:
         # (projects/behemoth_eye/pairs/fronts.py IMAGE, VECTOR).
         eye_kind = "image" if kind == "image" else "vector"
         book = self.book()
-        # Intention (BUILD_LOG 2655; Andrew 2026-12-03 17:16: "GET RID OF EVERYTHING THAT HAS NOT BEEN TRAINED IN
-        # THAT FORM IN THE EYE"): A PICTURE TASK GIVEN AS WEB TAGS IS TAUGHT TO ITS OWN DEHYDRATED-FORM PART. The old
-        # part "task: <id>" was taught on arrays and is set aside (kept, not taught), so a lesson to it is refused;
-        # the web-tag lessons go to "task: <id> as web tags", named as the picture and sound tag parts are.
+        # Intention (BUILD_LOG 2842; Andrew 2026-12-08: dehydration as universal input):
+        # a picture task on a dehydrated-only Eye goes through the real lossless
+        # `picture changes` door (AsChanges("picture")), never the old web-tag form.
         if kind == "image" and getattr(getattr(book, "warp", None), "dehydrated_only", False):
-            part = f"{part} as web tags"
+            part = f"{part} as changes"
         # Intention (Andrew, 2026-11-05: "We have to build from the bottom up"): the parts already known for the
         # task's classes are taught first; after the lesson, what grew is noted for the component search.
         first_at = time.monotonic()
@@ -221,13 +220,23 @@ class EyeTrial:
         # picture went in as an array. Now each picture is written against the web-tag book and given as its
         # windows (warp2/capability/picture_as_tags.py); words were always given as tags. The standard learners
         # beside the Eye still read the pictures themselves.
-        webbed = None
+        as_changes = None
         eye_train, eye_labels, eye_part_kind = train_x, train_y, eye_kind
         if kind == "image" and getattr(getattr(book, "warp", None), "dehydrated_only", False):
-            from warp2.capability.picture_as_tags import PictureAsTags
-            webbed = PictureAsTags(self.state_dir)
-            eye_train, eye_labels = webbed.rows(train_x, train_y)
-            eye_part_kind = "vector"
+            import numpy as np
+            from warp2.work.side.change_form import AsChanges
+            as_changes = AsChanges("picture")
+            eye_train, eye_labels = [], []
+            for picture, label in zip(train_x, train_y):
+                arr = (np.clip(picture.detach().cpu().numpy(), 0.0, 1.0) * 255.0).round().astype(np.uint8)
+                given = as_changes.from_data(arr)
+                if given is not None:
+                    eye_train.append(given)
+                    eye_labels.append(label)
+            eye_part_kind = "picture changes"
+            if not eye_train:
+                return {"task": task["id"], "dataset": dataset,
+                        "said": "no picture in this task compressed smaller as picture changes"}
         lesson = (book.learn(part, eye_train, eye_labels, classes, eye_part_kind) or {}).get("task") or {}
         taught_at = time.monotonic()
         # Intention (BUILD_LOG 2453, Codex 717): how the survey sized the Eye's pairs, beside its seconds.
@@ -245,10 +254,21 @@ class EyeTrial:
                 "read": lesson.get("taught"), "left": lesson.get("left"), "steps": lesson.get("steps")}
         # Intention (BUILD_LOG 2491): the held-out test only scores the try - it teaches the Eye nothing.
         from warp2.make.measure_read import measure_read
-        if webbed is not None:
-            # Intention (BUILD_LOG 2640): an unseen picture's answer is its windows' answers added together.
-            guessed = [webbed.answer(measure_read(book, part, webbed.windows(picture))) for picture in test_x]
-            webbed.keep()
+        if as_changes is not None:
+            import numpy as np
+            eye_test, kept_test_y = [], []
+            for picture, label in zip(test_x, test_y):
+                arr = (np.clip(picture.detach().cpu().numpy(), 0.0, 1.0) * 255.0).round().astype(np.uint8)
+                given = as_changes.from_data(arr)
+                if given is not None:
+                    eye_test.append(given)
+                    kept_test_y.append(label)
+            if not eye_test:
+                return {"task": task["id"], "dataset": dataset,
+                        "said": "no held-out picture in this task compressed smaller as picture changes"}
+            test_y = kept_test_y
+            read_back = measure_read(book, part, eye_test)
+            guessed = [max(shares, key=shares.get) for shares in read_back]
         else:
             read_back = measure_read(book, part, test_x)
             guessed = [max(shares, key=shares.get) for shares in read_back]

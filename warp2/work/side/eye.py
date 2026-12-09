@@ -615,6 +615,7 @@ class EyeStep(Step):
 
     def _turn(self, warp, eye, said: dict, earned: float, trained: float, started: float) -> dict:
         """Intention: the turn's steps, inside the turn clock `_body` set."""
+        retirements_before = len(getattr(getattr(eye, "adapters", None), "retirements", None) or [])
         # Intention (BUILD_LOG 2407): first, every proposal the lab left for a pair this Eye holds is judged -
         # before this, one was judged only when its own pair was being taught, so a proposal for a pair not taught
         # again waited for ever (three waited 23 hours). One look at the inbox folder when none waits.
@@ -706,6 +707,9 @@ class EyeStep(Step):
             self._ask(warp, eye, said)
         said["actions"] = {name: dict(count) for name, count in warp.answers.items()}
         said["birth_rows_kept"] = self._birth_rows_said(eye, self._owed_names(warp))
+        retirements_now = list(getattr(getattr(eye, "adapters", None), "retirements", None) or [])
+        if len(retirements_now) > retirements_before:
+            said["retirements"] = retirements_now[retirements_before:]
         warp.save()
         said["watch"] = self._watch(warp, time.time() - started)
         if self.in_child:

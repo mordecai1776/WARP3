@@ -63082,3 +63082,13 @@ Why: Andrew 2026-12-09 16:08-16:09: "ok look for anything keeping things from tr
 Closes 2799. Closes 2801.
 Tests: projects/behemoth_eye/eye/tests/test_owed_birth_rows_and_practice_carry.py (2/2 pass), plus test_the_masters_check_rows_are_held_back (3/3 pass), design + no_new_faults (68/68 pass). Added to CHECK_FIXES.bat.
 Archive: archive/2026-12-09_unblock_training_and_wiring.
+
+
+## 2842. 2026-12-09 - VECTORIZED WEB-EDGE ROUNDING, ADAPTER RETIREMENTS IN TRAIN_EYE RECEIPTS, AND TRY_EYE_ON_TASKS ON PICTURE CHANGES (Antigravity)
+Why: Andrew 2026-12-09 16:21: "yes lets get them all done".
+1. projects/behemoth_eye/eye/relations/web_edges.py - vectorized per-row rounding in NumPy (`np.round(..., 4)` / `np.round(..., 1)`), removing ~6 Python `round()` calls per edge (~318M calls on 53M edges) while preserving identical edge numbers and order.
+2. warp2/work/side/eye.py - `EyeStep._turn` records `eye.adapters.retirements` written during the turn on `said["retirements"]` so every `train_eye` round receipt shows retired adapters and their last held-back score.
+3. warp2/capability/trial.py & state/control/training_focus.json - switched `dehydrated_only` picture task trials from old `PictureAsTags` (`as web tags`) to real lossless `AsChanges("picture")` (`as changes`, refusing any picture that does not compress smaller than raw), and unpaused `try_eye_on_tasks`.
+Closes 2830. Closes 2832.11.
+Tests: test_web_edges_are_read_a_row_at_a_time (3/3), test_web_edges_are_written_in_runs (3/3), test_the_concept_web_file_is_compact (3/3), test_a_turns_receipt_names_the_adapters_it_set_aside (2/2), design/tests/test_no_new_faults (2/2), and design/tests/test_andrews_design (66/66) — 79/79 passed.
+Archive: archive/2026-12-09_save_speed_retirements_and_task_changes.

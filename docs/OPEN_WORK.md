@@ -6,7 +6,7 @@ build log entries first (it may be done without saying so), work it by Andrew's 
 (design/ANDREW_DESIGN.md), and in your own BUILD_LOG entry write `Closes <entry>` or
 `Closes <entry>.<item>`. Then run this again so the page drops it.
 
-280 entries with something open.
+279 entries with something open.
 
 ## 2836. 2026-12-09 - TWO OPEN ITEMS CHECKED AGAINST THE CODE: ONE IS DONE, ONE IS NOT A FAULT (Claude, hourly run)
 
@@ -55,12 +55,6 @@ that prompt was not allowed from Andrew's live session; the hourly run reaches t
 9. 3-D volumes have a door but no lessons - no 3-D dataset in the warp. 2829.
 
 10. test_adapted_batch_assembly (2 cases) fails: its stub side has no `levels`. Seen before 2826, not from that work.
-
-11. A retired adapter's line has its score (2830); no round receipt shows it yet (2828).
-
-## 2830. 2026-12-09 - A RETIRED ADAPTER'S LINE CARRIES ITS OWN LAST HELD-BACK SCORE
-
-Not yet: no round receipt shows `retirements`.
 
 ## 2826. Dehydration as the universal input: the Eye keeps each channel's exact size; sound, video and 3-D come in as their changes; the pictures' second book is not kept again (Claude, 2026-12-09)
 

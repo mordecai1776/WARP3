@@ -65,29 +65,36 @@ def each_edge_of(book, side: str, min_weight: float = 0.0):
         i = int(i)
         js = np.flatnonzero(drawn[i])
         a = names[i]
-        cols = {k: t[k][i, js].tolist() for k in _KINDS}
+        # Intention (BUILD_LOG 2842): vectorize rounding per row in NumPy instead of 6 Python round() calls per edge
+        # (~318M round() calls on 53M edges), preserving identical float values and order.
+        val_col = np.round(t["value"][i, js], 4).tolist()
+        syn_col = np.round(t["synonym"][i, js], 4).tolist()
+        opp_col = np.round(t["opposite"][i, js], 4).tolist()
+        brd_col = np.round(t["broader"][i, js], 4).tolist()
+        shr_col = np.round(t["shared"][i, js], 1).tolist()
+        std_col = t["stands"][i, js].astype(bool).tolist()
         pa = int(place[i])
         if pa >= 0:
             pbs = place[js]
             has = (pbs >= 0).tolist()
-            ords = order[pa, np.where(pbs >= 0, pbs, 0)].tolist()
+            ords = np.round(order[pa, np.where(pbs >= 0, pbs, 0)].astype(np.float64), 4).tolist()
         else:
             has = None
+            ords = None
         for at, j in enumerate(js.tolist()):
-            b = names[j]
             edge = {
                 "source": a,
-                "target": b,
+                "target": names[j],
                 "side": side,
-                "value": round(cols["value"][at], 4),
-                "synonym": round(cols["synonym"][at], 4),
-                "opposite": round(cols["opposite"][at], 4),
-                "broader": round(cols["broader"][at], 4),
-                "shared": round(cols["shared"][at], 1),
-                "stands": bool(cols["stands"][at]),
+                "value": val_col[at],
+                "synonym": syn_col[at],
+                "opposite": opp_col[at],
+                "broader": brd_col[at],
+                "shared": shr_col[at],
+                "stands": std_col[at],
             }
             if has is not None and has[at]:
-                edge["order"] = round(float(ords[at]), 4)
+                edge["order"] = ords[at]
             yield edge
 
 
