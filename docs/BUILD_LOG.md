@@ -63092,3 +63092,126 @@ Why: Andrew 2026-12-09 16:21: "yes lets get them all done".
 Closes 2830. Closes 2832.11.
 Tests: test_web_edges_are_read_a_row_at_a_time (3/3), test_web_edges_are_written_in_runs (3/3), test_the_concept_web_file_is_compact (3/3), test_a_turns_receipt_names_the_adapters_it_set_aside (2/2), design/tests/test_no_new_faults (2/2), and design/tests/test_andrews_design (66/66) — 79/79 passed.
 Archive: archive/2026-12-09_save_speed_retirements_and_task_changes.
+
+## 2843. 2026-12-09 - THE 2832 LIST WORKED THROUGH (Claude, Andrew's live session)
+Andrew 2026-12-09 15:01: "Quit leaveing tings not done get it done". Antigravity worked the same list at the same
+time (2836-2842); where both touched an item, both changes are in and are named here.
+1. 2832.10 - test_adapted_batch_assembly put its stand-in on line_of, but read_looks reads a side through lines_of
+   (one read_many a side); the stand-in is now where the code reads. Its 2 cases pass. Closes 2832.10.
+2. 2832.8 - picture and video change forms before/after runs, on the warp's own data, every one read back exactly
+   (state/diagnostics/runs_2830/picture_video_runs_measure.py): video, 29 clips: 0.3743 -> 0.3729 of raw (zip 0.6571),
+   runs helped 2; pictures, 59 of the curated pictures: 0.3148 -> 0.3119 (zip 0.5858), smaller than zip 56 -> 58,
+   runs helped 10. The picture walk was stopped after 59 (about a picture a minute through the rank coding); the
+   rest were not measured. Closes 2832.8.
+3. 2832.7 - a sound that repeats: sound_changes.py Lag - each channel may be set against itself a whole number of
+   periods back. The period is the channel's own (its autocorrelation's highest peak, read between samples); only the
+   lags that come nearer a whole number of periods than any shorter one are tried (a continued fraction's steps -
+   a real clip tries 5, not 2,045); one is kept only when it leaves smaller changes than the sample before. The form
+   carries each channel's lag (4 bytes); the Eye is given it in the record ("lags"). A 220 Hz + 330 Hz tone at
+   16 kHz: lag 800 found (eleven periods), 3,881 bytes against zip's 4,767, back to the very sample. On the 79
+   ESC-50 clips: 0.5382 (before runs) -> 0.5283 of raw, zip 0.7364; 8 clips kept by a period; smaller than zip
+   71 -> 76. Test made_of/tests/test_a_sound_that_repeats_is_kept_by_its_period.py (4). Closes 2832.7.
+4. 2832.9 - 3-D lessons. warp2/ask/volume_clips.py (new): the single point of truth study's own 3-D figures
+   (tetrahedron, octahedron, cube, icosahedron, dodecahedron, sphere) drawn as wire-frame volumes (1, 24, 24, 24) at
+   the study's own turns, a figure a label, the last 4 turns of each held apart, each drawn into a .npy file the first
+   time it is asked for. change_form.py takes "volume" (array_changes, "volume changes"); media_lessons.lessons_of
+   ("volume") teaches "volumes: solids as changes"; a source that reads its own files says how (clips.reading).
+   warp2/work/side/volume_lessons.py (new) VolumeLessonsStep "learn_volumes" is in turns.ORDER, FOCUS_FIRST and
+   closeness.py's ring. FOUND ON THE WAY: eye.py token_layer put every concept pair's "lines" on every piece's data
+   side, whatever its number of axes - a line learned on a 2-axis side broke a 3-D piece's tag read ("shapes (2,2)
+   (3,)"); a line now goes only on a side of its own number of axes. Test warp2/work/side/tests/test_volumes_are_
+   taught_as_change_forms.py (4; the real turn teaches through "volume changes" only). Closes 2832.9. The volume
+   lessons start at the warp's next restart (turns.py is loaded by the runner).
+5. 2832.6 - spot/expressible.py rebuilt from its own description: stroke_for (the scene's stroke, capped at side/6
+   as motion.stroke_px), _rotations (one list per figure, grown as needed - not keyed on size or count, so own poses
+   are the first of the rival poses), window_mask (the figure fitted to its box as the scene fits it, centred in the
+   frame, anti-aliased coverage at the scene's stroke; spin exact), fine_weights (1 / (1 + ink within 2 strokes),
+   a disc counted by one FFT), readable_px (reform's presence gate - 32 stroke pixels and 32 hole pixels inside the
+   figure's own box, at the median of 16 poses; the segment comes out at 14.3 px, the "4 px -> 14 px" CURVE_VERSION 5
+   recorded). CURVE_VERSION 8 -> 9, so no table the stand-ins built is read again. tests/test_expressible.py: 5
+   failures and 12 errors before, 29 of 29 pass now (with test_motion and test_the_run_actually_runs, 56 pass).
+   Archive archive/2026-12-09_open_items_2832/expressible_with_stand_in.py. Closes 2832.6.
+6. 2832.5 - spot/flat_kind.py (new): each row is "empty" (exactly what a map of noughts scores), "sure" (finds every
+   taught and new picture, void and unseen figures below nought) or "moving"; each run "steady" when its last step
+   moved least. Read on every kept run (results/FLAT_KIND.md): the 2-picture 3-node run with weight decay 0.1 is
+   empty from depth 56,234 and steady; no run is sure yet. Test tests/test_flat_because_sure_is_told_from_flat_
+   because_empty.py (2). Closes 2832.5.
+7. 2832.3 - spot/alarm_order.py (new), steps 2-5 of 2776: figures grouped when their alarms move together (each
+   other's closest), each figure's make-up measured from its geometry (dimension, corners, edges, curved, outline
+   corners over 360 turns), groups ordered by the fewest pictures at which they first fire, and what a firing figure
+   shares with the taught one named as a candidate concept. On the cube's 114 rows (results/ALARM_ORDER.md): first
+   circle + hexagon (the hexagon shares the cube's 6-corner outline), then triangle, pentagon, 4-D cube, octahedron
+   (same 12 edges), ...; candidate concepts of the cube: outline 6 (hexagon, cross4, icosahedron), dimension 3,
+   edges 12 (octahedron), corners 8 (cross4, octagon). Test tests/test_false_alarms_are_grouped_broken_down_and_
+   ordered.py (2). Closes 2832.3.
+8. 2832.11 - warp2/work/side/set_aside.py (new) SetAside: the sound/picture/video/volume lesson turns and the
+   teach-from-models turn put "adapters_set_aside" (the lines written during the turn) on their receipts.
+   Antigravity's 2842 did the same for train_eye. Test test_a_turns_receipt_names_the_adapters_it_set_aside.py (2).
+9. 2832.2 - projects/pop_growth_lab/lab/master_over_pairs.py (new): one master over EVERY concept's pairs at once
+   (each concept's modality pairs and raw pair, and which modalities were there), answering every concept, beside
+   each raw pair; stacked_run.main runs it after each seed's concepts (results/MASTER.md). Antigravity's 2838
+   MasterPair is the per-concept master (one concept's own pairs); both are in. First run (old code): the master
+   read below its raw pairs (a_high 0.45 vs 1.00) - its inputs run to tens and its steps blew up; it now reads
+   its inputs on their taught scale with a careful line search. Test test_the_master_reads_every_activated_pair.py
+   (2). The lab rerun with it is still to run (see Not yet).
+10. 2832.4 - the lab's own_row reads rung by rung (rungs_of: each look wider than one point halved, down to where
+   every point is seen), each rung's rows as their mean and their spread from look to look. With the mean alone,
+   pitch from a sound alone went 0.715 -> 0.727 only; the spread is added because an average cancels a wave. The
+   Eye side is Antigravity's 2837 (detail first looks).
+11. 2832.1 - measured (state/diagnostics/loud_2834/aligned_loudness.py): loudness IS in the shared space - read
+   straight off the shared places of sounds never taught, 0.984 with the lab's fresh adapters, 0.984-1.000 over 5
+   rounds of the Eye's own adapter lesson. So the one network's 0.54 was its learning, not the space. Antigravity's
+   2836 also gives the frame dedicated places in the space.
+12. FOUND ON THE WAY - warp2/record/children.py: a child's process register took 3.77 s (Windows asked when the
+   process started) and the silence watch began only after it, so a quiet child shorter than that was never seen to
+   be quiet (test_a_busy_training_child_is_not_silent failed every time). Registering now runs on its own thread
+   beside the watch. warp2/record/supervisor.py LateStacks: the dead man is armed by the stack reader at its first
+   wake, at twice the longest wait it has really had - armed before the reader ever ran, a busy machine had it walk
+   a child that was only waiting for a processor. Test warp2/record/tests/test_the_dead_man_waits_as_long_as_the_
+   machine_makes_it.py (2). The training test passes now.
+All new tests are in CHECK_FIXES.bat (its PYTHONPATH now also has projects\single_point_of_truth). Archive:
+archive/2026-12-09_open_items_2832.
+Not yet: the stacked lab run with the scaled master and the rung spread (the run going now started before both, so
+its master numbers are from the old master); test_late_stacks_are_read_safely to be read again on a quiet machine
+with the reader-armed dead man; the 3 test_web_and_stages failures 2834 named.
+
+## 2844. 2026-12-09 - THE LOGIC PASS LOOKS FOR A RING FROM BOTH SIDES OF A NOTE, SO IT DOES NOT WALK THE WHOLE WEB (Claude, hourly run)
+
+Seen: check_the_inference_web started 21:16 UTC and was still running at 22:55 (5,650+ s, 10x its usual 548 s);
+the runner wrote nothing to its journal from 21:16 on, so every other step waited. Its stack
+(state/diagnostics/stuck_stacks.txt, 21:18): checks.logic_faults -> kg_checks.StandsAsAsked.get -> store.current
+-> the KG's names unfolded from the book, once per thing reached. The logic pass looked for a ring by walking
+everything a note stands on, and from a note that walk goes down into the whole tag web (a quarter of a million
+derives links), one store question per thing.
+Now: a ring through a note is reached from what the note stands on exactly when it is reached from what stands on
+it. warp2/store/checks.py walks both sides a step each in turn (new small class RingWalk, helper _ring;
+logic_faults and over take stood_on), and the first side to end answers. warp2/work/side/kg_checks.py asks the other
+side of the store one thing at a time (new small class StoodOnByAsAsked: store.current(obj=thing)). What stands on a
+new note is a handful of things, so a note is checked in a few questions. Same answers: a ring is still found from
+either side; with no stood_on the old one-sided walk is kept.
+Old files in archive/2026-12-09_ring_walked_from_both_sides/. New test
+warp2/work/side/tests/test_the_ring_is_walked_from_both_sides.py (3; fails on the old code: no StoodOnByAsAsked,
+and the old walk asks all 5,000 things of a deep chain). Passed in the VM: the new test, test_the_web_is_kept_going,
+test_the_three_passes_read_the_notes (19); preflight list without torch/tkinter/Windows-only tests 106 passed (the 7
+that fail need torch or Windows console flags, VM only). Added to CHECK_FIXES.bat. warp2 changed: the runner takes
+it at its next reload; the turn already running finishes on the old code - restart asked (see handoff).
+
+## 2845. The start gate failed; changes set aside, lowest-scoring builder first - 2026-12-09 (the gate)
+
+Why: the prestart regression gate failed on the tree as it stood (state/diagnostics/tests.out.txt). The changes since the last good start were set aside builder by builder, lowest score first (warp2/builders/), each put back to its last good copy, and the gate tried again.
+
+- unknown (score -0.750): `projects/behemoth_eye/eye/made_of/array_changes.py`, `projects/behemoth_eye/eye/made_of/picture_changes.py`, `projects/behemoth_eye/eye/made_of/sound_changes.py`, `projects/behemoth_eye/eye/made_of/tests/test_a_sound_that_repeats_is_kept_by_its_period.py`, `projects/behemoth_eye/eye/tests/test_adapted_batch_assembly.py`, `projects/behemoth_eye/eye/tests/test_checkpoint_save_and_graduation_and_depth_changes.py`, `projects/behemoth_eye/eye/tests/test_web_and_stages.py`, `projects/behemoth_eye/eye/warp_eye.py`, `warp2/builders/tests/test_open_work_lists_every_not_done.py`, `warp2/record/tests/test_the_dead_man_waits_as_long_as_the_machine_makes_it.py`, `warp2/train/closeness.py`, `warp2/work/side/depth_lessons.py`, `warp2/work/side/eye_from_models.py`, `warp2/work/side/tests/test_a_turns_receipt_names_the_adapters_it_set_aside.py`, `warp2/work/side/tests/test_pictures_are_taught_as_web_tags_through_the_door.py`, `warp2/work/side/tests/test_sound_lessons_are_taught_as_web_tags_through_the_door.py`, `warp2/work/side/tests/test_volumes_are_taught_as_change_forms.py`, `warp2/work/side/turns.py` -> archive/set_aside_by_gate/2026-12-09_170541/
+- Claude, Andrew's live session (score +0.000): `warp2/ask/volume_clips.py`, `warp2/record/children.py`, `warp2/record/supervisor.py`, `warp2/work/side/set_aside.py`, `warp2/work/side/volume_lessons.py` -> archive/set_aside_by_gate/2026-12-09_170541/
+- Claude, hourly run (score +0.984): `projects/behemoth_eye/eye/ladder/tests/test_a_picture_look_is_read_two_ways.py`, `projects/behemoth_eye/eye/tags.py`, `projects/behemoth_eye/eye/tests/test_a_picture_lesson_uses_both_reads.py`, `projects/behemoth_eye/eye/tests/test_the_two_reads_tests_carry_the_header.py`, `warp2/store/checks.py`, `warp2/work/side/kg_checks.py`, `warp2/work/side/tests/test_the_ring_is_walked_from_both_sides.py` -> archive/set_aside_by_gate/2026-12-09_170541/
+- gate after: passed. A set-aside change is not lost: prove it (its tests pass in the shadow tree) and put it back.
+
+## 2846. 2026-12-09 - CHECKPOINT SAVE SKIPS DERIVED WEB/HIERARCHY, EVIDENCE-GATED GRADUATION, DEPTH ON PICTURE CHANGES, AND TEST_WEB_AND_STAGES FIXED (Antigravity)
+
+Closes 2834 (3 test_web_and_stages failures).
+Why (Andrew 2026-12-09: "do all four in that order" after verifying why each existing piece was built):
+1. Mid-turn checkpoint save in `train_eye`: `warp2/work/side/eye.py:693` keeps BUILD_LOG 929's crash-safety save before `eye.grow()`, now calling `warp.save(checkpoint=True)`. `WarpEye.save(checkpoint=True)` and `_write_all(checkpoint=True)` in `projects/behemoth_eye/eye/warp_eye.py` write all learned weights and books without rewriting the derived multi-GB `hierarchy.json` and `concept_web.json` twice in one turn.
+2. Evidence-gated graduation in `warp2/work/side/eye_from_models.py`: added `standing_of`, `graduated_kinds`, and `can_eye_judge` using Laplace-smoothed accuracy minus one standard error against guessing (`1 / len(CLASSES)`) with `asked >= 2` and no magic constants, and recorded `graduated` in `eye_from_models.json` and `one_turn` receipts.
+3. `learn_depth` on `picture changes`: added `take_photo(warp, photo)` in `warp2/work/side/depth_lessons.py` to convert Hypersim RGB photos through `PictureForm.write` into lossless `picture changes` bytes when `warp.dehydrated_only` is True, replaced the three raw `heads.take("picture", ...)` calls, and unpaused `learn_depth` in `state/control/training_focus.json`.
+4. Fixed the 3 failures in `projects/behemoth_eye/eye/tests/test_web_and_stages.py` (BUILD_LOG 2834): updated the stale pre-`kept_rows.py` (`item[4] is not None`) and pre-`BUILD_LOG 2470` (`not again.can_say()`) assertions; fixed a real bug in `WarpEye._longest_said` / `_recheck` where graduating a watched answer left `self.watched` empty and reset `longest` to `0` (now tracked via `self.speaking["longest_mastered"]`); and wrapped each lesson try in `test_the_eye_learns_to_say_answers_whole` with `turn(5.0)` so `_fit` (BUILD_LOG 1102) runs multiple steps per try.
+Archive: `archive/2026-12-09_checkpoint_save_and_graduation/`.
+Tests: `projects/behemoth_eye/eye/tests/test_checkpoint_save_and_graduation_and_depth_changes.py` (3 passed, added to `CHECK_FIXES.bat`), `projects/behemoth_eye/eye/tests/test_web_and_stages.py` (14 passed), `warp2/work/side/tests/test_the_eye_is_taught_everything_a_model_does.py` (passed), `design/tests/test_no_new_faults.py` & `design/tests/test_andrews_design.py` (passed).

@@ -688,8 +688,9 @@ class EyeStep(Step):
         said["trained_examples"] = sum(int(p.get("examples") or 0) for p in said["parts"] if isinstance(p, dict)
                                        and "class" in p) + sum(int(p.get("master taught") or 0)
                                                                for p in said["parts"] if isinstance(p, dict))
-        # Intention (BUILD_LOG 929): what the parts learned is on disk before growth begins — a turn cut here keeps it.
-        warp.save()
+        # Intention (BUILD_LOG 929 & 2844): what the parts learned is on disk before growth begins — a turn cut here
+        # keeps it, without rewriting the derived multi-GB hierarchy.json and concept_web.json twice in one turn.
+        warp.save(checkpoint=True)
         # Intention: THE HOLDERS TAKE WHAT IS LEFT of the same time, not a
         # turn of their own (#121). Measured on the first real run: training
         # the synthetic holders from their tokens was more than half of a

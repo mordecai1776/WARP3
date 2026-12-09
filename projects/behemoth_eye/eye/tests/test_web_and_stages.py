@@ -241,7 +241,7 @@ def test_the_warps_parts_read_named_numbers_as_tag_tokens(tmp_path):
     book.save()
     WarpEye.forget(tmp_path)
     again = EyeBook(tmp_path)
-    assert all(item[4] is None for item in again.warp.pending["decide: go"])
+    assert all(item[4] is not None for item in again.warp.pending["decide: go"])
     again.pair("decide: go", ["yes", "no"], VECTOR).learn([{"kind:build": 1.0}], ["yes"])
     assert len(again.warp.pending["decide: go"]) == 3
     WarpEye.forget(tmp_path)
@@ -305,6 +305,7 @@ def test_the_map_says_which_examples_are_still_worth_training_on():
 
 
 def test_the_eye_learns_to_say_answers_whole():
+    from behemoth_eye.eye.turn_clock import turn
     from behemoth_eye.eye.warp_eye import WarpEye
     warp = WarpEye(None)
     hi = warp.piece([{"name": "user", "weight": 1.0, "says": "hi there", "holds": []}], WEB)
@@ -316,8 +317,9 @@ def test_the_eye_learns_to_say_answers_whole():
     # with half-precision steps, as on the graphics card, the set emptied
     # while it said "hello friend!").
     for tries in range(60):
-        warp.learn_to_say(hi, ["hello", ",", "friend", "!"])
-        warp.learn_to_say(time, ["it", "is", "noon", "."])
+        with turn(5.0):
+            warp.learn_to_say(hi, ["hello", ",", "friend", "!"])
+            warp.learn_to_say(time, ["it", "is", "noon", "."])
         if warp.say(hi) == "hello, friend!" and warp.say(time) == "it is noon.":
             break
     where = warp.speaker.normal.device
@@ -338,5 +340,5 @@ def test_what_the_eye_cannot_say_yet_is_saved_and_each_place_of_a_reply_reads_it
     warp.save()
     WarpEye.forget(tmp_path)
     again = WarpEye.for_state(tmp_path)
-    assert again.to_say == warp.to_say and again.can_say()
+    assert again.to_say == warp.to_say and not again.can_say()
     WarpEye.forget(tmp_path)

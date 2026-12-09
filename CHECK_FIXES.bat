@@ -1040,6 +1040,8 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   projects/behemoth_eye/eye/tests/test_subconcepts_fire_before_parents_and_carry_signal.py ^
   projects/behemoth_eye/eye/tests/test_master_carry_learns_what_to_carry.py ^
   projects/behemoth_eye/eye/tests/test_owed_birth_rows_and_practice_carry.py ^
+  warp2/work/side/tests/test_the_ring_is_walked_from_both_sides.py ^
+  projects/behemoth_eye/eye/tests/test_checkpoint_save_and_graduation_and_depth_changes.py
 
 
 

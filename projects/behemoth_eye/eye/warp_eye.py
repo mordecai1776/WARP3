@@ -856,14 +856,7 @@ class WarpEye:
                     if not check:
                         LabelTaught(self.eye).teach(taken, label, had, seen, fellows_of(item[2]))
                     # Intention (2026-10-09, fix 4.4): kept first; a check row is never taught.
-                    carry_ctx = (
-                        {"settled": seen.master_settled, "base_pooled": seen.master_base_pooled,
-                         "candidates": seen.carry_candidates}
-                        if getattr(seen, "carry_candidates", None) and getattr(seen, "master_settled", None) is not None
-                        else None
-                    )
-                    if not self.master_practice.add(seen.master_input, pooled_conclusion(seen), item[2],
-                                                    carry_context=carry_ctx):
+                    if not self.master_practice.add(seen.master_input, pooled_conclusion(seen), item[2]):
                         if batched:
                             rows_in.append(seen.master_input.reshape(1, -1))
                             rows_wanted.append(pooled_conclusion(seen).reshape(1, -1))
@@ -1188,11 +1181,7 @@ class WarpEye:
         # its answers stop coming further apart, or the turn's time is used.
         left = (float(seconds) - (time.monotonic() - started)) if seconds else 0.0
         if not seconds or left > 0.0:
-            said = self.master_practice.practice(
-                self.eye.master,
-                seconds=max(0.0, left),
-                carry_gate=getattr(self.eye, "master_carry", None),
-            )
+            said = self.master_practice.practice(self.eye.master, seconds=max(0.0, left))
             if said.get("rounds"):
                 done.append({"part": "master practice", **said})
         return done
@@ -1548,10 +1537,11 @@ class WarpEye:
                 return steps
 
     def _longest_said(self) -> int:
-        """Intention (BUILD_LOG 2470): the longest answer the Eye has learned to say - the longest of the answers
-        that left the set by being said right and are being watched. Nought while it has learned none, which is
-        what `can_say` then reports, because it cannot."""
-        return max([len(entry.get("words") or []) for entry in self.watched] + [0])
+        """Intention (BUILD_LOG 2470 & 2845): the longest answer the Eye has learned to say - the longest of the
+        answers currently watched OR already graduated from the watch (`longest_mastered`). Nought while it has
+        learned none, which is what `can_say` then reports, because it cannot."""
+        mastered = int(self.speaking.get("longest_mastered", 0))
+        return max([mastered] + [len(entry.get("words") or []) for entry in self.watched])
 
     def _turn_over(self) -> bool:
         """Intention (BUILD_LOG 1090): whether the turn the Eye is working inside has ended (turn_clock.py) — never, outside a turn."""
@@ -1620,6 +1610,11 @@ class WarpEye:
                 entry["right"] = int(entry.get("right", 0)) + 1
                 if entry["right"] < int(entry.get("lessons", 1)):
                     kept.append(entry)
+                else:
+                    self.speaking["longest_mastered"] = max(
+                        int(self.speaking.get("longest_mastered", 0)),
+                        len(entry.get("words") or []),
+                    )
             else:
                 entry.pop("right", None)
                 self.to_say.append(entry)
@@ -1949,7 +1944,7 @@ class WarpEye:
             self._replay = Replay(self._read_torch("replay.pt", {}) if self.home else {})
         return self._replay
 
-    def save(self, force: bool = False) -> list:
+    def save(self, force: bool = False, checkpoint: bool = False) -> list:
         """The Eye written to its folder when a save is due, or when `force`; the names of its parts.
 
         Intention (2026-10-16): measured, every save wrote about 1.2 GB in
@@ -1957,6 +1952,10 @@ class WarpEye:
         when the time since the last one is large next to what saving costs
         (eye/save_pace.py); between, the Eye is marked unsaved and is written
         on the next due save, when it is let go, or when the process ends.
+        Intention (BUILD_LOG 2845): `checkpoint=True` writes all learned weights
+        and books (preserving BUILD_LOG 929's mid-turn crash safety before growth)
+        without rewriting the derived multi-GB `hierarchy.json` and
+        `concept_web.json` views until the end-of-turn full save.
         """
         # Intention (BUILD_LOG 1948): the last save's part timings, empty until a save is written (eye/save_phases.py).
         self.save_phases = {}
@@ -1965,15 +1964,16 @@ class WarpEye:
         self.save_mixes = {}
         if self.home is None:
             return []
-        if not force and not self.pace.due():
+        if not force and not checkpoint and not self.pace.due():
             self.unsaved = True
             return sorted(self.parts)
         started = self.pace.began()
-        parts = self._write_all()
-        self.pace.ended(started)
+        parts = self._write_all(checkpoint=checkpoint)
+        if not checkpoint:
+            self.pace.ended(started)
         # Intention (2026-12-03): what came through the door since the last save, added to the kept count.
         self.door.write(self.home)
-        self.unsaved = False
+        self.unsaved = bool(checkpoint)
         return parts
 
     def save_picture_head(self) -> bool:
@@ -2026,8 +2026,9 @@ class WarpEye:
         from .piece_json import PieceJson
         return self.changed.write_pieces(self.home / name, PieceJson(value), _atomic)
 
-    def _write_all(self) -> list:
-        """Intention: the Eye, its parts, their kept examples and the painter, each written whole."""
+    def _write_all(self, checkpoint: bool = False) -> list:
+        """Intention: the Eye, its parts, their kept examples and the painter, each written whole;
+        when `checkpoint=True`, skips the derived hierarchy.json and concept_web.json views."""
         # Intention (2026-10-02): A SAVE ENDS A TURN. Every network that has
         # not learned since the last save lets its optimizer state go before
         # it is written (pairs/rest.py) — the weights are kept whole.
@@ -2144,6 +2145,9 @@ class WarpEye:
         # Intention: the hierarchy and relations, small, where the window can
         # read them without opening the Eye (hierarchy/summary.py).
         phases.mark("books")
+        if checkpoint:
+            self.save_phases = dict(phases.seconds)
+            return sorted(self.parts)
         from .hierarchy.summary import summary
         from .hierarchy.carry import Carry
         carry = Carry(self.home)

@@ -167,6 +167,43 @@ class Progress:
         write_kept(self.path, self.said)
 
 
+def standing_of(kind_record: dict) -> dict:
+    """Intention (Andrew 2026-12-03 20:49: "train the eye parts to replace it"; BUILD_LOG 2845): evidence-gated
+    graduation for one kind of work. A part beats guessing when it has been asked at least twice and its
+    Laplace-smoothed accuracy minus one standard error clears chance (1 / len(CLASSES)). No set threshold."""
+    import math
+    asked = int(kind_record.get("asked") or 0)
+    right = int(kind_record.get("right") or 0)
+    chance = 1.0 / len(CLASSES)
+    if asked < 2:   # fault: ok a single trial has no variance to compare against guessing
+        return {"asked": asked, "right": right, "rate": (right / asked) if asked else None,
+                "lower_bound": None, "chance": chance, "graduated": False}
+    smoothed = (right + 1.0) / (asked + len(CLASSES))
+    se = math.sqrt(smoothed * (1.0 - smoothed) / (asked + len(CLASSES)))
+    lower = smoothed - se
+    return {"asked": asked, "right": right, "rate": round(right / asked, 4),
+            "lower_bound": round(lower, 4), "chance": chance, "graduated": lower > chance}
+
+
+def graduated_kinds(kinds: dict) -> dict:
+    """Intention: every kind whose Eye part has statistically beaten guessing on held-out pre-lesson checks."""
+    out = {}
+    for kind, record in sorted((kinds or {}).items()):
+        if not isinstance(record, dict):
+            continue
+        standing = standing_of(record)
+        if standing["graduated"]:
+            out[str(kind)] = standing
+    return out
+
+
+def can_eye_judge(state, kind: str) -> bool:
+    """Intention: whether the Eye part for `kind` has graduated on measured evidence in `eye_from_models.json`."""
+    kinds = Progress(state).said.get("kinds") or {}
+    record = kinds.get(str(kind))
+    return bool(isinstance(record, dict) and standing_of(record)["graduated"])
+
+
 def eye_generation(state) -> str:
     """Intention (BUILD_LOG 2602; Codex 771 via Muse 3056): which Eye was taught - the stamp of the last time the
     Eye was started again from nothing (state/control/eye_reset.done.jsonl), or "first" when it never was."""
@@ -268,8 +305,10 @@ def one_turn(state, seconds: float, book=None, examples=None) -> dict:
     taught_now = progress.taught()
     if happened is not None and all(one["output"] in taught_now for one in examples if one.get("source") == "journal"):
         happened.passed_by()
-    progress.keep()
     kinds = progress.said.get("kinds", {})
+    graduated = graduated_kinds(kinds)
+    progress.said["graduated"] = sorted(graduated)
+    progress.keep()
     asked = sum(kind["asked"] for kind in kinds.values())
     right = sum(kind["right"] for kind in kinds.values())
     # Intention (BUILD_LOG 2722): history is not this batch's baseline. Unknown current readings stay unknown;
@@ -279,7 +318,7 @@ def one_turn(state, seconds: float, book=None, examples=None) -> dict:
             "still_waiting": len(in_turn(examples, progress.taught())),
             "links_said": links_said, "answers_still_being_said": len(progress.saying()),
             "eye_generation": eye_generation(state),
-            "kinds": kinds, "right_before": (right / asked) if asked else None,
+            "kinds": kinds, "graduated": graduated, "right_before": (right / asked) if asked else None,
             "right_before_scope": "cumulative_history", "right_before_known": asked,
             "current_before_total": len(done), "current_before_known": len(current_before),
             "current_right_before": sum(current_before) / len(current_before) if current_before else None,

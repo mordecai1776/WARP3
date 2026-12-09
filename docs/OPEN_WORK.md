@@ -6,16 +6,18 @@ build log entries first (it may be done without saying so), work it by Andrew's 
 (design/ANDREW_DESIGN.md), and in your own BUILD_LOG entry write `Closes <entry>` or
 `Closes <entry>.<item>`. Then run this again so the page drops it.
 
-279 entries with something open.
+278 entries with something open.
+
+## 2843. 2026-12-09 - THE 2832 LIST WORKED THROUGH (Claude, Andrew's live session)
+
+Not yet: the stacked lab run with the scaled master and the rung spread (the run going now started before both, so
+its master numbers are from the old master); test_late_stacks_are_read_safely to be read again on a quiet machine
+with the reader-armed dead man; the 3 test_web_and_stages failures 2834 named.
 
 ## 2836. 2026-12-09 - TWO OPEN ITEMS CHECKED AGAINST THE CODE: ONE IS DONE, ONE IS NOT A FAULT (Claude, hourly run)
 
 Not yet: if it is still past an hour next run, take its stack and see whether the names read is cold after a new
 build or re-reading pages (204 pages of ~1 MB; names_split in derive_work showed 154 page reads for 3315 stretches).
-
-## 2834. 2026-12-09 - A TAG READ DONE ONE LOOK AT A TIME REPORTS ITS PROGRESS TOO (Claude, hourly run)
-
-Not yet: the 3 test_web_and_stages failures above are not looked into.
 
 ## 2833. 2026-12-09 - STILL OPEN FOR EVERY BUILDER: THE OPEN WORK PAGE, AND THE HOURLY RUN'S STANDING LIST
 
@@ -35,26 +37,6 @@ Not yet: the 3 test_web_and_stages failures above are not looked into.
 Not yet: the hourly run's own prompt still lists the old open items and does not name docs/OPEN_WORK.md - changing
 that prompt was not allowed from Andrew's live session; the hourly run reaches the page through this entry and the
 2102 handoff instead.
-
-## 2832. 2026-12-09 - STILL OPEN, IN ONE PLACE
-
-3. False alarms, step 2: sort each kept false alarm into groups, then break them down and put them in order. Step 1
-   (each alarm kept, by figure and surface) is 2776.
-
-5. A run that tells "flat because sure" from "flat because empty" (every weight nought under weight decay 0.1).
-   Found in the grokking runs, 2026-12-08.
-
-6. spot/expressible.py: a stand-in ("Simple edge filling logic", line ~566) replaced the real code before git's
-   first copy; floor_px('cube', 384, 16) gives 40.7, was 16; tests/test_expressible.py 5 failures, 12 errors. No good
-   copy in git. Found 2026-12-06.
-
-7. A sound that repeats a whole period (a pure tone): zip finds the period, the change form does not. 2831.
-
-8. Pictures and video kept as runs not yet measured on real data. 2831.
-
-9. 3-D volumes have a door but no lessons - no 3-D dataset in the warp. 2829.
-
-10. test_adapted_batch_assembly (2 cases) fails: its stub side has no `levels`. Seen before 2826, not from that work.
 
 ## 2826. Dehydration as the universal input: the Eye keeps each channel's exact size; sound, video and 3-D come in as their changes; the pictures' second book is not kept again (Claude, 2026-12-09)
 

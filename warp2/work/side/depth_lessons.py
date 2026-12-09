@@ -199,6 +199,20 @@ class GrowthTurns:
                 "grown_since_loaded": self.grown(network)}
 
 
+def take_photo(warp, photo):
+    """Intention (BUILD_LOG 2845): read a photo through the Eye's door — as exact lossless `picture changes` bytes
+    when the Eye is dehydrated-only (Andrew 2026-12-08: universal dehydration input), or as raw picture arrays on
+    a legacy Eye."""
+    arr, meta = warp.eye.heads.readers["picture"].read(str(photo))
+    if getattr(warp, "dehydrated_only", False):
+        from projects.behemoth_eye.eye.heads.picture_changes_reader import PICTURE_CHANGES
+        from projects.behemoth_eye.eye.made_of.picture_changes import PictureForm
+        hwc = np.moveaxis(np.asarray(arr), 0, -1) if np.asarray(arr).ndim == 3 else np.asarray(arr)
+        form = PictureForm.write(hwc)
+        return warp.eye.heads.take(PICTURE_CHANGES, *warp.eye.heads.readers[PICTURE_CHANGES].read(form))
+    return warp.eye.heads.take("picture", arr, meta)
+
+
 class HeldApartAverage:
     """Intention: the depth drawing measured on the named never-taught frame AND the never-taught frames beside it.
 
@@ -218,7 +232,7 @@ class HeldApartAverage:
             if photo is None:
                 beside.append({"frame": str(name), "had": False})
                 continue
-            taken = warp.eye.heads.take("picture", *warp.eye.heads.readers["picture"].read(str(photo)))
+            taken = take_photo(warp, photo)
             exact = depth_in_metres(depth)
             drawn = warp.depth.draw_depth(warp.eye, taken)
             off = round(float(np.abs(drawn - exact).mean()), 3)
@@ -373,7 +387,7 @@ class DepthLessonsStep(Step):
         error is how wrong the Eye was on this frame before being taught it.
         """
         began = time.monotonic()
-        taken = warp.eye.heads.take("picture", *warp.eye.heads.readers["picture"].read(str(photo)))
+        taken = take_photo(warp, photo)
         done = warp.depth.correct_depth(warp.eye, taken, depth_in_metres(depth), most=MOST_LOOKS)
         # Intention (Andrew 2026-11-22 16:50: "we need to get the action side fixed"): the WARP made an exact depth map
         # of this photo, so the Eye's depth action is answered and taught that doing it was right here - before, it
@@ -466,7 +480,7 @@ class DepthLessonsStep(Step):
         """Intention: the frame kept apart drawn by the Eye, measured, and put in the Pictures tab."""
         from warp2.ask.thread import WARP, image_feed
         photo, depth, name = frames.held_apart()
-        taken = warp.eye.heads.take("picture", *warp.eye.heads.readers["picture"].read(str(photo)))
+        taken = take_photo(warp, photo)
         exact = depth_in_metres(depth)
         drawn = warp.depth.draw_depth(warp.eye, taken)
         off = round(float(np.abs(drawn - exact).mean()), 3)
