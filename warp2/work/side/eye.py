@@ -530,6 +530,15 @@ class EyeStep(Step):
             paid = OwedHeld(eye).pay(share)
         said["retrained_held"] = {"count": len(paid), "seconds_given": round(share, 1), "why": why,
                                   "each": paid[:20]}   # fault: ok how many are named; the count is the whole
+        # Intention (BUILD_LOG 2813; Muse 3375): then the owed pairs with no birth rows and no held pieces, from the
+        # looks they fired on that the master used (eye/use_looks.py) - what is left of the same share, the first
+        # always.
+        from projects.behemoth_eye.eye.use_looks import OwedLooked
+        rest = max(1e-6, share - sum(float(p.get("seconds_used", 0.0)) for p in paid))
+        with eye.within(rest):
+            looked = OwedLooked(eye).pay(rest)
+        said["retrained_looked"] = {"count": len(looked), "seconds_given": round(rest, 1),
+                                    "each": looked[:20]}   # fault: ok how many are named; the count is the whole
 
     def _ask(self, warp, eye, said: dict) -> None:
         """Intention: the Eye's needs asked of a person, and what it found named by the models and the web."""
@@ -733,6 +742,16 @@ class EyeStep(Step):
                     said[book]["owed"] = EyeStep._owed_in_book(kept, kind, owed, pairs)
             except Exception as trouble:  # noqa: BLE001 - a reading; the turn's training is kept
                 said[book] = {"error": f"{type(trouble).__name__}: {trouble}"}
+        # Intention (BUILD_LOG 2813): the looks kept at the master's use, and which owed pairs they cover.
+        # An Eye without the book (older or stand-in) says nothing of it.
+        looks = getattr(eye, "use_looks", None)
+        try:
+            if looks is not None:
+                said["use_looks"] = looks.count()
+                if owed is not None:
+                    said["use_looks"]["owed_with_looks"] = sorted(n for n in owed if n in looks.rows)
+        except Exception as trouble:  # noqa: BLE001 - a reading; the turn's training is kept
+            said["use_looks"] = {"error": f"{type(trouble).__name__}: {trouble}"}
         if owed is not None:
             said["owed_at_zero_elsewhere"] = EyeStep._owed_at_zero_elsewhere(eye, owed, pairs)
         return said

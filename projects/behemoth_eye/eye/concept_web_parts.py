@@ -7,7 +7,7 @@
 #              concept_web.json a section at a time);
 #              eye/tests/test_the_save_is_written_in_pieces.py.
 #  Uses      : eye/relations/web_edges.py (each_edge_of), eye/edge_set_digest.py (EdgeSet, BUILD_LOG 2228),
-#              eye/piece_json.py (Sections).
+#              eye/piece_json.py (Sections, Raw); stdlib json.
 #  Description:
 #    THE EYE'S CONCEPT WEB, IN ITS PARTS: nodes, edges, tree groups and the
 #    counts. `whole` is the web as Eye.concept_web always gave it (the code
@@ -29,11 +29,18 @@
 #    edge. `keyed_sections` is the old key-per-edge form, a section at a time.
 #  User intention (Andrew, keep everything, muse-503/510): "A compact version
 #    is fine".
+#    The compact edge rows come out in runs of EDGE_RUN rows, one piece a run,
+#    each run made by one json.dumps (BUILD_LOG 2811): one piece a row was
+#    13M+ json.dumps calls and 13M+ pieces through the writer, the hash and
+#    the file (concept_web.json 401 s, save_phases.jsonl 2026-12-08 20:38Z).
+#    The bytes are the same as one json.dumps a row joined by ", ".
 # ============================================================================
 """The Eye's concept web: whole, or a section at a time."""
 from __future__ import annotations
 
-from .piece_json import Sections
+import json
+
+from .piece_json import Raw, Sections
 from .relations.web_edges import each_edge_of
 
 
@@ -262,12 +269,16 @@ def compact_sections(parts: WebParts) -> Sections:
         seen["nodes"] = len(made)
         return made
 
-    def edges():
+    def each_row():
         """Intention: each edge as a row, counted as it passes."""
         for edge in parts.edges():
             seen["edges"] += 1
             seen["standing"] += 1 if edge.get("stands") else 0
             yield rows.row(edge)
+
+    def edges() -> Raw:
+        """Intention (BUILD_LOG 2811): the rows as made bytes, in runs (edge_runs), not one piece a row."""
+        return Raw(edge_runs(each_row()))
 
     def groups() -> list:
         """Intention: the groups, counted."""
@@ -279,6 +290,27 @@ def compact_sections(parts: WebParts) -> Sections:
                      ("nodes", nodes), ("edges", edges), ("names", lambda: rows.names),
                      ("sides", lambda: rows.sides), ("groups", groups),
                      ("stats", lambda: parts.stats(seen["nodes"], seen["edges"], seen["standing"], seen["groups"]))])
+
+
+# Intention (BUILD_LOG 2811): how many edge rows are made into one piece; big enough that the per-piece cost is gone,
+# small enough that a run (a few MB) is let go long before the web is whole.
+EDGE_RUN = 50_000
+
+
+def edge_runs(rows, run: int = EDGE_RUN):
+    """Intention (BUILD_LOG 2811): a list of rows as JSON bytes, a run of rows a piece - "[", the runs joined by ", ",
+    "]" - exactly the bytes of json.dumps on each row joined by ", " (json.dumps of a list writes its members the same
+    way, the same separator), each run made by one json.dumps and let go once given out."""
+    yield b"["
+    batch, first = [], True
+    for row in rows:
+        batch.append(row)
+        if len(batch) >= run:
+            yield (b"" if first else b", ") + json.dumps(batch, ensure_ascii=False)[1:-1].encode("utf-8")
+            batch, first = [], False
+    if batch:
+        yield (b"" if first else b", ") + json.dumps(batch, ensure_ascii=False)[1:-1].encode("utf-8")
+    yield b"]"
 
 
 def expand(compact: dict) -> dict:

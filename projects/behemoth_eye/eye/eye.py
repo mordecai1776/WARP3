@@ -299,6 +299,9 @@ class Eye:
         self.hidden_birth = HiddenBirth()
         # Intention (BUILD_LOG 2801; Muse 3355): each synthetic pair's birth rows and who gave its token.
         self.synthetic_birth = HiddenBirth()
+        # Intention (BUILD_LOG 2813; Muse 3375): a pair with no birth rows keeps its own looks when the master uses it.
+        from .use_looks import UseLooks
+        self.use_looks = UseLooks()
         self.convergence = Convergence()
         self.token_pieces: dict = {}
         # Intention: what each concept pair was when it was last written
@@ -466,6 +469,8 @@ class Eye:
         self.concept_link.rename(old, new)
         self.hidden_birth.rename(old, new)  # Intention (BUILD_LOG 2799): its birth rows go with it.
         self.synthetic_birth.rename(old, new)  # Intention (BUILD_LOG 2801): so do a synthetic pair's.
+        if getattr(self, "use_looks", None) is not None:  # Intention (BUILD_LOG 2813): and its looks kept at use.
+            self.use_looks.rename(old, new)
         if self.used_by_master is not None:  # Intention (BUILD_LOG 2806): and its use and owed retrain.
             self.used_by_master.rename(old, new)
 
@@ -633,6 +638,8 @@ class Eye:
         self.history.extend({"action": st["action"], "choice": st["choice"],
                              "strength": st["strength"], "piece": piece} for st in acted["steps"])
         gap = self._gap_of(run)
+        # Intention (BUILD_LOG 2813): the looks each birth-row-less pair fired on, held until the master is taught here.
+        self.use_looks.hold(self, piece, run)
         self._tell({"kind": "look", "piece": piece, "quiet": bool(quiet), "gap": gap, "made": list(made),
                     "cycles": [[c["cycle"], list(c["fired"])] for c in run.cycles],
                     "cascade_timing": run.timing.snapshot() if hasattr(run, "timing") else None,

@@ -68,10 +68,19 @@ def test_a_book_that_does_not_cover_the_pages_is_not_lent(tmp_path, monkeypatch)
     assert own is not writer.book and tagged._book is own
 
 
-def test_after_the_segment_closes_nothing_is_lent_until_the_writer_opens_again(tmp_path, monkeypatch):
+def test_after_the_segment_closes_the_writer_goes_on_with_its_book_and_lends_it_while_it_covers_the_pages(
+        tmp_path, monkeypatch):
+    # Intention (BUILD_LOG 2814, was "nothing is lent until the writer opens again"): at a close the writer now
+    # keeps its book (a form that covered its segment is carried in it; one that began mid-segment is dropped
+    # from it), so the book still holds the reader's pages and is still lent; once another page is written it is not.
     lane = _lane(tmp_path, monkeypatch)
+    alone = list(lane.entries())
     lane.append(_fact(9001))
     writer, tagged = lane.live_small(), lane._small()._tagged
     writer.closed("tags-9999.jsonl")
-    assert writer.lends(tagged.home, len(tagged.record())) is None
-    assert tagged._whole_book() is tagged._book
+    # Intention: this form began mid-segment, so it is not carried - it is dropped from the book, which stays,
+    # and the writer waits for that segment's page.
+    assert writer.book is not None and writer.writer is None and not writer.carried
+    assert writer.lends(tagged.home, len(tagged.record())) is writer.book
+    assert writer.lends(tagged.home, len(tagged.record()) + 1) is None
+    assert list(lane.entries())[:len(alone)] == alone

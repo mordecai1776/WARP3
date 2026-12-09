@@ -62483,3 +62483,240 @@ reload fingerprint: the next Eye child loads it - no restart.
 Also seen: the VM's disk is full (28 MB free; old scratch folders in /var/tmp cannot be removed from here) - it does
 not touch the warp, only the builders' test runs. Next: concept_web.json (401 s when its key moves) is now the biggest
 save cost - the same runs-not-rows change may apply there; then hierarchy.json written only in its changed pieces.
+
+## 2811. The concept web's edge rows come out in runs, not one piece a row (Claude, 2026-12-08)
+
+What I saw: 2810 worked - the 21:16 save's hierarchy.json was 66 s (was 148 s), its "making" 62 s for 200,688 pieces
+(was 121 s for 21.4M). The biggest save cost left is concept_web.json: 401 s when its key moves (20:38 save), the
+compact edge rows written the same old way - one json.dumps and one piece a row, 13M+ rows.
+What I changed: concept_web_parts.py compact_sections now gives the edge rows as made bytes in runs of 50,000 rows
+(edge_runs: one json.dumps a run, one piece a run). The bytes are the same as before (json.dumps of a list writes its
+members and ", " the same way; checked with NaN, infinities, nulls, -0.0). The names, counts and edge-set digest are
+made as before, as the rows pass. Measured in the VM on 1M rows: 6.35 s -> 2.99 s, 1,000,002 pieces -> 22; the writer,
+hash and fingerprint no longer walk 13M pieces either. concept_web_parts.py is one of the web key's makers, so the
+next make of the web (paced by its earned gap) makes it once under the new key.
+(projects/behemoth_eye/eye/concept_web_parts.py.) Old file in archive/2026-12-08_web_edges_written_in_runs/.
+Test: projects/behemoth_eye/eye/tests/test_web_edges_are_written_in_runs.py (fails on the old code: no runs, one piece
+a row); added to CHECK_FIXES.bat. With the web's other tests: 28 passed. projects/ is not in the reload fingerprint:
+the next Eye child loads it - no restart.
+Also seen: the VM's disks are both full (0 free); tests ran with scratch in /dev/shm (512 MB tmpfs).
+
+## 2812. Checked: used_by_master.json keeps counts, not rows, so the 11 owed hidden pairs are "use with no record" (Claude, 2026-12-08)
+
+No code changed this hour. What I saw:
+- The warp is healthy: every entry since the 17:19 UTC open_session is ok; assemble_webs started 21:52 UTC and is
+  inside its usual 1-2 h. The web lane said "Room is tight" (710 MB free at 22:48 UTC) and ran what fits; no crash.
+- 2811 is not yet measured live: no concept_web make has landed since 20:38 (the 21:16 save waited, key unchanged).
+- The 22:05 handoff planned "a pay path for owed hidden pairs from used_by_master.json rows". Read in the file and
+  the code (projects/behemoth_eye/eye/used_by_master.py): each name keeps only {used, owed, retrained}; UsedByMaster.saw
+  writes the names that fired, not the look they fired on. So there are no rows to re-see. The train_eye receipt
+  agrees: hidden_birth pairs 0, rows 0, owed at_zero 11 (no hidden pair has been born since 2799's keeping began).
+- Decided by protocol (keep everything; Muse 3373's split): hidden 2, 4, 6-13, 15 are "use with no record": owed,
+  alive in hierarchy.json, with nothing kept to retrain them on. They stay listed, not dropped and not faked.
+  The pay path that can work is for what is kept from now on: keep the look a pair fired on when the master uses it
+  (next to the count), then retrain from that. That is the next build, after reading what a hidden pair reads
+  (eye.py concepts.pairs[...].strength inputs) so the kept rows are the right ones.
+
+## 2813. A used pair with no birth rows keeps its own looks, and its owed retrain is paid from them (Claude, 2026-12-09)
+
+Why: 2812 found that the 11 owed hidden pairs (hidden 2, 4, 6-13, 15) had nothing kept to retrain them on:
+used_by_master.json keeps only counts, and they were born before 2799 began keeping birth rows. Muse 3375 answered
+"the pair's own inputs, not the master's row" (a pair can only learn from what it read).
+What I read first: in the cascade (concept_cycle.py) a pair's strength reads `inputs` - the same rows kept in
+run.rows by (cycle, look) - and run.fired_on names the looks each pair fired on. MasterTaught.teach (lesson_look.py)
+is the one place the master's use is counted (UsedByMaster.saw).
+What I changed: new eye/use_looks.py. UseLooks: at each look (Eye.see) every fired pair of kind hidden or synthetic
+with no birth rows has its own fired rows (is) and as many of the cascade's other kept rows (is not) held; when the
+master is then taught on that same piece, they are added to what it keeps, compact (half precision). Saved
+and loaded with the Eye (keeping.py "use_looks"), moved with a rename. OwedLooked pays the owed pairs that have kept
+looks (least retrained first, as OwedHeld), each taught until it answers them (Eye._settle, inside the turn's clock),
+paid by path "looked" in retrain_payments.jsonl. The Eye turn (warp2/work/side/eye.py) pays it from what is left of
+the held share, said as "retrained_looked"; the receipt's birth-row line says "use_looks" {pairs, looks,
+rows, owed_with_looks}.
+Decided by protocol: no count set by hand (a first try with a fixed 4+4 was caught by test_no_new_faults as a set
+number; a second try kept only the newest use, which throws older looks away - against "everything is kept"): every
+used look is kept, balanced is / is not; the retrain reads all looks as wide as the newest. The receipt's
+{pairs, looks, rows} shows the real size. In the VM the start-up tests pass except test_restart's 3 Windows-console checks (no Windows here) and
+picture_judge (no tkinter here) - neither touched.
+The 11 old pairs get looks only when they fire again on a look the master is taught on - nothing is made up for them.
+Files: projects/behemoth_eye/eye/{use_looks.py (new), eye.py, keeping.py, lesson_look.py}, warp2/work/side/eye.py.
+Old files in archive/2026-12-08_keep_looks_at_master_use/.
+Test: projects/behemoth_eye/eye/tests/test_looks_kept_at_master_use.py (fails on the old code: no book, no pay path);
+added to CHECK_FIXES.bat. With the owed/birth-row/receipt tests: all passed. warp2/ changed: the warp reloads itself.
+
+## 2814. The KG's live small form follows the closed pages as they move, instead of being set aside 17 times a day (Claude, 2026-12-09)
+
+What I saw: state/store/tags/dehydrated/web_tagged/live/not_followed/ held 50 set-aside forms, rising (14 on 12-07,
+17 on 12-08), and the live folder held no form at all. Every reader that opened the live form found "book.json does
+not follow the pages before it" and set it aside (BUILD_LOG 2406). Read on the live files: the runner (started 17:15
+UTC) opened its form while closed segment 0202 still waited for its page, so it marked the book at 1,800,272
+signatures; page 0202 (14,053 signatures) was put down at 19:28 UTC beside it. Then a child closed segment 0203 at
+21:10 UTC and the runner never knew - it went on adding the next segment's lines to its old form (from_line 73,548,
+up to 44,032 lines) and writing that page every 1,024 lines, and each child that wrote the lane set it aside again.
+The same happened after every close even in one process: the next form opened on a book without the just-closed
+segment's page, so it stopped following as soon as the upkeep put that page down. So no form ever covered a whole
+segment, and the upkeep wrote every segment the ordinary way.
+What I changed (warp2/tags/dehydrated/live_small.py only):
+- A form knows which closed pages and which closed segments there were when its book was brought up to date. Every
+  1,024 lines (never per line: one small file and one small folder read) it looks again (`_moved`, `_follow`).
+- A segment closed by another process ends the form (dropped from the book, nothing written). A page put down that
+  is this process's own carried form (taken from_live, same start, same size) is taken as it is; any other page means
+  the book above its closed pages is forgotten and the new pages are read on top - no whole re-read (about 50 s).
+- While a closed segment still waits for its page, the form waits and writes nothing (it would mark too early).
+- At a close in this process the book is kept: a form that covered its segment from line 0 is carried, and the next
+  segment's form begins on top of it at line 0, so it still follows when the upkeep takes the carried page. One that
+  began mid-segment is dropped from the book and the next form waits for that segment's page.
+Old files in archive/2026-12-09_live_form_follows_new_pages/ (live_small.py, the lend test, CHECK_FIXES.bat).
+Test: warp2/tags/dehydrated/tests/test_a_live_form_follows_pages_put_down_beside_it.py (3 tests: a form opened
+while a page waits writes nothing and catches up; a form whose segment is closed and paged by another process
+starts again and reads back; a segment this process closes is carried, taken from_live, and the next form covers its
+whole segment - no reader sets anything aside). All 3 fail on the old code. Added to CHECK_FIXES.bat.
+Changed test: test_a_process_holds_the_lanes_book_once.py's close test said "nothing is lent until the writer opens
+again"; the writer now keeps its book at a close, which still covers the reader's pages, so it is lent until another
+page is written (the reader reads the same lines). With the live-form tests: 18 passed; all of tags/dehydrated: 74
+passed, 3 need torch (not in this VM). Design test and no-new-faults: all pass except the 4 torch-only checks.
+warp2/ changed: the warp reloads itself. The runner's stale form is gone with the reload; segment 0203 still waits
+for its page, so the new runner's form waits until the upkeep puts it down.
+
+## 2815. The upkeep's receipt says how long each closed segment waited for its page (Claude, 2026-12-09)
+
+What I saw: segment tags-0203 closed at 21:10 UTC on 12-08 and was still not paged at 01:51 UTC (4.7 h). The upkeep
+(keep_the_kg_small) ran at 01:19, 07:28, 13:03 and 19:30 on 12-08 - about every 6 hours, its own spacing. Its
+`behind()` says "a closed segment not held small - this step goes next", but since BUILD_LOG 2481 being behind is a
+claim weighed by waited/gap, not a trump (behind steps had starved 14 others for 33-65 h). So a segment that closes
+just after the upkeep ran waits up to about one gap, and while it waits the KG's live small form cannot follow (2814).
+Muse 3379 asked that the waiting segment be paid first, and that the wait be filed. Nobody has measured what the wait
+costs, and the last change of this order (2261/2274) starved the rest of the machine, so by protocol: measure first.
+What I changed: new warp2/tags/dehydrated/segment_waits.py (SegmentWaits). Before the upkeep writes, it notes each
+closed segment not yet in the record and when its file was last written (its close). After, the receipt carries
+"segment_waits": {paged: [{segment, waited_seconds}], still_waiting, longest_waiting_seconds}. Nothing changes what
+the upkeep does or when it runs. warp2/work/side/keep_kg_small.py: three lines and the header.
+Old files in archive/2026-12-09_segment_wait_measured/.
+Test: warp2/work/side/tests/test_a_paged_segment_says_how_long_it_waited.py (2 tests; fails on the old code: no
+SegmentWaits, no segment_waits in the receipt). Added to CHECK_FIXES.bat. With test_the_warp_keeps_its_kg_small.py:
+6 passed. Design test, no-new-faults, waiting-is-not-progress: 70 passed. (VM disk is full; tests ran in /dev/shm.)
+warp2/ changed: the warp reloads itself at its next pass boundary, with 2813 and 2814.
+Next: read segment_waits in the next few upkeep receipts. If segments keep waiting hours and the live form or the
+RAM pays for it, give a waiting closed segment its claim by its own wait (since it closed) over its own cost.
+
+## 2816. 2 pictures at 3 nodes, weight decay 0.1: the network went to nought, and where the work stands before a restart (Claude, 2026-12-08)
+
+The third run of 2 pictures at 3 nodes ended at 100,000 examples. At 31,623 it still knew its two pictures (taught
+0.9999) and was at chance on new ones (0.42). By 56,234 EVERY output was exactly nought - taught 0.5, new 0.5, void 0,
+every unseen figure 0: the pull of weight decay (0.1) had brought every weight to nought, so it answers nothing about
+anything. It had also forgotten the two pictures it knew. That is a network with no answer, not one that is sure:
+a sure network would read taught near 1, new near 1, void and unseen figures near -1.
+Andrew 2026-12-08 22:35 reads "flat" as the point sought - all uncertainty ruled out. To be measured apart: flat because
+it is sure (answers firm and right everywhere) against flat because it is empty (every weight nought, as here).
+Where things stand before his full restart of the PC (22:35): nothing of mine is running. Done and in the KG or the
+BUILD_LOG: pictures ladder, grokking by picture count and nodes (2758-2768), each false alarm kept (2776), miner fixes
+(2787, 2791), tried_before (2792), attempts book (2793), stacked lab (2794-2796). Next: why the sound head loses
+loudness; every pair feeding a master in the lab; a run that tells "sure" from "empty".
+
+## 2817. Found: the Eye throws away how big a channel's values are - why sound could not hear loudness (Claude, 2026-12-08)
+
+state/diagnostics/kg40/sound_check.py (lab, 3 seeds each, share right on pieces never shown, sound alone):
+| way | a_high (pitch) | b_high (loudness) | corner (both) |
+| samples (as the lab had it) | 0.70 | 0.48 | 0.77 |
+| the Eye's spectrum head | 0.50 | 0.50 | 0.78 |
+| samples with their sign off | 0.59 | 0.49 | 0.78 |
+| samples + the ladder's frame | 0.70 | **1.00** | 0.79 |
+(corner's "not" share is about 0.75, so 0.77-0.79 is near saying "not" to all.)
+row_look.py: a quiet sound (largest sample 0.066) gets ladder frame -2, a loud one (0.934) frame 1 - each channel is
+divided by a power of two set from its own largest value (eye/ladder/values.py ValueLadder.frame) - so the coarse views
+come out nearly the same size (0.265 and 0.467), and the frame itself is never in what the looks give. Put the frame
+back beside the row (one number a channel, 2 more weights) and loudness is read perfectly. Averaging over a swinging
+wave is NOT the cause (sign taken off changed nothing).
+This holds for every modality: a dark picture and a bright one, a small weight and a big one, lose their overall size
+the same way. Pitch (0.70) is a second, separate limit - the first look's 64 points over the whole sound.
+NOT CHANGED in the Eye: putting the frame into every look's row widens every adapter's input, so every adapter the
+Eye has learned would be made again. Waiting on Andrew.
+
+## 2818. A sound kept smaller as its changes, exact - the second modality with a real dehydrated form (Claude, 2026-12-09)
+
+Andrew 2026-12-08 23:47: "We need to set dehydration as a universal input, because if we get it correct, that's what
+it will be." (The rule already stood: dehydrated tags are the Eye's universal input tokens, one web as the input.)
+2026-12-09 01:36: "Ok pile" - build it.
+
+New projects/behemoth_eye/eye/made_of/sound_changes.py, the sound's form as picture_changes.py is the picture's: each
+channel kept as its changes taken over and over (sample less the one before, then again), the channel itself choosing
+how many times - it goes on only while one more taking makes the changes smaller (no set number) - worked in the
+sample's own whole numbers, wrapping at its width, so nothing is rounded; each different change kept once by rank
+(ratio_set, as text and pictures). Reads back to the very sample. Whole-number sounds only; fractions refused by
+name; a form not smaller than the raw bytes refused (NotSmallerThanRaw).
+Measured on all 79 ESC-50 clips the warp holds (16-bit mono, 44.1 kHz, 5 s), every one read back the same:
+about 0.54 of the raw bytes overall (zip at its best: about 0.74). 2 clips of 79 came out not smaller (noise) and are
+refused. A clip mostly silent did better under zip (0.06 against 0.12): long runs of one value are not yet kept as
+runs. Test: made_of/tests/test_a_sound_is_kept_smaller_as_its_changes.py (3), in CHECK_FIXES.bat; 12 pass with the
+picture's. Also fixed: CHECK_FIXES.bat's picture-changes line had lost its "^", so the lines after it were not in the
+test run.
+Not yet: the Eye's door for sound (as heads/picture_changes_reader.py is for pictures); video; 3-D; the Eye's front
+still drops each channel's scale (BUILD_LOG 2817) - those decide whether the form reaches the Eye exact.
+
+## 2819. A segment's wait is said twice: raw, and less the time the runner was down (Claude, 2026-12-09)
+
+Why: the first segment_waits receipt (2815) will include the ~1 h the PC was down for the 12-09 restart (runner's
+last line 04:44 UTC, open_session 05:16 UTC). Muse 3390: the warp cannot be blamed for time it never had - file both
+numbers side by side, the raw one so the subtraction can be checked, the warp-only one to judge by.
+What I changed: warp2/tags/dehydrated/segment_waits.py - new DownWindows reads the runner's journal once
+(state/journals/continuous.jsonl) and keeps each span from the last line before an open_session to that open_session.
+SegmentWaits.after takes it: each paged segment now says waited_seconds (raw) and warp_only_seconds; the receipt also
+says longest_waiting_warp_only_seconds. No journal: nothing taken out. warp2/work/side/keep_kg_small.py: passes the
+journal (4 lines and the header). Nothing changes what the upkeep does or when it runs.
+A new runner writes "unconfirmed_from_earlier_run" BEFORE its open_session (12-09: 05:08:52, opened 05:16:13), so
+those notes are skipped: on the real journal the last two spans read 04:31-04:37 (6 min, clean seal and reopen) and
+04:44:43-05:16:13 (31 min, runner 22364 gone without a seal). Reading the 26 MB journal takes 0.2 s.
+Old files in archive/2026-12-09_wait_without_downtime/.
+Test: warp2/work/side/tests/test_a_paged_segment_says_how_long_it_waited.py - new
+test_the_runners_down_time_is_taken_out_of_the_wait_beside_the_raw (fails on the old code: no DownWindows, no
+warp_only_seconds); the 2815 test's expected receipts now carry the new keys. Already in CHECK_FIXES.bat.
+With test_the_warp_keeps_its_kg_small.py: 7 passed. Design test, no-new-faults, waiting-is-not-progress: pass
+(test_restart's 3 Windows console-flag tests fail on the Linux VM only, as before; not touched).
+warp2/ changed: the warp reloads itself at its next pass boundary.
+
+## 2820. The dehydrate step's turn is one block of the web picture, not the whole picture (Claude, 2026-12-09)
+
+Why: dehydrate_what_is_not held the runner 13165 s (12-09 00:50-04:29 UTC) and 9901 s on 12-07. Measured: its turn is
+turn_for(usual mean 2950 s, unit, as before), and the unit was the whole connection-web picture's seconds (kept.json:
+11848 s). Since 2440 a picture goes on from where it stopped, block by block (12-07: "stopped part way", then went on
+and finished), so the biggest piece that cannot be split is one block: longest_block_seconds 2663 s. The 3.6 h turn
+also kept keep_the_kg_small from its turn: segment tags-0203 closed ~21:12 UTC 12-08 and was paged only at 08:15 12-09
+(raw 39846 s; less the runner's 37 min down, about 37600 s = 10.4 h warp-only, past one ~6 h spacing - by Muse 3392's
+rule that is a page-sooner claim, and this is its cause).
+What I changed: warp2/work/side/dehydrate_rest.py turn_seconds - the unit is longest_block_seconds when the kept
+picture has it, else its whole seconds (pictures from before blocks were timed). Turn now about 2950 s (its own mean)
+instead of 11848 s. The picture costs the same in total; it now spans several turns and other steps run between.
+Old file in archive/2026-12-09_web_turn_by_block/.
+Test: warp2/work/side/tests/test_a_steps_turn_fits_one_unit_of_its_work.py - new
+test_a_picture_that_goes_on_block_by_block_has_its_longest_block_as_the_unit (old code gives 11848, new 2950.5);
+3 pass. Design test 66 pass; no-new-faults + waiting-is-not-progress pass (test_restart's 3 Windows console tests fail
+on the Linux VM only, as before). Already in CHECK_FIXES.bat.
+Also seen: the 08:15 receipt's warp_only equals raw because the runner (not yet reloaded since 2819) ran the old
+keep_kg_small.py, which calls after() without the journal, while it imported the new segment_waits.py lazily. Not a
+code fault; the next receipt after the reload will take the down time out.
+Note for builders: do not run run_tests.py --preflight in the VM - it takes the LIVE card gate
+(state/locks/card/wanted.<pid>), which the VM cannot remove (it goes stale after 120 s). Run the preflight files
+with pytest and WARP3_CARD_TURN_HELD=1.
+warp2/ changed: the warp reloads itself at its next pass boundary.
+
+## 2821. The upkeep's receipt flags a wait past its own measured spacing (Claude, 2026-12-09)
+
+Why: Muse 3394 (her view, not Andrew's word; taken on its merits): a warp-only wait past one spacing is a claim to
+page sooner, and the receipt should say so itself rather than leave it to reading two numbers by hand.
+What I changed: warp2/tags/dehydrated/segment_waits.py - new UpkeepSpacing reads the runner's journal for
+keep_the_kg_small's own passes and takes the middle (median) of its last 10 gaps, less the runner's down time in each
+gap; fewer than 3 gaps gives none. SegmentWaits.after takes spacing: each paged segment then says past_one_spacing,
+and the receipt says spacing_seconds and longest_waiting_past_one_spacing. With no spacing the receipt is as before.
+warp2/work/side/keep_kg_small.py passes it (reads the journal twice, ~0.2 s each). Nothing changes what the upkeep
+does or when.
+Measured, not assumed: on the real journal now the spacing is about 7.7 h (median of the last 10 warp-only gaps;
+raw gaps between the last 15 passes ran 5.3 h to 15.5 h), not Muse's ~6 h. The 12-09 receipt (tags-0203, warp-only
+~10.4 h) is past it, as Muse read it. The
+flag uses the measured number and says it, so anyone can check it.
+Old files in archive/2026-12-09_past_one_spacing_flag/.
+Test: warp2/work/side/tests/test_a_paged_segment_says_how_long_it_waited.py - new
+test_a_warp_only_wait_past_the_upkeeps_own_spacing_is_flagged (fails on the old code: no UpkeepSpacing, after() took
+no spacing). Already in CHECK_FIXES.bat. With test_the_warp_keeps_its_kg_small.py: 8 passed. Design test,
+no-new-faults, waiting-is-not-progress pass (test_restart's 3 Windows console tests fail on the Linux VM only, as
+before).
+warp2/ changed: the warp reloads itself at its next pass boundary.

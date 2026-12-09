@@ -22,6 +22,8 @@
 #              kept_record.py (the record's files kept by function) - BUILD_LOG 1656c.
 #              warp2/store/not_dehydrated.py (the check for things in the KG not dehydrated, BUILD_LOG 2379),
 #              warp2/record/swallowed.py.
+#              warp2/tags/dehydrated/segment_waits.py (how long each paged segment waited since it closed, 2815; flag 2821;
+#              raw and less the runner's down time, 2819).
 #  Description:
 #    THE WARP KEEPS ITS OWN KNOWLEDGE GRAPH DEHYDRATED. Each turn, every closed
 #    segment of the tag lane not yet held small is written small - its
@@ -201,6 +203,10 @@ class KeepKgSmallStep(Step):
         # open by the record's form first (lane_source.py and whole_lane.read already do). Until then: form 2.
         lane = WholeLane(tags_dir, say=lambda text: None, form=2)
         left_before = sum(path.name not in lane.record() for path in lane.segments())
+        # Intention (BUILD_LOG 2815; Muse 3379 "file the wait"): each closed segment still to page, with when it
+        # closed - so the receipt says how long each one this turn paged had waited, and the oldest still waiting.
+        from warp2.tags.dehydrated.segment_waits import SegmentWaits
+        waits = SegmentWaits(lane.segments(), lane.record())
         # Intention (BUILD_LOG 1603c): A TURN WITH NO TIME LEFT GIVES THE LANE NONE. To the lane 0 seconds means "no
         # limit", and a turn that is already over says 0 left - so the lane wrote every segment there was, however
         # long that took. With no clock there is still no limit; with time left the lane has that long; with none
@@ -214,6 +220,14 @@ class KeepKgSmallStep(Step):
         # Intention (2026-11-22): a turn that held nothing small though segments were left is noted, so `behind` does
         # not hand this step every turn for the same segments; any new segment lifts it.
         self._left_after_stall = said["left"] if said["left"] and said["left"] >= left_before else -1
+        # Intention (BUILD_LOG 2819, Muse 3390): the runner's own down time is taken out of each wait, beside the raw.
+        from pathlib import Path as _Path
+        from warp2.tags.dehydrated.segment_waits import DownWindows, UpkeepSpacing
+        # Intention (BUILD_LOG 2821, Muse 3394): and a warp-only wait past the upkeep's own measured spacing is flagged.
+        _journal = _Path(self.shared.state) / "journals" / "continuous.jsonl"
+        _down = DownWindows(_journal)
+        segment_waits = waits.after(lane.record(), down=_down,
+                                    spacing=UpkeepSpacing(_journal, down=_down).seconds)
         if said["stopped"]:
             self.shared.tell(f"Knowledge graph: {said['stopped']} did not read back the same when written small; "
                              f"nothing was kept for it.")
@@ -340,6 +354,7 @@ class KeepKgSmallStep(Step):
         media_epoch = self._epochs([("pictures", media_door.separate_epoch)], clock)["pictures"]
         checked = self._check_the_kg(clock)
         return {"did": "kept small" if not said["stopped"] else "stopped", **said,
+                "segment_waits": segment_waits,
                 "kg_not_dehydrated": checked.get("not_dehydrated"), "kg_not_dehydrated_bytes": checked.get("bytes"),
                 "kg_check_finished": checked.get("finished"), "kg_check_error": checked.get("error", ""),
                 "small_kg_fold": folding, "record_kept_by_function": keeping,

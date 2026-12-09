@@ -83,6 +83,15 @@ class LiveSmall:
         # segments' pages - so the lane's reader can tell whether this book covers what it would read (`lends`).
         self.read_from = None
         self.pages = 0
+        # Intention (BUILD_LOG 2814): THE FORM FOLLOWS THE CLOSED PAGES AS THEY MOVE. `standing` is which closed
+        # segments had their pages, and which closed segments there were (stems), when the book was last brought
+        # up to date; `base` is where the book stood at those pages; `carried` is each segment this process closed
+        # whose form is in the book above `base` and whose page the upkeep has not put down yet:
+        # (stem, mark at its start, mark at its end).
+        self.standing = None
+        self.base = None
+        self.carried = []
+        self.design = {}
 
     def lends(self, home, pages: int):
         """The book this writer holds, to a reader of the same pages; None when it does not cover them.
@@ -109,7 +118,19 @@ class LiveSmall:
         self.book = lane.book(record)
         self.read_from, self.pages = Path(lane.home), len(record)
         design = chosen_design(self.tags)
+        self.design = design
         tagger = WebTagger(self.book, settled=int(design.get("settled", 50)), near=bool(design.get("near", True)))
+        self.standing = (frozenset(Path(name).stem for name in record),
+                         frozenset(path.stem for path in lane.segments()))
+        self.base, self.carried = self.book.mark(), []
+        if self.standing[1] - self.standing[0]:
+            # Intention (BUILD_LOG 2814): A CLOSED SEGMENT IS STILL WAITING FOR ITS PAGE. A form begun now would
+            # take its mark before that page and stop following the moment the upkeep puts it down - seen on the
+            # live warp 2026-12-08: the runner's form marked 1,800,272 signatures, page 0202 was put down beside
+            # it, and every later reader set its page aside (17 times that day). It waits, writing nothing, until
+            # the page is down (`_caught_up`); what is on disk is another writer's and is left alone.
+            self.writer, self.mark = None, None
+            return
         held = self.holds()
         if "closed" in held:
             held = {}   # Intention: what is there is of a segment that has closed; this one starts from nothing
@@ -185,8 +206,15 @@ class LiveSmall:
     def add(self, line: bytes, sync: bool = False) -> None:
         """Intention: one line of the live segment written small as it goes in; the bytes and the page go down
         every `every` lines, and whenever the lane says to sync."""
-        if self.writer is None:
+        if self.writer is None and self.book is None:
             self._open()
+        if self.writer is None:
+            # Intention (BUILD_LOG 2814): waiting for a closed segment's page; looked at again every `every` lines.
+            self.since_kept += 1
+            if self.since_kept >= self.every:
+                self.since_kept = 0
+                self._follow()
+            return
         if not self.writer.entries and not self.first_prev:
             from warp2.tags.dehydrated.whole_lane import WholeLane
             self.first_prev = WholeLane._prev(bytes(line))
@@ -199,6 +227,8 @@ class LiveSmall:
         """Intention: the bytes, the book's new page and what is held, all on disk; what is held."""
         if self.writer is None or not self.writer.entries:
             return self.holds()
+        if self._follow():
+            return self.holds()   # Intention (BUILD_LOG 2814): what it held no longer followed; it is not written
         self.home.mkdir(parents=True, exist_ok=True)
         atomic_write_bytes(self.home / BYTES, bytes(self.writer.raw))
         page_bytes = self.book.write_page(self.home / PAGE, since=self.mark)
@@ -221,6 +251,22 @@ class LiveSmall:
         # syncs where a batch is meant to cost 3, and the KG's writes go through OneDrive, where a sync is dear.
         # Between closes the form still goes down every `every` lines, so a process that dies loses at most that
         # many lines OF THE FORM - never of the record, whose lines are the lane's own file.
+        stem = Path(str(name)).stem if name else ""
+        if self.book is not None and self.writer is None:
+            # Intention (BUILD_LOG 2814): a form that is waiting holds nothing; what is on disk is another writer's.
+            if self.standing is not None and stem:
+                self.standing = (self.standing[0], self.standing[1] | {stem})
+            return
+        if self.writer is not None and self.standing is not None and stem:
+            self.standing = (self.standing[0], self.standing[1] | {stem})   # Intention: this close is its own
+        if self.writer is not None and self._follow():
+            # Intention (BUILD_LOG 2814): this form had stopped following - another process closed its segment, or
+            # a page that is not its own was put down. It sets nothing aside (what is on disk is another writer's).
+            if self.writer is not None:
+                # Intention: the line that follows this close is already in the file and is added next, so the
+                # new form `_follow` began starts one line before the count it took.
+                self.from_line = max(0, self.from_line - 1)
+            return
         self.keep()
         held = self.holds()
         if held and name:
@@ -233,9 +279,116 @@ class LiveSmall:
             write_kept(folder / AT, held, indent=1)
         if held:
             write_kept(self.home / AT, {"closed": held, "as": str(name or "")}, indent=1)
+        if self.writer is not None and self.standing is not None and stem:
+            # Intention (BUILD_LOG 2814): THE BOOK IS KEPT AND THE NEXT SEGMENT'S FORM BEGINS ON TOP OF IT. A form
+            # that covered the segment from its first line is carried: the upkeep takes it as that segment's page
+            # (whole_lane.from_live), the very page already in this book, so the next form follows it. One that did
+            # not is dropped from the book; the upkeep writes that segment the ordinary way, and the next form waits
+            # for that page.
+            if held and int(held.get("from_line", -1)) == 0:
+                self.carried.append((stem, list(self.mark), self.book.mark()))
+            else:
+                self.book.forget_since(self.mark)
+            self.writer, self.mark = None, None
+            if not self._waiting():
+                self._start(0)
+            return
+        self._reset()
+
+    def _reset(self) -> None:
+        """Intention: nothing held in memory; the next line opens the book again."""
         self.writer, self.book, self.since_kept, self.first_prev, self.mark = None, None, 0, "", None
         self.read_from, self.pages = None, 0
         self.from_line = 0
+        self.standing, self.base, self.carried = None, None, []
+
+    def _start(self, from_line: int) -> None:
+        """Intention (BUILD_LOG 2814): a new form on the book as it stands, its first line the next to come."""
+        from warp2.tags.dehydrated.segment_writer import SegmentWriter
+        from warp2.tags.dehydrated.web_tagger import WebTagger
+        design = self.design
+        tagger = WebTagger(self.book, settled=int(design.get("settled", 50)), near=bool(design.get("near", True)))
+        self.writer = SegmentWriter(self.book, 2, tagger)
+        self.from_line, self.mark, self.first_prev, self.since_kept = int(from_line), self.book.mark(), "", 0
+
+    def _drop_form(self) -> None:
+        """Intention (BUILD_LOG 2814): the form being written is dropped from the book; nothing on disk changes."""
+        if self.mark is not None:
+            self.book.forget_since(self.mark)
+        self.writer, self.mark, self.first_prev, self.since_kept = None, None, "", 0
+
+    def _waiting(self) -> bool:
+        """Intention (BUILD_LOG 2814): a closed segment's page is not down and its form is not in this book."""
+        done, closed = self.standing
+        return bool(closed - done - {stem for stem, _start, _end in self.carried})
+
+    def _moved(self, allow: str = ""):
+        """Intention (BUILD_LOG 2814): (record, closed stems) when the closed pages or the closed segments are not
+        what they were when the book was last brought up to date - None when they are. `allow` is the stem of the
+        segment this process itself is closing, which is no move. One small file and one small folder read; asked
+        every `every` lines, never per line."""
+        from warp2.tags.dehydrated.whole_lane import WholeLane
+        if self.standing is None:
+            return None
+        lane = WholeLane(self.tags, say=lambda text: None, form=2)
+        record = lane.record()
+        closed = frozenset(path.stem for path in lane.segments())
+        done, was_closed = self.standing
+        if frozenset(Path(name).stem for name in record) == done and closed - was_closed <= ({allow} - {""}):
+            return None
+        return record, closed
+
+    def _follow(self) -> bool:
+        """Intention (BUILD_LOG 2814): the book brought up to the closed pages as they stand now, WITHOUT READING
+        IT AGAIN; True when the form being written was dropped. A segment closed by another process ends this
+        form (its lines from here are the next segment's). A page put down that is a carried form of this
+        process, the very page in this book, is taken as it is; any other page means the book above `base` is
+        forgotten and the new pages are read on top. A new form then starts at the next line, unless a closed
+        segment is still waiting for its page."""
+        moved = self._moved()
+        if moved is None:
+            return False
+        record, closed = moved
+        dropped = False
+        if self.writer is not None and closed - self.standing[1]:
+            self._drop_form()
+            dropped = True
+        keys = {Path(name).stem: name for name in record}
+        new = sorted(set(keys) - self.standing[0])
+        taken = 0
+        while taken < len(new) and taken < len(self.carried) and self.carried[taken][0] == new[taken] \
+                and self._same_page(record[keys[new[taken]]], *self.carried[taken][1:]):
+            taken += 1
+        if taken < len(new):
+            if self.writer is not None:
+                self._drop_form()
+                dropped = True
+            self.book.forget_since(self.base)
+            for stem in new:
+                self.book.read_page(self.read_from / record[keys[stem]]["page"])
+            self.base, self.carried = self.book.mark(), []
+        else:
+            self.carried = self.carried[taken:]
+            self.base = self.carried[0][1] if self.carried else (self.mark or self.book.mark())
+        self.standing, self.pages = (frozenset(keys), frozenset(closed)), len(record)
+        if self.writer is None and not self._waiting():
+            self._start(self._lines_in(self.tags / "tags.jsonl"))
+        return dropped
+
+    def _same_page(self, entry: dict, start: list, end: list) -> bool:
+        """Intention (BUILD_LOG 2814): whether the page the upkeep put down for a segment is the form this
+        process carried for it - taken from that form (from_live), beginning where it began and holding as much."""
+        import json
+        from warp2.corpus.convert.kg_book import page_bytes
+        if not entry.get("from_live"):
+            return False
+        page = json.loads(page_bytes(self.read_from, Path(entry["page"]).name).decode("utf-8"))
+        def count(value):
+            return value if isinstance(value, int) else len(value)
+        return ([page["signatures_from"], page["forms_from"], page.get("web_tags_from"), page.get("pieces_from")]
+                == list(start)
+                and [count(page["signatures"]), count(page["forms"]), count(page.get("web_tags", 0)),
+                     count(page.get("pieces", 0))] == [b - a for a, b in zip(start, end)])
 
     def for_segment(self, name: str) -> dict:
         """Intention (BUILD_LOG 2402): what was set aside for the segment that closed under this name - {} when

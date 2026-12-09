@@ -41,11 +41,16 @@ class DehydrateRestStep(Step):
     def turn_seconds(self) -> float:
         """Intention (BUILD_LOG 2390): a turn long enough for this step's biggest single unit - the picture of the
         connection web, by what the last one took (310 s on 2026-11-28, against a 30 s turn: "not now" every turn) -
-        or its usual turn when that is longer (warp2/work/side/own_turn.py)."""
+        or its usual turn when that is longer (warp2/work/side/own_turn.py).
+        BUILD_LOG 2820: since 2440 a picture goes on from where it stopped, block by block, so its biggest single
+        unit is its longest block (longest_block_seconds: 2663 s on 12-09), not the whole picture (11848 s) - the
+        whole picture as the unit gave this step 3.6 h turns that held the runner (12-09 00:50-04:29 UTC) and kept
+        the KG's upkeep from its turn. A picture kept before blocks were timed still says its whole seconds."""
         from warp2.corpus.convert.webs import kept_now
         from warp2.work.side.own_turn import turn_for
         kept = kept_now(self.shared.state) or {}
-        return turn_for(self.shared.state, self.verb, float(kept.get("seconds") or 0.0))
+        unit = kept.get("longest_block_seconds") or kept.get("seconds") or 0.0
+        return turn_for(self.shared.state, self.verb, float(unit))
 
     def child(self):
         """Intention: the turn's work as a child body (plain values: the state folder)."""

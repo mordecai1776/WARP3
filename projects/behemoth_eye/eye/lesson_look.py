@@ -138,7 +138,11 @@ class MasterTaught:
         checked = self.warp.master_practice.add(seen.master_input, pooled_conclusion(seen), str(label))
         if not checked:
             teach_master(self.warp.eye, seen)
-        self.warp.used_by_master.saw(seen)
+        fired = self.warp.used_by_master.saw(seen)
+        # Intention (BUILD_LOG 2813; Muse 3375): each used pair with no birth rows keeps its own looks to be retrained on.
+        looks = getattr(self.warp.eye, "use_looks", None)
+        if looks is not None:
+            looks.keep_used(seen.piece, fired)
         self.warp.answer_with_actions(seen, "")
         return not checked
 

@@ -748,6 +748,9 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   projects/behemoth_eye/eye/tests/test_every_mix_reads_the_sums_once.py ^
   projects/behemoth_eye/eye/tests/test_a_combination_reads_only_its_own_columns.py ^
   projects/behemoth_eye/eye/tests/test_relation_rows_are_made_in_runs.py ^
+  projects/behemoth_eye/eye/tests/test_web_edges_are_written_in_runs.py ^
+  projects/behemoth_eye/eye/tests/test_looks_kept_at_master_use.py ^
+  warp2/tags/dehydrated/tests/test_a_live_form_follows_pages_put_down_beside_it.py ^
   warp2/app/tests/test_the_window_words_add_no_known_fault.py ^
   projects/game_builder/tests/test_a_copy_is_fetched_with_its_licence.py ^
   projects/behemoth_eye/eye/tests/test_the_eye_reads_its_looks_together.py ^
@@ -797,6 +800,7 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/tags/dehydrated/tests/test_dehydrated_lane.py ^
   warp2/tags/dehydrated/tests/test_the_warp_reads_the_small_lane.py ^
   warp2/work/side/tests/test_the_warp_keeps_its_kg_small.py ^
+  warp2/work/side/tests/test_a_paged_segment_says_how_long_it_waited.py ^
   warp2/work/tests/test_only_the_side_steps_run.py ^
   warp2/webs/tests/test_the_connection_layer_held_small.py ^
   warp2/house/tests/test_the_models_learn_the_graphs_web_tags.py ^
@@ -1000,7 +1004,8 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/work/side/tests/test_a_judged_failure_is_acted_on.py ^
   projects/behemoth_eye/eye/made_of/tests/test_a_form_is_called_dehydrated_only_when_it_is_smaller_than_the_raw_data.py ^
   projects/game_builder/tests/test_a_found_copy_says_why_it_is_kept.py ^
-  projects/behemoth_eye/eye/made_of/tests/test_a_picture_is_kept_smaller_as_its_changes.py
+  projects/behemoth_eye/eye/made_of/tests/test_a_picture_is_kept_smaller_as_its_changes.py ^
+  projects/behemoth_eye/eye/made_of/tests/test_a_sound_is_kept_smaller_as_its_changes.py ^
   projects/behemoth_eye/eye/heads/tests/test_a_picture_comes_in_as_its_changes.py ^
   projects/behemoth_eye/eye/tests/test_a_label_is_fitted_until_it_stops_rising.py ^
   projects/behemoth_eye/eye/tests/test_each_label_is_read_from_its_own_concept_pair.py ^

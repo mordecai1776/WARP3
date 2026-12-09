@@ -6,8 +6,8 @@
 - model.stage_widths = [56, 112, 224] (the mine, 2026-12-08 07:25: nowhere worse on 44 seat-seeds (22 seats), better past the noise on 1)
 - train.weight_decay = 0.00043754062014018355 (the mine, 2026-12-07 20:13: nowhere worse on 34 seat-seeds (17 seats), better past the noise on 1)
 
-The panel: 25 seats - 3 made-up rungs and 22 of the Eye's pairs (787 rows never shown in all; most on one seat 128).
-Readings against this best: the best itself on 74 of 50 seat-seeds; 1351 of candidates (23 candidates begun).
+The panel: 25 seats - 3 made-up rungs and 22 of the Eye's pairs (794 rows never shown in all; most on one seat 128).
+Readings against this best: the best itself on 80 of 50 seat-seeds; 2246 of candidates (47 candidates begun).
 Smallest step reached: x2.
 The mine's check on itself - settings that cannot matter (18 begun, 18 finished): told from the best in 0, passed as better in 0. Any of either is the noise the measure lets through.
 

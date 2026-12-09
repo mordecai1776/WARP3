@@ -55,3 +55,16 @@ def test_the_three_steps_say_their_own_turn_to_the_side_steps_door(tmp_path, mon
         assert SideTurns._turn_seconds(step) == max(wanted, before) > before
     monkeypatch.setattr(webs, "kept_now", lambda _state: {})                      # no picture kept yet
     assert DehydrateRestStep(shared).turn_seconds() == max(163.0, before)
+
+
+def test_a_picture_that_goes_on_block_by_block_has_its_longest_block_as_the_unit(tmp_path, monkeypatch):
+    # BUILD_LOG 2820: the 12-09 picture took 11848 s whole but its longest block 2663 s; the step's turn was the
+    # whole picture (3.6 h holding the runner). A picture goes on from where it stopped, so a block is the unit.
+    from warp2.corpus.convert import webs
+    state = _state(tmp_path, {"dehydrate_what_is_not": 2950.5})
+    shared = SimpleNamespace(state=state, root=tmp_path)
+    before = own_turn.as_before()
+    monkeypatch.setattr(webs, "kept_now", lambda _state: {"seconds": 11848.1, "longest_block_seconds": 2663.0})
+    assert DehydrateRestStep(shared).turn_seconds() == max(2950.5, 2663.0, before)
+    monkeypatch.setattr(webs, "kept_now", lambda _state: {"seconds": 11848.1, "longest_block_seconds": 4000.0})
+    assert DehydrateRestStep(shared).turn_seconds() == max(4000.0, before)       # a longer block still fits whole
