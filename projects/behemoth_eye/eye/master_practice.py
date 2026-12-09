@@ -99,10 +99,12 @@ class MasterPractice:
         self.inputs: list = []
         self.wanted: list = []
         self.labels: list = []
+        self.carry_contexts: list = []
         self.best_apart = -math.inf
         self.rounds = 0
 
-    def add(self, master_input: torch.Tensor, wanted: torch.Tensor, label: str) -> bool:
+    def add(self, master_input: torch.Tensor, wanted: torch.Tensor, label: str,
+            carry_context: dict | None = None) -> bool:
         """One teaching kept, half-size (float16), on the CPU so it never holds the GPU; whether it is a check row.
 
         Intention (2026-10-09, fix 4.4): the caller teaches the master a row
@@ -111,6 +113,14 @@ class MasterPractice:
         self.inputs.append(master_input.detach().reshape(-1).to("cpu", torch.float16))
         self.wanted.append(wanted.detach().reshape(-1).to("cpu", torch.float16))
         self.labels.append(str(label))
+        if isinstance(carry_context, dict) and carry_context.get("candidates"):
+            self.carry_contexts.append({
+                "settled": carry_context["settled"].detach().to("cpu", torch.float16),
+                "base_pooled": carry_context["base_pooled"].detach().to("cpu", torch.float16),
+                "candidates": list(carry_context["candidates"]),
+            })
+        else:
+            self.carry_contexts.append(None)
         return is_check(len(self.inputs) - 1)
 
     def _split(self, upto=None) -> tuple:
@@ -160,10 +170,11 @@ class MasterPractice:
         them again and the pass would come back by another door; how many rows went."""
         n = max(0, int(n))
         gone = max(0, len(self.inputs) - n)
-        del self.inputs[n:], self.wanted[n:], self.labels[n:]
+        del self.inputs[n:], self.wanted[n:], self.labels[n:], self.carry_contexts[n:]
         return gone
 
-    def practice(self, master, seconds: float = 0.0, batch: int = 64, patience: int = 10) -> dict:
+    def practice(self, master, seconds: float = 0.0, batch: int = 64, patience: int = 10,
+                 carry_gate=None) -> dict:
         """Go over everything kept, round after round, until the answers stop coming further apart.
 
         Intention: a round is one pass over all that is kept, in a shuffled
@@ -229,6 +240,24 @@ class MasterPractice:
                 gate, tried, now = "kept_best", now, self.measure(master)
             else:
                 gate = "kept (could not restore)"
+        carry_taught = 0
+        if carry_gate is not None and self.carry_contexts:
+            for idx in order:
+                if seconds and time.monotonic() - began >= float(seconds):
+                    break
+                if idx >= len(self.carry_contexts):
+                    continue
+                ctx = self.carry_contexts[idx]
+                if not ctx:
+                    continue
+                res = carry_gate.learn_from_master(
+                    master,
+                    ctx["settled"].float().to(device),
+                    ctx["base_pooled"].float().to(device),
+                    ctx["candidates"],
+                    self.wanted[idx].float().to(device),
+                )
+                carry_taught += int(res["taught"])
         self.rounds += rounds
         # Intention: the measure named by what it is ("apart" or "fit"), so a
         # report never calls a fit "apart".
@@ -238,11 +267,13 @@ class MasterPractice:
                 "held back": self._measured_on()[1],
                 "seconds": round(time.monotonic() - began, 2),
                 "held_out_gate": gate, "held_out_noise": None if noise is None else round(noise, 5),
-                "tried": None if tried is None else round(tried, 4)}
+                "tried": None if tried is None else round(tried, 4),
+                "carry_taught": carry_taught}
 
     def kept(self) -> dict:
         """Intention: everything needed to carry the practice over a restart."""
         return {"inputs": self.inputs, "wanted": self.wanted, "labels": self.labels,
+                "carry_contexts": self.carry_contexts,
                 "best_apart": self.best_apart, "rounds": self.rounds}
 
     @classmethod
@@ -253,6 +284,8 @@ class MasterPractice:
         made.inputs = list(kept.get("inputs", []))
         made.wanted = list(kept.get("wanted", []))
         made.labels = [str(x) for x in kept.get("labels", [])]
+        raw_ctx = kept.get("carry_contexts")
+        made.carry_contexts = list(raw_ctx) if isinstance(raw_ctx, list) else [None] * len(made.inputs)
         made.best_apart = float(kept.get("best_apart", -math.inf))
         made.rounds = int(kept.get("rounds", 0))
         return made

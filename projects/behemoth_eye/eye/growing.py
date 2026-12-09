@@ -41,6 +41,7 @@ from .growth.gaps import find_gaps
 from .growth.meta import moved
 from .growth.close import merge_close
 from .growth.retire import merge, retire
+from .growth.same_concept import apply_homonym_split, apply_relation_links, link_same_concept, relation_cases
 from .training.stages import self_train
 
 
@@ -68,6 +69,14 @@ def grow(eye, seconds: float = 0.0) -> list:
                                           f"{trained['right_before']:.3g} -> {trained['right_after']:.3g}"))
     if expired():
         return receipts
+    left_birth = (deadline - time.monotonic()) if deadline is not None else 0.0
+    for paid in eye.retrain_owed_birth(seconds=max(0.0, left_birth) if deadline is not None else 0.0):
+        receipts.append(eye.growth.record(
+            "birth retrain paid", paid["name"],
+            f"via {paid['path']} on {paid['rows']} birth row(s) in {paid['steps']} step(s)",
+        ))
+    if expired():
+        return receipts
     taught = self_train(eye)
     # Intention: the Eye has learned since anything was measured; the first
     # trial measures it afresh, and each trial after reads what the one
@@ -85,6 +94,21 @@ def grow(eye, seconds: float = 0.0) -> list:
         if gap["kind"] == "close":
             receipts.append(eye.growth.trial(eye, "merge", names[0], gap["why"] + f", into {names[1]}",
                                              lambda a=names[0], b=names[1]: merge_close(eye, a, b),
+                                             touched=names))
+            continue
+        if gap["kind"] == "same_concept":
+            # Intention (Andrew, 2026-12-09): two different real concepts that
+            # answer as the same concept are linked and cross-distilled without
+            # retiring either person-defined network.
+            receipts.append(eye.growth.trial(eye, "same concept", f"{names[0]} = {names[1]}", gap["why"],
+                                             lambda a=names[0], b=names[1]: link_same_concept(eye, a, b),
+                                             touched=names))
+            continue
+        if gap["kind"] == "split_homonym":
+            # Intention (Andrew, 2026-12-09): one name covering two distinct
+            # concepts splits into two hidden sub-senses under it.
+            receipts.append(eye.growth.trial(eye, "split homonym", names[0], gap["why"],
+                                             lambda n=names[0], s=gap["side"]: apply_homonym_split(eye, n, s),
                                              touched=names))
             continue
         if gap["kind"] == "fold":
@@ -105,6 +129,13 @@ def grow(eye, seconds: float = 0.0) -> list:
                                              touched=names))
     if expired():
         return receipts
+    # Record measured non-merge relation cases (broader/narrower subsumptions and standing opposites).
+    linked = apply_relation_links(eye, relation_cases(eye))
+    if linked["broader_added"] or linked["opposite_added"]:
+        receipts.append(eye.growth.record(
+            "relation links", "concepts",
+            f"broader +{linked['broader_added']}, opposite +{linked['opposite_added']}",
+        ))
     for token, concept, why in eye.convergence.ready(eye._held_tokens(), eye._known()):
         if expired():
             return receipts

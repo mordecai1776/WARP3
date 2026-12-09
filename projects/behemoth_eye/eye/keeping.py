@@ -232,6 +232,9 @@ def kept(eye, apart: bool = False) -> dict:
         "stats": {k: dict(v) for k, v in eye.stats.items()},
         "together": [[a, b, n] for (a, b), n in eye.together.items()],
         "aliases": dict(eye.aliases),
+        "same_concepts": {k: sorted(v) for k, v in getattr(eye, "same_concepts", {}).items()},
+        "concept_links": getattr(eye, "concept_links", {"broader": {}, "opposite": {}, "senses": {}}),
+        "master_carry": eye.master_carry.kept() if getattr(eye, "master_carry", None) is not None else None,
         "taught": dict(eye.taught),
         # Intention (BUILD_LOG 2743): the held-back pieces (70 of the 93 MB of the Eye's own file, 2026-12-06) are
         # held apart with `apart`, written only when they changed (eye/held_apart.py).
@@ -421,6 +424,19 @@ def restored(saved: dict, device: str = "", folder=None):
     eye.knowledge = dict(saved.get("knowledge", {}))
     eye.together = {(a, b): int(n) for a, b, n in saved["together"]}
     eye.aliases = dict(saved["aliases"])
+    eye.same_concepts = {k: set(v) for k, v in saved.get("same_concepts", {}).items()}
+    raw_links = saved.get("concept_links")
+    if isinstance(raw_links, dict):
+        eye.concept_links = {
+            "broader": {k: dict(v) for k, v in raw_links.get("broader", {}).items()},
+            "opposite": {k: dict(v) for k, v in raw_links.get("opposite", {}).items()},
+            "senses": {k: list(v) for k, v in raw_links.get("senses", {}).items()},
+        }
+    else:
+        eye.concept_links = {"broader": {}, "opposite": {}, "senses": {}}
+    from .master_carry import MasterCarry
+    saved_carry = saved.get("master_carry")
+    eye.master_carry = MasterCarry.restore(saved_carry, device) if isinstance(saved_carry, dict) else MasterCarry(device)
     eye.taught = dict(saved["taught"])
     eye.held = {name: deque(((_piece_back(t), bool(i)) for t, i in pieces), maxlen=HELD_PIECES)
                 for name, pieces in _whole(saved["held"], device, folder).items()}

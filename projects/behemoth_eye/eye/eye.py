@@ -105,6 +105,7 @@ from .prime_space import PrimeSpace
 from .relations import RelationBook
 from .relations.link import Link
 from .concept_web_parts import WebParts
+from .master_carry import MasterCarry
 from .space import SPACE_WIDTH, identity, names_vector
 from .space_pair import SpacePair
 from .synthetic.converging import Convergence
@@ -220,6 +221,11 @@ class Seen:
     concepts_used: list = field(default_factory=list)
     # Intention (BUILD_LOG 2279): the members of the action side in the order they went (the master's order).
     action_order: list = field(default_factory=list)
+    # Intention (Andrew, 2026-12-09): what MasterCarry carried to the master for this look, so teach_master can learn it.
+    carry_candidates: list = field(default_factory=list, repr=False)
+    carry_weights: dict = field(default_factory=dict)
+    master_settled: object = field(default=None, repr=False)
+    master_base_pooled: object = field(default=None, repr=False)
 
 
 def looks_seen(layer, looks: list, shape_of, device) -> torch.Tensor:
@@ -261,6 +267,7 @@ class Eye:
         self.prime = PrimeSpace(slots)
         self.action_prime = self.prime
         self.master = None if _restoring else SpacePair("master", int(slots) * SPACE_WIDTH + SPACE_WIDTH, device)
+        self.master_carry = None if _restoring else MasterCarry(device)
         self.concept_dependencies = Dependencies()
         self.action_dependencies = Dependencies()
         # Intention: WHAT THE EYE HAS — every relation between every two of
@@ -330,6 +337,10 @@ class Eye:
         self.stats: dict = {}
         self.together: dict = {}
         self.aliases: dict = {}
+        # Intention (Andrew, 2026-12-09): equivalence links between different real concepts that are the same concept,
+        # and measured non-merge relation links (broader/narrower, opposites, and homonym sub-senses).
+        self.same_concepts: dict = {}
+        self.concept_links: dict = {"broader": {}, "opposite": {}, "senses": {}}
         self.held: dict = {}
         # Intention (BUILD_LOG 2676): held pieces that left a full held set, kept until the save writes them down.
         self.retired_held: dict = {}
@@ -392,6 +403,13 @@ class Eye:
                     token = self.aliases[token]
                 same = token if token in pairs else None
         return same if same is not None else name
+
+    def same_as(self, name: str) -> set:
+        """All concept names known to be the same concept as `name` (aliases resolved + non-destructive real-concept links)."""
+        canonical = self.named(name)
+        linked = set(self.same_concepts.get(canonical, ()))
+        linked.add(canonical)
+        return linked
 
     def define(self, name: str, definition: str, by: str):
         """Intention: a person defines a concept (or a synthetic one becomes a concept); it can be activated, tagged and taught."""
@@ -625,10 +643,28 @@ class Eye:
                      + self._overlapping_from(piece, run))
             made += self._relate(run, piece)
             settled = self.prime.settled
-        # Intention (2026-10-01): the master also reads the connection layer —
-        # the loud nodes every firing pair put on the places (eye/node_tags.py)
-        # — added into the same pooled reading, so its input width is unchanged.
-        master_in = torch.cat([settled.reshape(-1), (tags.pooled() + tags.node_pooled()).to(settled.device)])
+        # Intention (2026-10-01 & 2026-12-09): the master reads the settled prime
+        # space, the tags & connection-layer node tags, AND what MasterCarry
+        # learned to carry from the activated pairs (run.strengths), keeping the
+        # master's input width unchanged.
+        fired_names = {n for c in run.cycles for n in c.get("fired", ())}
+        activated_totals: dict = {}
+        activated_counts: dict = {}
+        for cycle_strengths in getattr(run, "strengths", ()):
+            for pname, vals in cycle_strengths.items():
+                if hasattr(vals, "numel") and vals.numel() > 0:
+                    activated_totals[pname] = activated_totals.get(pname, 0.0) + float(vals.float().mean().item())
+                    activated_counts[pname] = activated_counts.get(pname, 0) + 1
+        carry_candidates = [
+            {"name": pname, "strength": activated_totals[pname] / activated_counts[pname], "fired": pname in fired_names}
+            for pname in sorted(activated_totals)
+        ]
+        carry_gate = getattr(self, "master_carry", None)
+        if carry_gate is None:
+            carry_gate = self.master_carry = MasterCarry(self.device)
+        carried_vec, carry_weights = carry_gate.carry_vector(carry_candidates, device=settled.device)
+        base_pooled = (tags.pooled() + tags.node_pooled()).to(settled.device)
+        master_in = torch.cat([settled.reshape(-1), base_pooled + carried_vec])
         master = self.master.read(master_in.reshape(1, -1))[0]
         # Intention (BUILD_LOG 2253): the looks the concepts fired on go with the master to the action side, so a
         # concept woken there reads what was seen - every concept usable on both sides of the master.
@@ -658,7 +694,11 @@ class Eye:
                             "concept rerun cycles": list(getattr(run, "rerun_cycles", [])),
                             "action rerun steps": list(acted.get("rerun_steps") or [])},
                     concepts_used=list(acted.get("concepts_used") or []),
-                    action_order=list(acted.get("order") or []))
+                    action_order=list(acted.get("order") or []),
+                    carry_candidates=carry_candidates,
+                    carry_weights=carry_weights,
+                    master_settled=settled.detach(),
+                    master_base_pooled=base_pooled.detach())
 
     def stream(self, pieces) -> list:
         """Continual input from a source, in stages (continual.py).
@@ -892,6 +932,12 @@ class Eye:
                         lname = name
                     else:
                         continue
+                    # Intention (BUILD_LOG 2834): a line is a place on a data side of the pair's own number of axes
+                    # (a line learned on text is one place on a 2-axis side); on a piece of another number of axes
+                    # (a 3-D volume) it names no place there, so it is not put on it - measured, it broke the 3-D
+                    # lessons at the tag reading ("shapes (2,2) (3,)").
+                    if len(tuple(lcenter)) != len(data.shape.retina) or len(tuple(lspan)) != len(data.shape.retina):
+                        continue
                     tags.add_by_person(self.named(lname), "data", lcenter, lspan, float(lstr),
                                        f"{pair.kind} line", data.shape, data.size, look=f"{pair.kind} line")
         return tags, tokens
@@ -1049,6 +1095,51 @@ class Eye:
         names = [n for n in used.owed(list(self.concepts.pairs))
                  if any(t in self.token_pieces for t in getattr(self.concepts.pairs[n], "holds", {}) or {})]
         return sorted(names, key=lambda n: -int(used.rows.get(n, {}).get("used", 0)))
+
+    def retrain_owed_birth(self, seconds: float = 0.0) -> list:
+        """Pay owed hidden and synthetic retrains directly from their kept birth rows through `_settle`.
+
+        Intention (BUILD_LOG 2841; closes 2799, closes 2801): hidden pairs (2799)
+        and synthetic pairs (2801) keep their birth rows in `hidden_birth` and
+        `synthetic_birth`. When the master used one and it is owed a retrain,
+        settle it on its kept birth rows and record the payment in `used_by_master`.
+        """
+        used = self.used_by_master
+        if used is None:
+            return []
+        owed = sorted(
+            used.owed(list(self.concepts.pairs)),
+            key=lambda n: -int(used.rows.get(n, {}).get("used", 0)),
+        )
+        started = time.monotonic()
+        done = []
+        from .turn_clock import over
+        for name in owed:
+            if seconds and done and (time.monotonic() - started) >= float(seconds):
+                break
+            if over(self.clock) and done:
+                break
+            pair = self.concepts.pairs.get(name)
+            if pair is None:
+                continue
+            taught_from, path_label = None, ""
+            if getattr(self, "hidden_birth", None) is not None:
+                taught_from = self.hidden_birth.teaching(name)
+                if taught_from is not None:
+                    path_label = "hidden_birth"
+            if taught_from is None and getattr(self, "synthetic_birth", None) is not None:
+                taught_from = self.synthetic_birth.teaching(name)
+                if taught_from is not None:
+                    path_label = "synthetic_birth"
+            if taught_from is None:
+                continue
+            inputs, labels = taught_from
+            began = time.monotonic()
+            steps = self._settle(pair, inputs, labels)
+            spent = time.monotonic() - began
+            used.paid(name, path=path_label, seconds=spent)
+            done.append({"name": name, "path": path_label, "rows": len(labels), "steps": steps, "seconds": spent})
+        return done
 
     def _synthetic_from(self, sides: dict, tags, given: list) -> list:
         """A synthetic pair for every token given with no concept for it.

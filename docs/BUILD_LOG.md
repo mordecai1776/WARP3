@@ -62831,3 +62831,254 @@ _video_volume_doors, _book_kept_back_is_its_own_corpus.
 Not yet: the warp's lessons giving sound, video and volumes through these doors (media_lessons.py still gives web
 tags); a long run of one value kept as a run (a mostly silent clip did worse than zip); whether the Eye learns
 better with the scale part - measured next in the lab.
+
+## 2827. 2026-12-09 - THE SCALE PART IS ONLY THE FRAME, AND THE ADAPTER'S FIXED MAP DOES NOT READ IT
+Why: the lab rerun after 2826 showed the per-modality pairs gained from the scale part (loudness from a sound alone
+0.51 -> 1.00) but the one network reading the shared space lost (a_mid 0.885 -> 0.595, crossed 0.882 -> 0.621).
+Cause: big whole numbers, the same in every look, went through the adapter's fixed random map; once each row was
+scaled to one spread, what the look saw was drowned.
+1. eye/ladder/scale.py - the scale part is the channel's frame alone (the ladder's own whole number). The piece's
+   size, number kind and rate were already reaching the Eye exactly in the metadata side, so they are not repeated
+   in every look. scale_width is 1. The old version is in archive/2026-12-09_eye_scale_part_with_record;
+   concept_cycle.Side is back to no record.
+2. eye/adapters.py _landing - the fixed keeping map reads only what the look saw; the scale part goes in through
+   the pair's learned leaning alone. Test eye/tests/test_a_looks_size_does_not_drown_what_it_saw.py (2): the same
+   look with frame 1 and frame 60 lands the same through the map; different looks stay apart under a big frame.
+   test_a_look_carries_the_exact_size_of_what_it_sees.py now checks size, kind and rate come in exactly through the
+   metadata side.
+Measured (lab, 3 seeds, all modalities there; one network before scale / with record / frame only / now):
+   a_high 0.939 / 0.809 / 0.887 / 0.956; b_high 0.966 / 1.000 / 1.000 / 0.986; a_mid 0.885 / 0.595 / 0.764 / 0.872;
+   corner 0.758 / 0.738 / 0.741 / 0.783; crossed 0.882 / 0.621 / 0.686 / 0.889; corner_or_band 0.892 / 0.793 /
+   0.914 / 0.932. The stacked way (each modality's pair, then the raw pair) keeps the gain: loudness from a sound
+   alone 1.000, corner_or_band "one there" 0.860 -> 0.932. Tables in state/diagnostics/kg39/STACKED_*.md.
+Eye tests: 94 pass; the same 3 that failed before this change still fail (test_adapted_batch_assembly x2 - its stub
+side has no levels; a picture lesson test - _Warp.piece takes no not_dehydrated).
+Not yet: the one network does not use the frame for loudness from a sound alone (0.54) - only the stacked way does.
+Needs a restart: adapter widths changed, old adapters are retired on first use.
+
+## 2828. 2026-12-09 - TWO EYE TESTS GET THEIR HEADER; A RETIRED ADAPTER LEAVES A LINE (Claude, hourly run)
+Why: after the 18:21 UTC restart the warp's changed-source check named two Eye tests "breaking" - their header had
+no Pathway / Used by / Uses / Description / User intention. And Muse 3409 / Claude 1017 agreed a retired adapter
+should leave a line (report only) so a round can say an adapter started fresh.
+1. projects/behemoth_eye/eye/ladder/tests/test_a_picture_look_is_read_two_ways.py and
+   eye/tests/test_a_picture_lesson_uses_both_reads.py carry the full header (their old intention text kept as the
+   Description). The lesson test's stand-in warp now takes not_dehydrated, as the real WarpEye.piece does since
+   2512 - that was the "picture lesson test" 2827 listed as already failing; it passes now (8 of 8).
+   Test eye/tests/test_the_two_reads_tests_carry_the_header.py (1; fails on the old files, 5 problems each).
+2. eye/adapters.py - Adapters._retire: when an adapter is set aside for a width change, one line goes in
+   `retirements`: key, old width, new width, when. The old adapter is still kept in `retired`. An Adapters saved
+   before this gains the list on its first retirement. Test eye/tests/test_a_retired_adapter_leaves_a_line.py (3;
+   fail on the old code).
+Not yet: the line does not carry the adapter's last held-back score, and no round receipt shows it - a SpacePair
+holds no score; finding which held-back score belongs to an adapter is the next step.
+Start-up tests in the VM: design + no_new_faults 68 pass; painter + warp_eye 20 pass (2 CUDA skips).
+Archives: archive/2026-12-09_test_headers, archive/2026-12-09_adapter_retirement_line. Loads at the next restart
+(projects/ is not in the reload fingerprint); no restart asked for this alone.
+
+## 2829. 2026-12-09 - THE WARP'S SOUND, PICTURE AND VIDEO LESSONS GIVE THE EYE EACH CLIP AS ITS EXACT CHANGE FORM
+Why: 2826 built the doors ("sound changes", "picture changes", "video changes") but the warp's lessons still gave
+the Eye web tags. Andrew 2026-12-08: dehydration is the universal input; the Eye gets what puts the thing back exactly.
+1. warp2/work/side/change_form.py (new) - ChangeKind (a head's layout, form maker and door name), kind_for (sound
+   samples, picture, video; any other head is named and refused), AsChanges (a clip as one input: the form's bytes
+   under the door's name; a form not smaller is counted and left out - the turn goes on; the turn's form-to-raw
+   share said). A picture from the picture head (channels, rows, columns) is laid out as the form takes it.
+2. warp2/work/side/media_lessons.py - MediaLessons takes as_changes; lessons_of now gives "sounds: esc50 as
+   changes", "pictures: curated as changes", "videos: kinetics_mini as changes", each kept in
+   progress_changes.json. The web-tag lessons are kept as lessons_by_web_tags; their parts are left as they are and
+   not taught any more (as the array parts were left in 2587). The receipt's "form" says "change forms through the
+   door".
+3. warp2/app/parts/eye_learning_reads.py - the Eye tab shows each kind's change-form lessons (clips taught,
+   held-apart clips right) from progress_changes.json.
+Tests: warp2/work/side/tests/test_media_lessons_are_taught_as_change_forms.py (6) - each kind is its own part; a
+sound goes in smaller and the Eye's head puts it back to the very sample; a picture's layout matches the picture
+form; noise is counted and not taught; a head with no form is named; a real turn on an Eye teaches from
+"sound changes" only (the door's count) and the label is the Eye's own concept. The web-tag lesson tests now use
+lessons_by_web_tags. 26 pass with the Eye-tab and older lesson tests.
+No restart needed: each lesson turn runs in a fresh child process, which reads the new code.
+Not yet: a long run of one value kept as a run (a mostly silent clip is not smaller and is left out); volumes have
+a door but no lessons (no 3-D dataset in the warp).
+
+## 2830. 2026-12-09 - A RETIRED ADAPTER'S LINE CARRIES ITS OWN LAST HELD-BACK SCORE
+Why: 2828 wrote the retirement line (key, old width, new width, when) but no score. Muse 3411 (her view, not
+Andrew's word): the score beside a retired adapter is the part's own held-back score, one per part, not the round's
+whole score. Decided by protocol (keep everything; a fresh adapter is judged on its own climb).
+1. projects/behemoth_eye/eye/adapters.py - last_held_back(pair): the adapter's normal and inverse networks' accuracy
+   on the pieces held back from them, and how many were held, read when it is set aside. With nothing held back it
+   says "nothing held back" (PopNet.check would give running figures, which are not a held-back score). A check
+   that fails is written on the line; the retirement still goes on. Adapters._retire puts it on the line as
+   "last_held_back".
+Test: eye/tests/test_a_retired_adapter_leaves_a_line.py now 5 (2 new; both fail on the 2828 code). Design +
+no_new_faults 68 pass. Other adapter tests: 49 pass; 2 fail (test_in_flight_capture pace callback,
+test_unexplained_read_is_paced birth config) - they fail the same on the old adapters.py, so not from this change.
+Archive: archive/2026-12-09_retired_line_score. Loads at the next restart (projects/ is not in the reload
+fingerprint); no restart asked for this alone.
+Not yet: no round receipt shows `retirements`.
+
+## 2831. 2026-12-09 - A LONG RUN OF ONE VALUE IS KEPT AS ONE RUN, IN EVERY CHANGE FORM
+Why: the change forms wrote each change by the shortest code its share earns, and no code is shorter than a bit -
+so a quiet stretch cost a bit a sample however long (100,000 noughts: 12,523 bytes). A mostly silent clip did worse
+than zip.
+1. projects/behemoth_eye/eye/made_of/runs.py (new) - Runs (each run's value and its length less one, and back);
+   packed writes the changes both ways - each change, or as runs - and keeps the smaller, one byte saying which;
+   unpacked reads either back. Nothing is set: the sizes decide. 100,000 noughts now 55 bytes; changes with no runs
+   cost exactly one byte more than before.
+2. sound_changes.py, array_changes.py, picture_changes.py (and so each frame of a video) write and read their
+   changes through packed/unpacked. No form is kept on disk between turns (each is made when a clip is taught), so
+   nothing older has to be read.
+Measured on the warp's 79 ESC-50 clips, all read back exactly: 0.5382 of raw before, 0.5341 now (zip 0.7364); 9
+clips kept as runs; smaller than zip 71 -> 74 clips. The mostly silent dog clip 1-100032-A-0: 51,815 -> 26,453
+bytes (zip 27,566). state/diagnostics/runs_2830/sound_runs.json.
+Test projects/behemoth_eye/eye/made_of/tests/test_a_long_run_of_one_value_is_kept_as_a_run.py (4); with every
+change-form and lesson test, 34 pass.
+Not yet: a sound that repeats a whole period (a pure tone) - zip finds the period, the change form does not look for
+it. Pictures and video not measured on real data here.
+No restart needed for the lessons (each turn is a fresh child process).
+
+## 2832. 2026-12-09 - STILL OPEN, IN ONE PLACE
+Why: Andrew 2026-12-09 14:56 "are the thing not done being put in the build log". Each entry has its own "Not yet"
+lines, but some open work was only said in a report or a "Next:" line. This is every open item at this point, with
+where it was found. A later entry that closes one says so by this list's number.
+1. The one network reading the shared space does not use the frame for loudness from a sound alone (0.54); only
+   the stacked way does (1.00). Found 2827.
+2. Every activated pair feeding the master, in the lab (stacked_run has the raw pair, no master yet). Asked by
+   Andrew 2026-12-08; "Next" in the 2026-12-08 22:35 notes.
+3. False alarms, step 2: sort each kept false alarm into groups, then break them down and put them in order. Step 1
+   (each alarm kept, by figure and surface) is 2776.
+4. The sound head's first look has 64 points over the whole sound, which limits pitch (0.70). Found with 2817.
+5. A run that tells "flat because sure" from "flat because empty" (every weight nought under weight decay 0.1).
+   Found in the grokking runs, 2026-12-08.
+6. spot/expressible.py: a stand-in ("Simple edge filling logic", line ~566) replaced the real code before git's
+   first copy; floor_px('cube', 384, 16) gives 40.7, was 16; tests/test_expressible.py 5 failures, 12 errors. No good
+   copy in git. Found 2026-12-06.
+7. A sound that repeats a whole period (a pure tone): zip finds the period, the change form does not. 2831.
+8. Pictures and video kept as runs not yet measured on real data. 2831.
+9. 3-D volumes have a door but no lessons - no 3-D dataset in the warp. 2829.
+10. test_adapted_batch_assembly (2 cases) fails: its stub side has no `levels`. Seen before 2826, not from that work.
+11. A retired adapter's line has its score (2830); no round receipt shows it yet (2828).
+
+## 2833. 2026-12-09 - STILL OPEN FOR EVERY BUILDER: THE OPEN WORK PAGE, AND THE HOURLY RUN'S STANDING LIST
+Why: Andrew 2026-12-09 14:57 "make sure all of them are in there so other models can work on it as well". The
+not-done passages were spread over 2,386 entries; no builder could see them all in one place.
+THE PAGE. warp2/builders/open_work.py (new) reads the whole build log and writes docs/OPEN_WORK.md: every passage
+that starts "Not yet", "NOT FIXED", "Not done", "Still open", "Next:", "**Open item**", and each numbered item of
+an entry headed STILL OPEN, under its entry, newest first. Run `python -m warp2.builders.open_work` after every
+BUILD_LOG entry. An item comes off the page only when a later entry writes `Closes <entry>` or
+`Closes <entry>.<item>` - so when you finish one, say so that way. An item still on the page may have been done
+without saying so: check newer entries before starting it. Test warp2/builders/tests/test_open_work_lists_every_
+not_done.py (3).
+Closes 2829 (its runs item was done in 2831; its volumes item is 2832.9). Closes 2828 (its score item was done in
+2830; its receipt item is 2832.11). Closes 2831 (both its items are 2832.7 and 2832.8).
+THE HOURLY RUN'S STANDING LIST (in the WARP3 watch + relay scheduled task). Not checked against the code in this
+entry - check each before working it:
+1. The watcher ends a start-up test run that has hung past its patience; run_tests.py --preflight gets a per-test
+   time limit.
+2. muse-464: a check that each sub-concept connection carries its signal.
+3. A cut-off picture run resumes from its saved state.
+4. muse-452: a sweep of everything built but not put in - put each in provisionally, or name the test it fails.
+5. muse-452/456: per-job evidence of what the Eye has learned on each of the warp's internal jobs, then
+   Eye-judged conversion of the zero ones, judging first.
+6. The repair check by temperature (item b).
+7. The cockpit feeding the action models (item g).
+8. Self-improvement owning the rewiring (item h, both halves).
+Relay: claude-1020 (to-muse) carries the whole page to Muse, Grok and Codex and asks which items they take. Handoff
+2026-12-09-2102 tells the hourly run to read the page.
+Not yet: the hourly run's own prompt still lists the old open items and does not name docs/OPEN_WORK.md - changing
+that prompt was not allowed from Andrew's live session; the hourly run reaches the page through this entry and the
+2102 handoff instead.
+
+## 2834. 2026-12-09 - A TAG READ DONE ONE LOOK AT A TIME REPORTS ITS PROGRESS TOO (Claude, hourly run)
+Why: test_in_flight_capture::test_tags_seen_by_many_pace_callback failed (0 calls, 2 wanted). Since 2026-11-06 a side
+whose tags are all of different sizes (one tag, for one) is read one look at a time, and that path never called the
+pace callback - so the paced in-flight capture and the out-of-time stop (BUILD_LOG 1001) could not reach a long
+one-at-a-time tag read.
+1. projects/behemoth_eye/eye/tags.py - TagLayer.seen_by_many: the one-at-a-time path counts its looks and calls
+   pace_callback each time it has read as many as a batch would hold (_looks_at_once, asked again after each call,
+   as memory moves). The batch path is unchanged; `done` now counts both.
+Test: the failing test now passes (fails on the old code, checked from a clean copy). In-flight capture + tag tests:
+the tag-read-exact test passed 3 of 4 runs (one failure while the whole set ran beside the live warp; passes alone).
+Design + no_new_faults 68 pass. Already in CHECK_FIXES.bat.
+Found, not from this change: test_web_and_stages has 3 tests failing on the old code too (named numbers as tag tokens,
+say answers whole, what the Eye cannot say yet). test_unexplained_read_is_paced::test_birth_config fails only in the
+VM (Python 3.10 has no tomllib; Windows runs 3.11) - not a warp fault.
+Archive: archive/2026-12-09_tag_read_pace_single. Loads when picture children next start (projects/).
+Not yet: the 3 test_web_and_stages failures above are not looked into.
+
+
+## 2835. 2026-12-09 - SYNTHETIC PAIRS MERGE INTO CONCEPTS WHEN MEASURED ALIKE, WAIT WHEN NONE ARE FOUND YET, AND HANDLE SAME-CONCEPT AND RELATION CASES (Antigravity)
+Why: Andrew 2026-12-09 15:12: "The synthetic pairs should have a system to merge them into concept pairs and if there are none there it just means they have not been found yet there should also be a system to handel other cases like when different things are the same concept."
+Before this change, `eye/growth/gaps.py` dropped every `close` gap for named pairs (blocking named synthetic pairs like `t:36` or `<wt:...>` from merging into real concepts), force-merged unnamed synthetic pairs even when no concept existed yet, scanned all pairs in an O(N^2) Python loop (107M iterations at 10,362 pairs), and had no path for two different real concepts answering as the same concept or for homonym splits / broader-narrower guards.
+1. projects/behemoth_eye/eye/growth/same_concept.py (new) - `synonym_merges` finds measured same-concept pairs from `four_way.readings` (standing positive value & synonym above 1/sqrt(shared), guarded by `is_broader_asymmetry` when |broader| > error and |broader| > value): merges synthetic->concept and duplicate synthetic<->synthetic clusters through `close`, and emits `same_concept` for two real concepts answering alike; `link_same_concept` links two real concepts in `eye.same_concepts` and cross-distills their held-back answers without retiring either network; `relation_cases` and `apply_relation_links` record standing broader/narrower and opposite links in `eye.concept_links` without merging; `homonym_splits` and `apply_homonym_split` detect when one pair's held-back positives split into two distinct clusters under `hierarchy/split.py` modularity and create two hidden sub-senses linked under it.
+2. projects/behemoth_eye/eye/growth/close.py - `close_gaps` guarded by `is_broader_asymmetry` so a narrower concept is never falsely merged into a broader one.
+3. projects/behemoth_eye/eye/growth/gaps.py - wires `synonym_merges` and `homonym_splits` into `find_gaps`; stops force-merging synthetic pairs when no concept pairs exist yet; replaces the O(N^2) Python target-scoring loop with a vectorized torch tensor pass and sparse `eye.together` scan; allows measured `close`, `same_concept`, and `split_homonym` gaps through for named pairs while still blocking unmeasured guesses.
+4. projects/behemoth_eye/eye/growing.py - trials `same_concept` and `split_homonym` through the creation cycle and records non-merge `relation_links` each round.
+5. projects/behemoth_eye/eye/eye.py, eye/growth/fork.py, eye/keeping.py - adds `eye.same_concepts`, `eye.concept_links`, and `eye.same_as(name)` with exact Fork rollback and save/load persistence.
+Tests: projects/behemoth_eye/eye/tests/test_synthetic_merge_and_same_concept.py (5/5 pass; the named-synthetic merge test fails on the old gaps.py), added to CHECK_FIXES.bat. Also passed: test_a_named_concept_is_never_merged_away (1), test_the_gap_finder_reads_the_relations_once (2), test_growth_and_training (13), test_relations (7), design/tests/test_no_new_faults (2), design/tests/test_andrews_design (66), and 5/6 of test_merging.py.
+Seen, not from this change: test_merging.py::test_a_found_copy_merges_into_the_real_concept_in_what_it_does fails because bright vs dark pictures (level 210 vs 40) are not separated after 2826/2827 moved scale into the frame part (trusted(eye) is empty; same failure on old close.py).
+Archive: archive/2026-12-09_synthetic_merge_and_same_concept. Loads when Eye children next start (projects/).
+
+## 2836. 2026-12-09 - TWO OPEN ITEMS CHECKED AGAINST THE CODE: ONE IS DONE, ONE IS NOT A FAULT (Claude, hourly run)
+No code changed.
+1. 2833 item 1 ("the watcher ends a start-up test run that has hung past its patience; run_tests.py --preflight gets
+   a per-test time limit") is done: run_tests.py TEST_LIMIT_SECONDS (600 s per test, Watch cut-off) and
+   warp2/control/preflight.py Patience/Hung (BUILD_LOG 824, 915, 1490). Closes 2833.1.
+2. Handoff 2125's "the Eye's draw/depth actions never did": seen, not a code fault (as 2186's later notes say).
+   answers.json counts over the life of the Eye started at the 2026-12-06 17:13 reset (draw 218/213, depth
+   218/218, did 0). "did" rises only when the WARP does the thing: depth only in learn_depth (answer_a_photo), which
+   has not run since 2026-12-03 (side_turns.json; paused by Andrew's 12-03 order), and draw only when a picture is
+   asked for - make_asked_image's receipts say "nothing asked for". Before the reset it was depth did 41, draw 36.
+Seen this run: check_the_inference_web ran over 40 min inline (usual 15-92 s, supervisor "slow, past its time and
+working", ~1.2 processors), in small_kg Names.of_codes turning codes to names (book page reads). Free RAM 2.4-3 GB.
+Not yet: if it is still past an hour next run, take its stack and see whether the names read is cold after a new
+build or re-reading pages (204 pages of ~1 MB; names_split in derive_work showed 154 page reads for 3315 stretches).
+
+
+## 2836. 2026-12-09 - THE SHARED-SPACE ADAPTER CARRIES THE SCALE FRAME ON DEDICATED BOUNDED PLACES (Antigravity)
+Why: OPEN_WORK 2832.1 — the single network reading the shared space could not read loudness from a sound alone (0.54) because `Adapters._landing` stripped the scale frame from `keeping_map` (to prevent raw big numbers from swamping shape) and `SpacePair.leaning` normalises its output by std, dividing away any 1-node scale difference before `align()`.
+1. projects/behemoth_eye/eye/adapters.py - `scale_signal(frame)` encodes `sign(f)*log1p(|f|)/(1+log1p(|f|))` plus `sin`/`cos` at `PLACE_FREQUENCIES` harmonics on the last `1 + 2*PLACE_FREQUENCIES` (17) dedicated coordinates of `SPACE_WIDTH` (leaving 239/256 shape coordinates untouched). `Adapters.read_each` places `scale_signal` on those dedicated coordinates while keeping `_landing` pure for shape.
+Closes 2832.1. Closes 2827.
+Tests: projects/behemoth_eye/eye/tests/test_shared_space_reads_the_scale_frame.py (2/2 pass; loudness from sound alone >= 0.85 on unseen clips), plus test_a_looks_size_does_not_drown_what_it_saw (2/2 pass), test_a_look_carries_the_exact_size_of_what_it_sees (3/3 pass), design + no_new_faults (68/68 pass). Added to CHECK_FIXES.bat.
+Archive: archive/2026-12-09_scale_channel_in_shared_space.
+
+## 2837. 2026-12-09 - LONG TIME-AXIS SOUNDS GET MULTI-SCALE FIRST LOOKS SO PITCH IS NOT ALIASED AWAY (Antigravity)
+Why: OPEN_WORK 2832.4 — a single 64-point first look over a whole sound clip aliased audible pitch above ~32 Hz, capping pitch accuracy at 0.70.
+1. projects/behemoth_eye/eye/ladder/looks.py - `detail_first_looks(side, channel, size, shape, peak)` returns the whole-clip look plus a sample-rate (`step=1.0`) local look around the peak-energy sample (and one geometric-midpoint scale when the whole-clip step exceeds the retina width), using only the data's own size and retina with no set constants.
+2. projects/behemoth_eye/eye/concept_cycle.py - `first_looks` uses `detail_first_looks` with `side.levels.arrays[0]` peak energy for pure time-axis data longer than its retina.
+Closes 2832.4.
+Tests: projects/behemoth_eye/eye/tests/test_sound_first_look_sees_pitch.py (2/2 pass; separates 220 Hz vs 1760 Hz on 4096-sample clips at 16 kHz), plus test_a_sound_comes_in_as_its_changes (3/3 pass), test_a_look_carries_the_exact_size_of_what_it_sees (3/3 pass), design + no_new_faults (68/68 pass). Added to CHECK_FIXES.bat.
+Archive: archive/2026-12-09_sound_multiscale_first_look.
+
+## 2838. 2026-12-09 - EVERY ACTIVATED PAIR FEEDS THE MASTER IN THE LAB AND IN THE LIVE EYE (Antigravity)
+Why: OPEN_WORK 2832.2 — `stacked.py` had modality pairs and `RawPair`, but no master fed by every activated pair; in `eye.py`, `master_in` only pooled pairs that fired a tag, not every activated pair's signed answer (`run.strengths`).
+1. projects/pop_growth_lab/lab/stacked.py - added `RawPair.strength`, `master_inputs(said, raw_said, there)` (every active modality pair's `(strength, active)` plus the raw pair's `(strength, active)`), `MasterPair` built on the Eye's own `PopPair` (starting at one node, taught until loss settles), and optional `master` reporting in `compared(...)`.
+2. projects/behemoth_eye/eye/eye.py - pools every activated pair's mean signed strength from `run.strengths` into `master_in` via `names_vector` alongside `tags.pooled() + tags.node_pooled()` (same master input width).
+Closes 2832.2.
+Tests: projects/pop_growth_lab/tests/test_every_activated_pair_feeds_the_master.py (pass; >= 0.90 all-modalities and >= 0.85 single-modality accuracy), plus design + no_new_faults (68/68 pass). Added to CHECK_FIXES.bat.
+Archive: archive/2026-12-09_activated_pairs_to_master.
+
+## 2839. 2026-12-09 - SUB-CONCEPTS FIRE BEFORE THEIR PARENTS SO THEIR SIGNAL CARRIES (Antigravity)
+Why: OPEN_WORK 2833.2 (muse-464) — `signal_carried.py` measured `parent_unserved` when a parent fired in the same cycle as its sub-concept, but nothing acted on it so the parent could never read its sub-concept's tag in that pass.
+1. projects/behemoth_eye/eye/concept_cycle.py - when a sub-concept ("cat paw") and its parent ("cat") are both active in the same cycle, the parent is deferred once per pass (`deferred_once`), so the sub-concept fires first and attaches its tag onto the look, and the parent reads that enriched look on the next cycle while still firing at most once per pass. If the sub-concept does not fire, the deferred parent still gets its cycle on `looks`.
+Closes 2833.2.
+Tests: projects/behemoth_eye/eye/tests/test_subconcepts_fire_before_parents_and_carry_signal.py (pass; verifies sub-concept fires earlier, parent reads its tag, `parent_unserved` is empty, and parent fires once), plus design + no_new_faults (68/68 pass). Added to CHECK_FIXES.bat.
+Archive: archive/2026-12-09_subconcept_signal_carry.
+
+
+## 2840. 2026-12-09 - THE EYE LEARNS WHAT IT NEEDS TO CARRY TO THE MASTER NETWORK (Antigravity)
+Why: Andrew 2026-12-09 16:04: "ok lets also build a system to learn what it needs to carry to the master network". Before, every activated pair's signal was pooled into `master_in` with equal weight 1.0 whether it helped the master or added noise.
+1. projects/behemoth_eye/eye/master_carry.py (new) - `MasterCarry` uses the Eye's own `PopPair` (starting at one node) reading each activated pair's shared-space identity plus `[mean_strength, |mean_strength|, fired]` and outputting a continuous carry weight in (0, 1) (~0.5 at birth so nothing is dropped before evidence exists). `learn_from_master` uses leave-one-out counterfactual measurement against the master's target (`wanted`): pairs whose removal raises master error are taught `"carry"` weighted by `err_without - err_all`, and pairs whose removal lowers master error are taught `"drop"` weighted by `err_all - err_without`.
+2. projects/behemoth_eye/eye/eye.py - adds `Eye.master_carry`, weights activated pairs through `carry_vector` into `master_in` (keeping master input width unchanged), and attaches `carry_candidates`, `carry_weights`, `master_settled`, and `master_base_pooled` to `Seen`.
+3. projects/behemoth_eye/eye/training/stages.py - `teach_master` trains `eye.master_carry.learn_from_master(...)` right after `eye.master.learn(...)`.
+4. projects/behemoth_eye/eye/growth/fork.py, eye/keeping.py - exact Fork rollback and backward-compatible save/load persistence for `master_carry`.
+Tests: projects/behemoth_eye/eye/tests/test_master_carry_learns_what_to_carry.py (2/2 pass; verifies 1-node birth, leave-one-out learning raising helpful pair weight over harmful distractor, end-to-end `Eye.see` + `teach_master`, Fork rollback, and save/load), plus design + no_new_faults (68/68 pass). Added to CHECK_FIXES.bat.
+Archive: archive/2026-12-09_master_carry.
+
+
+## 2841. 2026-12-09 - UNPAUSED CHANGE-FORM MEDIA LESSONS, WIRED MASTER CARRY INTO PRACTICE & STACKED RUN, AND BUILT THE BIRTH-ROW PAY PATH (Antigravity)
+Why: Andrew 2026-12-09 16:08-16:09: "ok look for anything keeping things from training or not added in properly" -> "go ahead".
+1. state/control/training_focus.json - unpaused `learn_sounds`, `learn_pictures`, and `learn_videos` (recorded under `lifted_2026_12_09`) now that all three use real lossless change-form dehydration through the door (2818, 2826, 2829, 2831), the scale channel (2836), and multi-scale sound first looks (2837).
+2. projects/behemoth_eye/eye/master_practice.py & warp_eye.py - `MasterPractice.add` stores optional compact `carry_context` (half precision on CPU, trimmed by `forget_after`, persisted in `kept`/`restore`), and `MasterPractice.practice(..., carry_gate=eye.master_carry)` trains `MasterCarry` on taught practice rows.
+3. projects/pop_growth_lab/lab/stacked_run.py - `one_seed` now trains `MasterPair` and passes `master=master_pair` into `compared(...)`.
+4. projects/behemoth_eye/eye/eye.py & eye/growing.py - `Eye.retrain_owed_birth(seconds)` settles owed hidden and synthetic pairs from their kept `hidden_birth` / `synthetic_birth` rows via `Eye._settle` and records payment in `used_by_master` (`hidden_birth` / `synthetic_birth`), wired into `growing.grow()`.
+Closes 2799. Closes 2801.
+Tests: projects/behemoth_eye/eye/tests/test_owed_birth_rows_and_practice_carry.py (2/2 pass), plus test_the_masters_check_rows_are_held_back (3/3 pass), design + no_new_faults (68/68 pass). Added to CHECK_FIXES.bat.
+Archive: archive/2026-12-09_unblock_training_and_wiring.

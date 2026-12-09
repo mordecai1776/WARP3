@@ -856,7 +856,14 @@ class WarpEye:
                     if not check:
                         LabelTaught(self.eye).teach(taken, label, had, seen, fellows_of(item[2]))
                     # Intention (2026-10-09, fix 4.4): kept first; a check row is never taught.
-                    if not self.master_practice.add(seen.master_input, pooled_conclusion(seen), item[2]):
+                    carry_ctx = (
+                        {"settled": seen.master_settled, "base_pooled": seen.master_base_pooled,
+                         "candidates": seen.carry_candidates}
+                        if getattr(seen, "carry_candidates", None) and getattr(seen, "master_settled", None) is not None
+                        else None
+                    )
+                    if not self.master_practice.add(seen.master_input, pooled_conclusion(seen), item[2],
+                                                    carry_context=carry_ctx):
                         if batched:
                             rows_in.append(seen.master_input.reshape(1, -1))
                             rows_wanted.append(pooled_conclusion(seen).reshape(1, -1))
@@ -1181,7 +1188,11 @@ class WarpEye:
         # its answers stop coming further apart, or the turn's time is used.
         left = (float(seconds) - (time.monotonic() - started)) if seconds else 0.0
         if not seconds or left > 0.0:
-            said = self.master_practice.practice(self.eye.master, seconds=max(0.0, left))
+            said = self.master_practice.practice(
+                self.eye.master,
+                seconds=max(0.0, left),
+                carry_gate=getattr(self.eye, "master_carry", None),
+            )
             if said.get("rounds"):
                 done.append({"part": "master practice", **said})
         return done

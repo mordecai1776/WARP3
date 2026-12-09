@@ -62,7 +62,7 @@ set "PYTHONUTF8=1"
 
 
 
-set "PYTHONPATH=%CD%;%CD%\projects;%CD%\projects\centering_image;%CD%\projects\behemoth_eye;%CD%\projects\master"
+set "PYTHONPATH=%CD%;%CD%\projects;%CD%\projects\centering_image;%CD%\projects\behemoth_eye;%CD%\projects\master;%CD%\projects\single_point_of_truth"
 
 
 
@@ -1014,10 +1014,32 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   projects/behemoth_eye/eye/tests/test_a_label_is_fitted_until_it_stops_rising.py ^
   projects/behemoth_eye/eye/tests/test_each_label_is_read_from_its_own_concept_pair.py ^
   projects/behemoth_eye/eye/tests/test_a_look_carries_the_exact_size_of_what_it_sees.py ^
+  projects/behemoth_eye/eye/tests/test_a_looks_size_does_not_drown_what_it_saw.py ^
+  warp2/work/side/tests/test_media_lessons_are_taught_as_change_forms.py ^
+  projects/behemoth_eye/eye/made_of/tests/test_a_long_run_of_one_value_is_kept_as_a_run.py ^
+  warp2/builders/tests/test_open_work_lists_every_not_done.py ^
+  projects/behemoth_eye/eye/tests/test_adapted_batch_assembly.py ^
+  warp2/work/side/tests/test_a_turns_receipt_names_the_adapters_it_set_aside.py ^
+  projects/pop_growth_lab/tests/test_the_master_reads_every_activated_pair.py ^
+  projects/single_point_of_truth/tests/test_false_alarms_are_grouped_broken_down_and_ordered.py ^
+  projects/single_point_of_truth/tests/test_flat_because_sure_is_told_from_flat_because_empty.py ^
+  projects/behemoth_eye/eye/made_of/tests/test_a_sound_that_repeats_is_kept_by_its_period.py ^
+  warp2/work/side/tests/test_volumes_are_taught_as_change_forms.py ^
+  projects/single_point_of_truth/tests/test_expressible.py ^
+  warp2/record/tests/test_the_dead_man_waits_as_long_as_the_machine_makes_it.py ^
+  projects/behemoth_eye/eye/tests/test_a_retired_adapter_leaves_a_line.py ^
+  projects/behemoth_eye/eye/tests/test_the_two_reads_tests_carry_the_header.py ^
   warp2/pieces_book/tests/test_box_rules_hold_only_rules_that_pay.py ^
   warp2/corpus/kinds/tests/test_what_failed_is_not_done_again.py ^
   warp2/corpus/kinds/tests/test_attempts_are_kept_small_and_read_back.py ^
   warp2/corpus/tests/test_the_pictures_books_second_home_is_not_kept_again.py ^
+  projects/behemoth_eye/eye/tests/test_synthetic_merge_and_same_concept.py ^
+  projects/behemoth_eye/eye/tests/test_shared_space_reads_the_scale_frame.py ^
+  projects/behemoth_eye/eye/tests/test_sound_first_look_sees_pitch.py ^
+  projects/pop_growth_lab/tests/test_every_activated_pair_feeds_the_master.py ^
+  projects/behemoth_eye/eye/tests/test_subconcepts_fire_before_parents_and_carry_signal.py ^
+  projects/behemoth_eye/eye/tests/test_master_carry_learns_what_to_carry.py ^
+  projects/behemoth_eye/eye/tests/test_owed_birth_rows_and_practice_carry.py ^
 
 
 

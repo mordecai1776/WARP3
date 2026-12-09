@@ -33,6 +33,10 @@ class Fork:
         self.own = {side: list(getattr(layer, "own", []) or [])
                     for side, layer in (("concepts", eye.concept_activation), ("actions", eye.action_activation))}
         self.aliases = dict(eye.aliases)
+        self.same_concepts = {k: set(v) for k, v in getattr(eye, "same_concepts", {}).items()}
+        self.concept_links = copy.deepcopy(getattr(eye, "concept_links", {"broader": {}, "opposite": {}, "senses": {}}))
+        carry = getattr(eye, "master_carry", None)
+        self.master_carry = carry.kept() if carry is not None else None
         self.settings = dict(eye.settings)
 
     @staticmethod
@@ -57,5 +61,10 @@ class Fork:
                 layer.store = store
                 layer.own = list(self.own[side])
         eye.aliases = dict(self.aliases)
+        eye.same_concepts = {k: set(v) for k, v in self.same_concepts.items()}
+        eye.concept_links = copy.deepcopy(self.concept_links)
+        if self.master_carry is not None:
+            from ..master_carry import MasterCarry
+            eye.master_carry = MasterCarry.restore(self.master_carry, eye.device)
         eye.settings.clear()
         eye.settings.update(self.settings)

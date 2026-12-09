@@ -73,15 +73,27 @@ def which_way(eye, a: str, b: str) -> tuple:
     return (b, a) if int(getattr(pa, "born", 0)) <= int(getattr(pb, "born", 0)) else (a, b)
 
 
-def close_gaps(eye) -> list:
-    """Intention: every two models surely closer than two real concepts are, as merge gaps {kind, names: [goes, kept], why}."""
+def close_gaps(eye, gram=None, read: dict | None = None) -> list:
+    """Intention: every two models surely closer than two real concepts are, as merge gaps {kind, names: [goes, kept], why}.
+
+    Intention (Andrew, 2026-12-09): guarded against standing broader/narrower
+    asymmetry (same_concept.is_broader_asymmetry), so a narrower concept is
+    never merged into a broader one just because their answers correlate.
+    """
     kinds = {n: p.kind for n, p in eye.concepts.pairs.items()}
     space = ConceptSpace(eye.concept_relations, kinds, trusted(eye))
     scale = space.closest_real()
+    if gram is None or read is None:
+        from .same_concept import relation_readings
+        gram, read = relation_readings(eye)
+    from .same_concept import is_broader_asymmetry
     out, taken = [], set()
     for a, b, d in space.too_close():
         if a in taken or b in taken:
             continue
+        if gram is not None and read is not None and a in gram.index and b in gram.index:
+            if is_broader_asymmetry(read, gram.index[a], gram.index[b]):
+                continue
         goes, kept = which_way(eye, a, b)
         taken |= {goes, kept}
         out.append({"kind": "close", "names": [goes, kept],

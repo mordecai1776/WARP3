@@ -92,11 +92,25 @@ def pooled_conclusion(seen) -> torch.Tensor:
 
 
 def teach_master(eye, seen) -> dict:
-    """Intention: the master learns to answer, from what it read, the conclusion the unit came to."""
+    """Intention: the master learns to answer, from what it read, the conclusion the unit came to;
+    the master carry gate then learns which activated pairs lowered the master's error."""
     # Intention (2026-10-09, fix 4.4): none held back inside the pair — the
     # master's check rows are the practice's (eye/master_practice.py).
-    return eye.master.learn(seen.master_input.reshape(1, -1), pooled_conclusion(seen).reshape(1, -1),
+    wanted = pooled_conclusion(seen)
+    said = eye.master.learn(seen.master_input.reshape(1, -1), wanted.reshape(1, -1),
                             holdable=[False])
+    carry_gate = getattr(eye, "master_carry", None)
+    if carry_gate is not None and getattr(seen, "carry_candidates", None):
+        carry_said = carry_gate.learn_from_master(
+            eye.master,
+            getattr(seen, "master_settled", None),
+            getattr(seen, "master_base_pooled", None),
+            seen.carry_candidates,
+            wanted,
+        )
+        if isinstance(said, dict):
+            said = {**said, "master_carry": carry_said}
+    return said
 
 
 def train_with_master(eye, examples: list) -> list:

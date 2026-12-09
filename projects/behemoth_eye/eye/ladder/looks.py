@@ -65,6 +65,36 @@ def first_look(side: str, channel: int, size: tuple, shape: Shape) -> Look:
     return Look(side, int(channel), center, step, 0)
 
 
+def detail_first_looks(side: str, channel: int, size: tuple, shape: Shape, peak: float | None = None) -> list:
+    """Multi-scale first looks for pure time-axis data (sound) so fine pitch is not aliased away.
+
+    Intention (closes 2832.4): a single 64-point look over a long sound clip
+    aliases every audible frequency above ~32 Hz. When a pure time-axis channel
+    is longer than its retina, add a sample-rate (step=1.0) local look around
+    its peak-energy sample (and one geometric-midpoint scale when the whole
+    step exceeds the retina width), using the data's own size and retina with
+    no set constants.
+    """
+    whole = first_look(side, channel, size, shape)
+    if not (shape.space == 0 and shape.timed and len(size) == 1):
+        return [whole]
+    n, r = int(size[0]), int(shape.retina[0])
+    if n <= r:
+        return [whole]
+    half = (r - 1) / 2.0
+    center = float((n - 1) / 2.0 if peak is None else peak)
+    center = min(max(center, half), max(half, (n - 1) - half))
+    out = [whole]
+    whole_step = whole.step[0]
+    if whole_step > float(r):
+        mid_step = math.sqrt(whole_step)
+        mid_half = half * mid_step
+        mid_center = min(max(center, mid_half), max(mid_half, (n - 1) - mid_half))
+        out.append(Look(side, int(channel), (mid_center,), (mid_step,), 0))
+    out.append(Look(side, int(channel), (center,), (1.0,), 0))
+    return out
+
+
 def is_single_place(look: Look, shape: Shape) -> bool:
     """Intention: a look no wider than one point along every axis is one place."""
     return all(s <= 1.0 for s in look.span(shape))

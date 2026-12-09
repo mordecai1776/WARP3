@@ -53,12 +53,12 @@ from .cascade_timing import CascadeTiming
 from .ladder.glimpse import glimpse, glimpse_many, glimpse_width, place
 from .ladder.levels import Levels
 from .ladder.two_reads import read_many, read_one
-from .ladder.looks import children, first_look
+from .ladder.looks import children, detail_first_looks, first_look
 from .ladder.values import ValueLadder
 from .loops import OrderBook, Rerun
 from .missing_pair import MissingPairs
 from .node_tags import put_nodes
-from .signal_carried import SignalCarried
+from .signal_carried import SignalCarried, parents_of
 from .space import identity
 
 
@@ -314,9 +314,19 @@ def kept_rows(inputs, where: list, room: RowRoom, run) -> list:
 
 
 def first_looks(sides: dict) -> list:
-    """Intention: the whole of every channel of every side — where every cascade starts."""
-    return [first_look(side.name, ch, side.size, side.shape)
-            for side in sides.values() for ch in range(side.channels)]
+    """Intention: the whole of every channel of every side — plus local detail scales for long time-axis sounds."""
+    out = []
+    for side in sides.values():
+        is_long_time = side.shape.space == 0 and side.shape.timed and len(side.size) == 1 and side.size[0] > side.shape.retina[0]
+        base = side.levels.arrays[0] if is_long_time else None
+        for ch in range(side.channels):
+            if is_long_time and base is not None:
+                arr = base[ch]
+                peak = float(int(np.argmax(np.abs(arr)))) if arr.size else None
+                out.extend(detail_first_looks(side.name, ch, side.size, side.shape, peak=peak))
+            else:
+                out.append(first_look(side.name, ch, side.size, side.shape))
+    return out
 
 
 def line_of(side: Side, look) -> np.ndarray:
@@ -423,6 +433,9 @@ class ConceptCycle:
         # the layer names but the book lost is reloaded from its saved file once a run, or skipped with a finding —
         # before, one such name (KeyError 'skill: update_test: update_test') ended the whole cascade.
         self.missing = MissingPairs(getattr(self, "observation_home", None))
+        # Intention (Andrew, muse-464; closes 2833.2): each parent is deferred at most once per pass when one of its
+        # sub-concepts is active in the same cycle, so the sub-concept fires first and its tag reaches the parent.
+        deferred_once: set = set()
         while looks:
             if over(clock) and run.looks:
                 run.stop_reason = "out of time"
@@ -436,6 +449,20 @@ class ConceptCycle:
                 pass_start = state
             given = self.activation.shares(state)
             active = self.order.sort(self.activation.pick(given, fired, self.settings["activation_point"]), given)
+            # Intention (muse-464; closes 2833.2): if a sub-concept ("cat paw") and its parent ("cat") are both
+            # active in the same cycle, defer the parent once so the sub-concept attaches its tag first and the
+            # parent reads it on the next cycle (still firing at most once per cascade).
+            active_set = set(active)
+            to_defer = {
+                parent for name in active
+                for parent in parents_of(name, self.concepts.pairs)
+                if parent in active_set and parent not in deferred_once
+            }
+            if to_defer and len(to_defer) < len(active):
+                active = [n for n in active if n not in to_defer]
+                deferred_once |= to_defer
+            else:
+                to_defer = set()
             # Intention: the layer's answer for every pair, kept for the relations.
             run.activation.append(self.activation.signed(given, self.settings["activation_point"]))
             run.looks += len(looks)
@@ -613,9 +640,15 @@ class ConceptCycle:
                             keys.add(child.key())
                             nxt.append(child)
                             parent_of[child.key()] = parent_idx
+            if not nxt and to_defer:
+                for look in looks:
+                    key = look.key()
+                    if key not in keys:
+                        keys.add(key)
+                        nxt.append(look)
             if not nxt:
                 if fired and rerun.again(pass_start, self.state(adapted, tags, run.contributions)):
-                    nxt, fired, expanded, pass_start = first_looks(sides), set(), set(), None
+                    nxt, fired, expanded, pass_start, deferred_once = first_looks(sides), set(), set(), None, set()
                 else:
                     run.stop_reason = "population settled"
             looks, cycle = nxt, cycle + 1

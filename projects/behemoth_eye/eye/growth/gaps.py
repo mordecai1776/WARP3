@@ -56,46 +56,90 @@ def find_gaps(eye) -> list:
                              "why": f"activated {s['activated']} times, never fired"})
     gaps += _unproven(eye, live)
     # Intention: AND MODELS THAT ARE ONE CONCEPT HELD TWICE — surely closer in
-    # what they answer than two real concepts ever are (growth/close.py).
+    # what they answer than two real concepts ever are (growth/close.py), plus
+    # four-way measured synonyms (same_concept.py), guarded against broader/
+    # narrower asymmetry, and homonym splits (same name covering two concepts).
     from .close import close_gaps
-    gaps += close_gaps(eye)
-    gaps += fold_gaps(eye, {n for g in gaps if g.get("names") for n in g["names"]})
-    # User intention (Andrew, 2026-09-27):
+    from .same_concept import homonym_splits, relation_readings, synonym_merges
+    fw_gram, fw_read = relation_readings(eye)
+    gaps += close_gaps(eye, gram=fw_gram, read=fw_read)
+    busy = {n for g in gaps if g.get("names") for n in g["names"]}
+    gaps += synonym_merges(eye, busy=busy, gram=fw_gram, read=fw_read)
+    busy = {n for g in gaps if g.get("names") for n in g["names"]}
+    gaps += fold_gaps(eye, busy)
+    busy = {n for g in gaps if g.get("names") for n in g["names"]}
+    gaps += homonym_splits(eye, busy=busy)
+    # User intention (Andrew, 2026-09-27 & 2026-12-09):
     # "also make sure all eye networks are always trying to murge into one. but always keep networks for each concept"
-    # All found/hidden/synthetic networks continuously seek to merge into one (preferring concept
-    # networks or aligned hidden networks), while strictly preserving dedicated networks for every concept.
+    # "The synthetic pairs should have a system to merge them into concept pairs and if there are none there it just
+    # means they have not been found yet"
+    # Unnamed found pairs actively unify toward real concepts (when concepts exist);
+    # synthetic pairs with no concept present yet stay unmerged unless measured alike above.
     merged_sources = {g["names"][0] for g in gaps if g.get("names")}
-    # Intention (2026-11-06, Claude): the relation sums are read once for the
-    # whole search, not once for every two pairs (relations/mixes.py
-    # between_each); nothing changes them while the gaps are read. Read only
-    # when there is a found pair to place.
-    gram, relation = None, None
-    if any(p.kind in FOUND_KINDS for p in eye.concepts.pairs.values()):
+    all_names = list(eye.concepts.pairs.keys())
+    has_concepts = any(p.kind == "concept" for p in eye.concepts.pairs.values())
+    unnamed_found = [
+        name for name, pair in eye.concepts.pairs.items()
+        if pair.kind in FOUND_KINDS and name not in merged_sources and not named(name)
+        and (pair.kind != "synthetic" or has_concepts)
+    ]
+    # Named found pairs that always fired together with another pair (sparse scan over eye.together).
+    if eye.together:
+        name_to_pair = eye.concepts.pairs
+        for (a, b), count in eye.together.items():
+            if count <= 1 or a not in name_to_pair or b not in name_to_pair:
+                continue
+            for src, tgt in ((a, b), (b, a)):
+                if (name_to_pair[src].kind in FOUND_KINDS and src not in merged_sources
+                        and named(src) and always_together(eye, src, tgt)):
+                    if name_to_pair[tgt].kind == "concept" or not has_concepts:
+                        gaps.append({
+                            "kind": "merge",
+                            "names": [src, tgt],
+                            "why": f"always fired together ({count} looks) with ({tgt})",
+                        })
+                        merged_sources.add(src)
+                        break
+
+    # Vectorized target selection for unnamed found pairs (avoids O(N^2) Python loop).
+    if unnamed_found and len(all_names) > 1:
+        import torch
+        gram, relation = None, None
         try:
             from ..relations.mixes import between_each
             gram = eye.concept_relations.own if eye.concept_relations.own.names else eye.concept_relations.train
             relation = between_each(gram)
-        except Exception:  # Intention: the relation reading is an extra on each pair's score; without it the pairs still rank on kind and how often the two fire together.
+        except Exception:  # fault: ok - relation bonus is optional; pairs still rank on kind and co-firing
             gram, relation = None, None
-    for name, pair in eye.concepts.pairs.items():
-        if pair.kind in FOUND_KINDS and name not in merged_sources:
-            best_target = None
-            best_score = -float("inf")
-            for other_name, other_pair in eye.concepts.pairs.items():
-                if other_name == name:
-                    continue
-                score = 0.0
-                if other_pair.kind == "concept":
-                    score += 10.0  # Strongly favor merging towards a real concept network
-                pair_key = (name, other_name) if (name, other_name) in eye.together else (other_name, name)
-                score += float(eye.together.get(pair_key, 0))
-                if relation is not None and name in gram.index and other_name in gram.index:
-                    score += float(relation[gram.index[name], gram.index[other_name]]) * 5.0
-                if score > best_score:
-                    best_score = score
-                    best_target = other_name
 
-            if best_target is not None and (not named(name) or always_together(eye, name, best_target)):
+        idx_of = {n: i for i, n in enumerate(all_names)}
+        base_concept = torch.tensor(
+            [10.0 if eye.concepts.pairs[n].kind == "concept" else 0.0 for n in all_names],
+            dtype=torch.float64,
+        )
+        # Pre-index sparse co-firing counts per pair.
+        together_by: dict = {}
+        for (a, b), count in eye.together.items():
+            if a in idx_of and b in idx_of:
+                together_by.setdefault(a, []).append((idx_of[b], float(count)))
+                together_by.setdefault(b, []).append((idx_of[a], float(count)))
+        gram_col = [gram.index[n] if (gram is not None and n in gram.index) else -1 for n in all_names]
+        valid_cols = [i for i, gi in enumerate(gram_col) if gi >= 0]
+        valid_gidx = [gram_col[i] for i in valid_cols]
+
+        for name in unnamed_found:
+            if name in merged_sources:
+                continue
+            scores = base_concept.clone()
+            for j, cval in together_by.get(name, ()):
+                scores[j] += cval
+            if relation is not None and gram is not None and name in gram.index and valid_cols:
+                row = relation[gram.index[name], valid_gidx].detach().cpu().double() * 5.0
+                scores[valid_cols] += row
+            scores[idx_of[name]] = -float("inf")
+            best_j = int(torch.argmax(scores).item())
+            if float(scores[best_j]) > -float("inf"):
+                best_target = all_names[best_j]
                 gaps.append({
                     "kind": "merge",
                     "names": [name, best_target],
@@ -104,18 +148,17 @@ def find_gaps(eye) -> list:
                 merged_sources.add(name)
 
     # Invariant: "always keep networks for each concept"
-    # Intention (2026-10-09, fix 4.1, check C1): a pair with a name is never
-    # the one that goes on a guess. A subject learned from one confirmed
-    # picture ("cat") is made as a synthetic pair, and the every-round pull
-    # to unify merged it into "dark" in the same turn, with no evidence at
-    # all; teaching "cat" then trained "dark". Pairs with no name yet
-    # ("synthetic 3", "hidden 2") merge as before; a named one goes only into
-    # a pair it has always fired together with (a synonym, "kitty" -> "cat"),
-    # and is never retired or closed away.
-    # Intention (Andrew, 2026-11-01): a fold is not a guess — the two names
-    # are one token written differently — so it is the one way a named pair
-    # goes into another without having always fired with it.
-    return [g for g in gaps if g.get("kind") == "fold" or not (g.get("names") and named(g["names"][0]) and not (
+    # Intention (2026-10-09, fix 4.1, check C1; updated 2026-12-09 for Andrew's
+    # synthetic-merge & same-concept rule): a named pair is never merged or
+    # retired away on a guess. It MAY merge when there is measured evidence:
+    #   * `fold` (same token written two ways, e.g. "Data"/"data");
+    #   * `close` (measured closer than real concepts or standing four-way
+    #     synonym with no broader/narrower asymmetry);
+    #   * `same_concept` (two real concepts linked non-destructively);
+    #   * `split_homonym` (one name covering two distinct clusters);
+    #   * `merge` with `always_together` (100% co-firing over >1 looks).
+    measured_kinds = ("fold", "close", "same_concept", "split_homonym")
+    return [g for g in gaps if g.get("kind") in measured_kinds or not (g.get("names") and named(g["names"][0]) and not (
         g.get("kind") == "merge" and len(g["names"]) > 1 and always_together(eye, *g["names"][:2])))]
 
 
