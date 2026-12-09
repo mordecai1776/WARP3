@@ -32,6 +32,8 @@
 #    to get rid of slop." Chose: mark untrue, keep the history.
 #  2026-11-17 (BUILD_LOG 1714): the judges see the state here, as everywhere
 #    else they judge; a batch judged wrong is also noted as a mistake.
+#  2026-12-09 (BUILD_LOG 2823): any_waiting_to_be_judged - a yes/no that stops
+#    at the first concept waiting, for the doctor's `behind` between steps.
 # ============================================================================
 from __future__ import annotations
 
@@ -174,6 +176,24 @@ def waiting_to_be_judged(state, store) -> int:
     seen = Seen(state, "kg_judged")
     return sum(1 for cid, row in _concepts(store).items()
                if seen.fresh(cid, looks_of(_line(store, cid, row["name"]))))
+
+
+def any_waiting_to_be_judged(state, store) -> bool:
+    """Intention (BUILD_LOG 2823): WHETHER ANYTHING IS WAITING, NOT HOW MUCH. The doctor's `behind` only needs
+    yes or no, and it is asked between steps, every other slot of a round. Counting read every concept's
+    definition and links (two KG reads a concept, over thousands of concepts): measured 2026-12-09, three of
+    five 2-minute silences caught between steps were inside this count. Same rule as `waiting_to_be_judged`:
+    a concept never judged answers at once with no read of its lines; then the rest are looked at oldest first
+    (the judging takes the newest first, so the oldest are the likeliest to wait) and the first one waiting
+    ends the look. Agrees with `waiting_to_be_judged(...) > 0` always."""
+    seen = Seen(state, "kg_judged")
+    concepts = _concepts(store)
+    if any(cid not in seen.rows for cid in concepts):
+        return True
+    for cid, row in sorted(concepts.items(), key=lambda kv: kv[1]["at"]):
+        if seen.fresh(cid, looks_of(_line(store, cid, row["name"]))):
+            return True
+    return False
 
 
 def _a_batch(store, seen, concepts: dict, room: int) -> list:

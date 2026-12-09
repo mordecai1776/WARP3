@@ -7,6 +7,7 @@
 #  Uses      : warp2/train/block_pairs.py (BlockPairs.train_step, through
 #              Shared.pairs), warp2/work/side/step.py, warp2/work/side/shared.py,
 #              warp2/makers/skills.py.
+#              Its pair-choosing seconds go on its line as "setup" (BUILD_LOG 2824).
 #  Description:
 #    One turn of teaching the WARP's Eye from the training blocks: each
 #    domain is a part of the Eye (the verb keeps its old name so the record
@@ -36,6 +37,10 @@ class PairsStep(Step):
     # Intention (Andrew, 2026-11-08 15:39; warp2/work/side/pairs_child.py): what is chosen in the runner, kept for
     # after_child, which notes it once the child has taught it.
     _chosen = None
+    # Intention (BUILD_LOG 2824): the seconds the last child() spent choosing pairs, and what that setup was;
+    # turns.py puts them on the line and clears them.
+    setup_seconds = None
+    setup_what = "choosing pairs"
 
     def child(self):
         """The teaching as a child process runs it, or None to teach here.
@@ -49,7 +54,12 @@ class PairsStep(Step):
         if os.environ.get("WARP3_PAIRS_INLINE") == "1" or getattr(self.shared, "state", None) is None:
             return None
         from warp2.work.side.pairs_child import BlocksInChild
+        # Intention (BUILD_LOG 2824; Muse 3400: "inside and named - not inside and buried"): choosing the pairs is
+        # work the step needs, so its seconds are kept and go on the step's line, inside its seconds (turns.py).
+        import time
+        began = time.monotonic()
         chosen, by_domain, walked, of = self.shared.pairs.choose()
+        self.setup_seconds = round(time.monotonic() - began, 3)
         if not by_domain:
             return None
         self._chosen = (chosen, by_domain, walked, of)

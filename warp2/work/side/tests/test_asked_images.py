@@ -127,6 +127,11 @@ def test_the_same_ask_waiting_twice_is_made_once(tmp_path, monkeypatch):
         # seconds in a child. This test is about the asked pictures: one make for the same ask, and nothing left
         # after. The training queue has its own tests.
         monkeypatch.setattr(type(turns), "_untrained_first", lambda _self, _mine, _by_verb, _cadence: None)
+        # Intention (BUILD_LOG 2825): NO UPKEEP TURN EITHER, for the same reason. A step that says it is behind may
+        # take a slot whatever the cadence says (BUILD_LOG 2481), and on a fresh state write_the_warps_own_notes is
+        # behind until its first turn says (kg_own_layers.KgOwnNotesStep.behind) - so the last take below was a real
+        # notes turn, not None. The behind order has its own tests; this one is about the asked pictures.
+        monkeypatch.setattr(type(turns), "_behind_first", lambda _self, _mine, _cadence=None: None)
         # Intention: each turn its own occurrence, as Loop.run gives them —
         # a mutating act with the same occurrence replays the first answer.
         got = [turns.take(_never_due(), occurrence=str(n)) for n in range(2)]

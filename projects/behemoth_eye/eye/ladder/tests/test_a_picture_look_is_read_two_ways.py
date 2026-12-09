@@ -18,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
 from behemoth_eye.eye import Eye, Metadata  # noqa: E402
 from behemoth_eye.eye.concept_cycle import first_looks, line_of, lines_of, sides_of  # noqa: E402
 from behemoth_eye.eye.ladder.glimpse import glimpse, glimpse_width, place, place_width  # noqa: E402
+from behemoth_eye.eye.ladder.scale import scale_part, scale_width  # noqa: E402
 from behemoth_eye.eye.ladder.two_reads import reads_width, two_ways  # noqa: E402
 from behemoth_eye.eye.space_pair import SpacePair  # noqa: E402
 
@@ -36,13 +37,15 @@ def test_a_picture_look_carries_the_flower_and_the_square_of_the_same_place():
     row = line_of(side, look)
     w = glimpse_width(side.shape)
     assert two_ways(side.modality, side.shape)
-    assert len(row) == 2 * w + place_width(side.shape)
+    assert len(row) == 2 * w + place_width(side.shape) + scale_width(side.shape)
     flower = glimpse(side.levels, side.ladder.rung, look, side.shape, flower=True)
     square = glimpse(side.levels, side.ladder.rung, look, side.shape, flower=False)
     assert np.array_equal(row[:w], flower)
     assert np.array_equal(row[w:2 * w], square)
     assert not np.array_equal(flower[:-1], square[:-1])  # two reads, not one twice
-    assert np.array_equal(row[2 * w:], place(look, side.shape, side.size, side.channels))
+    # Changed by BUILD_LOG 2826: the place, then the scale part (ladder/scale.py).
+    assert np.array_equal(row[2 * w:], np.concatenate([place(look, side.shape, side.size, side.channels),
+                                                        scale_part(side, look.channel)]))
     assert np.array_equal(lines_of(side, [look])[0], row)
 
 
@@ -52,7 +55,7 @@ def test_a_non_picture_look_is_read_once_as_before():
     look = first_looks({"metadata": side})[0]
     row = line_of(side, look)
     assert not two_ways(side.modality, side.shape)
-    assert len(row) == glimpse_width(side.shape) + place_width(side.shape)
+    assert len(row) == glimpse_width(side.shape) + place_width(side.shape) + scale_width(side.shape)
     assert reads_width(side.shape, side.modality) == glimpse_width(side.shape)
 
 
@@ -65,7 +68,7 @@ def test_the_picture_side_has_an_adapter_for_each_read_and_an_old_one_is_retired
     old = SpacePair(f"adapter:{key}", 2 * glimpse_width(side.shape) + place_width(side.shape), "cpu")
     eye.adapters.pairs[key] = old
     pairs = eye.adapters.pairs_for(side.modality, side.kind, side.shape)
-    assert [p.width for p in pairs] == [glimpse_width(side.shape) + place_width(side.shape)] * 2
+    assert [p.width for p in pairs] == [glimpse_width(side.shape) + place_width(side.shape) + scale_width(side.shape)] * 2
     assert eye.adapters.retired[key] is old and key not in eye.adapters.pairs
     look = first_looks({"data": side})[0]
     read = eye.adapters.read(side.modality, side.kind, side.shape, [line_of(side, look)])

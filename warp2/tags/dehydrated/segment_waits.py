@@ -27,6 +27,12 @@
 #    middle of its last warp-only gaps between passes, read from the same
 #    journal) - so a missed pass is flagged where the numbers live, not left
 #    to a second read by hand. With no measured spacing nothing is flagged.
+#    BUILD_LOG 2822 (Muse 3396): the flag is judged against a FIXED line
+#    (upkeep_spacing_line.json beside this file: its seconds, the date it was
+#    set and why), moved only by a stated decision - a line that moves with
+#    what it measures cannot catch every pass slowing together. The measured
+#    median stays in the receipt beside it (spacing_seconds). With no line
+#    file the measured median is the line, as before.
 #  User intention (Andrew, 2026-11-10 18:30): "The graph itself should be all
 #    dehydrated. All of it." BUILD_LOG 2815.
 # ============================================================================
@@ -115,6 +121,27 @@ class UpkeepSpacing:
                                  (ordered[middle - 1] + ordered[middle]) / 2.0, 1)
 
 
+class SpacingLine:
+    """Intention (BUILD_LOG 2822, Muse 3396): the fixed line a warp-only wait is flagged against, read from its record
+    file: {"seconds", "set_on", ...}. It moves only when someone writes a new number and date there. A file missing,
+    unreadable or without a positive number gives none (seconds None), and the measured median is used instead."""
+
+    def __init__(self, path=None) -> None:
+        """Intention: read the line's record once; keep its seconds and the date it was set."""
+        import json
+        self.seconds = None
+        self.set_on = None
+        path = Path(__file__).with_name("upkeep_spacing_line.json") if path is None else Path(path)
+        try:
+            held = json.loads(path.read_text(encoding="utf-8"))  # fault: ok small record; bad gives none
+        except (OSError, ValueError):  # fault: ok no line record means the measured median is the line
+            return
+        seconds = held.get("seconds") if isinstance(held, dict) else None  # fault: ok no number: median used
+        if isinstance(seconds, (int, float)) and not isinstance(seconds, bool) and seconds > 0:
+            self.seconds = float(seconds)
+            self.set_on = held.get("set_on")
+
+
 class SegmentWaits:
     """Intention: the closed segments not yet paged when the upkeep began, with when each closed; asked again after
     the upkeep, it says which were paged and how long each had waited."""
@@ -133,12 +160,14 @@ class SegmentWaits:
                 continue
 
     def after(self, record: dict, now: float | None = None, down: DownWindows | None = None,
-              spacing: float | None = None) -> dict:
+              spacing: float | None = None, line: "SpacingLine | None" = None) -> dict:
         """Intention: {"paged": [{segment, waited_seconds, warp_only_seconds}], "still_waiting": n,
         "longest_waiting_seconds": s, "longest_waiting_warp_only_seconds": s} - the segments this turn put down,
         how long each waited since it closed (raw, and less the runner's own down time), and the oldest still
         waiting. Given the upkeep's measured spacing (BUILD_LOG 2821), each paged segment also says
-        past_one_spacing, and the receipt says spacing_seconds and longest_waiting_past_one_spacing."""
+        past_one_spacing, and the receipt says spacing_seconds and longest_waiting_past_one_spacing. Given a fixed
+        line with seconds (BUILD_LOG 2822), the flags are judged against the line, and the receipt also says
+        line_seconds and line_set_on; spacing_seconds stays the measured median."""
         now = time.time() if now is None else float(now)
 
         def warp_only(closed: float) -> float:
@@ -155,9 +184,15 @@ class SegmentWaits:
                 "longest_waiting_seconds": round(now - oldest, 1) if waiting else 0.0,
                 "longest_waiting_warp_only_seconds": warp_only(oldest) if waiting else 0.0}
         # Intention (BUILD_LOG 2821, Muse 3394): a warp-only wait past one measured spacing is flagged in the receipt.
-        if spacing is not None:
+        # Intention (BUILD_LOG 2822, Muse 3396): a fixed line, when there is one, is what the wait is judged against.
+        fixed = line.seconds if line is not None else None
+        bar = fixed if fixed is not None else spacing
+        if bar is not None:
             for row in paged:
-                row["past_one_spacing"] = row["warp_only_seconds"] > spacing
+                row["past_one_spacing"] = row["warp_only_seconds"] > bar
             said["spacing_seconds"] = spacing
-            said["longest_waiting_past_one_spacing"] = said["longest_waiting_warp_only_seconds"] > spacing
+            said["longest_waiting_past_one_spacing"] = said["longest_waiting_warp_only_seconds"] > bar
+        if fixed is not None:
+            said["line_seconds"] = fixed
+            said["line_set_on"] = line.set_on
         return said

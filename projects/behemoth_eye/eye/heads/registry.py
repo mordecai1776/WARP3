@@ -4,7 +4,9 @@
 #  Pathway   : WARP3/projects/behemoth_eye/eye/heads/registry.py
 #  Used by   : eye/eye.py; heads/tests; eye/tests.
 #  Uses      : heads/readers.py, heads/video.py (VideoReader), heads/shapes.py, heads/metadata.py,
-#              heads/web.py, heads/picture_changes_reader.py (PictureChangesReader); numpy.
+#              heads/web.py, heads/picture_changes_reader.py (PictureChangesReader),
+#              heads/sound_changes_reader.py (SoundChangesReader), heads/array_changes_reader.py (video_reader,
+#              volume_reader); numpy.
 #  Description:
 #    The heads the Eye has, by modality, and the one door every piece of data
 #    comes in by. What comes out is the data exactly as it was read (any
@@ -28,6 +30,8 @@ from .readers import (ActionsReader, PictureReader, SoundSamplesReader,
                       SoundSpectrumReader, TextReader)
 from .shapes import Shape
 from .picture_changes_reader import PictureChangesReader
+from .sound_changes_reader import SoundChangesReader
+from .array_changes_reader import video_reader, volume_reader
 from .web import WebReader
 
 
@@ -69,8 +73,10 @@ class Heads:
         # Intention (Andrew, 2026-11-23 10:57; heads/video.py): the video head - pictures through time - is one of them.
         from .video import VideoReader
         # Intention (BUILD_LOG 2758; Andrew 2026-12-06 17:25): a picture in its dehydrated form - its changes - is a head too.
-        for reader in (PictureReader(), TextReader(), ActionsReader(),
-                       SoundSamplesReader(), SoundSpectrumReader(), WebReader(), VideoReader(), PictureChangesReader()):
+        # Intention (Andrew 2026-12-08 23:47, dehydration the universal input): and a sound in its change form.
+        for reader in (PictureReader(), TextReader(), ActionsReader(), SoundSamplesReader(), SoundSpectrumReader(),
+                       WebReader(), VideoReader(), PictureChangesReader(), SoundChangesReader(), video_reader(),
+                       volume_reader()):
             self.add(reader)
 
     def add(self, reader) -> None:

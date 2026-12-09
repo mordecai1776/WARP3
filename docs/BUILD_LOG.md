@@ -62720,3 +62720,114 @@ no spacing). Already in CHECK_FIXES.bat. With test_the_warp_keeps_its_kg_small.p
 no-new-faults, waiting-is-not-progress pass (test_restart's 3 Windows console tests fail on the Linux VM only, as
 before).
 warp2/ changed: the warp reloads itself at its next pass boundary.
+
+## 2822. The upkeep's wait flag is judged against a fixed line, not the moving median (Claude, 2026-12-09)
+
+Why: Muse 3396 (her view, not Andrew's word; taken on its merits): a line that moves with what it measures cannot
+catch every pass slowing together - the median grows with the slide and the flag never fires. A line should move
+only by a stated decision, with its number and date named.
+What I changed: warp2/tags/dehydrated/segment_waits.py - new SpacingLine reads upkeep_spacing_line.json beside it
+(seconds, set_on, set_by, why, move_when). SegmentWaits.after takes line: when the line has a positive number, each
+paged segment's past_one_spacing and longest_waiting_past_one_spacing are judged against it, and the receipt also
+says line_seconds and line_set_on; spacing_seconds stays the measured median, beside it. No line file: as 2821.
+warp2/work/side/keep_kg_small.py passes SpacingLine(). Nothing changes what the upkeep does or when.
+The line: 6 h (21600 s), set 2026-12-09. Measured, not assumed: the upkeep's warp-only gaps on 12-08 were 4.3, 5.2,
+5.5, 5.9 h; the median of the last 10 is 7.7 h and of all 60 is ~8.4 h. So 6 h is the line Muse named and sits just
+above the best recent steady stretch, not the long-run median. When a post-fix receipt shows a steady new median,
+move the line in the json with the number and date, in a new entry.
+Old files in archive/2026-12-09_fixed_spacing_line/.
+Test: warp2/work/side/tests/test_a_paged_segment_says_how_long_it_waited.py - new
+test_the_flag_is_judged_against_a_fixed_line_not_the_moving_median (fails on the old code: no SpacingLine). Already
+in CHECK_FIXES.bat. With test_the_warp_keeps_its_kg_small.py and no-new-faults: 11 passed. Design test 66 pass.
+warp2/ changed: the warp reloads itself at its next pass boundary.
+
+## 2823. The doctor asks "is anything waiting to be judged?" as yes/no, between steps (Claude, 2026-12-09)
+
+Why: Muse 3399 asked what fills the ~1.3 h between steps in a pass. Measured on this pass's journal (since
+05:16 UTC): 1.33 h of gaps, 0.91 h of it before steps run in the runner itself. The runner's own silence dumps
+(state/diagnostics/stuck_stacks-*.txt) caught five 2-minute silences inside those gaps: three were in
+sweep_out_slop's `behind` check (doctor.py -> kg_sweep.waiting_to_be_judged), which counts EVERY concept's
+definition and links (two KG reads a concept, thousands of concepts) only to know if the count is above 0; it is
+asked every other slot of a round (turns.py _behind_first). The other two were train_pairs choosing its pairs before
+its clock starts (block_pairs.choose) and a KG name lookup; left for now.
+What I changed: warp2/sweep/kg_sweep.py - new any_waiting_to_be_judged: a concept never judged answers at once
+with no line read; else the rest oldest first, stopping at the first waiting. Same rule as the count, so they always
+agree. warp2/work/side/doctor.py - `behind` uses it. Nothing else changes.
+Old files in archive/2026-12-09_judging_backlog_quick_look/.
+Test: warp2/sweep/tests/test_the_judging_keeps_up.py - two new tests (fail on the old code: no
+any_waiting_to_be_judged; behind counted). Already in CHECK_FIXES.bat. 7 passed with the sweep-seconds test. Design
+test, no-new-faults, waiting-is-not-progress pass (test_restart's 3 Windows console tests fail on the Linux VM only).
+Edited AFTER the 2819-2822 reload flag was written (12:57 UTC), so it does not reset the settle clock; it loads
+with that reload.
+warp2/ changed: the warp reloads itself at its next pass boundary.
+
+## 2824. train_pairs' pair-choosing is counted inside its seconds, and named (Claude, 2026-12-09)
+
+Why: the 13:00 silence dumps caught train_pairs choosing its pairs (block_pairs.choose) BEFORE its clock started, so
+that time was on no line (it showed up only as a "gap" between steps). Muse 3400 (Muse's view, taken on its merits):
+setup the step needs belongs inside the step's seconds, "inside and named - not inside and buried".
+What I changed: warp2/work/side/pairs.py - child() times its choose() and keeps setup_seconds ("choosing pairs").
+warp2/work/side/turns.py - _run puts it on the line as "setup": {seconds, what} and clears it.
+warp2/record/pathway.py - _record: a line with "setup" counts it inside "seconds" and says the body's own time as
+"work_seconds". A line with no setup is unchanged. Other steps are untouched.
+Old files in archive/2026-12-09_setup_inside_step_seconds/.
+Test: warp2/work/side/tests/test_setup_is_inside_the_step_seconds.py - 3 tests, all fail on the old code. Added to
+CHECK_FIXES.bat. With put-down, turn-given, block-teaching-in-a-child and test_pathway: 27 passed. Design test 66 pass,
+no-new-faults, waiting-is-not-progress, picture/eye start-up tests pass (test_restart's 3 Windows console tests fail
+on the Linux VM only). Seen while checking, NOT from this change (fails the same on the old files):
+warp2/work/side/tests/test_asked_images.py::test_the_same_ask_waiting_twice_is_made_once.
+warp2/ changed: the warp reloads itself at its next pass boundary.
+
+## 2825. The asked-pictures test no longer catches an upkeep turn by mistake (Claude, 2026-12-09)
+
+Why: test_asked_images::test_the_same_ask_waiting_twice_is_made_once failed on old and new files alike (seen in
+2824). Found the cause: its last take expected None ("nothing left after the asked pictures"), but a step that says
+it is behind may take a slot whatever the cadence says (BUILD_LOG 2481), and on a fresh state
+write_the_warps_own_notes says it is behind until its first turn reports (KgOwnNotesStep.behind). So the last take
+was a real notes turn. The warp's code is right; the test was not isolated from the behind order, the same way 2417
+had to keep the training turn out of it.
+What I changed: only that test - it also sets _behind_first to None, with an intention note. No warp code changed.
+Old file in archive/2026-12-09_asked_images_test_isolated/.
+Test: test_asked_images.py 7 passed (was 6 + 1 failing). Already in CHECK_FIXES.bat. Design test 66 pass.
+Only a test file changed: nothing new for the running warp to load.
+
+## 2826. Dehydration as the universal input: the Eye keeps each channel's exact size; sound, video and 3-D come in as their changes; the pictures' second book is not kept again (Claude, 2026-12-09)
+
+Andrew 2026-12-08 23:46 "WE ARE GOING FOR EXACTLY RECREATION TO GO TO THE EYE"; 23:47 "We need to set dehydration as
+a universal input"; 2026-12-09 10:28 "Do the things still waiting". Needs a RESTART (the runner's Eye): its adapters
+are made again at the new width (the old ones are retired, never read wrong).
+
+1. THE EYE KEEPS WHAT IT DIVIDED AWAY - new projects/behemoth_eye/eye/ladder/scale.py. Every look's row now ends
+   with its channel's frame (the ladder's own whole-number power of two) and the piece's record - channels, bytes a
+   number, fractions, rate, a size an axis - each as its exact power of two (2 to it is the count), nothing squashed
+   or summed into a guess (my first try, 2026-12-08 23:43, squashed them and added level and spread; Andrew stopped
+   it and it was taken back out - archive/2026-12-08_eye_scale_part/taken_back). Side carries its record
+   (concept_cycle._sides_built); two_reads.read_one/read_many add the part; adapters.py widens by scale_width.
+   Test eye/tests/test_a_look_carries_the_exact_size_of_what_it_sees.py (3). Three width tests changed to the new
+   width (old copies in archive/2026-12-09_eye_exact_scale_part/). 92 of 95 pass; the 3 that fail failed before
+   (test_adapted_batch_assembly's stand-in has no levels; a picture-lesson test's stand-in door has no
+   not_dehydrated - both noted in earlier entries).
+2. SOUND COMES IN AS ITS CHANGES - eye/heads/sound_changes_reader.py ("sound changes"), SoundChangeMap in
+   made_of/sound_changes.py (2818's form): the changes signed in the sound's own width; the times and sign in the
+   record's extra, which the metadata side carries.
+3. VIDEO AND 3-D - made_of/video_changes.py: each frame kept as a picture is (picture_changes.py). Chosen by measure
+   on all 29 Kinetics clips the warp holds (state/diagnostics/kg45/video_sizes.out.txt, every one back to the very
+   byte): frames as pictures 0.225 of the raw frames (0.10 to 0.39 a clip), changes along rows, columns and frames
+   together 0.374, zip 0.657 - the frames are a second apart. made_of/array_changes.py: any whole-number array of
+   any axes kept as its changes along each axis, each axis choosing how many times (no set number); used for a 3-D
+   volume (a smooth ball: 0.37 of raw). Heads eye/heads/array_changes_reader.py: "video changes" (2-D in time) and
+   "volume changes" (3-D). All four change kinds are taken by the warp's door (warp_eye.piece) and by a
+   dehydrated-only Eye (dehydrated_only.hold); registry.py has them as first heads.
+   THE GATE: heads/tests/test_a_sound_comes_in_as_its_changes.py and test_a_video_and_a_volume_come_in_as_their_
+   changes.py - from only what the Eye is given (the changes and the record read back from its own bytes) the
+   sound, picture, video and volume each come back exactly. made_of/tests/test_any_array_is_kept_smaller_as_its_
+   changes.py (4). 39 pass.
+4. THE PICTURES' BOOK'S SECOND HOME IS A CORPUS OF ITS OWN - warp2/corpus/convert/state_text.py
+   corpora_of_their_own now names media_small/book_kept_back/book (not_dehydrated.py already knew it). The attempts
+   book showed 89 of its pages tried, four ways at 80-240 s a MB, none made smaller, one the page the turn died on.
+   Test warp2/corpus/tests/test_the_pictures_books_second_home_is_not_kept_again.py (2).
+All new tests in CHECK_FIXES.bat. Archives: archive/2026-12-09_eye_exact_scale_part, _sound_door,
+_video_volume_doors, _book_kept_back_is_its_own_corpus.
+Not yet: the warp's lessons giving sound, video and volumes through these doors (media_lessons.py still gives web
+tags); a long run of one value kept as a run (a mostly silent clip did worse than zip); whether the Eye learns
+better with the scale part - measured next in the lab.

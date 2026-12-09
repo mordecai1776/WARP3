@@ -101,3 +101,45 @@ def test_what_is_waiting_is_what_has_not_been_judged_as_it_looks_now(tmp_path, m
     # Intention: and a concept that CHANGES is waiting again - it has not been judged as it looks now.
     store.many = 13
     assert kg_sweep.waiting_to_be_judged(tmp_path, store) == 1
+
+
+class _CountingStore(_Store):
+    """Intention: the same store, counting the per-concept reads (a concept's definition and links)."""
+
+    def __init__(self, many: int) -> None:
+        super().__init__(many)
+        self.line_reads = 0
+
+    def current(self, subject=None, attr=None, obj=None, relation=None) -> list:
+        if subject is not None:
+            self.line_reads += 1
+        return super().current(subject=subject, attr=attr, obj=obj, relation=relation)
+
+
+def test_asking_whether_anything_waits_stops_at_the_first_and_agrees_with_the_count(tmp_path, monkeypatch):
+    """BUILD_LOG 2823: the doctor's `behind` is asked between steps; it needs yes or no, not a count. Fails on the
+    old code: there was no any_waiting_to_be_judged, and `behind` counted every concept's lines."""
+    _no_slow_parts(monkeypatch)
+    store = _CountingStore(400)
+    assert kg_sweep.any_waiting_to_be_judged(tmp_path, store) is True
+    assert store.line_reads == 0                        # a concept never judged answers with no line read
+    kg_sweep.by_models(tmp_path, store, object(), object(), room=0, seconds=30.0)
+    assert kg_sweep.waiting_to_be_judged(tmp_path, store) == 0
+    assert kg_sweep.any_waiting_to_be_judged(tmp_path, store) is False
+    store.many = 401                                    # one new concept: waiting again, both agree
+    assert kg_sweep.waiting_to_be_judged(tmp_path, store) == 1
+    assert kg_sweep.any_waiting_to_be_judged(tmp_path, store) is True
+
+
+def test_the_doctor_asks_yes_or_no_not_the_count(tmp_path, monkeypatch):
+    """BUILD_LOG 2823: `behind` no longer counts every concept between steps."""
+    from types import SimpleNamespace
+    from warp2.work.side.doctor import DoctorSweepStep
+
+    def no_count(*args, **kinds):
+        raise AssertionError("behind counted every concept")
+
+    monkeypatch.setattr(kg_sweep, "waiting_to_be_judged", no_count)
+    step = DoctorSweepStep.__new__(DoctorSweepStep)
+    step.shared = SimpleNamespace(state=tmp_path, loop=SimpleNamespace(store=_Store(5)))
+    assert step.behind() is True

@@ -12,6 +12,7 @@
 #              Each entry carries "stepped_past" when the body stepped past
 #              errors (warp2/record/swallowed.py, 2026-10-17).
 #              An isolated entry carries "child_pid" (2026-10-22).
+#              Setup before the body ("setup") is counted in "seconds" (BUILD_LOG 2824).
 #  Description:
 #    The one guarded pathway. Every action goes: STOP check -> guard -> already
 #    done? -> supervised body with a deadline -> recorded, whatever happened.
@@ -257,6 +258,14 @@ class Pathway:
         # "child_pid" (2026-10-22): which child process ran it, so a cut-off
         # entry can be joined to the progress that child wrote under its mark.
         # "memory" (BUILD_LOG 1481): the room a child was given, what it was measured to need and its peak.
+        # Intention (BUILD_LOG 2824; Muse 3400: "inside and named - not inside and buried"): setup the step did
+        # before its body's clock (named on the line as "setup") is counted inside its seconds; the body's own time
+        # is said beside it as "work_seconds". A line with no setup is unchanged.
+        setup = action.get("setup")
+        if isinstance(setup, dict) and isinstance(setup.get("seconds"), (int, float)) and setup["seconds"] >= 0:
+            work = float(entry["seconds"] or 0.0)
+            entry["work_seconds"] = round(work, 3)
+            entry["seconds"] = round(work + float(setup["seconds"]), 3)
         for optional in ("receipt", "effect", "stepped_past", "child_pid", "memory"):
             if result.get(optional):
                 entry[optional] = result[optional]

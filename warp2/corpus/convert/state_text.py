@@ -79,10 +79,15 @@ NOT_TEXT = "not_text.json"   # Intention (1651c): files found not to be text, by
 def corpora_of_their_own(state: Path) -> list:
     """Intention: folders whose files are already kept in a corpus of their own (and this corpus's own folder).
     (0345v) The vault is one of them: Andrew 2026-11-19 23:09, "The vaults and corpus are the only things that
-    should not be dehydrated" - and the mine's store in it grows at every save, so it is never a file at rest."""
+    should not be dehydrated" - and the mine's store in it grows at every save, so it is never a file at rest.
+    (2026-12-09) The pictures' book's second home, media_small/book_kept_back/book, is the same pages in the same
+    kept-small form (warp2/store/not_dehydrated.py DEHYDRATED_HOMES already knew it; this list did not): the attempts
+    book showed 89 of its pages tried, ways taking 80 to 240 seconds a megabyte, none made smaller, and one of them
+    the page the turn died on at 11 GB (BUILD_LOG 2792-2793)."""
     state = Path(state)
     return [state / "corpus", state / "house" / "models_small" / "book", state / "models" / "eye" / "pairs_small",
-            state / "store" / "media_small" / "book", state / "store" / "tags", state / "vault"]
+            state / "store" / "media_small" / "book", state / "store" / "media_small" / "book_kept_back" / "book",
+            state / "store" / "tags", state / "vault"]
 
 
 def text_parts(state, collection: str) -> Parts:

@@ -6,6 +6,7 @@
 #              (the adapter's width).
 #  Uses      : ladder/glimpse.py, ladder/flower.py (sees_by_flower); numpy.
 #  Description:
+#    EVERY look's row ends with its scale part (ladder/scale.py): its channel's frame and the piece's exact size.
 #    A PICTURE look is read two ways and both go to its adapter: the flower
 #    of life (the circles - steady when the picture turns or changes scale)
 #    and the square grid of the same place (the pixel read - the detail, and
@@ -27,6 +28,7 @@ from __future__ import annotations
 import numpy as np
 
 from .glimpse import glimpse, glimpse_many, glimpse_width, place
+from .scale import scale_part
 
 
 def two_ways(modality: str, shape) -> bool:
@@ -46,7 +48,8 @@ def split_reads(rows: np.ndarray, shape) -> tuple:
 
     Intention (Andrew, 2026-11-08 08:05; BUILD_LOG 1374): each read answers on its own,
     so its own adapter learns it - the circles cannot lean on the pixels and go quiet.
-    `rows` is (n, 2 * glimpse + place); each half comes back as (n, glimpse + place).
+    `rows` is (n, 2 * glimpse + place + scale); each half comes back as (n, glimpse + place + scale) - the place
+    and the scale part (ladder/scale.py) go with both reads.
     """
     w = glimpse_width(shape)
     rows = np.asarray(rows)
@@ -60,6 +63,9 @@ def read_one(side, look, flower: bool) -> np.ndarray:
     if two_ways(side.modality, side.shape):
         parts.append(glimpse(side.levels, side.ladder.rung, look, side.shape, flower=False))
     parts.append(place(look, side.shape, side.size, side.channels))
+    # Intention (Andrew 2026-12-08 23:46 "WE ARE GOING FOR EXACTLY RECREATION"; ladder/scale.py): what the ladder
+    # divided this channel by, and the piece's exact size, kind and rate.
+    parts.append(scale_part(side, look.channel))
     return np.concatenate(parts)
 
 
@@ -68,5 +74,6 @@ def read_many(side, looks: list, flower: bool) -> list:
     seen = [glimpse_many(side.levels, side.ladder.rung, looks, side.shape, flower=flower)]
     if two_ways(side.modality, side.shape):
         seen.append(glimpse_many(side.levels, side.ladder.rung, looks, side.shape, flower=False))
-    return [np.concatenate([s[k] for s in seen] + [place(look, side.shape, side.size, side.channels)])
+    return [np.concatenate([s[k] for s in seen] + [place(look, side.shape, side.size, side.channels),
+                                                   scale_part(side, look.channel)])
             for k, look in enumerate(looks)]

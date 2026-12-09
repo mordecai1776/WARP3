@@ -1849,7 +1849,10 @@ class WarpEye:
         # Intention (BUILD_LOG 2758; Andrew 2026-12-06 17:25): THE DEHYDRATED KINDS - tags, and a picture as its change
         # form (made_of/picture_changes.py, given as the form's bytes and checked smaller by its head). Nothing else.
         from .heads.picture_changes_reader import PICTURE_CHANGES
-        dehydrated_kinds = (WEB, PICTURE_CHANGES)
+        from .heads.sound_changes_reader import SOUND_CHANGES
+        from .heads.array_changes_reader import VIDEO_CHANGES, VOLUME_CHANGES
+        # Intention (Andrew 2026-12-08 23:47): a sound, a video and a 3-D volume as their change forms too.
+        dehydrated_kinds = (WEB, PICTURE_CHANGES, SOUND_CHANGES, VIDEO_CHANGES, VOLUME_CHANGES)
         if modality not in dehydrated_kinds and getattr(self, "dehydrated_only", False):
             raise ValueError(
                 f"this Eye was started again on the dehydrated form and takes only {WEB!r}: a piece of "
@@ -1872,9 +1875,9 @@ class WarpEye:
             # tags in the warp comes through here, so this is the one place.
             data, meta = self.eye.heads.readers[WEB].read(words_as_trees.tree_formed(array), meta.origin)
             return self.eye.heads.take(WEB, data, meta)
-        if modality == PICTURE_CHANGES:
-            data, meta = self.eye.heads.readers[PICTURE_CHANGES].read(bytes(array), meta.origin)
-            return self.eye.heads.take(PICTURE_CHANGES, data, meta)
+        if modality in (PICTURE_CHANGES, SOUND_CHANGES, VIDEO_CHANGES, VOLUME_CHANGES):
+            data, meta = self.eye.heads.readers[modality].read(bytes(array), meta.origin)
+            return self.eye.heads.take(modality, data, meta)
         if modality == RECORDS:
             return self.eye.heads.take(modality, np.asarray(array, dtype=np.float32).reshape(1, -1), meta)
         return self.eye.heads.take(modality, np.asarray(array), meta)

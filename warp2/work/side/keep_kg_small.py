@@ -222,12 +222,13 @@ class KeepKgSmallStep(Step):
         self._left_after_stall = said["left"] if said["left"] and said["left"] >= left_before else -1
         # Intention (BUILD_LOG 2819, Muse 3390): the runner's own down time is taken out of each wait, beside the raw.
         from pathlib import Path as _Path
-        from warp2.tags.dehydrated.segment_waits import DownWindows, UpkeepSpacing
+        from warp2.tags.dehydrated.segment_waits import DownWindows, SpacingLine, UpkeepSpacing
         # Intention (BUILD_LOG 2821, Muse 3394): and a warp-only wait past the upkeep's own measured spacing is flagged.
+        # Intention (BUILD_LOG 2822, Muse 3396): judged against the fixed line, moved only by a stated decision.
         _journal = _Path(self.shared.state) / "journals" / "continuous.jsonl"
         _down = DownWindows(_journal)
         segment_waits = waits.after(lane.record(), down=_down,
-                                    spacing=UpkeepSpacing(_journal, down=_down).seconds)
+                                    spacing=UpkeepSpacing(_journal, down=_down).seconds, line=SpacingLine())
         if said["stopped"]:
             self.shared.tell(f"Knowledge graph: {said['stopped']} did not read back the same when written small; "
                              f"nothing was kept for it.")

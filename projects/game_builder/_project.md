@@ -4,7 +4,7 @@
 
 - **What it is for:** A system to create game rules, maps, and objects from learned patterns and user prompts.
 - **State:** open
-- **Areas:** 24 (5 files present, 21%)
+- **Areas:** 25 (5 files present, 20%)
 - File presence does not establish passing tests, integration, or project acceptance.
 
 | Area | What it is for | Artifact | File present |
@@ -125,6 +125,59 @@ What the found copy of minesweeper does (keep all of it):
 What it is: A classic 1980 arcade maze game where the player maneuvers through a maze, eating pellets while avoiding colored ghosts.
 What the found copy of pac man does (keep all of it):
 - rules:  | `projects/game_builder/games/pac_man.py` | no |
+| game pacman | Code the game pacman so a player can play it and learn it.
+What it is: Pacman: a game the game maker asked to make.
+What the found copy of pacman does (keep all of it):
+- things: pygame; font; mixer; transform; Game; misc; load_image
+- actions: pg_setup(); display.init(); display.set_icon(icon); display.set_caption('PACMAN'); game = Game(); game.main_loop()
+- rules: pygame setup; initialize fonts and mixer; set window icon and caption; create game instance; start game loop
+- win: game ends when player wins
+- lose: game ends when player loses
+A copy of the game was found (C:\Users\morde\OneDrive\Desktop\APEX\WARP3\projects\game_builder\found\pacman.py). Keep its rules; rewrite it to the shape below:
+# WARP3/projects/game_builder/found/pacman.py
+#
+#  Pathway   : WARP3/projects/game_builder/found/pacman.py
+#  Used by   : projects/game_builder/cards.py (cards_from_copies: the card made from this copy).
+#  Uses      : nothing of the warp - another author's game, kept as it was found.
+#  Description: an open copy of the game, fetched from https://github.com/BaggerFast/Pacman (file run.py, author BaggerFast, licence MIT); where it came from is kept in found/sources/pacman.json. The copy's own text follows unchanged.
+#  User intention (Andrew, 2026-11-08 20:44): games "should be able to look for new games that it wants
+#    to make, look for files they can find of those games, and try to make those games either as good as
+#    it is seen or better."
+#
+from pygame import display, font, mixer, transform
+
+from pacman import Game
+from pacman.misc import load_image
+
+
+def pg_setup():
+    icon = transform.scale(load_image("ico"), (256, 256))
+    font.init()
+    mixer.init()
+    display.init()
+    display.set_icon(icon)
+    display.set_caption("PACMAN")
+
+
+def main():
+    pg_setup()
+    game = Game()
+    game.main_loop()
+
+
+if __name__ == "__main__":
+    main()
+
+
+Write the game as one Python file that defines `class Game`:
+- Game(seed: int = 0) starts a new game; the same seed always plays out the same way.
+- actions() -> list[str] gives the moves allowed right now (for example "up", "down", "left", "right", "fire", "wait"); it is empty only when the game is over.
+- step(action: str) -> None makes one move; the game moves on one tick.
+- observe() -> str is what the player sees now, as text (a grid of characters is best).
+- done() -> bool says whether the game is over.
+- won() -> bool says whether the player won; it is only ever True once done() is True.
+- score() -> float is the score so far.
+Use only the Python standard library. No input(), printing, files, network, sleeping or threads. | `projects/game_builder/games/pacman.py` | no |
 | game pong | Code the game pong so a player can play it and learn it.
 What it is: Pong: a game the game maker asked to make.
 What the found copy of pong does (keep all of it):

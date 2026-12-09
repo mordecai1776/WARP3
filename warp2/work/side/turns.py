@@ -1011,6 +1011,13 @@ class SideTurns:
         # `_earned`), else the one-turn cap the trainers share, by this step's share of the machine. A child body
         # opens its own clock in the child (blender_turn).
         on_line = {"put_down": put_down} if put_down is not None else {}
+        # Intention (BUILD_LOG 2824; Muse 3400): SETUP A STEP DID BEFORE ITS CLOCK (train_pairs choosing its pairs)
+        # IS ON ITS LINE, named, and the door counts it inside the step's seconds (pathway.py `_record`).
+        setup = getattr(step, "setup_seconds", None)
+        if isinstance(setup, (int, float)) and not isinstance(setup, bool) and setup >= 0:
+            on_line["setup"] = {"seconds": round(float(setup), 3),
+                                "what": str(getattr(step, "setup_what", "") or "setup")}
+            step.setup_seconds = None
         # Intention (BUILD_LOG 2447; Codex 710): THE TURN THE STEP WAS GIVEN IS ON ITS LINE, so its seconds are read
         # against what it was given, not against its usual. None when the step opens its own turn (it says its own).
         given = self._turn_given(step)

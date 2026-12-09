@@ -25,6 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 from behemoth_eye.eye import Eye, Metadata  # noqa: E402
 from behemoth_eye.eye.concept_cycle import first_looks, line_of, sides_of  # noqa: E402
 from behemoth_eye.eye.ladder.glimpse import glimpse_width, place_width  # noqa: E402
+from behemoth_eye.eye.ladder.scale import scale_width  # noqa: E402
 from behemoth_eye.eye.picture_measures import (MEASURES, OTHER_MEASURES, PICTURE_MEASURES, Circumstances,  # noqa: E402
                                                 MeasureChooser, PictureMeasures, measures_for)
 from behemoth_eye.pairs.fronts import IMAGE, VECTOR  # noqa: E402
@@ -56,7 +57,7 @@ def test_each_read_has_its_own_adapter_and_is_taught_on_its_own():
     keys = eye.adapters.keys_for(side.modality, side.kind, side.shape)
     assert keys == ["picture:data:flower", "picture:data:square"]
     pairs = eye.adapters.pairs_for(side.modality, side.kind, side.shape)
-    assert all(p.width == glimpse_width(side.shape) + place_width(side.shape) for p in pairs)
+    assert all(p.width == glimpse_width(side.shape) + place_width(side.shape) + scale_width(side.shape) for p in pairs)
     before = [x.detach().clone() for x in eye.adapters.read_each(side.modality, side.kind, side.shape, rows)]
     where = torch.tanh(torch.randn(before[0].size(1)))
     said = eye.adapters.align(side.modality, side.kind, side.shape, rows, where)

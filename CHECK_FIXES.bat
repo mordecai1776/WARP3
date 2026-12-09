@@ -323,6 +323,7 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/webs/tests/test_a_grade_off_the_ladder_is_not_a_grade.py ^
   warp2/work/side/tests/test_a_turn_refused_for_room_is_given_back.py ^
   warp2/work/side/tests/test_the_put_down_is_on_the_line.py ^
+  warp2/work/side/tests/test_setup_is_inside_the_step_seconds.py ^
   projects/behemoth_eye/eye/tests/test_the_eye_files_keep_their_notes.py ^
   warp2/models/tests/test_generation_failures_remain_issues.py ^
   projects/behemoth_eye/eye/tests/test_a_pair_read_back_is_not_written_again.py ^
@@ -1006,12 +1007,17 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   projects/game_builder/tests/test_a_found_copy_says_why_it_is_kept.py ^
   projects/behemoth_eye/eye/made_of/tests/test_a_picture_is_kept_smaller_as_its_changes.py ^
   projects/behemoth_eye/eye/made_of/tests/test_a_sound_is_kept_smaller_as_its_changes.py ^
+  projects/behemoth_eye/eye/made_of/tests/test_any_array_is_kept_smaller_as_its_changes.py ^
   projects/behemoth_eye/eye/heads/tests/test_a_picture_comes_in_as_its_changes.py ^
+  projects/behemoth_eye/eye/heads/tests/test_a_sound_comes_in_as_its_changes.py ^
+  projects/behemoth_eye/eye/heads/tests/test_a_video_and_a_volume_come_in_as_their_changes.py ^
   projects/behemoth_eye/eye/tests/test_a_label_is_fitted_until_it_stops_rising.py ^
   projects/behemoth_eye/eye/tests/test_each_label_is_read_from_its_own_concept_pair.py ^
+  projects/behemoth_eye/eye/tests/test_a_look_carries_the_exact_size_of_what_it_sees.py ^
   warp2/pieces_book/tests/test_box_rules_hold_only_rules_that_pay.py ^
   warp2/corpus/kinds/tests/test_what_failed_is_not_done_again.py ^
   warp2/corpus/kinds/tests/test_attempts_are_kept_small_and_read_back.py ^
+  warp2/corpus/tests/test_the_pictures_books_second_home_is_not_kept_again.py ^
 
 
 

@@ -1,0 +1,7 @@
+{
+  "seconds": 21600,
+  "set_on": "2026-12-09",
+  "set_by": "Claude, by stated decision (BUILD_LOG 2822, Muse 3396)",
+  "why": "A fixed line, moved only by a stated decision, so a slow slide of every pass cannot hide under a median that grows with it. 6 h: the line Muse 3396 named; the upkeep's warp-only gaps on 2026-12-08 measured 4.3, 5.2, 5.5, 5.9 h. The measured median (7.7 h over the last 10 gaps; ~8.4 h over all 60) stays in the receipt beside it as spacing_seconds.",
+  "move_when": "A post-fix receipt shows the measured median steady at a new number: name the number and the date here, in a new BUILD_LOG entry."
+}

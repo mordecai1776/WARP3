@@ -44,11 +44,13 @@ class DoctorSweepStep(Step):
         unjudged this step says so, and the loop gives it the turns to catch up. It is behind when anything is
         waiting; with nothing waiting it is not behind, however long it has been.
         """
-        from warp2.sweep.kg_sweep import waiting_to_be_judged
+        # Intention (BUILD_LOG 2823): asked between steps, so it stops at the first concept waiting rather than
+        # counting them all (the count was minutes of KG reads between steps, measured 2026-12-09).
+        from warp2.sweep.kg_sweep import any_waiting_to_be_judged
         store = getattr(self.shared.loop, "store", None)
         if store is None:
             return False
-        return waiting_to_be_judged(self.shared.state, store) > 0
+        return any_waiting_to_be_judged(self.shared.state, store)
 
     def body(self) -> dict:
         """Intention: the code checks every turn; the models judge one thing, in turn."""

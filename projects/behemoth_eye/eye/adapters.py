@@ -29,6 +29,7 @@ import torch
 
 from .heads.shapes import Shape
 from .ladder.glimpse import glimpse_width, place_width
+from .ladder.scale import scale_width
 from .ladder.two_reads import reads_width, split_reads, two_ways
 from .space import SPACE_WIDTH
 from .space_pair import SpacePair
@@ -98,12 +99,14 @@ class Adapters:
         """Intention: every adapter of a side, each made for its read's width; a picture side's one-adapter pair is retired."""
         keys = self.keys_for(modality, side, shape)
         if len(keys) == 1:
-            return [self._made(keys[0], reads_width(shape, modality) + place_width(shape))]
+            # Intention (Andrew 2026-12-08 23:46; ladder/scale.py): every row ends with its scale part; an adapter
+            # kept at the old width is retired by _made, never read with the wrong width.
+            return [self._made(keys[0], reads_width(shape, modality) + place_width(shape) + scale_width(shape))]
         whole = f"{modality}:{side}"
         if whole in self.pairs:
             self.retired[whole] = self.pairs.pop(whole)
             self.maps.pop(whole, None)
-        return [self._made(k, glimpse_width(shape) + place_width(shape)) for k in keys]
+        return [self._made(k, glimpse_width(shape) + place_width(shape) + scale_width(shape)) for k in keys]
 
     def _parts(self, modality: str, shape: Shape, rows: list) -> list:
         """Intention: the rows as each adapter of the side reads them - whole, or split into the flower and the square."""

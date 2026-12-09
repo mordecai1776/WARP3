@@ -4,7 +4,7 @@
 #  Pathway   : WARP3/projects/behemoth_eye/eye/made_of/sound_changes.py
 #  Used by   : projects/behemoth_eye/eye/made_of/tests/test_a_sound_is_kept_smaller_as_its_changes.py;
 #              state/diagnostics/kg42/sound_sizes.py (measured on the warp's own clips).
-#              Next: the Eye's door for sound, as eye/heads/picture_changes_reader.py is for pictures.
+#              eye/heads/sound_changes_reader.py (SoundChangeMap - what the Eye is given of a sound).
 #  Uses      : warp2/tags/dehydrated/ratio_set.py (kept, back - numbers kept by their rank, most used shortest, the
 #              coding the text's and the picture's forms use); eye/made_of/picture_changes.py (BytesSmaller);
 #              eye/made_of/size_check.py (NotSmallerThanRaw); numpy, struct.
@@ -120,6 +120,36 @@ class SoundForm:
         rows = np.stack([Taken.back(changes[c], times[c], wrap) for c in range(channels)])
         unsigned = rows.astype(np.dtype(f"u{width}"))
         return unsigned.view(np.dtype(f"{'i' if signed else 'u'}{width}"))
+
+
+class SoundChangeMap:
+    """Intention: what the Eye is given of a sound - its changes, signed in the sound's own width, channels first, in
+    its own samples - read straight from the form, with what is needed to put the sound back exactly (how many times
+    each channel's changes were taken, and whether its numbers are signed); a form not smaller is refused."""
+
+    @staticmethod
+    def of(form: bytes) -> tuple:
+        """Intention: ((channels, samples) of changes, {"times": [...], "signed": 0 or 1}) after the size check."""
+        from warp2.tags.dehydrated.ratio_set import back
+        from .picture_changes import BytesSmaller
+        from .size_check import NotSmallerThanRaw
+        channels, samples, width, signed = HEAD.unpack_from(form, 0)
+        check = BytesSmaller.of(channels * samples * width, len(form))
+        if not check["smaller"]:
+            raise NotSmallerThanRaw(f"a sound form of {check['share']} of its raw bytes is not a dehydrated form")
+        times = list(form[HEAD.size:HEAD.size + channels])
+        changes = np.asarray(back(form[HEAD.size + channels:]), dtype=np.int64).reshape(channels, samples)
+        signed_changes = changes.astype(np.dtype(f"u{width}")).view(np.dtype(f"i{width}"))
+        return signed_changes, {"times": times, "signed": int(signed)}
+
+    @staticmethod
+    def sound(changes: np.ndarray, kept: dict) -> np.ndarray:
+        """Intention: the sound again, exactly, from only what the Eye was given - the changes and their record."""
+        width = changes.dtype.itemsize
+        wrap = 1 << (8 * width)
+        unsigned = changes.view(np.dtype(f"u{width}")).astype(np.int64)
+        rows = np.stack([Taken.back(unsigned[c], kept["times"][c], wrap) for c in range(changes.shape[0])])
+        return rows.astype(np.dtype(f"u{width}")).view(np.dtype(f"{'i' if kept['signed'] else 'u'}{width}"))
 
 
 def dehydrated(sound) -> bytes:

@@ -146,3 +146,38 @@ def test_a_warp_only_wait_past_the_upkeeps_own_spacing_is_flagged(tmp_path):
                        spacing=spacing.seconds)
     assert [row["past_one_spacing"] for row in said["paged"]] == [True, False]
     assert said["spacing_seconds"] == 6 * hour and said["longest_waiting_past_one_spacing"] is False
+
+
+def test_the_flag_is_judged_against_a_fixed_line_not_the_moving_median(tmp_path):
+    """Intention (BUILD_LOG 2822, Muse 3396): a median that grows with every pass slowing together cannot flag the
+    slide, so the wait is judged against a fixed line read from its record file (seconds, set_on). The measured median
+    stays beside it. No line file, or one without a positive number: the median is the line, as before. Fails on the
+    old code: no SpacingLine, and after() took no line."""
+    import json
+    from warp2.tags.dehydrated.segment_waits import SpacingLine
+
+    hour = 3600.0
+    record = tmp_path / "line.json"
+    record.write_text(json.dumps({"seconds": 6 * hour, "set_on": "2026-12-09"}), encoding="utf-8")
+    line = SpacingLine(record)
+    assert line.seconds == 6 * hour and line.set_on == "2026-12-09"
+    assert SpacingLine(tmp_path / "none.json").seconds is None
+    bad = tmp_path / "bad.json"
+    bad.write_text(json.dumps({"seconds": 0}), encoding="utf-8")
+    assert SpacingLine(bad).seconds is None
+    assert SpacingLine().seconds is not None  # the warp's own line record ships beside segment_waits.py
+    archive = tmp_path / "archive"
+    archive.mkdir()
+    paths = [archive / f"tags-000{n}.jsonl" for n in (1, 2)]
+    for path, closed in zip(paths, (20 * hour, 13 * hour)):
+        path.write_text("{}\n", encoding="utf-8")
+        os.utime(path, (closed, closed))
+    record_after = {"tags-0001.jsonl": {}}
+    # The median has slid to 10 h with the passes; a 8 h wait is under it but past the fixed 6 h line.
+    said = SegmentWaits(paths, {}).after(record_after, now=28 * hour, spacing=10 * hour, line=line)
+    assert [row["past_one_spacing"] for row in said["paged"]] == [True]
+    assert said["spacing_seconds"] == 10 * hour and said["line_seconds"] == 6 * hour
+    assert said["line_set_on"] == "2026-12-09" and said["longest_waiting_past_one_spacing"] is True
+    plain = SegmentWaits(paths, {}).after(record_after, now=28 * hour, spacing=10 * hour,
+                                          line=SpacingLine(tmp_path / "none.json"))
+    assert [row["past_one_spacing"] for row in plain["paged"]] == [False] and "line_seconds" not in plain
