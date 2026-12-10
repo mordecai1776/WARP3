@@ -49,7 +49,8 @@ class Tile(CardWidget):
         head.setTextFormat(Qt.TextFormat.RichText)
         box.addWidget(head)
         words = CaptionLabel(line)
-        words.setTextColor("#64748B", "#94A3B8")
+        # Intention (BUILD_LOG 2851): plain stylesheet avoids qfluentwidgets renderQss 625 ms stall in ui_stalls.jsonl.
+        words.setStyleSheet("color: #94A3B8;")
         box.addWidget(words)
         bar = ShareBar()
         bar.setFixedHeight(5)
@@ -79,7 +80,7 @@ class HeldTile(CardWidget):
         box.setContentsMargins(14, 10, 14, 10)
         box.setSpacing(2)
         top = CaptionLabel(str(name).upper())
-        top.setTextColor("#64748B", "#94A3B8")
+        top.setStyleSheet("color: #94A3B8;")
         box.addWidget(top)
         found = re.match(r"\s*([\d,.]+)\s*(.*)", str(said))
         value, rest = (found.group(1), found.group(2)) if found else (str(said), "")

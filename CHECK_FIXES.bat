@@ -1044,8 +1044,10 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   projects/behemoth_eye/eye/tests/test_checkpoint_save_and_graduation_and_depth_changes.py ^
   projects/behemoth_eye/eye/tests/test_four_way_rehearsal_delta_and_anytime_graduation.py ^
   warp2/app/tests/test_gui_matches_live_eye_and_thins_layout.py ^
+  warp2/app/tests/test_ui_stall_fixes_and_win32_process_times.py ^
   projects/behemoth_eye/eye/tests/test_eye_files_keep_notes_and_headers.py ^
-  projects/behemoth_eye/eye/tests/test_warp_eye_feeds_the_carry_gate.py
+  projects/behemoth_eye/eye/tests/test_warp_eye_feeds_the_carry_gate.py ^
+  projects/behemoth_eye/eye/tests/test_a_big_split_finds_only_its_top_direction.py
 
 
 

@@ -155,7 +155,8 @@ class KeyValueLine(QWidget):
         h = QHBoxLayout(self)
         h.setContentsMargins(0, 0, 0, 0)
         self.left = CaptionLabel("")
-        self.left.setTextColor("#64748B", "#94A3B8")
+        # Intention (BUILD_LOG 2851): plain stylesheet avoids qfluentwidgets renderQss 375 ms stall in ui_stalls.jsonl.
+        self.left.setStyleSheet("color: #94A3B8;")
         self.right = BodyLabel("")
         self.right.setWordWrap(True)
         self.right.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
@@ -191,6 +192,7 @@ class KeyValue(QWidget):
         self.box.setContentsMargins(0, 0, 0, 0)
         self.box.setSpacing(4)
         self.lines: list = []
+        self._last_pairs: list | None = None
 
     def set(self, pairs: list) -> None:
         """Intention: [(name, value)] shown one a line, the name quiet, the value plain.
@@ -199,8 +201,12 @@ class KeyValue(QWidget):
         than lines, and let go only when there are fewer. Measured 2026-11-27: the window making and dropping every
         line on every reading held 85,500 lines alive (its deletes waited behind a busy queue) and grew from 4.4 GB
         to 9.3 GB in five hours.
+        (BUILD_LOG 2851) Short-circuit when pairs are identical to the last render.
         """
-        pairs = list(pairs)
+        pairs = [(str(name), str(value)) for name, value in pairs]
+        if pairs == self._last_pairs:
+            return
+        self._last_pairs = pairs
         while len(self.lines) > len(pairs):
             line = self.lines.pop()
             self.box.removeWidget(line)

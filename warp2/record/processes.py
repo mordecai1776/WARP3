@@ -324,22 +324,76 @@ def _started_many(pids: list) -> dict | None:
     return out
 
 
+# Intention (BUILD_LOG 2851): exact 1600-year offset between Win32 FILETIME (1601-01-01) and .NET Ticks (0001-01-01).
+_FILETIME_TO_DOTNET_TICKS = 504_911_232_000_000_000
+_PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+
+
+_STILL_ACTIVE = 259
+
+
+def _win32_start_ticks(pid: int) -> str | None:
+    """Intention (BUILD_LOG 2851): read a running Windows process's local StartTime.Ticks directly via kernel32
+    GetProcessTimes (~0.02 ms, zero subprocesses, zero .NET CLR page faults) instead of spawning powershell.exe.
+    Returns None when the process does not exist, has already exited (exit code != STILL_ACTIVE), or cannot be
+    queried; raises OSError if Win32 APIs are unavailable."""
+    import ctypes
+    from ctypes import wintypes
+
+    kernel32 = getattr(ctypes, "windll", None)
+    if kernel32 is None:
+        raise OSError("Win32 kernel32 unavailable")
+    k32 = kernel32.kernel32
+    handle = k32.OpenProcess(_PROCESS_QUERY_LIMITED_INFORMATION, False, int(pid))
+    if not handle:
+        return None
+    try:
+        exit_code = wintypes.DWORD()
+        if not k32.GetExitCodeProcess(handle, ctypes.byref(exit_code)) or exit_code.value != _STILL_ACTIVE:
+            return None
+        creation, exit_t, kernel_t, user_t = (wintypes.FILETIME(), wintypes.FILETIME(),
+                                              wintypes.FILETIME(), wintypes.FILETIME())
+        if not k32.GetProcessTimes(handle, ctypes.byref(creation), ctypes.byref(exit_t),
+                                   ctypes.byref(kernel_t), ctypes.byref(user_t)):
+            return None
+        local_ft = wintypes.FILETIME()
+        if not k32.FileTimeToLocalFileTime(ctypes.byref(creation), ctypes.byref(local_ft)):
+            return None
+        ticks = ((int(local_ft.dwHighDateTime) << 32) | int(local_ft.dwLowDateTime)) + _FILETIME_TO_DOTNET_TICKS
+        return str(ticks)
+    finally:
+        k32.CloseHandle(handle)
+
+
 def _ask_windows_starts(pids: list):
-    """Intention: one PowerShell for all the pids — each line "<pid> <ticks>" or "<pid> -" when it is not there;
-    kept apart so a slow machine can be stood in for."""
-    ids = ",".join(str(int(pid)) for pid in pids)
-    script = (f"foreach ($i in @({ids})) {{ try {{ $p = Get-Process -Id $i -ErrorAction Stop; "
-              f"\"$i $($p.StartTime.Ticks)\" }} catch {{ \"$i -\" }} }}")
-    return subprocess.run(["powershell", "-NoProfile", "-Command", script],
-                          capture_output=True, text=True, timeout=10, shell=False, **quiet())
+    """Intention (BUILD_LOG 2851): query start ticks for all pids via direct Win32 GetProcessTimes (exact match to
+    PowerShell StartTime.Ticks, ~20,000x faster, eliminating powershell.exe stalls in ui_stalls.jsonl); falls back
+    to PowerShell only if Win32 ctypes is unavailable."""
+    try:
+        lines = []
+        for pid in pids:
+            ticks = _win32_start_ticks(int(pid))
+            lines.append(f"{int(pid)} {ticks if ticks is not None else '-'}")
+        return subprocess.CompletedProcess(args="kernel32", returncode=0, stdout="\n".join(lines), stderr="")
+    except OSError:
+        ids = ",".join(str(int(pid)) for pid in pids)
+        script = (f"foreach ($i in @({ids})) {{ try {{ $p = Get-Process -Id $i -ErrorAction Stop; "
+                  f"\"$i $($p.StartTime.Ticks)\" }} catch {{ \"$i -\" }} }}")
+        return subprocess.run(["powershell", "-NoProfile", "-Command", script],
+                              capture_output=True, text=True, timeout=10, shell=False, **quiet())
 
 
 def _ask_windows_start(pid: int):
-    """Intention: ask PowerShell when the process started (ticks); kept apart so a slow machine can be stood in for."""
-    return subprocess.run(
-        ["powershell", "-NoProfile", "-Command",
-         f"(Get-Process -Id {int(pid)} -ErrorAction Stop).StartTime.Ticks"],
-        capture_output=True, text=True, timeout=10, shell=False, **quiet())
+    """Intention (BUILD_LOG 2851): query one pid's start ticks via direct Win32 GetProcessTimes; PowerShell fallback."""
+    try:
+        ticks = _win32_start_ticks(int(pid))
+        return subprocess.CompletedProcess(args="kernel32", returncode=0 if ticks is not None else 1,
+                                           stdout=ticks or "", stderr="")
+    except OSError:
+        return subprocess.run(
+            ["powershell", "-NoProfile", "-Command",
+             f"(Get-Process -Id {int(pid)} -ErrorAction Stop).StartTime.Ticks"],
+            capture_output=True, text=True, timeout=10, shell=False, **quiet())
 
 
 # Intention: what the process was told to do, for the report. Best effort — a

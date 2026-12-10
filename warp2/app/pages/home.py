@@ -78,7 +78,10 @@ class HomePage(Page):
         self.facts = StatCard("KG facts", colour="#A78BFA")
         self.gate = StatCard("Gate", colour=theme.GOOD)
         self.models = StatCard("Models", colour="#F472B6")
+        from PySide6.QtCore import Qt
         self.eye_card = StatCard("The Eye", "—", "not read yet", theme.ACCENT)
+        self.eye_card.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.eye_card.clicked.connect(lambda: self.open_page("eye_tree") if self.open_page else None)
         self.body.addLayout(row(self.done, self.open, self.facts, self.gate, self.models, self.eye_card))
         self.share = ShareBar()
         self.body.addWidget(self.share)

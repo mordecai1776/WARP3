@@ -63272,3 +63272,53 @@ Why: Antigravity's 2841 (on Andrew's "go ahead", 2026-12-09 16:09) wired the mas
 What changed: `projects/behemoth_eye/eye/warp_eye.py` - the two calls are put back as 2841 had them (`master_practice.add(..., carry_context=...)` and `master_practice.practice(..., carry_gate=eye.master_carry)`), with nothing else of 2846/2847 touched. `master_practice.py` already takes both.
 Archive: `archive/2026-12-10_put_back_master_carry_wiring/`.
 Tests: `projects/behemoth_eye/eye/tests/test_warp_eye_feeds_the_carry_gate.py` (new; 2 fail on the archived file, 2 pass now; added to `CHECK_FIXES.bat`). `design/tests/test_andrews_design.py` + `test_no_new_faults.py`: 64 pass in the VM, 4 need torch (VM has none). Loads when the next picture child starts; no restart asked.
+
+## 2851. 2026-12-10 - A BIG SPLIT FINDS ONLY ITS TOP DIRECTION (Claude, hourly run)
+
+Why: measured from the learn_sounds turn of 01:35-02:46 UTC (its stack dump, state/diagnostics/late_learn_sounds_1796866519.txt, one sample every 2 minutes): 50 of the turn's 71 minutes were one rebuild of the concept hierarchy (3,925 names), and about half of that sat inside `torch.linalg.eigh`, which works out all 3,925 directions of each split's matrix when the split reads only the strongest one. The turn taught one clip. The picture lessons (learn_pictures, unpaused 2026-12-09, not run since Dec 6) go through the same Eye and the same rebuild.
+What changed: `projects/behemoth_eye/eye/hierarchy/split.py` - new `top_direction`: finds only the top direction (torch.lobpcg, from a fixed start so the same matrix gives the same cut) and uses it only when checked (small residual; value not below where it started). Any failure, or a group too small for it, goes to the full solver exactly as before (with its numpy fallback and kept matrix). No size or limit is set. Same cut and same gain; on a 3,925-name test matrix in the VM one split went from about 21 s to 5 s.
+Archive: `archive/2026-12-10_top_direction_only/` (split.py, CHECK_FIXES.bat).
+Tests: `projects/behemoth_eye/eye/tests/test_a_big_split_finds_only_its_top_direction.py` (new, 3 tests; 2 fail on the archived split.py, all pass now; added to `CHECK_FIXES.bat`). Also passed: test_a_split_survives_a_failed_solver, test_a_failed_solver_keeps_its_matrix, test_hierarchy, design/tests/test_no_new_faults.py, design/tests/test_andrews_design.py - 82 in all (torch put in the VM for this run, so the torch tests ran too).
+Loads when the next Eye child starts (projects/ is not in the reload fingerprint); no restart asked.
+Still slow and not touched: the same rebuild's `book.combined` over every node (about 14 minutes) and the save (about 14 minutes, hierarchy.json is 2.5 GB). Next to measure.
+
+## 2852. 2026-12-10 - 2843'S NOT-YET ITEMS MEASURED AND CLOSED (Claude, Andrew's live session)
+1. The stacked lab rerun (lane stacked_after_7, 7 concepts x 3 seeds, results/STACKED.md and results/MASTER.md;
+   the run before it, with the old code, kept as state/diagnostics/kg39/*_run6_old_code.md).
+   THE MASTER OVER EVERY CONCEPT'S PAIRS, beside each concept's own raw pair (all modalities there / one there):
+   a_high 0.992/0.882 (raw 0.991/0.873); b_high 1.000/0.998 (1.000/0.980); a_mid 0.953/0.865 (0.958/0.868);
+   corner 0.991/0.942 (0.983/0.887); crossed 0.982/0.841 (0.986/0.829); band_and_b 0.977/0.921 (0.973/0.887);
+   corner_or_band 0.990/0.954 (0.987/0.941). Before its inputs were put on their taught scale it read 0.57-0.81.
+   With one modality there it now reads better than the raw pair for every concept but a_mid; the concepts made of
+   others gain most (corner +0.055, band_and_b +0.034) - they read their parts' pairs. 560 weights.
+   THE RUNG SPREAD (2843.10), from a sound alone, stacked, old run -> this run: a_high (pitch) 0.721 -> 0.777,
+   a_mid 0.694 -> 0.734, corner 0.763 -> 0.829, band_and_b 0.792 -> 0.846; crossed 0.674 -> 0.626 (worse). The
+   modality pairs are about twice as wide (5,095 -> 10,149 weights for a_high). Pitch from sound is better, not solved.
+2. test_late_stacks_are_read_safely: it still failed with the machine 76% busy (the warp itself), "Timeout
+   (0:00:01.03)!" first in the dump - the reader had armed the dead man and was then held up writing the stacks.
+   warp2/record/supervisor.py LateStacks._run now writes first and arms after, and the wait that sets the count runs
+   from one arming to the next. warp2/record tests (children, all_stop, late stacks, dead man) and the training
+   silence test: 26 pass, 1 skipped (posix only).
+Closes 2843.
+Not yet: pitch from a sound alone in the lab (0.777); crossed from a sound alone fell with the spread. The 3
+test_web_and_stages failures (the Eye saying whole answers; a decision part's kept items after a reload) stay open
+under 2834.
+
+## 2853. 2026-12-10 - THE 2848 GUI TEST GETS ITS HEADER (Claude, hourly run)
+Seen: the 03:07 UTC check_changed_source listed one "breaking" file: warp2/app/tests/test_gui_matches_live_eye_and_thins_layout.py
+(Antigravity, 2848) had no header, so its first line was not its pathway.
+Changed: added the tree's header (pathway, used by, uses, description, Andrew's 2026-12-09 words from 2848) on top. The body is unchanged byte for byte.
+Archive: archive/2026-12-10_gui_test_header/.
+Check: warp2/integrity/discipline.header_problems names the fault on the archived copy and finds none now. The test itself (already in
+CHECK_FIXES.bat) still passes, with design/tests/test_andrews_design.py and design/tests/test_no_new_faults.py (69 passed).
+No restart: the warp reloads on its own when its source changes.
+
+## 2851. 2026-12-10 - WIN32 GETPROCESSTIMES REPLACES POWERSHELL SPAWNING AND UI STALL FIXES (Antigravity)
+
+Why (Andrew 2026-12-10: "look for more small improvements that can be made" -> "go on and do so", backed by live traces in `state/diagnostics/ui_stalls.jsonl`):
+1. `warp2/record/processes.py`: replaced `powershell.exe` subprocess spawning in `_ask_windows_starts` / `_ask_windows_start` with direct Win32 `kernel32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION)` + `GetExitCodeProcess(STILL_ACTIVE)` + `GetProcessTimes` + `FileTimeToLocalFileTime` (`_win32_start_ticks`), producing the exact same `.NET StartTime.Ticks` in ~0.02 ms with zero subprocesses or .NET CLR page faults (appeared in 8/8 recent `ui_stalls.jsonl` entries); PowerShell kept as fallback only.
+2. `warp2/app/parts/tiles.py` & `warp2/app/parts/cards.py`: replaced slow `setTextColor("#64748B", "#94A3B8")` (which triggered qfluentwidgets `renderQss` 625 ms / 375 ms main-thread freezes in `ui_stalls.jsonl`) with direct `setStyleSheet("color: #94A3B8;")`.
+3. `warp2/app/parts/cards.py`: added `self._last_pairs` short-circuit in `KeyValue.set(pairs)` so unchanged snapshot refreshes skip walking Qt labels.
+4. `warp2/app/pages/home.py`: made Home's `The Eye` `StatCard` clickable (`open_page("eye_tree")`).
+Archive: `archive/2026-12-10_ui_stalls_and_win32_times/`.
+Tests: `warp2/app/tests/test_ui_stall_fixes_and_win32_process_times.py` (added to `CHECK_FIXES.bat`), `warp2/record/tests/test_processes.py`, `warp2/app/tests/test_key_value_keeps_its_lines.py`, `warp2/app/tests/test_app.py`, `design/tests/test_no_new_faults.py`, `design/tests/test_andrews_design.py` (all passed).

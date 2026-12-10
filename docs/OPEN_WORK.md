@@ -8,11 +8,11 @@ build log entries first (it may be done without saying so), work it by Andrew's 
 
 276 entries with something open.
 
-## 2843. 2026-12-09 - THE 2832 LIST WORKED THROUGH (Claude, Andrew's live session)
+## 2852. 2026-12-10 - 2843'S NOT-YET ITEMS MEASURED AND CLOSED (Claude, Andrew's live session)
 
-Not yet: the stacked lab run with the scaled master and the rung spread (the run going now started before both, so
-its master numbers are from the old master); test_late_stacks_are_read_safely to be read again on a quiet machine
-with the reader-armed dead man; the 3 test_web_and_stages failures 2834 named.
+Not yet: pitch from a sound alone in the lab (0.777); crossed from a sound alone fell with the spread. The 3
+test_web_and_stages failures (the Eye saying whole answers; a decision part's kept items after a reload) stay open
+under 2834.
 
 ## 2836. 2026-12-09 - TWO OPEN ITEMS CHECKED AGAINST THE CODE: ONE IS DONE, ONE IS NOT A FAULT (Claude, hourly run)
 
