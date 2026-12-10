@@ -1479,9 +1479,15 @@ class WarpEye:
         new = {"prompt": tags, "words": words, "lessons": max([int(e.get("lessons", 0)) for e in same] + [0])}
         self.to_say.append(new)
         taught, rows = self._within_turn(new, prompt, tags)
-        wanted = [w for entry in taught for w in entry["words"] + [REST]]
-        target_dev = rows[0].device if rows else torch.device("cpu")
-        every = torch.cat([r.to(target_dev) for r in rows]) if rows else torch.zeros(0)
+        # Intention (BUILD_LOG 2847; Experience Replay, Buzzega et al. 2020): interleave watched answers as
+        # rehearsal anchors into the same training batch while the turn clock has room, so teaching a new reply
+        # does not overwrite already-learned replies and trigger to_say <-> watched ping-pong.
+        anchors, anchor_rows = self._rehearsal_anchors(prompt, tags)
+        batch_entries = taught + anchors
+        batch_rows = rows + anchor_rows
+        wanted = [w for entry in batch_entries for w in entry["words"] + [REST]]
+        target_dev = batch_rows[0].device if batch_rows else torch.device("cpu")
+        every = torch.cat([r.to(target_dev) for r in batch_rows]) if batch_rows else torch.zeros(0)
         speaker = self._speaker([w for w in wanted if w != REST], every.size(1))
         # Intention: nothing held back — every step of an answer is needed to
         # say it (measured 2026-09-20: with steps held back it never said the
@@ -1490,7 +1496,8 @@ class WarpEye:
         for entry in taught:
             entry["lessons"] = int(entry.get("lessons", 0)) + 1
             entry["steps"] = int(entry.get("steps", 0)) + steps
-        self._recheck(speaker, rows, prompt, tags, taught)
+        anchor_map = {id(e): r for e, r in zip(anchors, anchor_rows)}
+        self._recheck(speaker, rows, prompt, tags, taught, anchor_map=anchor_map)
         # Intention (Andrew, 2026-11-30 17:32: "keep going"; BUILD_LOG 2470): THE LONGEST IT MAY SAY IS THE
         # LONGEST IT HAS LEARNED TO SAY. This was the longest answer ever TAUGHT, which is a different thing: it
         # grew to 1,164 while the Eye had learned NOT ONE answer (`watched` empty, 66 waiting), so `say` read out
@@ -1576,12 +1583,23 @@ class WarpEye:
             taught.append(entry)
         return taught, rows
 
+    def _rehearsal_anchors(self, prompt, tags) -> tuple:
+        """Intention (BUILD_LOG 2847): watched answers included as rehearsal anchors in the same batch while the
+        turn clock has room (shortest first), preventing catastrophic forgetting of already-mastered replies."""
+        anchors, anchor_rows = [], []
+        for entry in sorted(self.watched, key=lambda e: len(e.get("words") or [])):
+            if self._turn_over():
+                break
+            anchor_rows.append(self._say_rows(entry, prompt, tags))
+            anchors.append(entry)
+        return anchors, anchor_rows
+
     def _say_rows(self, entry: dict, prompt, tags):
         """Intention: what the say action reads for each place of one kept answer, and for its rest, as one stack - from one look (BUILD_LOG 1497)."""
         piece = prompt if entry["prompt"] == tags else self._prompt_from(entry["prompt"])
         return self._say_rows_at(self._look_to_say(piece), self._prompt_part(piece), len(entry["words"]) + 1)
 
-    def _recheck(self, speaker, rows: list, prompt, tags, taught: list = None) -> None:
+    def _recheck(self, speaker, rows: list, prompt, tags, taught: list = None, anchor_map: dict = None) -> None:
         """After a lesson: the set keeps what it still gets wrong; what it says right is watched; a watched answer it got wrong comes back.
 
         Intention: see `learn_to_say`. A watched answer counts the lessons it
@@ -1600,13 +1618,17 @@ class WarpEye:
         learned = [e for e, r in zip(taught, rows) if says(e, r)]
         self.to_say = [e for e in self.to_say if e not in learned]
         kept = []
+        anchor_map = anchor_map or {}
         for at, entry in enumerate(self.watched):
             # Intention (BUILD_LOG 1090; 1495: one look an answer now): each watched answer is a look too; once the turn has ended, the
             # ones not read yet stay watched as they are, and are read at a later lesson.
-            if self._turn_over():
+            if id(entry) not in anchor_map and self._turn_over():
                 kept.extend(self.watched[at:])
                 break
-            if says(entry, self._say_rows(entry, prompt, tags)):
+            checked_rows = anchor_map.get(id(entry))
+            if checked_rows is None:
+                checked_rows = self._say_rows(entry, prompt, tags)
+            if says(entry, checked_rows):
                 entry["right"] = int(entry.get("right", 0)) + 1
                 if entry["right"] < int(entry.get("lessons", 1)):
                     kept.append(entry)
@@ -2026,6 +2048,23 @@ class WarpEye:
         from .piece_json import PieceJson
         return self.changed.write_pieces(self.home / name, PieceJson(value), _atomic)
 
+    def _append_delta(self, name: str, entry: dict) -> None:
+        """Intention (BUILD_LOG 2847): append one lightweight delta record when a large derived snapshot waits out
+        its earned gap, so every changed turn is durably logged without rewriting multi-GB JSON."""
+        if self.home is None:
+            return
+        row = {"at": time.time(), **entry}
+        with (self.home / name).open("a", encoding="utf-8") as out:
+            out.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+    def _compact_delta(self, name: str) -> None:
+        """Intention (BUILD_LOG 2847): remove the append-only delta log once a fresh compacted snapshot is written."""
+        if self.home is None:
+            return
+        path = self.home / name
+        if path.is_file():
+            path.unlink()
+
     def _write_all(self, checkpoint: bool = False) -> list:
         """Intention: the Eye, its parts, their kept examples and the painter, each written whole;
         when `checkpoint=True`, skips the derived hierarchy.json and concept_web.json views."""
@@ -2148,57 +2187,70 @@ class WarpEye:
         if checkpoint:
             self.save_phases = dict(phases.seconds)
             return sorted(self.parts)
-        from .hierarchy.summary import summary
-        from .hierarchy.carry import Carry
-        carry = Carry(self.home)
-        before = carry.read(lambda: self._read_json("hierarchy.json", {}))
-        # Intention (BUILD_LOG 2219): how the carry read and what it learned, kept for this save's phase line.
-        self.save_carry = {"how": carry.how, **carry.learned}
-        # Intention (BUILD_LOG 2201): the hierarchy's 203 s (2026-11-23 09:48 receipt) shown in its three parts - the
-        # prior state read, the summary worked out (its mixes, 100 s, also in save_mixes), and the file written with
-        # its relations streamed - so the slow one can be found before anything is changed.
-        phases.mark("hierarchy_before")
-        from .piece_json import Sections
-        # Intention (BUILD_LOG 2214): a side's relations (452 MB, ~100 s a save) copied from the last hierarchy.json
-        # when their key - code, names, tables - is the same; settle() binds the record to the file just written.
-        from .hierarchy.kept_relations import KeptRelations
-        kept_relations = KeptRelations(self.home)
-        hierarchy = summary(self.eye, before, streamed=True, work=not getattr(self, "ending", False),
-                            kept=kept_relations)
-        del before
-        phases.mark("hierarchy_summary")
-        # Intention (BUILD_LOG 2737): due and total name the same relation population in this save's summary.
-        self.save_mixes = {name: {"due": int(hierarchy[name].get("mixes_due") or 0),
-                                  "total": hierarchy[name].get("mixes_total"),
-                                  "seconds": float(hierarchy[name].get("mixes_seconds") or 0.0)}
-                           for name in ("concepts", "actions") if isinstance(hierarchy.get(name), dict)}
-        # Intention: nested relations arrive one row at a time and are consumed exactly once.
-        self._json_if_changed("hierarchy.json", Sections(
-            [(name, lambda value=value: value) for name, value in hierarchy.items()]))
-        carry.write(hierarchy, self.changed.digests[str(self.home / "hierarchy.json")])
-        kept_relations.settle()
-        self.save_relations = dict(kept_relations.how)
-        phases.mark("hierarchy")
-        # Intention (BUILD_LOG 1574): the web made and written a section at a time, its edges one at a time.
         from .concept_web_parts import WebParts
-        # Intention (BUILD_LOG 2212): the web is made again only when something it is made from moved - its key
-        # (eye/concept_web_key.py) takes every input and the code. Measured 2026-11-23: 80-90 s of each save made a
-        # 495 MB web only to find it the same.
         from .concept_web_key import KeptWeb, WebKey
-        kept = KeptWeb(self.home / "concept_web.json")
         web_key = WebKey(WebParts(self.eye))
         key = web_key.digest()
+        # Intention (BUILD_LOG 2847; Closes 2808): pace full 6.47 GB hierarchy.json rewrites with the same
+        # earned-gap gate KeptWeb already gives concept_web.json, appending a lightweight delta record on
+        # waited saves and compacting (clearing) the delta log whenever a full snapshot is written.
+        kept_hierarchy = KeptWeb(self.home / "hierarchy.json")
+        kept_hierarchy.inputs = web_key.inputs
+        h_action, h_reason = kept_hierarchy.decide(key)
+        if h_action == "kept":
+            kept_hierarchy.left_alone()
+            self.save_carry = {"how": "kept"}
+            self.save_mixes = {}
+            self.save_relations = {}
+            phases.mark("hierarchy")
+        elif h_action == "waited":
+            self._append_delta("hierarchy.delta.jsonl", {"key": key, "reason": h_reason,
+                                                         "inputs_moved": list(web_key.inputs.keys())})
+            self.save_carry = {"how": "waited_delta"}
+            self.save_mixes = {}
+            self.save_relations = {}
+            phases.mark("hierarchy")
+        else:
+            from .hierarchy.summary import summary
+            from .hierarchy.carry import Carry
+            carry = Carry(self.home)
+            before = carry.read(lambda: self._read_json("hierarchy.json", {}))
+            # Intention (BUILD_LOG 2219): how the carry read and what it learned, kept for this save's phase line.
+            self.save_carry = {"how": carry.how, **carry.learned}
+            phases.mark("hierarchy_before")
+            from .piece_json import Sections
+            from .hierarchy.kept_relations import KeptRelations
+            kept_relations = KeptRelations(self.home)
+            h_making = time.monotonic()
+            hierarchy = summary(self.eye, before, streamed=True, work=not getattr(self, "ending", False),
+                                kept=kept_relations)
+            del before
+            phases.mark("hierarchy_summary")
+            self.save_mixes = {name: {"due": int(hierarchy[name].get("mixes_due") or 0),
+                                      "total": hierarchy[name].get("mixes_total"),
+                                      "seconds": float(hierarchy[name].get("mixes_seconds") or 0.0)}
+                               for name in ("concepts", "actions") if isinstance(hierarchy.get(name), dict)}
+            h_moved = self._json_if_changed("hierarchy.json", Sections(
+                [(name, lambda value=value: value) for name, value in hierarchy.items()]))
+            carry.write(hierarchy, self.changed.digests[str(self.home / "hierarchy.json")])
+            kept_relations.settle()
+            self.save_relations = dict(kept_relations.how)
+            kept_hierarchy.make_seconds = time.monotonic() - h_making
+            kept_hierarchy.mark(key, checked=h_action == "checked", moved=h_moved)
+            self._compact_delta("hierarchy.delta.jsonl")
+            phases.mark("hierarchy")
+        kept_hierarchy.receipt(key, h_action, h_reason, None if h_action in ("kept", "waited") else h_moved)
+        # Intention (BUILD_LOG 1574): the web made and written a section at a time, its edges one at a time.
+        kept = KeptWeb(self.home / "concept_web.json")
         # Intention (BUILD_LOG 2222, Grok 743): each input's digest goes with the key, so a moved key names what moved.
         kept.inputs = web_key.inputs
-        # Intention (BUILD_LOG 2213, 2215): after its earned gap a save on the same key makes it in full anyway; bytes
-        # that come out different then mean the key missed an input, which mark() says and keeps. Each save's
-        # action and reason go in save_keys.jsonl (Codex 580).
         action, reason = kept.decide(key)
         moved = None
         if action == "kept":
             kept.left_alone()
         elif action == "waited":
-            pass  # Intention (BUILD_LOG 2444): the kept key and file stay; a save after the earned gap makes the web.
+            self._append_delta("concept_web.delta.jsonl", {"key": key, "reason": reason,
+                                                           "inputs_moved": list(web_key.inputs.keys())})
         else:
             self.eye.made_edge_set = None  # Intention (BUILD_LOG 2228): the made web's edge set, for the receipt
             making = time.monotonic()
@@ -2206,6 +2258,7 @@ class WarpEye:
             kept.edges = getattr(self.eye, "made_edge_set", None)
             kept.make_seconds = time.monotonic() - making  # Intention (BUILD_LOG 2444): for the web's earned gap
             kept.mark(key, checked=action == "checked", moved=moved)
+            self._compact_delta("concept_web.delta.jsonl")
         kept.receipt(key, action, reason, moved)
         phases.mark("concept_web")
         self.save_phases = dict(phases.seconds)

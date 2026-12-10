@@ -34,26 +34,34 @@ from __future__ import annotations
 import torch
 
 
-def _corr(xy: torch.Tensor, c: torch.Tensor, mx: torch.Tensor, my: torch.Tensor,
-          vx: torch.Tensor, vy: torch.Tensor) -> torch.Tensor:
-    """Intention: a correlation for every two names, 0 where they never shared a look or one never moved."""
-    shared = c.clamp(min=1e-12)
-    cov = xy / shared - mx.unsqueeze(1) * my.unsqueeze(0)
-    spread = (vx.clamp(min=0.0).unsqueeze(1) * vy.clamp(min=0.0).unsqueeze(0)).sqrt()
-    out = torch.where((c > 0) & (spread > 1e-12), cov / spread.clamp(min=1e-12), torch.zeros_like(cov))
+def _corr(xy: torch.Tensor, c: torch.Tensor, sx: torch.Tensor, sy: torch.Tensor,
+          qx: torch.Tensor, qy: torch.Tensor, nx: torch.Tensor, ny: torch.Tensor) -> torch.Tensor:
+    """Intention (BUILD_LOG 2847; Closes 2751): exact Pearson correlation on the consistent joint support
+    N = max(c, nx, ny) for every two names, with Empirical Bayes shrinkage c / (c + 1).
+    Before, xy / c (shared looks only) was mixed with marginal means/variances over all looks n (n >> c),
+    violating Cauchy-Schwarz and clamping 258k/361k live concept_web rows to exact +-0.5 / +-0.25. On the
+    joint support N, all five sums (xy, sx, sy, qx, qy) share the exact same denominator, so |r| <= 1 holds
+    mathematically without clamp saturation, and reduces identically to standard Pearson when c == nx == ny."""
+    denom = torch.maximum(c, torch.maximum(nx.unsqueeze(1), ny.unsqueeze(0))).clamp(min=1e-12)
+    mx = sx.unsqueeze(1) / denom
+    my = sy.unsqueeze(0) / denom
+    vx = (qx.unsqueeze(1) / denom - mx * mx).clamp(min=0.0)
+    vy = (qy.unsqueeze(0) / denom - my * my).clamp(min=0.0)
+    cov = xy / denom - mx * my
+    spread = (vx * vy).sqrt()
+    shrink = c / (c + 1.0)
+    out = torch.where((c > 0) & (spread > 1e-12), (cov / spread.clamp(min=1e-12)) * shrink, torch.zeros_like(cov))
     return out.clamp(-1.0, 1.0)
 
 
 def readings(gram) -> dict:
     """Every relation between every two names, as n × n tensors in the gram's name order."""
     p, s = gram.pairwise, gram.single
-    count = s["n"].clamp(min=1e-12)
-    mi, mn = s["si"] / count, s["sn"] / count
-    vi, vn = s["qi"] / count - mi * mi, s["qn"] / count - mn * mn
+    n = s["n"]
     c = p["c"]
-    same = _corr(p["ii"], c, mi, mi, vi, vi)
-    miss = _corr(p["nn"], c, mn, mn, vn, vn)
-    cross = _corr(p["in"], c, mi, mn, vi, vn)
+    same = _corr(p["ii"], c, s["si"], s["si"], s["qi"], s["qi"], n, n)
+    miss = _corr(p["nn"], c, s["sn"], s["sn"], s["qn"], s["qn"], n, n)
+    cross = _corr(p["in"], c, s["si"], s["sn"], s["qi"], s["qn"], n, n)
     synonym = (same + miss) / 2.0
     opposite = (cross + cross.T) / 2.0
     value = (synonym - opposite) / 2.0

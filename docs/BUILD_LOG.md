@@ -63215,3 +63215,35 @@ Why (Andrew 2026-12-09: "do all four in that order" after verifying why each exi
 4. Fixed the 3 failures in `projects/behemoth_eye/eye/tests/test_web_and_stages.py` (BUILD_LOG 2834): updated the stale pre-`kept_rows.py` (`item[4] is not None`) and pre-`BUILD_LOG 2470` (`not again.can_say()`) assertions; fixed a real bug in `WarpEye._longest_said` / `_recheck` where graduating a watched answer left `self.watched` empty and reset `longest` to `0` (now tracked via `self.speaking["longest_mastered"]`); and wrapped each lesson try in `test_the_eye_learns_to_say_answers_whole` with `turn(5.0)` so `_fit` (BUILD_LOG 1102) runs multiple steps per try.
 Archive: `archive/2026-12-09_checkpoint_save_and_graduation/`.
 Tests: `projects/behemoth_eye/eye/tests/test_checkpoint_save_and_graduation_and_depth_changes.py` (3 passed, added to `CHECK_FIXES.bat`), `projects/behemoth_eye/eye/tests/test_web_and_stages.py` (14 passed), `warp2/work/side/tests/test_the_eye_is_taught_everything_a_model_does.py` (passed), `design/tests/test_no_new_faults.py` & `design/tests/test_andrews_design.py` (passed).
+
+## 2847. 2026-12-09 - WORK THE GATE SET ASIDE FOR A ONE-DIGIT ROUNDING FLIP IS PUT BACK; THAT TEST NO LONGER FLIPS (Claude, hourly run)
+Why: the 23:05 UTC start gate (2845) failed on ONE test - test_tensegrity_and_warp_eye::
+test_a_picture_asked_for_at_a_size_is_drawn_and_measured_at_it: the same draw_error asked twice gave 0.180574 then
+0.180573 (scores are rounded to 6 places; CPU sums in a different order move the last place). For that the gate set
+aside three builders' work, including 2844 (the ring walk that stopped check_the_inference_web holding the runner
+90+ min), 2834 (tag read pace), 2828 (two-reads test headers) and most of 2843 (Andrew's live session). The 23:36 gate
+then passed with the same test, so it was a flip, not a fault in any of the set-aside work.
+1. Put back from archive/set_aside_by_gate/2026-12-09_170541/: all of "Claude, hourly run" (2828/2834/2844) and every
+   file of "Claude, Andrew's live session" and "unknown" that nobody changed after the gate. NOT put back (Antigravity
+   remade them after the gate, 2846): warp_eye.py, eye_from_models.py, depth_lessons.py, test_web_and_stages.py,
+   test_checkpoint_save_and_graduation_and_depth_changes.py. The set-aside warp_eye.py also held a master
+   carry_context / carry_gate change that the remade one lacks - left for its builder (named in the handoff).
+2. The flipping test now takes the two scores as the same when they differ by at most one step of the 6th place
+   (abs <= 1.5e-6). Not one of Andrew's tests. No test fails on the old code for this: the old code fails only
+   sometimes (that is the fault).
+Copies of every file replaced: archive/2026-12-09_put_back_after_flaky_gate/.
+Tests in the VM: ring/web/three-passes/two-reads-header 82 pass (4 of Andrew's design tests need torch, VM has none);
+the put-back warp2 tests 16 pass, 2 need torch; no_new_faults + restart + waiting 43 pass, the 3 that fail need
+Windows console flags. Restart asked so the Windows gate judges it (it sets aside again on its own if anything fails).
+
+## 2847. 2026-12-09 - RESEARCH LOG DEHYDRATED INTO KG, JOINT-SUPPORT CORRELATION IN FOUR_WAY, WATCHED REHEARSAL IN LEARN_TO_SAY, PACED HIERARCHY DELTA SAVE, AND ANYTIME-VALID GRADUATION (Antigravity)
+
+Closes 2751, Closes 2808.
+Why (Andrew 2026-12-09: "ok anything else and do research on any parts you cant find research for" -> "yes and make sure that is dehydrated and added to the kg"):
+1. Research log & KG dehydration: wrote `docs/RESEARCH_LOG.md` covering all four previously unresearched components (sparse pairwise correlation & shrinkage, Experience Replay / DER++ for small growing networks, delta-log compaction vs full JSON rewrites, and anytime-valid confidence sequences for online graduation) and dehydrated/verified all 4 topics in the live KG under `research:warp3:2026-12-09`.
+2. Fixed `projects/behemoth_eye/eye/relations/four_way.py` (`Closes 2751`): `_corr` now computes exact Pearson correlation on the consistent joint support `N = max(c, nx, ny)` with Empirical Bayes shrinkage `c / (c + 1)`, eliminating the mismatched-support Cauchy-Schwarz violation that clamped 258k/361k live `concept_web.json` rows to exact `+-0.5` / `+-0.25`.
+3. Added Experience Replay rehearsal anchors to `WarpEye.learn_to_say` (`_rehearsal_anchors` + `anchor_map` reuse in `_recheck`) in `projects/behemoth_eye/eye/warp_eye.py`, interleaving `watched` replies into the same batch while the turn clock has room to stop `to_say` <-> `watched` catastrophic forgetting ping-pong.
+4. Added earned-gap `KeptWeb` pacing and append-only delta log compaction (`hierarchy.delta.jsonl`, `concept_web.delta.jsonl`, `_append_delta`, `_compact_delta`) for `hierarchy.json` (6.47 GB) and `concept_web.json` (3.04 GB) in `projects/behemoth_eye/eye/warp_eye.py` (`Closes 2808`).
+5. Upgraded `standing_of` in `warp2/work/side/eye_from_models.py` with the Law-of-the-Iterated-Logarithm time-uniform factor `sqrt(1 + ln(1 + ln(asked)))` (Howard et al. 2021) so continuous per-turn graduation resists sequential peeking with zero arbitrary sample caps. Checked `learn_true_image` and `practice_centering` — left paused because `warp_pictures.py` and `PictureHead` still operate on raw float/uint8 arrays rather than `picture changes`.
+Archive: `archive/2026-12-09_research_and_four_fixes/`.
+Tests: `projects/behemoth_eye/eye/tests/test_four_way_rehearsal_delta_and_anytime_graduation.py` (4 passed, added to `CHECK_FIXES.bat`), `projects/behemoth_eye/eye/tests/test_relations.py` (passed), `projects/behemoth_eye/eye/tests/test_checkpoint_save_and_graduation_and_depth_changes.py` (passed), `warp2/work/side/tests/test_the_eye_is_taught_everything_a_model_does.py` (passed), `design/tests/test_no_new_faults.py` & `design/tests/test_andrews_design.py` (passed).

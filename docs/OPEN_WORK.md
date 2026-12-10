@@ -6,7 +6,7 @@ build log entries first (it may be done without saying so), work it by Andrew's 
 (design/ANDREW_DESIGN.md), and in your own BUILD_LOG entry write `Closes <entry>` or
 `Closes <entry>.<item>`. Then run this again so the page drops it.
 
-278 entries with something open.
+276 entries with something open.
 
 ## 2843. 2026-12-09 - THE 2832 LIST WORKED THROUGH (Claude, Andrew's live session)
 
@@ -53,15 +53,6 @@ still drops each channel's scale (BUILD_LOG 2817) - those decide whether the for
 
 Next: read segment_waits in the next few upkeep receipts. If segments keep waiting hours and the live form or the
 RAM pays for it, give a waiting closed segment its claim by its own wait (since it closed) over its own cost.
-
-## 2808. A combination reads only its own columns: the save's mixes no longer cost the square of the names (Claude, 2026-12-08)
-
-Next: the next save_phases.jsonl line - hierarchy_summary seconds per due mix should fall from 0.21 s. Still left:
-concept_web.json (369 s) and hierarchy.json are written whole each turn and grow with every new token; that is the
-next cost to cut (write only the pieces that changed), and the child's peak RAM with it.
-Also seen: the receipt's owed_at_zero_elsewhere is {"concept": 8} - no kind "None", so no orphan to move (Muse 3363);
-owed_retrains.reach none_kinds {concept 3, hidden 11, synthetic 18}; retrained_held 1; owed 330 -> 329; the Eye's
-actions draw/depth still did 0 of 156.
 
 ## 2804. A too-wide graph walk is stopped at once, so evolve_on_graph cannot hold a turn for hours (Claude, 2026-12-08)
 
@@ -148,15 +139,6 @@ NEXT: producer-sidecohortmembers/schema beforehistoricalmatchedclaim;first2751lo
 ## 2752. Separate historical held slope from current-turn reading — 2026-12-06 (Codex832)
 
 NEXT: matchedcohortidentityforhistoricalscore;naturalnewlyloadedfullsave;activevideopending. Headroom30.938GiB/RAM1551MiB,watcher28440nowalive.
-
-## 2751. The web's edges are read a row at a time, not one number at a time — 2026-12-06 (Claude, hourly run)
-
-NOT YET JUDGED: 2749 (hierarchy rows). The 21:19Z save came from child 31008, started 20:42Z, before 2749 was written (20:57Z), so it ran the old code (making 147 s).
-TESTS: new test_web_edges_are_read_a_row_at_a_time.py (3; the no-one-by-one test fails on the old code), in CHECK_FIXES.bat. Passed: it, the 15 other concept_web/edge tests, andrews_design (131 in all). Start-up tests in the VM: no_new_faults, waiting_is_not_progress, tensegrity web/save/concept ones passed; 3 restart tests (Windows console flag QUIET is 0 on Linux) and 1 painter-pixel test fail in the VM on the old file as well, not touched here; the live Windows start-up gate passed 141/141 at 18:09Z.
-SEEN, NOT FIXED (for the next run): in 361,505 sampled concept_web rows, 120,700 have value exactly -0.25, 70,054 exactly 0.5, 49,025 exactly 0.25; synonym exactly +-0.5 in 258k, opposite exactly 0 or -0.5 in 315k. relations/four_way.py _corr takes the pair sums over shared looks only (gram.py) but each name's mean and spread over ALL its looks, then clamps to [-1, 1]; a pair whose shared looks differ from its whole would hit the clamp. Inferred, not yet proven: count clamp hits in the live book first.
-Old file in archive/2026-12-06_web_edges_by_row/.
-RELOAD: projects/ only. Saves run in the picture/chat children, which load it when they next start; no restart.
-NEXT: next save lines: hierarchy making well under 143 s (2749), concept_web making well under 182 s (2751).
 
 ## 2750. Verify later sound-save completion and hierarchy row-read regressions — 2026-12-06 (Codex831)
 

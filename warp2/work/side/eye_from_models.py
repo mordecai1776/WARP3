@@ -168,9 +168,12 @@ class Progress:
 
 
 def standing_of(kind_record: dict) -> dict:
-    """Intention (Andrew 2026-12-03 20:49: "train the eye parts to replace it"; BUILD_LOG 2845): evidence-gated
-    graduation for one kind of work. A part beats guessing when it has been asked at least twice and its
-    Laplace-smoothed accuracy minus one standard error clears chance (1 / len(CLASSES)). No set threshold."""
+    """Intention (Andrew 2026-12-03 20:49: "train the eye parts to replace it"; BUILD_LOG 2846 & 2847):
+    anytime-valid evidence-gated graduation for one kind of work. Because standing is checked on every turn
+    (sequential peeking), a fixed-horizon 1-SE margin inflates false-positive graduations. We scale the
+    Laplace-smoothed standard error by the Law-of-the-Iterated-Logarithm factor sqrt(1 + ln(1 + ln(n)))
+    (Howard et al. 2021, time-uniform confidence sequences), requiring asked >= 2 and lower_bound > 1 / len(CLASSES)
+    with zero arbitrary sample caps."""
     import math
     asked = int(kind_record.get("asked") or 0)
     right = int(kind_record.get("right") or 0)
@@ -178,9 +181,11 @@ def standing_of(kind_record: dict) -> dict:
     if asked < 2:   # fault: ok a single trial has no variance to compare against guessing
         return {"asked": asked, "right": right, "rate": (right / asked) if asked else None,
                 "lower_bound": None, "chance": chance, "graduated": False}
-    smoothed = (right + 1.0) / (asked + len(CLASSES))
-    se = math.sqrt(smoothed * (1.0 - smoothed) / (asked + len(CLASSES)))
-    lower = smoothed - se
+    n_eff = asked + len(CLASSES)
+    smoothed = (right + 1.0) / n_eff
+    se = math.sqrt(smoothed * (1.0 - smoothed) / n_eff)
+    lil = math.sqrt(1.0 + math.log(1.0 + math.log(float(asked))))
+    lower = smoothed - se * lil
     return {"asked": asked, "right": right, "rate": round(right / asked, 4),
             "lower_bound": round(lower, 4), "chance": chance, "graduated": lower > chance}
 
