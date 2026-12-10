@@ -63216,7 +63216,7 @@ Why (Andrew 2026-12-09: "do all four in that order" after verifying why each exi
 Archive: `archive/2026-12-09_checkpoint_save_and_graduation/`.
 Tests: `projects/behemoth_eye/eye/tests/test_checkpoint_save_and_graduation_and_depth_changes.py` (3 passed, added to `CHECK_FIXES.bat`), `projects/behemoth_eye/eye/tests/test_web_and_stages.py` (14 passed), `warp2/work/side/tests/test_the_eye_is_taught_everything_a_model_does.py` (passed), `design/tests/test_no_new_faults.py` & `design/tests/test_andrews_design.py` (passed).
 
-## 2847. 2026-12-09 - WORK THE GATE SET ASIDE FOR A ONE-DIGIT ROUNDING FLIP IS PUT BACK; THAT TEST NO LONGER FLIPS (Claude, hourly run)
+## 2848. 2026-12-09 - WORK THE GATE SET ASIDE FOR A ONE-DIGIT ROUNDING FLIP IS PUT BACK; THAT TEST NO LONGER FLIPS (Claude, hourly run)
 Why: the 23:05 UTC start gate (2845) failed on ONE test - test_tensegrity_and_warp_eye::
 test_a_picture_asked_for_at_a_size_is_drawn_and_measured_at_it: the same draw_error asked twice gave 0.180574 then
 0.180573 (scores are rounded to 6 places; CPU sums in a different order move the last place). For that the gate set
@@ -63247,3 +63247,13 @@ Why (Andrew 2026-12-09: "ok anything else and do research on any parts you cant 
 5. Upgraded `standing_of` in `warp2/work/side/eye_from_models.py` with the Law-of-the-Iterated-Logarithm time-uniform factor `sqrt(1 + ln(1 + ln(asked)))` (Howard et al. 2021) so continuous per-turn graduation resists sequential peeking with zero arbitrary sample caps. Checked `learn_true_image` and `practice_centering` — left paused because `warp_pictures.py` and `PictureHead` still operate on raw float/uint8 arrays rather than `picture changes`.
 Archive: `archive/2026-12-09_research_and_four_fixes/`.
 Tests: `projects/behemoth_eye/eye/tests/test_four_way_rehearsal_delta_and_anytime_graduation.py` (4 passed, added to `CHECK_FIXES.bat`), `projects/behemoth_eye/eye/tests/test_relations.py` (passed), `projects/behemoth_eye/eye/tests/test_checkpoint_save_and_graduation_and_depth_changes.py` (passed), `warp2/work/side/tests/test_the_eye_is_taught_everything_a_model_does.py` (passed), `design/tests/test_no_new_faults.py` & `design/tests/test_andrews_design.py` (passed).
+
+## 2848. 2026-12-09 - GUI MATCHED TO LIVE PROGRAM, THINNED OUT, AND DATA PRESENTED AS GLANCEABLE CARDS (Antigravity)
+
+Why (Andrew 2026-12-09: "ok lets get the gui to match what i in the program and try to thin what it has out a bit and give the data in a better way"):
+1. Synced `warp2/app/parts/eye_learning_reads.py` with what is actually in the Eye now: added live readers for depth lessons (`picture changes`), nanny-model judging & anytime-valid graduated kinds (`eye_from_models.json`), speech (`speaking.json`), Eye actions (`answers.json`), derived snapshot weights + pending delta logs (`hierarchy.delta.jsonl`, `concept_web.delta.jsonl`), and paused steps (`training_focus.json`); automatically suppresses legacy `progress_web_tags.json` rows once `progress_changes.json` exists for the same modality. Added pure-Python `cards(state)` and `home_eye_summary(state)`.
+2. Upgraded `warp2/app/parts/eye_learning.py` from a flat monochrome text wall into a top row of 5 color-coded `StatCard`s (Through the door, Eye parts, Model judging, Speech, Change-form lessons) above the concise breakdown lines.
+3. Thinned `warp2/app/pages/eye_tree.py` by trimming the secondary hierarchy strip from 8 cards to 6 primary cards and tightening the tree's minimum height so the tree, picked group, and relations fit more comfortably on screen.
+4. Thinned `warp2/app/pages/home.py` vertically by putting `What it does` / `What it has` and `How it has moved` / `Latest actions` side-by-side in 2-column rows, and surfaced a live `The Eye` `StatCard` right in Home's top KPI strip (folding Set down into `ShareBar` and `Work open`).
+Archive: `archive/2026-12-09_gui_sync_and_thin/`.
+Tests: `warp2/app/tests/test_gui_matches_live_eye_and_thins_layout.py` (added to `CHECK_FIXES.bat`), `warp2/app/tests/test_the_eye_tab_says_what_the_eye_is_learning.py`, `warp2/app/tests/test_eye_tree.py`, `warp2/app/tests/test_app.py`, `design/tests/test_no_new_faults.py`, `design/tests/test_andrews_design.py` (all passed).

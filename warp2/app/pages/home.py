@@ -70,44 +70,42 @@ class HomePage(Page):
         self.sources.setTextColor("#64748B", "#94A3B8")
         self.body.addWidget(self.sources)
 
-        # Intention: THE NUMBERS FIRST, in one row, and the share of the work
-        # under them — the machine at a glance before anything else.
+        # Intention (BUILD_LOG 2848): THE NUMBERS FIRST in one compact row — work, KG, gate, models, and live Eye
+        # status — with set-down work carried in the ShareBar underneath.
         self.done = StatCard("Work done", colour=theme.GOOD)
         self.open = StatCard("Work open", colour=theme.ACCENT)
         self.sunk = StatCard("Set down", colour=theme.WARN)
         self.facts = StatCard("KG facts", colour="#A78BFA")
         self.gate = StatCard("Gate", colour=theme.GOOD)
         self.models = StatCard("Models", colour="#F472B6")
-        self.body.addLayout(row(self.done, self.open, self.sunk, self.facts, self.gate, self.models))
+        self.eye_card = StatCard("The Eye", "—", "not read yet", theme.ACCENT)
+        self.body.addLayout(row(self.done, self.open, self.facts, self.gate, self.models, self.eye_card))
         self.share = ShareBar()
         self.body.addWidget(self.share)
 
-        # Intention: THE OUTLINE (Andrew, 2026-09-25: "Then a home outline"),
-        # as tiles — what it does, each capability a tile coloured by how it
-        # last went (click to open its tab), and what it has, each a number.
+        # Intention (BUILD_LOG 2848): side-by-side layout thins Home vertically so capabilities, holdings,
+        # trend chart, and latest actions are scannable without long scrolling.
         self.outline_panel = Panel("What it does — click one to open it")
         self.tiles = TileGrid()
         self.outline_panel.add(self.tiles)
-        self.body.addWidget(self.outline_panel)
         self.held_panel = Panel("What it has")
         self.held = TileGrid()
         self.held_panel.add(self.held)
-        self.body.addWidget(self.held_panel)
+        self.body.addLayout(row(self.outline_panel, self.held_panel))
         self.open_cap = None
         self.open_page = None
         self._outlining = False
         self._outline_was = None
 
         self.chart_panel = Panel("How it has moved since this window opened")
-        self.chart = LiveChart(height=200)
+        self.chart = LiveChart(height=220)
         self.chart_panel.add(self.chart)
-        self.body.addWidget(self.chart_panel)
 
         self.recent_panel = Panel("Latest actions")
         self.recent = Table(["When", "Step", "On", "Outcome", "Seconds"], stretch=2)
-        self.recent.setMinimumHeight(300)
+        self.recent.setMinimumHeight(240)
         self.recent_panel.add(self.recent)
-        self.body.addWidget(self.recent_panel)
+        self.body.addLayout(row(self.chart_panel, self.recent_panel))
         feed.standing.connect(self.stand)
         # Intention (BUILD_LOG 1643c): shown again, Home draws the outline it last read at once
         # (warp2/app/lean/last_read.py); every capability's runs are read afresh behind it.
@@ -220,7 +218,8 @@ class HomePage(Page):
         from warp2.app.parts.tone import pct
         total = ledger.get("total")
         self.done.set(_count(ledger.get("done")), f"{pct(ledger.get('share_done'))} of {_count(total)} units")
-        self.open.set(_count(ledger.get("open")), "waiting or being worked on")
+        sunk_txt = f" · {_count(ledger.get('sunk'))} set down" if ledger.get("sunk") else ""
+        self.open.set(_count(ledger.get("open")), f"waiting or active{sunk_txt}")
         self.sunk.set(_count(ledger.get("sunk")), "set down after trying")
         self.share.set([(ledger.get("done") or 0, theme.GOOD), (ledger.get("open") or 0, theme.ACCENT),
                         (ledger.get("sunk") or 0, theme.WARN)])
@@ -233,6 +232,10 @@ class HomePage(Page):
         on = [m for m in models if m.get("enabled", True)]
         self.models.set(f"{len(on)}" if models else "—",
                         f"of {len(models)} enabled; {len(snap.get('workers') or [])} worker(s)" if models else "not read")
+        from warp2.app.parts.eye_learning_reads import home_eye_summary
+        eye_val, eye_cap, eye_tone = home_eye_summary(self.feed.state)
+        eye_colours = {"good": theme.GOOD, "warn": theme.WARN, "accent": theme.ACCENT, "quiet": theme.QUIET}
+        self.eye_card.set(eye_val, eye_cap, eye_colours.get(eye_tone, theme.ACCENT))
         for name, colour in (("done", theme.GOOD), ("open", theme.ACCENT), ("sunk", theme.WARN)):
             self.chart.show(name, *self.feed.history.of(name), colour=colour)
         # Intention: the latest actions only — a screen of them, the newest first.

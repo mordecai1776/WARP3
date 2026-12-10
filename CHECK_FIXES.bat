@@ -1042,7 +1042,8 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   projects/behemoth_eye/eye/tests/test_owed_birth_rows_and_practice_carry.py ^
   warp2/work/side/tests/test_the_ring_is_walked_from_both_sides.py ^
   projects/behemoth_eye/eye/tests/test_checkpoint_save_and_graduation_and_depth_changes.py ^
-  projects/behemoth_eye/eye/tests/test_four_way_rehearsal_delta_and_anytime_graduation.py
+  projects/behemoth_eye/eye/tests/test_four_way_rehearsal_delta_and_anytime_graduation.py ^
+  warp2/app/tests/test_gui_matches_live_eye_and_thins_layout.py
 
 
 

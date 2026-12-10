@@ -147,14 +147,16 @@ class EyeTreeView(Page):
         from warp2.app.parts.eye_learning import EyeLearning
         self.learning = EyeLearning(feed.state)
         self.body.addWidget(self.learning)
-        self.card_grid = TileGrid(tile_width=170)
-        self.card_grid.fill(list(self.cards.values()))
+        self.card_grid = TileGrid(tile_width=175)
+        # Intention (BUILD_LOG 2848): thin the hierarchy strip from 8 cards to 6 primary cards
+        # (opposite cuts and close-model counts stay in self.cards for compatibility).
+        self.card_grid.fill([self.cards[k] for k in ("groups", "cuts", "relations", "gap", "pairs", "spacing")])
         self.body.addWidget(self.card_grid)
         middle = QBoxLayout(QBoxLayout.Direction.LeftToRight)
         middle.setSpacing(16)
         tree_panel = Panel("The tree — click a group")
         self.tree = TreeView()
-        self.tree.setMinimumHeight(520)
+        self.tree.setMinimumHeight(440)
         self.tree.picked.connect(self._pick)
         tree_panel.add(self.tree)
         self.key_note = BodyLabel("blue: cut by kind   violet: cut by side   grey: not cut   "
