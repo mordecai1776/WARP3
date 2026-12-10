@@ -932,7 +932,7 @@ class Eye:
                         lname = name
                     else:
                         continue
-                    # Intention (BUILD_LOG 2834): a line is a place on a data side of the pair's own number of axes
+                    # Intention (BUILD_LOG 2843): a line is a place on a data side of the pair's own number of axes
                     # (a line learned on text is one place on a 2-axis side); on a piece of another number of axes
                     # (a 3-D volume) it names no place there, so it is not put on it - measured, it broke the 3-D
                     # lessons at the tag reading ("shapes (2,2) (3,)").

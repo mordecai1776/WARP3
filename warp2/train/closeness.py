@@ -38,7 +38,7 @@ RINGS = (
     # finished a lesson (two tries, both cut; one turn by hand).
     # (BUILD_LOG 2593) The sound and video lessons teach from web tags through the door now: lessons on the
     # dehydrated form, they stand with it. They were in no ring - behind every other learning step.
-    ("learn_the_dehydrated_form", "teach_eye_what_models_did", "learn_sounds", "learn_videos", "learn_pictures", "learn_image_feedback", "measure_picture_concepts", "feed_concept_datasets",
+    ("learn_the_dehydrated_form", "teach_eye_what_models_did", "learn_sounds", "learn_videos", "learn_pictures", "learn_volumes", "learn_image_feedback", "measure_picture_concepts", "feed_concept_datasets",
      "pull_pictures", "practice_centering", "triage_unknown_images", "make_asked_image"),
     ("train_eye", "train_pairs", "teach_eye_what_was_made", "try_eye_on_tasks", "practice_what_is_weakest",
      "train_eye_blender", "learn_depth"),

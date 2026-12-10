@@ -181,6 +181,7 @@ def fold_gaps(eye, busy: set = frozenset()) -> list:
     out = []
     for key, names in groups(words).items():
         def rank(n, key=key):
+            """Intention: order a fold group so the pair kept is a concept, the most fired, the group's own word, then the oldest."""
             p = pairs[n]
             return (p.kind == "concept", eye.stats.get(n, {}).get("fired", 0), n == key, -int(getattr(p, "born", 0)))
         names = sorted(names, key=rank, reverse=True)

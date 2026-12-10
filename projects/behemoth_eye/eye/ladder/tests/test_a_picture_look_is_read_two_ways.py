@@ -1,11 +1,17 @@
 # WARP3/projects/behemoth_eye/eye/ladder/tests/test_a_picture_look_is_read_two_ways.py
 #
-# Intention (BUILD_LOG 1373): a picture look's row carries both reads - the
-# flower and the square of the same place - and its adapter is made the width
-# of both; other looks are read once, as before; an adapter kept at the old
-# width is retired, not read with the wrong width. Fails on the old code
-# (no two_reads module; the adapter's width is one glimpse).
-
+# ============================================================================
+#  Pathway   : WARP3/projects/behemoth_eye/eye/ladder/tests/test_a_picture_look_is_read_two_ways.py
+#  Used by   : CHECK_FIXES.bat; the Eye's tests.
+#  Uses      : eye/adapters.py, eye/concept_cycle.py, ladder/glimpse.py, ladder/scale.py, ladder/two_reads.py, eye/space_pair.py; numpy.
+#  Description:
+#    Intention (BUILD_LOG 1373): a picture look's row carries both reads - the
+#    flower and the square of the same place - and its adapter is made the width
+#    of both; other looks are read once, as before; an adapter kept at the old
+#    width is retired, not read with the wrong width. Fails on the old code
+#    (no two_reads module; the adapter's width is one glimpse).
+#  User intention (Andrew, 2026-11-08 08:05; BUILD_LOG 1373): a picture look is read two ways and each read is taught on its own.
+# ============================================================================
 from __future__ import annotations
 
 import sys

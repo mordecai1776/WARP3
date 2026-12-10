@@ -55,6 +55,7 @@ class MasterCarry:
     """PopPair gate that learns which activated pairs help the master and should be carried to it."""
 
     def __init__(self, device: str = "") -> None:
+        """Intention: one carry/drop gate pair on the given device, with counts of how often carrying helped or hurt."""
         self.device = str(device)
         self.width = CARRY_WIDTH
         self.pair = PopPair("master:carry", [CARRY, DROP], VECTOR, self.device, width=self.width)
@@ -98,6 +99,7 @@ class MasterCarry:
         full_vec = names_vector(contribs, device=dev)
 
         def master_error(carried: torch.Tensor) -> float:
+            """Intention: the master's error when it is handed `carried` on top of the base, so carrying is judged by what it does for the master."""
             m_in = torch.cat([settled.reshape(-1), base_pooled.to(dev) + carried]).reshape(1, -1)
             with torch.no_grad():
                 pred = master_pair.read(m_in)[0].to(dev)

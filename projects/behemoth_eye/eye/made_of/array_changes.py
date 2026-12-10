@@ -4,7 +4,8 @@
 #  Pathway   : WARP3/projects/behemoth_eye/eye/made_of/array_changes.py
 #  Used by   : eye/heads/array_changes_reader.py (the Eye's door for a video and a 3-D volume as their changes);
 #              made_of/tests/test_any_array_is_kept_smaller_as_its_changes.py; state/diagnostics/kg45/video_sizes.py.
-#  Uses      : warp2/tags/dehydrated/ratio_set.py (kept, back - by rank, as text, pictures and sounds);
+#  Uses      : eye/made_of/runs.py (packed, unpacked - a long run of one value kept as one run, BUILD_LOG 2831);
+#              warp2/tags/dehydrated/ratio_set.py (kept, back - by rank, as text, pictures and sounds);
 #              eye/made_of/picture_changes.py (BytesSmaller); eye/made_of/size_check.py (NotSmallerThanRaw); numpy.
 #  Description:
 #    ANY WHOLE-NUMBER ARRAY KEPT SMALLER AS WHAT CHANGES, ALONG EVERY ONE OF ITS OWN AXES - a video (channels,
@@ -98,7 +99,7 @@ class ArrayForm:
     @classmethod
     def write(cls, array) -> bytes:
         """Intention: the form - read back here before it is given, so one that would not come back is never handed on."""
-        from warp2.tags.dehydrated.ratio_set import kept
+        from .runs import packed
         shaped = cls.shaped(array)
         width, axes = shaped.dtype.itemsize, shaped.ndim - 1
         wrap = 1 << (8 * width)
@@ -106,7 +107,7 @@ class ArrayForm:
         times = [AxisTimes.chosen(values[c], wrap) for c in range(shaped.shape[0])]
         changes = np.concatenate([AlongAxes.of(values[c], times[c], wrap).ravel() for c in range(shaped.shape[0])])
         head = HEAD.pack(axes, width, int(shaped.dtype.kind == "i")) + b"".join(SIZE.pack(n) for n in shaped.shape)
-        form = head + bytes(count for each in times for count in each) + kept(changes.tolist())
+        form = head + bytes(count for each in times for count in each) + packed(changes)
         if not np.array_equal(cls.read(form), shaped):
             raise ValueError("an array did not read back the same from its changes; it was not kept")
         return form
@@ -114,14 +115,14 @@ class ArrayForm:
     @staticmethod
     def parts(form: bytes) -> tuple:
         """Intention: (shape, width, signed, times a channel, the changes as unsigned numbers) from the form."""
-        from warp2.tags.dehydrated.ratio_set import back
+        from .runs import unpacked
         axes, width, signed = HEAD.unpack_from(form, 0)
         at = HEAD.size
         shape = tuple(SIZE.unpack_from(form, at + SIZE.size * k)[0] for k in range(axes + 1))
         at += SIZE.size * (axes + 1)
         flat = list(form[at:at + shape[0] * axes])
         times = [flat[c * axes:(c + 1) * axes] for c in range(shape[0])]
-        changes = np.asarray(back(form[at + shape[0] * axes:]), dtype=np.int64).reshape(shape)
+        changes = unpacked(form[at + shape[0] * axes:]).reshape(shape)
         return shape, width, signed, times, changes
 
     @classmethod

@@ -260,6 +260,7 @@ class TagLayer:
         """
         packed, readings = {}, [None] * len(looks)
         by_span: dict = {}
+        done, since, step = 0, 0, None
         for idx, look in enumerate(looks):
             if look.side not in packed:
                 mine = self._seen.get(look.side, ())
@@ -280,7 +281,17 @@ class TagLayer:
                 by_span.setdefault((look.side, tuple(look.span(shapes[look.side]))), []).append(idx)
             else:
                 readings[idx] = _reading(mine, centers, spans, look, shapes[look.side], grouped, overlap)
-        done = 0
+                # Intention (BUILD_LOG 2831): looks read one at a time (a side whose tags are all of different sizes,
+                # since 2026-11-06) report their progress too, at the same allowance as a batch, so the paced capture
+                # and the out-of-time stop still reach a long one-at-a-time read.
+                done += 1
+                if pace_callback is not None:
+                    if step is None:
+                        step = _looks_at_once(len(grouped[0]), len(mine), centers.shape[1] if centers.ndim == 2 else 1)
+                    since += 1
+                    if since >= step and done < len(looks):
+                        pace_callback(done, len(looks))
+                        since, step = 0, None
         for (side, span), members in by_span.items():
             mine, centers, spans, grouped, overlap = packed[side]
             # Intention (Codex245): the allowance can change as memory moves; advance by exactly what was read.

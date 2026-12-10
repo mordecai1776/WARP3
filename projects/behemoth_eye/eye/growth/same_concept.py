@@ -213,6 +213,7 @@ def link_same_concept(eye, a: str, b: str) -> dict:
         target = mix_a * answers(pa.pair, inputs) + mix_b * answers(pb.pair, inputs)
         for p in (pa, pb):
             def apart(pair=p.pair) -> float:
+                """Intention: how far this pair's answers sit from the shared target (cross-entropy); training stops when it no longer falls."""
                 return float(-(target * answers(pair, inputs).clamp(min=1e-12).log()).sum(dim=1).mean())
             before = apart()
             while True:

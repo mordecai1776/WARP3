@@ -1,3 +1,16 @@
+# WARP3/projects/behemoth_eye/eye/tests/test_four_way_rehearsal_delta_and_anytime_graduation.py
+#
+# ============================================================================
+#  Pathway   : WARP3/projects/behemoth_eye/eye/tests/test_four_way_rehearsal_delta_and_anytime_graduation.py
+#  Used by   : pytest; WARP3/CHECK_FIXES.bat.
+#  Uses      : eye four_way, learn_to_say, hierarchy delta save, warp2/work/side/eye_from_models.py (BUILD_LOG 2847).
+#  Description:
+#    Checks joint-support correlation in four_way, watched rehearsal in
+#    learn_to_say, paced hierarchy delta save, and anytime-valid graduation.
+#  User intention (Andrew, project standard): "Each file will also have a
+#    header that will have all files that are using said file and what files
+#    it uses."
+# ============================================================================
 """Tests for Build 2847: joint-support shrinkage correlation in four_way.py, watched rehearsal anchors in
 learn_to_say, paced hierarchy save + delta log compaction, and anytime-valid LIL graduation bounds."""
 from __future__ import annotations

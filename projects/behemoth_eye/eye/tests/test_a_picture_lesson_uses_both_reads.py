@@ -1,17 +1,23 @@
 # WARP3/projects/behemoth_eye/eye/tests/test_a_picture_lesson_uses_both_reads.py
 #
-# Intention (Andrew, 2026-11-08 08:05; BUILD_LOG 1374): a picture lesson is
-# taught so both reads are used - the picture shown turned, resized and shifted;
-# each read's adapter taught on its own; the copies taught to land where the
-# picture does - and each measure stays on only while the held-back examples
-# say it helps. Fails on the old code (no picture_measures; one adapter for
-# both reads). BUILD_LOG 1375 adds: the colours swapped as a sixth change; the
-# other classes left at nought (neutral) or placed by how alike they read
-# (graded), each a measure; and a measure is judged class by class, so one
-# that helps on average but hurts a class is dropped. BUILD_LOG 1376 adds: every
-# part (not only pictures) is taught by own / neutral / graded / balance, and
-# balance makes every class weigh the same in the fit.
-
+# ============================================================================
+#  Pathway   : WARP3/projects/behemoth_eye/eye/tests/test_a_picture_lesson_uses_both_reads.py
+#  Used by   : CHECK_FIXES.bat; the Eye's tests.
+#  Uses      : eye/picture_measures.py, eye/concept_cycle.py, ladder/glimpse.py, ladder/scale.py, pairs/fronts.py; numpy, torch.
+#  Description:
+#    Intention (Andrew, 2026-11-08 08:05; BUILD_LOG 1374): a picture lesson is
+#    taught so both reads are used - the picture shown turned, resized and shifted;
+#    each read's adapter taught on its own; the copies taught to land where the
+#    picture does - and each measure stays on only while the held-back examples
+#    say it helps. Fails on the old code (no picture_measures; one adapter for
+#    both reads). BUILD_LOG 1375 adds: the colours swapped as a sixth change; the
+#    other classes left at nought (neutral) or placed by how alike they read
+#    (graded), each a measure; and a measure is judged class by class, so one
+#    that helps on average but hurts a class is dropped. BUILD_LOG 1376 adds: every
+#    part (not only pictures) is taught by own / neutral / graded / balance, and
+#    balance makes every class weigh the same in the fit.
+#  User intention (Andrew, 2026-11-08 08:05; BUILD_LOG 1374-1376): a picture look is read two ways and each read is taught on its own.
+# ============================================================================
 from __future__ import annotations
 
 import sys
@@ -115,7 +121,8 @@ class _Warp:
     def __init__(self, eye):
         self.eye, self.parts, self.pending = eye, {"pics": {}}, {"pics": []}
 
-    def piece(self, array, modality):
+    def piece(self, array, modality, not_dehydrated=False):
+        # Changed by BUILD_LOG 2828: the real WarpEye.piece takes not_dehydrated (BUILD_LOG 2512); the stand-in too.
         return self.eye.heads.take(modality, np.asarray(array), Metadata(modality))
 
     def keep(self, part, array, modality, label, weight=1.0, rows=None):

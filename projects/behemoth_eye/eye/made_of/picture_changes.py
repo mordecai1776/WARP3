@@ -6,7 +6,8 @@
 #              eye/heads/picture_changes_reader.py (ChangeMap - what the Eye is given of a picture).
 #              Next: the picture lessons (warp2/work/side/media_lessons.py), once a learning test shows the Eye
 #              improves on this form (Andrew 2026-12-06 16:24: "a steady line of improvement. That is our goal post").
-#  Uses      : warp2/tags/dehydrated/ratio_set.py (kept, back - numbers kept by their rank, most used shortest, the
+#  Uses      : eye/made_of/runs.py (packed, unpacked - a long run of one value kept as one run, BUILD_LOG 2831);
+#              warp2/tags/dehydrated/ratio_set.py (kept, back - numbers kept by their rank, most used shortest, the
 #              same coding the text's dehydrated form uses); eye/made_of/size_check.py (NotSmallerThanRaw - the one
 #              refusal every form gives when it is not smaller, BUILD_LOG 2755); numpy.
 #  Description:
@@ -98,10 +99,10 @@ class PictureForm:
     def write(cls, picture) -> bytes:
         """Intention: the form - read back here before it is given, so a form that would not come back is never
         handed on."""
-        from warp2.tags.dehydrated.ratio_set import kept
+        from .runs import packed
         shaped = cls.shaped(picture)
         rows, cols, channels = shaped.shape
-        form = HEAD.pack(rows, cols, channels) + kept(Changes.of(shaped).ravel().tolist())
+        form = HEAD.pack(rows, cols, channels) + packed(Changes.of(shaped))
         if not np.array_equal(cls.read(form), shaped):
             raise ValueError("a picture did not read back the same from its changes; it was not kept")
         return form
@@ -109,9 +110,9 @@ class PictureForm:
     @staticmethod
     def read(form: bytes) -> np.ndarray:
         """Intention: the picture, exactly, from its form alone."""
-        from warp2.tags.dehydrated.ratio_set import back
+        from .runs import unpacked
         rows, cols, channels = HEAD.unpack_from(form, 0)
-        joined = np.asarray(back(form[HEAD.size:]), dtype=np.int64).reshape(rows, cols)
+        joined = unpacked(form[HEAD.size:]).reshape(rows, cols)
         return Changes.back(joined, channels)
 
 
@@ -133,13 +134,13 @@ class ChangeMap:
     @staticmethod
     def of(form: bytes) -> np.ndarray:
         """Intention: (channels, rows, columns) of int8 changes from the form - after the size check."""
-        from warp2.tags.dehydrated.ratio_set import back
+        from .runs import unpacked
         from .size_check import NotSmallerThanRaw
         rows, cols, channels = HEAD.unpack_from(form, 0)
         check = BytesSmaller.of(rows * cols * channels, len(form))
         if not check["smaller"]:
             raise NotSmallerThanRaw(f"a picture form of {check['share']} of its raw bytes is not a dehydrated form")
-        joined = np.asarray(back(form[HEAD.size:]), dtype=np.int64).reshape(rows, cols)
+        joined = unpacked(form[HEAD.size:]).reshape(rows, cols)
         planes = [((joined >> (8 * (channels - 1 - c))) & 255).astype(np.uint8).view(np.int8) for c in range(channels)]
         return np.stack(planes, axis=0)
 

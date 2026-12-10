@@ -5,7 +5,7 @@
 #  Used by   : lab/stacked_run.py; tests/test_a_raw_concept_reads_its_modality_concepts.py.
 #  Uses      : lab/modalities.py (MODALITIES, POOL, in_turn, road), lab/cost.py (weights_in_use); the Eye's own
 #              heads and looks (behemoth_eye/eye/concept_cycle.py sides_of, first_looks, line_of; ladder/looks.py children - rung
-#              by rung, BUILD_LOG 2834), its pair
+#              by rung, BUILD_LOG 2843), its pair
 #              (behemoth_eye/pairs/pop_pair.py); torch, numpy.
 #  Description:
 #    A CONCEPT AS A CONCEPT IN EACH MODALITY, AND ONE RAW CONCEPT ABOVE THEM. The same thing is met in several
@@ -44,7 +44,7 @@ NAMES = tuple(MODALITIES)
 def rungs_of(sides: dict) -> list:
     """The looks rung by rung, from the first looks down to the rung whose looks see every point.
 
-    Intention (BUILD_LOG 2834, closes 2832.4): a first look reads a whole channel through the retina, so a sound
+    Intention (BUILD_LOG 2843, closes 2832.4): a first look reads a whole channel through the retina, so a sound
     of more samples than the retina's points is seen coarser than it is (pitch 0.70 in the lab). The Eye's cascade
     looks closer by halving; here every look whose step is still wider than one point is halved, rung by rung, and
     the looking stops where each look sees every point it covers. Nothing is set: the data's size and the retina
@@ -63,9 +63,9 @@ def rungs_of(sides: dict) -> list:
 
 def own_row(modality: str, data) -> torch.Tensor:
     """Intention: what one modality's own head sees of a piece - the rows its looks give that modality's adapters,
-    rung by rung down to where every point is seen (rungs_of): each rung's rows averaged a side at a time (a side's
-    rows are one width; sides of a piece can differ, as each has its own adapter), the rungs and sides joined in
-    order - and nothing from the shared space."""
+    rung by rung down to where every point is seen (rungs_of): each rung's rows a side at a time, as their mean and
+    their spread from look to look (a side's rows are one width; sides of a piece can differ, as each has its own
+    adapter), the rungs and sides joined in order - and nothing from the shared space."""
     from behemoth_eye.eye.concept_cycle import line_of, sides_of
     from behemoth_eye.eye.heads.metadata import Metadata
     taken = road().heads.take(modality, np.asarray(data), Metadata(modality))
@@ -75,7 +75,12 @@ def own_row(modality: str, data) -> torch.Tensor:
         by_side = {}
         for look in looks:
             by_side.setdefault(look.side, []).append(line_of(sides[look.side], look))
-        parts += [np.mean(np.stack(by_side[name]), axis=0) for name in sorted(by_side)]
+        for name in sorted(by_side):
+            rows = np.stack(by_side[name])
+            # Intention (BUILD_LOG 2843): the rung's rows averaged AND how much they differ from look to look - a
+            # wave's pitch is in how its looks differ (each look holds a different part of a cycle), which an
+            # average of them cancels; measured, the average alone read pitch from a sound at 0.73.
+            parts += [rows.mean(axis=0), rows.std(axis=0)]
     return torch.as_tensor(np.concatenate(parts), dtype=torch.float32)
 
 

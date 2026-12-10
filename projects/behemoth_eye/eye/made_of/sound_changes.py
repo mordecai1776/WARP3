@@ -5,7 +5,9 @@
 #  Used by   : projects/behemoth_eye/eye/made_of/tests/test_a_sound_is_kept_smaller_as_its_changes.py;
 #              state/diagnostics/kg42/sound_sizes.py (measured on the warp's own clips).
 #              eye/heads/sound_changes_reader.py (SoundChangeMap - what the Eye is given of a sound).
-#  Uses      : warp2/tags/dehydrated/ratio_set.py (kept, back - numbers kept by their rank, most used shortest, the
+#  Uses      : (BUILD_LOG 2843: a channel that repeats is set against itself one period back - Lag);
+#              eye/made_of/runs.py (packed, unpacked - a long run of one value kept as one run, BUILD_LOG 2831);
+#              warp2/tags/dehydrated/ratio_set.py (kept, back - numbers kept by their rank, most used shortest, the
 #              coding the text's and the picture's forms use); eye/made_of/picture_changes.py (BytesSmaller);
 #              eye/made_of/size_check.py (NotSmallerThanRaw); numpy, struct.
 #  Description:
@@ -89,6 +91,94 @@ class Times:
             times, best = times + 1, again
 
 
+# Intention (BUILD_LOG 2843): one number a channel after its times - how far back each sample is set against first
+# (1: the sample before; a whole period for a sound that repeats exactly).
+LAG = struct.Struct("<I")
+
+
+class Lag:
+    """Intention: a channel set against itself one period back - a tone that repeats exactly becomes noughts after its
+    first period - and back. The period is the channel's own: the strongest repeat its autocorrelation shows, tried
+    at every whole number of periods."""
+
+    @staticmethod
+    def of(values: np.ndarray, lag: int, wrap: int) -> np.ndarray:
+        """Intention: each sample less the one `lag` before it (the first `lag` counted from nought), wrapping."""
+        if int(lag) <= 1:
+            return values
+        out = values.copy()
+        out[int(lag):] = (values[int(lag):] - values[:-int(lag)]) % wrap
+        return out
+
+    @staticmethod
+    def back(changes: np.ndarray, lag: int, wrap: int) -> np.ndarray:
+        """Intention: the samples again - each period added onto the one before it."""
+        if int(lag) <= 1:
+            return changes
+        lag, count = int(lag), changes.size
+        rows = -(-count // lag)
+        padded = np.zeros(rows * lag, dtype=np.int64)
+        padded[:count] = changes
+        return (np.cumsum(padded.reshape(rows, lag), axis=0) % wrap).reshape(-1)[:count]
+
+    @staticmethod
+    def period(values: np.ndarray, wrap: int) -> float:
+        """Intention: the channel's strongest repeat past one sample, to a fraction of a sample (its autocorrelation's
+        highest peak, read between the samples either side of it); 0 when it has none."""
+        half = wrap // 2
+        signed = np.where(values >= half, values - wrap, values).astype(np.float64)
+        signed = signed - signed.mean()
+        count = signed.size
+        if count < 3 or not signed.any():
+            return 0.0
+        size = 1 << int(np.ceil(np.log2(2 * count)))
+        spectrum = np.fft.rfft(signed, size)
+        auto = np.fft.irfft(spectrum * np.conj(spectrum), size)[:count]
+        rising = np.flatnonzero(np.diff(auto) > 0)
+        if not rising.size or int(rising[0]) >= count // 2:
+            return 0.0
+        start = int(rising[0])            # where the correlation turns up again, past the start's own peak
+        peak = int(start + np.argmax(auto[start:count // 2 + 1]))
+        if 0 < peak < count - 1:
+            left, mid, right = auto[peak - 1], auto[peak], auto[peak + 1]
+            bend = left - 2 * mid + right
+            return peak + (0.5 * (left - right) / bend if bend else 0.0)
+        return float(peak)
+
+    @staticmethod
+    def candidates(values: np.ndarray, wrap: int) -> list:
+        """Intention: the whole numbers of samples that come nearer a whole number of periods than any shorter one
+        did, up to half the channel - a tone whose period is not a whole number of samples repeats exactly only after
+        several periods, and only these few lags can be the nearest (each is a new best, as a continued fraction's
+        steps are)."""
+        period = Lag.period(values, wrap)
+        if period <= 1.0:
+            return []
+        out, nearest = [], np.inf
+        for m in range(1, int(values.size // 2 // period) + 1):
+            lag = int(round(m * period))
+            off = abs(m * period - lag)
+            if off < nearest and lag > 1:
+                out.append(lag)
+                nearest = off
+        return out
+
+    @staticmethod
+    def chosen(values: np.ndarray, wrap: int) -> tuple:
+        """Intention: (lag, times) for the channel - of the whole-period lags, the one leaving the smallest changes, kept
+        only when that is smaller than setting each sample against the one before."""
+        size = lambda changes: float(np.abs(np.where(changes >= wrap // 2, changes - wrap, changes)).mean())
+        near = Times.chosen(values, wrap)
+        best = (1, near, size(Taken.of(values, near, wrap)))
+        for lag in Lag.candidates(values, wrap):
+            far = Lag.of(values, lag, wrap)
+            times = Times.chosen(far, wrap)
+            tried = size(Taken.of(far, times, wrap))
+            if tried < best[2]:
+                best = (lag, times, tried)
+        return best[0], best[1]
+
+
 class SoundForm:
     """Intention: a sound written as its head and its changes kept by rank, and read back from that alone."""
 
@@ -96,15 +186,17 @@ class SoundForm:
     def write(cls, sound) -> bytes:
         """Intention: the form - read back here before it is given, so a form that would not come back is never
         handed on."""
-        from warp2.tags.dehydrated.ratio_set import kept
+        from .runs import packed
         shaped = Whole.shaped(sound)
         channels, samples = shaped.shape
         width = shaped.dtype.itemsize
         wrap = 1 << (8 * width)
         values = Whole.unsigned(shaped)
-        times = [Times.chosen(values[c], wrap) for c in range(channels)]
-        changes = np.concatenate([Taken.of(values[c], times[c], wrap) for c in range(channels)])
-        form = HEAD.pack(channels, samples, width, int(shaped.dtype.kind == "i")) + bytes(times) + kept(changes.tolist())
+        ways = [Lag.chosen(values[c], wrap) for c in range(channels)]
+        lags, times = [w[0] for w in ways], [w[1] for w in ways]
+        changes = np.concatenate([Taken.of(Lag.of(values[c], lags[c], wrap), times[c], wrap) for c in range(channels)])
+        form = (HEAD.pack(channels, samples, width, int(shaped.dtype.kind == "i")) + bytes(times)
+                + b"".join(LAG.pack(lag) for lag in lags) + packed(changes))
         if not np.array_equal(cls.read(form), shaped):
             raise ValueError("a sound did not read back the same from its changes; it was not kept")
         return form
@@ -112,12 +204,9 @@ class SoundForm:
     @staticmethod
     def read(form: bytes) -> np.ndarray:
         """Intention: the sound, exactly, from its form alone."""
-        from warp2.tags.dehydrated.ratio_set import back
-        channels, samples, width, signed = HEAD.unpack_from(form, 0)
-        times = list(form[HEAD.size:HEAD.size + channels])
+        channels, samples, width, signed, times, lags, changes = parts(form)
         wrap = 1 << (8 * width)
-        changes = np.asarray(back(form[HEAD.size + channels:]), dtype=np.int64).reshape(channels, samples)
-        rows = np.stack([Taken.back(changes[c], times[c], wrap) for c in range(channels)])
+        rows = np.stack([Lag.back(Taken.back(changes[c], times[c], wrap), lags[c], wrap) for c in range(channels)])
         unsigned = rows.astype(np.dtype(f"u{width}"))
         return unsigned.view(np.dtype(f"{'i' if signed else 'u'}{width}"))
 
@@ -130,17 +219,15 @@ class SoundChangeMap:
     @staticmethod
     def of(form: bytes) -> tuple:
         """Intention: ((channels, samples) of changes, {"times": [...], "signed": 0 or 1}) after the size check."""
-        from warp2.tags.dehydrated.ratio_set import back
         from .picture_changes import BytesSmaller
         from .size_check import NotSmallerThanRaw
         channels, samples, width, signed = HEAD.unpack_from(form, 0)
         check = BytesSmaller.of(channels * samples * width, len(form))
         if not check["smaller"]:
             raise NotSmallerThanRaw(f"a sound form of {check['share']} of its raw bytes is not a dehydrated form")
-        times = list(form[HEAD.size:HEAD.size + channels])
-        changes = np.asarray(back(form[HEAD.size + channels:]), dtype=np.int64).reshape(channels, samples)
+        channels, samples, width, signed, times, lags, changes = parts(form)
         signed_changes = changes.astype(np.dtype(f"u{width}")).view(np.dtype(f"i{width}"))
-        return signed_changes, {"times": times, "signed": int(signed)}
+        return signed_changes, {"times": times, "lags": lags, "signed": int(signed)}
 
     @staticmethod
     def sound(changes: np.ndarray, kept: dict) -> np.ndarray:
@@ -148,8 +235,22 @@ class SoundChangeMap:
         width = changes.dtype.itemsize
         wrap = 1 << (8 * width)
         unsigned = changes.view(np.dtype(f"u{width}")).astype(np.int64)
-        rows = np.stack([Taken.back(unsigned[c], kept["times"][c], wrap) for c in range(changes.shape[0])])
+        lags = kept.get("lags") or [1] * changes.shape[0]
+        rows = np.stack([Lag.back(Taken.back(unsigned[c], kept["times"][c], wrap), lags[c], wrap)
+                         for c in range(changes.shape[0])])
         return rows.astype(np.dtype(f"u{width}")).view(np.dtype(f"{'i' if kept['signed'] else 'u'}{width}"))
+
+
+def parts(form: bytes) -> tuple:
+    """Intention: a form's head read - channels, samples, bytes a sample, signed, each channel's times and lag - and
+    its changes, (channels, samples)."""
+    from .runs import unpacked
+    channels, samples, width, signed = HEAD.unpack_from(form, 0)
+    times = list(form[HEAD.size:HEAD.size + channels])
+    at = HEAD.size + channels
+    lags = [LAG.unpack_from(form, at + LAG.size * c)[0] for c in range(channels)]
+    changes = unpacked(form[at + LAG.size * channels:]).reshape(channels, samples)
+    return channels, samples, width, signed, times, lags, changes
 
 
 def dehydrated(sound) -> bytes:

@@ -131,10 +131,17 @@ class LateStacks:
         self.every = max(0.05, float(every))
         self._stop = threading.Event()
         self._thread = None
+        # Intention (BUILD_LOG 2843): the longest this thread has actually waited between wakes. On a machine that is
+        # busy the thread can be kept from running for longer than its period without the child being frozen -
+        # measured 2026-12-09, a busy child under a loaded machine was walked by the dead man at two periods.
+        self.longest = self.every
+        self._woke = None
 
     def start(self) -> "LateStacks":
-        """Intention: arm the dead man first, then start the reading thread; returns itself."""
-        self._arm()
+        """Intention: start the reading thread; returns itself. The dead man is armed by the thread at its first wake
+        (BUILD_LOG 2843): armed here, before the thread had ever run, a machine too busy to start it within two
+        periods had the dead man walk a child that was only waiting for a processor (measured 2026-12-09: "Timeout
+        (0:00:01)!" in a busy child's dump, every run while the lab ran beside it)."""
         self._thread = threading.Thread(target=self._run, name="late-stacks", daemon=True)
         self._thread.start()
         return self
@@ -148,13 +155,23 @@ class LateStacks:
             noted("warp2/record/supervisor.py:LateStacks.stop", exc)
 
     def _arm(self) -> None:
-        """Intention: (re)start the dead man's count from now — two periods without this thread running."""
-        faulthandler.dump_traceback_later(self.every * 2.0, repeat=False, file=self.handle)
+        """Intention: (re)start the dead man's count from now - twice the longest this thread has really had to wait
+        between wakes (at least two periods), so a machine too busy to run it on time is not read as a frozen child."""
+        faulthandler.dump_traceback_later(self.longest * 2.0, repeat=False, file=self.handle)
+
+    def _noted_wake(self) -> None:
+        """Intention: how long since the last wake, kept when it is the longest yet."""
+        now = time.monotonic()
+        if self._woke is not None:
+            self.longest = max(self.longest, now - self._woke)
+        self._woke = now
 
     def _run(self) -> None:
         """Intention: every period, re-arm the dead man and write every thread's stack, read under the lock."""
+        self._woke = time.monotonic()
         while not self._stop.wait(self.every):
             try:
+                self._noted_wake()
                 self._arm()
                 self._write()
             except Exception as exc:  # Intention: a stack that cannot be written is said, never fatal.

@@ -165,12 +165,11 @@ def run_watched(command, seconds: float, stop: Stop | None = None,
     # cooperative flag", and until this line the only thing that could end a
     # child was the loop below noticing the flag itself. It is also what the
     # cockpit's worker list reads, which is why that list is always empty.
-    board = _board()
-    if board is not None:
-        try:
-            board.register(_role(command), proc.pid)
-        except Exception:
-            board = None
+    # Intention (BUILD_LOG 2843): REGISTERED BESIDE THE WATCH, NOT BEFORE IT. Measured 2026-12-09 on Andrew's machine:
+    # register took 3.77 s (it asks Windows when the process started), and the watch below only began after it - so
+    # a child quiet for 2.5 s was never seen to be quiet, and a silence bound shorter than the register's own time
+    # could never fire. The register runs on its own thread; the watch starts the moment the child does.
+    registering = Registering(_board(), _role(command), proc.pid)
     interval = min(0.5, max(float(MIN_INTERVAL), float(seconds) / 200.0))
     # Intention: WHEN IT LAST SAID ANYTHING, measured from the file the child
     # writes into rather than from a pipe nobody is draining. `fstat` on the
@@ -199,9 +198,36 @@ def run_watched(command, seconds: float, stop: Stop | None = None,
     finally:
         if fenced is not None:
             fenced.close()
+        registering.done()
+
+
+class Registering:
+    """A child put on the process register on a thread of its own, and taken off when it has ended."""
+
+    def __init__(self, board, role: str, pid: int) -> None:
+        """Intention: the register (None when it cannot be reached), started at once on its own thread."""
+        import threading
+        self.board, self.pid, self.ok = board, int(pid), False
+        self.thread = None
         if board is not None:
+            self.thread = threading.Thread(target=self._register, args=(str(role),), daemon=True)
+            self.thread.start()
+
+    def _register(self, role: str) -> None:
+        """Intention: the child registered; a register that will not take it leaves the run unregistered, as before."""
+        try:
+            self.board.register(role, self.pid)
+            self.ok = True
+        except Exception as exc:  # fault: ok a bookkeeper must never be the thing that stops a child (see _board)
+            noted("warp2/record/children.py:Registering", exc)
+
+    def done(self) -> None:
+        """Intention: the registering finished, then the child taken off the register if it was put on it."""
+        if self.thread is not None:
+            self.thread.join()
+        if self.ok:
             try:
-                board.unregister(proc.pid)
+                self.board.unregister(self.pid)
             except Exception as exc:
                 noted("warp2/record/children.py:run_watched", exc)
 

@@ -10,6 +10,8 @@
 #              warp2/record/kept_file.py (read_kept, write_kept),
 #              warp2/work/side/asked_child.py (put_down_picture_work), warp2/work/side/true_image_lessons.py
 #              (UNTRAINED_TURN_SECONDS), warp2/work/side/pace.py (Pace - what ClipTime is),
+#              warp2/work/side/set_aside.py (SetAside - adapters set aside this turn, BUILD_LOG 2843);
+#              warp2/work/side/change_form.py (AsChanges - a clip as its exact change form, BUILD_LOG 2829);
 #              warp2/tags/media/clips.py (is_small, keep_clip - clips kept in the
 #              dehydrated media form, BUILD_LOG 2209); warp2/work/side/web_tag_form.py (AsWebTags - a clip as
 #              windows of web-tag entries, BUILD_LOG 2587); (stdlib) time, pathlib.
@@ -34,6 +36,8 @@
 #    AS WEB TAGS (BUILD_LOG 2587): the sound lessons no longer give the Eye an array. A clip is written against
 #    the arrays' web-tag book kept beside the Eye and taught, through the door, as windows of web-tag entries
 #    spread evenly over the clip; a held clip is read the same way and its windows' answers added into one.
+#    AS CHANGE FORMS (BUILD_LOG 2829): the turns now give every clip as its exact change form - a sound, a picture,
+#    a video - through the door, each into its own "... as changes" part (change_form.py).
 #  User intention (Andrew, 2026-11-23 10:57, "suere" - to: a sound step feeding real audio to the Eye, a video
 #    reader, and a step that teaches from it). (2026-12-03 16:45): "IT NEEDS TO RUN IN A DEHYDRATED FOR AND TAKE
 #    IN AND GIVE DEHYDRATED FORMS TO INCLUDE WEB TAGS". (2026-12-05 13:18-13:42): "EVERY PART THAT TRAINS THE EYE
@@ -126,12 +130,14 @@ class ClipReading:
 class MediaLessons:
     """One turn of lessons from one source of clips into one part of the Eye."""
 
-    def __init__(self, state, clips, part: str, modality: str, progress_name: str, as_web_tags: bool = False) -> None:
+    def __init__(self, state, clips, part: str, modality: str, progress_name: str, as_web_tags: bool = False,
+                 as_changes: bool = False) -> None:
         """Intention: the state folder, the clips, the Eye part taught, the head that reads them, and the kept
         progress file's place. With `as_web_tags` (BUILD_LOG 2587) a clip is never given to the Eye as an array:
-        it is written against the arrays' web-tag book and taught as windows of web-tag entries through the door."""
+        it is written against the arrays' web-tag book and taught as windows of web-tag entries through the door.
+        With `as_changes` (BUILD_LOG 2829) a clip is given as its exact change form through the door."""
         self.state, self.clips, self.part, self.modality = Path(state), clips, str(part), str(modality)
-        self.as_web_tags = bool(as_web_tags)
+        self.as_web_tags, self.as_changes = bool(as_web_tags), bool(as_changes)
         self.progress_file = Path(clips.home) / progress_name
 
     def _progress(self) -> dict:
@@ -143,6 +149,12 @@ class MediaLessons:
         """Intention: what the Eye is given for one clip - windows of web-tag entries when the lessons are taught as
         web tags, else the clip's array with its head named (the form being set aside)."""
         return form.lessons(data) if form is not None else [(data, self.modality)]
+
+    def _form_said(self) -> str:
+        """Intention: how the turn's clips were given to the Eye, in words for its receipt."""
+        if self.as_changes:
+            return "change forms through the door"
+        return "web tags through the door" if self.as_web_tags else "arrays"
 
     def body(self, book=None) -> dict:
         """Intention: clips taught while the turn has time for one more (at least one), one held clip read, the
@@ -170,9 +182,20 @@ class MediaLessons:
             from projects.behemoth_eye.eye.warp_eye import EyeBook
             book = EyeBook(self.state)
         progress = self._progress()
-        reading = ClipReading(book.warp.eye.heads.readers[self.modality], progress)
+        # Intention (BUILD_LOG 2843, closes 2832.11): which adapters this turn set aside goes on its receipt.
+        from warp2.work.side.set_aside import SetAside
+        aside = SetAside(book)
+        # Intention (BUILD_LOG 2843): clips that read themselves (the 3-D volumes, drawn into files) say how; every
+        # other source is read through the Eye's own head and kept in the small form.
+        reading = (self.clips.reading(progress) if hasattr(self.clips, "reading")
+                   else ClipReading(book.warp.eye.heads.readers[self.modality], progress))
         form = None
-        if self.as_web_tags:
+        if self.as_changes:
+            # Intention (BUILD_LOG 2829; Andrew 2026-12-08 23:46: "WE ARE GOING FOR EXACTLY RECREATION TO GO TO THE
+            # EYE"): the clip as its exact change form, read back to its exact changes by the Eye's own head.
+            from warp2.work.side.change_form import AsChanges
+            form = AsChanges(self.modality)
+        elif self.as_web_tags:
             from warp2.work.side.web_tag_form import AsWebTags
             form = AsWebTags(self.state)
         timing, held = ClipTime(progress, "seconds_per_clip"), HeldApart(progress)
@@ -235,9 +258,9 @@ class MediaLessons:
         write_kept(self.progress_file, progress)
         web_tags = form.keep() if form is not None else None
         return {"taught": len(taught), "clips": taught, "taught_in_all": progress["taught"], "held_checked": checked,
-                "form": "web tags through the door" if form is not None else "arrays", "web_tags": web_tags,
+                "form": self._form_said(), "web_tags": web_tags,
                 "looked": looked, "made_this_turn": sum(x["made"] for x in looked), "grew": grew,
-                "held_checked_this_turn": len(checked_now),
+                "held_checked_this_turn": len(checked_now), "adapters_set_aside": aside.this_turn(),
                 "held_right": held.share(), "held_read": len(held.answers), "classes": len(classes),
                 "seconds_per_clip": round(float(progress["seconds_per_clip"]["mean"]), 1),
                 "seconds_warming": round(float(progress["seconds_per_clip_warming"]["mean"]), 1),
@@ -270,8 +293,36 @@ class MediaInChild:
 
 
 def lessons_of(kind: str, state) -> MediaLessons:
-    """Intention: the lessons for a kind of media - "sound" (ESC-50, the "sounds: esc50 as web tags" part) or "video"
-    (Kinetics-mini, the "videos: kinetics_mini as web tags" part)."""
+    """Intention: the lessons for a kind of media - "sound" (ESC-50), "picture" (the curated pictures) or "video"
+    (Kinetics-mini) or "volume" (the study's 3-D figures, warp2/ask/volume_clips.py), each as its own "... as changes" part.
+
+    Intention (BUILD_LOG 2829; Andrew 2026-12-08: "We need to set dehydration as a universal input, because if we
+    get it correct, that's what it will be"): every clip goes in as its exact change form - the Eye can put the
+    clip back from what it was given. The "... as web tags" parts are left as they are and not taught any more, as
+    the array parts were left when web tags came (2587); the web-tag lessons stay in lessons_by_web_tags.
+    """
+    from warp2.ask.media_clips import SoundClips, VideoClips
+    if kind == "sound":
+        return MediaLessons(state, SoundClips(state), "sounds: esc50 as changes", "sound samples",
+                            "progress_changes.json", as_changes=True)
+    if kind == "picture":
+        from warp2.ask.picture_clips import PictureClips
+        return MediaLessons(state, PictureClips(state), "pictures: curated as changes", "picture",
+                            "progress_changes.json", as_changes=True)
+    if kind == "video":
+        return MediaLessons(state, VideoClips(state), "videos: kinetics_mini as changes", "video",
+                            "progress_changes.json", as_changes=True)
+    if kind == "volume":
+        # Intention (BUILD_LOG 2843, closes 2832.9): the study's 3-D figures as volumes, through the 3-D door.
+        from warp2.ask.volume_clips import VolumeClips
+        return MediaLessons(state, VolumeClips(state), "volumes: solids as changes", "volume",
+                            "progress_changes.json", as_changes=True)
+    raise ValueError(f"no lessons for {kind!r}")
+
+
+def lessons_by_web_tags(kind: str, state) -> MediaLessons:
+    """Intention: the earlier lessons, as web tags through the door (BUILD_LOG 2587-2605) - kept so their parts can
+    still be read and measured; the turns teach by lessons_of."""
     from warp2.ask.media_clips import SoundClips, VideoClips
     if kind == "sound":
         # Intention (BUILD_LOG 2587; Andrew 2026-12-03 17:12: a part not trained in the dehydrated form is

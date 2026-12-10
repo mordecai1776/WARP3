@@ -3,7 +3,7 @@
 # ============================================================================
 #  Pathway   : WARP3/projects/pop_growth_lab/lab/stacked_run.py
 #  Used by   : run by hand or by the lane (python -m pop_growth_lab.lab.stacked_run <seconds> <seeds> [concepts]).
-#  Uses      : lab/stacked.py, lab/master_over_pairs.py (Master, Shared - BUILD_LOG 2834), lab/concept_world.py
+#  Uses      : lab/stacked.py, lab/master_over_pairs.py (Master, Shared - BUILD_LOG 2843), lab/concept_world.py
 #              (concept), lab/plug_run.py (taught), lab/modalities.py (POOL);
 #              stdlib json, sys, time, pathlib.
 #  Description:
@@ -73,7 +73,7 @@ def table(rows: list) -> str:
 
 
 def master_seed(kept: dict, seed: int, say=print) -> dict:
-    """Intention (BUILD_LOG 2834, closes 2832.2): every activated pair of the seed's concepts feeds one master; it is
+    """Intention (BUILD_LOG 2843, closes 2832.2): every activated pair of the seed's concepts feeds one master; it is
     read beside each concept's own raw pair on instances never shown."""
     from .master_over_pairs import Master, Shared, compared as master_compared
     names = list(kept)

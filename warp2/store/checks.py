@@ -72,8 +72,10 @@ def _same_words(one: str, other: str) -> bool:
     return bool(first) and first == second
 
 
-def logic_faults(held: dict, stands: dict | None = None, note: str = "") -> list:
-    """Intention: what is wrong in the logic of one note, as plain sentences. `held` is notes.read's answer."""
+def logic_faults(held: dict, stands: dict | None = None, note: str = "", stood_on: dict | None = None) -> list:
+    """Intention: what is wrong in the logic of one note, as plain sentences. `held` is notes.read's answer.
+    `stood_on` (BUILD_LOG 2844), when given, is what stands on each thing: the ring is then looked for from both
+    sides at once, and the side that runs out first answers."""
     out = []
     if _same_words(held.get(notes.PROVES, ""), held.get(notes.DOES_NOT_PROVE, "")):
         out.append("it says it proves and does not prove the same thing")
@@ -83,18 +85,46 @@ def logic_faults(held: dict, stands: dict | None = None, note: str = "") -> list
     if stands and note:
         # Intention: THE RING layers.py leaves here on purpose. A note standing on a note that stands on it
         # proves nothing, and the only place that can be said is a pass that reads logic.
-        seen, edge = set(), [note]
-        while edge:
-            thing = edge.pop()
-            for ground in stands.get(thing, ()):
-                if ground == note:
-                    out.append("it stands on something that stands on it")
-                    edge = []
-                    break
-                if ground not in seen:
-                    seen.add(ground)
-                    edge.append(ground)
+        if _ring(note, stands, stood_on):
+            out.append("it stands on something that stands on it")
     return out
+
+
+class RingWalk:
+    """Intention (BUILD_LOG 2844): one side of the look for a ring - everything reached from a note by one kind of
+    link, a step at a time, so two sides can be walked in turn."""
+
+    def __init__(self, note: str, links) -> None:
+        """Intention: nothing reached yet but the note's own links waiting to be walked."""
+        self.note, self.links, self.seen, self.edge = note, links, set(), [note]
+
+    def step(self):
+        """Intention: one thing walked - True when it leads back to the note, False when nothing is left to walk
+        (no ring), None when there is more to walk."""
+        if not self.edge:
+            return False
+        thing = self.edge.pop()
+        for ground in self.links.get(thing, ()):
+            if ground == self.note:
+                return True
+            if ground not in self.seen:
+                self.seen.add(ground)
+                self.edge.append(ground)
+        return None if self.edge else False
+
+
+def _ring(note: str, stands, stood_on=None) -> bool:
+    """Intention (BUILD_LOG 2844): whether the note stands on something that stands on it. A ring through the note
+    is reached from what it stands on exactly when it is reached from what stands on it, so both sides are walked a
+    step each in turn and the first side to end answers. Seen 2026-12-09: walking only down what a note stands on
+    reached the whole tag web (check_the_inference_web held the runner over 90 minutes); what stands on a new note
+    is a handful of things."""
+    sides = [RingWalk(note, stands)] + ([RingWalk(note, stood_on)] if stood_on is not None else [])
+    while True:
+        for side in sides:
+            said = side.step()
+            if said is not None:
+                return said
 
 
 def maths_faults(held: dict) -> list:
@@ -138,7 +168,8 @@ def common_faults(store, held: dict, about: list) -> list:
     return out
 
 
-def over(store, note: str, stands: dict | None = None, level: int | None = None) -> dict:
+def over(store, note: str, stands: dict | None = None, level: int | None = None,
+         stood_on: dict | None = None) -> dict:
     """Intention: one note read by all three passes, and a contender written for each pass that found something.
 
     A pass that finds nothing writes nothing - silence from a pass is the pass agreeing, and a note saying "I
@@ -146,7 +177,7 @@ def over(store, note: str, stands: dict | None = None, level: int | None = None)
     """
     held = notes.read(store, note)
     about = notes.about(store, note)
-    found = {LOGIC: logic_faults(held, stands, note), MATHS: maths_faults(held),
+    found = {LOGIC: logic_faults(held, stands, note, stood_on), MATHS: maths_faults(held),
              COMMON: common_faults(store, held, about)}
     wrote = {}
     for pass_name, faults in found.items():

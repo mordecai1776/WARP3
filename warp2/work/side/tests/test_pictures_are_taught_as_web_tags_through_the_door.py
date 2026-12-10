@@ -3,7 +3,7 @@
 # ============================================================================
 #  Pathway   : WARP3/warp2/work/side/tests/test_pictures_are_taught_as_web_tags_through_the_door.py
 #  Used by   : pytest; bench/vm_tests.py; CHECK_FIXES.bat.
-#  Uses      : warp2/ask/picture_clips.py (PictureClips); warp2/work/side/media_lessons.py (lessons_of);
+#  Uses      : warp2/ask/picture_clips.py (PictureClips); warp2/work/side/media_lessons.py (lessons_by_web_tags - the web-tag lessons, BUILD_LOG 2829);
 #              warp2/work/side/picture_lessons.py; warp2/work/side/turns.py; warp2/train/closeness.py; with torch:
 #              projects/behemoth_eye/eye/warp_eye.py (EyeBook), the picture head, PIL.
 #  Description:
@@ -52,7 +52,7 @@ def test_the_curated_pictures_are_lessons_with_one_of_each_topic_held_apart(tmp_
 def test_the_picture_lessons_are_in_the_dehydrated_form_and_lead_the_round(tmp_path):
     """Intention: the part is a new one taught from web tags; the step is the warp's own and in his focus."""
     from warp2.train.closeness import ring
-    from warp2.work.side.media_lessons import lessons_of
+    from warp2.work.side.media_lessons import lessons_by_web_tags as lessons_of
     from warp2.work.side.picture_lessons import PictureLessonsStep
     from warp2.work.side.turns import FOCUS_FIRST, ORDER
     lessons = lessons_of("picture", tmp_path)
@@ -71,7 +71,7 @@ def test_a_real_eye_is_taught_a_picture_as_tags_only(tmp_path):
     from projects.behemoth_eye.eye.heads import WEB
     from projects.behemoth_eye.eye.turn_clock import turn
     from projects.behemoth_eye.eye.warp_eye import EyeBook
-    from warp2.work.side.media_lessons import lessons_of
+    from warp2.work.side.media_lessons import lessons_by_web_tags as lessons_of
     state = tmp_path / "state"
     pictures = state / "curated_media" / "incoming"
     pictures.mkdir(parents=True)

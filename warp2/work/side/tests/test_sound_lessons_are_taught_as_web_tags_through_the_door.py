@@ -3,7 +3,7 @@
 # ============================================================================
 #  Pathway   : WARP3/warp2/work/side/tests/test_sound_lessons_are_taught_as_web_tags_through_the_door.py
 #  Used by   : pytest (on the PC - it runs the Eye); CHECK_FIXES.bat.
-#  Uses      : warp2/work/side/media_lessons.py (MediaLessons, lessons_of), warp2/work/side/web_tag_form.py,
+#  Uses      : warp2/work/side/media_lessons.py (MediaLessons, lessons_by_web_tags - BUILD_LOG 2829), warp2/work/side/web_tag_form.py,
 #              warp2/ask/media_clips.py (SoundClips), projects/behemoth_eye/eye/warp_eye.py (EyeBook),
 #              projects/behemoth_eye/eye/made_of/kept_book.py; numpy.
 #  Description:
@@ -125,7 +125,7 @@ def test_a_turn_of_sound_lessons_goes_through_the_door_as_web_tags_only(tmp_path
 def test_the_warps_sound_and_video_steps_teach_as_web_tags():
     """Intention: what the running warp's learn_sounds and learn_videos steps are made of - new parts, from web
     tags, each with its own progress so its held-apart score starts from nothing."""
-    from warp2.work.side.media_lessons import lessons_of
+    from warp2.work.side.media_lessons import lessons_by_web_tags as lessons_of
     for kind, part in (("sound", "sounds: esc50 as web tags"), ("video", "videos: kinetics_mini as web tags")):
         made = lessons_of(kind, "state-that-is-not-read-here")
         assert made.as_web_tags and made.part == part

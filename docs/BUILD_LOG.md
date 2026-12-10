@@ -63257,3 +63257,18 @@ Why (Andrew 2026-12-09: "ok lets get the gui to match what i in the program and 
 4. Thinned `warp2/app/pages/home.py` vertically by putting `What it does` / `What it has` and `How it has moved` / `Latest actions` side-by-side in 2-column rows, and surfaced a live `The Eye` `StatCard` right in Home's top KPI strip (folding Set down into `ShareBar` and `Work open`).
 Archive: `archive/2026-12-09_gui_sync_and_thin/`.
 Tests: `warp2/app/tests/test_gui_matches_live_eye_and_thins_layout.py` (added to `CHECK_FIXES.bat`), `warp2/app/tests/test_the_eye_tab_says_what_the_eye_is_learning.py`, `warp2/app/tests/test_eye_tree.py`, `warp2/app/tests/test_app.py`, `design/tests/test_no_new_faults.py`, `design/tests/test_andrews_design.py` (all passed).
+
+## 2849. 2026-12-10 - FIVE NEW EYE FILES GET THEIR HEADERS AND INTENTION NOTES (Claude, hourly run)
+
+Why: the warp's own start-up check (check_changed_source, 00:20 UTC) flagged five files from 2846/2847 as breaking the file rules: two tests had no header, and four parts had no intention note (gaps.py `rank`, same_concept.py `apart`, master_carry.py `MasterCarry.__init__` and `master_error`). A file that breaks the rules can be set aside by the gate, which would throw out the work in it.
+What changed: added the header to the two tests and a one-line intention note to each of the four parts. No behaviour changed.
+Note: two entries above are both numbered 2848 (another session reused the number); this entry is 2849.
+Archive: `archive/2026-12-10_intention_notes_and_headers/`.
+Tests: `projects/behemoth_eye/eye/tests/test_eye_files_keep_notes_and_headers.py` (new; fails on the archived files, passes now; added to `CHECK_FIXES.bat`). `design/tests/test_andrews_design.py`: 63 pass in the VM; 4 cannot run there only because the VM has no torch (they passed in the warp's own start-up run, 142/142).
+
+## 2850. 2026-12-10 - THE PICTURE ROUND FEEDS THE CARRY GATE AGAIN (Claude, hourly run)
+
+Why: Antigravity's 2841 (on Andrew's "go ahead", 2026-12-09 16:09) wired the master carry gate into master practice: each kept practice row holds its carry context, and practice trains `eye.master_carry`. Antigravity's 2846 remade `warp_eye.py` from a copy made before that, so both calls were lost; the old copy sat in archive/set_aside_by_gate/2026-12-09_170541/unknown/. Owner found by reading the build log (Muse 3422 asked who it was).
+What changed: `projects/behemoth_eye/eye/warp_eye.py` - the two calls are put back as 2841 had them (`master_practice.add(..., carry_context=...)` and `master_practice.practice(..., carry_gate=eye.master_carry)`), with nothing else of 2846/2847 touched. `master_practice.py` already takes both.
+Archive: `archive/2026-12-10_put_back_master_carry_wiring/`.
+Tests: `projects/behemoth_eye/eye/tests/test_warp_eye_feeds_the_carry_gate.py` (new; 2 fail on the archived file, 2 pass now; added to `CHECK_FIXES.bat`). `design/tests/test_andrews_design.py` + `test_no_new_faults.py`: 64 pass in the VM, 4 need torch (VM has none). Loads when the next picture child starts; no restart asked.

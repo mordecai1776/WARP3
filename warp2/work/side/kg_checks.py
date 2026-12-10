@@ -9,6 +9,7 @@
 #              warp2/store/notes.py (which notes there are); warp2/store/layers.py (STANDS_ON - the links a ring
 #              is made of); warp2/room/mine.py (my_room - how many a turn holds);
 #              warp2/work/side/kg_notes.py (out_of_turn); warp2/work/side/kg_own_layers.py (say_waiting);
+#              (BUILD_LOG 2844) the ring is walked from both sides - what a note stands on and what stands on it;
 #              (stdlib) hashlib.
 #  Description:
 #    THE WARP'S TURN THAT WALKS THE INFERENCE WEB PAST THE LOGIC, MATHS AND COMMON-ERROR PASSES.
@@ -71,6 +72,22 @@ class StandsAsAsked:
         return self._held[thing] or default
 
 
+class StoodOnByAsAsked(StandsAsAsked):
+    """Intention (BUILD_LOG 2844): what stands ON a thing, asked one thing at a time and kept for the turn - the
+    other side of the ring, which from a new note is a handful of things where what it stands on is the whole web."""
+
+    def get(self, thing, default=()):
+        """Intention: the things made from this thing, by the links the layers stand on."""
+        if thing not in self._held:
+            found = set()
+            for relation in self.relations:
+                for row in self.store.current(obj=thing, relation=relation):
+                    if row.get("subject") and row["subject"] != thing:
+                        found.add(row["subject"])
+            self._held[thing] = found
+        return self._held[thing] or default
+
+
 class KgChecksStep(Step):
     """Intention: the logic, maths and common-error passes over as much of the web as a turn holds."""
 
@@ -94,13 +111,14 @@ class KgChecksStep(Step):
         if store is None:
             return {"checked": 0, "why": "no store on the loop"}
         stands = StandsAsAsked(store, layers.STANDS_ON)
+        stood_on = StoodOnByAsAsked(store, layers.STANDS_ON)
         waiting = self._waiting(store, notes, checks)
         found: dict = {name: 0 for name in checks.PASSES}
         wrote, checked = 0, 0
         for note in waiting[:self._most()]:
             if out_of_turn():
                 break
-            said = checks.over(store, note, stands=stands)
+            said = checks.over(store, note, stands=stands, stood_on=stood_on)
             store.assert_fact(note, "has", attr=READ, value=mark_of(notes.read(store, note), notes.PARTS))
             self.on_the_writers_record(store, notes, note, said)
             for name in said["found"]:

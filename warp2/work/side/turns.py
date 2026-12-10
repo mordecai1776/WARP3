@@ -3,7 +3,7 @@
 # ============================================================================
 #  Pathway   : WARP3/warp2/work/side/turns.py
 #  Used by   : warp2/work/loop.py (Loop.run, once per pass).
-#  Uses      : warp2/work/side/{shared,asked,eye_book_small,depth_lessons,sound_lessons,video_lessons,true_image_lessons,images,triage,games,code,make_code,house_steps,logic,maths,fleet,
+#  Uses      : warp2/work/side/{shared,asked,eye_book_small,depth_lessons,sound_lessons,video_lessons,volume_lessons,true_image_lessons,images,triage,games,code,make_code,house_steps,logic,maths,fleet,
 #              proofs,pairs,eye,chat,wise_men,inflate,builds,models_life,gate_candles,break_down,refine,turn_book,blender,capability,make_eye,tag_catchup,practice,doctor,assemble_webs,tag_types,keep_outputs,raw_capture_backlog,dehydrate_rest,to_the_kg,pieces_book,whole_papers,research_reliability,seed,share,picture_concepts,picture_pull}.py, warp2/work/cadence.py (via the
 #              loop), warp2/ask/waiting.py, warp2/record/pathway.py (act),
 #              warp2/work/lanes.py (which steps this process's lane owns),
@@ -57,6 +57,8 @@ from warp2.work.side.depth_lessons import DepthLessonsStep
 from warp2.work.side.picture_lessons import PictureLessonsStep
 from warp2.work.side.sound_lessons import SoundLessonsStep
 from warp2.work.side.video_lessons import VideoLessonsStep
+# Intention (BUILD_LOG 2843): the 3-D lessons, as change forms through the 3-D door.
+from warp2.work.side.volume_lessons import VolumeLessonsStep
 from warp2.work.side.true_image_lessons import TrueImageLessonsStep
 from warp2.work.side.doctor import DoctorSweepStep
 from warp2.work.side.eye import EyeStep
@@ -144,7 +146,7 @@ class _AdaptiveShare(float):
 # Intention: the dataset step first among equals (Andrew, 2026-09-24: "lets
 # do that just to test it to see what it looks for") — a step never run goes
 # first in list order (turn_book.py), so first here means it runs next.
-ORDER = (RefineStep, DoctorSweepStep, MakeEyeStep, TagCatchUpStep, PracticeStep, CapabilityStep, ComponentsStep, ImageFeedbackStep, AskedImageStep, DepthLessonsStep, SoundLessonsStep, VideoLessonsStep, PictureLessonsStep, TrueImageLessonsStep, ImagesStep, TriageStep, GamesStep,
+ORDER = (RefineStep, DoctorSweepStep, MakeEyeStep, TagCatchUpStep, PracticeStep, CapabilityStep, ComponentsStep, ImageFeedbackStep, AskedImageStep, DepthLessonsStep, SoundLessonsStep, VideoLessonsStep, PictureLessonsStep, VolumeLessonsStep, TrueImageLessonsStep, ImagesStep, TriageStep, GamesStep,
          # Intention (Andrew, 2026-11-08 20:44: code "should be looking for new types of code ... different ways to
          # write different types of codes ... looking for examples as well"; BUILD_LOG 1466): tasks with tests and
          # examples found, written, fixed and written other ways (warp2/work/side/make_code.py).
@@ -295,7 +297,7 @@ ORDER = (RefineStep, DoctorSweepStep, MakeEyeStep, TagCatchUpStep, PracticeStep,
 # had not had a turn in 1,777 minutes - its learning share was nought (7 turns, every one scored 0.0, because the Eye
 # could not speak - BUILD_LOG 2710), and a nought share is never picked, so it could never show it had got better.
 FOCUS_FIRST = ("learn_depth", "learn_true_image", "learn_the_dehydrated_form", "teach_eye_what_models_did",
-               "learn_sounds", "learn_videos", "learn_pictures", "train_chat", "train_eye")
+               "learn_sounds", "learn_videos", "learn_pictures", "learn_volumes", "train_chat", "train_eye")
 
 
 def refused_for_room(done) -> bool:

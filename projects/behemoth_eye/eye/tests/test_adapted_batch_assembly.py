@@ -1,5 +1,6 @@
-# Pathway   : Eye / cascade adaptation / batched row assembly.
-# Used by   : pytest.
+# WARP3/projects/behemoth_eye/eye/tests/test_adapted_batch_assembly.py
+# Pathway   : WARP3/projects/behemoth_eye/eye/tests/test_adapted_batch_assembly.py (Eye / cascade adaptation / batched row assembly).
+# Used by   : pytest; CHECK_FIXES.bat.
 # Uses      : concept_cycle.py; numpy, torch, pytest, types.
 # Description: preserve look order, coverage and gradients without row tensor wrappers.
 # User intention: reduce image-worker memory without dropping tags or hierarchy.
@@ -33,7 +34,10 @@ class _Operations(TorchDispatchMode):
 def test_adaptation_preserves_order_coverage_and_gradients_without_unbinding(monkeypatch, names):
     """Intention: mixed-side and single-side batches match old values and upstream gradients exactly."""
     monkeypatch.setattr(module, 'glimpse_width', lambda shape: 2)
-    monkeypatch.setattr(module, 'line_of', lambda side, look: np.array([look.number, .125 * look.number, 1.]))
+    # Intention (BUILD_LOG 2843, closes 2832.10): read_looks reads a side's looks together through lines_of (one
+    # read_many per side, concept_cycle.py) - the stand-in is put there, where the code reads, not on line_of.
+    monkeypatch.setattr(module, 'lines_of', lambda side, looks: [np.array([look.number, .125 * look.number, 1.])
+                                                                 for look in looks])
     looks = [SimpleNamespace(side=name, number=i + 1) for i, name in enumerate(names)]
     sides = {name: SimpleNamespace(name=name, modality='fixture', kind=name, shape=object()) for name in set(names)}
     weight = torch.nn.Parameter(torch.arange(12., dtype=torch.float64).reshape(3, 4))

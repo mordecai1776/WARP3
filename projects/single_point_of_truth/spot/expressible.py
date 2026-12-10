@@ -420,7 +420,11 @@ HORIZON_PX = OBSERVABLE_UNIVERSE_M / PLANCK_LENGTH_M      # ~5.4e61
 #   4 — the trained band stopped being "floor x 10" and became the MEASURED
 #       readable band, floor..min(ceiling, frame). Every table built under 3
 #       carries a band that this file would no longer produce.
-CURVE_VERSION = 8
+#   9 — stroke_for, _rotations, window_mask, fine_weights and readable_px REBUILT from this file's own
+#       description (BUILD_LOG 2843): git's first copy held stand-ins there - a stroke that was a ratio, rotations
+#       keyed on the count, a ten-point edge sketch, a weighting that returned nothing, and a readability gate
+#       that did not ask reform. A table built under 8 was built by those stand-ins.
+CURVE_VERSION = 9
 
 
 # ---------------------------------------------------------------------------
@@ -486,26 +490,58 @@ def finest_feature(figure: str, fill: float = CURVE_FILL,
 _READABLE: dict = {}
 
 
+def _readable_pose(figure: str, rot, side_px: float, fill: float) -> bool:
+    """Whether `reform` can score the figure drawn at this size and pose: inside its own extent box it puts at least
+    reform.MIN_PIXELS of stroke AND leaves at least that many pixels of hole (reform.read's presence gate). Drawn as
+    the scene draws it - a hard stroke mask at the scene's stroke width for that size."""
+    from spot.reform import MIN_PIXELS
+    stroke = stroke_for(side_px)
+    size = int(math.ceil(float(side_px) + 2.0 * stroke)) + 2
+    pts, edges = sol_mod.project(figure, rot, float(side_px), fill)
+    pts = np.asarray(pts, dtype=np.float64) + (size - float(side_px)) / 2.0
+    ink = sol_mod.stroke_mask(pts, edges, size, stroke)
+    ys, xs = np.nonzero(ink)
+    if ys.size < MIN_PIXELS:
+        return False
+    box = ink[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    return int(box.sum()) >= MIN_PIXELS and int(box.size - box.sum()) >= MIN_PIXELS
+
+
+def _readable_side(figure: str, rot, fill: float) -> float:
+    """The smallest size at which this pose is readable: doubled until it is, then halved in between until the
+    interval is a hundredth of a pixel wide - the drawing decides, nothing is stepped by a chosen amount."""
+    lo, hi = 0.0, 1.0
+    while not _readable_pose(figure, rot, hi, fill):
+        lo, hi = hi, hi * 2.0
+        if hi > 1e6:                       # fault: ok no figure on the roster needs a million pixels; said, not looped
+            return float("inf")
+    while hi - lo > 0.01:                  # fault: ok a hundredth of a pixel - finer than any raster can show
+        mid = (lo + hi) / 2.0
+        if _readable_pose(figure, rot, mid, fill):
+            hi = mid
+        else:
+            lo = mid
+    return float(hi)
+
+
 def readable_px(figure: str, fill: float = CURVE_FILL,
                 seed: int = 271828) -> float:
-    """The size at which the figure is readable, accounting for its own pose count.
-    
-    This is the inverse of the finest feature, scaled by the number of poses
-    we are willing to trust.
+    """The smallest size at which the measurement can score the figure at all - its second gate beside distinctness.
+
+    A figure must put enough ink on the canvas for `reform` to score it (reform.MIN_PIXELS of stroke and of hole
+    inside its own extent; config.py Version 19: the segment was training from 4 px, four pixels no probe could ever
+    read). Measured over FINEST_POSES of the figure's own orientations, and the MEDIAN pose's size is the gate: a
+    figure is readable when it is readable as it is usually drawn - one edge-on pose of a segment (a box that is all
+    stroke, no hole) would otherwise make it never readable, though reform reads it at every other angle.
+
+    REBUILT 2026-12-09 (BUILD_LOG 2843, closes 2832.6): the copy in git's first commit held a stand-in here (the
+    critical size times the number of own poses) that said nothing about whether reform could read the figure.
     """
     ck = (figure, round(float(fill), 6), int(seed))
     if ck in _READABLE:
         return _READABLE[ck]
-    
-    # Base value is the curve stroke width divided by the finest feature
-    base = CURVE_STROKE_PX / finest_feature(figure, fill, seed)
-    
-    # Scale by how many poses we use for this figure
-    # If we use more poses, the "readable" size grows because we have more data
-    # to confirm the feature exists.
-    scale = float(OWN_POSES)
-    
-    got = base * scale
+    sides = [_readable_side(figure, rot, fill) for rot in _rotations(figure, 0.0, FINEST_POSES, seed)]
+    got = float(np.median(sides))
     _READABLE[ck] = got
     return got
 
@@ -526,81 +562,81 @@ def critical_px(figure: str, fill: float = CURVE_FILL,
 # ---------------------------------------------------------------------------
 
 def stroke_for(side_px: float) -> float:
-    """Convert a side pixel width into a normalized scale factor.
-    
-    This function normalizes a raw pixel dimension against a reference
-    (implicitly the curve stroke width) to get a dimensionless ratio.
+    """The stroke width the scene ACTUALLY draws at this size: CURVE_STROKE_PX, never wider than side/6 and never
+    under one pixel - exactly motion.stroke_px's cap, so the small end of this curve is the small end the scene
+    really draws.
+
+    REBUILT 2026-12-09 (BUILD_LOG 2843, closes 2832.6): the copy in git's first commit held a stand-in here that
+    divided the side by the stroke - a ratio, not a width - so every figure was drawn with a stroke sixty times too
+    wide at the large rungs and the floors came out wrong (floor_px('cube', 384) 40.7 where the study had 16).
     """
-    return side_px / CURVE_STROKE_PX
+    return max(1.0, min(float(CURVE_STROKE_PX), max(1.0, float(side_px) / 6.0)))
 
 
 _ROTS: dict = {}
 
 
 def _rotations(figure: str, side_px: float, n: int, seed: int) -> list:
-    """Generate a deterministic list of rotations for a figure.
-    
-    Used to sample the orientation space of a 3D figure projected onto a 2D plane.
+    """The figure's first `n` orientations - the same list at every size and for every count.
+
+    THE SIZE IS NOT IN THE KEY, ON PURPOSE: the curve must measure size and nothing else, and drawing fresh
+    orientations at each rung made it a fresh sample at every rung (`contain` came out rising). NOR IS THE COUNT:
+    the own poses are the first OWN_POSES of the rival poses, so nothing is rasterised twice - a count in the key
+    would make them two different lists. Cached, and grown only when more are asked for.
     """
-    d = sol_mod.orientation_dimension(figure)
-    rng = counter_rng(int(seed), 7, f"rotations-{figure}-{n}")
-    rots = []
-    for _ in range(n):
-        rot = sol_mod.random_rotation(rng, d)
-        rots.append(rot)
-    return rots
+    del side_px
+    key = (str(figure), int(seed))
+    have = _ROTS.get(key)
+    if have is None or len(have[1]) < int(n):
+        rng = counter_rng(int(seed), 7, f"rotations-{figure}") if have is None else have[0]
+        rots = [] if have is None else have[1]
+        d = sol_mod.orientation_dimension(figure)
+        while len(rots) < int(n):
+            rots.append(sol_mod.random_rotation(rng, d))
+        _ROTS[key] = have = (rng, rots)
+    return list(have[1][:int(n)])
 
 
 def window_mask(figure: str, rot, side_px: float, frame_px: int,
                 fill: float = CURVE_FILL, spin: float = 0.0) -> np.ndarray:
-    """Create a mask representing the window of a figure at a specific rotation.
-    
-    The mask is a 2D array where the figure's projection is weighted by the
-    `fill` parameter.
+    """The figure drawn at `side_px`, CENTRED in a `frame_px` window, as anti-aliased coverage in [0, 1].
+
+    The figure is fitted to a box of `side_px` exactly as the scene fits it (`solids.project`, its longest axis
+    spanning `fill` of the box) and that box is centred on the window - past the frame the window holds the
+    figure's middle, the same convention `contain_at` uses. The stroke is `stroke_for(side_px)`, the width the scene
+    draws at that size. `spin` turns the drawing in the plane about the window's centre (exact; free when nought).
+    What falls outside the window is not drawn, as a picture of that size would not hold it.
     """
-    # Project the figure onto a 1000x1000 grid
-    pts, edges = sol_mod.project(figure, rot, 1000, fill)
-    
-    # Create a zero mask
-    mask = np.zeros((1000, 1000), dtype=np.float32)
-    
-    # Fill the mask based on the edges
-    if edges.size:
-        # Simple edge filling logic
-        for i in range(edges.shape[0]):
-            p1 = edges[i, 0]
-            p2 = edges[i, 1]
-            # Linear interpolation for the edge
-            t = np.linspace(0, 1, 10)
-            for j, t_val in enumerate(t):
-                x = int(round(p1[0] + (p2[0] - p1[0]) * t_val))
-                y = int(round(p1[1] + (p2[1] - p1[1]) * t_val))
-                if 0 <= x < 1000 and 0 <= y < 1000:
-                    mask[y, x] = fill
-    
-    return mask
+    frame = int(frame_px)
+    pts, edges = sol_mod.project(figure, rot, float(side_px), fill)
+    pts = np.asarray(pts, dtype=np.float64) + (frame - float(side_px)) / 2.0
+    if spin:
+        c, s = math.cos(float(spin)), math.sin(float(spin))
+        mid = frame / 2.0
+        pts = (pts - mid) @ np.array([[c, s], [-s, c]]) + mid
+    return np.asarray(sol_mod.stroke_coverage(pts, edges, frame, stroke_for(side_px)), dtype=np.float32)
 
 
 def fine_weights(mask: np.ndarray, stroke_px: float) -> np.ndarray:
-    """Compute weights for a mask based on stroke width.
-    
-    Edges near the center of the stroke get higher weights.
+    """w(p) = 1 / (1 + ink within FINE_RADIUS_STROKES strokes of p), for every pixel of the window.
+
+    "Weighted to the small deviations of its smallest parts": an isolated stroke is worth nearly 1 per pixel, a
+    pixel buried in a tangle a fraction of that. The ink is counted inside a DISC of radius FINE_RADIUS_STROKES x
+    the stroke (the pixel itself included), by one FFT convolution of the ink with the disc - the count is a whole
+    number, rounded back from the transform. Returned as the window's own shape.
     """
-    if mask.size == 0:
-        return mask
-    
-    # Normalize mask values
-    max_val = float(mask.max())
-    if max_val > 0:
-        mask = mask / max_val
-    
-    # Apply a Gaussian-like falloff based on stroke_px
-    # Assuming a 1000x1000 grid, stroke_px is a fraction of the total
-    scale = 1000.0 / stroke_px
-    weights = np.zeros_like(mask)
-    
-    # Simple radial falloff from the center of the mask
-    cy, cx = mask.shape[0] // 2, mask.shape[1] // 2
+    ink = np.asarray(mask, dtype=bool)
+    if ink.size == 0:
+        return np.zeros(ink.shape, dtype=np.float64)
+    radius = float(FINE_RADIUS_STROKES) * float(stroke_px)
+    r = int(math.floor(radius))
+    yy, xx = np.mgrid[-r:r + 1, -r:r + 1]
+    disc = ((yy * yy + xx * xx) <= radius * radius).astype(np.float64)
+    H, W = ink.shape
+    shape = (H + 2 * r + 1, W + 2 * r + 1)
+    counted = np.fft.irfft2(np.fft.rfft2(ink.astype(np.float64), shape) * np.fft.rfft2(disc, shape), shape)
+    near = np.rint(counted[r:r + H, r:r + W]).clip(min=0.0)
+    return 1.0 / (1.0 + near)
 
 
 def ink_record(mask: np.ndarray) -> dict:

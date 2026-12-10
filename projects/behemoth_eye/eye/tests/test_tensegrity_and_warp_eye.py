@@ -529,7 +529,11 @@ def test_a_picture_asked_for_at_a_size_is_drawn_and_measured_at_it(tmp_path):
     with Image.open(tmp_path / "own.png") as out:
         assert out.size == (8, 8), "an unspecified output keeps the painter's native resolution"
     error = pictures.draw_error({"name": "blue"}, [path], size=[24, 10])
-    assert error is not None and error == pictures.draw_error({"name": "blue"}, [path], size=[24, 10])
+    again = pictures.draw_error({"name": "blue"}, [path], size=[24, 10])
+    # Intention (BUILD_LOG 2848): the same words and seeds give the same score; the score is rounded to 6 places,
+    # so one step of the last place (CPU sums in a different order) is still the same score. The 23:05 UTC
+    # 2026-12-09 start gate failed on 0.180574 vs 0.180573 and set aside three builders' work for it.
+    assert error is not None and again is not None and abs(error - again) <= 1.5e-6
     said = pictures.practice("blue", longest=24)
     assert said["drawn again"] == 1
 
