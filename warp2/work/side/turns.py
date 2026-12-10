@@ -300,6 +300,33 @@ FOCUS_FIRST = ("learn_depth", "learn_true_image", "learn_the_dehydrated_form", "
                "learn_sounds", "learn_videos", "learn_pictures", "learn_volumes", "train_chat", "train_eye")
 
 
+def _keep_take_back(state, back: dict) -> None:
+    """Intention (BUILD_LOG 2861): the last take-back of each child step, kept in state/work/take_back.json with the
+    time it ended, so a filing can read the after_child sample the journal line could not carry. A state folder
+    that cannot be written loses only this note."""
+    if state is None:
+        return
+    import json
+    import os
+    from datetime import datetime, timezone
+    path = os.path.join(str(state), "work", "take_back.json")
+    try:
+        with open(path, encoding="utf-8") as handle:
+            kept = json.load(handle)
+        if not isinstance(kept, dict):
+            kept = {}
+    except (OSError, ValueError):  # fault: ok - no note yet, or a torn one: this take-back starts it afresh
+        kept = {}
+    kept[back.get("for") or "?"] = dict(back, at=datetime.now(timezone.utc).isoformat(timespec="seconds"))
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path + ".tmp", "w", encoding="utf-8") as handle:
+            json.dump(kept, handle, indent=1, sort_keys=True)
+        os.replace(path + ".tmp", path)
+    except OSError:  # fault: ok - only this note is lost; the turn goes on
+        return
+
+
 def refused_for_room(done) -> bool:
     """Intention (BUILD_LOG 2290): whether a turn was refused by the supervisor because the machine had no room for
     the step's child (warp2/record/supervisor.py: outcome "refused", run isolated, its memory says nought room) -
@@ -1041,7 +1068,13 @@ class SideTurns:
         if body is None:
             debt.after(step.verb)
         if body is not None:
-            step.after_child((done or {}).get("value"))
+            # Intention (BUILD_LOG 2861; Codex 852): the take-back is timed with the runner's bytes on each side and
+            # kept on disk, because the step's line is already written (eye_debt.py take_back).
+            from warp2.work.side.eye_debt import take_back
+            back = take_back(step, (done or {}).get("value"))
+            if isinstance(done, dict):
+                done["take_back"] = back
+            _keep_take_back(getattr(getattr(self, "shared", None), "state", None), back)
         # Intention: the turn says which step it was, so a round can stop when
         # a step comes round again (`take_round` reads it; the pathway's own
         # answer does not carry the verb).

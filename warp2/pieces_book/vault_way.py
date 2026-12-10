@@ -213,32 +213,56 @@ def _stream_sources():
         yield from points.iter_blocks(_now["home"])
 
 
+def _cheapest_first(scratch: np.ndarray, si: np.ndarray, cs: np.ndarray, src: np.ndarray) -> np.ndarray:
+    """Intention (BUILD_LOG 2855): among candidate hits (sought index `si`, cost `cs`, vault row `src`) give, for
+    each hit, the key of the cheapest candidate for its sought value - the lowest row on a tie, as the old
+    one-at-a-time loop did - in one numpy pass, not one Python step per hit (that loop was half of each 2-minute
+    sweep). Key: cost in the high bits, row in the low 32. `scratch` (one slot per sought value, all at the int64 top)
+    is borrowed and left as it was found, so a streamed vault of thousands of blocks never re-fills it."""
+    np.minimum.at(scratch, si, (cs.astype(np.int64) << 32) | src.astype(np.int64))
+    key = scratch[si]
+    scratch[si] = np.iinfo(np.int64).max
+    return key
+
+
 def _find_subparts(sought: np.ndarray) -> dict:
     """Intention: on-demand lookup of `sought` (sorted unique positive int64 values) as runs of digits inside vault
     numbers - indexing only the digit lengths present in `sought`, streaming one block at a time when needed, never
-    materializing an all-substrings table in RAM. Returns `{value: (cost_of_part, place_tuple, off, taken)}`."""
+    materializing an all-substrings table in RAM. Returns `{value: (cost_of_part, place_tuple, off, taken)}`.
+    The best so far is kept in arrays beside `sought` (BUILD_LOG 2855), so each batch of hits is weighed whole."""
     if not sought.size:
         return {}
     sought_lens = np.unique(shifts._digits(sought)).tolist()
     needed_lens = [int(d) for d in sought_lens if 1 <= d <= shifts.DIGITS]
     if not needed_lens:
         return {}
-    found: dict = {}
+    none = np.iinfo(np.int64).max
+    best_c = np.full(sought.size, none, dtype=np.int64)
+    best_plc = np.zeros((sought.size, len(points.PARTS)), dtype=np.uint64)  # every place part is unsigned, up to u8
+    best_off = np.zeros(sought.size, dtype=np.int64)
+    best_taken = np.zeros(sought.size, dtype=np.int64)
+    scratch = np.full(sought.size, none, dtype=np.int64)
     for numbers, places, cost in _stream_sources():
         if not numbers.size:
             continue
+        cost = np.asarray(cost).astype(np.int64, copy=False)
         have = shifts._digits(numbers)
         max_have = int(have.max())
+        # Intention: rows longest first, so the rows long enough for a run are a slice (a view), not a gather.
+        rows = np.argsort(-have, kind="stable")
+        long_first = numbers[rows]
+        fall = -have[rows]
         for taken in needed_lens:
             if taken > max_have:
                 continue
             pow_t = TEN ** taken
             min_full = TEN ** (taken - 1)
             for off in range(0, max_have - taken + 1):
-                ok = np.flatnonzero(have >= off + taken)
-                if not ok.size:
+                n = int(np.searchsorted(fall, -(off + taken), side="right"))
+                if not n:
                     break
-                piece = numbers[ok] // (TEN ** off) % pow_t
+                ok = rows[:n]
+                piece = long_first[:n] // (TEN ** off) % pow_t
                 full = piece >= min_full
                 if not np.any(full):
                     continue
@@ -252,13 +276,24 @@ def _find_subparts(sought: np.ndarray) -> dict:
                 if not np.any(hit):
                     continue
                 extra_bits = int(off).bit_length() + int(taken).bit_length()
-                for val, src in zip(pfi[hit].tolist(), oi[hit].tolist()):
-                    c = int(cost[src]) + extra_bits
-                    prev = found.get(val)
-                    if prev is None or c < prev[0]:
-                        plc = tuple(int(places[name][src]) for name in points.PARTS)
-                        found[val] = (c, plc, off, taken)
-    return found
+                si, src = pi[hit], oi[hit]
+                cs = cost[src] + extra_bits
+                key = _cheapest_first(scratch, si, cs, src)
+                cs, src = key >> 32, key & 0xFFFFFFFF  # a sought value hit twice gets the same pick twice
+                better = cs < best_c[si]
+                if not np.any(better):
+                    continue
+                si, src = si[better], src[better]
+                best_c[si] = cs[better]
+                for k, name in enumerate(points.PARTS):
+                    best_plc[si, k] = np.asarray(places[name])[src].astype(np.uint64)
+                best_off[si] = off
+                best_taken[si] = taken
+    got = np.flatnonzero(best_c != none)
+    return {
+        int(sought[i]): (int(best_c[i]), tuple(int(x) for x in best_plc[i]), int(best_off[i]), int(best_taken[i]))
+        for i in got.tolist()
+    }
 
 
 def _pieces(values: np.ndarray) -> None:

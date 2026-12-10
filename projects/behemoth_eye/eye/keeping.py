@@ -37,7 +37,8 @@
 #    child's size lines carry it, with how often a release gave nothing back
 #    and how much the others gave back (build log 322). A release that gave
 #    nothing back runs the garbage collector once before giving up, and that
-#    is counted too, with its time (build log 325).
+#    is counted too, with its time (build log 325) A collector run that gave nothing back
+#    waits longer before the next one (BUILD_LOG 2860: collect_skipped).
 #    (2026-11-09, BUILD_LOG 1470) After a pass that gave nothing back, make_room
 #    lets no more pairs go, and runs no collector, until this process's own
 #    holding has grown by at least the size of the pair that pass let go
@@ -823,8 +824,9 @@ def make_room(eye, folder: Path, device: str, measure=None, own=None) -> list:
         gone.append(name)
         ROOM["let_go"] += 1  # Intention: counted (build log 321).
         after = measure(device)
-        if after is not None and after[0] >= held[0]:
+        if after is not None and after[0] >= held[0] and _collector_due(eye):
             after = _collected(measure, device, after)
+            _note_collector(eye, after is not None and after[0] < held[0])
         if after is None or after[0] >= held[0]:
             ROOM["no_drop"] += 1  # Intention: a release that gave nothing back (build log 322).
             if own is not None:
@@ -902,6 +904,42 @@ def _spared(eye, own) -> bool:
         eye.room_gave_nothing = None
         return False
     return True
+
+
+COLLECTOR_SKIP_MOST = 63  # Intention (BUILD_LOG 2860): at most this many chances pass between two runs; nothing kept depends on it
+
+
+def _collector_due(eye) -> bool:
+    """Whether the collector runs at this release, by what the last runs gave back; a skipped chance is counted.
+
+    Intention (BUILD_LOG 2860; Andrew, 2026-11-08 15:39: "We can't have the program taking up the entire RAM of the
+    device", and his rule of temperatures not bars): the live train_pairs child of 2026-12-10 ran 6,000+ s (usual
+    1,821 s); 35 of 50 thread dumps caught it inside _collected under each pair read, and pairs_child.py records that
+    a pair let go gives no memory back to the machine. A full collection that gave nothing back is now followed by a
+    run of skipped chances that doubles with each empty run in a row (1, 3, 7 ... at most COLLECTOR_SKIP_MOST); one
+    run that gives back brings it back to every time. The pair is still let go each time. Kept on the Eye, so each
+    Eye learns its own.
+    """
+    wait = getattr(eye, "collector_wait", 0)
+    if wait > 0:
+        eye.collector_wait = wait - 1
+        ROOM["collect_skipped"] = ROOM.get("collect_skipped", 0) + 1  # Intention: counted beside collected.
+        return False
+    return True
+
+
+def _note_collector(eye, gave_back: bool) -> None:
+    """Notes what a collector run gave: back to every time when it gave, a longer wait when it gave nothing.
+
+    Intention (BUILD_LOG 2860): the empty runs in a row set the wait (2**n - 1, at most COLLECTOR_SKIP_MOST).
+    """
+    if gave_back:
+        eye.collector_empty = 0
+        eye.collector_wait = 0
+        return
+    empty = getattr(eye, "collector_empty", 0) + 1
+    eye.collector_empty = empty
+    eye.collector_wait = min((1 << empty) - 1, COLLECTOR_SKIP_MOST)
 
 
 def _collected(measure, device: str, before):

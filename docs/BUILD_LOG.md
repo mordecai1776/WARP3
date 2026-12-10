@@ -63322,3 +63322,154 @@ Why (Andrew 2026-12-10: "look for more small improvements that can be made" -> "
 4. `warp2/app/pages/home.py`: made Home's `The Eye` `StatCard` clickable (`open_page("eye_tree")`).
 Archive: `archive/2026-12-10_ui_stalls_and_win32_times/`.
 Tests: `warp2/app/tests/test_ui_stall_fixes_and_win32_process_times.py` (added to `CHECK_FIXES.bat`), `warp2/record/tests/test_processes.py`, `warp2/app/tests/test_key_value_keeps_its_lines.py`, `warp2/app/tests/test_app.py`, `design/tests/test_no_new_faults.py`, `design/tests/test_andrews_design.py` (all passed).
+
+## 2854. 2026-12-10 - AFTER THE PROMPT IS READ, AN ANSWER HOLDS ITS WEIGHTS AGAIN (Claude, hourly run)
+Seen (state/house/residency/2026-12-10.jsonl): three granite chats with long prompts (3,000-5,000 tokens) took 2,641 s,
+1,799 s and 2,261 s and held 0 of 280 weights. The room the hold keeps free was twice the work seen for that prompt
+length (seen_live has granite up to 13 GB), so it was 8-21 GB on a card with 5-6 GB free. Nothing could be held, every
+weight went to the card again for every token (1.5 TB copied in one answer), and the RAM copies took free RAM down
+to 12-67 MB, so the book was read again too. The big work is the prompt's own first pass; the tokens after it need little.
+Changed: warp2/house/held_small/book_linear.py - BookLinear.weight tells the hold each ask (AnswerHold.asks). The
+first layer that asks a second time means the prompt has been read (prompt_read): each card floor becomes no more than
+half the room at the start, or the attention keep if that is more (the rule before 2639). It is never raised. The prompt
+pass's own work is measured at that moment and is what is learned. hold_tally.py says the new floor on the residency
+line as `after_prompt_floor_mb`.
+Archive: archive/2026-12-10_after_prompt_floor/.
+Test: warp2/house/held_small/tests/test_after_the_prompt_the_floor_is_half_the_start.py (3 of 4 fail on the old code,
+all pass now; added to CHECK_FIXES.bat). The held_small tests pass (71; the VM's torch 2.3 needs a shim for
+is_autocast_enabled; one test needs torch.OutOfMemoryError, which the VM's torch does not have). design tests: 68 passed.
+Judge by: the next 10 granite chats - held, reads, read_mb, s/token, lowest RAM, after_prompt_floor_mb.
+The house is under warp2/, so the warp reloads on its own.
+
+## 2855. 2026-12-10 - THE VAULT'S SUB-PART SWEEP WEIGHS ITS HITS WHOLE (Claude, hourly run)
+Seen (state/control/supervision.json, state/diagnostics/late_keep_in_the_pieces_book_1796884491.txt and
+pieces_book_turns/28924385...json): keep_in_the_pieces_book has run since 06:34 UTC, 77+ min, 2.8 times its usual
+1,630 s, "past its time and working". Each vault_subparts sweep took 110-138 s (3,600-5,700 values, 345,000-450,000
+sought, 337,000-425,000 hits). Of 38 stack samples, 36 were in vault_way._find_subparts: 12 on the gather and
+division of the vault rows, 15 in the Python loop that weighed each hit one at a time.
+Fix (warp2/pieces_book/vault_way.py): the vault rows are put longest first once per block, so the rows long enough
+for a run are a slice, not a gather; each batch of hits is weighed whole in numpy (`_cheapest_first`: cheapest cost,
+lowest row on a tie, exactly as the old loop chose); the best so far is kept in arrays beside the sought values
+(places as unsigned, starters past 2**63 kept). Same answer, every value, offset, length and place.
+Measured on a copy of the live vault (8.4 M rows, 3,894 blocks, 293,111 sought): 42 s against 111 s, same answer.
+Archive: archive/2026-12-10_subparts_kept_whole/. Test: warp2/pieces_book/tests/test_a_subpart_sweep_weighs_its_hits_whole.py
+(2 of 3 fail on the old code; the third checks the same answer as the old loop). Added to CHECK_FIXES.bat.
+pieces_book tests: 43 passed, 3 skipped (numba not in the VM). design tests: 66 passed.
+The running keep step keeps the old code until its child ends; the next keep step's child loads the new code.
+Judge by: vault_subparts seconds in the next pieces_book_turns receipts (were 110-138 s each).
+
+
+## 2856. A zero-verdict receipt names its house request and exact answer (Codex, 2026-12-10)
+
+WHY: audit of natural receipt 24589 showed asked=1 and judged=0 but no request ID or raw-answer reference.
+Outputs already kept the answer; the compact receipt could not resolve that exact ask. Andrew authorizes bounded
+WARP3 routine fixes and evidence-based worker work. Muse 3320 supplied project input, not new design authority.
+WHAT: JudgeTurnsStep now adds request_id and answer_evidence (absolute root, sha256) only when it asked lines and
+read zero verdicts. The existing Outputs evidence store keeps the exact answer, including empty bytes; no raw
+answer is duplicated inline. Non-house or stand-in IDs remain an empty string. Parser, grades, held-line behavior,
+retry history and training direction are unchanged. Successful and unasked receipts retain their existing shape.
+Alternative: house-log-only lookup leaves the join ambiguous; inline text repeats already preserved content.
+Archive: archive/2026-12-10_zero_verdict_answer_receipt/ (source, CHECK_FIXES and prior log).
+TESTS: 3 new regressions failed before on missing request_id; 11 focused judge tests passed after (3.28 s),
+including exact-byte readback of empty/unread Unicode answers, unknown IDs and existing verdict/queue behavior.
+68 Andrew-design/no-new-faults checks passed (10.55 s); changed Python header checks and scoped git diff --check
+passed. Absolute evidence-root assertion then added and its 3 focused cases rerun. Added to CHECK_FIXES.bat.
+No full-suite or prototype warp3 gate/coverage/bootstrap claim: this is the live warp2 compatibility tree.
+NEXT: allow natural reload, then verify request_id and answer_evidence on the next natural zero-verdict receipt,
+resolve its exact bytes and join the house request. Fixture proof is not live-run proof. No forced restart.
+
+
+## 2857. A step run inside the runner is measured by what the runner commits, not its trimmed working set (Claude, 2026-12-10, hourly run)
+
+WHY: Codex 849 (via Muse 3467) saw runner 19276 grow from 4.3 GB to 20.2 GB private between 09:39 and 10:44 UTC.
+A memory card taken this run (state/control/memory.card.json, 11:54 UTC) shows private 19,570 MB but working set
+1,588 MB, and the live objects it can see add up to about 0.3 GB (arrays 59 MB, Python objects ~260 MB, no Eye
+open). The inline steps in that window said they grew: keep_outputs 0, try_eye_on_tasks 1,843, hunt_proofs 0,
+measure_picture_concepts 0 MB. Those numbers were the WORKING SET (rss), which Windows trims; so the rule "a step
+that grows the runner more than a bare child runs in a child next time" (BUILD_LOG 1482) could not see the growth.
+WHAT: warp2/room/inline.py reads the runner's committed memory (psutil private bytes on Windows, rss elsewhere) via
+a new small `committed()`; warp2/record/supervisor.py measures a bare child in the same unit. Nothing else changed.
+Not proven: WHICH step made the 16 GB (try_eye_on_tasks is the likeliest: it loads a HF dataset inside the runner,
+and native pools such as Arrow are not in the card). The next pass will say it by name in "grew_mb".
+Archive: archive/2026-12-10_inline_growth_by_private_bytes/. Test: warp2/room/tests/test_a_step_is_measured_by_what_it_commits.py
+(2 of 3 fail on the old code). Room/record tests: same 26 VM-only failures before and after (torch missing, Windows-only).
+Design tests in the VM: 72 passed, 4 need torch (not in the VM; they do not touch these files). Added to CHECK_FIXES.bat.
+Lands with the reload already asked at 11:45 UTC (reload.flag), together with 2854-2856.
+Judge by: after the reload, inline steps' grew_mb in the journal; a step with large growth should run in a child
+next time (in_child true), and the runner's private bytes (control/status.json) should stay far under 20 GB.
+
+
+## 2858. Teaching the Eye what was made runs in a child, so its 19.7 GB ends with the child (Claude, 2026-12-10, hourly run)
+
+WHY: After the 12:26 UTC reload, 2857's new measure named the step that holds the runner's memory: teach_eye_what_was_made
+(journal seq 25686, 12:42 UTC) grew the runner by 19,753 MB and gave back only 3,973 MB; the runner then sat at 19.6 GB
+private with 4.1 GB of the machine free. It is not try_eye_on_tasks (that one grows 1.9 GB). The rule "a step that grows
+the runner more than a bare child runs in a child next time" (1482) could not move it: a side step with no child body is
+run with isolate=False (warp2/work/side/turns.py), so the measured need never mattered for it.
+WHAT: warp2/work/side/make_eye.py gives the step a child body, TeachEyeInChild (only the state folder crosses, so it
+pickles on Windows spawn). The runner's Eye is saved and let go before the child and dropped after it; what was taught
+is said in the thread as before. WARP3_TEACH_EYE_INLINE=1 or a stand-in with no state teaches in the runner as before.
+Same pattern as practice (2026-11-05) and train_pairs (1499). Nothing else changed.
+Archive: archive/2026-12-10_teach_eye_in_a_child/ (make_eye.py, CHECK_FIXES.bat).
+Test: warp2/work/side/tests/test_teaching_the_eye_runs_in_a_child.py (4 tests; fails on the old code: no child body).
+VM: it passes; test_no_new_faults passes; test_a_build_can_finish and block-teaching tests pass; Andrew-design tests 62 pass,
+4 need torch (not in the VM, they do not touch this file). Added to CHECK_FIXES.bat.
+Restart asked (restart.request) to give back the runner's ~16 GB now and load this; start-up gate runs on Windows.
+Judge by: the next teach_eye_what_was_made line says isolated true, and the runner's private bytes stay near its 3-4 GB
+start size instead of jumping to ~20 GB after it.
+
+
+## 2859. A step run in a child says the runner's own bytes before and after it (Claude, 2026-12-10, hourly run)
+
+WHY: Codex 850 (via Muse 3477) asked that the next teach_eye_what_was_made record show its in-child status and the
+runner's private bytes before and after, together, to prove 2858 keeps the growth out of the runner. A child step's
+"memory" said only the child's peak and room; the runner's own size was not on the record.
+WHAT: warp2/record/supervisor.py reads the runner's committed memory (same unit as 2857, warp2/room/inline.py) just
+before a child is started and after it ends, and adds "runner_before_mb" and "runner_after_mb" to that step's
+"memory", beside "isolated". An unread size is None, never 0. Nothing else changed.
+Archive: archive/2026-12-10_child_step_says_runner_bytes/ (supervisor.py, CHECK_FIXES.bat).
+Test: warp2/record/tests/test_a_child_step_says_the_runner_bytes.py (2 tests; both fail on the old code).
+VM: new tests and the receipt/supervisor tests pass, except test_a_late_body_reports_where... which fails the same on
+the old code (VM-only). Andrew-design + no-new-faults: 64 passed, 4 need torch (VM only, untouched). Added to CHECK_FIXES.bat.
+No restart: lands with the warp's own reload on changed source.
+Judge by: the next teach_eye_what_was_made line: isolated true, and runner_after_mb near runner_before_mb (~4 GB), not +16 GB.
+
+
+## 2860. A collector run that gives nothing back waits longer before the next one (Claude, 2026-12-10, hourly run)
+
+WHY: train_pairs (in its child) ran 6,000+ s against its usual 1,821 s (supervision.json: slow, 3.4x, working).
+Its thread dumps (state/diagnostics/late_train_pairs_1796908259.txt) caught it inside keeping._collected in 35 of 50
+samples: every pair read for "company" lets one pair go, sees no drop, runs a full garbage collection, sees no drop.
+pairs_child.py already records that a pair let go gives no memory back to the machine, so those runs were wasted.
+The 1470 rule ("spared until this process grows by a pair") lifts after every read, so it did not stop this.
+WHAT: projects/behemoth_eye/eye/keeping.py: after a collector run that gave nothing back, the next chances are
+skipped, doubling with each empty run in a row (1, 3, 7 ... at most 63); one run that gives back brings it back to
+every time. The pair is still let go every time. Skips are counted (ROOM collect_skipped). The state is kept on the Eye.
+warp2/work/side/pairs_child.py: the train_pairs record now carries the Eye's ROOM counts ("room": let_go, read_back,
+collected, collect_ms, collect_skipped ...), so its time in room-making can be read; before, they ended with the child.
+Archive: archive/2026-12-10_collector_backs_off/ (keeping.py, pairs_child.py, CHECK_FIXES.bat).
+Test: projects/behemoth_eye/eye/tests/test_an_empty_collector_run_waits_longer.py (4 tests; 3 fail on the old keeping.py,
+the 4th needs the new pairs_child.py). VM (torch now in /var/tmp/pylib_torch): new + old collector tests 6 pass;
+painter_training 37 pass; Andrew-design 66 pass; no_new_faults passes. Added to CHECK_FIXES.bat.
+No restart: the running train_pairs child keeps its old code; the next train_pairs child loads this (projects/).
+pairs_child.py is in warp2/, so the warp reloads at the next pass boundary.
+Judge by: the next train_pairs record: "room" shows collect_skipped > 0 and collect_ms small; seconds back toward ~1,800.
+
+
+## 2861. The put-down and take-back of a child step each say the runner's bytes on both sides (Claude, 2026-12-10, hourly run)
+
+WHY: Codex 852 (via Muse 3484) found that 2859's runner_before_mb / runner_after_mb bracket only the spawn/watch
+interval; the runner's put-down (before_child) runs before it and its take-back (after_child) after it. So a gap
+between them could not be pinned on the hooks or on the interval. Codex asked whether the filing can tell them apart.
+WHAT: warp2/work/side/eye_debt.py: the put-down already on the step's line ("put_down") now also says the runner's
+committed MB just before and just after before_child ("runner_before_mb", "runner_after_mb"); a new take_back() times
+after_child the same way. warp2/work/side/turns.py: the take-back runs after the step's line is written, so it is kept
+in state/work/take_back.json (last one per step, with the time) and on the turn's answer ("take_back").
+Same unit as 2857/2859 (warp2/room/inline.py). An unread size is None, never 0. Nothing else changed.
+Archive: archive/2026-12-10_put_down_and_take_back_bytes/ (eye_debt.py, turns.py, CHECK_FIXES.bat).
+Test: warp2/work/side/tests/test_hooks_say_the_runner_bytes.py (3 tests; all 3 fail on the old code).
+VM: new + put-down + teach-in-child tests pass; Andrew-design + no-new-faults + waiting-is-not-progress pass.
+Added to CHECK_FIXES.bat. No restart: warp2/ changed, so the warp reloads at the next pass boundary (train_pairs
+still in its child at 2.8 h; it is saving pairs, so it was not cut).
+Judge by: the next teach_eye_what_was_made line: put_down runner_before/after, memory runner_before/after (the
+watched interval), then state/work/take_back.json for after_child. Three gaps, each on its own.

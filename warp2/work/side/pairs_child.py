@@ -3,7 +3,7 @@
 # ============================================================================
 #  Pathway   : WARP3/warp2/work/side/pairs_child.py
 #  Used by   : warp2/work/side/pairs.py (PairsStep.child).
-#  Uses      : warp2/train/block_pairs.py (BlockPairs.teach).
+#  Uses      : warp2/train/block_pairs.py (BlockPairs.teach); projects/behemoth_eye/eye/keeping.py (ROOM; BUILD_LOG 2860).
 #  Description:
 #    The Eye's block teaching (train_pairs) as a callable a child process
 #    runs: the rows chosen in the runner, as plain values, taught to the Eye
@@ -31,4 +31,18 @@ class BlocksInChild:
     def __call__(self) -> dict:
         """Intention: the rows taught, the Eye saved; each part's held-back check handed back."""
         from warp2.train.block_pairs import BlockPairs
-        return {"checked": BlockPairs(self.state, None).teach(self.by_domain), "in_child": True}
+        checked = BlockPairs(self.state, None).teach(self.by_domain)
+        return {"checked": checked, "in_child": True, "room": eye_room()}
+
+
+def eye_room() -> dict:
+    """Intention (BUILD_LOG 2860): the Eye's own counts of pairs let go, read back and collector runs in this child,
+    on the step's record - the child's counts ended with it before, so its time in room-making could not be read.
+    Read from the keeping module the teaching loaded, under whichever name it was loaded (as picture_device.py
+    does); empty when none was."""
+    import sys
+    for name, module in list(sys.modules.items()):
+        room = getattr(module, "ROOM", None) if name.endswith("eye.keeping") else None
+        if isinstance(room, dict):
+            return {k: int(v) for k, v in room.items() if isinstance(v, (int, float))}
+    return {}

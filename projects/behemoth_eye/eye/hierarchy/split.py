@@ -4,7 +4,8 @@
 #  Pathway   : WARP3/projects/behemoth_eye/eye/hierarchy/split.py
 #  Used by   : eye/hierarchy/tree.py (every split in the tree), eye/tests/
 #              test_hierarchy.py.
-#  Uses      : torch; numpy (second solver, when torch's eigh fails);
+#  Uses      : torch (lobpcg for a big group's top direction, BUILD_LOG 2851;
+#              eigh otherwise); numpy (second solver, when torch's eigh fails);
 #              (stdlib) json, time, pathlib. Writes state/diagnostics/
 #              eigen_failures/ (the matrix a solver failed on) and
 #              state/diagnostics/eigen_failures.jsonl (one line per failure).
@@ -137,6 +138,10 @@ def strongest_direction(b: torch.Tensor):
     if not bool(torch.isfinite(b).all()):
         return None
     b = (b + b.T) / 2.0
+    # Intention (BUILD_LOG 2851): a big group asks only for its top direction (top_direction), not every one.
+    top = top_direction(b)
+    if top is not None:
+        return top
     try:
         values, vectors = torch.linalg.eigh(b)
         return float(values[-1]), vectors[:, -1]
@@ -149,3 +154,37 @@ def strongest_direction(b: torch.Tensor):
         kept = keep_failed_matrix(b, "numpy", numpy_error)
         raise numpy.linalg.LinAlgError(f"{numpy_error} (both solvers failed; matrix kept at {kept or 'nowhere: save failed'})") from numpy_error
     return float(values[-1]), torch.from_numpy(vectors[:, -1].copy()).to(b.dtype)
+
+
+def top_direction(b: torch.Tensor):
+    """The largest eigenvalue of a symmetric matrix and its direction, found alone and checked; None to use eigh.
+
+    Intention (BUILD_LOG 2851; Andrew 2026-10-16, "get everything in working order"): measured 2026-12-10, one
+    learn_sounds turn (01:35-02:46 UTC) spent 50 of its 71 minutes rebuilding the concept hierarchy of 3,925 names,
+    most of it inside torch.linalg.eigh, which works out all 3,925 directions when a split reads only the strongest.
+    Here only that one is found (torch.lobpcg, from a fixed start so the same matrix gives the same cut), and it is
+    used only when it is checked: its residual |b v - value v| is small against the size of b, and its value is no
+    lower than where the fixed start began (the solver climbed toward the top, not away from it). Otherwise None,
+    and the full solver (with its own fallback) answers as before. No size is set: a group too small for the top-only
+    solver (torch says so with a ValueError) is solved whole, as before.
+    """
+    n = b.shape[0]
+    work = b.double()
+    start = torch.linspace(1.0, 2.0, n, dtype=torch.float64).unsqueeze(1)
+    start = start / start.norm()
+    try:
+        values, vectors = torch.lobpcg(work, k=1, X=start.clone(), largest=True, niter=400, tol=1e-9)
+    except Exception:  # fault: ok any failure of the top-only solver only means the full solver answers instead
+        return None
+    value, vector = float(values[0]), vectors[:, 0]
+    if not (torch.isfinite(vector).all() and abs(value) < float("inf")):
+        return None
+    scale = max(float(work.norm()), 1e-300)
+    if float((work @ vector - value * vector).norm()) > 1e-6 * scale:
+        return None
+    if value < float(start[:, 0] @ work @ start[:, 0]) - 1e-9 * scale:
+        return None
+    # Intention: the same direction gives the same sides every time - its largest part is put on the plus side.
+    if float(vector[int(vector.abs().argmax())]) < 0.0:
+        vector = -vector
+    return value, vector.to(b.dtype)

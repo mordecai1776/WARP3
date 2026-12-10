@@ -978,6 +978,12 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/house/tests/test_an_adapter_is_kept_only_while_asks_still_get_worded_answers.py ^
   warp2/work/side/tests/test_the_notes_panel_is_heard_one_judge_a_turn.py ^
   warp2/work/side/tests/test_a_judge_is_asked_only_what_it_can_read.py ^
+  warp2/work/side/tests/test_a_zero_verdict_names_its_exact_answer.py ^
+  warp2/room/tests/test_a_step_is_measured_by_what_it_commits.py ^
+  warp2/work/side/tests/test_teaching_the_eye_runs_in_a_child.py ^
+  warp2/record/tests/test_a_child_step_says_the_runner_bytes.py ^
+  projects/behemoth_eye/eye/tests/test_an_empty_collector_run_waits_longer.py ^
+  warp2/work/side/tests/test_hooks_say_the_runner_bytes.py ^
   warp2/work/side/tests/test_a_judge_whose_answer_broke_is_asked_one_line.py ^
   warp2/work/side/tests/test_a_judge_is_never_again_handed_what_it_broke_on.py ^
   projects/behemoth_eye/eye/tests/test_standing_rows_are_read_a_row_at_a_time.py ^
@@ -1047,7 +1053,9 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/app/tests/test_ui_stall_fixes_and_win32_process_times.py ^
   projects/behemoth_eye/eye/tests/test_eye_files_keep_notes_and_headers.py ^
   projects/behemoth_eye/eye/tests/test_warp_eye_feeds_the_carry_gate.py ^
-  projects/behemoth_eye/eye/tests/test_a_big_split_finds_only_its_top_direction.py
+  projects/behemoth_eye/eye/tests/test_a_big_split_finds_only_its_top_direction.py ^
+  warp2/house/held_small/tests/test_after_the_prompt_the_floor_is_half_the_start.py ^
+  warp2/pieces_book/tests/test_a_subpart_sweep_weighs_its_hits_whole.py
 
 
 

@@ -1,3 +1,18 @@
+# WARP3/warp2/app/tests/test_gui_matches_live_eye_and_thins_layout.py
+#
+# ============================================================================
+#  Pathway   : WARP3/warp2/app/tests/test_gui_matches_live_eye_and_thins_layout.py
+#  Used by   : pytest; CHECK_FIXES.bat.
+#  Uses      : warp2/app/parts/eye_learning_reads.py (the Eye tab's readers, cards).
+#  Description:
+#    Checks BUILD_LOG 2848 (Antigravity): the Eye tab reads what the live Eye
+#    has (depth lessons, model judging, speech, actions, delta saves, paused
+#    steps), hides old web-tag rows once change-form rows exist, and gives its
+#    data as glanceable cards. Header added by BUILD_LOG 2853.
+#  User intention (Andrew, 2026-12-09): "ok lets get the gui to match what i in
+#    the program and try to thin what it has out a bit and give the data in a
+#    better way"
+# ============================================================================
 """Tests for Build 2848: GUI matches live Eye features (change-form lessons, depth, nanny-model graduation,
 speech, actions, delta saves, paused steps), hides superseded web-tag rows, and provides glanceable cards."""
 from __future__ import annotations

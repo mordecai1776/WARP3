@@ -7,8 +7,8 @@
 #              (_put_down_the_eye: the Eye saved and let go, only when it is
 #              open in this process).
 #  Description:
-#    WHAT A STEP RUN INSIDE THE RUNNER COST IT. The runner's working set is
-#    read before and after the step; the growth is kept as that step's need
+#    WHAT A STEP RUN INSIDE THE RUNNER COST IT. The runner's committed memory
+#    (private bytes on Windows; BUILD_LOG 2857) is read before and after the step; the growth is kept as that step's need
 #    ("inline:<verb>"), so a step that grows the runner more than a bare child
 #    costs is run in a child next time (warp2/record/supervisor.py). When the
 #    room left is smaller than what the step just took, the runner gives
@@ -23,11 +23,20 @@
 from __future__ import annotations
 
 
+def committed(info) -> int:
+    """Intention: what a process has committed - its private bytes where the system says them (Windows), else its
+    resident size. The working set is not it: Windows trims a runner's working set to tens of MB while it still
+    commits gigabytes, so a step measured by working set hid its true growth (BUILD_LOG 2857: the runner went
+    4.3 GB -> 20.2 GB private while the steps said they grew 1.8 GB)."""
+    private = getattr(info, "private", None)
+    return int(private if private else info.rss)
+
+
 def _own() -> int:
-    """Intention: this process's working set now; nought when it cannot be read."""
+    """Intention: this process's committed memory now (`committed`); nought when it cannot be read."""
     try:
         import psutil
-        return int(psutil.Process().memory_info().rss)
+        return committed(psutil.Process().memory_info())
     except Exception:  # fault: ok - an unread size measures nothing, and nothing is decided by it
         return 0
 

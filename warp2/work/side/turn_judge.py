@@ -19,6 +19,8 @@
 #    are graded and trained from, and the Eye is taught from), with the judge named and its reason. A turn no model
 #    did goes on the warp's own record. A judge never judges a turn it did itself: that line is held for the next
 #    judge, and so is a line the judge gave no verdict for. The judging's own turns are not judged by it.
+#    A zero-verdict receipt names the house request, when known, and the evidence root and digest of the exact
+#    answer, so silence can be distinguished from unread text without changing how a verdict is read.
 #    ANYTHING NEW TO THE MODEL IN USE IS JUDGED TOO (BUILD_LOG 2610): a part of the KG a model was given for the
 #    first time is a line of its own - the thing, what the store says of it, the work it was given for and how
 #    that went. The judge's word on it is written on the thing in the KG (`judged_new_to:<model>`).
@@ -306,13 +308,14 @@ class JudgeTurnsStep(Step):
             row = tally.setdefault(one[0], {IMPROVED: 0, BEST: 0, FAILED: 0})
             row[verdict] = int(row.get(verdict, 0)) + 1
         judged = sum(counts.values())
+        answer_receipt = {}
         if asked:
             # Intention (BUILD_LOG 2641; measured 2026-12-04 17:25: qwen3 was handed 133 lines, took 393 s and wrote
             # one code; halving would have cost seven more such turns): a judge that read NOTHING is asked one line
             # next time, and doubles from what it reads - the search starts again from the floor.
             can_read[judge] = max(1, 2 * judged) if judged else 1  # fault: ok doubling is the step of the search, one line its floor
             if not judged:
-                self.judge_read_nothing(judge, prompt, said, len(asked))
+                answer_receipt = self.judge_read_nothing(judge, prompt, said, len(asked))
         held = [list(one) for one in mine + unread + not_asked]
         write_kept(self.place(), {"at": reader.end, "seat": seat + 1, "held": held, "models": tally,
                                   "losses_at": losses_at, "slow_seen": slow_seen, "can_read": can_read,
@@ -323,7 +326,8 @@ class JudgeTurnsStep(Step):
         return {"judge": judge, "judged": judged, "improved": counts[IMPROVED], "best_possible": counts[BEST],
                 "failed": counts[FAILED], "held_for_the_next_judge": len(held), "asked": len(asked),
                 "judge_can_read": int(can_read.get(judge) or 0),
-                "tags_repaired": repaired, "cut_steps_failed": cut, "slow_steps_failed": slow}
+                "tags_repaired": repaired, "cut_steps_failed": cut, "slow_steps_failed": slow,
+                **answer_receipt}
 
     def record(self, one: tuple, judge: str, verdict: str, why: str) -> None:
         """Intention: the verdict on the doer's own record - what it did, whether it passed, who judged and why."""
@@ -336,17 +340,24 @@ class JudgeTurnsStep(Step):
                        by={judge: float(passed)}, how=f"the judge of new turns: {verdict}", kind=f"turn: {verb}",
                        about=target, target=target)
 
-    def judge_read_nothing(self, judge: str, prompt: str, said: str, asked: int) -> None:
+    def judge_read_nothing(self, judge: str, prompt: str, said: str, asked: int) -> dict:
         """Intention (BUILD_LOG 2634; Andrew 2026-12-04: "All the wrong should be added to eye and lora training"):
         a judge that was asked and wrote no verdict that could be read has failed as a judge - that goes on the
         judge's own record, with what it was asked and what it wrote."""
         from warp2.train.outputs import Outputs
+        # Intention: join this ask's identity to its exact answer, including silence; a non-house model has
+        # no house request ID. The verdict parser and the existing grade are unchanged by this receipt.
+        fleet = getattr(getattr(self.shared, "loop", None), "fleet", None)
+        request_id_of = getattr(fleet, "request_id_of", None)
+        request_id = str(request_id_of(judge) or "") if callable(request_id_of) else ""
         outputs = Outputs.for_state(self.shared.state)
         oid = outputs.keep(judge, prompt, said, kind="turn: judge_what_is_new", about="the judge's own answer")
         outputs.graded(oid, passed=False, score=0.0,
                        faults=(f"asked for a verdict on {asked} lines and wrote none that could be read",),
                        by={"the warp": 0.0}, how="read by the judge step: no numbered verdict in the answer",
                        kind="turn: judge_what_is_new", about="the judge's own answer", target="judge_what_is_new")
+        return {"request_id": request_id,
+                "answer_evidence": {"root": str(outputs.evidence.root.resolve()), "sha256": outputs.evidence.put(said)}}
 
     def store(self):
         """Intention: the KG, where what was new to a model is marked; none for a stand-in with no loop."""

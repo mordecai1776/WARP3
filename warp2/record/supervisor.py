@@ -37,6 +37,8 @@
 #    size itself. A step run inline has the runner's growth measured;
 #    one that grows it more than a bare child costs runs in a child next time,
 #    and when the room is short the runner gives memory back after it.
+#    (BUILD_LOG 2859) A child step also says the runner's own private bytes
+#    before and after it ("runner_before_mb", "runner_after_mb" on "memory").
 #  User intention (Andrew, 2026-08-27):
 #    The law stands — nothing runs outside the one guarded pathway, everything
 #    is checked, guarded and recorded. What changes is only WHERE the body runs.
@@ -171,9 +173,12 @@ class LateStacks:
         self._woke = time.monotonic()
         while not self._stop.wait(self.every):
             try:
+                # Intention (BUILD_LOG 2852): the stacks are written FIRST and the dead man armed after, so the time
+                # the writing itself takes on a busy machine is never counted against the child; and the wait that
+                # sets the count runs from one arming to the next, the writing included.
+                self._write()
                 self._noted_wake()
                 self._arm()
-                self._write()
             except Exception as exc:  # Intention: a stack that cannot be written is said, never fatal.
                 noted("warp2/record/supervisor.py:LateStacks._run", exc)
 
@@ -354,7 +359,8 @@ class Supervisor:
         held = 0
         try:
             if ready.wait(max(1.0, self.spawn_cost() * float(heartbeat.GONE_MULTIPLE))):
-                held = int(psutil.Process(proc.pid).memory_info().rss)
+                from warp2.room.inline import committed  # same unit as an inline step's growth (BUILD_LOG 2857)
+                held = committed(psutil.Process(proc.pid).memory_info())
         except Exception:  # fault: ok - a child that cannot be read leaves the price unknown, so no step moves by it
             held = 0
         finally:
@@ -515,6 +521,7 @@ class Supervisor:
         # be worth looking at, so a notice always has something to read.
         from warp2.room.machine import idle_threads, thread_env
         from warp2.room.mine import ROOM_ENV
+        runner_before = _runner_now()  # BUILD_LOG 2859: the runner's own bytes, before and after its child
         handed = dict(thread_env(idle_threads()), **{ROOM_ENV: str(int(given["room"]))})
         was = {name: os.environ.get(name) for name in handed}
         os.environ.update(handed)
@@ -554,6 +561,7 @@ class Supervisor:
             peak = fenced.peak()
             fenced.close()
         got["memory"] = self._kept_peak(verb, peak, given, fenced.capped)
+        got["memory"].update(runner_bytes(runner_before))
         return got
 
     def _room(self):
@@ -746,3 +754,19 @@ def _restore(was: dict) -> None:
             os.environ.pop(name, None)
         else:
             os.environ[name] = value
+
+
+def _runner_now() -> int:
+    """Intention (BUILD_LOG 2859, Codex 850): the runner's committed memory now, in the unit an inline step's growth
+    is measured in (warp2/room/inline.py committed); nought when it cannot be read."""
+    from warp2.room.inline import _own
+    return _own()
+
+
+def runner_bytes(before: int, after: int | None = None) -> dict:
+    """Intention (BUILD_LOG 2859, Codex 850): a step run in a child says the RUNNER's private bytes before and after
+    it, beside "isolated", so one record shows whether moving a step to a child kept its growth out of the runner.
+    Nought (unread) is said as None, never as a size."""
+    after = _runner_now() if after is None else after
+    return {"runner_before_mb": round(before / 2**20) if before else None,
+            "runner_after_mb": round(after / 2**20) if after else None}

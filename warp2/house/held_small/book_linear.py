@@ -68,6 +68,14 @@
 #   Reading the book is most of a read (BUILD_LOG 1951h: 61% reading pages, 28% putting on the card). Now such a
 #   weight's read form is kept in RAM (`spare`) while the machine keeps at least half the RAM it had free when the
 #   answer's first spare was kept; later tokens put it on the card from there. All let go when the answer ends.
+# BUILD_LOG 2854 (Claude, hourly run, 2026-12-10): AFTER THE PROMPT HAS BEEN READ, THE FLOOR IS NO MORE THAN HALF THE
+#   ROOM AT THE START (OR THE ANSWER'S ATTENTION KEEP). Measured (state/house/residency/2026-12-10.jsonl): three granite
+#   chats of 3,000-5,000-token prompts (04:35Z 2,641 s, 05:23Z 1,799 s, 06:11Z 2,261 s) held 0 weights - the floor
+#   (twice the work seen for that length, seen_live up to 13 GB) was 8-21 GB on a card with 5-6 GB free - so every one
+#   of 280 weights went to the card again for every token (1.5 TB copied in one answer) and the RAM copies took free
+#   RAM to 12-67 MB. The work that big is the prompt's own pass; each token after it needs little. `asks` sees the
+#   first weight asked a second time (the next token's pass) and lowers each floor to min(its floor, half the start
+#   room or the keep) - never raises it. The prompt pass's work is measured at that moment (`prompt_took`).
 # BUILD_LOG 2699 (Claude, hourly run, 2026-12-05; Codex 808): each RAM look also reads this process's private RAM,
 #   and the tally keeps the bytes of RAM copies kept right then, so the residency line can say how much of a fall
 #   in free RAM was the house's own and how much was other work on the machine.
@@ -214,6 +222,12 @@ class AnswerHold:
         # free - half of what was free at the first spare; None until then.
         self.ram, self.ram_floor = ram_free, None
         self.ram_own = own_ram   # BUILD_LOG 2699: this process's private RAM at each RAM look (a test can say it)
+        # Intention (BUILD_LOG 2854): the layers asked so far, whether the prompt's pass is over, each device's start
+        # whole (room and what was already held), and the work each device took in the prompt's pass.
+        self.asked: set = set()
+        self.after_prompt = False
+        self.whole: dict = {}
+        self.prompt_took: dict = {}
 
     def floor_of(self, whole: int) -> int:
         """Intention (BUILD_LOG 2639): the room a device keeps free out of `whole` bytes. With the answer's own work
@@ -235,6 +249,8 @@ class AnswerHold:
         if key not in self.floor:
             start = self.room(device)
             self.floor[key] = None if start is None else self.floor_of(start + int(self.already.get(key, 0)))
+            if start is not None:   # BUILD_LOG 2854: the start whole, for the floor after the prompt
+                self.whole[key] = start + int(self.already.get(key, 0))
         floor, now = self.floor[key], self.room(device)
         if floor is not None and now is not None:   # BUILD_LOG 2430: the room said on the residency line
             own = self.own(device) if self.own is not None else None   # BUILD_LOG 2431
@@ -257,6 +273,36 @@ class AnswerHold:
         if kept:
             self.tally.held_on(key, size)
         return kept
+
+    def asks(self, layer) -> None:
+        """Intention (BUILD_LOG 2854): `layer` asks for its weight. The first layer to ask a second time begins the
+        next token's pass - the prompt has been read - and the floors are lowered for the tokens after it."""
+        mark = id(layer)
+        if self.after_prompt:
+            return
+        if mark in self.asked:
+            self.prompt_read()
+            return
+        self.asked.add(mark)
+
+    def prompt_read(self) -> None:
+        """Intention (BUILD_LOG 2854): the prompt's pass is over. Its work is measured now, while its peak is the
+        peak; then each device's floor becomes no more than half its start whole, or the keep if that is more -
+        the rule before the work seen was doubled (2639), which now holds only for the prompt's own pass."""
+        self.after_prompt = True
+        self.asked = set()
+        for key, start in self.live_start.items():
+            most = self.live(key, peak=True) if self.live is not None else None
+            if most is not None:
+                held = int((self.tally.rooms.get(key) or {}).get("held", 0))
+                self.prompt_took[key] = max(0, int(most) - int(start) - held)
+        for key, floor in list(self.floor.items()):
+            if floor is None or key not in self.whole:
+                continue
+            lowered = min(int(floor), max(int(self.whole[key]) // 2, self.keep))
+            self.floor[key] = lowered
+            if key in self.tally.rooms:
+                self.tally.rooms[key]["after_prompt"] = lowered
 
     def spares(self, size: int) -> bool:
         """Intention (BUILD_LOG 2686): whether a weight of `size` bytes the card could not hold may be kept in RAM
@@ -296,6 +342,10 @@ class AnswerHold:
             if most is not None:
                 held = int((self.tally.rooms.get(key) or {}).get("held", 0))
                 self.live_took[key] = max(0, int(most) - int(start) - held)
+        for key, took in self.prompt_took.items():
+            # Intention (BUILD_LOG 2854): weights held after the prompt are not in its peak; the prompt's own measure,
+            # taken before they were held, is kept when it is the larger.
+            self.live_took[key] = max(int(self.live_took.get(key, 0)), int(took))
         if self.peak is None:
             return
         for key in list(self.tally.rooms):
@@ -624,6 +674,8 @@ class BookLinear(torch.nn.Linear):
             if hold is not None:
                 hold.tally.reuse()   # BUILD_LOG 2424
             return held
+        if hold is not None:
+            hold.asks(self)   # BUILD_LOG 2854: a layer asked again means the prompt has been read
         if getattr(hold, "shape_only", False):   # BUILD_LOG 2273: shape, device and kind only - the book is not read
             return torch.empty((self.out_features, self.in_features), dtype=self._location.dtype,
                                device=self._location.device)

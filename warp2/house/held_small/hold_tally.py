@@ -171,6 +171,8 @@ class HoldTally:
                              for device, s in self.rooms.items()}
             for device, s in self.rooms.items():
                 said["rooms"][device].update(self.own_split(s))
+                if s.get("after_prompt") is not None:   # BUILD_LOG 2854: the floor kept for the tokens after the prompt
+                    said["rooms"][device]["after_prompt_floor_mb"] = round(int(s["after_prompt"]) / MB, 1)
         return said
 
     @staticmethod
