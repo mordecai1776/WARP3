@@ -28,6 +28,7 @@ MB = 2**20
 class _Costs:
     """Intention: every step costs 10 s, measured."""
 
+    # Intention: the made-up stand-in's cost, giving the code under test only what this test needs.
     def cost(self, verb):
         return {"basis": "measured", "seconds": 10.0}
 
@@ -35,9 +36,11 @@ class _Costs:
 class _Pathway:
     """Intention: keeps what each act was handed; the runner grows by 100 MB while the child is watched."""
 
+    # Intention: keeps what this made-up stand-in is given, for the test to read back.
     def __init__(self, sizes):
         self.calls, self.sizes = [], sizes
 
+    # Intention: the made-up stand-in's act, giving the code under test only what this test needs.
     def act(self, verb, body, **kw):
         self.calls.append((verb, kw))
         self.sizes["now"] += 100 * MB
@@ -49,15 +52,19 @@ class _Child:
     verb, target, produced = "teach_eye_what_was_made", "eye", ()
     opens_its_turn = True
 
+    # Intention: keeps what this made-up stand-in is given, for the test to read back.
     def __init__(self, sizes):
         self.sizes = sizes
 
+    # Intention: the made-up stand-in's child, giving the code under test only what this test needs.
     def child(self):
         return lambda: None
 
+    # Intention: the made-up stand-in's before child, giving the code under test only what this test needs.
     def before_child(self):
         self.sizes["now"] -= 1000 * MB
 
+    # Intention: the made-up stand-in's after child, giving the code under test only what this test needs.
     def after_child(self, value):
         self.sizes["now"] += 50 * MB
 
@@ -73,6 +80,7 @@ def _turns(pathway, state):
     return turns
 
 
+# Intention: the made-up stand-in's run, giving the code under test only what this test needs.
 def _run(monkeypatch, tmp_path):
     sizes = {"now": 4000 * MB}
     monkeypatch.setattr(inline, "_own", lambda: sizes["now"])

@@ -30,6 +30,7 @@ from behemoth_eye.eye.space import SPACE_WIDTH, identity  # noqa: E402
 from behemoth_eye.eye.used_by_master import UsedByMaster  # noqa: E402
 
 
+# Intention: owed hidden and synthetic pairs are paid from birth rows.
 def test_owed_hidden_and_synthetic_pairs_are_paid_from_birth_rows():
     eye = Eye(slots=4, device="cpu")
     hid = eye.concepts.add_hidden(["piece 1"])
@@ -55,6 +56,7 @@ def test_owed_hidden_and_synthetic_pairs_are_paid_from_birth_rows():
     assert eye.used_by_master.owed([hid.name, syn.name]) == []
 
 
+# Intention: master practice trains carry gate and persists contexts.
 def test_master_practice_trains_carry_gate_and_persists_contexts():
     eye = Eye(slots=4, device="cpu")
     mp = MasterPractice()

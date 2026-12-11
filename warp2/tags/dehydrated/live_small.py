@@ -383,6 +383,7 @@ class LiveSmall:
         if not entry.get("from_live"):
             return False
         page = json.loads(page_bytes(self.read_from, Path(entry["page"]).name).decode("utf-8"))
+        # Intention: a part kept as a number or as a list is read as how many it holds.
         def count(value):
             return value if isinstance(value, int) else len(value)
         return ([page["signatures_from"], page["forms_from"], page.get("web_tags_from"), page.get("pieces_from")]

@@ -243,6 +243,7 @@ class MasterPair:
     falling by a thousandth of itself.
     """
 
+    # Intention: one PopPair as wide as every pair's IS/IS_NOT plus the raw pair's, started small as every pair is.
     def __init__(self, device: str = "") -> None:
         from behemoth_eye.eye.concepts import IS, IS_NOT
         from behemoth_eye.pairs.fronts import VECTOR
@@ -254,6 +255,7 @@ class MasterPair:
         """Intention: weights in use by the master's pop pair."""
         return weights_in_use(self.pair.normal) + weights_in_use(self.pair.inverse)
 
+    # Intention: the master's input rows: what every pair said, beside the raw pair's strength for the same things.
     def _rows(self, said: torch.Tensor, raw: RawPair, there: tuple) -> torch.Tensor:
         return master_inputs(said, raw.strength(said, there), there)
 

@@ -27,6 +27,7 @@ FILES = [
 ]
 
 
+# Intention: flagged eye files have headers and notes.
 def test_flagged_eye_files_have_headers_and_notes():
     problems = []
     for rel in FILES:

@@ -49,6 +49,7 @@ def _hold(expected: int) -> AnswerHold:
     return hold
 
 
+# Intention: a floor bigger than the card is lowered once the prompt is read.
 def test_a_floor_bigger_than_the_card_is_lowered_once_the_prompt_is_read():
     layer, door, ordinary = _layer()
     hold = _hold(expected=5000)   # floor 10,000 bytes on a 1,000-byte card: the prompt pass holds nothing
@@ -62,6 +63,7 @@ def test_a_floor_bigger_than_the_card_is_lowered_once_the_prompt_is_read():
         assert torch.equal(out, ordinary(x).detach())
 
 
+# Intention: the floor after the prompt is never raised.
 def test_the_floor_after_the_prompt_is_never_raised():
     hold = _hold(expected=100)   # floor 200 bytes, under half the room
     hold.keeps("cpu", 48)
@@ -71,6 +73,7 @@ def test_the_floor_after_the_prompt_is_never_raised():
     assert hold.after_prompt and hold.floor["cpu"] == 200
 
 
+# Intention: the keep still holds after the prompt.
 def test_the_keep_still_holds_after_the_prompt():
     layer, door, _ = _layer()
     hold = AnswerHold(room=lambda device: 1000, keep=990, own=None, peak=None, relief=lambda device, size: False)
@@ -81,6 +84,7 @@ def test_the_keep_still_holds_after_the_prompt():
     assert hold.floor["cpu"] == 990 and door.reads == 3
 
 
+# Intention: the prompts own work is what is learned.
 def test_the_prompts_own_work_is_what_is_learned():
     hold = AnswerHold(room=lambda device: 1000, own=None, peak=None, relief=lambda device, size: False)
     peaks = iter([700, 300])   # the prompt's peak, then a lower one at the end

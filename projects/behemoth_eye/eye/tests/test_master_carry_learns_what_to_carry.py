@@ -38,10 +38,12 @@ from behemoth_eye.eye.training.stages import teach_master  # noqa: E402
 class _EchoMaster:
     """Stand-in master that echoes the pooled carry slice directly, so leave-one-out credit is exact."""
 
+    # Intention: the made-up stand-in's read, giving the code under test only what this test needs.
     def read(self, inputs: torch.Tensor) -> torch.Tensor:
         return torch.tanh(inputs[:, -SPACE_WIDTH:])
 
 
+# Intention: master carry learns to keep helpful and drop harmful pairs.
 def test_master_carry_learns_to_keep_helpful_and_drop_harmful_pairs():
     gate = MasterCarry(device="cpu")
     # Born with one node (Andrew's rule).
@@ -70,6 +72,7 @@ def test_master_carry_learns_to_keep_helpful_and_drop_harmful_pairs():
     assert gate.learned_counts["helped"] > 0 and gate.learned_counts["hurt"] > 0
 
 
+# Intention: master carry end to end fork and persistence.
 def test_master_carry_end_to_end_fork_and_persistence(tmp_path):
     eye = Eye(slots=4, device="cpu")
     eye.define("bright", "high light", "Andrew")

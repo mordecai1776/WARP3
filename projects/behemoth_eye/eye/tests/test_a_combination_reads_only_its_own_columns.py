@@ -10,6 +10,7 @@
 #    multiply. The save's mixes spent most of their time in two whole-table
 #    multiplies per ask (7824 names: 385 s of a 925 s save). The numbers are
 #    the same; only what is read changes.
+#  User intention: BUILD_LOG 2808 (the save must not spend most of its time in whole-table multiplies).
 # ============================================================================
 """Intention: a combination's correlations come from its own columns and give the same numbers as before."""
 

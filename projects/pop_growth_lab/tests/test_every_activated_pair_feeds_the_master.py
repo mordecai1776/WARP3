@@ -32,6 +32,7 @@ sys.path.insert(0, str(ROOT / "projects" / "pop_growth_lab"))
 from lab.stacked import NAMES, MasterPair, RawPair, every_set, master_inputs  # noqa: E402
 
 
+# Intention: master pair reads every activated pair and learns all subsets.
 def test_master_pair_reads_every_activated_pair_and_learns_all_subsets():
     torch.manual_seed(0)
     n = 24

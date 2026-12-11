@@ -20,6 +20,7 @@ from __future__ import annotations
 import json
 
 
+# Intention: eye learning reads matches live program and hides superseded web tags.
 def test_eye_learning_reads_matches_live_program_and_hides_superseded_web_tags(tmp_path):
     from warp2.app.parts import eye_learning_reads
 

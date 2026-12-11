@@ -1,3 +1,11 @@
+# WARP3/warp2/app/tests/test_ui_stall_fixes_and_win32_process_times.py
+#
+#  Pathway   : WARP3/warp2/app/tests/test_ui_stall_fixes_and_win32_process_times.py
+#  Used by   : pytest; CHECK_FIXES.bat.
+#  Uses      : warp2/record/processes.py, the cockpit's KeyValue, tiles and cards.
+#  Description: BUILD_LOG 2851 - process start times read through Win32 GetProcessTimes (no powershell.exe), a
+#    KeyValue that does not redraw an unchanged value, and the Home Eye card that opens the Eye.
+#  User intention: BUILD_LOG 2851 (the cockpit must not stall).
 """Tests for Build 2851: Win32 GetProcessTimes replacing powershell.exe in processes.py, KeyValue.set
 short-circuit, fast stylesheet labels in tiles/cards, and clickable Home Eye card."""
 from __future__ import annotations
@@ -8,6 +16,7 @@ import subprocess
 import pytest
 
 
+# Intention: win32 start ticks matches powershell without spawning subprocess.
 def test_win32_start_ticks_matches_powershell_without_spawning_subprocess():
     from warp2.record import processes
 
@@ -32,6 +41,7 @@ def test_win32_start_ticks_matches_powershell_without_spawning_subprocess():
     assert ps.returncode == 0 and ps.stdout.strip() == done_one.stdout.strip()
 
 
+# Intention: key value short circuits unchanged and home eye card opens eye.
 def test_key_value_short_circuits_unchanged_and_home_eye_card_opens_eye(tmp_path):
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     pytest.importorskip("PySide6")

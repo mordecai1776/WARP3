@@ -35,12 +35,14 @@ def _kinds(n: int, seed: int = 3) -> torch.Tensor:
     return w
 
 
+# Intention: a big group does not ask for every direction.
 def test_a_big_group_does_not_ask_for_every_direction(monkeypatch):
     w = _kinds(300)
     side_full, gain_full = split(w)
     calls = []
     real = torch.linalg.eigh
 
+    # Intention: the made-up stand-in's counted, giving the code under test only what this test needs.
     def counted(m, *args, **kwargs):
         calls.append(m.shape[0])
         return real(m, *args, **kwargs)
@@ -54,6 +56,7 @@ def test_a_big_group_does_not_ask_for_every_direction(monkeypatch):
     print(f"\n  [OK] 300 names cut without eigh, same gain {gain:.4f}")
 
 
+# Intention: the top direction is the full solvers top.
 def test_the_top_direction_is_the_full_solvers_top():
     w = _kinds(200, seed=7)
     b, _ = split_module.modularity(w)
@@ -65,16 +68,19 @@ def test_the_top_direction_is_the_full_solvers_top():
     print(f"\n  [OK] top value {value:.4f} matches eigh {float(values[-1]):.4f}")
 
 
+# Intention: when the top only answer fails the group is solved whole.
 def test_when_the_top_only_answer_fails_the_group_is_solved_whole(monkeypatch):
     w = _kinds(120, seed=5)
     side_ok, gain_ok = split(w)
     calls = []
     real = torch.linalg.eigh
 
+    # Intention: the made-up stand-in's counted, giving the code under test only what this test needs.
     def counted(m, *args, **kwargs):
         calls.append(m.shape[0])
         return real(m, *args, **kwargs)
 
+    # Intention: the made-up stand-in's broken, giving the code under test only what this test needs.
     def broken(*args, **kwargs):
         raise RuntimeError("lobpcg did not converge")
 

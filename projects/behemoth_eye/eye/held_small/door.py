@@ -26,6 +26,8 @@
 #    only if its file was not written again while it was read.
 #    BUILD_LOG 2396: a file kept ONLY small (no file to fall back on) waits out
 #    another process's lock on the book before its read is given up.
+#    BUILD_LOG 2871: it waits the same way on a page another process is still
+#    writing (a short read) and on memory short for the moment.
 #    BUILD_LOG 2739: keep_only's read-back compares one tensor at a time
 #    (PairForm.back_checked), not a whole second copy of the pair.
 #  User intention (Andrew, 2026-11-11 16:53): "yes and get something in for
@@ -55,6 +57,17 @@ SAID = logging.getLogger(__name__)
 # and how often it tries again. The longest hold measured in writer.log.jsonl was 263 s (2026-11-29).
 ONLY_SMALL_LOCK_WAIT = 900.0
 ONLY_SMALL_LOCK_PAUSE = 5.0
+
+
+def passing(err) -> bool:
+    """Intention (BUILD_LOG 2871): whether a failed read of the small form can come right by waiting - the book locked
+    by another process (BUILD_LOG 2396), a page another process is still writing ("holds N of the M bytes": on
+    2026-12-11 learn_sounds 02:41Z and learn_the_dehydrated_form 02:20Z broke "No such file eye.pt" this way while a
+    picture child was writing the book), or memory short for the moment. Any other failure is not waited on."""
+    if isinstance(err, MemoryError):
+        return True
+    text = str(err).lower()
+    return "locked" in text or (isinstance(err, OSError) and " holds " in text and " bytes kept at " in text)
 
 
 def stamp_of(target: Path) -> bytes:
@@ -163,7 +176,7 @@ class PairDoor:
                 return None
         except Exception as err:  # fault: ok - the pair file is read instead, and it is said
             SAID.warning("%s not read from its small form (%s: %s); its file is read", target.name, type(err).__name__, err)
-            self.locked_last = "locked" in str(err).lower()
+            self.locked_last = passing(err)
             self.read_file += 1
             return None
         self.read_small += 1

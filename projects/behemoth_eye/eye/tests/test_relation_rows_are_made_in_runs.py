@@ -21,12 +21,14 @@ summary_mod = importlib.import_module("projects.behemoth_eye.eye.hierarchy.summa
 class Book:
     """Intention: a relation book with only what each_standing reads."""
 
+    # Intention: keeps what this made-up stand-in is given, for the test to read back.
     def __init__(self, n: int, names=None) -> None:
         g = torch.Generator().manual_seed(3)
         value = torch.rand((n, n), generator=g) * 2 - 1
         self.t = {"stands": value.abs() > 0.05, "value": value, "shared": torch.rand((n, n), generator=g) * 9}
         self.train = SimpleNamespace(names=names or [f"n{i}" for i in range(n)])
 
+    # Intention: the made-up stand-in's table, giving the code under test only what this test needs.
     def table(self):
         return self.t
 
@@ -42,6 +44,7 @@ def run_made(book):
             return pieces, done.value
 
 
+# Intention: many rows come out in few pieces with the same bytes.
 def test_many_rows_come_out_in_few_pieces_with_the_same_bytes():
     book = Book(520)
     pieces, sha = run_made(book)
@@ -54,6 +57,7 @@ def test_many_rows_come_out_in_few_pieces_with_the_same_bytes():
     assert len(pieces) <= len(rows) // kept_mod.RUN + 3
 
 
+# Intention: odd names and numbers are written as json dumps writes them.
 def test_odd_names_and_numbers_are_written_as_json_dumps_writes_them():
     book = Book(6, names=["café", 'say "hi"', "א", "back\\slash", "tab\tx", "n5"])
     book.t["value"][0, 1] = float("nan")
@@ -64,6 +68,7 @@ def test_odd_names_and_numbers_are_written_as_json_dumps_writes_them():
     assert b"".join(pieces) == json.dumps(summary_mod.standing(book), ensure_ascii=False).encode("utf-8")
 
 
+# Intention: an empty book is an empty list.
 def test_an_empty_book_is_an_empty_list():
     book = Book(0)
     book.train.names = []

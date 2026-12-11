@@ -29,6 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 from behemoth_eye.eye import Eye, Metadata  # noqa: E402
 
 
+# Intention: subconcept fires before parent and parent reads its tag.
 def test_subconcept_fires_before_parent_and_parent_reads_its_tag():
     eye = Eye(slots=4, device="cpu")
     eye.define("cat", "a feline", "Andrew")

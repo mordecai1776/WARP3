@@ -32,6 +32,7 @@ from behemoth_eye.eye import Eye, Metadata  # noqa: E402
 from behemoth_eye.eye.adapters import scale_signal  # noqa: E402
 
 
+# Intention: scale signal is bounded and separates frames.
 def test_scale_signal_is_bounded_and_separates_frames():
     low, mask = scale_signal(torch.tensor([[16.0]]))
     high, _ = scale_signal(torch.tensor([[256.0]]))
@@ -47,6 +48,7 @@ def test_shared_space_concept_learns_loudness_from_sound_alone():
     t = np.linspace(0.0, 2.0 * np.pi * 4.0, 256, dtype=np.float64)
     rng = np.random.default_rng(3)
 
+    # Intention: the made-up stand-in's make clip, giving the code under test only what this test needs.
     def make_clip(amp: float):
         wave = (amp * np.sin(t + rng.uniform(0, 2 * np.pi))).reshape(1, -1).astype(np.float32)
         return eye.heads.take("sound samples", wave, Metadata("sound samples"))

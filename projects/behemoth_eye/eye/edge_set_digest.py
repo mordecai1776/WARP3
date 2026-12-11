@@ -5,7 +5,8 @@
 #  Used by   : eye/concept_web_parts.py (WebParts.edges: fed each drawn edge
 #              once per made web); eye/concept_web_key.py (KeptWeb keeps it
 #              with the key and names it on the save's receipt);
-#              eye/tests/test_the_made_line_says_whether_the_edge_set_moved.py.
+#              eye/tests/test_the_made_line_says_whether_the_edge_set_moved.py;
+#              eye/concept_web_arrays.py (add_parts, BUILD_LOG 2863).
 #  Uses      : stdlib hashlib.
 #  Description:
 #    THE MADE WEB'S EDGE SET, AS ONE SHORT DIGEST. Grok 745/747 via Muse
@@ -38,7 +39,12 @@ class EdgeSet:
 
     def add(self, edge: dict) -> None:
         """Intention: one drawn edge - where from, where to, which side, and whether it stands; its value is left out."""
-        said = f"{edge.get('source')}\x1f{edge.get('target')}\x1f{edge.get('side')}\x1f{1 if edge.get('stands') else 0}"
+        self.add_parts(edge.get('source'), edge.get('target'), edge.get('side'), edge.get('stands'))
+
+    def add_parts(self, source, target, side, stands) -> None:
+        """Intention (BUILD_LOG 2863): the same edge given by its four parts, with no dict made for it (the arrays
+        form of concept_web.json, eye/concept_web_arrays.py); the same digest as add."""
+        said = f"{source}\x1f{target}\x1f{side}\x1f{1 if stands else 0}"
         part = hashlib.blake2b(said.encode("utf-8"), digest_size=8).digest()
         self.total = (self.total + int.from_bytes(part, "big")) & _MASK
         self.count += 1

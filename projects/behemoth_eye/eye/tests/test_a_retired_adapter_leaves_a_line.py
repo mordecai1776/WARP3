@@ -25,6 +25,7 @@ from behemoth_eye.eye.space_pair import SpacePair  # noqa: E402
 import torch  # noqa: E402
 
 
+# Intention: a width change writes one line and keeps the old adapter.
 def test_a_width_change_writes_one_line_and_keeps_the_old_adapter():
     adapters = Adapters("cpu")
     old = adapters._made("sound:data", 7)
@@ -35,6 +36,7 @@ def test_a_width_change_writes_one_line_and_keeps_the_old_adapter():
     assert (line["key"], line["old_width"], line["new_width"]) == ("sound:data", 7, 9) and line["at"] > 0
 
 
+# Intention: the same width writes no line.
 def test_the_same_width_writes_no_line():
     adapters = Adapters("cpu")
     adapters._made("sound:data", 7)
@@ -42,6 +44,7 @@ def test_the_same_width_writes_no_line():
     assert adapters.retirements == []
 
 
+# Intention: an adapters saved before the list gains it.
 def test_an_adapters_saved_before_the_list_gains_it():
     adapters = Adapters("cpu")
     del adapters.__dict__["retirements"]
@@ -50,6 +53,7 @@ def test_an_adapters_saved_before_the_list_gains_it():
     assert [r["key"] for r in adapters.retirements] == ["x:data"]
 
 
+# Intention: the line carries the adapters own held back score.
 def test_the_line_carries_the_adapters_own_held_back_score():
     adapters = Adapters("cpu")
     old = adapters._made("sound:data", 6)
@@ -64,6 +68,7 @@ def test_the_line_carries_the_adapters_own_held_back_score():
     assert score["inverse"] == round(want["inverse"]["accuracy"], 4)
 
 
+# Intention: an adapter with nothing held back says so.
 def test_an_adapter_with_nothing_held_back_says_so():
     adapters = Adapters("cpu")
     adapters._made("sound:data", 6)

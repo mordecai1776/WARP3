@@ -37,6 +37,8 @@
 #         HAS a kept-back book, and the one that piles them up IS the kept-back book. Measured 2026-12-01: 99 pages,
 #         27,454,962,955 bytes.
 #    Every measure it goes by is kept beside the book (upkeep.json), so the next turn starts from what was seen.
+#    BUILD_LOG 2866: whether a byte's compaction fits in the turn is judged by what a compaction costs whatever it
+#    copies plus the copying speed, each measured on its own (Measures.compact_seconds).
 #    BUILD_LOG 2234 (Andrew 2026-11-24 12:52: the warp's own compression, mining better forms, "an entire system"): every
 #    kind of work gets its go each round, the turn's time shared among them; the epochs keep tensors by the warp's own
 #    compression (form 7) and mine which form suits which kind of tensor (own_tries.py).
@@ -54,10 +56,19 @@ import time
 from pathlib import Path
 
 KEPT = "upkeep.json"
+# Intention (2026-12-10, MakingSmaller.do): a byte's pages are written again only when the forms made would give back
+# at least this share of what that byte's pages hold (what the rewrite costs to write).
+REWRITE_MIN_GAIN_BYTES = 1
+REWRITE_MIN_GAIN_SHARE = 0.05
 # Intention: how many of the largest untried tensors one epoch looks at - the same as the keeping turn gives its
 # epochs (warp2/work/side/keep_kg_small.py), so a cohort of same-shaped tensors can be tried together. How many are
 # actually tried is set by the time: an epoch stops when its seconds are spent.
 LOOKED_AT = 32
+# Intention (BUILD_LOG 2866): a compaction that copies at least this many bytes measures the copying speed; one that
+# copies less measures only what every compaction costs whatever it copies (opening, the index, the read-back). Mixed
+# in one sum, the many near-empty bytes made the speed 33 KB a second (1.1 MB in 33 s), so no byte with real tensors
+# was ever judged to fit in a turn and 55 GB of room stayed in the Eye's book while C: filled.
+SPEED_FROM = 64 * 1024 * 1024
 
 
 class Measures:
@@ -74,6 +85,9 @@ class Measures:
             self.kept = {}
         self.kept.setdefault("copied", {"bytes": 0, "seconds": 0.0, "given_back": 0})
         self.kept["copied"].setdefault("given_back", 0)
+        # Intention (BUILD_LOG 2866): what each compaction costs whatever it copies, and the copying speed, kept apart.
+        self.kept["copied"].setdefault("goes", {"count": 0, "seconds": 0.0})
+        self.kept["copied"].setdefault("large", {"bytes": 0, "seconds": 0.0})
         self.kept.setdefault("epochs", {"given": 0.0, "took": 0.0, "gained": 0})
         self.kept["epochs"].setdefault("gained", 0)
         # Intention (BUILD_LOG 2224): what each kind of work in a turn gave a second - bytes given back, made smaller
@@ -96,6 +110,20 @@ class Measures:
         done = self.kept["copied"]
         return done["bytes"] / done["seconds"] if done["seconds"] > 0 and done["bytes"] > 0 else None
 
+    def compact_seconds(self, size: int):
+        """Intention (BUILD_LOG 2866): the seconds compacting a byte that copies `size` bytes will take - what a
+        compaction costs whatever it copies, plus `size` at the copying speed measured on compactions that copied at
+        least SPEED_FROM; None while what it needs is not yet measured (then the compaction is tried, and measured)."""
+        goes, large = self.kept["copied"]["goes"], self.kept["copied"]["large"]
+        if goes["count"] <= 0:
+            return None
+        each = goes["seconds"] / goes["count"]
+        if size < SPEED_FROM:
+            return each
+        if large["bytes"] <= 0 or large["seconds"] <= 0:
+            return None
+        return each + size / (large["bytes"] / large["seconds"])
+
     def compact_worth(self):
         """Intention: bytes of room given back a second by compacting, so far; None before any."""
         done = self.kept["copied"]
@@ -116,6 +144,13 @@ class Measures:
         self.kept["copied"]["bytes"] += int(size)
         self.kept["copied"]["given_back"] += int(given_back)
         self.kept["copied"]["seconds"] += float(seconds)
+        # Intention (BUILD_LOG 2866): a small copy tells what a compaction costs; a large one tells the speed.
+        if int(size) >= SPEED_FROM:
+            self.kept["copied"]["large"]["bytes"] += int(size)
+            self.kept["copied"]["large"]["seconds"] += float(seconds)
+        else:
+            self.kept["copied"]["goes"]["count"] += 1
+            self.kept["copied"]["goes"]["seconds"] += float(seconds)
 
     def ran(self, given: float, took: float, gained: int) -> None:
         """Intention: one epoch's seconds given and taken, and what it made smaller, folded in."""
@@ -216,9 +251,11 @@ class Compacting:
 
     def next(self, left):
         """Intention: (byte, its room, what it copies) worth most that the turn has the seconds for, or None."""
-        rate = self.measures.copy_rate()
         for byte, room, copies in by_worth(self.book):
-            if left is None or rate is None or copies / rate <= left:
+            # Intention (BUILD_LOG 2866): judged by what a compaction costs plus the copying speed, each measured on
+            # its own - not by one sum the near-empty bytes made 33 KB a second.
+            seconds = self.measures.compact_seconds(copies)
+            if left is None or seconds is None or seconds <= left:
                 return byte, room, copies
         return None
 
@@ -348,6 +385,23 @@ class MakingSmaller:
             if kept is not None:
                 made[tag] = (maker.number, (page, place, size), kept)
         gained = 0
+        # Intention (Andrew, 2026-12-10: "This is why we build in safeguards ... fix it"): A BYTE'S PAGES ARE WRITTEN
+        # AGAIN ONLY WHEN WHAT COMES BACK IS WORTH THE WRITE. rewrite_byte copies every tensor on the byte's pages
+        # (often over a GB) and keeps the old pages back before letting them go, so a rewrite that gives back 0.1 MB
+        # cost gigabytes written and kept back. Measured 2026-12-10 in journals/continuous.jsonl: gains of 0-12 MB per
+        # rewrite, the whole 74 GB book written again in under an hour, book_kept_back growing with it, and the disk
+        # filled. What the made forms would give back is known before writing (each made form beside the bytes it
+        # replaces); below the worth, nothing is written and the byte waits for more to be made smaller.
+        if made:
+            expected = sum(max(0, int(where[2]) - len(kept)) for _, where, kept in made.values())
+            with self.book.one_at_a_time:
+                found = self.book.index.execute("SELECT COALESCE(SUM(bytes), 0) FROM tensor WHERE page LIKE ?",
+                                                (f"page-{byte}%",)).fetchone()
+            on_pages = int(found[0] or 0)
+            worth = max(REWRITE_MIN_GAIN_BYTES, int(REWRITE_MIN_GAIN_SHARE * on_pages))
+            if expected < worth:
+                self.done["made_smaller_not_worth_rewrite"] = int(self.done.get("made_smaller_not_worth_rewrite", 0)) + 1
+                made = {}
         if made:
             got = rewrite_byte(self.book, byte, made, self.say)
             gained = int(got["bytes_before"]) - int(got["bytes_after"])
@@ -506,11 +560,38 @@ def _round(options: list, left) -> list:
     return unmeasured + measured
 
 
+_STEERING = {"thread": None}
+
+
+def _steer_footprint(book, say) -> None:
+    """Intention (Andrew, 2026-12-10: "The warp should have a 200 gb limit it trys to stay at"): the Eye's own book's
+    turn checks the warp's whole disk footprint (warp2/room/footprint.py) at most once an hour and, over the limit,
+    steers it back without losing anything - on a thread of its own, so the turn never waits for it."""
+    import threading
+    home = Path(book.home).resolve()
+    if home.parts[-4:] != ("models", "eye", "pairs_small", "book"):
+        return
+    state = home.parents[3]
+    running = _STEERING["thread"]
+    if running is not None and running.is_alive():
+        return
+    try:
+        from warp2.room.footprint import Footprint, due
+    except Exception:  # fault: ok - a warp without the footprint keeper runs as before
+        return
+    if not due(state):
+        return
+    thread = threading.Thread(target=lambda: Footprint(state.parent, state).steer(say), name="footprint", daemon=True)
+    _STEERING["thread"] = thread
+    thread.start()
+
+
 def one_turn(book, say=lambda line: None) -> dict:
     """Intention: the old pages moved out of the book (kept, never deleted), then - while the turn has time -
     compacting, the book's epochs, the kept-back book's epochs, and taking retired pages into the kept-back book, in
     turns, whichever has given back more bytes a second going next; with no turn, each once. Sizes said."""
     measures = Measures(book.home)
+    _steer_footprint(book, say)
     before = {"pages": pages_size(book), "room": book.room()}
     swept, let_go = ([], []) if (_left() is not None and _left() <= 0.0) else _unnamed_pages(book, say)
     compacting, separating = Compacting(book, measures, say), Separating(book, measures)

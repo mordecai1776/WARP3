@@ -24,6 +24,7 @@ NAMED = ["projects/behemoth_eye/eye/ladder/tests/test_a_picture_look_is_read_two
          "projects/behemoth_eye/eye/tests/test_a_picture_lesson_uses_both_reads.py"]
 
 
+# Intention: each named eye test carries the full header.
 def test_each_named_eye_test_carries_the_full_header():
     for rel in NAMED:
         assert header_problems_text((ROOT / rel).read_text(encoding="utf-8"), rel) == [], rel

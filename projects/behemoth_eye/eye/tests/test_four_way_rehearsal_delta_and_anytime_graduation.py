@@ -19,6 +19,7 @@ import json
 import torch
 
 
+# Intention: four way sparse cooccurrence does not saturate to clamped half.
 def test_four_way_sparse_cooccurrence_does_not_saturate_to_clamped_half():
     from projects.behemoth_eye.eye.relations.book import RelationBook
 
@@ -35,6 +36,7 @@ def test_four_way_sparse_cooccurrence_does_not_saturate_to_clamped_half():
     assert abs(rel["value"]) < 0.24, f"sparse co-occurrence should not saturate to +-0.25: {rel}"
 
 
+# Intention: learn to say interleaves watched rehearsal anchors.
 def test_learn_to_say_interleaves_watched_rehearsal_anchors():
     from projects.behemoth_eye.eye.heads.web import WEB
     from projects.behemoth_eye.eye.warp_eye import WarpEye
@@ -49,6 +51,7 @@ def test_learn_to_say_interleaves_watched_rehearsal_anchors():
     assert len(anchor_rows) == 1 and anchor_rows[0].shape[0] == 3
 
 
+# Intention: hierarchy save paces and logs delta then compacts.
 def test_hierarchy_save_paces_and_logs_delta_then_compacts(tmp_path):
     from projects.behemoth_eye.eye.warp_eye import WarpEye
 
@@ -74,6 +77,7 @@ def test_hierarchy_save_paces_and_logs_delta_then_compacts(tmp_path):
         WarpEye.forget(tmp_path)
 
 
+# Intention: anytime valid graduation resists small sample peeking.
 def test_anytime_valid_graduation_resists_small_sample_peeking():
     from warp2.work.side.eye_from_models import standing_of
 

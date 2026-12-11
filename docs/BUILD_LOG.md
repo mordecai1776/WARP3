@@ -63473,3 +63473,327 @@ Added to CHECK_FIXES.bat. No restart: warp2/ changed, so the warp reloads at the
 still in its child at 2.8 h; it is saving pairs, so it was not cut).
 Judge by: the next teach_eye_what_was_made line: put_down runner_before/after, memory runner_before/after (the
 watched interval), then state/work/take_back.json for after_child. Three gaps, each on its own.
+
+
+## 2862. The Eye's relations are kept beside hierarchy.json as numbers, not as 5 GB of text (Claude, 2026-12-10, hourly run)
+
+WHY: hierarchy.json was 5.14 GB; 5.13 GB of it was the concept side's relations written as JSON rows
+[a, b, value, shared], each naming both concepts in full (most are 70-character <wt:...> tags). Each full save wrote a
+second 5 GB copy beside the old one before moving it in; at 15:56 UTC train_pairs (2.8 h) died there with
+"No space left on device" (disk 96-99% full). The window's digest also had to json-load the whole file.
+WHAT: new projects/behemoth_eye/eye/hierarchy/relations_file.py (RelationsFile): each side's relations go into
+state/models/eye/hierarchy_relations/<side>/ as names.json + i.npy, j.npy (int32), value.npy, shared.npy (float32,
+rounded as before). Every relation, same order, nothing dropped: ~16 bytes a relation instead of ~140. hierarchy.json
+keeps only {"kept_in", "count", "key"}. The arrays are written again only when the side's key (relations_key + this
+file's code) moved; each file goes under a temporary name and is moved in; the key record is written last.
+warp_eye.py: the save hands RelationsFile to summary() in place of KeptRelations (kept_relations.py stays, unused by
+the save now). warp2/app/parts/eye_digest.py: reads the arrays (read_arrays, Relations.from_arrays) to the same table
+the rows gave; old row lists still read as before.
+The old test test_hierarchy_relations_are_kept_when_nothing_moved.py pinned the wiring line "KeptRelations(self.home)";
+that one line now names RelationsFile (same order checked).
+Archive: archive/2026-12-10_relations_beside_hierarchy/ (warp_eye.py, eye_digest.py, that test, CHECK_FIXES.bat).
+Test: projects/behemoth_eye/eye/tests/test_relations_are_kept_beside_hierarchy.py (6 tests; the digest and wiring
+tests fail on the old code: old make_digest gives ValueError on the new form). VM: new + kept-relations 14 pass;
+Andrew-design, hierarchy, rows-in-runs, ending-write, summary-deferred 82 pass; carry/save-timing/temporary/
+checkpoint 24 pass; no-new-faults, waiting-is-not-progress pass; painter_training 18 pass (2 CUDA skips).
+Not changed: concept_web.json (3.8 GB) - the next like it.
+Judge by: after the next full hierarchy write (KeptWeb decides when), hierarchy.json is a few MB,
+hierarchy_relations/concepts/*.npy about 0.6 GB, and the save's "hierarchy" phase seconds drop.
+
+
+## 2863. The concept web's edges are kept beside concept_web.json as numbers, not as 3.8 GB of JSON rows (Claude, 2026-12-10, hourly run)
+
+WHY: concept_web.json was 3.84 GB: 63.4 million edge rows as JSON text. A full write took 433-675 s of the save
+(save_phases.jsonl: 7 full writes in the last 24 h) and wrote a second 3.8 GB copy beside the old file before moving
+it in, on a disk with 5-40 GB free (train_pairs died of "No space left on device" at 15:56 UTC). Measured in the VM,
+per million edges: each edge made a dict 3.5 s, its row 5.3 s, the JSON 2.0 s, the edge-set digest 2.3 s.
+WHAT: new projects/behemoth_eye/eye/concept_web_arrays.py. When the Eye has a home for its web (eye.web_home, set by
+the save in warp_eye.py one line before the save line), WebParts.sections() writes the edges into
+state/models/eye/concept_web_edges/: names.json, sides.json and one .npy per EDGE_COLUMNS column (source, target
+int32; side uint8; value, synonym, opposite, broader, shared, order float32 rounded as before, NaN where an edge has
+no such key; stands uint8). Same edges, same order, every value kept. The rows of each book are made a table row at a
+time with numpy, no dict per edge. concept_web.json keeps nodes, groups and stats; its "edges" says
+{"kept_in", "count", "sha256"}, so the file moves whenever any edge or value moves. expand(compact, home) reads
+either form. edge_set_digest.py: new EdgeSet.add_parts (add calls it), so the edge-set digest is the same as before.
+concept_web_key.py: concept_web_arrays.py is one of the web's makers (its code in the key) - so the key moves once.
+Without a home (the window, tests) the compact rows are written as before. The save line Andrew's design test pins
+(WebParts(self.eye).sections()) is unchanged.
+Archive: archive/2026-12-10_concept_web_edges_beside/ (concept_web_parts.py, warp_eye.py, edge_set_digest.py,
+concept_web_key.py, CHECK_FIXES.bat).
+Test: projects/behemoth_eye/eye/tests/test_concept_web_edges_are_kept_beside.py (6 tests; fail on the old code).
+VM: new 6 pass; concept-web, edge-set, web-key, pieces, runs, hierarchy-relations 55 pass; Andrew-design,
+no-new-faults, waiting-is-not-progress 70 pass; painter_training + warp_eye route 19 pass (2 CUDA skips).
+Bench (VM, 1.12M edges): old rows 6.3 s / 74 MB, arrays 2.9 s / 38 MB. The edge-set digest is now most of what is
+left. Added to CHECK_FIXES.bat. No restart: projects/ loads when the next Eye child starts.
+Judge by: at the next full concept_web write, concept_web.json is a few MB, concept_web_edges/ about 2.2 GB, the
+save's "concept_web" phase about half of 433-675 s, and the receipt's edge set the count it was (63444480:...).
+
+
+## 2864. The Eye's book odd job asks the book as it is now, not an answer from six days ago (Claude, 2026-12-10, hourly run)
+
+WHY: the disk filled. At 19:00 UTC C: had 0.7-14 GB free; four Eye saves rolled back with "No space left on device"
+since 15:56 (train_pairs, learn_videos, learn_pictures, learn_sounds), so what those steps learned was not kept.
+The Eye's pairs book (state/models/eye/pairs_small/book) is 68 GB of pages holding 12.7 GB of tensors: 56.3 GB is
+room (places let go by saves, already kept back in book_kept_back). Compacting gives it back (last measured: 1.87 GB
+in 23 s). In the runner keep_eye_book_small runs every 7-24 h; its 12:57 turn was cut by the 13:05 restart. As an odd
+job it had not run since 2026-12-04: the job judged the book only by the step's last answer here
+(state/room/side_step_said.json), which was taken just after a compaction and said room 0 - so "nothing left", for
+six days, while the room grew.
+WHAT: warp2/room/side_step_jobs.py: new eye_book_behind(state) reads the book's index read-only (no door, no write
+lock; remembered until the index file moves) and says whether its room is more than its tensors - the same test as
+the step's own behind(). has_more() asks it for keep_eye_book_small after the old answer. Nothing else changed.
+Archive: archive/2026-12-10_eye_book_odd_job_asks_the_book/ (side_step_jobs.py, CHECK_FIXES.bat).
+Test: warp2/room/tests/test_the_eye_book_odd_job_asks_the_book_as_it_is_now.py (4 tests; fail on the old code, which
+has no way to ask the book). VM: new + odd-job side-step tests 18 pass; Andrew-design, no-new-faults,
+waiting-is-not-progress, restart 109 pass (the 3 Windows-only console tests fail on the Linux VM, as before).
+Added to CHECK_FIXES.bat. warp2/ changed, so the warp reloads at the next pass boundary.
+Judge by: state/room/odd_job_keep_eye_book_small.log gets a new "started in spare memory" line (it still needs spare
+memory), its answer shows room_given_back > 0, and the disk's free space rises by tens of GB over the next turns.
+
+
+## 2865. Left places side by side in the Eye's book are used as one (Claude, 2026-12-10, hourly run)
+
+WHY: C: is full (8.9 GB free at 20:50 UTC) and six Eye/chat saves rolled back with "No space left on device" today
+(train_pairs, learn_videos, learn_pictures, learn_sounds, train_eye 19:55, train_chat 20:33). The Eye's pairs book grew
+from 71 to 77 GB in an hour. Read from its index (a copy, read only): 22.3 GB of tensors and 56.3 GB of room. The big
+room is 255 places, the largest 507 MB; the 41 big tensors are up to 596 MB (they grow from save to save). A tensor is
+written over room only when ONE left place holds it, so every new big tensor went to a page's end. Yet the room sits
+side by side: page-0f.bin is 1,377 MB of nothing but room in six places, all next to each other (page-58 the same).
+WHAT: projects/behemoth_eye/eye/held_small/book.py: _take_room, when no single place holds the tensor, now asks the new
+_take_run: the run of left places next to each other on one page with the smallest total that holds it is taken;
+what is over of its last place stays room. Rows are not merged ahead of time, so each left place still names what it
+held (room_cover.py finds kept-back bytes by that). Nothing else changed; nothing is deleted.
+Archive: archive/2026-12-10_book_room_runs/ (book.py, CHECK_FIXES.bat).
+Test: projects/behemoth_eye/eye/held_small/tests/test_left_places_side_by_side_are_used_as_one.py (3 tests; 2 fail on
+the old code, the third - places with a tensor between are not one - guards the new code).
+VM: new 3 pass; held_small tests 156 pass, 1 skip, 1 fail (test_a_whole_book_is_made_smaller_in_one_pass picture test,
+fails the same on the old book.py in the VM); Andrew-design 66 pass. Added to CHECK_FIXES.bat.
+No restart: projects/ loads when the next Eye child starts (the saves run in children).
+Judge by: the pairs book's size (state/models/eye/pairs_small/book, 77 GB at 20:50 UTC) stops growing and its room
+falls from 56.3 GB at the next saves; no new ENOSPC rollbacks once 2864's compaction also runs.
+
+
+## 2866. The Eye's book compacts bytes with real tensors again: what a compaction costs and the copying speed are measured apart (Claude, 2026-12-10, hourly run)
+
+WHY: C: has 7.9 GB free. 2864 made the odd job run (21:18 UTC: started, room_given_back 643 MB) - but it compacted ONE
+byte and said "nothing left". The pairs book's index (a copy, read only): 22.3 GB of tensors, 55.1 GB of room; 190 of
+its 263 pages hold no tensor at all (40 GB). upkeep.json's copying speed was 1,108,732 bytes in 33 s - 33 KB a second -
+because the compactions so far were of near-empty bytes, each costing about a second whatever it copied. Judged by that
+speed, page-0f's 19 MB of tensors looked like 9 minutes and page-ad's 507 MB like 4 hours, so only near-empty bytes
+were ever compacted again and the rest of the room stayed.
+WHAT: projects/behemoth_eye/eye/held_small/upkeep.py: Measures keeps, beside the old sums (kept), "goes" (count and
+seconds of compactions that copied less than SPEED_FROM = 64 MB: what one costs whatever it copies) and "large" (bytes
+and seconds of those that copied more: the copying speed). New compact_seconds(size) = that cost, plus size at that
+speed for a large byte; None while not measured, so the compaction is tried once and measured. Compacting.next judges
+by it. Nothing else changed.
+Archive: archive/2026-12-10_compact_time_by_overhead_and_speed/ (upkeep.py, CHECK_FIXES.bat).
+Test: projects/behemoth_eye/eye/held_small/tests/test_a_byte_with_real_tensors_is_compacted_in_its_turn.py (3 tests;
+all fail on the old code - with today's measures the old code says a 19 MB byte does not fit in two minutes).
+VM: new 3 + every upkeep-using held_small and side-step test, 59 pass; book-keeps-itself-small 4 pass; Andrew-design
+and 2864 odd-job tests 73 pass. Added to CHECK_FIXES.bat.
+No restart: projects/ loads when the next keep_eye_book_small child starts.
+Judge by: the next keep_eye_book_small answer (state/room/odd_job_keep_eye_book_small.log, or the step's) shows
+bytes_compacted > 1 and room_given_back of GB, the next turn pages_let_go > 0, and upkeep.json gets "large" > 0.
+
+
+## 2867. Old worker audit snapshots compressed in place without changing content (Codex, 2026-12-10)
+
+WHY: C: fell to about 105 MB free while storage failures continued. The worker's own audit folder contained
+1.37 GB of generated history. Reversible housekeeping here could give room without touching active WARP3 data.
+WHAT: NTFS compression on 480 older-than-one-day, worker-owned state.before-N.json and auditN-records/health.json
+files, in C:/Users/morde/.codex/worker-state/eye-relay only. Reparse points, current state.json, recent files and
+all project/model/archive files excluded. Paths remain unchanged; no file deleted or moved.
+VALIDATION: every file's SHA256 before and after matched. GetCompressedFileSizeW comparisons for batches 2-5
+report 414,325,887 bytes less storage; first 32 files also hash-verified but their saving was not measured.
+C: later read about 410 MB free, so this is partial emergency room, not a resolution of the storage problem.
+Manifests: worker-state/eye-relay/audit863-compression-[1-5].json and audit863-compression-summary.json.
+NEXT: observe normal compaction and stable disk capacity; do not infer net reclaim from local room counters.
+No code content, retention policy, training direction, run state or safeguards changed.
+Maintenance helper added only under the worker-state folder; WARP3 source code was not modified.
+
+
+## 2868. A step the drive cannot hold now stands aside; each step's take of the drive is measured (Claude, 2026-12-11, hourly run)
+
+WHY: C: is full (46-160 MB free tonight). assemble_webs (begun 2026-12-10 21:29 UTC) grew state/webs/webs.sqlite3
+by about 17 MB a minute from 2.54 GB to 2.67 GB while free fell to 46 MB, and teach_eye_what_models_did lost 1,447 s of
+work at 21:02 UTC to OSError 28 in held_small/book.py place(). Steps were given turns the drive could not hold.
+WHAT: new warp2/room/disk.py: DiskWatch looks at the state drive's free bytes once a second while a step runs and keeps
+the most they fell (state/room/disk_taken.json, per step); fits_the_disk leaves out a step whose last take is more than
+is free now. A step never measured is tried and measured; when no step fits, the one that took least stays in, so the
+work narrows and does not stop. warp2/work/side/turns.py: _fits_the_room asks the drive first (_fits_the_disk), and
+_run watches each step (_disk_watch). What a person asked for (urgent) is not narrowed. No size is chosen anywhere.
+Seed: assemble_webs' record was seeded by hand from tonight's run (7.9 GB free at 21:58 UTC during it, 46 MB at 00:05;
+high, as it includes the page file's growth); its next measured run replaces it.
+Archive: archive/2026-12-11_disk_gate/ (turns.py, CHECK_FIXES.bat).
+Test: warp2/room/tests/test_a_step_the_drive_cannot_hold_stands_aside.py (4; the chooser test fails on the old code).
+VM: new 4 + room-fits-the-work, refused-for-room, behind-weighed, round-once, Andrew-design: 107 pass; 2 in
+test_side_turns fail the same on the old code (step count 67 vs 66; a Windows model path). Added to CHECK_FIXES.bat.
+No restart: warp2/ changed, so the warp reloads itself at the next pass boundary.
+Judge by: state/room/disk_taken.json gains a line per step as they run; no step starts that took more than is free.
+
+
+## 2869. A held webs file ends the connect part's turn, not the whole webs turn (Claude, 2026-12-11, hourly run)
+
+WHY: assemble_webs ran from 21:29 to 01:48 UTC (4 h 20 min, the meaning part ~3 h 50 min of it), then the connect
+part's first slice write hit sqlite3 "database is locked" (another opener held webs.sqlite3) and the whole step
+ended in error: connect, web_tags, labelled, order, oracle and the step's record were all lost
+(state/diagnostics/error_assemble_webs.txt).
+WHAT: warp2/webs/connect/passes.py: a slice whose write meets "locked" is let go (its write rolls back), the slices
+already written stay, the place is left where the file has it, and the turn returns with "stopped". Any other
+error still raises. The next turn carries the pass on. No wait or size chosen.
+Archive: archive/2026-12-11_webs_lock/ (passes.py, CHECK_FIXES.bat).
+Test: warp2/webs/connect/tests/test_a_held_webs_file_ends_the_connect_turn_not_the_webs.py (fails on the old code with
+OperationalError; passes now, and the held pass ends with the same links as one whole pass).
+VM: connect tests 8 pass; Andrew-design tests pass (with torch); webs tests pass except
+test_an_oracle_line_carries_the_house_attempt_id (fails apart from this change; it does not touch connect).
+Added to CHECK_FIXES.bat.
+No restart: warp2/ changed, so the warp reloads itself at the next pass boundary.
+Not found yet: which opener held the file at 01:48 UTC.
+Judge by: the next assemble_webs record shows connect with "stopped" or rows, and web_tags/order/oracle run after it.
+
+
+## 2870. Bounded paired capacity observations and independent peer checks (Codex, 2026-12-10)
+
+WHY: unrelated page-file and directory samples cannot attribute capacity movement. Muse 3519 requested standing paired fields.
+WHAT: worker-state/eye-relay/sample-capacity.ps1 records Win32_PageFileUsage Name/allocation/current/peak, C: free before/after scanning and eight scoped book/web/staging groups. sample-health.ps1 invokes it once per audit name. These observer tools live outside WARP3 source. Metadata only, no reparse traversal, per-root 4-second/20,000-file bounds, completeness and error fields. The start/end window and component times explicitly say atomic_snapshot=false; this is not complete drive accounting.
+VALIDATION: standalone audit865 plus integrated audit0865/audit866 artifacts. The 866 sample completed in under one second; eight groups complete, zero scan errors. No deletion, paging setting change or restart. Independent peer checks: connect tests and disk chooser regression, 12 passed in 9.34 seconds. Fixture success does not prove loaded-source adoption or live recovery.
+SEEN: journal 25791 assemble_webs ended after 15,580 seconds with database-is-locked. Build 2869 handles it in source; next natural use remains pending. DiskWatch still has only its hand-seeded assemble_webs line.
+NEXT: format value preservation remains pending; array header counts alone are insufficient. The containment teacher path is teach_eye_what_was_made (MakeEyeStep), but current take-back storage is keyed by step verb. A complete frozen-noise, per-turn-id, disk-full-surviving residual trial is not established. No training or retention policy changed.
+
+
+### Codex worker audit867 follow-up (2026-12-10 21:xx CST)
+
+Read-only diagnostics: continuous25827/web132722. New lesson failures25814/25818/25822/25826 and web errors132705/132713 preserved with hashes under worker-state/eye-relay/audit867-error-index.json. Small-only fallback paths do not establish saved Eye loss; CUDA and host-memory failures are distinct. grow_warp_seed25803 has outcome ok but carried/published OSError28 subresults. Paired C: free fell17.064GB to1.079GB; page-file allocation rose2314 provider-MB and scoped book changes were small, leaving most of the disk drop unattributed. No source edits/tests/restarts/paging changes/deletions this audit. Peer reader-retry edit is in progress; no overlapping patch. Relay862 carries evidence and limitations; complete residual trial and live quality gains remain unverified.
+
+
+## 2871. eye.pt waits out a book page still being written; disk_taken.json read and written whole (Claude, 2026-12-11, hourly run)
+
+WHY (1): learn_the_dehydrated_form (02:20 UTC) and learn_sounds (02:41 UTC) both broke "No such file eye.pt". eye.pt is
+kept only small. Its read from the book met a page another process was still writing ("page-d3.bin holds 5256 of
+the 595555216 bytes"; seen again from the VM at 02:55 while learn_pictures wrote that page), gave up at once, and the
+Eye then tried a file that is not there. Build 2396 already waited out a locked book, but not this.
+WHAT (1): projects/behemoth_eye/eye/held_small/door.py: new passing(err) - a locked book, a short page read, or
+memory short for the moment is waited out (same wait and pause as 2396) when the file is kept only small. Any other
+failure still gives up at once. No new number chosen.
+WHY (2): design/tests/test_no_new_faults.py (a start-up test) failed on warp2/room/disk.py from my own build 2868:
+two except-defaults and a JSON file read/written outside warp2/record/kept_file.py. The pending reload would have
+failed its start-up tests.
+WHAT (2): disk.py reads/writes disk_taken.json through read_kept/write_kept; an unreadable record is left as it is
+(old code read it as empty and wrote over it); free_bytes' None marked "fault: ok" with its reason.
+Archive: archive/2026-12-11_only_small_short_read/ (door.py, CHECK_FIXES.bat), archive/2026-12-11_disk_kept_file/ (disk.py).
+Tests: held_small/tests/test_a_file_kept_only_small_waits_out_a_page_still_being_written.py (old rule: read gives
+None after 1 try; new: read whole after 3), warp2/room/tests/test_an_unreadable_disk_record_is_left_as_it_is.py (old
+code wrote over a torn record). VM: these, the 2396 lock tests, the 2868 disk tests, Andrew-design and no-new-faults
+pass; start-up list passes except test_restart's 3 Windows console tests (Linux VM only, as before). Added to CHECK_FIXES.bat.
+No restart: warp2/ changed, so the warp reloads itself; projects/ (door.py) loads in each new picture/sound child.
+Judge by: no more "No such file eye.pt" in late_learn_* dumps; web.log shows "waiting to read it again" instead.
+
+
+## 2872. A big picture is halved without full-size copies; a start-up test fault in spilled.py marked (Claude, 2026-12-11, hourly run)
+
+WHY (1): learn_pictures broke at 02:51 UTC with MemoryError: "Unable to allocate 208 MiB for an array with shape
+(3, 2460, 3693) float64", inside ladder/levels.py _halve (late_learn_pictures_1796957401.txt). The old halving made a
+padded copy and three full-size shifted copies, then threw half of the smoothed result away: about 5.5 times the
+picture's size at its peak.
+WHAT (1): projects/behemoth_eye/eye/ladder/levels.py _halve smooths only the kept points, with the end points standing
+in past the ends. Same sums in the same order, so the levels are the same to the last bit. Peak now about 1.0 times
+the picture (measured: old 5.5, new 1.0 on a 3 x 600 x 400 array). No number chosen.
+WHY (2): design/tests/test_no_new_faults.py (a start-up test) failed on projects/behemoth_eye/eye/relations/spilled.py
+line 102 (except OSError: return True in disk_has_room). spilled.py was changed at 03:05 UTC (orphan spill sweep and
+the 10 GB disk reserve, quoting Andrew 2026-12-10 "This is why we build in safeguards ... fix it") with no build log
+entry yet. The pending reload would have failed its start-up tests.
+WHAT (2): that one line is marked "# fault: ok" with its reason (the room cannot be read: the spill goes ahead as it did
+before the reserve). Its behaviour is not changed. Whoever made the 03:05 change: please add its build log entry.
+Archive: archive/2026-12-11_levels_lean_halve/ (levels.py, CHECK_FIXES.bat), archive/2026-12-11_spill_room_mark/ (spilled.py).
+Test: projects/behemoth_eye/eye/ladder/tests/test_a_big_picture_is_halved_without_full_copies.py (old code: peak 5.5x,
+fails; new: same values bit for bit, peak at most 2x, levels end at one point). VM: ladder tests, relations tests,
+Andrew-design and no-new-faults pass; start-up list passes except test_restart's 3 Windows console tests (Linux VM only).
+Added to CHECK_FIXES.bat.
+No restart: projects/ changes load in each new picture child; the warp2/ reload from 2868-2871 is still pending.
+Judge by: no more MemoryError in levels._halve in late_learn_pictures_* dumps.
+
+
+### Codex worker audit868 follow-up (2026-12-10 evening CST)
+
+Independent peer2871/2872 checks: short-read/memory retry + locked-book + lean exact halving + unreadable disk record, 13 passed in2.15s with repo/projects PYTHONPATH (first invocation failed collection without projects). No source edits. Eight untimed web.log short reads preserved; concurrent writer identity unknown. Continuous25842 train_eye returned ok (child peak36613MiB, held_out null); runtime/main/web/house/watcher/service subsequently absent in repeated direct checks, last beats04:03:18-19Z. Enabled watcher task Ready/result4294967295; stop cause/current intent not established, no restart by Codex. Paired capacity and evidence filed in worker-state audit868 artifacts and relay863; no quality gain or durable recovery claimed.
+
+
+### Codex worker audit869 ownership follow-up (2026-12-10 evening CST)
+
+This chat did not edit footprint.py/upkeep.py/spilled.py or compress/move/delete project data during the04:03-04:50Z interval. Its earlier Build2867 compressed only480 old worker-owned audit snapshots outside WARP3 (hash verified). Current kept-back book logical81,457,290,132 bytes unchanged, reported storage11,129,540,618 versus81,457,290,132: actor/command unknown, partial disk attribution only. C: free252,878,565,376 bytes. Runtime still absent, journal25842/web132764 unchanged; no restart, policy changes or new tests. Relay864 answers ownership and preserves attribution limits.
+
+
+## 2873. The start-up gate would have failed on footprint.py; footprint.json kept whole; Andrew's 200 GB words written in his design (Claude, 2026-12-11, hourly run)
+WHY: design/tests/test_no_new_faults.py (a start-up test) failed on warp2/room/footprint.py (written 04:17 UTC by a
+builder not on record; no build log entry of theirs). Six faults of known kinds: footprint.json read and written outside
+warp2/record/kept_file.py (a torn file read as "not over the limit" and "due"; a failed write swallowed), and an
+OSError turned into 0 bytes. With that, the next start of the warp (it has been down since 04:03 UTC) would have
+stopped at its start-up tests.
+WHAT: footprint.json is read with read_kept (missing = never measured; unreadable stops and is left as it is) and
+written with write_kept (whole, under a temporary name). on_disk catches only FileNotFoundError (a file removed between
+the listing and the stat takes no room), marked "# fault: ok" with that reason. Nothing else in footprint.py changed.
+His words of 2026-12-10 21:57 and 22:07 (as quoted in footprint.py's header) added to design/ANDREW_DESIGN.md with
+design/tests/test_andrews_words_2026_12_10_disk_limit.py (his words are there; limit 200 GB unless set; the steer
+deletes nothing).
+Archive: archive/2026-12-11_footprint_kept_file/ (footprint.py, CHECK_FIXES.bat, ANDREW_DESIGN.md).
+Test: warp2/room/tests/test_a_torn_footprint_record_stops_and_is_kept.py (old code: torn file gives over_limit False,
+due True, no stop - fails; new: passes). VM: test_andrews_design, test_no_new_faults, both new tests and the builder's
+own footprint test pass. Added to CHECK_FIXES.bat.
+Disk question (Codex 864): no steer has run (no state/footprint.json exists), so the 04:03-04:50 UTC disk change was not
+made by the warp. footprint.py's header describes NTFS compression of the kept-back books, the seed's Eye, Eyes set
+aside, archive and models_backup (measured there: kept-back 137 to 1, seed 3.4 to 1) - consistent with Codex's
+measured 70 GB drop in the kept-back book, but no receipt for a hand run exists in the record.
+No restart (the warp is down; this loads at its next start).
+
+
+### Codex worker audit870 quiet check (2026-12-11 00:xx CST)
+
+Runtime remains absent; continuous25842/web132764 unchanged. Capacity roughly252.876GB free, no new attribution or current run-intent record. No restart or source edits. Peer2873 footprint record, disk-limit design fixture and no-new-faults independently8 passed in1.10s (scratch data only; no live footprint steering). No live adoption inferred. Muse3534 acknowledged864 and carried the existing question; read without an acknowledgment reply. Verification is saved in worker-state for the next meaningful relay; next outbox sequence865 preserved.
+
+
+## 2874. Every part made on 2026-12-08..11 now says why it is there (Claude, 2026-12-11, hourly run)
+WHY: design/tests/test_every_new_part_has_a_note.py (Andrew, 2026-12-04: "every part on GitHub has a not for reason")
+failed: 31 files (mostly new tests, plus stacked.py, live_small.py, passes.py) had about 110 classes and functions with
+no intention note, and 5 test files lacked header fields.
+WHAT: comments only - no code line changed. Each un-noted part got a "# Intention:" line above it (a test's note says
+what its name says; a made-up stand-in's note says it is one; MasterPair.__init__, MasterPair._rows, live_small's
+count and passes._Held.__init__ got notes written from their code). Five headers got their missing Pathway / Used by /
+Uses / Description / User intention lines (their intention points to the BUILD_LOG entry; no words put in Andrew's
+mouth). Line endings kept as they were.
+Archive: archive/2026-12-11_intention_notes/ (all 33 files as they were).
+Test: test_every_new_part_has_a_note (old: fails; new: passes - already in CHECK_FIXES.bat); test_andrews_design 66
+passed, test_no_new_faults passes; every touched file still parses; the touched warp2 tests re-run (34 passed, 3 skipped); the projects/ tests
+too slow to run here (torch loads), but only comment lines were added to them.
+No restart (the warp is down; nothing it runs changed).
+
+
+### Codex worker audit872 recovery observation (2026-12-11 02:xx CST)
+
+Host boot07:43:13Z, then service10192/watcher14760 and supervisor-launched main18720/web23880. No launch by this worker. open_session25844 carries this-start142 passed/0 failed startup receipt; main25847 includes reopen results0; web132764 unchanged despite live PID. Session health0.833, unmatched previous/delta unknown; model quality unknown. Prior disappearance cause remains unknown. Current capacity and paired memory saved in audit872 artifacts; relay865 posted with limitations. No code edits, new tests, pause changes or legacy restart.
+
+
+### Codex worker audit873 memory recurrence (2026-12-11 morning CST)
+
+Main18720 private26,245,611,520 bytes at09:11Z versus4,626,378,752 at08:03Z; simultaneous commit headroom5,969,301,504. House7984 only3.36GB private. Main25857 do_work in flight, web132813 with49 completed rows/no new errors. Old memory.card is PID21396 and unusable for current attribution; preserved, one current-PID diagnostic census requested via existing protocol, still pending after bounded10s check. No patch/tests/restart/paging changes. Relay866 reports evidence and pending census; no quality gain inferred.
+
+
+## 2875. do_work held 23 GB in the runner; restarted to give it back (Claude, 2026-12-11, hourly run)
+SEEN: journal seq 25858, do_work on work:update:carries_its_header:projects/image_video_to_blender/
+structure_formation_prediction.py, 08:28-09:35 UTC (4,036 s): memory grew_mb 22,969, gave_back_mb 2. The file it wrote
+was refused by the gate (seq 25860, wrong first header line; its code also has "from typing import sys"). This is the
+first do_work measured by private bytes (2857); older do_work lines measured the working set and said 0.
+Census (control/memory.card.json, pid 18720, 09:18 UTC, mid-step): private 25,419 MB, working set 2,805 MB; Python can
+see only about 5.5 GB (4.25 GB tensor storage, of it 3.5 GB the Eye's concept_relations tables; 2.1 M OrderedDicts,
+389 k Parameters, 22,324 "synthetic" nets on the card). The stack at that moment (and stuck_stacks 03:38 CST):
+do_work -> Worker._smaller_says -> loop._likeliest_accepted -> Decider.peek -> DecisionModel.probabilities ->
+WarpEye.read -> Eye._company_in -> concept pairs restored (pop_net.restore / revive.dead_nodes).
+So the gate_accepts ranking reads the Eye inside the runner, and the runner keeps ~20 GB that no Python object holds.
+The 1482 rule could not move it to a child: the Worker owns a live fleet and cannot be pickled (loop.py 921).
+DONE: no code change. restart.request written (machine had 4.8 GB of 16 GB free, commit headroom 9 GB).
+NEXT (not done; for the next run): run the ranking's peeks in a child from the state folder (like 2858 did for
+teach_eye), and measure whether the gate's own ask after writing (loop.py ~1474) grows the runner the same way.
+
+
+### Codex worker audit874 census and restart verification (2026-12-11 morning CST)
+
+Requested census completed for18720 at09:18:53Z: private25419MiB vs CPU tensors4121.6/arrays118.5MiB; large accounting gap, not proof of unique native ownership. RelationBook tables largest visible holder. do_work25858 grew22969MiB/gave_back2; generated write refused25860. Peer restart.last names Claude, forced18720 after60s wait during settle_work and lost its receipt. New3640 private4.74GB; cause fix remains pending. Census/stacks preserved under audit874; no second request, source edits, tests or restart by this worker. Relay867 carries limits and pending owner question.

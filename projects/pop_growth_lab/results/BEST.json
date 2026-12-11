@@ -18,6 +18,11 @@
    "value": 0.00043754062014018355,
    "shown_by": "the mine, 2026-12-07 20:13: nowhere worse on 34 seat-seeds (17 seats), better past the noise on 1",
    "when": "2026-12-07 20:13:18"
+  },
+  "train.epochs": {
+   "value": 2,
+   "shown_by": "the mine, 2026-12-10 21:11: nowhere worse on 74 seat-seeds (37 seats), better past the noise on 1",
+   "when": "2026-12-10 21:11:03"
   }
  },
  "history": [

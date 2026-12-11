@@ -22,22 +22,27 @@ from warp2.sweep.seen import Seen
 class _Store:
     """Intention: a store of many named concepts and nothing else - the one thing the batching reads."""
 
+    # Intention: keeps what this made-up stand-in is given, for the test to read back.
     def __init__(self, many: int) -> None:
         self.many = int(many)
         self.wrote = []
 
+    # Intention: the made-up stand-in's current, giving the code under test only what this test needs.
     def current(self, subject=None, attr=None, obj=None, relation=None) -> list:
         if attr == "name" and subject is None and relation is None:
             return [{"subject": f"concept:{n:04d}", "value": f"a thing {n}", "valid_from": f"2026-11-{n % 28 + 1:02d}"}
                     for n in range(self.many)]
         return []
 
+    # Intention: the made-up stand-in's assert fact, giving the code under test only what this test needs.
     def assert_fact(self, *args, **kinds) -> None:
         self.wrote.append((args, kinds))
 
+    # Intention: the made-up stand-in's pairs, giving the code under test only what this test needs.
     def pairs(self, relation: str) -> list:
         return []
 
+    # Intention: the made-up stand-in's invalidate, giving the code under test only what this test needs.
     def invalidate(self, *args, **kinds) -> None:
         self.wrote.append(("invalidate", args, kinds))
 
@@ -47,9 +52,11 @@ class _Panel:
 
     asked = 0
 
+    # Intention: keeps what this made-up stand-in is given, for the test to read back.
     def __init__(self, fleet, ledger, state_dir=None) -> None:
         self.state_dir = state_dir
 
+    # Intention: the made-up stand-in's judge, giving the code under test only what this test needs.
     def judge(self, level, what, answer, checks, **kinds) -> dict:
         type(self).asked += 1
         return {"score": 0.9, "by": {"one": 0.9, "two": 0.8}, "wrong_items": [], "wrong_by": {}, "why": {}}
@@ -65,6 +72,7 @@ def _no_slow_parts(monkeypatch):
     _Panel.asked = 0
 
 
+# Intention: with no seconds it does one batch as it always did.
 def test_with_no_seconds_it_does_one_batch_as_it_always_did(tmp_path, monkeypatch):
     _no_slow_parts(monkeypatch)
     said = kg_sweep.by_models(tmp_path, _Store(50), object(), object(), room=0)
@@ -72,6 +80,7 @@ def test_with_no_seconds_it_does_one_batch_as_it_always_did(tmp_path, monkeypatc
     assert said["judged"] == kg_sweep.A_HANDFUL and _Panel.asked == 1
 
 
+# Intention: with a turn it keeps going until the time is up.
 def test_with_a_turn_it_keeps_going_until_the_time_is_up(tmp_path, monkeypatch):
     _no_slow_parts(monkeypatch)
     said = kg_sweep.by_models(tmp_path, _Store(50), object(), object(), room=0, seconds=30.0)
@@ -82,6 +91,7 @@ def test_with_a_turn_it_keeps_going_until_the_time_is_up(tmp_path, monkeypatch):
     assert kg_sweep.waiting_to_be_judged(tmp_path, _Store(50)) == 0
 
 
+# Intention: the batch is as big as the models own room allows.
 def test_the_batch_is_as_big_as_the_models_own_room_allows(tmp_path, monkeypatch):
     _no_slow_parts(monkeypatch)
     store = _Store(50)
@@ -92,6 +102,7 @@ def test_the_batch_is_as_big_as_the_models_own_room_allows(tmp_path, monkeypatch
     assert len(wide) == 50
 
 
+# Intention: what is waiting is what has not been judged as it looks now.
 def test_what_is_waiting_is_what_has_not_been_judged_as_it_looks_now(tmp_path, monkeypatch):
     _no_slow_parts(monkeypatch)
     store = _Store(12)
@@ -106,10 +117,12 @@ def test_what_is_waiting_is_what_has_not_been_judged_as_it_looks_now(tmp_path, m
 class _CountingStore(_Store):
     """Intention: the same store, counting the per-concept reads (a concept's definition and links)."""
 
+    # Intention: keeps what this made-up stand-in is given, for the test to read back.
     def __init__(self, many: int) -> None:
         super().__init__(many)
         self.line_reads = 0
 
+    # Intention: the made-up stand-in's current, giving the code under test only what this test needs.
     def current(self, subject=None, attr=None, obj=None, relation=None) -> list:
         if subject is not None:
             self.line_reads += 1
@@ -136,6 +149,7 @@ def test_the_doctor_asks_yes_or_no_not_the_count(tmp_path, monkeypatch):
     from types import SimpleNamespace
     from warp2.work.side.doctor import DoctorSweepStep
 
+    # Intention: the made-up stand-in's no count, giving the code under test only what this test needs.
     def no_count(*args, **kinds):
         raise AssertionError("behind counted every concept")
 

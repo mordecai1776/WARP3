@@ -155,6 +155,6 @@ def test_an_empty_book_and_the_unkept_summary_are_as_before(tmp_path):
 
 def test_the_save_hands_the_kept_record_to_summary_and_settles_it_after_the_write():
     source = (Path(__file__).resolve().parents[1] / "warp_eye.py").read_text(encoding="utf-8")
-    at = source.index("kept_relations = KeptRelations(self.home)")
+    at = source.index("kept_relations = RelationsFile(self.home)")  # BUILD_LOG 2862: the arrays beside it
     assert at < source.index("kept=kept_relations)", at) < source.index('self._json_if_changed("hierarchy.json"', at) \
         < source.index("kept_relations.settle()", at)

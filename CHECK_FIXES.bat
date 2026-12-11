@@ -238,6 +238,9 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/room/tests/test_side_jobs_do_not_forget_unreadable_state.py ^
   warp2/room/tests/test_the_old_vault_goes_into_the_kg_file_by_file.py ^
   warp2/room/tests/test_side_steps_that_waited_too_long_are_done_as_odd_jobs.py ^
+  warp2/room/tests/test_the_eye_book_odd_job_asks_the_book_as_it_is_now.py ^
+  projects/behemoth_eye/eye/held_small/tests/test_left_places_side_by_side_are_used_as_one.py ^
+  projects/behemoth_eye/eye/held_small/tests/test_a_byte_with_real_tensors_is_compacted_in_its_turn.py ^
   warp2/room/tests/test_odd_job_child_voice_takes_print_options.py ^
   warp2/room/tests/test_an_odd_job_that_grows_after_its_stop_is_ended.py ^
   warp2/room/tests/test_an_ended_odd_job_says_how_and_where.py ^
@@ -984,6 +987,8 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/record/tests/test_a_child_step_says_the_runner_bytes.py ^
   projects/behemoth_eye/eye/tests/test_an_empty_collector_run_waits_longer.py ^
   warp2/work/side/tests/test_hooks_say_the_runner_bytes.py ^
+  projects/behemoth_eye/eye/tests/test_relations_are_kept_beside_hierarchy.py ^
+  projects/behemoth_eye/eye/tests/test_concept_web_edges_are_kept_beside.py ^
   warp2/work/side/tests/test_a_judge_whose_answer_broke_is_asked_one_line.py ^
   warp2/work/side/tests/test_a_judge_is_never_again_handed_what_it_broke_on.py ^
   projects/behemoth_eye/eye/tests/test_standing_rows_are_read_a_row_at_a_time.py ^
@@ -1055,7 +1060,15 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   projects/behemoth_eye/eye/tests/test_warp_eye_feeds_the_carry_gate.py ^
   projects/behemoth_eye/eye/tests/test_a_big_split_finds_only_its_top_direction.py ^
   warp2/house/held_small/tests/test_after_the_prompt_the_floor_is_half_the_start.py ^
-  warp2/pieces_book/tests/test_a_subpart_sweep_weighs_its_hits_whole.py
+  warp2/pieces_book/tests/test_a_subpart_sweep_weighs_its_hits_whole.py ^
+  warp2/room/tests/test_a_step_the_drive_cannot_hold_stands_aside.py ^
+  warp2/webs/connect/tests/test_a_held_webs_file_ends_the_connect_turn_not_the_webs.py ^
+  projects/behemoth_eye/eye/held_small/tests/test_a_file_kept_only_small_waits_out_a_page_still_being_written.py ^
+  warp2/room/tests/test_an_unreadable_disk_record_is_left_as_it_is.py ^
+  projects/behemoth_eye/eye/ladder/tests/test_a_big_picture_is_halved_without_full_copies.py ^
+  warp2/room/tests/test_a_torn_footprint_record_stops_and_is_kept.py ^
+  design/tests/test_andrews_words_2026_12_10_disk_limit.py ^
+  design/tests/test_no_new_faults.py
 
 
 

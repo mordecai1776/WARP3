@@ -15,6 +15,7 @@
 #              warp2/work/side/need.py (BUILD_LOG 2719 - each learning step's share and place by its need),
 #              warp2/work/side/progress.py (learning progress and the shares
 #              worked out from it).
+#              warp2/room/disk.py (BUILD_LOG 2868 - what each step takes of the drive).
 #              warp2/work/loop.py (take_what_was_asked - what a person asked
 #              for, taken between the steps of a training round).
 #  Description:
@@ -32,6 +33,7 @@
 #    its turn is given back (train_eye, 2026-11-26 16:46 UTC, refused in 5 s,
 #    then waited out a whole spacing with a failure streak on top).
 #  2026-11-30 (BUILD_LOG 2447): a step's line carries the turn it was given (turn_seconds).
+#  2026-12-11 (BUILD_LOG 2868): a step's take of the drive is measured; one the drive cannot hold now stands aside.
 # ============================================================================
 from __future__ import annotations
 
@@ -611,7 +613,12 @@ class SideTurns:
         mines' lessons - all of which have real work waiting at any size. With room again, every step is back in
         the running on its own order, and nothing here changes what a person asked for: that is chosen above.
         A machine that cannot say what is free is never narrowed (warp2/room/tight.py).
+        Intention (BUILD_LOG 2868, 2026-12-11: C: full; assemble_webs grew its file with 55 MB free and
+        teach_eye_what_models_did lost 1,447 s to "no space left"): THE DRIVE NARROWS THE WORK TOO. A step that took more
+        of the drive last time than is free now stands aside until there is room (warp2/room/disk.py); a step never
+        measured is tried and measured.
         """
+        mine = self._fits_the_disk(mine)
         try:
             from warp2.room.tight import tight
             if not tight():
@@ -621,6 +628,19 @@ class SideTurns:
             return mine
         fits = [step for step in mine if getattr(step, "sizes_itself", False)]
         return fits or mine
+
+    def _fits_the_disk(self, mine: list) -> list:
+        """Intention (BUILD_LOG 2868): the steps the state's drive can hold now, by what each took of it last time; every
+        step when there is no state or the record cannot be read."""
+        state = getattr(getattr(self, "shared", None), "state", None)
+        if state is None:
+            return mine
+        try:
+            from warp2.room.disk import fits_the_disk
+            return fits_the_disk(state, mine)
+        except Exception as exc:  # noqa: BLE001 - a drive that cannot be read leaves every step in the running
+            noted("warp2/work/side/turns.py:SideTurns._fits_the_disk", exc)
+            return mine
 
     def _behind_first(self, mine: list, cadence=None):
         """Intention (2026-11-22): of the steps that are not training, the one that has waited longest among those
@@ -1060,7 +1080,9 @@ class SideTurns:
                 note_turn_given(state_now, step.verb, given)
         if body is None:
             debt.before()
-        with self._turn_of(step, body is not None):
+        # Intention (BUILD_LOG 2868): what the step takes of the drive is watched while it runs and kept, so the next
+        # turn is given only when the drive can hold it (`_fits_the_disk`).
+        with self._turn_of(step, body is not None), self._disk_watch(step):
             done = self.loop.pathway.act(
                 step.verb, body if body is not None else step, target=step.target, mutating=True,
                 score=self.score, basis="side step, spaced by its measured cost",
@@ -1093,6 +1115,15 @@ class SideTurns:
         spent = cadence.that_took(step.verb)
         self._learn_from(step, done, spent)
         return done
+
+    def _disk_watch(self, step):
+        """Intention (BUILD_LOG 2868): the watch on the state's drive for this step's run; nothing when there is no state."""
+        from contextlib import nullcontext
+        state = getattr(getattr(self, "shared", None), "state", None)
+        if state is None:
+            return nullcontext()
+        from warp2.room.disk import DiskWatch
+        return DiskWatch(state, step.verb)
 
     def _eye_debt(self):
         """Intention (BUILD_LOG 2415): this lane's record of who left the runner's Eye held back, made on first use."""

@@ -4,7 +4,9 @@
 #  Pathway   : WARP3/warp2/app/parts/eye_digest.py
 #  Used by   : warp2/app/pages/eye_tree.py (the Eye tab reads the hierarchy
 #              through it), warp2/app/tests/test_eye_tree.py.
-#  Uses      : state/models/eye/hierarchy.json (written by the Eye),
+#  Uses      : state/models/eye/hierarchy.json (written by the Eye) and, since
+#              BUILD_LOG 2862, state/models/eye/hierarchy_relations/<side>/
+#              (the relations as arrays, eye/hierarchy/relations_file.py),
 #              warp2/record/kept_file.py; numpy; stdlib json, os, subprocess,
 #              sys.
 #  Description:
@@ -67,6 +69,24 @@ class Relations:
             made.table[i, j] = made.table[j, i] = float(row[2])
         return made
 
+    @classmethod
+    def from_arrays(cls, side: dict) -> "Relations":
+        """The Eye's relations kept as arrays (BUILD_LOG 2862) as the table. Intention: the same table from_rows
+        makes of the same relations - only names that have one, in sorted order."""
+        if not side or not len(side.get("i", ())):
+            return cls()
+        names = side["names"]
+        used = np.unique(np.concatenate([side["i"], side["j"]]))
+        kept = sorted((names[k], k) for k in used.tolist())
+        made = cls([n for n, _k in kept])
+        place = np.full(len(names), -1, dtype=np.int64)
+        for at, (_n, k) in enumerate(kept):
+            place[k] = at
+        a, b = place[side["i"]], place[side["j"]]
+        made.table[a, b] = side["value"]
+        made.table[b, a] = side["value"]
+        return made
+
     def __len__(self) -> int:
         """Intention: how many relations stand - each pair once."""
         upper = np.triu(np.ones(self.table.shape, dtype=bool))
@@ -113,6 +133,22 @@ def relations_of(side: dict) -> Relations:
     return Relations.from_rows(list(found or []))
 
 
+def read_arrays(folder) -> dict:
+    """A side's relations as the Eye keeps them beside hierarchy.json (eye/hierarchy/relations_file.py): names.json
+    and i, j, value, shared .npy; {} when not all there. Intention (BUILD_LOG 2862): plain numbers, nothing unpickled,
+    read here so the window needs nothing of the Eye's code."""
+    folder = Path(folder)
+    try:
+        out = {kind: np.load(folder / f"{kind}.npy", allow_pickle=False) for kind in ("i", "j", "value", "shared")}
+    except (OSError, ValueError):  # fault: ok - a side not written (yet) reads as no relations
+        return {}
+    names = read_kept(folder / "names.json", None)
+    if not isinstance(names, list):
+        return {}
+    out["names"] = [str(n) for n in names]
+    return out
+
+
 def make_digest(source, home) -> dict:
     """The small copy written from the Eye's file: rest.json, and per side names + table. What was written.
 
@@ -125,7 +161,12 @@ def make_digest(source, home) -> dict:
     counts = {}
     for side in SIDES:
         part = data.get(side) or {}
-        made = Relations.from_rows(list(part.pop("relations", None) or []))
+        found = part.pop("relations", None)
+        if isinstance(found, dict) and found.get("kept_in"):
+            # Intention (BUILD_LOG 2862): the relations kept beside the file as arrays, read from there.
+            made = Relations.from_arrays(read_arrays(source.parent / found["kept_in"]))
+        else:
+            made = Relations.from_rows(list(found or []))
         part["relations_count"] = counts[side] = len(made)
         tmp = home / f"{side}.tmp.npz"
         np.savez(tmp, table=made.table, names=np.array(made.names, dtype=str))

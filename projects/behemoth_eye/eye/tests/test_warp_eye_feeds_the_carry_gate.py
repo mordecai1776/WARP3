@@ -30,12 +30,14 @@ def _keywords_of(tree, method: str) -> list:
     return found
 
 
+# Intention: practice rows keep their carry context.
 def test_practice_rows_keep_their_carry_context():
     tree = ast.parse(WARP_EYE.read_text(encoding="utf-8"))
     calls = _keywords_of(tree, "add")
     assert calls and all("carry_context" in k for k in calls)
 
 
+# Intention: master practice is given the carry gate.
 def test_master_practice_is_given_the_carry_gate():
     tree = ast.parse(WARP_EYE.read_text(encoding="utf-8"))
     calls = _keywords_of(tree, "practice")

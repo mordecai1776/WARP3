@@ -20,6 +20,7 @@ import numpy as np
 from PIL import Image
 
 
+# Intention: checkpoint save writes weights and skips derived web and hierarchy.
 def test_checkpoint_save_writes_weights_and_skips_derived_web_and_hierarchy(tmp_path):
     from projects.behemoth_eye.eye.warp_eye import WarpEye
 
@@ -37,6 +38,7 @@ def test_checkpoint_save_writes_weights_and_skips_derived_web_and_hierarchy(tmp_
         WarpEye.forget(tmp_path)
 
 
+# Intention: eye from models graduation requires beating chance with evidence.
 def test_eye_from_models_graduation_requires_beating_chance_with_evidence(tmp_path):
     from warp2.work.side.eye_from_models import Progress, can_eye_judge, graduated_kinds, standing_of
 
@@ -62,6 +64,7 @@ def test_eye_from_models_graduation_requires_beating_chance_with_evidence(tmp_pa
     assert can_eye_judge(tmp_path, "unseen") is False
 
 
+# Intention: depth lessons take photo uses picture changes on dehydrated eye.
 def test_depth_lessons_take_photo_uses_picture_changes_on_dehydrated_eye(tmp_path):
     from projects.behemoth_eye.eye.heads.picture_changes_reader import PICTURE_CHANGES
     from projects.behemoth_eye.eye.warp_eye import WarpEye

@@ -7,6 +7,7 @@
 #              concept_web.json a section at a time);
 #              eye/tests/test_the_save_is_written_in_pieces.py.
 #  Uses      : eye/relations/web_edges.py (each_edge_of), eye/edge_set_digest.py (EdgeSet, BUILD_LOG 2228),
+#              eye/concept_web_arrays.py (the edges kept beside the file, BUILD_LOG 2863),
 #              eye/piece_json.py (Sections, Raw); stdlib json.
 #  Description:
 #    THE EYE'S CONCEPT WEB, IN ITS PARTS: nodes, edges, tree groups and the
@@ -195,7 +196,14 @@ class WebParts:
 
     def sections(self) -> Sections:
         """Intention (BUILD_LOG 2131r; Andrew: "A compact version is fine"): the web as the save writes it, compact,
-        a section at a time, every value kept (expand reads it back whole)."""
+        a section at a time, every value kept (expand reads it back whole).
+        Intention (BUILD_LOG 2863): when the Eye was given a home for its web (`web_home`, set by the save in
+        warp_eye.py), the edges are kept beside the file as number arrays (eye/concept_web_arrays.py), not as
+        3.8 GB of JSON rows; without one, the compact rows as before."""
+        home = getattr(self.eye, "web_home", None)
+        if home is not None:
+            from .concept_web_arrays import array_sections
+            return array_sections(self, home)
         return compact_sections(self)
 
     def keyed_sections(self) -> Sections:
@@ -313,8 +321,15 @@ def edge_runs(rows, run: int = EDGE_RUN):
     yield b"]"
 
 
-def expand(compact: dict) -> dict:
-    """Intention: the compact file read back as the whole web (WebParts.whole), edge for edge, key for key."""
+def expand(compact: dict, home=None) -> dict:
+    """Intention: the compact file read back as the whole web (WebParts.whole), edge for edge, key for key.
+    Intention (BUILD_LOG 2863): a file whose edges are kept beside it (edges.kept_in) is read from `home`."""
+    kept = compact.get("edges")
+    if isinstance(kept, dict) and "kept_in" in kept:
+        from pathlib import Path
+        from .concept_web_arrays import read_edges
+        return {"nodes": compact["nodes"], "edges": read_edges(Path(home) / kept["kept_in"]),
+                "groups": compact["groups"], "stats": compact["stats"]}
     names, sides, columns = compact["names"], compact["sides"], compact["edge_columns"]
     edges = []
     for row in compact["edges"]:

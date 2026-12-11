@@ -31,6 +31,7 @@ from behemoth_eye.eye.heads.shapes import Shape  # noqa: E402
 from behemoth_eye.eye.ladder.looks import detail_first_looks  # noqa: E402
 
 
+# Intention: detail first looks adds sample rate look for long sounds.
 def test_detail_first_looks_adds_sample_rate_look_for_long_sounds():
     time_shape = Shape(0, True)
     short = detail_first_looks("data", 0, (64,), time_shape)
@@ -49,6 +50,7 @@ def test_sound_concept_separates_high_and_low_pitch_on_long_clip():
     t = np.arange(4096, dtype=np.float64) / sr
     rng = np.random.default_rng(19)
 
+    # Intention: the made-up stand-in's make tone, giving the code under test only what this test needs.
     def make_tone(hz: float):
         phase = rng.uniform(0.0, 2.0 * np.pi)
         wave = np.sin(2.0 * np.pi * hz * t + phase).reshape(1, -1).astype(np.float32)

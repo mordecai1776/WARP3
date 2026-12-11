@@ -30,6 +30,7 @@ ROWS = {"code": ([[{"name": "a", "weight": 1.0, "holds": []}]], ["right"], [1.0]
 class _SlowPairs:
     """Intention: a stand-in teacher whose choosing takes a moment."""
 
+    # Intention: the made-up stand-in's choose, giving the code under test only what this test needs.
     def choose(self, limit=0):
         time.sleep(0.05)
         return ["block"], ROWS, 5, 9
@@ -48,6 +49,7 @@ def test_train_pairs_times_its_choosing(tmp_path, monkeypatch):
 class _Costs:
     """Intention: every step costs 10 s, measured."""
 
+    # Intention: the made-up stand-in's cost, giving the code under test only what this test needs.
     def cost(self, verb):
         return {"basis": "measured", "seconds": 10.0}
 
@@ -55,9 +57,11 @@ class _Costs:
 class _Pathway:
     """Intention: keeps what each act was handed."""
 
+    # Intention: keeps what this made-up stand-in is given, for the test to read back.
     def __init__(self):
         self.calls = []
 
+    # Intention: the made-up stand-in's act, giving the code under test only what this test needs.
     def act(self, verb, body, **kw):
         self.calls.append((verb, kw))
         return {"outcome": "ok", "seconds": 1.0, "value": None, "entry": {"outcome": "ok"}}
@@ -69,16 +73,20 @@ class _Child:
     opens_its_turn = True
     setup_what = "choosing pairs"
 
+    # Intention: keeps what this made-up stand-in is given, for the test to read back.
     def __init__(self):
         self.setup_seconds = None
 
+    # Intention: the made-up stand-in's child, giving the code under test only what this test needs.
     def child(self):
         self.setup_seconds = 2.5
         return lambda: None
 
+    # Intention: the made-up stand-in's before child, giving the code under test only what this test needs.
     def before_child(self):
         return None
 
+    # Intention: the made-up stand-in's after child, giving the code under test only what this test needs.
     def after_child(self, value):
         return None
 

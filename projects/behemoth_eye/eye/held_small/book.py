@@ -47,6 +47,9 @@
 #    upgrade with no room to move into is written at a page's end only while
 #    the book's room stays within its largest tensor - so making tensors
 #    smaller can no longer make the pages grow without end.
+#    BUILD_LOG 2865: LEFT PLACES SIDE BY SIDE ARE USED AS ONE. When no single left place holds a tensor, a run of
+#    left places next to each other on one page is taken together (`_take_run`), before the page's end is - the
+#    Eye's tensors grow from save to save and were going to the end every time, with 56 GB of room left beside them.
 #    `at` reads the count before and after, and when it moved asks the index
 #    where THIS tensor is (one look by its tag, remembered until the count
 #    moves again). While the count is the one the book was opened at, the
@@ -354,13 +357,45 @@ class TensorBook:
         free = self.index.execute("SELECT page, place, bytes FROM room WHERE bytes >= ? ORDER BY bytes LIMIT 1",
                                   (size,)).fetchone()
         if free is None:
-            return None
+            return self._take_run(size)
         name, place, had = free[0], int(free[1]), int(free[2])
         self.index.execute("DELETE FROM room WHERE bytes = ? AND page = ? AND place = ?", (had, name, place))
         if had > size:
             self.index.execute("INSERT OR IGNORE INTO room VALUES (?, ?, ?)", (name, place + size, had - size))
         self.used_again += 1
         return name, place
+
+    def _take_run(self, size: int):
+        """Intention (BUILD_LOG 2865): (page, place) to write `size` bytes over - LEFT PLACES SIDE BY SIDE ON ONE PAGE,
+        TAKEN TOGETHER - or None when no such run holds them. Each let-go place stays its own row of room, so places
+        next to each other were never used as one. The Eye's tensors grow from save to save, so a new one was bigger
+        than any single left place and went to a page's end every time. Measured 2026-12-10 on the Eye's pairs book:
+        56.3 GB of room in 255 big places (largest 507 MB) against 41 big tensors of up to 596 MB; page-0f.bin was
+        1,377 MB of nothing but room, six places all side by side; the pages grew about 6 GB an hour while C: was
+        full. The run with the smallest total that holds the tensor is taken; its rows leave the room table and what
+        is over of its last place stays room, as `_take_room` does with one place. The rows are not merged ahead of
+        time, so each left place still names what it held (room_cover.py looks a place up by what it held)."""
+        best = None   # (total, page, first place, the run's rows)
+        page, run, total = None, [], 0
+        for name, place, had in self.index.execute("SELECT page, place, bytes FROM room ORDER BY page, place"):
+            place, had = int(place), int(had)
+            if name != page or not run or run[-1][0] + run[-1][1] != place:
+                page, run, total = name, [], 0   # a new page, or a gap: a new run begins here
+            run.append((place, had))
+            total += had
+            while len(run) > 1 and total - run[0][1] >= size:
+                total -= run.pop(0)[1]   # the run's first place is not needed to hold the tensor
+            if total >= size and len(run) > 1 and (best is None or total < best[0]):
+                best = (total, page, run[0][0], list(run))
+        if best is None:
+            return None
+        total, name, first, rows = best
+        for place, had in rows:
+            self.index.execute("DELETE FROM room WHERE page = ? AND place = ? AND bytes = ?", (name, place, had))
+        if total > size:
+            self.index.execute("INSERT OR IGNORE INTO room VALUES (?, ?, ?)", (name, first + size, total - size))
+        self.used_again += 1
+        return name, first
 
     def _largest(self) -> int:
         """Intention: the bytes of the largest tensor the book keeps (nought for an empty book)."""

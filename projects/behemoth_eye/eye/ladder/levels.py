@@ -26,15 +26,18 @@ def _halve(array: np.ndarray, axis: int) -> np.ndarray:
 
     Intention: the smoothing is what makes a coarser level an honest average
     of what it covers, rather than every other point picked out.
+    Intention (BUILD_LOG 2872): only the kept points are smoothed, and the end
+    points stand in for the points past the ends, so no padded copy and no
+    three full-size shifted copies are made. A big picture (3 x 2460 x 3693)
+    broke learn_pictures with MemoryError here; the values are the same as
+    before, to the last bit (same sums in the same order).
     """
-    padded = np.concatenate([np.take(array, [0], axis=axis), array,
-                             np.take(array, [-1], axis=axis)], axis=axis)
     n = array.shape[axis]
-    left = np.take(padded, range(0, n), axis=axis)
-    middle = np.take(padded, range(1, n + 1), axis=axis)
-    right = np.take(padded, range(2, n + 2), axis=axis)
-    smooth = (left + 2.0 * middle + right) / 4.0
-    return np.take(smooth, range(0, n, 2), axis=axis)
+    kept = np.arange(0, n, 2)
+    smooth = np.take(array, np.maximum(kept - 1, 0), axis=axis) + 2.0 * np.take(array, kept, axis=axis)
+    smooth += np.take(array, np.minimum(kept + 1, n - 1), axis=axis)
+    smooth /= 4.0
+    return smooth
 
 
 class Levels:

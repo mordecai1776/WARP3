@@ -2233,8 +2233,10 @@ class WarpEye:
             self.save_carry = {"how": carry.how, **carry.learned}
             phases.mark("hierarchy_before")
             from .piece_json import Sections
-            from .hierarchy.kept_relations import KeptRelations
-            kept_relations = KeptRelations(self.home)
+            # Intention (BUILD_LOG 2862): each side's relations kept beside hierarchy.json as names and number
+            # arrays (hierarchy/relations_file.py), not as 5 GB of JSON rows written whole on every full save.
+            from .hierarchy.relations_file import RelationsFile
+            kept_relations = RelationsFile(self.home)
             h_making = time.monotonic()
             hierarchy = summary(self.eye, before, streamed=True, work=not getattr(self, "ending", False),
                                 kept=kept_relations)
@@ -2267,6 +2269,9 @@ class WarpEye:
                                                            "inputs_moved": list(web_key.inputs.keys())})
         else:
             self.eye.made_edge_set = None  # Intention (BUILD_LOG 2228): the made web's edge set, for the receipt
+            # Intention (BUILD_LOG 2863): the web's edges kept beside concept_web.json as number arrays
+            # (eye/concept_web_arrays.py), not as 3.8 GB of JSON rows made a dict at a time on every full write.
+            self.eye.web_home = self.home
             making = time.monotonic()
             moved = self._json_if_changed("concept_web.json", WebParts(self.eye).sections())
             kept.edges = getattr(self.eye, "made_edge_set", None)

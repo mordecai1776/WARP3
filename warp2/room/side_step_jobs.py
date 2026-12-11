@@ -158,8 +158,48 @@ def has_more(state, verb: str) -> bool:
     said = read_kept(room_folder(state) / SAID, dict) or {}
     if more_left(verb, said.get(verb)):
         return True
+    # Intention (BUILD_LOG 2864): the Eye's book is asked as it is NOW, not only by its last answer here.
+    if verb == "keep_eye_book_small" and eye_book_behind(state):
+        return True
     from warp2.work.side.kg_own_layers import ABOVE, waiting_said
     return verb in ABOVE and waiting_said(state, verb)
+
+
+# Intention (BUILD_LOG 2864): the Eye's book's index, where it is under the state folder.
+EYE_BOOK_INDEX = ("models", "eye", "pairs_small", "book", "index.sqlite3")
+# Intention: the last answer read from that index, by (path, size, mtime) - asked again only when the index moved.
+_BEHIND_SEEN: dict = {}
+
+
+def eye_book_behind(state) -> bool:
+    """Intention (BUILD_LOG 2864, measured 2026-12-10 19:00 UTC): WHETHER THE EYE'S BOOK HOLDS MORE ROOM THAN
+    TENSORS, READ FROM ITS INDEX AS IT IS NOW - the same test as the step's own `behind` (eye_book_small.py).
+    The odd job used to judge the book only by its last answer here (side_step_said.json). That answer was from
+    2026-12-04, just after a compaction, with no room; so the job never had work again, while the book's room grew
+    to 56.3 GB on 68 GB of pages (12.7 GB of tensors) and the disk filled: four Eye saves rolled back with
+    "No space left on device" that afternoon. The index is opened read-only (no door, so no other door in this
+    process is let go and no write lock is taken); a book that cannot be read is not called behind."""
+    import sqlite3
+    path = Path(state).joinpath(*EYE_BOOK_INDEX)
+    try:
+        seen = path.stat()
+    except OSError:  # fault: ok - no book yet, so nothing to give back
+        return False
+    key = (str(path), seen.st_size, seen.st_mtime_ns)
+    if key in _BEHIND_SEEN:
+        return _BEHIND_SEEN[key]
+    try:
+        index = sqlite3.connect(f"{path.as_uri()}?mode=ro", uri=True, timeout=5.0)
+        try:
+            kept = int(index.execute("SELECT COALESCE(SUM(bytes), 0) FROM tensor").fetchone()[0])
+            room = int(index.execute("SELECT COALESCE(SUM(bytes), 0) FROM room").fetchone()[0])
+        finally:
+            index.close()
+    except sqlite3.Error:  # fault: ok - a book that cannot be read now is not called behind; it is asked next look
+        return False
+    _BEHIND_SEEN.clear()
+    _BEHIND_SEEN[key] = room > kept
+    return _BEHIND_SEEN[key]
 
 
 def _read_json(path: Path) -> dict:

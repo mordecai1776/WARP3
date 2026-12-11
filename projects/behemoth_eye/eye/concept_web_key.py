@@ -70,7 +70,8 @@ from pathlib import Path
 import numpy as np
 
 # Intention: the files whose code decides the web's bytes; a change to any of them makes the web again.
-_MAKERS = ("concept_web_parts.py", "relations/web_edges.py", "piece_json.py", "concept_web_key.py")
+_MAKERS = ("concept_web_parts.py", "relations/web_edges.py", "piece_json.py", "concept_web_key.py",
+           "concept_web_arrays.py")  # Intention (BUILD_LOG 2863): the arrays form decides the web's files too
 # Intention: the reading tables each_edge_of reads.
 _KINDS = ("value", "synonym", "opposite", "broader", "shared", "stands")
 from .key_receipt import KeyReceipts, check_due, clean_after, gap

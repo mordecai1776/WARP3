@@ -56,6 +56,7 @@ def _not_followed(path) -> list:
     return list((home_of(path.parent) / "not_followed").glob("*"))
 
 
+# Intention: a form begun while a page is waiting writes nothing until the page is down.
 def test_a_form_begun_while_a_page_is_waiting_writes_nothing_until_the_page_is_down(tmp_path, monkeypatch):
     path, number = _first_close(tmp_path, monkeypatch)
     other = _lane(path)                                                       # another process closes the next one
@@ -78,6 +79,7 @@ def test_a_form_begun_while_a_page_is_waiting_writes_nothing_until_the_page_is_d
     assert not _not_followed(path)                                            # the page follows: nothing set aside
 
 
+# Intention: a form whose pages move under it starts again and reads back.
 def test_a_form_whose_pages_move_under_it_starts_again_and_reads_back(tmp_path, monkeypatch):
     path, number = _first_close(tmp_path, monkeypatch)
     runner = _lane(path)

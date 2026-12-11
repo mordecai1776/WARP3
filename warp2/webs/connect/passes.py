@@ -4,7 +4,7 @@
 #  Pathway   : WARP3/warp2/webs/connect/passes.py
 #  Used by   : warp2/webs/builder.py (one part of the webs' turn).
 #  Uses      : warp2/webs/home.py (db), warp2/webs/connect/{tables,names,
-#              slices,sketches,forms,counting,links}.py; (stdlib) time.
+#              slices,sketches,forms,counting,links}.py; (stdlib) sqlite3, time.
 #  Description:
 #    THE CONNECTED WEB'S PASS, CARRIED FROM TURN TO TURN. A pass walks every
 #    thing's tags twice: first for the forms (each tag's min-hashes), then
@@ -16,11 +16,17 @@
 #    When the forms are found they replace the last pass's forms; when the
 #    links are worked out they replace the last pass's links, and the next
 #    pass starts in the next turn. With no time given, a whole pass is done.
+#    When another opener holds the webs file so a slice cannot be written,
+#    that slice is let go (its write rolls back), the slices already written
+#    stay, and the turn says so and ends - the webs' other parts still run
+#    (2026-12-11 01:48 UTC a lock here failed a 4 h 20 min assemble_webs turn
+#    and every part after it - BUILD_LOG 2869).
 #  User intention (Andrew, 2026-11-15 01:43): "connect the webs"; 01:56:
 #    remember what failed before. BUILD_LOG 1654c.
 # ============================================================================
 from __future__ import annotations
 
+import sqlite3
 import time
 
 from warp2.webs.connect import counting, forms, links, sketches, slices, tables
@@ -52,18 +58,53 @@ def _forms_done(con, say) -> dict:
     return {"tags": int(len(tags)), "forms": int(len(set(units.tolist()))), "joined_by_level": made}
 
 
+def _locked(error: BaseException) -> bool:
+    """Intention: true when sqlite says another opener holds the file - the one failure a later turn mends by itself."""
+    return isinstance(error, sqlite3.OperationalError) and "locked" in str(error).lower()
+
+
 def turn(state_dir, seconds: float | None = None, say=None) -> dict:
     """Intention: as much of the pass as `seconds` allows (None: the rest of the pass); what it did."""
     began = time.monotonic()
     deadline = None if seconds is None else began + max(0.0, float(seconds))
     con = db(state_dir)
     try:
-        with con:
-            tables.ensure(con)
-        where = tables.place(con)
-        names = Names(con)
-        held = None
-        did = {"phase": where["phase"], "pass": where["pass"], "things": 0, "rows": 0}
+        try:
+            with con:
+                tables.ensure(con)
+            where = tables.place(con)
+        except sqlite3.OperationalError as error:
+            if not _locked(error):
+                raise
+            return {"stopped": f"the webs file was held by another opener: {error}",
+                    "seconds": round(time.monotonic() - began, 3)}
+        try:
+            did = _slices(con, where, deadline, say)
+        except _Held as held_back:
+            did = held_back.did
+        did.update(now=where["phase"], after=where["after"], seconds=round(time.monotonic() - began, 3))
+        return did
+    finally:
+        con.close()
+
+
+class _Held(Exception):
+    """Intention: a slice could not be written because another opener held the file; carries what the turn did."""
+
+    # Intention: keeps what the turn did, so the caller can still say it after the held file ended the turn.
+    def __init__(self, did: dict):
+        super().__init__("held")
+        self.did = did
+
+
+def _slices(con, where: dict, deadline, say) -> dict:
+    """Intention: the turn's slices, one written at a time; a slice the file is held against ends the turn (_Held)."""
+    names = Names(con)
+    held = None
+    did = {"phase": where["phase"], "pass": where["pass"], "things": 0, "rows": 0}
+    # Intention: the place as last written - a slice whose write is let go leaves the place where the file has it.
+    written = dict(where)
+    try:
         while True:
             left = None if deadline is None else deadline - time.monotonic()
             # Intention: every turn moves the pass on by at least one slice (a turn with no time left reads one thing).
@@ -93,13 +134,18 @@ def turn(state_dir, seconds: float | None = None, say=None) -> dict:
                 spent = time.monotonic() - t0
                 if len(tags) and spent > 0:
                     where["rows_a_second"] = len(tags) / spent
-                did["things"] += int(len(slices.starts(things)))
-                did["rows"] += int(len(tags))
                 tables.keep_place(con, where)
+            written = dict(where)
+            did["things"] += int(len(slices.starts(things)))
+            did["rows"] += int(len(tags))
             if say is not None:
                 say(f"connect: {where['phase']} - {did['things']:,} things, {did['rows']:,} rows this turn, "
                     f"{where['rows_a_second']:,.0f} rows a second")
-        did.update(now=where["phase"], after=where["after"], seconds=round(time.monotonic() - began, 3))
-        return did
-    finally:
-        con.close()
+    except sqlite3.OperationalError as error:
+        if not _locked(error):
+            raise
+        where.clear()
+        where.update(written)
+        did["stopped"] = f"the webs file was held by another opener: {error}"
+        raise _Held(did) from error
+    return did

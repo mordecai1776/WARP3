@@ -33,15 +33,75 @@ import torch
 from warp2.record.kept_file import write_kept
 
 _FOLDER = {"path": None}
+PREFIX = "warp_spilled_"
+OWNER = "owner.pid"
+# Intention (Andrew, 2026-12-10: "This is why we build in safeguards ... fix it"): spilling never takes the disk
+# below this much free room. A spill that would is not made; the tables stay in memory.
+DISK_RESERVE_BYTES = int(float(os.environ.get("WARP3_SPILL_DISK_RESERVE_GB", "10")) * (1 << 30))
+
+
+def _alive(pid: int) -> bool:
+    """Intention: is that process still running (never signals it)."""
+    try:
+        import psutil
+        return psutil.pid_exists(pid)
+    except Exception:
+        return True   # cannot tell: keep its folder
+
+
+def _owners(folder: Path) -> list:
+    """Intention: the processes a spill folder belongs to - its owner note, else the pids its tables were named by."""
+    try:
+        return [int((folder / OWNER).read_text().strip())]
+    except (OSError, ValueError):
+        pids = set()
+        for sub in folder.iterdir() if folder.is_dir() else []:
+            head = sub.name.split("_", 1)[0]
+            if head.isdigit():
+                pids.add(int(head))
+        return sorted(pids)
+
+
+def sweep_orphaned_spills(root: Path | None = None) -> int:
+    """Intention: spill folders whose processes are all gone are taken away. atexit runs only on a clean exit, so a
+    killed, crashed or restarted process left its whole folder behind for ever (48 GB by 2026-12-10). A folder with
+    no owner known is left alone. Returns the bytes given back."""
+    root = Path(root or tempfile.gettempdir())
+    freed = 0
+    for folder in root.glob(PREFIX + "*"):
+        if not folder.is_dir() or folder == _FOLDER["path"]:
+            continue
+        owners = _owners(folder)
+        if not owners or any(_alive(pid) for pid in owners):
+            continue
+        size = sum(f.stat().st_size for f in folder.rglob("*") if f.is_file())
+        shutil.rmtree(folder, ignore_errors=True)
+        if not folder.exists():
+            freed += size
+    return freed
 
 
 def spill_folder() -> Path:
     """Intention: this process's own folder for what it spills, on the machine's own disk; made once and taken
-    away when the process ends."""
+    away when the process ends. Folders left by processes that ended without cleaning up are swept first."""
     if _FOLDER["path"] is None:
-        _FOLDER["path"] = Path(tempfile.mkdtemp(prefix="warp_spilled_"))
+        try:
+            sweep_orphaned_spills()
+        except Exception:
+            pass
+        _FOLDER["path"] = Path(tempfile.mkdtemp(prefix=PREFIX))
+        (_FOLDER["path"] / OWNER).write_text(str(os.getpid()))
         atexit.register(shutil.rmtree, _FOLDER["path"], True)
     return _FOLDER["path"]
+
+
+def disk_has_room(needed: int, folder: Path | None = None) -> bool:
+    """Intention: would writing `needed` bytes still leave the reserve free on the spill disk."""
+    try:
+        free = shutil.disk_usage(folder or tempfile.gettempdir()).free
+    except OSError:   # fault: ok the room cannot be read: the spill goes ahead as it did before the reserve (BUILD_LOG 2872)
+        return True
+    return free - int(needed) >= DISK_RESERVE_BYTES
 
 
 class SpilledTables(MutableMapping):
@@ -108,6 +168,9 @@ class SpilledTables(MutableMapping):
         with self.busy:
             if self._where is not None or not self._tables:
                 return 0
+            needed = sum(t.element_size() * t.nelement() for t in self._tables.values() if torch.is_tensor(t))
+            if not disk_has_room(needed):
+                return 0   # safeguard: the disk is kept from filling; the tables stay in memory
             SpilledTables._made[0] += 1
             folder = spill_folder() / f"{os.getpid()}_{SpilledTables._made[0]}"
             folder.mkdir(parents=True, exist_ok=True)
@@ -125,3 +188,9 @@ class SpilledTables(MutableMapping):
     def spilled(self) -> bool:
         """Intention: are the tables out of memory now."""
         return self._where is not None
+
+    def __del__(self) -> None:
+        """Intention: tables let go of while spilled take their files with them (they were left on disk before)."""
+        where = getattr(self, "_where", None)
+        if where is not None:
+            shutil.rmtree(where[0], ignore_errors=True)
