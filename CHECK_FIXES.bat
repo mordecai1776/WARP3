@@ -325,6 +325,9 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   projects/behemoth_eye/eye/held_small/tests/test_the_books_whole_weights_are_made_smaller_by_the_warps_own_turn.py ^
   warp2/webs/tests/test_a_grade_off_the_ladder_is_not_a_grade.py ^
   warp2/work/side/tests/test_a_turn_refused_for_room_is_given_back.py ^
+  warp2/given/tests/test_every_giver_settlement_is_measured_by_ticket.py ^
+  warp2/given/tests/test_a_giver_bracket_names_its_step_by_intent_key.py ^
+  warp2/given/tests/test_a_bracket_says_its_caller_and_a_step_its_peak.py ^
   warp2/work/side/tests/test_the_put_down_is_on_the_line.py ^
   warp2/work/side/tests/test_setup_is_inside_the_step_seconds.py ^
   projects/behemoth_eye/eye/tests/test_the_eye_files_keep_their_notes.py ^

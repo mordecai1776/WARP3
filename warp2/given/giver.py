@@ -8,7 +8,8 @@
 #              warp2/run.py (`skills` - what each model is given and why).
 #  Uses      : warp2/given/arms.py, rule.py, label.py, tags.py, tries.py,
 #              states.py, parts.py, piece.py, skill_tree.py,
-#              skill_concepts.py; warp2/decide/ (a Decider per point - the
+#              skill_concepts.py, settle_bracket.py (each settlement
+#              measured, BUILD_LOG 2877); warp2/decide/ (a Decider per point - the
 #              action pair, through the WARP's Eye); warp2/record/swallowed.py
 #              (noted); stdlib random, pathlib.
 #  Description:
@@ -53,6 +54,7 @@ from warp2.given.label import hold_right
 from warp2.given.parts import point_name
 from warp2.given.piece import piece_of
 from warp2.given.rule import cost_of, hold_share
+from warp2.given.settle_bracket import Bracket
 from warp2.given.skill_concepts import SkillConcepts
 from warp2.given.skill_tree import path_of
 from warp2.given.states import memberships
@@ -146,23 +148,33 @@ class Giver:
 
     def _settle(self, ticket: dict, right: float) -> None:
         """Intention: the action pair taught hold or give, drawn by the chance holding was right (seeded by the ask, so a replay draws the same)."""
-        point = self._point(ticket["key"], ticket["part"]) if ticket.get("id") else None
-        if point is None:
-            return
-        outcome = HOLD if random.Random(ticket["id"]).random() < right else GIVE
-        try:
-            point.settle(ticket["id"], outcome)
-        except Exception as exc:
-            noted("warp2/given/giver.py:Giver._settle", exc)
+        # Intention (BUILD_LOG 2877, Codex 868): every settlement measured
+        # passively - one line per ticket, so a do_work's Eye saves can be
+        # counted and each one's memory seen (settle_bracket.py).
+        with Bracket(self.state, "settle", ticket) as bracket:
+            point = self._point(ticket["key"], ticket["part"]) if ticket.get("id") else None
+            if point is None:
+                bracket.done = "no_point"
+                return
+            outcome = HOLD if random.Random(ticket["id"]).random() < right else GIVE
+            try:
+                point.settle(ticket["id"], outcome)
+                bracket.done = "settled"
+            except Exception as exc:
+                bracket.done = "failed"
+                noted("warp2/given/giver.py:Giver._settle", exc)
 
     def _keep_skill(self, ticket: dict) -> None:
         """Intention: the skill done kept at every skill on its path in the Eye (the concept side); nothing without the Eye or the work."""
         if self.skills is None or not ticket.get("piece"):
             return
-        try:
-            self.skills.keep(path_of(ticket["key"]), ticket["piece"])
-        except Exception as exc:
-            noted("warp2/given/giver.py:Giver._keep_skill", exc)
+        with Bracket(self.state, "keep_skill", ticket) as bracket:
+            try:
+                self.skills.keep(path_of(ticket["key"]), ticket["piece"])
+                bracket.done = "kept"
+            except Exception as exc:
+                bracket.done = "failed"
+                noted("warp2/given/giver.py:Giver._keep_skill", exc)
 
     def dropped(self, tickets: list) -> int:
         """Intention: a try that never reached its model - its asks let go, nothing counted."""

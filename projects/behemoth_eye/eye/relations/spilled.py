@@ -11,7 +11,8 @@
 #    and drops them from memory; the next time any of them is touched they are read back, exactly as they were,
 #    and the files are removed. It says whether it was touched since it was last asked, so only tables nobody is
 #    using are let go - one in use stays. `busy` is held around any change made in place, so a table is never
-#    written out half changed.
+#    written out half changed. While spilled, a block of a table can be read, and amounts added at places of it,
+#    in the file itself (block, add_at - BUILD_LOG 2853), so a few numbers never bring every table back.
 #  User intention (Andrew, 2026-11-26 20:36): "the ram use should be adaptive and all the models should all be
 #    spread out like air llm it should not ever have to paws for ram"; 21:36: "The memory should be able to be
 #    adaptive moment to moment"; 22:07: "Get all of it done and working".
@@ -184,6 +185,45 @@ class SpilledTables(MutableMapping):
             self._where = (folder, said)
             self._tables = {}
             return freed
+
+    def _file(self, name: str, mode: str):
+        """Intention: a spilled table's numbers, opened where they lie on disk (nothing read into memory yet)."""
+        folder, said = self._where
+        dtype, shape, _device = said[name]
+        return np.memmap(folder / f"{name}.bin", dtype=np.dtype(dtype), mode=mode, shape=tuple(shape))
+
+    def block(self, name: str, at: torch.Tensor) -> torch.Tensor:
+        """The rows and columns `at` of a square table - and only those.
+
+        Intention (BUILD_LOG 2853): READ IN PLACE WHILE SPILLED. Touching a spilled table read every table of the set
+        back into memory (hundreds of MB each at 7,000 concepts) to use a few of its numbers, and the next let-go wrote
+        them out again: measured 2026-12-11, a lesson turn's one look sat 13 of 34 sampled times in the relations'
+        sums, and a turn took 15-25 minutes for one clip. While spilled, the few numbers are read from the file itself.
+        """
+        with self.busy:
+            if self._where is None:
+                self._touched = True
+                table = self._tables[name]
+                return table.index_select(0, at.to(table.device)).index_select(1, at.to(table.device))
+            _folder, said = self._where
+            idx = at.detach().cpu().numpy()
+            values = np.array(self._file(name, "r")[np.ix_(idx, idx)])
+            return torch.from_numpy(values).to(said[name][2])
+
+    def add_at(self, name: str, flat: torch.Tensor, amounts: torch.Tensor) -> None:
+        """Intention (BUILD_LOG 2853): amounts added at places of a table's flat numbers - in memory as before, or,
+        while spilled, into the file itself (only those places are read and written); exactly the same sums."""
+        with self.busy:
+            if self._where is None:
+                self._touched = True
+                table = self._tables[name]
+                table.view(-1).index_add_(0, flat.to(table.device), amounts.to(table.device, table.dtype))
+                return
+            mm = self._file(name, "r+")
+            flat_mm = mm.reshape(-1)
+            np.add.at(flat_mm, flat.detach().cpu().numpy(), amounts.detach().cpu().numpy().astype(flat_mm.dtype))
+            mm.flush()
+            del mm
 
     def spilled(self) -> bool:
         """Intention: are the tables out of memory now."""

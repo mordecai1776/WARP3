@@ -119,7 +119,8 @@ class Gram:
             flat = (where.unsqueeze(1) * size + where.unsqueeze(0)).reshape(-1)
             for key, amount in (("ii", i @ i.T), ("in", i @ n.T), ("nn", n @ n.T),
                                 ("c", torch.full((len(names), len(names)), looks, device=self.device))):
-                self.pairwise[key].view(-1).index_add_(0, flat, (w * amount).reshape(-1))
+                # Intention (BUILD_LOG 2853): added where the table is - in memory, or in its spilled file.
+                self.pairwise.add_at(key, flat, (w * amount).reshape(-1))
         self.single["si"][where] += w * i.sum(dim=1)
         self.single["sn"][where] += w * n.sum(dim=1)
         self.single["qi"][where] += w * (i * i).sum(dim=1)
@@ -132,8 +133,9 @@ class Gram:
         at = torch.tensor([self.index[str(n)] for n in names], dtype=torch.long, device=self.device)
         out.names = [str(n) for n in names]
         out.index = {n: i for i, n in enumerate(out.names)}
-        out.pairwise = SpilledTables({k: m.index_select(0, at).index_select(1, at)
-                                      for k, m in list(self.pairwise.items())})
+        # Intention (BUILD_LOG 2853): only these names' rows and columns are read - from memory or from the spilled
+        # files - never every table brought back for them.
+        out.pairwise = SpilledTables({k: self.pairwise.block(k, at) for k in PAIRWISE})
         out.single = {k: v[at] for k, v in self.single.items()}
         return out
 

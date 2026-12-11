@@ -5,7 +5,8 @@
 #  Used by   : warp2/record/pathway.py (wraps every step that must not be paid
 #              for twice).
 #  Uses      : warp2/record/receipts.py (what has already been done),
-#              warp2/record/processes.py (who is writing the intent).
+#              warp2/record/processes.py (who is writing the intent),
+#              warp2/record/intent_now.py (the running step's key, BUILD_LOG 2878).
 #  Description:
 #    The policy that turns receipts into recovery: a step whose receipt says it
 #    completed is not run again — its recorded result is handed back instead.
@@ -20,6 +21,7 @@
 from __future__ import annotations
 
 from warp2.record.receipts import Receipts, key_for
+from warp2.record.intent_now import within
 
 
 
@@ -91,7 +93,11 @@ class Resume:
         self.receipts.intent(key, verb, target, {"payload_kind": type(payload).__name__,
                                                  "by": this_process()})
         try:
-            value = fn()
+            # Intention (BUILD_LOG 2878, Codex 869): while the body runs, its
+            # intent key is the current one (intent_now.py), so work deep in
+            # the step - a Giver settlement in do_work - names its step exactly.
+            with within(key, verb):
+                value = fn()
         except BaseException as exc:
             self.receipts.receipt(key, verb, target, "error", effect={"error": repr(exc)})
             raise
