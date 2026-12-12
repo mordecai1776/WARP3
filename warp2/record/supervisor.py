@@ -557,7 +557,9 @@ class Supervisor:
         # `dehydrate_what_is_not` for 3,015 MB, and `learn_from_the_mines` was refused TWICE while needing nothing
         # at all - all three size their own work, and all three had work waiting.
         from warp2.room.by_itself import refused, room_for
-        given = room_for(verb, self._room(), self.stop, self.peaks.need(verb))
+        # Intention (BUILD_LOG 2895): short of the step's measured need, the runner lets go of its Eye first.
+        from warp2.room.inline import _give_back
+        given = room_for(verb, self._room(), self.stop, self.peaks.need(verb), give_back=_give_back)
         if given["halted"]:
             watching.forget()
             return self._outcome(verb, "halted", time.monotonic() - started, error="STOP raised while waiting for room",
@@ -636,7 +638,7 @@ class Supervisor:
         self.peaks.record(verb, peak, given["room"])
         return {"peak_mb": round(peak / 2**20), "room_mb": round(given["room"] / 2**20),
                 "needed_mb": round(given["need"] / 2**20), "waited": given["waited"], "fitted": given["fits"],
-                "fenced": bool(capped)}
+                "fenced": bool(capped), "gave_back_first": bool(given.get("gave_back_first", False))}
 
     def _watch(self, verb, proc, queue, watching, dump, started, fenced) -> dict:
         """Intention: watch a started child until it answers, dies, goes quiet, runs off the rails or is halted;
@@ -793,6 +795,13 @@ def _refused_room(given: dict) -> dict:
         said[f"{name}_mb"] = round(reading[name] / 2**20) if name in reading else None
     said["free_known"] = reading.get("free_known") if reading else None
     said["free_from"] = reading.get("free_from")
+    # Intention (BUILD_LOG 2900; Muse 3640): the owed part says whom it is kept for - the program, the most it was
+    # seen to hold and what it holds now (owed = most - now) - so the reserve can be graded, not only obeyed.
+    to = reading.get("owed_to") if reading else None
+    if isinstance(to, dict):
+        said["owed_to"] = {"name": to.get("name"),
+                           "most_mb": round(to["most"] / 2**20) if type(to.get("most")) is int else None,
+                           "now_mb": round(to["now"] / 2**20) if type(to.get("now")) is int else None}
     return said
 
 

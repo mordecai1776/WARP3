@@ -236,12 +236,18 @@ def teach_one(book, example: dict):
     return was_right
 
 
+def _as_is(example: dict) -> dict:
+    """Intention: an example given whole (a test's, or a journal lesson) is used as it is."""
+    return example
+
+
 def one_turn(state, seconds: float, book=None, examples=None) -> dict:
     """Intention: one turn - the next answers taught while the turn has time for one more (always one), the Eye
     saved, and what was done said. A plain function of plain values, so the child, the runner and a test share it."""
     import time
     progress = Progress(state)
     happened = None
+    whole = _as_is
     if examples is None:
         from warp2.train.outputs_rows import OutputsRows
         from warp2.work.side.happenings import Happenings
@@ -251,7 +257,12 @@ def one_turn(state, seconds: float, book=None, examples=None) -> dict:
         # block is twice what the last turn taught (one more than nothing the first time), so the reading keeps
         # pace with the teaching and is not a number set here.
         happened = Happenings(state)
-        examples = OutputsRows(state).examples() + happened.block(2 * int(progress.said.get("last_taught", 0)) + 1)
+        # Intention (BUILD_LOG 2892): the graded answers come LIGHT - id, kind, passed - and only the ones this turn
+        # teaches have their words read (`whole`, below). Reading all ~26,000 answers' words first made each step
+        # 1,000-2,900 s for a 150 s turn.
+        rows = OutputsRows(state)
+        whole = rows.whole
+        examples = rows.examples(light=True) + happened.block(2 * int(progress.said.get("last_taught", 0)) + 1)
     # Intention (BUILD_LOG 2604): AN ANSWER THE EYE IS PART WAY THROUGH SAYING GOES FIRST, from where it stopped,
     # before any new answer is taken - so a long answer is finished over as many turns as it needs.
     part_said = progress.saying()
@@ -278,6 +289,7 @@ def one_turn(state, seconds: float, book=None, examples=None) -> dict:
         if (done or links_said) and left is not None and left < each:
             break
         started = time.monotonic()
+        example = whole(example)
         graded = example.get("output") not in progress.taught()
         was_right = teach_one(book, example) if graded else None
         links = links_of(example)

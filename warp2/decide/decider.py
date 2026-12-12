@@ -16,6 +16,12 @@
 #  User intention (Andrew, 2026-09-18):
 #    "a system to make and use action models that never use text." Shadow
 #    until it can do the work; used once it has shown it can.
+#    LET GO WITH THE EYE (BUILD_LOG 2890): when the runner gives memory back
+#    and puts the Eye down, the decider drops its part of it too (`let_go`)
+#    and keeps its open decisions; the part comes back from the saved Eye the
+#    next time it is used (`_back`). Before, the decider kept the old Eye
+#    alive, so giving back freed nothing (do_work grew the runner 28 GB and
+#    gave back 0 MB, 2026-12-12).
 # ============================================================================
 from __future__ import annotations
 
@@ -73,12 +79,27 @@ class Decider:
             self._learn(row["features"], row.get("rule") or {}, row["outcome"], key=key)
         self._mark()
 
+    def let_go(self) -> None:
+        """Intention (BUILD_LOG 2890): the part of the Eye dropped, so the Eye it belongs to can be freed; the open
+        decisions are kept, and the part comes back from the saved Eye when next used (`_back`)."""
+        self.model = None
+
+    def _back(self) -> None:
+        """Intention (BUILD_LOG 2890): after `let_go`, the part rebuilt the way a start rebuilds it (`replay`: the
+        saved part carried on, or the ledger taught again), with the decisions still open kept open."""
+        if self.model is not None:
+            return
+        still_open = dict(self.open)
+        self.replay()
+        self.open.update(still_open)
+
     def ask(self, features: dict, rule: dict) -> dict:
         """What the model says, calibrated, and whether it should be used.
 
         Intention: always recorded, used only when graduated. `rule` is the
         probability per choice the current way of deciding gives.
         """
+        self._back()
         raw = self.model.probabilities(features)
         calibrated = self._calibrated(raw)
         row_id = uuid.uuid4().hex[:16]
@@ -97,6 +118,7 @@ class Decider:
         one's opinion — ranking candidates, say — where no single outcome will
         come back to settle it. Nothing is recorded, so nothing is left open.
         """
+        self._back()
         calibrated = self._calibrated(self.model.probabilities(features))
         return {"probabilities": calibrated,
                 "graduated": self.model.ready and self.standing.graduated()}
@@ -109,6 +131,7 @@ class Decider:
         """
         if row_id not in self.open or outcome not in self.choices:
             return
+        self._back()
         features, asked_rule = self.open.pop(row_id)
         rule = rule if rule is not None else asked_rule
         if rule and not asked_rule:
@@ -168,6 +191,7 @@ class Decider:
 
     def says(self) -> dict:
         """Intention: what `run decisions` prints for this point."""
+        self._back()
         return {"point": self.point, "choices": list(self.choices), "ready": self.model.ready,
                 **self.standing.says(),
                 "calibration": {c: self.calibration[c].table() for c in self.choices[:1]}}

@@ -202,6 +202,8 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/numbers/tests/test_the_least_way_to_make_a_number_is_kept_in_a_nested_book.py ^
   warp2/room/tests/test_the_room_fits_the_work_instead_of_waiting_for_it.py ^
   warp2/room/tests/test_a_step_that_sizes_itself_is_never_refused_for_room.py ^
+  warp2/room/tests/test_the_runner_lets_go_before_a_child_short_of_room.py ^
+  warp2/room/tests/test_the_gap_between_steps_has_its_own_line.py ^
   warp2/capability/tests/test_a_readable_try_is_measured_again_so_there_is_a_line.py ^
   warp2/chat_learning/tests/test_an_answer_measured_to_teach_worse_is_left_out.py ^
   warp2/chat_learning/tests/test_what_the_eye_said_in_chat_is_written_down.py ^
@@ -1006,6 +1008,7 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/capability/tests/test_a_trials_pictures_go_to_the_eye_as_web_tags.py ^
   warp2/work/tests/test_an_open_names_its_runner_and_its_gate.py ^
   warp2/work/tests/test_the_open_records_the_writer_it_started_with.py ^
+  warp2/control/tests/test_the_card_names_who_holds_the_biggest_sets.py ^
   warp2/make/tests/test_the_agents_ask_models_in_plain_json.py ^
   warp2/tags/tests/test_a_fact_is_hydrated_for_a_model.py ^
   warp2/train/tests/test_train.py ^
@@ -1085,6 +1088,10 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/record/tests/test_a_child_step_says_the_runner_peak_around_it.py ^
   warp2/record/tests/test_a_child_step_is_judged_only_alone.py ^
   warp2/record/tests/test_a_child_step_says_which_build_it_ran.py ^
+  warp2/decide/tests/test_putting_the_eye_down_frees_the_deciders_part.py ^
+  warp2/work/side/tests/test_the_eye_reads_only_the_answers_it_teaches.py ^
+  warp2/room/tests/test_the_give_back_line_says_before_and_after.py ^
+  warp2/room/tests/test_a_refusal_says_whom_the_owed_room_is_for.py ^
   design/tests/test_no_new_faults.py
 
 

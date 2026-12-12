@@ -31,11 +31,13 @@ from __future__ import annotations
 class Budget:
     """The room, read from the machine each time it is asked."""
 
-    def __init__(self, free=None, owed=None, held=None) -> None:
-        """Intention: how each part is measured - the machine's own readings unless a test gives its own."""
+    def __init__(self, free=None, owed=None, held=None, owed_to=None) -> None:
+        """Intention: how each part is measured - the machine's own readings unless a test gives its own. A test that
+        gives its own owed and no owed_to says nothing of whom it is kept for (BUILD_LOG 2900)."""
         self._free = free or _free_now
         self._owed = owed or _owed_now
         self._held = held or _held_now
+        self._owed_to = owed_to or (_owed_to_now if owed is None else _owed_to_none)
 
     def reading(self, held: bool = True) -> dict:
         """Intention: free, owed, held, new and may_hold, in bytes, from one look; what the WARP holds is the
@@ -45,7 +47,7 @@ class Budget:
         held = max(0, int(self._held())) if held else 0
         new = max(0, free - owed)
         return {"free": free, "owed": owed, "held": held, "new": new, "may_hold": held + new,
-                "free_known": free_known, "free_from": free_from}
+                "free_known": free_known, "free_from": free_from, "owed_to": self._owed_to()}
 
 
 def _free_read(found) -> tuple:
@@ -69,6 +71,21 @@ def _owed_now() -> int:
     """Intention: the room the rest of the machine still needs, as the runner measures it."""
     from warp2.work.background_room import background_room
     return int(background_room().needed())
+
+
+def _owed_to_now() -> dict:
+    """Intention (BUILD_LOG 2900): whom the owed room is kept for - the program, its most and what it holds now - from
+    the same look owed was made from (no new look). Unreadable says so, never a guess."""
+    try:
+        from warp2.work.background_room import background_room
+        return background_room().owed_to()
+    except Exception:  # fault: ok - the parts could not be read; the owed number itself still stands
+        return {"name": None, "most": None, "now": None}
+
+
+def _owed_to_none() -> dict:
+    """Intention: a given owed (a test's) has no program behind it."""
+    return {"name": None, "most": None, "now": None}
 
 
 def _held_now() -> int:

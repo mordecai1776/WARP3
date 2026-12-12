@@ -5,7 +5,9 @@
 #  Used by   : warp2/train/runner.py (TrainingRunner.run_training — every
 #              graded answer joins the round's examples), warp2/refine/
 #              sources.py (Sources.outputs — the same rows, so the refinery
-#              weighs them and thins the ones that teach least).
+#              weighs them and thins the ones that teach least),
+#              warp2/work/side/eye_from_models.py (one_turn — light rows,
+#              read whole only when taught; BUILD_LOG 2892).
 #  Uses      : warp2/train/outputs.py (the record of every answer and grade,
 #              and the evidence its bytes are in).
 #  Description:
@@ -74,8 +76,9 @@ class OutputsRows:
         """Intention: the one record for this state folder."""
         self.outputs = Outputs.for_state(state_dir)
 
-    def examples(self) -> list:
-        """Every graded answer as one example, pass or fail; ungraded ones wait."""
+    def examples(self, light: bool = False) -> list:
+        """Every graded answer as one example, pass or fail; ungraded ones wait. With `light`, each is only what
+        picks and orders it (id, kind, model, passed) and its words are read by `whole` when it is used."""
         kept = {row["id"]: row for row in self.outputs.rows(KEPT)}
         grades: dict = {}
         for row in self.outputs.rows(GRADED):
@@ -85,10 +88,33 @@ class OutputsRows:
             answer = kept.get(oid)
             if answer is None:
                 continue
-            example = self.example(answer, combined(given))
+            example = (self.light(answer, combined(given)) if light else self.example(answer, combined(given)))
             if example:
                 out.append(example)
         return out
+
+    def light(self, answer: dict, grade: dict) -> dict | None:
+        """Intention (BUILD_LOG 2892): one answer as `example` would take it, WITHOUT reading its words from the
+        evidence store - the same answers are kept or left out (`taken`), and `whole` reads the words later. The
+        Eye's teaching step read all ~26,000 graded answers' words (two files each) every turn to teach one or
+        two; the turn's 150 s ran after 1,000-2,900 s of reading."""
+        if not self.taken(grade):
+            return None
+        kind = str(grade.get("kind") or answer.get("kind") or "answer")
+        return {"kind": kind, "source": "outputs", "output": answer["id"], "model": answer.get("model"),
+                "passed": grade["passed"], "rows": (answer, grade)}
+
+    def whole(self, example: dict) -> dict:
+        """Intention: a light example with its words read; any other example is already whole and comes back as is."""
+        rows = example.get("rows")
+        if not rows:
+            return example
+        return self.example(*rows) or example
+
+    @staticmethod
+    def taken(grade: dict) -> bool:
+        """Intention: whether a grade makes an example at all - it says how the answer did, and it is not a check's."""
+        return "passed" in grade and str(grade.get("how") or "") not in CHECK_GRADES
 
     def _text(self, digest) -> str:
         """Intention: bytes from the evidence store as text; "" when there are none."""
@@ -99,13 +125,12 @@ class OutputsRows:
 
     def example(self, answer: dict, grade: dict) -> dict | None:
         """One answer and its grade as a training example, or None when it did not say how it did."""
-        if "passed" not in grade:
-            return None
         # Intention (2026-10-09, check A4): AN ANSWER TO A CHECK IS NEVER
         # TRAINED ON. Answers to held-out and benchmark jobs went into the next
         # round's training, so the round after was judged on jobs it had been
-        # taught the answers to — the check stopped being a check.
-        if str(grade.get("how") or "") in CHECK_GRADES:
+        # taught the answers to — the check stopped being a check. (`taken`
+        # also turns away a grade that does not say how the answer did.)
+        if not self.taken(grade):
             return None
         kind = str(grade.get("kind") or answer.get("kind") or "answer")
         about = str(grade.get("about") or answer.get("about") or "")

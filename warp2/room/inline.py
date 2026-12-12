@@ -22,12 +22,26 @@
 #    "peak_mb" is that exact high; if not, the step's own peak was at most
 #    the old high, and "peak_set_here" says false. Where the system cannot
 #    say a peak, both are None - unknown, never a made-up number.
+#    THE GAP BETWEEN STEPS (BUILD_LOG 2896, Muse 3607): the runner grew 7.9 ->
+#    21.3 GB with no step's grew_mb owning it. Each inline step's line now
+#    also says "gap_before": the runner's size at this step's start against
+#    the size the last inline step in this process ended at - the verb, both
+#    sizes, the signed difference and the seconds between. It is NOT folded
+#    into the step's grew_mb (that stays the step's own) and it does not
+#    rewrite the earlier line. Its owner is unknown (the pick between steps,
+#    any child step's parent-side cost) and the line says so.
 #  User intention (Andrew, 2026-11-09 18:37): "it needs to do checks, and if
 #    it doesn't have enough, it needs to adjust. If it has more, it needs to
 #    adjust to that." (BUILD_LOG 1482.)
 # ============================================================================
 """What a step run inside the runner grew it by, kept; memory given back when the room is short."""
 from __future__ import annotations
+
+import time
+
+# Intention: where the last inline step in this process ended - (verb, committed bytes, monotonic time) - so the
+# next step can say the gap between them; None until one has ended.
+_LAST_END = None
 
 
 def committed(info) -> int:
@@ -84,20 +98,47 @@ class InlineGrowth:
         else:
             self.read = lambda: (self.own(), peak() if peak else None)
         self.before, self.peak_before = self.read()
+        self.gap = _gap_since_last(self.before)
 
     def ended(self) -> dict:
         """Intention: the growth kept as the step's need; memory given back when the room left is less than it took."""
         after, peak_after = self.read()
         grew = max(0, after - self.before) if self.before and after else 0
         self.peaks.record(self.verb, grew)
-        gave = 0
+        gave, left = 0, None
         if grew:
             from warp2.room.mine import my_room
             room = self.budget.reading(held=False)["new"] if self.budget else my_room()
             if room < grew:
                 self.give_back()
-                gave = max(0, after - self.own())
-        return {"grew_mb": round(grew / 2**20), "gave_back_mb": round(gave / 2**20), **_peak_said(self.peak_before, peak_after)}
+                left = self.own()
+                gave = max(0, after - left)
+        # Intention (BUILD_LOG 2893; Muse 3597): the runner's committed size before the step, at its end, and after
+        # the give-back, on the same line as gave_back_mb - a give-back above nought with most of the growth still
+        # held shows a second holder instead of reading as a pass. None where it was not read (no give-back).
+        sizes = {"private_before_mb": round(self.before / 2**20) if self.before else None,
+                 "private_end_mb": round(after / 2**20) if after else None,
+                 "private_after_give_back_mb": round(left / 2**20) if left else None}
+        _ended_at(self.verb, left or after)
+        return {"grew_mb": round(grew / 2**20), "gave_back_mb": round(gave / 2**20), **sizes,
+                **_peak_said(self.peak_before, peak_after), "gap_before": self.gap}
+
+
+def _gap_since_last(start: int):
+    """Intention: the runner's growth between the last inline step's end and this step's start, on its own -
+    None when no inline step has ended in this process yet or either size was not read (unknown, never nought)."""
+    if _LAST_END is None or not start or not _LAST_END[1]:
+        return None
+    verb, end, when = _LAST_END
+    return {"after": verb.split(":", 1)[-1], "prev_end_mb": round(end / 2**20), "start_mb": round(start / 2**20),
+            "mb": round((start - end) / 2**20), "seconds": round(time.monotonic() - when, 1),
+            "owner": "unknown - between steps (the pick, any child step's parent side)"}
+
+
+def _ended_at(verb: str, size: int) -> None:
+    """Intention: remember where this step left the runner (after any give-back), for the next step's gap."""
+    global _LAST_END
+    _LAST_END = (verb, int(size or 0), time.monotonic())
 
 
 def _peak_said(before, after) -> dict:

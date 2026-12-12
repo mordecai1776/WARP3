@@ -5,7 +5,7 @@
 #  Used by   : warp2/work/card_beat.py (the runner's beat thread),
 #              warp2/work/lanes.py (the web lane's beat thread),
 #              warp2/app/main.py and warp2/app/feed.py (the window).
-#  Uses      : stdlib collections, ctypes, gc, json, os, sys, time, warnings; numpy and torch only if
+#  Uses      : stdlib collections, ctypes, gc, json, os, sys, time, warnings, weakref; numpy and torch only if
 #              the process has already imported them.
 #  Description:
 #    What a live process holds in memory, written down on request. When
@@ -30,6 +30,7 @@ import os
 import sys
 import time
 import warnings
+import weakref
 from collections import deque
 from pathlib import Path
 from warp2.record.swallowed import noted
@@ -129,6 +130,61 @@ def _holders(thing, depth: int = 5, ignore=frozenset()) -> str:
     return " <- ".join(chain)
 
 
+# Intention (BUILD_LOG 2897; Codex 898, Muse 3620/3623): the biggest sets and
+# frozensets — the census counted 4.1 GB of sets but named no holder of one.
+# Weak references to the ones last named, so the next census can prove it is
+# the SAME object (not a new one made in the same place), and since when.
+SETS_DESCRIBED = 8
+_SETS_SEEN: dict = {}
+
+
+def _frame_lines(thing) -> list:
+    """Intention: every live frame (all threads) whose local names the thing directly — 'function file:line' and the local's name; a frame keeps no start time, so no age is written."""
+    # Intention: a cost said plainly — on Python 3.11, reading f_locals leaves a
+    # snapshot on each frame, so an object a frame later lets go stays held
+    # until that frame ends or the next census reads it again. The census runs
+    # only when asked (memory.<lane>.request).
+    lines = []
+    for thread_id, frame in list(sys._current_frames().items()):
+        while frame is not None:
+            # Intention: the census's own frames hold what they look at; never a holder.
+            if frame.f_code.co_filename == __file__:
+                frame = frame.f_back
+                continue
+            # Intention (BUILD_LOG 2899): no catch here. A frame that cannot be
+            # read is an error the card files as "failed", never an empty list
+            # passed off as "no holder" (design/tests/test_no_new_faults.py).
+            names = [k for k, v in frame.f_locals.items() if v is thing]
+            if names:
+                code = frame.f_code
+                lines.append({"frame": f"{code.co_name} {Path(code.co_filename).name}:{frame.f_lineno}",
+                              "thread": thread_id, "target": ", ".join(sorted(names))})
+            frame = frame.f_back
+    return lines
+
+
+def _biggest_sets(ignore=frozenset()) -> list:
+    """Intention: the biggest sets/frozensets by size, each with its frame lines, its target ('unknown' when no frame names it), its holder chain, and same_object_since when a weak reference proves the census saw this very object before."""
+    now = time.strftime("%Y-%m-%d %H:%M:%S")
+    sets = sorted((o for o in gc.get_objects() if type(o) in (set, frozenset)), key=len, reverse=True)[:SETS_DESCRIBED]
+    out, seen_now = [], {}
+    for o in sets:
+        frames = _frame_lines(o)
+        before = _SETS_SEEN.get(id(o))
+        proven = before is not None and before[0]() is o
+        first_seen = before[1] if proven else now
+        seen_now[id(o)] = (weakref.ref(o), first_seen)
+        out.append({"type": type(o).__name__, "length": len(o), "mb": round(sys.getsizeof(o) / 2**20, 1),
+                    "frames": frames, "target": "; ".join(f["target"] for f in frames) or "unknown",
+                    "held_by": _holders(o, depth=6, ignore=set(ignore) | {id(sets), id(out)}),
+                    "first_seen": first_seen, "seen_at": now,
+                    "same_object_since": first_seen if proven else None})
+    del sets
+    _SETS_SEEN.clear()
+    _SETS_SEEN.update(seen_now)
+    return out
+
+
 def _probe_rows(found: dict) -> dict:
     """Intention: an exact count of every tensor and array with PROBE_ROWS rows, and how many are PROBE_SHAPE — a number that does not depend on where a list is cut."""
     rows = [(shape, size) for _thing, size, _kind, shape, _dtype, _device in found.values()
@@ -175,6 +231,7 @@ def report() -> dict:
     containers = [{"type": type(o).__name__, "length": len(o), "held_by": _holders(o, depth=6, ignore={id(longest)})}
                   for o in longest]
     del longest
+    sets = _biggest_sets()
     totals = {}
     for thing, size, kind, shape, dtype, device in found.values():
         name = f"{kind} on {device}"
@@ -202,7 +259,7 @@ def report() -> dict:
             "same_shape_mb": [{"what": k, "count": c, "mb": round(t / 2**20, 1), "one_held_by": held.get(k, "")}
                               for k, (c, t) in by_shape],
             "rows_4096": _probe_rows(found),
-            "biggest": described, "python_objects": python_objects, "longest_containers": containers,
+            "biggest": described, "python_objects": python_objects, "longest_containers": containers, "biggest_sets": sets,
             "cuda": _cuda_memory(torch), "networks": _networks(),
             "seconds": round(time.monotonic() - began, 1)}
 

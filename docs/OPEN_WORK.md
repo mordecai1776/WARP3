@@ -8,9 +8,10 @@ build log entries first (it may be done without saying so), work it by Andrew's 
 
 281 entries with something open.
 
-## 2887. 2026-12-11 - THE FIRST LESSON TURN AFTER 2880, MEASURED; THE PACE NO LONGER HOLDS A TURN TO ONE CLIP (Claude)
+## 2891. 2026-12-12 - LESSON TURNS AFTER THE PACE FIX (2887), MEASURED (Claude)
 
-Not yet: clips taught per turn and held-apart right after this change - read from the next lesson turns.
+Not yet: held-apart clips right on every kind is still 0 (videos 1 of 2); whether that moves as more clips a turn are
+taught. The load crash, if it comes again.
 
 ## 2882. 2026-12-11 - THE EYE'S TRY AT A MODEL TASK RUNS IN A CHILD; A PICTURE TRY NO LONGER BREAKS ON A METHOD THAT NEVER WAS; QUIET CATCHES SAID (Claude, hourly run)
 

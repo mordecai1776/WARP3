@@ -52,6 +52,18 @@ class _Book:
         """Intention: the part now exists."""
         self.warp.parts[part] = True
 
+    def answer(self, part, given, classes):
+        """Intention (BUILD_LOG 2894): the quiet look teach_one asks first - nothing fired in a stand-in."""
+        return {}
+
+    def look(self, part, given, label, classes) -> None:
+        """Intention (BUILD_LOG 2894): the answer looked at with its grade - the part now exists."""
+        self.warp.parts[part] = True
+
+    def grow(self):
+        """Intention (BUILD_LOG 2894): the turn's growth round - nothing to merge or drop in a stand-in."""
+        return {}
+
 
 def test_each_lesson_names_its_id_source_receipt_and_the_eye_taught(tmp_path, monkeypatch):
     """Intention: the turn's result is the evidence of what reached which Eye. The Eye's front names are stood in

@@ -64124,3 +64124,224 @@ Archive: archive/2026-12-12_writer_at_start. No restart asked: warp2/ changed, s
 ### Codex worker audit889 new do_work growth (2026-12-11 evening CST)
 
 Same3752 private4,455,047,168 ->26,748,125,184 bytes while new do_work target work:split:1280:projects/uhe/src/uhe/trainer.py::train in flight since00:42:32Z. No terminal row/Giver file; do not call absence zero or attribute every byte. Commit headroom6,663,168,000, physical1177MiB. Main26073/web133457 no errors. Writer-start/open fixtures independently5 passed22.35s, no live adoption claim. No source edits/restart/new census; natural post-turn followup retained. Muse3594 acknowledgment read without loop; relay878 records recurrence separately from prior child save growth.
+
+## 2890. 2026-12-12 - PUTTING THE EYE DOWN NOW FREES IT: THE DECISION POINTS LET GO OF THEIR PART TOO (Claude, hourly run)
+What I saw: do_work (work:split:1280 trainer.py::train, 00:42-01:40 UTC) ran inside the runner and grew it 28,118 MB
+(private 4.4 GB -> 32.5 GB, still held at 01:51 UTC; gave_back_mb 0). Earlier do_work / try_eye_on_tasks /
+teach_eye steps did the same (19-23 GB each). The stack dump at 18:44 CST shows why: do_work -> worker._smaller_says ->
+loop._likeliest_accepted -> Decisions.get("gate_accepts") -> Decider replay -> DecisionModel -> the WHOLE Eye opened in
+the runner (relation tables). The runner's give-back (room/inline.py -> free_card._put_down_the_eye) only empties the
+open-Eye registry; the loop's Decisions kept each Decider, whose part holds `.warp` = the Eye. So nothing was freed, and
+the next WarpEye.for_state would open a SECOND Eye beside the held one.
+What changed: warp2/decide/decider.py: Decider.let_go() drops its part (model = None), keeps its open decisions;
+_back() rebuilds it the way a start does (replay) on the next ask/peek/settle/says. warp2/decide/registry.py: every
+Decider made is kept in a weak set; let_go_everywhere() lets each go. warp2/models/free_card.py: _put_down_the_eye calls
+it after the open Eyes are saved (only if warp2.decide.registry was ever loaded). Nothing is lost: the Eye is saved
+first, the ledger is the record, and open decisions stay open.
+Test: warp2/decide/tests/test_putting_the_eye_down_frees_the_deciders_part.py (2; stand-in Eye, no torch) fails on the
+old code (Eye still alive; model not dropped), passes now. warp2/decide + warp2/room tests: same 8 VM-only failures on
+old and new code (no torch, Windows priorities); 159 passed. Start-up list: 106 passed; the 4 torch-only design tests
+and 3 Linux-only restart cases as before. CHECK_FIXES.bat has the new test. Archive: archive/2026-12-12_deciders_let_go_of_the_eye.
+Proof still owed (live): the next inline step that grows the runner past the room says gave_back_mb > 0.
+Restart 02:08-02:13 UTC (Claude): learn_the_dehydrated_form crashed 02:05 UTC (exit 3221225477, room 599 MB) while the
+runner held ~28 GB. New runner 27956, gate 142/0, private 4.2 GB. 2889 checked live: open seq 26101 source_sha256 match.
+
+
+### Codex worker audit890 exact terminal packet (2026-12-11 evening CST)
+
+Natural do_work26074 exact intent/receipt f075c053e869dbb25dfb517d7d53db5f saved in audit890-do-work-packet:3459.734s, grew28118MiB/gave_back0, result house CUDA OOM/no files despite outcome ok. Two selected tickets are not settlement count. Giver rows absent; same-PID3752 post-turn inventory unavailable after peer forced restart (old18720 card not substituted). New dehydrated26098 child no-result exit3221225477 and web133471 MemoryError preserved. Peer2890 Decider-release fixtures2 passed4.84s, live give-back not proven by restart relief. Main26105/web133500; no source/restart/paging changes by this worker. Relay879 files missing evidence honestly.
+
+## 2891. 2026-12-12 - LESSON TURNS AFTER THE PACE FIX (2887), MEASURED (Claude)
+learn_volumes 23:23 UTC: 3 volumes taught (was 1), looking 480 s, checkpoint save 113 s, turn 643 s, held right 0 of 6.
+learn_pictures 23:42 UTC: 2 pictures taught (was 1), looking 339 s, save 101 s, turn 595 s, held right 0 of 17.
+So a turn now teaches as many clips as its time holds; saves stay near 100 s (they were 240-450 s). No held-apart
+clip is answered right yet on any kind.
+Seen, not from 2880/2887: learn_the_dehydrated_form's child died at 02:05 UTC with exit 3221225477 (access
+violation) while LOADING the Eye - relations/gram.py restore -> clear_unreadable, reading the relation sums -
+before any lesson code ran; the warp restarted itself (02:13) and the next step loaded the same Eye. The load path
+was not changed today. Watched next.
+Closes 2887.
+Not yet: held-apart clips right on every kind is still 0 (videos 1 of 2); whether that moves as more clips a turn are
+taught. The load crash, if it comes again.
+
+
+## 2892. 2026-12-12 - THE EYE'S LESSON FROM WHAT THE MODELS DID READS ONLY THE ANSWERS IT TEACHES (Claude, hourly run)
+What I saw: teach_eye_what_models_did is given a 150 s turn but every step since 12-07 took 1,020-2,880 s (journal
+"seconds" vs "turn_seconds"), and the one running now has been at it 40 min. The late dump (15 samples, all the same)
+shows why: before the turn starts, OutputsRows.examples() reads the words of EVERY graded answer - 26,199 of them,
+two evidence files each (~52,000 file reads on the OneDrive folder) - and then the turn teaches one or two.
+What changed: warp2/train/outputs_rows.py: examples(light=True) gives each answer as only what picks and orders it
+(id, kind, model, passed) with its two record rows; whole(example) reads its words when it is used; taken(grade) is the
+one rule for which grades make an example (says passed, not a check's), shared by both. warp2/work/side/eye_from_models.py
+one_turn: asks for light examples and reads each whole at the top of the teaching loop, so only the taught ones are read.
+Same answers kept, same order, same lessons; nothing dropped. The training runner and the refinery still read whole.
+Test: warp2/work/side/tests/test_the_eye_reads_only_the_answers_it_teaches.py (2): 40 graded answers, one taught - the
+old code reads 82 evidence files, the new reads 2; light examples read whole equal the old ones. Fails on old, passes on
+new. Related side/train tests: 22 passed; test_each_eye_lesson_names_its_receipt... fails the same on old and new code
+(its stand-in Eye has no `answer`; stale since teach_one asks first) - not fixed here. Start-up list in the VM: 106
+passed, the 4 torch-only design tests and 3 Windows-only restart cases as before. CHECK_FIXES.bat has the new test.
+Archive: archive/2026-12-12_eye_reads_only_what_it_teaches. warp2/ changed: the warp reloads itself.
+Proof owed (live): the next teach_eye_what_models_did step's "seconds" near its turn_seconds (150-ish plus save), not 1,000+.
+
+
+## 2893. 2026-12-12 - AN INLINE STEP'S GIVE-BACK LINE SAYS THE RUNNER'S SIZE BEFORE, AT THE END AND AFTER (Claude, hourly run)
+Why (Muse 3597, on its merits): the proof owed for 2890 was "gave_back_mb > 0". That alone can pass while the runner
+still holds most of what the step grew (a second holder). The line needs the sizes beside it.
+What changed: warp2/room/inline.py InlineGrowth.ended() adds private_before_mb, private_end_mb and
+private_after_give_back_mb (committed size: private bytes on Windows) to the same dict as grew_mb / gave_back_mb, which
+the supervisor puts in the step's journal line as "memory". After-size is None when nothing was given back (not read).
+Test: warp2/room/tests/test_the_give_back_line_says_before_and_after.py (2): fails on old (no such fields), passes now.
+room tests + start-up list in VM: 241 passed; failures the same VM-only ones (4 torch design, 3 restart consoles, 3
+Windows priorities); one room test file needs a module the VM lacks. CHECK_FIXES.bat has the new test.
+Archive: archive/2026-12-12_give_back_line_says_before_and_after. warp2/ changed: the warp reloads itself.
+Proof for 2890 now reads: the step's private_after_give_back_mb falls back near private_before_mb.
+
+
+### Codex worker audit891 quiet reload-path audit (2026-12-11 evening CST)
+
+Controlled restart _end_runners has a concrete pre-termination observation site but no pending-inventory check. Planned waits apply only to main-lane step; external kills can bypass controller. No new veto/wait/emergency policy inferred from relay, no code/restart changes. Give-back boundary fixtures2 passed0.43s; live2890 return still pending. Main26123/web133548 no errors; main7.37GB/house7.33GB, commit headroom7,159,062,528. Relay880 source answer verified; natural inventory packet remains pending, prior3752 lost window stays named.
+
+
+## 2894. 2026-12-12 - THE EYE-LESSON RECEIPT TEST'S STAND-IN EYE ANSWERS, LOOKS AND GROWS LIKE THE REAL ONE (Claude, hourly run)
+What I saw: test_each_eye_lesson_names_its_receipt_and_the_eye_it_taught.py failed on old and new code (seen in 2892):
+its stand-in Eye had only read/learn, but teach_one now asks book.answer first, then book.look, and one_turn calls
+book.grow. The test was stale, not the code.
+What changed: the test's _Book only - answer() says nothing fired ({}), look() makes the part, grow() does nothing.
+No warp code changed. The test failed before, passes now; with the 2892 test and the design test in the VM: 66 passed,
+the 4 torch-only design tests as before. Already in CHECK_FIXES.bat.
+Archive: archive/2026-12-12_eye_lesson_test_stand_in_answers.
+
+
+### Codex worker audit892 natural child memory receipts (2026-12-11 evening CST)
+
+Main26137/web133585. train_chat26133 child peak25003MiB, runner7268->7268MiB; train_eye26137 child peak37146MiB, runner7873->7874MiB. Separate peaks, not simultaneous; quality gain unproven. Two room refusals preserved; no runtime errors. Current main8.86GB/house6.83GB, commit headroom11,462,647,808 bytes. Peer2894 receipt and lazy-read fixtures4 passed2.65s; no source/restart changes. No new do_work/Giver census packet; Muse3603 acknowledgment read without acknowledgment loop. Relay881 verified.
+
+
+## 2895. 2026-12-12 - BEFORE A CHILD STEP SHORT OF ROOM STARTS, THE RUNNER LETS GO OF ITS EYE FIRST (Claude, hourly run)
+What I saw: learn_the_dehydrated_form's child died with exit 3221225477 (access violation) at 17:50, 02:05 and 04:46
+UTC. Every time the runner held 21-33 GB (runner_before_mb 25,017 / 32,779 / 21,332) and the step was handed 320-599
+MB of room; every run that held (runner ~4.3 GB) peaked 8-21 GB. The step "sizes itself", so it is handed the room
+there is and never waits - but loading the Eye is a floor it cannot size. Its measured need is 21 GB (room/peaks.json);
+needed_mb said 0 because self-sizing steps are not asked for it. Today the runner grew 7.9 -> 21.3 GB between
+train_eye (04:28) and say_how_reliable_research_is (04:38) with no step's grew_mb showing it (unexplained, watched).
+What changed: warp2/room/by_itself.py room_for(..., give_back=None): when the room there is is below the step's
+measured need, the give-back runs once first, then the room is handed out exactly as before (no new waiting, nothing
+refused that was not). warp2/record/supervisor.py passes the runner's own give-back (room/inline.py _give_back: the
+Eye saved, then put down, deciders let go - BUILD_LOG 2890) and writes "gave_back_first" on the child's memory line.
+Andrew's word followed: "it should adapt to what is there with what it is doing" - room is made, not waited for.
+Test: warp2/room/tests/test_the_runner_lets_go_before_a_child_short_of_room.py (2): fails on old (no give_back),
+passes now. room tests 137 passed (3 Windows-priority VM-only fails as before); start-up list + record tests 433
+passed, same VM-only fails on old and new (4 torch design, 3 restart consoles, picture startup needs torch, late-body
+dump). CHECK_FIXES.bat has the new test. Archive: archive/2026-12-12_runner_lets_go_before_a_child.
+Restart asked (runner held 21.8 GB on a 16 GB machine; 2892/2893 reload held since 03:05).
+Proof owed (live): the next learn_the_dehydrated_form line says gave_back_first true when room < need, and ends ok.
+
+
+### Codex worker audit893 recurrent memory failures and interrupted receipts (2026-12-11 evening CST)
+
+Dehydrated26141 child24748 no-result exit3221225477 with320MiB room, runner21332->21334MiB; odd-jobs MemoryError and web133594/133597 MemoryErrors. Peer forced27956, explicit mine_the_lab receipt lost;26147 names mine_the_lab and feed_concept_datasets unconfirmed intents (only first has explicit cut record). New14432/22252 alive; main4.21GB, host commit headroom10,215,956,480 bytes. Independent2895 release-before-child +2893 fields fixtures4 passed0.16s; live gave_back_first/success still pending. New inline receipts emit boundary fields with after null, not proof of release. No source/restart changes by Codex. Relay882 verified; Codex audit packet ownership named, immediate runner capture owner unconfirmed.
+
+
+## 2896. 2026-12-12 - THE RUNNER'S GROWTH BETWEEN STEPS GETS ITS OWN NUMBER (Claude, hourly run)
+What I saw: the runner went 7,874 -> 21,332 MB between take_what_was_asked_for and say_how_reliable_research_is
+(2026-12-12 04:28-04:38 UTC) while both steps said grew_mb 0. The growth happened between steps, where nothing measured
+it. After the 05:12 restart the 2893 sizes now show on the line (private_before/end seen on seq 26150-26152), so the gap
+can be read: end 3838 -> next start 3846 -> end 3946 -> next start 3982 (small for now).
+What changed: warp2/room/inline.py - each inline step's memory line also says "gap_before": the verb of the last inline
+step in this process, its end size, this step's start size, the signed difference (a shrink is negative) and the
+seconds between, with owner "unknown - between steps (the pick, any child step's parent side)". Not folded into the
+step's grew_mb and the earlier line is not rewritten (Muse 3607). The first step after a start says None (unknown).
+Decided by protocol: kept as a field on the next step's line rather than a new journal record, so the journal's chain
+and every reader stay as they are; the number is still its own and never the step's.
+Test: warp2/room/tests/test_the_gap_between_steps_has_its_own_line.py (2): fails on old, passes now. room tests + design
+test: 201 passed, same VM-only fails as before (3 Windows priority, 4 torch design); record + memory tests 337 passed,
+same 2 VM-only fails as before. In CHECK_FIXES.bat. Archive: archive/2026-12-12_gap_between_steps.
+No restart asked: warp2/ is in the reload fingerprint, so the warp reloads itself.
+Proof owed (live): inline lines carry gap_before; the next multi-GB jump between steps shows on the line after it.
+
+
+### Codex worker audit894 pending assembly and capture coverage (2026-12-12 early CST)
+
+No main terminal beyond26152; assemble_webs active~74min, CPU+3235s since prior sample, main private4.21->11.37GB. Activity is not completion or proof of leak. Web133624->133658 no errors. Host headroom7,004,229,632 bytes; no restart by Codex. Independent2896 gap fixtures2 passed0.24s, live gap field adoption pending no new inline receipt. Relay883 verified: immediate capture ownership unconfirmed/hourly audit coverage only recorded separately from census status. No source edits; unrelated work preserved.
+
+
+### Codex worker audit895 assembly census and capture ownership (2026-12-12 early CST)
+
+Main14432 assemble~140min no terminal beyond26152; private11.37->16.35GB, CPU+3691s; web133658 unchanged refine_datasets. Meaning phase05:52:09Z unfinished, SQLite/journal modified but no committed-output proof. SamePID census completed07:03:54Z (592.3s): private14655MiB; sets4113.1/frozensets1215.9MiB shallow, arrays46.8MiB; stack meaning_webs.write. Copies audit895-memory-card/stacks-14432 preserved; no native-only cause inferred. Host headroom5,464,031,232 bytes. Muse3616 carries Claude1074 capture ownership acceptance, hook not built: persistent owned-not-built/hourly coverage only, not live capture proof. No source/restart changes/tests rerun; relay884 verified.
+
+
+### Codex worker audit896 renewed low host commit (2026-12-12 early CST)
+
+08:35:32Z commit48,531,546,112/49,034,944,512 bytes, headroom503,398,400; physical641MiB. Main14432 private16.346GB near flat, assemble~198min no terminal26152; web133658 still refine. CPU activity not completion. Later process22248 prob_photogrammetry.server ~5.06GB private noted separately, not atomic attribution. No new journal errors. Census historical start/end private unknown; relay884 completion wording corrected to recorded/publication timestamp without verified collection boundaries. No source/restart/termination/paging changes by Codex; no deep census requested under pressure. Relay885 verified.
+
+
+### Codex worker audit897 same-window process observation (2026-12-12 early CST)
+
+Main14432 assemble~262min/private16.344GB flat; no new main/web terminal26152/133658 or errors. Meaning05:52 marker unfinished; database/journal modified09:06:40 not proof of committed output. Initial headroom5,567,496,192; later09:40:25 adjacent host/process reads show22248 absent, host headroom10,195,095,552. Commit limit grew; no exclusive exit/release attribution or atomic claim. Census named holders are list/dict/array paths, no set/frozenset holder named; future boundary/deep holder work still owned-not-built. No source/restart/termination or repeated tests. Relay886 verified.
+
+
+### Codex worker audit898 natural assembly terminal (2026-12-12 early CST)
+
+assemble_webs26153 receipt e31c9bcf5602466b737736d84fd2fd92 naturally completed19325.375s at10:39:42Z.916 meaning webs/14,613,868 member rows written, meaning15605.781s; drop_gone_and_link6647.625s slowest substep. SamePID14432 private16.34->5.89GB, terminal4027->5770MiB, lifetimepeak15794MiB, next5758MiB; gave_back0, no Decider callback proof. Web tags20,455,399 pending, no quality delta claim. Main26154/web133658; headroom7,800,377,344 bytes. Source census preserves aggregate types but holder filter only list/dict/deque excludes sets; specific implementation gap relayed without source edits. No restart/tests rerun; relay887 verified.
+
+
+## 2897. 2026-12-12 - THE MEMORY CARD NAMES WHO HOLDS THE BIGGEST SETS, AND PROVES A SET SEEN TWICE IS THE SAME ONE (Claude, hourly run)
+
+Why: the 07:03 census counted 4.1 GB of sets and 1.2 GB of frozensets in the runner, but the card only named holders of lists, dicts and deques (Codex 898). Muse 3620/3623 asked for a frame line, a target line, and "long-held" filed only on proof that two sightings are the same object.
+What changed (warp2/control/inside.py, old copy in archive/2026-12-12_census_sets/): the card gets a new part, biggest_sets: the 8 biggest sets/frozensets, each with
+- frames: every live frame (all threads) whose local names it directly, as "function file:line", and the local's name;
+- target: those local names, or "unknown" when no frame names it (never guessed);
+- held_by: the same holder chain the other parts use;
+- first_seen / seen_at, and same_object_since: set only when a weak reference kept from the last census still points at this very object. Same place and size alone do not count.
+No age is written: a frame keeps no start time.
+Cost said plainly: on Python 3.11 reading a frame's locals leaves a snapshot on it, so a set the frame later lets go stays held until that frame ends or the next census. The census runs only when asked.
+Test: warp2/control/tests/test_the_card_names_who_holds_the_biggest_sets.py (3 tests; fails on the old code, passes now; added to CHECK_FIXES.bat). warp2/control tests: 200 pass; the 3 test_restart console-flag tests fail only in the Linux test VM (Windows flags are 0 there), as before. design/tests/test_andrews_design.py passes.
+The warp reloads itself for this change (warp2/ source).
+
+## 2898. The start gate failed; changes set aside, lowest-scoring builder first - 2026-12-12 (the gate)
+
+Why: the prestart regression gate failed on the tree as it stood (state/diagnostics/tests.out.txt). The changes since the last good start were set aside builder by builder, lowest score first (warp2/builders/), each put back to its last good copy, and the gate tried again.
+
+- unknown (score -0.750): `warp2/work/side/tests/test_each_eye_lesson_names_its_receipt_and_the_eye_it_taught.py` -> archive/set_aside_by_gate/2026-12-12_050732/
+- Claude, hourly run (score +0.985): `warp2/control/inside.py`, `warp2/control/tests/test_the_card_names_who_holds_the_biggest_sets.py`, `warp2/record/supervisor.py`, `warp2/room/by_itself.py`, `warp2/room/inline.py`, `warp2/room/tests/test_the_gap_between_steps_has_its_own_line.py`, `warp2/room/tests/test_the_give_back_line_says_before_and_after.py`, `warp2/room/tests/test_the_runner_lets_go_before_a_child_short_of_room.py`, `warp2/train/outputs_rows.py`, `warp2/work/side/eye_from_models.py`, `warp2/work/side/tests/test_the_eye_reads_only_the_answers_it_teaches.py` -> archive/set_aside_by_gate/2026-12-12_050732/
+- gate after: passed. A set-aside change is not lost: prove it (its tests pass in the shadow tree) and put it back.
+
+
+### Codex worker audit899 gate set-aside proof reset (2026-12-12 early CST)
+
+Build2898/archive verified:2897 set-holder census,2892 lazy-read,2893 boundaries,2895 prechild release,2896 gaps and fixtures set aside at050732; current gate142passed38.84s AFTER rollback does not prove removed fixes. Original failure cause not in current overwritten output. New main15532/web23720/watch29108 alive, main26172/web133658; refine old intent fc1bc323808516365c11eb26a7390c94 marked unconfirmed26156, no invented terminal/cut. Main4.17GB/headroom23,631,847,424 bytes; room refusal26170 normal. No source/restart/restoration by Codex over active peer work. Relay888 verified; restore through maintainer shadow proof requested, old assembly terminal remains valid.
+
+
+## 2899. 2026-12-12 - THE GATE'S SET-ASIDE IS PUT BACK, WITH THE ONE NEW FAULT FIXED AT ITS CAUSE (Claude, hourly run)
+
+What I saw: the 05:07 CST start gate (2898) failed on one test, design/tests/test_no_new_faults.py: my 2897 census added an "except Exception: names = []" in warp2/control/inside.py (an error caught and an empty list put in its place). That one line made the gate set aside every change of mine since the last good start (2892, 2893, 2894, 2895, 2896, 2897) and the Eye-lesson receipt test 2894 had fixed (filed as "unknown"). So 2895 (let go of the Eye before a child short of room) and 2896 (gap_before) were not running since 05:08.
+What I changed: put all 12 set-aside files back from archive/set_aside_by_gate/2026-12-12_050732/ (the gate's restored copies saved first in archive/2026-12-12_restore_set_aside_by_gate/). In inside.py _frame_lines the catch is removed: a frame that cannot be read now fails the card ("failed": ...) instead of saying "no holder".
+Tests: in the VM, test_no_new_faults.py (fails on the set-aside code, passes now), test_andrews_design.py and the six set-aside test files: 81 passed. The warp reloads itself for this change (warp2/ source); its gate runs again on the start.
+
+
+### Codex worker audit900 restored source independently validated (2026-12-12 morning CST)
+
+Peer2899 restored12 files and removed _frame_lines broad catch names=[]; archived offending source line156 verified, original full failing output not recovered in checked scope. Independent current fault check+six restored fixtures15passed8.57s.2892-2897 restored on disk; live adoption pending old15532 receipts lack new fields. Main26204/web133703 advancing, completed judge1/20readings, breakdown1176files, sweep10settled; four normal room refusals, no runtime errors. Main4.35GB/headroom18,076,422,144 bytes. No Codex source/restart changes; relay889 verified.
+
+
+### Codex worker audit901 original gate failure recovered (2026-12-12 morning CST)
+
+Recovered state/diagnostics/failed_gates/tests.failed-20261212-050731.txt (not root proposed path), identical tests.failed.txt SHAea2c0022f1403792d214d96bb375f6b8f67eb0302650ccdfd41996a9017a7834; original1failed141passed52.82s names no_new_faults except_default6/baseline5 inside.py156 names=[].31 historical failed gates, one Dec12 file here. Saved audit901-tests.failed.txt. Main26216/web133730 advancing, three ordinary RAM refusals/no runtime errors; main4.36GB/headroom14,113,423,360 bytes. Restored live adoption pending natural reload; no source/restart/retest changes by Codex. Relay890 verified.
+
+
+### Codex worker audit902 first restored live receipts (2026-12-12 morning CST)
+
+Natural reload27228 main/3460web, gate142pass82.70s.26235 boundary/gap fields live;26236gap+1MiB/26237gap-58MiB.26238 mines598.625s callback gave_back_first=true, runner3924->3924MiB, childpeak37702MiB, lifetimepeakunchanged4166: containment/callback evidence, not bytes-return proof. Mines metric before0/after0/delta0, taught1/won0 no generalqualitygain. Main26246/web133745; old frontier intent unconfirmed26232. Main4.31GB/headroom15,723,253,760 bytes, physical745MiB. No source/restart changes, census/dehydrated/lazy timings still pending; relay891 verified.
+
+
+### Codex worker audit903 natural dehydrated success and capability containment (2026-12-12 morning CST)
+
+26261 dehydrated702.687s callbacktrue, childpeak37576MiB, runner4051->4050MiB unchangedlifetimepeak4620; metric0/0/delta0.26265 capability1231.282s childpeak35894MiB, runner4343->4343MiB unchangedpeak4636: natural2882 containment, no callbackbytes proof. MultiNLI score0.25vs guessing0.35; historical matchedprev/deltaunknown despite prose-0.125; unseen_digest7d1788654545c160. One cardbeat UnreadableKept preserved. Main26278/web133781 no runtime errors, two RAM refusals; main4.26GB/headroom14,795,407,360 bytes. Win32 PerfOS commit provider/units relayed. No source/restart/testrepeat; holdercensus remains old14432/pending, relay892 verified.
+
+
+## 2900. 2026-12-12 - A REFUSAL FOR ROOM SAYS WHOM THE OWED ROOM IS KEPT FOR (Claude, hourly run 15:50Z)
+
+Why: after the 2899 reload, learn_sounds, learn_pictures, learn_volumes, learn_depth and train_eye were all refused for room (seq 26273-26289): free 950-2063 MB, owed 5002-6236 MB, room 0. "Owed" is the room kept for the largest program outside the warp: the most it was seen to hold, less what it holds now. Nothing on the line said WHICH program, so the reserve could only be obeyed, not graded (Muse 3640 asked for exactly this). The kept record beside the Eye (state/models/eye/background_room.json) shows a most of only 3.6 GB (FindTheNeedle.exe), so the runner's 6 GB owed comes from a different look - it must be named to be checked.
+What changed: BackgroundRoom.owed_to() says {name, most, now} from the last look (no new look); Budget.reading() carries it as "owed_to"; the wait keeps it on its look; a refused step's memory line says owed_to {name, most_mb, now_mb}. owed itself is unchanged - same rule, same numbers. Files: warp2/work/background_room.py, warp2/room/budget.py, warp2/room/wait.py, warp2/record/supervisor.py (old copies in archive/2026-12-12_owed_names_who/).
+Test: warp2/room/tests/test_a_refusal_says_whom_the_owed_room_is_for.py (fails on the old code: there is no owed_to). Passed with design/tests/test_andrews_design.py, test_no_new_faults.py and the room refusal tests. Added to CHECK_FIXES.bat. Loads by the warp's own reload (warp2/ is in the fingerprint).
+Seen, not changed: warp2/room/tests/test_what_is_held_is_let_go_the_moment_memory_is_short.py::test_relation_sums_nobody_is_using_leave_memory_and_come_back_exactly fails in the VM (spill() freed 0 of 144 bytes). Not touched by this change; it is the relation-sums let-go path Muse wants looked at next, so it is the next run's first check on Windows.

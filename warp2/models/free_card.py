@@ -17,6 +17,9 @@
 #    2026-09-24: the training round ran out of card memory ("CUDA error: out of
 #    memory") right after a 9B model had answered, and "we need to get the
 #    models working" — each step must be able to use the machine it runs on.
+#    BUILD_LOG 2890: the decision points' parts of the Eye are let go with it
+#    (warp2/decide/registry.py let_go_everywhere); they held the Eye alive,
+#    so putting it down freed nothing.
 # ============================================================================
 from __future__ import annotations
 
@@ -79,6 +82,11 @@ def _put_down_the_eye(save: bool = True) -> bool:
                 from warp2.record.swallowed import noted
                 noted("warp2/models/free_card.py:_put_down_the_eye", exc)
     opened.clear()
+    # Intention (BUILD_LOG 2890): the deciders hold their parts of the Eye, and a part holds its Eye; dropped after
+    # the saves above, so the Eye is truly freed. Only when the decision points were ever loaded here.
+    registry = sys.modules.get("warp2.decide.registry")
+    if registry is not None:
+        registry.let_go_everywhere()
     import gc
     gc.collect()
     try:

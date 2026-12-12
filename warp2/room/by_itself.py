@@ -56,14 +56,28 @@ def forget() -> None:
     _HELD = None
 
 
-def room_for(verb, room, stop, need: int) -> dict:
+def room_for(verb, room, stop, need: int, give_back=None) -> dict:
     """The room a step's child gets before it starts: no waiting for a step that sizes its own work, the wait for
     its measured need otherwise.
 
     Intention (BUILD_LOG 2458): the one place that decides this, so the supervisor reads as what it does and the
     rule can be read and tested on its own. `room` is a RoomWait; `need` is what this step was measured to need.
+    Intention (BUILD_LOG 2895): WHEN THE ROOM IS LESS THAN THE STEP WAS MEASURED TO NEED, THE RUNNER FIRST LETS GO
+    OF WHAT IT HOLDS (`give_back`: the Eye, saved first) - adapting by making room, not by waiting. Seen live
+    2026-12-11/12: learn_the_dehydrated_form (sizes itself, measured to need ~21 GB) was handed 320-599 MB while
+    the runner held 21-33 GB, and its child died loading the Eye (exit 3221225477) three times in eleven hours.
+    "gave_back_first" says on the step's line whether this happened.
     """
-    return room.room_there_is() if sizes_itself(verb) else room.wait_for(int(need), stop)
+    gave = False
+    if give_back is not None and int(need) > 0 and int(room.room_there_is()["room"]) < int(need):
+        try:
+            give_back()
+            gave = True
+        except Exception:  # fault: ok - giving back is an offer; the step still gets the room there is, as before
+            pass
+    given = room.room_there_is() if sizes_itself(verb) else room.wait_for(int(need), stop)
+    given["gave_back_first"] = gave
+    return given
 
 
 def refused(verb, given: dict) -> bool:

@@ -80,4 +80,7 @@ def _kept(reading: dict) -> dict:
     """Intention: the parts of one look that decide the room (bytes), kept beside the answer made from it."""
     kept = {name: int(reading.get(name, 0)) for name in ("free", "owed", "held", "new")}
     kept.update({"free_known": reading.get("free_known", True), "free_from": reading.get("free_from")})
+    # Intention (BUILD_LOG 2900): whom the owed part is kept for travels with the look that used it.
+    if isinstance(reading.get("owed_to"), dict):
+        kept["owed_to"] = dict(reading["owed_to"])
     return kept

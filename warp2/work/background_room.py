@@ -218,6 +218,21 @@ class BackgroundRoom:
             if wrote:
                 self._write()
 
+    def owed_to(self) -> dict:
+        """{"name", "most", "now"}: which program the room is kept for, the most it was seen to hold and what it
+        holds now, in bytes - from the last look, with no new look.
+
+        Intention (BUILD_LOG 2900; Muse 3640, 2026-12-12: "File the owed breakdown once - what parts, how each part
+        is sized - so the reserve itself can be graded, not just obeyed"): ten refusals on 2026-12-12 carried owed
+        3102-6236 MB and nothing said whom it was kept for. The same rule as owed(), said by its parts.
+        """
+        size, name = self.now
+        if name and name == self.by:
+            return {"name": name, "most": int(self.most), "now": int(size)}
+        if name:
+            return {"name": name, "most": int(self.peaks.get(name.lower(), 0)), "now": int(size)}
+        return {"name": "", "most": 0, "now": 0}
+
     def line(self) -> tuple:
         """(in use plus the room kept, the machine's size) in bytes - over the size means give memory back.
 
