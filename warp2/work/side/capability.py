@@ -27,6 +27,11 @@
 #    last measure is oldest, at the same examples, so each line fills in and
 #    the Eye's own curve can be read. Measured 2026-11-30: 177 tries, 51
 #    readable, nearly all on different datasets - 50 lines of one point each.
+#    (BUILD_LOG 2882) THE TRY RUNS IN A CHILD. Measured 2026-12-11: try 25942
+#    grew the runner 22,949 MB and gave back 2,966; a learn_depth child then
+#    crashed for room. The child chooses and tries (TryInChild) and saves its
+#    Eye; the runner keeps `_done` (the KG, projects, the thread) and drops its
+#    own stale Eye after, never saving it over the child's.
 #  User intention (Andrew):
 #    2026-11-30 16:25: "get it all done" - the first way to improve things was
 #    a standing measure, because without a line nothing else can be judged.
@@ -91,8 +96,41 @@ class CapabilityStep(Step):
         return (names[0] if names else ""), FIRST_TRY
 
     def body(self) -> dict:
-        """Intention: measure a standing pair again when one is due, else pick something new; then note it, tell
-        the KG, open a project if it needs one, and say what happened."""
+        """Intention: the try and its ending, both here - a stand-in with no state, or a test."""
+        tried = self.try_once()
+        if tried.get("nothing"):
+            return tried["note"]
+        from warp2.capability.notes import TaskNotes
+        return self._done(tried["task"], tried["dataset"], tried["note"], TaskNotes(self.shared.state),
+                          standing_line=tried["standing_line"])
+
+    def child(self):
+        """Intention (BUILD_LOG 2882): the try in a child, so the Eye it opens and its memory end with it; none for a
+        stand-in with no state."""
+        if getattr(self.shared, "state", None) is None:
+            return None
+        return TryInChild(self.shared.state, getattr(self.shared, "root", None))
+
+    def before_child(self) -> None:
+        """Intention: the runner's Eye saved and let go, so the child reads the latest and has the room."""
+        from warp2.work.side.asked_child import put_down_picture_work
+        put_down_picture_work()
+
+    def after_child(self, value) -> None:
+        """Intention (BUILD_LOG 2882): the runner's Eye copies dropped, not saved - the child's save is newer; then the
+        try's ending done here, with the live KG, projects and thread, and its answer added to the child's."""
+        from warp2.work.side.asked_child import put_down_picture_work
+        put_down_picture_work(save=False)
+        if not isinstance(value, dict) or not isinstance(value.get("task_asked"), dict):
+            return
+        from warp2.capability.notes import TaskNotes
+        done = self._done(value["task_asked"], str(value.get("dataset") or ""), dict(value.get("note") or {}),
+                          TaskNotes(self.shared.state), standing_line=str(value.get("line") or ""))
+        value.update({k: v for k, v in done.items() if k not in value or k in ("summary", "project")})
+
+    def try_once(self) -> dict:
+        """Intention: measure a standing pair again when one is due, else pick something new, and note it - the part
+        that opens the Eye, so it can run in a child. Gives task, dataset, note and the standing line (or "")."""
         from warp2.capability.notes import TaskNotes
         from warp2.capability.tasks import ModelTasks
         from warp2.capability.trial import EyeTrial
@@ -100,7 +138,8 @@ class CapabilityStep(Step):
         notes = TaskNotes(state)
         tasks = ModelTasks(state).all()
         if not tasks:
-            return {"said": "the hub's list of tasks could not be had, and none was kept"}
+            note = {"said": "the hub's list of tasks could not be had, and none was kept"}
+            return {"task": {"id": "", "label": ""}, "dataset": "", "note": note, "standing_line": "", "nothing": True}
         # Intention (2026-11-06; measured: 93 of 99 tries since 09-24 found no data): the first task with a dataset the
         # Eye can be shown (warp2/capability/readable.py); what was passed over is said once, not tried.
         # Intention (BUILD_LOG 2461): a standing re-measure comes first when one is due - the same task, the same
@@ -115,7 +154,7 @@ class CapabilityStep(Step):
             note[standing.MARK] = True
             note["line"] = standing.said(notes, again["task"], dataset, wanted)
             note["rose"] = standing.rose(notes, again["task"], dataset, wanted)
-            return self._done(task, dataset, note, notes, standing_line=note["line"])
+            return {"task": task, "dataset": dataset, "note": note, "standing_line": note["line"]}
         from warp2.capability.readable import Pick
         pick = Pick(self, notes).choose(tasks)
         skipped = pick.get("skipped", [])
@@ -135,7 +174,7 @@ class CapabilityStep(Step):
                 note["settled"] = left
             if skipped:
                 note["passed_over"] = [f"{t} {d} ({w})" for t, d, w in skipped][:12]
-        return self._done(task, dataset, note, notes)
+        return {"task": task, "dataset": dataset, "note": note, "standing_line": ""}
 
     def _done(self, task: dict, dataset: str, note: dict, notes, standing_line: str = "") -> dict:
         """Intention: what every try ends with, whichever way it was chosen (BUILD_LOG 2461) - the notes' summary,
@@ -194,3 +233,37 @@ class CapabilityStep(Step):
         return {"task": task["id"], "dataset": dataset, "note": note, "summary": summary, "project": made,
                 "accepted_projects": accepted_projects,
                 "standing": bool(standing_line), "line": standing_line or None}
+
+
+class _StateOnly:
+    """Intention: what a try needs of the warp in a child - its state and root folders; no loop, store or thread."""
+
+    def __init__(self, state, root) -> None:
+        """Intention: the two folders, as paths."""
+        from pathlib import Path
+        self.state = Path(state)
+        self.root = Path(root) if root is not None else None
+
+
+class TryInChild:
+    """Intention (BUILD_LOG 2882): one try as a callable of plain values, so it crosses into a child process."""
+
+    def __init__(self, state, root=None) -> None:
+        """Intention: the warp's state and root folders, as text."""
+        self.state = str(state)
+        self.root = str(root) if root is not None else None
+
+    def __call__(self) -> dict:
+        """Intention: choose and try in the child, save the child's Eye before it ends, and hand back plain values;
+        the ending (`_done`) is the runner's (CapabilityStep.after_child)."""
+        step = CapabilityStep(_StateOnly(self.state, self.root))
+        try:
+            tried = step.try_once()
+        finally:
+            from warp2.work.side.asked_child import put_down_picture_work
+            put_down_picture_work(save=True)
+        if tried.get("nothing"):
+            return {**tried["note"], "in_child": True}
+        task = tried["task"]
+        return {"task": task["id"], "task_asked": task, "dataset": tried["dataset"], "note": tried["note"],
+                "standing": bool(tried["standing_line"]), "line": tried["standing_line"] or None, "in_child": True}

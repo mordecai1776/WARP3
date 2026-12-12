@@ -64,11 +64,14 @@ def write_durable(path: Path, data_bytes: bytes) -> None:
             try:
                 from warp2.record.swallowed import noted
                 noted("in_flight_capture.write_durable:fsync", exc)
-            except Exception:
+            except Exception:   # fault: ok the note itself failed; the outer error is already handled here
                 pass
             raise
     os.replace(tmp, path)
 
+
+# Intention (BUILD_LOG 2880): set by a process whose captures are settled later by the backlog step, not by itself.
+SETTLE_LATER = "WARP3_CAPTURE_SETTLES_LATER"
 
 class InFlightCapture:
     """Manages isolated, append-only publication of partial cascade learning."""
@@ -309,6 +312,12 @@ class InFlightCapture:
         """
         if not ack or self.kg_state is None:
             return False
+        # Intention (BUILD_LOG 2880): A LESSON TURN LEAVES THE SETTLING TO THE BACKLOG STEP. Settling opens the KG's
+        # store, which reads the whole lane book (over 200 pages) the first time in a process - measured 2026-12-11,
+        # about 4 of a lesson turn's minutes, in a child that ends with the turn. The generation is on disk whole; the
+        # warp's own raw_capture_backlog step settles every generation older than raw_captures.LIVE_SECONDS, in order.
+        if os.environ.get(SETTLE_LATER):
+            return False
         try:
             from warp2.store import raw_captures
             if self._store is None:
@@ -321,7 +330,7 @@ class InFlightCapture:
             try:
                 from warp2.record.swallowed import noted
                 noted("projects/behemoth_eye/eye/in_flight_capture.py:_settle", exc)
-            except Exception:
+            except Exception:   # fault: ok the note itself failed; the outer error is already handled here
                 pass
             return False
 
@@ -353,7 +362,7 @@ class InFlightCapture:
             try:
                 from warp2.record.swallowed import noted
                 noted("projects/behemoth_eye/eye/in_flight_capture.py:_keep_room", exc)
-            except Exception:
+            except Exception:   # fault: ok the note itself failed; the outer error is already handled here
                 pass
 
     def _let_go(self, directory: Path, size: int = 0) -> None:
@@ -372,7 +381,7 @@ class InFlightCapture:
                 from warp2.store import raw_captures
                 raw_captures.log_change(self.kg_state, {"path": str(directory), "action": "deleted", "bytes": size,
                                                         "why": "room, and the KG holds it exactly"})
-            except Exception:
+            except Exception:   # fault: ok the folder is already gone; a missed change-log line costs nothing kept
                 pass
 
     def pace(self) -> float:
@@ -436,7 +445,7 @@ class InFlightCapture:
                         try:
                             from warp2.record.swallowed import noted
                             noted("projects/behemoth_eye/eye/in_flight_capture.py:list_generations", exc)
-                        except Exception:
+                        except Exception:   # fault: ok the note itself failed; the outer error is already handled here
                             pass
                         continue
         return published

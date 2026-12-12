@@ -7,7 +7,8 @@
 #              the picture Eye, loaded the way every picture step
 #              does; its depth pair written by WarpEye.save_depth; answer_a_photo teaches its depth action, and save),
 #              warp2/ask/depth_frames.py (HypersimFrames),
-#              warp2/ask/thread.py (image_feed — what the Pictures tab shows),
+#              warp2/ask/thread.py (image_feed — what the Pictures tab shows), warp2/work/side/depth_rounds.py (each
+#              phase written as it goes),
 #              projects/behemoth_eye/eye/depth_painter.py (through the warp's
 #              `depth`), projects/behemoth_eye/pairs/pop_net.py (its growth turns,
 #              read by GrowthTurns), projects/behemoth_eye/eye/turn_clock.py (current — the
@@ -27,6 +28,8 @@
 #  BUILD_LOG 2198 (2026-11-23, Codex 569): a turn's receipt (said["eye"])
 #    names the Eye's home, whether its actions were saved, and its answer
 #    counts before and after the turn.
+#  BUILD_LOG 2883 (2026-12-11, Codex 873 / Muse 3576): each phase (loaded, train, save_depth, save_actions, save,
+#    shown) writes one line as it goes to state/visual_learning/depth_rounds.jsonl (warp2/work/side/depth_rounds.py).
 #  BUILD_LOG (2026-11-04): the set is still gone through in order (his word,
 #    2026-10-25); every frame taught joins a pool and is taught again, picked
 #    by how wrong it last was (ReplayPool), between new ones; a turn goes on for as long as its own clock leaves time
@@ -200,7 +203,7 @@ class GrowthTurns:
 
 
 def take_photo(warp, photo):
-    """Intention (BUILD_LOG 2845): read a photo through the Eye's door — as exact lossless `picture changes` bytes
+    """Intention: (BUILD_LOG 2845) read a photo through the Eye's door — as exact lossless `picture changes` bytes
     when the Eye is dehydrated-only (Andrew 2026-12-08: universal dehydration input), or as raw picture arrays on
     a legacy Eye."""
     arr, meta = warp.eye.heads.readers["picture"].read(str(photo))
@@ -388,7 +391,11 @@ class DepthLessonsStep(Step):
         """
         began = time.monotonic()
         taken = take_photo(warp, photo)
-        done = warp.depth.correct_depth(warp.eye, taken, depth_in_metres(depth), most=MOST_LOOKS)
+        exact = depth_in_metres(depth)
+        # Intention (BUILD_LOG 2883; Codex 873): this frame's own picture bytes, for the phase line after the lesson.
+        from warp2.work.side.depth_rounds import frame_bytes
+        self._frame_bytes = frame_bytes(taken, exact)
+        done = warp.depth.correct_depth(warp.eye, taken, exact, most=MOST_LOOKS)
         # Intention (Andrew 2026-11-22 16:50: "we need to get the action side fixed"): the WARP made an exact depth map
         # of this photo, so the Eye's depth action is answered and taught that doing it was right here - before, it
         # was only ever taught rest and could never learn when to act.
@@ -410,6 +417,11 @@ class DepthLessonsStep(Step):
         # Intention (Codex 569; BUILD_LOG 2198): the Eye's answer counts as the turn found them, so the receipt can
         # tell what this turn's depth lessons added from what was already there.
         answers_before = _answer_counts(warp)
+        # Intention (BUILD_LOG 2883; Codex 873 / Muse 3576): each phase written as it goes - nodes, tables, frame
+        # bytes, memory and peak - so a child that dies still leaves the phase it reached.
+        from warp2.work.side.depth_rounds import DepthRoundFiling
+        filing, self._frame_bytes = DepthRoundFiling(self.shared.state, int(progress.get("taught", 0))), 0
+        filing.phase("loaded", warp)
         pool, timing = ReplayPool(progress), FrameTime(progress)
         rng = random.Random(int(progress["taught"]) + int(progress.get("replayed", 0)))
         taught, again, new_turn, ran_out = [], [], True, False
@@ -435,6 +447,7 @@ class DepthLessonsStep(Step):
                     noted("warp2/work/side/depth_lessons.py:frames.next", nothing)
                     return {"taught": 0, "replayed": 0, "why": f"no depth frame could be got: {nothing}"}
                 off_m, seconds = self._lesson(warp, photo, depth)
+                filing.phase("train", warp, self._frame_bytes)
                 taught.append(name)
                 progress["taught"] += 1
                 pool.add(name, photo, depth, off_m)
@@ -445,6 +458,7 @@ class DepthLessonsStep(Step):
             elif picked is not None:
                 name, photo, depth = picked
                 off_m, seconds = self._lesson(warp, photo, depth)
+                filing.phase("train_again", warp, self._frame_bytes)
                 pool.taught_again(name, off_m)
                 again.append(name)
                 progress["replayed"] = int(progress.get("replayed", 0)) + 1
@@ -459,19 +473,23 @@ class DepthLessonsStep(Step):
         # taught the Eye's actions (answer_a_photo), which live with the Eye's own parts, so the Eye is saved too -
         # when its save is due, else when this process ends (WarpEye.save holds it back until then).
         warp.save_depth()
+        filing.phase("save_depth", warp)
         # Intention (Muse 2200; BUILD_LOG 2195): the actions taught by answer_a_photo, and their answers, written now
         # alone - the paced save below is held back and this child ends without writing it.
         actions_saved = False
         if (taught or again) and hasattr(warp, "save_actions"):
             actions_saved = bool(warp.save_actions())
+            filing.phase("save_actions", warp)
         # Intention (Codex 569; BUILD_LOG 2198): the receipt names the Eye's home this turn wrote to and its answer
         # counts before and after, so depth persistence is seen apart from the draw counter.
         said["eye"] = {"home": str(getattr(warp, "home", None)), "actions_saved": actions_saved,
                        "answers_before": answers_before, "answers_after": _answer_counts(warp)}
         if taught:
             warp.save()
+            filing.phase("save", warp)
         if progress["shown_at"] < 0 or progress["taught"] - progress["shown_at"] >= PREVIEW_EVERY:
             said["shown"] = self._show(warp, frames, progress)
+            filing.phase("shown", warp)
         from warp2.record.kept_file import write_kept
         write_kept(self._progress_file(), progress)
         return said

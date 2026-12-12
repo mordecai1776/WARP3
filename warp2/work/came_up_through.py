@@ -4,7 +4,8 @@
 #  Pathway   : WARP3/warp2/work/came_up_through.py
 #  Used by   : warp2/work/session.py (Session.open, written into open_session),
 #              warp2/work/tests/test_an_open_names_its_runner_and_its_gate.py.
-#  Uses      : (stdlib) os, time, pathlib; psutil when present (process start).
+#  Uses      : (stdlib) os, sys, time, hashlib, pathlib; psutil when present (process start);
+#              warp2/record/loaded_code.py and warp2/record/supervisor.py (the writer, BUILD_LOG 2889).
 #  Description:
 #    What a new sitting came up through, said in its own open_session entry:
 #    this runner's pid, and the start-up gate's last result line
@@ -13,6 +14,11 @@
 #    restart answer (restart.log.jsonl, step "launched": process == pid) and
 #    the cut sitting before it (sittings(): stop_cause by the old pid) can be
 #    tied to this session without guessing from times. It never raises.
+#    BUILD_LOG 2889 (Muse 3591): the open also records the receipt WRITER this
+#    runner started with - supervisor.py and loaded_code.py hashed as loaded
+#    (the same hash every child line's "writer" carries) and the sha256 of
+#    their source bytes (the number a build log can carry; the loaded hash
+#    depends on the Python version, so only the runner can make it).
 #  User intention: Andrew's standing grant (2026-10-16) to fix what is found;
 #    the question is Codex 790 via Muse 3125 (a contact's suggestion, judged on
 #    its merits): "link this old runner's exit cause and the preflight gate's
@@ -21,7 +27,9 @@
 # ============================================================================
 from __future__ import annotations
 
+import hashlib
 import os
+import sys
 import time
 from pathlib import Path
 
@@ -65,9 +73,27 @@ class CameUpThrough:
                 "said": "" if this_start else ("the gate output is older than this start"
                                                if this_start is False else "this start's time is unknown")}
 
+    def writer(self) -> dict:
+        """Intention (Muse 3591): the receipt writer as this runner loaded it at start - the reference each child
+        line's "writer" is checked against - and the sha256 of each writer file's source bytes, the number the
+        build log carries for the build that wrote them."""
+        try:
+            from warp2.record import loaded_code, supervisor
+            loaded = [loaded_code.module_digest(supervisor), loaded_code.module_digest(loaded_code)]
+        except Exception as error:  # noqa: BLE001  # fault: ok an open is never stopped by this reading; what went wrong is said in the entry
+            loaded = {"unread": f"{type(error).__name__}: {error}"}
+        source = {}
+        for name in ("warp2.record.supervisor", "warp2.record.loaded_code"):
+            path = getattr(sys.modules.get(name), "__file__", None)
+            try:
+                source[name] = hashlib.sha256(Path(path).read_bytes()).hexdigest() if path else None
+            except OSError as error:
+                source[name] = f"unread: {error}"
+        return {"loaded": loaded, "source_sha256": source, "python": sys.version.split()[0]}
+
     def read(self) -> dict:
         """Intention: the whole reading for the open_session entry."""
         try:
-            return {"pid": self.pid, "gate": self.gate()}
+            return {"pid": self.pid, "gate": self.gate(), "writer": self.writer()}
         except Exception as error:  # noqa: BLE001  # fault: ok an open is never stopped by this reading; what went wrong is said in the entry
             return {"pid": self.pid, "gate": None, "said": f"{type(error).__name__}: {error}"}

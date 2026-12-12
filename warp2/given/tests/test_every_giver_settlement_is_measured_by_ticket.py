@@ -24,13 +24,16 @@ from warp2.given.giver import Giver
 class _Point:
     """A stand-in action pair: asked gives an id; settling records, or fails when told to."""
 
+    # Intention: Initialize this test stand-in with its configured point or failure behavior.
     def __init__(self, fail: bool) -> None:
         self.fail = fail
         self.settled = []
 
+    # Intention: Return a deterministic stand-in ticket id without opening the Eye.
     def ask(self, tags, prior):
         return {"id": f"row{len(self.settled)}", "graduated": False}
 
+    # Intention: Record this stand-in settlement, or simulate the configured save failure.
     def settle(self, row_id, outcome):
         if self.fail:
             raise RuntimeError("eye save failed")
@@ -40,24 +43,29 @@ class _Point:
 class _Decisions:
     """A stand-in registry handing out one point."""
 
+    # Intention: Initialize this test stand-in with its configured point or failure behavior.
     def __init__(self, point) -> None:
         self.point = point
 
+    # Intention: Return the stand-in point for this test.
     def get(self, name, choices):
         return self.point
 
 
+# Intention: Read the bracket records emitted in the scratch test state.
 def _lines(tmp_path) -> list:
     path = tmp_path / "diagnostics" / "giver_brackets.jsonl"
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()] if path.exists() else []
 
 
+# Intention: Build a deterministic Giver using only the stand-in decision point.
 def _giver(tmp_path, point) -> Giver:
     giver = Giver(tmp_path, rng=random.Random(4))
     giver.decisions = _Decisions(point)  # Intention: no Eye skills, so only the settle path is in play.
     return giver
 
 
+# Intention: Verify each settled ticket writes one keyed line.
 def test_each_settled_ticket_writes_one_keyed_line(tmp_path):
     point = _Point(fail=False)
     giver = _giver(tmp_path, point)
@@ -70,6 +78,7 @@ def test_each_settled_ticket_writes_one_keyed_line(tmp_path):
     assert all("before_mb" in row and "after_mb" in row and row["seconds"] >= 0 for row in rows)
 
 
+# Intention: Verify a failed settlement is written and the try goes on.
 def test_a_failed_settlement_is_written_and_the_try_goes_on(tmp_path):
     giver = _giver(tmp_path, _Point(fail=True))
     ticket = giver.choose("build", "coding rules", "m", 0, 0)
@@ -78,6 +87,7 @@ def test_a_failed_settlement_is_written_and_the_try_goes_on(tmp_path):
     assert rows and rows[0]["done"] == "failed"
 
 
+# Intention: Verify a ticket with no point is written as such.
 def test_a_ticket_with_no_point_is_written_as_such(tmp_path):
     giver = Giver(tmp_path, rng=random.Random(5))  # Intention: no registry - nothing to settle.
     ticket = giver.choose("build", "coding rules", "m", 0, 0)

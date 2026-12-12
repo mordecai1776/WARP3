@@ -12,7 +12,8 @@
 #    and the files are removed. It says whether it was touched since it was last asked, so only tables nobody is
 #    using are let go - one in use stays. `busy` is held around any change made in place, so a table is never
 #    written out half changed. While spilled, a block of a table can be read, and amounts added at places of it,
-#    in the file itself (block, add_at - BUILD_LOG 2853), so a few numbers never bring every table back.
+#    in the file itself (block, add_at - BUILD_LOG 2880), so a few numbers never bring every table back. `sizes` says
+#    what each table is and whether it is in memory without bringing any back (BUILD_LOG 2883).
 #  User intention (Andrew, 2026-11-26 20:36): "the ram use should be adaptive and all the models should all be
 #    spread out like air llm it should not ever have to paws for ram"; 21:36: "The memory should be able to be
 #    adaptive moment to moment"; 22:07: "Get all of it done and working".
@@ -88,7 +89,7 @@ def spill_folder() -> Path:
     if _FOLDER["path"] is None:
         try:
             sweep_orphaned_spills()
-        except Exception:
+        except Exception:   # fault: ok sweeping old folders is a courtesy; this process's own folder is still made
             pass
         _FOLDER["path"] = Path(tempfile.mkdtemp(prefix=PREFIX))
         (_FOLDER["path"] / OWNER).write_text(str(os.getpid()))
@@ -132,27 +133,44 @@ class SpilledTables(MutableMapping):
             self._where = None
 
     def __getitem__(self, name):
+        """Intention: one table by name, brought back first if spilled."""
         self._touched = True
         self._back()
         return self._tables[name]
 
     def __setitem__(self, name, value) -> None:
+        """Intention: put a table by name, the others brought back first if spilled."""
         self._touched = True
         self._back()
         self._tables[name] = value
 
     def __delitem__(self, name) -> None:
+        """Intention: take a table away by name, the others brought back first if spilled."""
         self._touched = True
         self._back()
         del self._tables[name]
 
     def __iter__(self):
+        """Intention: the names of the tables, brought back first if spilled."""
         self._touched = True
         self._back()
         return iter(list(self._tables))
 
     def __len__(self) -> int:
+        """Intention: how many tables, without bringing them back."""
         return len(self._where[1]) if self._where is not None else len(self._tables)
+
+    def sizes(self) -> list:
+        """Intention (BUILD_LOG 2883; Codex 873): each table's name, shape, type, bytes and whether it is in memory now,
+        read without bringing spilled tables back and without marking them touched - a measuring line must not change
+        what it measures."""
+        if self._where is not None:
+            return [{"name": name, "shape": list(shape), "dtype": dtype, "in_memory": False,
+                     "bytes": int(np.dtype(dtype).itemsize * int(np.prod(shape or [0])))}
+                    for name, (dtype, shape, _device) in self._where[1].items()]
+        return [{"name": name, "shape": list(t.shape), "dtype": str(t.dtype), "in_memory": True,
+                 "bytes": int(t.element_size() * t.nelement())}
+                for name, t in self._tables.items() if torch.is_tensor(t)]
 
     def bytes_idle(self) -> int:
         """Intention: the bytes in memory that nobody touched since this was last asked - what may be let go now.
@@ -195,7 +213,7 @@ class SpilledTables(MutableMapping):
     def block(self, name: str, at: torch.Tensor) -> torch.Tensor:
         """The rows and columns `at` of a square table - and only those.
 
-        Intention (BUILD_LOG 2853): READ IN PLACE WHILE SPILLED. Touching a spilled table read every table of the set
+        Intention (BUILD_LOG 2880): READ IN PLACE WHILE SPILLED. Touching a spilled table read every table of the set
         back into memory (hundreds of MB each at 7,000 concepts) to use a few of its numbers, and the next let-go wrote
         them out again: measured 2026-12-11, a lesson turn's one look sat 13 of 34 sampled times in the relations'
         sums, and a turn took 15-25 minutes for one clip. While spilled, the few numbers are read from the file itself.
@@ -211,7 +229,7 @@ class SpilledTables(MutableMapping):
             return torch.from_numpy(values).to(said[name][2])
 
     def add_at(self, name: str, flat: torch.Tensor, amounts: torch.Tensor) -> None:
-        """Intention (BUILD_LOG 2853): amounts added at places of a table's flat numbers - in memory as before, or,
+        """Intention (BUILD_LOG 2880): amounts added at places of a table's flat numbers - in memory as before, or,
         while spilled, into the file itself (only those places are read and written); exactly the same sums."""
         with self.busy:
             if self._where is None:

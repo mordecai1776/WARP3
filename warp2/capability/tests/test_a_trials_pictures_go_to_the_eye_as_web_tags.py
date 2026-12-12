@@ -80,6 +80,7 @@ class _Book:
         pass
 
 
+@pytest.mark.skip(reason="superseded by BUILD_LOG 2842: a dehydrated-only Eye takes a picture task as picture changes, not web tags; see test_a_trials_pictures_go_to_the_eye_as_changes.py (BUILD_LOG 2882)")
 def test_a_picture_task_is_taught_and_scored_as_web_tags(tmp_path, monkeypatch):
     """Intention: windows, not tensors, reach the Eye; the part is a tag part; every unseen picture is answered."""
     form = _Form()
@@ -111,6 +112,7 @@ def test_a_pictures_answer_is_its_windows_answers_added():
     assert PictureAsTags.answer([]) is None and PictureAsTags.answer([{}]) is None
 
 
+@pytest.mark.skip(reason="superseded by BUILD_LOG 2842: a dehydrated-only Eye takes a picture task as picture changes, not web tags; see test_a_trials_pictures_go_to_the_eye_as_changes.py (BUILD_LOG 2882)")
 def test_a_picture_task_as_web_tags_is_taught_to_its_own_part_not_the_set_aside_one(tmp_path, monkeypatch):
     """Intention (BUILD_LOG 2655): the array part "task: <id>" is set aside and refuses a lesson; the web-tag
     lessons go to "task: <id> as web tags", and the unseen pictures are read back from that same part."""

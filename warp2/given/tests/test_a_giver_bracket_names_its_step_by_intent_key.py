@@ -31,6 +31,7 @@ def _lines(state):
 
 def _settle_inside(state, ticket_id):
     """Intention: a stand-in step body that settles one ticket, as do_work's Giver does."""
+    # Intention: Settle one synthetic ticket inside the enclosing receipt context.
     def body():
         with Bracket(state, "settle", {"id": ticket_id, "key": "k", "part": "p", "model": "m"}) as bracket:
             bracket.done = "settled"
@@ -38,6 +39,7 @@ def _settle_inside(state, ticket_id):
     return body
 
 
+# Intention: Verify a bracket inside a step carries its intent key.
 def test_a_bracket_inside_a_step_carries_its_intent_key(tmp_path):
     resume = Resume(Receipts(tmp_path / "receipts.jsonl"))
     first = resume.step("do_work", "do_work", _settle_inside(tmp_path, "t1"), payload={"occurrence": "1"})
@@ -49,6 +51,7 @@ def test_a_bracket_inside_a_step_carries_its_intent_key(tmp_path):
     assert all(row["join"] == "exact_by_intent" and row["step"] == "do_work" for row in rows)
 
 
+# Intention: Verify a bracket outside any step says its join is inferred.
 def test_a_bracket_outside_any_step_says_its_join_is_inferred(tmp_path):
     with Bracket(tmp_path, "settle", {"id": "t0"}) as bracket:
         bracket.done = "settled"
@@ -56,9 +59,11 @@ def test_a_bracket_outside_any_step_says_its_join_is_inferred(tmp_path):
     assert row["intent"] == "" and row["join"] == "inferred_pid_time"
 
 
+# Intention: Verify the key is let go when the step ends even by error.
 def test_the_key_is_let_go_when_the_step_ends_even_by_error(tmp_path):
     resume = Resume(Receipts(tmp_path / "receipts.jsonl"))
 
+    # Intention: Simulate a step error to verify context cleanup.
     def broken():
         raise ValueError("cut off")
     try:

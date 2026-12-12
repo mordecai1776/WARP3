@@ -251,8 +251,20 @@ class MediaLessons:
         clock.into("saving")
         saved = "already" if getattr(book.warp, "lesson_ended_saved", False) else "now"
         if saved == "now":
-            book.warp.save(force=True)
+            # Intention (BUILD_LOG 2880): THE LEARNED WEIGHTS AND BOOKS ARE WRITTEN; THE DERIVED VIEWS WAIT. A full save
+            # also made hierarchy.json and concept_web.json again - measured 2026-12-11, 2-5 of a lesson turn's 4-7.5
+            # saving minutes - and they are views worked out from what is written (the web's key moves with the Eye,
+            # so the next full save of any step - train_eye's every turn - makes them again). So a lesson turn writes a
+            # checkpoint (warp_eye.save checkpoint=True: every learned weight and book) and does not hold the
+            # process's end to write the views as well.
+            book.warp.save(checkpoint=True)
+            book.warp.unsaved = False
+            saved = "checkpoint (views at the next full save)"
         clock.into("done")
+        # Intention (BUILD_LOG 2880): what this turn paid that is not learning - opening the Eye and saving it -
+        # kept, so the next turn is given at least that long to learn (MediaInChild).
+        progress["fixed_seconds"] = round(float(clock.seconds.get("getting_the_eye_ready", 0.0))
+                                          + float(clock.seconds.get("saving", 0.0)), 1)
         from warp2.record.kept_file import write_kept
         self.progress_file.parent.mkdir(parents=True, exist_ok=True)
         write_kept(self.progress_file, progress)
@@ -285,11 +297,23 @@ class MediaInChild:
         self.root, self.state, self.kind, self.seconds = str(root), str(state), str(kind), float(seconds)
 
     def __call__(self) -> dict:
-        """Intention: the turn inside its clock, in the child."""
+        """The turn inside its clock, in the child.
+
+        Intention (BUILD_LOG 2880; Andrew 2026-12-11 11:22: "get the eye training more"): A TURN LEARNS AT LEAST AS
+        LONG AS IT SPENDS OPENING AND SAVING THE EYE. Measured 2026-12-11: a turn spent 40-55 s opening the Eye and
+        4-7.5 minutes saving it, and its share of time ended after one clip - most of every turn was not learning.
+        The turn is given the longer of its share and what the last turn of this kind paid to open and save.
+        """
+        import os
+        from projects.behemoth_eye.eye.in_flight_capture import SETTLE_LATER
         from projects.behemoth_eye.eye.turn_clock import turn
-        with turn(self.seconds):
-            said = lessons_of(self.kind, self.state).body()
-        return {**said, "in_child": True}
+        # Intention (BUILD_LOG 2880): this child's raw captures are settled by the backlog step, not by the turn.
+        os.environ[SETTLE_LATER] = "1"
+        lessons = lessons_of(self.kind, self.state)
+        fixed = float(lessons._progress().get("fixed_seconds", 0.0) or 0.0)
+        with turn(max(self.seconds, fixed)):
+            said = lessons.body()
+        return {**said, "in_child": True, "turn_seconds": round(max(self.seconds, fixed), 1)}
 
 
 def lessons_of(kind: str, state) -> MediaLessons:

@@ -794,17 +794,16 @@ class Eye:
         # Intention: the activation layer's answer for every pair, each cycle
         # one look — so names the layer never runs together (opposites, most
         # of all) are still measured against each other.
-        for every in run.activation:
-            if len(every) > 1:
-                self.concept_relations.saw({n: torch.tensor([v]) for n, v in every.items()})
+        # Intention (BUILD_LOG 2880): all the cycles' sets written in one go (relations/book.py saw_many) - the same
+        # sums, without reading and writing tables as wide as every name squared once a cycle.
+        self.concept_relations.saw_many([{n: torch.tensor([v]) for n, v in every.items()}
+                                         for every in run.activation if len(every) > 1])
         # Intention: each cycle, the layer's answer beside each model's own.
         for layer, answered in zip(run.activation, run.strengths):
             self.concept_link.saw(layer, {n: float(v.float().mean()) for n, v in answered.items()})
-        for every in run.strengths:
-            if not every:
-                continue
-            rows = {name: strength.float().reshape(-1) for name, strength in every.items()}
-            gaps.append((self.concept_relations.saw(rows, own=True), sum(v.numel() for v in rows.values())))
+        gaps += self.concept_relations.saw_many(
+            [{name: strength.float().reshape(-1) for name, strength in every.items()} for every in run.strengths if every],
+            own=True)
         self.concept_relations.saw_order(run.first_fired, strength=run.first_strength)
         total = sum(w for _, w in gaps)
         self._related_run, self._related_gap = run, (sum(g * w for g, w in gaps) / total if total else 0.0)

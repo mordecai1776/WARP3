@@ -525,8 +525,9 @@ class MediaDoor:
                         "count": len(sample_tags),
                     },
                 )
-            except Exception:
-                pass
+            except Exception as exc:   # the manifest is kept on disk already; the KG fact's failure is said, not dropped
+                from warp2.record.swallowed import noted
+                noted("warp2/tags/media/door.py:keep_dataset:kg_fact", exc)
         return manifest
 
     def read_dataset(self, name: str) -> dict | None:

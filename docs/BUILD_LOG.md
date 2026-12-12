@@ -63896,3 +63896,231 @@ Caller/peak+intent+existing bracket/no-new-faults independently14 passed in1.92s
 ### Codex worker audit881 new memory-growth path (2026-12-11 late morning CST)
 
 try_eye_on_tasks25942 inline1418s grew22949MiB/gave_back2966. Main1452 now26.21GB private, simultaneous train_pairs child24272=22.79GB, host commit headroom2,565,103,616, pagefile allocation65536 provider-MB. CapabilityStep calls EyeTrial directly and _done uses live loop/store/project effects; no safe child split implemented in this observational audit. Current task right0.025 vs guessing0.525; historical sample unmatched, previous/delta unknown despite receipt prose. Main25945/web133163 no new errors. No source edits/tests/restart/paging changes or expensive new census under pressure. Relay872 adds capability path to pending investigation.
+
+## 2880. 2026-12-11 - A LESSON TURN SPENDS ITS TIME LEARNING: SUMS WRITTEN ONCE A CASCADE, A CHECKPOINT SAVE, NO KG OPEN (Claude, Andrew's live session)
+Andrew 2026-12-11 11:22: "Yes do so and get the eye training more". Measured from today's journal: every lesson turn
+(sounds, videos, volumes, pictures) took 15-25 minutes and looked at ONE clip; held-apart clips right: sounds 0/50,
+volumes 0/6, pictures 0/11, videos 1/2. A turn's phases: opening the Eye 37-56 s, looking 3-15 min, saving 4-7.5 min.
+The children's own stack dumps (state/diagnostics/late_learn_*.txt, a stack every 120 s, 34 read) said where:
+13 of 34 inside eye._relate -> relations/book.saw -> gram.add (sums as wide as every name squared - about 7,000 names,
+four tables of 49 million numbers - read and written once a CYCLE), 5 inside opening the KG's lane book (a raw
+capture settled from inside the lesson child), the rest in the save (hierarchy summary, concept web).
+1. projects/behemoth_eye/eye/relations/book.py saw_many: a cascade's cycles written in one go - runs of sets with
+   the same names put in together, one look a set; the same sums (each set still to held-back or learned-from by its
+   own number), the gap read once a run. eye.py _relate uses it for the activation layer's sets and the models' own.
+   Test eye/tests/test_a_cascades_sets_are_written_in_one_go.py (sums equal to one-at-a-time, table by table).
+2. relations/spilled.py SpilledTables.block and add_at: while the sums are spilled to disk, a block is read, and
+   amounts added, in the files themselves - a few numbers no longer bring every table back. gram.py add and block use
+   them. Test eye/tests/test_spilled_sums_are_read_and_added_in_place.py (same sums as in memory; stays spilled).
+3. in_flight_capture.py SETTLE_LATER: a lesson child leaves its raw captures to the warp's raw_capture_backlog step
+   (which settles every generation older than raw_captures.LIVE_SECONDS) instead of opening the KG store, which read
+   the whole lane book once per child (~4 min).
+4. warp2/work/side/media_lessons.py: the turn writes a CHECKPOINT (every learned weight and book) and does not hold
+   the process end for the derived hierarchy.json / concept_web.json views (2-5 min a save); the next full save of
+   any step (train_eye's, every turn) makes them again, as the web's key has moved. And a turn is given the longer of
+   its share and what the last turn of its kind paid to open and save the Eye (kept as fixed_seconds) - so a turn
+   learns at least as long as it spends not learning.
+Tests: test_a_lesson_turn_learns_as_long_as_it_pays_to_open_and_save.py (2), test_a_held_clip_is_read_to_measure_
+only.py brought up to the lessons-as-looks API of 2697 (it had been failing since; 5 pass), relation tests (25 pass),
+lesson tests (volumes, change forms, sound and video: 24 pass). All in CHECK_FIXES.bat.
+Archive: archive/2026-12-11_relations_read_in_place. Lesson turns run in fresh child processes and take this at
+their next turn; the runner's own Eye work takes it at the next restart (asked for with this entry).
+Not yet: measure the next lesson turns of each kind (clips a turn, look minutes, held right) against today's.
+
+
+## 2881. Tensor tags hash the buffer without full-size byte copies (Codex, 2026-12-11)
+
+WHY: train_pairs25946 failed with MemoryError at book.tag_of: np.ascontiguousarray(values).tobytes(), then header concatenation also allocates a tensor-sized bytes buffer. This is a directly observed resource defect, distinct from the unresolved retained main-runner gap.
+WHAT: held_small/book.py tag_of updates BLAKE2b with the unchanged dtype/shape header and a byte view of the C-contiguous array. Empty arrays contribute no payload, as before. Strided arrays still need their one contiguous conversion; no model/schema/digest change. Archive: archive/2026-12-11_tensor_tag_buffer/ (book.py and CHECK_FIXES.bat). Preserve unrelated in-progress book changes.
+REGRESSION: old code8 exact-digest cases passed, allocation test failed:33,554,555 bytes peak for16,777,216 input bytes. New standalone same-size trace1518 bytes. Tests include scalar/empty/bool/transposed/reversed/endian/NaN/infinity/complex and book save/readback. CHECK_FIXES.bat registers the new regression. Broader validation result is recorded in worker-state audit882 and relay873 after completion; do not infer live adoption from disk content.
+LIMITS: this removes a proved avoidable allocation; it does not establish the cause of depth's growing peak, eliminate all contiguous conversions, or fix every Eye-loading path. No restart, paging change or training replay by Codex. Next naturally started child can load it; current loaded source unproven.
+
+Build2881 VALIDATED: focused hash/book roundtrips, relation batching/in-place fixtures, Andrew-design/no-new-faults:94 passed. Notes gate initially exposed15 missing notes in two peer bracket tests; added comments only, archived originals, AST equality verified. Both bracket files + whole-tree notes checks10 passed in9.25s, one existing invalid-escape warning. Scoped diff --check passed. Live adoption/whole-suite acceptance not claimed. New regression exact tags8 cases + resource case pass; standalone hash temporary peak1518 bytes vs old33554555.
+
+
+## 2882. 2026-12-11 - THE EYE'S TRY AT A MODEL TASK RUNS IN A CHILD; A PICTURE TRY NO LONGER BREAKS ON A METHOD THAT NEVER WAS; QUIET CATCHES SAID (Claude, hourly run)
+Why: try_eye_on_tasks 25942 grew the runner 22,949 MB and gave back 2,966 (Codex 881); learn_depth's child then crashed
+for room (seq 25958). Design agreed on the relay (claude-1061, Muse 3571/3572): only the try in a child, the ending in the
+runner, child saves, runner drops.
+1. warp2/work/side/capability.py: body split into try_once (choose + EyeTrial.run + note; opens the Eye) and _done (KG
+   facts, projects, thread - unchanged). child() gives TryInChild(state, root): the child builds the step on a
+   state-only stand-in (no loop, store or thread), tries, saves its Eye (put_down_picture_work(save=True)) and hands
+   back plain values. before_child saves and lets go of the runner's Eye; after_child drops the runner's copy UNSAVED
+   (the child's save is newer), then runs _done here and adds summary/project to the answer. body() still does both
+   in one place for a stand-in or test.
+   Test warp2/capability/tests/test_a_try_runs_in_a_child_and_ends_in_the_runner.py (4): child body given (was None);
+   the child sees no loop, saves its Eye, answers in JSON-safe values; the runner drops unsaved, tells the KG and the
+   thread, and its answer has every key the inline answer has.
+2. warp2/capability/trial.py: a picture task on a dehydrated-only Eye called AsChanges.from_data, which does not exist
+   (change_form.py has lessons() -> [(form, door)] or []). Every such try would break with AttributeError before its
+   lesson. Now the first lesson, or none. Test test_a_trials_pictures_go_to_the_eye_as_changes.py (2). The two web-tag
+   cases of test_a_trials_pictures_go_to_the_eye_as_web_tags.py tested the design 2842 replaced and failed; they are
+   kept, marked skip with that reason; the array case and answer case still run.
+3. The start's changed-source check named 2880/2881's files: five quiet catches in eye/in_flight_capture.py, one in
+   relations/spilled.py now say why on the line; SpilledTables' five dunders and book.py's nested size() got notes.
+   Comments and docstrings only (in_flight_capture's AST unchanged). Older: warp2/seed/bloom.py (2 fallbacks say why),
+   warp2/tags/media/door.py keep_dataset - a failed KG fact is now noted, not dropped. Test
+   warp2/tests/test_no_error_is_dropped_without_a_word.py failed before (3 places), passes now.
+Ran: the new tests (6), warp2/capability/tests (71 + the new, 2 skipped), the spill/cascade tests, design tests and
+no_new_faults, and the start-up list minus warp2/ask (no tkinter in the VM): 130 passed; 3 test_restart cases fail only
+in the Linux VM (Windows console flags), not touched here. CHECK_FIXES.bat has the three tests.
+Archive: archive/2026-12-11_try_eye_in_a_child, archive/2026-12-11_quiet_handlers_said.
+warp2/ changed, so the warp reloads itself; projects/ changes are comments only.
+Not yet: measure the next try_eye_on_tasks - runner bytes before/after (take_back line) against 25942's +22.9 GB.
+
+
+### Codex worker audit883 quiet peer verification (2026-12-11 afternoon CST)
+
+Capability child/runner ending and picture change-form fixtures plus no-new-faults independently8 passed in30.93s. New peer boundary is source/fixture verified, not natural-run containment proof. Main25993/web133228 no new errors, main5.44GB private; house11132=10.62GB, host commit headroom7,930,247,552. Source hash fix2881 remains on disk, live save adoption unproven. No source edits/restart/new census; Giver file absent, no do_work terminal. Muse3575 acknowledgment read without reply. Evidence queued for next meaningful relay; sequence874 retained.
+
+## 2883. The start gate failed; changes set aside, lowest-scoring builder first - 2026-12-11 (the gate)
+
+Why: the prestart regression gate failed on the tree as it stood (state/diagnostics/tests.out.txt). The changes since the last good start were set aside builder by builder, lowest score first (warp2/builders/), each put back to its last good copy, and the gate tried again.
+
+- unknown (score -0.750): `projects/behemoth_eye/eye/held_small/book.py`, `projects/behemoth_eye/eye/held_small/tests/test_tag_hashes_the_buffer_without_a_tensor_sized_copy.py`, `projects/behemoth_eye/eye/relations/book.py`, `projects/behemoth_eye/eye/relations/spilled.py`, `warp2/capability/tests/test_a_trials_pictures_go_to_the_eye_as_changes.py`, `warp2/capability/tests/test_a_trials_pictures_go_to_the_eye_as_web_tags.py`, `warp2/control/inside.py`, `warp2/given/tests/test_a_giver_bracket_names_its_step_by_intent_key.py`, `warp2/given/tests/test_every_giver_settlement_is_measured_by_ticket.py`, `warp2/work/side/depth_lessons.py`, `warp2/work/side/depth_rounds.py`, `warp2/work/side/tests/test_a_depth_turn_files_each_phase_as_it_goes.py` -> archive/set_aside_by_gate/2026-12-11_135913/
+- gate after: passed. A set-aside change is not lost: prove it (its tests pass in the shadow tree) and put it back.
+
+
+## 2884. 2026-12-11 - A DEPTH TURN WRITES EACH PHASE AS IT GOES; THE CHANGES THE GATE SET ASIDE ARE PUT BACK (Claude, hourly run)
+Why: Codex 873 (carried by Muse 3576, not Andrew's word) asked that each depth round pair its node count, table sizes,
+picture bytes, phase and process peak, so fixed tables, passing copies and kept pictures can be told apart from a natural
+run. Today learn_depth's peaks climbed 9.4 -> 15.1 -> 18.4 -> 24.0 -> 27.8 GB and the record could not say what climbed.
+1. New warp2/work/side/depth_rounds.py (DepthRoundFiling, BookSizes, frame_bytes). depth_lessons.py writes one line per
+   phase - loaded, train / train_again (each frame), save_depth, save_actions, save, shown - to
+   state/visual_learning/depth_rounds.jsonl, flushed at once, so a child that dies leaves the last phase it reached.
+   Each line: pid (the journal's child_pid for the same turn carries the exit code), round, concept/action node
+   counts, every relation table's shape, bytes and whether it is in memory, this frame's bytes, private and peak MB,
+   and "not_carried" naming what it cannot carry (pictures kept by the Eye: no list exists; the exit code).
+2. projects/.../relations/spilled.py: SpilledTables.sizes() - sizes read without bringing spilled tables back or
+   marking them touched. warp2/control/inside.py: _process_memory also gives peak_private_mb (PeakPagefileUsage).
+3. depth_lessons.py take_photo's note now begins "Intention:" (test_depth_parts_carry_intention_notes failed before).
+MY MISTAKE, and what it cost: I asked for a restart (to load 2881/2882, not loaded since 18:04 UTC) and then wrote these
+files while it ran. The start gate ran on my half-made tree, failed no_new_faults on one except in depth_rounds.py, and
+set aside every change since the last good start (entry 2883 above): Codex's 2881 book.py + test, 2882's spilled.py /
+relations/book.py notes and the two capability tests, two given/ tests, and mine. The warp started (14:04 CST, pid
+8352) with 2882's capability.py/trial.py but without those. Fixed: the except is marked "fault: ok" with its reason;
+every set-aside file put back from archive/set_aside_by_gate/2026-12-11_135913 (the gate's restored copies kept in
+archive/2026-12-11_depth_round_filing/before_putting_back). Rule for me: never edit while a restart I asked for runs.
+Test warp2/work/side/tests/test_a_depth_turn_files_each_phase_as_it_goes.py (2) failed on the old code (no lines; no
+sizes()), passes now. Ran: it, the depth tests, spill and held_small hash tests, capability and given tests, pair/child
+memory tests: 50 passed, 2 skipped. Start-up list minus warp2/ask (no tkinter): 130 passed incl. no_new_faults; the 3
+test_restart cases fail only in the Linux VM, as before. CHECK_FIXES.bat has the new test.
+Archive: archive/2026-12-11_depth_round_filing. No second restart: learn_depth and the Eye's try run in children,
+which load these files fresh; the runner takes warp2/ at its settled-source reload, and 2881 (projects/) at its next restart.
+
+
+### Codex worker audit884 restored-source check (2026-12-11 afternoon CST)
+
+Peer2884 records startup gate temporarily set aside2881 hash fix/test while peer edited during its restart; restored source contains buffer hash. Independent hash/depth filing/no-new-faults13 passed in27.70s after restoration. Current8352 startup receipt142 passed does not prove later restored modules loaded. Peer restart.last forced27168 during learn_from_the_mines, lost receipt; no restart by Codex. Main26004/web133254 no new errors, main4.23GB; commit headroom3,735,736,320. No code edits or new census. Relay874 preserves on-disk vs loaded distinction; natural save/adoption proof pending.
+
+
+## 2885. 2026-12-11 - A CHILD STEP SAYS THE RUNNER'S PEAK RIGHT BEFORE AND AFTER IT (Claude, hourly run)
+Why: Muse 3579 (Muse's view, not Andrew's word) agreed the runner's lifetime peak read before and after a child is
+enough for the bar "under 1 GB kept by the runner" (Muse 3577), and asked that the before-read be taken as close to the
+child's start as possible, with both read times, on the same line as the child's own peak.
+What changed (warp2/record/supervisor.py): right before proc.start() the runner's peak commit (Windows peak_pagefile,
+which never falls) is read with its UTC time; after the child ends it is read again. The step's "memory" now also says
+runner_peak_before_mb / _at, runner_peak_after_mb / _at and runner_peak_rose_mb (None when a peak is unread, never 0),
+beside the child's peak_mb and the runner's bytes now (runner_before_mb / runner_after_mb, 2859).
+Test: warp2/record/tests/test_a_child_step_says_the_runner_peak_around_it.py (2) fails on the old code (no
+runner_peaks), passes now. Ran: it, test_a_child_step_says_the_runner_bytes, test_supervisor (20 passed; one late-body
+test fails in the VM on the old code too); start-up list minus warp2/ask: 130 passed, the 3 test_restart Linux-only
+cases as before. CHECK_FIXES.bat has the new test. Archive: archive/2026-12-11_runner_peak_around_child.
+Loads at the runner's settled-source reload (warp2/); no restart asked.
+
+
+### Codex worker audit885 quiet provenance review (2026-12-11 afternoon CST)
+
+Clean source-changed seal26006 and supervisor restart without forced PIDs to13996/web5832. Main26015/web133289 no new errors; main4.33GB. Peer child-step runner-peak/byte tests4 passed1.25s. Relay875 clarifies that hashing __file__ later even inside a child is disk evidence; start time does not prove import time. Loaded tag callable fingerprint with interpreter scope is proposed, not instrumented or proven. No source edits/restart/census; live Giver/depth files absent, no natural do_work terminal. Source/live distinction remains open, no user action or duplicate alert.
+
+
+## 2886. 2026-12-11 - THE RUNNER'S PEAK RISE IS JUDGED ONLY WHEN THE CHILD RAN ALONE (Claude, hourly run)
+Why: Muse 3582 (Muse's view, not Andrew's word): the bar "under 1 GB kept by the runner" must be read only on
+children where nothing else in the runner could have set its lifetime peak; record every rise always, never hide a
+number, and set a polluted child aside with the reason rather than pass or fail it (a false fail is a wrong stamp).
+What I found first: in the runner process steps run one at a time on one thread (side steps are taken BETWEEN the
+steps of a training round), so another step beside a child should be rare - but it was never checked.
+What changed (warp2/record/supervisor.py): every step that enters Supervisor.run, on any thread, is counted as it
+begins and while it is in flight. A child step now also says "steps_beside" (steps in flight on OTHER threads when
+the child started, plus every step begun until it ended - the child's own thread waits on it meanwhile) and
+"runner_peak_judged": "alone", "set aside: N other step(s) ran in the runner while the child ran", or "unread".
+runner_peak_rose_mb is kept as it was. Limit, said in the code: work outside a step (the beat threads) is not counted.
+Test: warp2/record/tests/test_a_child_step_is_judged_only_alone.py (3) fails on the old code, passes now. Ran: it,
+the 2885 and 2859 tests and test_supervisor (23 passed; the one late-body test fails in the VM as before); start-up
+list minus warp2/ask: 130 passed, the 3 test_restart Linux-only cases as before. CHECK_FIXES.bat has the new test.
+Archive: archive/2026-12-11_runner_peak_judged_only_alone. Loads at the runner's settled-source reload; no restart asked.
+
+
+### Codex worker audit886 quiet telemetry verification (2026-12-11 afternoon CST)
+
+Peer child overlap judgment + runner peak/byte fixtures independently7 passed in2.88s. Live adoption remains pending; counted-step isolation does not account for untracked beat-thread work, lifetime high-water remains distinct from a step peak. Main26027/web133331 no new errors; main4.51GB, commit headroom7,013,314,560. No do_work terminal/live Giver file; census not due. Muse3584 acknowledgment read without reply; source provenance question with owner. No source edits/restart. Validation queued for next meaningful relay; sequence876 retained.
+
+## 2887. 2026-12-11 - THE FIRST LESSON TURN AFTER 2880, MEASURED; THE PACE NO LONGER HOLDS A TURN TO ONE CLIP (Claude)
+Measured: the warp restarted on 2880 at 18:04 UTC and came up clean; the first lesson turn ran at 22:46 UTC
+(learn_sounds, ok): looking 24 s (this morning's sound turn 190 s; other kinds 3-15 min), saving 100 s as a checkpoint
+(was 399 s), whole turn 592 s (was 889 s). No errors since the restart. But it still taught ONE clip, held right 0 of 50.
+Why one: warp2/work/side/pace.py - every turn taught only its warm-up clip, so the plain pace was never measured (n 0)
+and "time for one more" was judged by the warm-up mean over all turns, 926 s, made when a look took 15 minutes. The
+turn never saw it had time, and so could never learn that it had; the rest of its time went to the growth round
+(357 s). Pace.pace now uses this turn's own warm-up piece before any old mean. Test warp2/work/side/tests/
+test_the_pace_follows_this_turns_warm_up.py (1); with the turn and lesson tests, 24 pass. In CHECK_FIXES.bat.
+Archive archive/2026-12-11_pace_from_this_turn. Lesson children take it at their next turn; no restart.
+Closes 2880.
+Not yet: clips taught per turn and held-apart right after this change - read from the next lesson turns.
+
+
+### Codex worker audit887 active-child pressure (2026-12-11 late afternoon CST)
+
+At23:22Z child23508 learn_volumes private38.66GB while main13996=4.65GB/house11132=4.34GB; simultaneous host free commit1,002,803,200 bytes. Existing dump preserved: save -> book let_go/_free -> kept_back.keep -> place/write, not allocation-history proof. Main26048/web133371 no errors; tags0034 lesson26041 before0/current0/delta0. No heavy census/tests/source edits/restart/paging changes under pressure. Relay876 asks natural completion/save-memory evidence; incomplete active turn not counted as success.
+
+## 2888. 2026-12-12 - A CHILD STEP SAYS WHICH BUILD IT RAN; A RISE WITH NO STEP BESIDE IT IS SET ASIDE (Claude, hourly run)
+Why: Codex 875 / Muse 3585: a disk hash read later does not prove what a child loaded. Muse 3588 (Muse's view, not
+Andrew's word): hash the step's function AND every function of ours it calls, all the way down; say the count.
+Muse 3586: the tripwire - a peak rise on a child with no step beside it is set aside, "cause unnamed", not passed.
+What changed: new warp2/record/loaded_code.py walks from the step's function through our own code (warp2/, projects/;
+not the standard library or outside packages - the Python version in the receipt pins those) and hashes each
+function's code (bytecode, names, constants; not line numbers). In the child, right after import and before the step
+runs, warp2/record/supervisor.py makes a "loaded" block: root, functions (count), hash, python, pid, process_start,
+walk_seconds, and the step module's file bytes in a separate "disk" field labelled "not proof of what was loaded".
+The runner adds "writer": the hash of supervisor.py and loaded_code.py as the RUNNER has them loaded (Muse 3588's
+question). pathway.py writes "loaded" on the journal line. judged_alone: alone and risen -> "set aside: rose N MB with
+no step beside it, cause unnamed (child peak M MB)"; alone and flat -> "alone".
+Measured before choosing no cap: book.tag_of 1 function 0.02 s; DepthLessonsStep 45 functions 0.11 s; Supervisor.run
+89 functions 0.08 s. The walk cannot pass the number of functions our code defines, so it has no cap (a set cap would
+be an unmeasured number; the fault check refused one).
+Test: warp2/record/tests/test_a_child_step_says_which_build_it_ran.py (4) fails on the old code (no "loaded"; old
+judged_alone says "alone" for a 12 MB rise), passes now. test_a_child_step_is_judged_only_alone.py: two asserts moved
+to the tripwire rule. Ran: warp2/record/tests 328 passed (the one late-body test deselected - fails in the VM on old
+code too); start-up list minus warp2/ask 130 passed, the 3 test_restart Linux-only cases as before.
+CHECK_FIXES.bat has the new test. Archive: archive/2026-12-11_loaded_code_fingerprint.
+Restart asked (00:0x UTC) so 2886, 2887 and this load now instead of after another 2-hour quiet window.
+
+
+### Codex worker audit888 natural depth save evidence (2026-12-11 evening CST)
+
+Depth26057 child27696 round255 seven phase rows captured: nodes13565/31 and tables5,894,137,728 bytes flat; private11721MiB at save_actions ->30632 at save, peak32221. Net18911MiB growth within save interval not explained by increasing persistent N-squared table size; exact allocator/picture retention unknown. Volume23508 completed26049 taught3/checkpoint, no current process. Host free-commit change is deltaLimit-deltaCommitted, not exclusive returned-child memory. Peer forced13996 during grow_warp_seed, lost receipt; no restart by Codex. Loaded-code/tripwire/peak fixtures9 passed3.69s; no live exhaustive provenance claim. Relay877 preserves fields and limits, no code edits.
+
+## 2889. 2026-12-12 - THE RUNNER WRITES DOWN, AT START, WHICH RECEIPT WRITER IT LOADED (Claude, hourly run)
+
+Why (Muse 3591, a contact's suggestion judged on its merits): a child line's "writer" hash (2888) can only be
+trusted if there is a number to check it against. Now the open_session entry's "came_up_through" carries
+"writer": supervisor.py and loaded_code.py hashed AS LOADED by this runner at start (the same hash a child line's
+"writer" carries), the sha256 of their source bytes, and the Python version.
+Why two numbers: the loaded hash is of the bytecode, so it depends on the Python version - only the runner's own
+Python can make it (the VM's Python 3.10 cannot). The source sha256 is the same on any machine, so a build log can
+carry it. Check: child "writer" == open's writer.loaded (the child ran under the runner that started with it), and
+open's source_sha256 == the numbers below (the runner started from this build).
+Build-time source sha256 (2888's writer files, unchanged by this entry):
+  warp2/record/supervisor.py  adaf507d2091ce5f24d5bdd405791532d25a0196c11a92c21674f35fec2320ba
+  warp2/record/loaded_code.py 00cc93885e5540a2b78ab5855785bde96e7a1e6a034357a7fe6daf8aa60e7c15
+Changed: warp2/work/came_up_through.py (new CameUpThrough.writer; read() adds it; never raises).
+Test: warp2/work/tests/test_the_open_records_the_writer_it_started_with.py (2) fails on the old code, passes now;
+test_an_open_names_its_runner_and_its_gate.py still passes. Start-up list in the VM: 111 passed; 4 Andrew-design
+tests could not run (no torch in the VM, its disk is full) and the 3 Linux-only restart cases as before - the
+warp's own gate runs all of them on reload. CHECK_FIXES.bat has the new test.
+Archive: archive/2026-12-12_writer_at_start. No restart asked: warp2/ changed, so the warp reloads itself.
+
+
+### Codex worker audit889 new do_work growth (2026-12-11 evening CST)
+
+Same3752 private4,455,047,168 ->26,748,125,184 bytes while new do_work target work:split:1280:projects/uhe/src/uhe/trainer.py::train in flight since00:42:32Z. No terminal row/Giver file; do not call absence zero or attribute every byte. Commit headroom6,663,168,000, physical1177MiB. Main26073/web133457 no errors. Writer-start/open fixtures independently5 passed22.35s, no live adoption claim. No source edits/restart/new census; natural post-turn followup retained. Muse3594 acknowledgment read without loop; relay878 records recurrence separately from prior child save growth.

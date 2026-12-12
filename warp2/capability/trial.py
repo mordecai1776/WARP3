@@ -229,7 +229,7 @@ class EyeTrial:
             eye_train, eye_labels = [], []
             for picture, label in zip(train_x, train_y):
                 arr = (np.clip(picture.detach().cpu().numpy(), 0.0, 1.0) * 255.0).round().astype(np.uint8)
-                given = as_changes.from_data(arr)
+                given = next(iter(as_changes.lessons(arr)), None)   # (form bytes, door) or none (BUILD_LOG 2882)
                 if given is not None:
                     eye_train.append(given)
                     eye_labels.append(label)
@@ -259,7 +259,7 @@ class EyeTrial:
             eye_test, kept_test_y = [], []
             for picture, label in zip(test_x, test_y):
                 arr = (np.clip(picture.detach().cpu().numpy(), 0.0, 1.0) * 255.0).round().astype(np.uint8)
-                given = as_changes.from_data(arr)
+                given = next(iter(as_changes.lessons(arr)), None)   # (form bytes, door) or none (BUILD_LOG 2882)
                 if given is not None:
                     eye_test.append(given)
                     kept_test_y.append(label)

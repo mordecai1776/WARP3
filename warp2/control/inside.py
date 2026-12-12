@@ -69,7 +69,10 @@ def _process_memory() -> dict:
         kernel32.K32GetProcessMemoryInfo.restype = wintypes.BOOL
         if not kernel32.K32GetProcessMemoryInfo(kernel32.GetCurrentProcess(), ctypes.byref(counters), counters.cb):
             return {"failed": ctypes.get_last_error()}
-        return {"private_mb": round(counters.PrivateUsage / 2**20), "working_mb": round(counters.WorkingSetSize / 2**20)}
+        # Intention (BUILD_LOG 2883; Codex 873): the process's highest private (commit) bytes so far, so a line
+        # written after each phase shows which phase raised the peak.
+        return {"private_mb": round(counters.PrivateUsage / 2**20), "working_mb": round(counters.WorkingSetSize / 2**20),
+                "peak_private_mb": round(counters.PeakPagefileUsage / 2**20)}
     except Exception:
         try:
             import resource

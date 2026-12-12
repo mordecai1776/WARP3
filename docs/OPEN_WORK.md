@@ -6,7 +6,30 @@ build log entries first (it may be done without saying so), work it by Andrew's 
 (design/ANDREW_DESIGN.md), and in your own BUILD_LOG entry write `Closes <entry>` or
 `Closes <entry>.<item>`. Then run this again so the page drops it.
 
-276 entries with something open.
+281 entries with something open.
+
+## 2887. 2026-12-11 - THE FIRST LESSON TURN AFTER 2880, MEASURED; THE PACE NO LONGER HOLDS A TURN TO ONE CLIP (Claude)
+
+Not yet: clips taught per turn and held-apart right after this change - read from the next lesson turns.
+
+## 2882. 2026-12-11 - THE EYE'S TRY AT A MODEL TASK RUNS IN A CHILD; A PICTURE TRY NO LONGER BREAKS ON A METHOD THAT NEVER WAS; QUIET CATCHES SAID (Claude, hourly run)
+
+Not yet: measure the next try_eye_on_tasks - runner bytes before/after (take_back line) against 25942's +22.9 GB.
+
+## 2870. Bounded paired capacity observations and independent peer checks (Codex, 2026-12-10)
+
+NEXT: format value preservation remains pending; array header counts alone are insufficient. The containment teacher path is teach_eye_what_was_made (MakeEyeStep), but current take-back storage is keyed by step verb. A complete frozen-noise, per-turn-id, disk-full-surviving residual trial is not established. No training or retention policy changed.
+
+## 2867. Old worker audit snapshots compressed in place without changing content (Codex, 2026-12-10)
+
+NEXT: observe normal compaction and stable disk capacity; do not infer net reclaim from local room counters.
+No code content, retention policy, training direction, run state or safeguards changed.
+Maintenance helper added only under the worker-state folder; WARP3 source code was not modified.
+
+## 2856. A zero-verdict receipt names its house request and exact answer (Codex, 2026-12-10)
+
+NEXT: allow natural reload, then verify request_id and answer_evidence on the next natural zero-verdict receipt,
+resolve its exact bytes and join the house request. Fixture proof is not live-run proof. No forced restart.
 
 ## 2852. 2026-12-10 - 2843'S NOT-YET ITEMS MEASURED AND CLOSED (Claude, Andrew's live session)
 

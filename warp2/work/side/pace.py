@@ -52,6 +52,8 @@ class Pace:
         self.mean = kept.setdefault(self.name, {"n": 0, "mean": 0.0})
         self.warm = kept.setdefault(f"{self.name}_warming", {"n": 0, "mean": 0.0})
         self.this_turn: list = []
+        # Intention (BUILD_LOG 2887): the warm-up piece of THIS turn, when there was one.
+        self.warmed_now = None
 
     @staticmethod
     def _fold(held: dict, seconds: float) -> None:
@@ -63,14 +65,23 @@ class Pace:
         """Intention: one piece of work's seconds - into the warm-up mean when it paid for getting ready, else
         into the pace and into this turn's own measurements."""
         self._fold(self.warm if warming else self.mean, seconds)
-        if not warming:
+        if warming:
+            self.warmed_now = float(seconds)
+        else:
             self.this_turn.append(float(seconds))
 
     def pace(self) -> float:
         """Intention: the seconds one more piece is expected to take - this turn's own pieces when there are any,
-        else the kept mean over every turn, else what getting ready cost (nothing else is known yet)."""
+        else this turn's warm-up piece, else the kept mean over every turn, else what getting ready cost."""
         if self.this_turn:
             return sum(self.this_turn) / len(self.this_turn)
+        # Intention (BUILD_LOG 2887): THIS TURN'S OWN WARM-UP PIECE BEFORE ANY OLD MEAN. A piece that paid for getting
+        # ready costs at least what one more will, and it is today's cost. Measured 2026-12-11: every sound turn
+        # taught only its warm-up clip, so the plain mean was never measured (n 0) and the pace fell back to the
+        # warm-up mean over all turns, 926 s - made when a look took 15 minutes - while today's look took 24 s; the
+        # turn never had "time for one more", and could never learn that it had.
+        if self.warmed_now is not None:
+            return self.warmed_now
         if int(self.mean["n"]) > 0:
             return float(self.mean["mean"])
         return float(self.warm["mean"])

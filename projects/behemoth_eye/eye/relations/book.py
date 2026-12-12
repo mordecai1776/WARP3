@@ -123,6 +123,56 @@ class RelationBook:
         self.gaps["mean"] += (gap - self.gaps["mean"]) / self.gaps["sets"]
         return gap
 
+    def saw_many(self, sets: list, weight: float = 1.0, own: bool = False) -> list:
+        """Many sets of looks at once - one cascade's cycles - each counted as `saw` counts it; (gap, looks) for
+        each run of sets that had the same names.
+
+        Intention (BUILD_LOG 2880): ONE WRITE FOR A RUN OF SETS, NOT ONE A SET. Every cycle's set names every pair
+        the Eye has (about 7,000 now), and each `saw` read and wrote sums as wide as the names squared - four tables
+        of 49 million numbers - once a cycle. Measured 2026-12-11: a 3-D lesson's one look spent 10 of its minutes
+        there, one cycle at a time. Sets that follow each other with the same names are put in together, one look a
+        set: the sums are the same sums (a sum over looks is the sum of the sums of each look); each set still goes to
+        the held-back sums or the learned-from ones by its own number (every HOLD_EVERY-th held back); the gap is read
+        once for the run, as the gap of all its looks, and counted once for each set in it.
+        """
+        runs = []
+        for one in sets:
+            names = [str(n) for n in one]
+            if not names:
+                continue
+            rows = torch.stack([torch.as_tensor(one[n], dtype=torch.float32).reshape(-1).to(self.device)
+                                for n in one])
+            finite = torch.isfinite(rows).all(dim=1)
+            if not bool(finite.all()):
+                names = [n for n, ok in zip(names, finite.tolist()) if ok]
+                rows = rows[finite]
+                if not names:
+                    continue
+            if runs and runs[-1][0] == names:
+                runs[-1][1].append(rows)
+            else:
+                runs.append((names, [rows]))
+        said = []
+        for names, parts in runs:
+            together = torch.cat(parts, dim=1)
+            gap = self.gap_of(names, together)
+            to_train, to_held = [], []
+            for rows in parts:
+                self.sets += 1
+                (to_held if self.sets % HOLD_EVERY == 0 else to_train).append(rows)
+                self.gaps["sets"] += 1
+                self.gaps["mean"] += (gap - self.gaps["mean"]) / self.gaps["sets"]
+            if to_train:
+                self.train.add(names, torch.cat(to_train, dim=1), weight)
+            if to_held:
+                self.held.add(names, torch.cat(to_held, dim=1), weight)
+            if own:
+                self.own.add(names, together, weight)
+            said.append((gap, int(together.numel())))
+        self._table = None
+        self._read = None
+        return said
+
     def saw_order(self, first: dict, weight: float = 1.0, strength: dict = None) -> None:
         """Intention: the cycle each name first fired at in one cascade, and how strongly — the load order."""
         self.order.saw({str(k): v for k, v in first.items()}, weight,
@@ -167,6 +217,7 @@ class RelationBook:
         """Intention (BUILD_LOG 2296): the bytes of what this book has worked out from its sums and can work out
         again - the table of relations and the two readings."""
         def size(thing, depth: int = 0) -> int:
+            """Intention: the tensor bytes in one thing, looking at most four levels into dicts, lists and objects."""
             if torch.is_tensor(thing):
                 return thing.element_size() * thing.nelement()
             if depth > 3:

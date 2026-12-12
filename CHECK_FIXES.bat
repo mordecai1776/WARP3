@@ -821,6 +821,7 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/house/tests/test_an_adapter_keeps_the_bases_offload_folder.py ^
   projects/behemoth_eye/eye/tests/test_a_token_that_already_has_a_pair_is_taught_not_made_again.py ^
   projects/behemoth_eye/eye/tests/test_two_pairs_claiming_one_token.py ^
+  projects/behemoth_eye/eye/held_small/tests/test_tag_hashes_the_buffer_without_a_tensor_sized_copy.py ^
   projects/behemoth_eye/eye/held_small/tests/test_a_pair_held_small_reads_back_the_same.py ^
   projects/behemoth_eye/eye/tests/test_pairs_are_read_from_the_tensor_book.py ^
   warp2/house/held_small/tests/test_a_house_model_is_kept_small_and_loaded_from_there.py ^
@@ -1004,6 +1005,7 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/store/tests/test_a_verdict_is_written_under_one_hold_of_the_lane.py ^
   warp2/capability/tests/test_a_trials_pictures_go_to_the_eye_as_web_tags.py ^
   warp2/work/tests/test_an_open_names_its_runner_and_its_gate.py ^
+  warp2/work/tests/test_the_open_records_the_writer_it_started_with.py ^
   warp2/make/tests/test_the_agents_ask_models_in_plain_json.py ^
   warp2/tags/tests/test_a_fact_is_hydrated_for_a_model.py ^
   warp2/train/tests/test_train.py ^
@@ -1041,6 +1043,11 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/work/side/tests/test_volumes_are_taught_as_change_forms.py ^
   projects/single_point_of_truth/tests/test_expressible.py ^
   warp2/record/tests/test_the_dead_man_waits_as_long_as_the_machine_makes_it.py ^
+  projects/behemoth_eye/eye/tests/test_spilled_sums_are_read_and_added_in_place.py ^
+  warp2/work/side/tests/test_the_pace_follows_this_turns_warm_up.py ^
+  projects/behemoth_eye/eye/tests/test_a_cascades_sets_are_written_in_one_go.py ^
+  warp2/work/side/tests/test_a_lesson_turn_learns_as_long_as_it_pays_to_open_and_save.py ^
+  warp2/work/side/tests/test_a_held_clip_is_read_to_measure_only.py ^
   projects/behemoth_eye/eye/tests/test_a_retired_adapter_leaves_a_line.py ^
   projects/behemoth_eye/eye/tests/test_the_two_reads_tests_carry_the_header.py ^
   warp2/pieces_book/tests/test_box_rules_hold_only_rules_that_pay.py ^
@@ -1071,6 +1078,13 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   projects/behemoth_eye/eye/ladder/tests/test_a_big_picture_is_halved_without_full_copies.py ^
   warp2/room/tests/test_a_torn_footprint_record_stops_and_is_kept.py ^
   design/tests/test_andrews_words_2026_12_10_disk_limit.py ^
+  warp2/capability/tests/test_a_try_runs_in_a_child_and_ends_in_the_runner.py ^
+  warp2/capability/tests/test_a_trials_pictures_go_to_the_eye_as_changes.py ^
+  warp2/tests/test_no_error_is_dropped_without_a_word.py ^
+  warp2/work/side/tests/test_a_depth_turn_files_each_phase_as_it_goes.py ^
+  warp2/record/tests/test_a_child_step_says_the_runner_peak_around_it.py ^
+  warp2/record/tests/test_a_child_step_is_judged_only_alone.py ^
+  warp2/record/tests/test_a_child_step_says_which_build_it_ran.py ^
   design/tests/test_no_new_faults.py
 
 

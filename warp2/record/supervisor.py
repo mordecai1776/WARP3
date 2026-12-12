@@ -39,6 +39,14 @@
 #    and when the room is short the runner gives memory back after it.
 #    (BUILD_LOG 2859) A child step also says the runner's own private bytes
 #    before and after it ("runner_before_mb", "runner_after_mb" on "memory").
+#    (BUILD_LOG 2885) and the runner's lifetime peak read right before the child starts and after it ends, with
+#    the read times ("runner_peak_before_mb", "runner_peak_after_mb", "runner_peak_rose_mb").
+#    (BUILD_LOG 2886) and how many OTHER steps ran in the runner while the child ran ("steps_beside"): the rise is
+#    judged only when that is nought ("runner_peak_judged": "alone"), else it is kept and set aside with the reason.
+#    (BUILD_LOG 2888, Codex 875, Muse 3586/3588) A child step says WHICH BUILD it ran ("loaded"): the child hashes
+#    the code of its step and of every function of ours it calls into (warp2/record/loaded_code.py), and the runner
+#    adds the hash of its own receipt writer as loaded ("writer"). A rise in the runner's peak on a child with no
+#    step beside it is set aside ("rose with no step beside it, cause unnamed"), not passed.
 #  User intention (Andrew, 2026-08-27):
 #    The law stands — nothing runs outside the one guarded pathway, everything
 #    is checked, guarded and recorded. What changes is only WHERE the body runs.
@@ -71,6 +79,7 @@ from warp2.record.child_card import ChildCard, control_from_dump
 from warp2.settings import fraction, number
 from warp2.util import ensure_dir, now_iso
 from warp2.record.swallowed import joined, noted, since, snapshot
+from warp2.record.loaded_code import loaded_receipt, module_digest
 
 # How much more expensive than starting a child a body must be before isolating
 # it is worth it. Below this, spawning costs more than the body — so cheap work
@@ -94,6 +103,41 @@ _CHILD_MEMORY: dict[str, int] = {}
 # Intention: the longest a child has taken to say its first word, per start
 # method — learned from real runs, so the start-up grace fits this machine.
 _FIRST_BEAT: dict[str, float] = {}
+
+
+# Intention (BUILD_LOG 2886, Muse 3582): every step that enters Supervisor.run in this process, on any thread, is
+# counted as it begins and while it is in flight, so a child step can say whether any other step ran in the runner
+# beside it - the only work that could have set the runner's lifetime peak while the child ran.
+_STEPS = {"begun": 0, "in_flight": {}}
+_STEPS_LOCK = threading.Lock()
+
+
+def _step_entered() -> None:
+    """Intention (BUILD_LOG 2886): one more step has begun and is in flight in this process, on this thread."""
+    me = threading.get_ident()
+    with _STEPS_LOCK:
+        _STEPS["begun"] += 1
+        _STEPS["in_flight"][me] = _STEPS["in_flight"].get(me, 0) + 1
+
+
+def _step_left() -> None:
+    """Intention (BUILD_LOG 2886): a step has ended; it is no longer in flight on this thread."""
+    me = threading.get_ident()
+    with _STEPS_LOCK:
+        left = _STEPS["in_flight"].get(me, 0) - 1
+        if left > 0:
+            _STEPS["in_flight"][me] = left
+        else:
+            _STEPS["in_flight"].pop(me, None)
+
+
+def steps_now() -> dict:
+    """Intention (BUILD_LOG 2886): how many steps have begun in this process, and how many are in flight now on
+    threads other than the caller's (a step that called this one on the same thread is waiting, not working)."""
+    me = threading.get_ident()
+    with _STEPS_LOCK:
+        others = sum(count for thread, count in _STEPS["in_flight"].items() if thread != me)
+        return {"begun": _STEPS["begun"], "others_in_flight": others}
 
 
 def _write_traceback(handle, exc) -> None:
@@ -240,11 +284,14 @@ def _child(queue, target, args, kwargs, dump_path: str, late_after: float,
         control = control_from_dump(dump_path)
         if control is not None:
             card = ChildCard(control).start()
+        # Intention (BUILD_LOG 2888, Codex 875, Muse 3588): which build this child runs - the code it imported,
+        # hashed here in the child, never read from the disk afterwards. It never raises.
+        loaded = loaded_receipt(target)
         value = target(*args, **(kwargs or {}))
         try:
-            queue.put(("ok", value, since(before)))
+            queue.put(("ok", value, since(before), loaded))
         except Exception as exc:  # a result that cannot cross the boundary
-            queue.put(("error", f"result could not be returned: {exc!r}", since(before)))
+            queue.put(("error", f"result could not be returned: {exc!r}", since(before), loaded))
     except BaseException as exc:
         # Intention (2026-10-16): A CHILD'S ERROR SAYS WHERE, like an inline
         # one (_where). The picture maker failed three times with only
@@ -382,6 +429,15 @@ class Supervisor:
         """
         if self.stop.raised():
             return self._outcome(verb, "halted", seconds=0.0, error="STOP is raised")
+        _step_entered()  # BUILD_LOG 2886: counted for the steps a child step can say ran beside it
+        try:
+            return self._run(verb, target, args, kwargs, isolate)
+        finally:
+            _step_left()
+
+    def _run(self, verb: str, target, args: tuple, kwargs: dict | None, isolate: bool | None) -> dict:
+        """Intention: the body of run() - the isolation decision, the card turn, and the body run inline or in a
+        child; split out (BUILD_LOG 2886) only so run() can count the step in flight around it."""
         if isolate is None:
             isolated = self.should_isolate(verb) and self.can_isolate(target, args, kwargs)
         else:
@@ -533,6 +589,8 @@ class Supervisor:
                       float(heartbeat.BEAT_SECONDS)),
             )
             note_target_stage(target, "parent_spawn")
+            peak_before = _runner_peak()  # BUILD_LOG 2885: the runner's highest commit, read right before the child starts
+            steps_before = steps_now()  # BUILD_LOG 2886: which other steps are in flight or begin while the child runs
             proc.start()
             _restore(was)
         except (AttributeError, TypeError, ValueError, OSError) as exc:
@@ -562,6 +620,8 @@ class Supervisor:
             fenced.close()
         got["memory"] = self._kept_peak(verb, peak, given, fenced.capped)
         got["memory"].update(runner_bytes(runner_before))
+        got["memory"].update(runner_peaks(peak_before))
+        got["memory"].update(judged_alone(got["memory"], steps_before))
         return got
 
     def _room(self):
@@ -662,6 +722,7 @@ class Supervisor:
             got = self._finish(verb, "error", started, error=error, notices=notices,
                                dump=dump, isolated=True)
         got["stepped_past"] = child_tally
+        got["loaded"] = loaded_block(result)
         return _named(proc, got)
 
     # -- ending a child ------------------------------------------------------
@@ -763,6 +824,25 @@ def _runner_now() -> int:
     return _own()
 
 
+def _runner_peak() -> tuple:
+    """Intention (BUILD_LOG 2885, Muse 3579): the runner's highest commit so far (Windows peak_pagefile, which never
+    falls) and the UTC time it was read; (None, time) where the system does not say it."""
+    from warp2.room.inline import _own_and_peak
+    return _own_and_peak()[1], time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+
+
+def runner_peaks(before: tuple, after: tuple | None = None) -> dict:
+    """Intention (BUILD_LOG 2885, Muse 3579): the runner's lifetime peak read right before its child starts and right
+    after it ends, with both read times, beside the child's own peak on the same line. The peak never falls, so a
+    higher after-read means the runner set a new high while the child ran (the bar: under 1 GB kept, Muse 3577).
+    An unread peak is said as None, never as a size."""
+    after = _runner_peak() if after is None else after
+    mb = [round(value / 2**20) if value else None for value in (before[0], after[0])]
+    rose = None if None in mb else mb[1] - mb[0]
+    return {"runner_peak_before_mb": mb[0], "runner_peak_before_at": before[1],
+            "runner_peak_after_mb": mb[1], "runner_peak_after_at": after[1], "runner_peak_rose_mb": rose}
+
+
 def runner_bytes(before: int, after: int | None = None) -> dict:
     """Intention (BUILD_LOG 2859, Codex 850): a step run in a child says the RUNNER's private bytes before and after
     it, beside "isolated", so one record shows whether moving a step to a child kept its growth out of the runner.
@@ -770,3 +850,39 @@ def runner_bytes(before: int, after: int | None = None) -> dict:
     after = _runner_now() if after is None else after
     return {"runner_before_mb": round(before / 2**20) if before else None,
             "runner_after_mb": round(after / 2**20) if after else None}
+
+
+def loaded_block(result) -> dict:
+    """Intention (BUILD_LOG 2888, Muse 3588): the child's "loaded" receipt, with the runner's own receipt writer
+    (this module and loaded_code.py) hashed as the runner has it loaded - so a changed writer cannot silently change
+    what "loaded" means. A child that sent none (it died before its step ran) says so."""
+    from warp2.record import loaded_code
+    got = result[3] if result and len(result) > 3 and isinstance(result[3], dict) else {"unread": "the child sent none"}
+    got = dict(got)
+    try:
+        got["writer"] = [module_digest(sys.modules[__name__]), module_digest(loaded_code)]
+    except Exception as exc:
+        got["writer"] = {"unread": repr(exc)}
+    return got
+
+
+def judged_alone(memory: dict, before: dict, after: dict | None = None) -> dict:
+    """Intention (BUILD_LOG 2886, Muse 3582): the rise in the runner's lifetime peak is judged against the bar only
+    when no other step ran in the runner while the child ran. "steps_beside" counts the steps in flight on other threads
+    when the child started plus every step begun until it ended (the child's own thread waits on it meanwhile). The raw
+    rise is always kept; a child with steps beside it is set aside with the reason, never passed or failed, and an
+    unread peak is said unread. Work outside a step (the beat threads) is not counted - that limit is the check."""
+    after = steps_now() if after is None else after
+    beside = int(before["others_in_flight"]) + max(0, int(after["begun"]) - int(before["begun"]))
+    if memory.get("runner_peak_rose_mb") is None:
+        judged = "unread: a runner peak could not be read"
+    elif beside:
+        judged = f"set aside: {beside} other step(s) ran in the runner while the child ran"
+    elif memory["runner_peak_rose_mb"] > 0:
+        # Intention (Muse 3586, BUILD_LOG 2888): the tripwire on the written limit - work outside a step (a beat
+        # thread, the result being taken back) could have set this; until its cause is named it is not passed.
+        judged = (f"set aside: rose {memory['runner_peak_rose_mb']} MB with no step beside it, cause unnamed "
+                  f"(child peak {memory.get('peak_mb')} MB)")
+    else:
+        judged = "alone"
+    return {"steps_beside": beside, "runner_peak_judged": judged}

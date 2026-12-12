@@ -258,6 +258,7 @@ class Pathway:
         # "child_pid" (2026-10-22): which child process ran it, so a cut-off
         # entry can be joined to the progress that child wrote under its mark.
         # "memory" (BUILD_LOG 1481): the room a child was given, what it was measured to need and its peak.
+        # "loaded" (BUILD_LOG 2888): which build a child step ran - the code it called, hashed in the child.
         # Intention (BUILD_LOG 2824; Muse 3400: "inside and named - not inside and buried"): setup the step did
         # before its body's clock (named on the line as "setup") is counted inside its seconds; the body's own time
         # is said beside it as "work_seconds". A line with no setup is unchanged.
@@ -266,7 +267,7 @@ class Pathway:
             work = float(entry["seconds"] or 0.0)
             entry["work_seconds"] = round(work, 3)
             entry["seconds"] = round(work + float(setup["seconds"]), 3)
-        for optional in ("receipt", "effect", "stepped_past", "child_pid", "memory"):
+        for optional in ("receipt", "effect", "stepped_past", "child_pid", "memory", "loaded"):
             if result.get(optional):
                 entry[optional] = result[optional]
         if result.get("value") is not None:

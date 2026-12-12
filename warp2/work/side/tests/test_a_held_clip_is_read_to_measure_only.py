@@ -51,8 +51,9 @@ class _Warp:
         self.ended_saved, self.saves, self.lesson_ended_saved = ended_saved, [], False
         self.eye = type("Eye", (), {"heads": type("Heads", (), {"readers": {"sound": _Reader()}})()})()
 
-    def save(self, force=False):
-        self.saves.append(force)
+    def save(self, force=False, checkpoint=False):
+        """Intention: a save counted as how it was asked for - a checkpoint, or a full write."""
+        self.saves.append("checkpoint" if checkpoint else force)
         return []
 
 
@@ -62,13 +63,19 @@ class _Book:
     def __init__(self, ended_saved: bool) -> None:
         self.warp, self.measures = _Warp(ended_saved), []
 
-    def learn(self, task, inputs, labels, classes, kind, everything=True):
+    def look(self, task, inputs, label, classes=()):
+        """Intention: a lesson looked at (BUILD_LOG 2697: lessons are looks); it sets how it ended."""
         self.warp.lesson_ended_saved = self.warp.ended_saved
-        return {}
+        return {"looked": 1, "of": 1, "new_concepts": 0, "made": []}
 
-    def read(self, task, inputs, measure=False):
-        self.measures.append(measure)
-        return [{"dog": 0.6, "rain": 0.4}]
+    def answer(self, task, inputs, classes):
+        """Intention: a held clip answered by quiet looks - a measure, nothing taught (kept as such)."""
+        self.measures.append(True)
+        return {"dog": 0.6, "rain": 0.4}
+
+    def grow(self):
+        """Intention: no growth round in the stand-in."""
+        return []
 
 
 def _turn(tmp_path, ended_saved: bool):
@@ -92,4 +99,5 @@ def test_the_eye_is_not_written_again_when_the_last_lesson_ended_on_a_save(tmp_p
 
 def test_the_eye_is_written_when_the_last_lesson_left_work_unsaved(tmp_path):
     book, said = _turn(tmp_path, ended_saved=False)
-    assert book.warp.saves == [True] and said["saved"] == "now"
+    # Intention (BUILD_LOG 2880): a lesson turn writes a checkpoint; the derived views wait for the next full save.
+    assert book.warp.saves == ["checkpoint"] and said["saved"].startswith("checkpoint")

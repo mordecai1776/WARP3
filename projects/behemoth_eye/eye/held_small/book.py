@@ -115,7 +115,12 @@ CURRENT = "CREATE TABLE IF NOT EXISTS current (byte TEXT PRIMARY KEY, page TEXT 
 def tag_of(values: np.ndarray) -> bytes:
     """Intention: the tag of a tensor - its kind, shape and values, and nothing else."""
     head = f"{values.dtype.str}|{','.join(map(str, values.shape))}|".encode()
-    return hashlib.blake2b(head + np.ascontiguousarray(values).tobytes(), digest_size=16).digest()
+    # Intention: hash the same header and C-order bytes without two tensor-sized
+    # bytes copies (train_pairs 25946 failed in tobytes under commit pressure).
+    digest = hashlib.blake2b(head, digest_size=16)
+    if values.size:
+        digest.update(memoryview(np.ascontiguousarray(values)).cast("B"))
+    return digest.digest()
 
 
 class TensorBook:

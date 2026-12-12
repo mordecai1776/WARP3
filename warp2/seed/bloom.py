@@ -108,7 +108,7 @@ def _total_ram_mb() -> int:
             stat.dwLength = ctypes.sizeof(_MemStatusEx)
             if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(stat)):
                 return int(stat.ullTotalPhys // (1024 * 1024))
-        except Exception:
+        except Exception:   # fault: ok the Windows reading failed; the next way of reading total RAM is tried below
             pass
     try:
         pages = os.sysconf("SC_PHYS_PAGES")
@@ -132,7 +132,7 @@ def _gpu_info() -> dict:
                 "name": str(getattr(props, "name", "cuda:0")),
                 "vram_mb": int(getattr(props, "total_memory", 0) // (1024 * 1024)),
             }
-    except Exception:
+    except Exception:   # fault: ok torch cannot say; the card is reported as no GPU, which is what the warp then uses
         pass
     return {"available": False, "name": "none", "vram_mb": 0}
 
