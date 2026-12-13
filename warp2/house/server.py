@@ -40,6 +40,9 @@
 #    stopped there - the house is never held by an asker who has gone.
 #    BUILD_LOG 2445: it says in house.log when it starts (pid, port, code
 #    mark) and why it ends (ALL_STOP, new code, spoilt card) - Lifecycle.
+#    BUILD_LOG 2904: the start line also names who asked it up - the parent
+#    process's pid, name and start time (UTC), read once at start; a part
+#    that cannot be read is "none", never guessed (Muse 3656).
 #    BUILD_LOG 2180: that `cut` is kept on the request's residency line too.
 #    BUILD_LOG 2249: the asker's per-attempt id (header X-Warp-Request-Id) is
 #    kept unchanged on that line too.
@@ -85,13 +88,43 @@ class Lifecycle:
         """Intention: one line, stamped with the time and this process's id."""
         print(f"{time.strftime('%Y-%m-%d %H:%M:%S')} house {os.getpid()} {words}", flush=True)
 
-    def started(self, port: int) -> None:
-        """Intention: the start line - where it listens and which code it runs."""
-        self._say(f"starts: listening on 127.0.0.1:{port}, code of {self.when(self.mark)}")
+    def started(self, port: int, asker: dict | None = None) -> None:
+        """Intention: the start line - where it listens, which code it runs, and (BUILD_LOG 2904) who asked it up."""
+        words = f"starts: listening on 127.0.0.1:{port}, code of {self.when(self.mark)}"
+        if asker is not None:
+            words += f"; asked up by pid {asker['pid']} ({asker['name'] or 'none'}, started {asker['started'] or 'none'})"
+        self._say(words)
 
     def ending(self, why: str) -> None:
         """Intention: the end line - why the house ends."""
         self._say(f"ends: {why}")
+
+
+class Asker:
+    """Intention (BUILD_LOG 2904): who started this house, read once as it starts.
+
+    Muse 3656 (2026-12-12) asked whether house.log names the asking process by pid and start time, so the house's
+    own start record can be set beside an owed program's chain of parents and matched or not. It named only the
+    house's own pid. The house is started by whichever process first asks (client.py _spawn), so its parent at
+    start is that asker. A part that cannot be read is None; a parent that started after the house is a reused
+    pid, so its name and start time are None too."""
+
+    @staticmethod
+    def seen(pid: int | None = None) -> dict:
+        """Intention: {pid, name, started (UTC)} of this process's parent, read now; None where unreadable."""
+        said = {"pid": os.getppid() if pid is None else int(pid), "name": None, "started": None}
+        try:
+            import psutil
+            me = psutil.Process(os.getpid())
+            parent = psutil.Process(said["pid"])
+            began = float(parent.create_time())
+            if began > float(me.create_time()) + 1.0:
+                return said  # a reused pid: not the asker, so nothing more is filed
+            said["name"] = parent.name()
+            said["started"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(began))
+        except Exception:  # fault: ok - an asker that is gone or cannot be read is filed as None, never guessed
+            pass
+        return said
 
 
 def address_file(state) -> Path:
@@ -292,7 +325,7 @@ def serve(root, state, house=None, stop=None, board=None, fenced=None, residency
     board.register("house")
     write_kept(address_file(state), {"host": "127.0.0.1", "port": server.server_address[1], "pid": os.getpid()})
     said = Lifecycle(began)
-    said.started(server.server_address[1])
+    said.started(server.server_address[1], Asker.seen())
     try:
         while True:
             if stop.raised():

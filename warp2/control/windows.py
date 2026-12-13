@@ -126,6 +126,21 @@ class WindowsHands:
             return None
         return found if isinstance(found, dict) else None
 
+    def started(self, pid: int) -> float | None:
+        """Intention (BUILD_LOG 2906): when this process started (epoch seconds), read from Windows' own process table;
+        None when it is gone or Windows does not answer. Used by warp2/control/runner_born.py at launch."""
+        script = (f"Get-CimInstance Win32_Process -Filter 'ProcessId={int(pid)}' | "
+                  "Where-Object { $_.CreationDate } | "
+                  "Select-Object @{n='Started';e={[int64](([DateTimeOffset]$_.CreationDate).ToUnixTimeSeconds())}} | "
+                  "ConvertTo-Json -Compress")
+        done = subprocess.run(["powershell", "-NoProfile", "-Command", script],
+                              capture_output=True, text=True, timeout=30, creationflags=QUIET)
+        try:
+            found = json.loads(done.stdout or "null")
+            return float(found["Started"]) if isinstance(found, dict) and found.get("Started") is not None else None
+        except (ValueError, TypeError):  # fault: ok - an unreadable answer is "not read" (None), filed with its reason by runner_born.py
+            return None
+
     def by_command(self, fragments) -> list:
         """Pids of python processes whose command line holds one of `fragments`."""
         script = ("Get-CimInstance Win32_Process | Where-Object { $_.Name -match '^pyw?(thonw?)?(\\.exe)?$' } | "

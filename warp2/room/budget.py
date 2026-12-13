@@ -20,6 +20,9 @@
 #    (BUILD_LOG 2282) Each reading also says free_known (whether free could be
 #    read at all) and free_from (which was tighter: "RAM", "commit headroom",
 #    or "given" by a test), so a free of nought is never two things at once.
+#    (BUILD_LOG 2905) held_by names what held is made of - the house, the model
+#    servers, the rest of the warp - from the same walk; None when held was
+#    left out or a test gave a plain number.
 #  User intention (Andrew, 2026-11-09 17:45): "get it to be adaptive to what it
 #    has access to. That way when it is on a bigger or smaller machine it can
 #    still run." (BUILD_LOG 1481.)
@@ -44,10 +47,18 @@ class Budget:
         dearest part (every process looked at - measured 0.9 s on the PC), so it can be left out (as nought)."""
         free, free_known, free_from = _free_read(self._free())
         owed = max(0, int(self._owed()))
-        held = max(0, int(self._held())) if held else 0
+        held, held_by = _held_read(self._held()) if held else (0, None)
         new = max(0, free - owed)
         return {"free": free, "owed": owed, "held": held, "new": new, "may_hold": held + new,
-                "free_known": free_known, "free_from": free_from, "owed_to": self._owed_to()}
+                "free_known": free_known, "free_from": free_from, "owed_to": self._owed_to(), "held_by": held_by}
+
+
+def _held_read(found) -> tuple:
+    """Intention (BUILD_LOG 2905): (total working set, parts by name) out of a held reading - the machine's parts
+    or a test's plain number (no parts then)."""
+    if isinstance(found, dict):
+        return max(0, sum(int(part.get("working") or 0) for part in found.values())), found
+    return max(0, int(found)), None
 
 
 def _free_read(found) -> tuple:
@@ -88,7 +99,7 @@ def _owed_to_none() -> dict:
     return {"name": None, "most": None, "now": None}
 
 
-def _held_now() -> int:
-    """Intention: what the WARP's processes hold now."""
+def _held_now() -> dict:
+    """Intention: what the WARP's processes hold now, part by part (BUILD_LOG 2905)."""
     from warp2.room.held import WarpHeld
-    return WarpHeld().bytes()
+    return WarpHeld().parts()

@@ -802,6 +802,12 @@ def _refused_room(given: dict) -> dict:
         said["owed_to"] = {"name": to.get("name"),
                            "most_mb": round(to["most"] / 2**20) if type(to.get("most")) is int else None,
                            "now_mb": round(to["now"] / 2**20) if type(to.get("now")) is int else None}
+        # Intention (BUILD_LOG 2901; Muse 3645): who the program is, on the same line, when the look carried it -
+        # its pid, parent pid and name, and start time - so own-or-outside is checked by parent, not by a later hunt.
+        # Intention (BUILD_LOG 2902; Muse 3648): and the chain of its parents with start times, as the look saw it.
+        for key in ("pid", "parent_pid", "parent", "started", "chain"):
+            if key in to:
+                said["owed_to"][key] = to[key]
     return said
 
 

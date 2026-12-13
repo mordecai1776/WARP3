@@ -43,6 +43,7 @@ def _giver(budget: _Budget, frees: int):
     calls = []
 
     def give_back() -> None:
+        """Intention: stand-in give_back for the test - answers as the real part would."""
         calls.append(1)
         budget.new += frees
     return give_back, calls

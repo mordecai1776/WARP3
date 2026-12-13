@@ -18,6 +18,7 @@
 #    Measured in the bench (claude/zipf_layers_design_2026_11_25.md): Zipf adjusted by the medians prices tags within
 #    0.4 percent of their true information. On a trained weight's exponent lane that is most of the lane taken away.
 #    No zip coder anywhere (Andrew 2026-11-19 22:31).
+#    Decoded ranks are byte-alphabet indices (0..255), so their temporary uses uint8 in both readers.
 #  User intention (Andrew, 2026-11-25 00:19: "Zipf's law is the universal average. We need to figure out the median
 #    of where the actual data that we're working with sits within Zipf's law. Then we need to adjust that."; 08:24:
 #    "We need to make space"; 17:57: "Yes" - the house models next).
@@ -160,7 +161,7 @@ def _write_py(ranks, codes, lengths) -> bytes:
 def _read_py(data, count, first, many, start, by_code) -> np.ndarray:
     """Intention: the ranks read back bit by bit (plain Python, for when numba is not here)."""
     bits = np.unpackbits(data)
-    out = np.empty(count, dtype=np.int64)
+    out = np.empty(count, dtype=np.uint8)
     at = 0
     for k in range(count):
         code, L = 0, 0
@@ -227,6 +228,6 @@ try:
 
     def _read(data, count, first, many, start, by_code) -> np.ndarray:
         """Intention: the ranks read back (compiled)."""
-        return _compiled("read", data, count, first, many, start, by_code, np.empty(count, dtype=np.int64))
+        return _compiled("read", data, count, first, many, start, by_code, np.empty(count, dtype=np.uint8))
 except ImportError:  # fault: ok - without numba the same bits are written and read by numpy and plain Python
     _write, _read = _write_py, _read_py

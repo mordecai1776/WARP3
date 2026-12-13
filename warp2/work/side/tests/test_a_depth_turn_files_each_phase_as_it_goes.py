@@ -11,6 +11,7 @@
 #    frame's lesson, each save - with the node count, every relation table's shape and bytes, the frame's bytes,
 #    the process memory, and what it cannot carry. A spilled table's size is read without bringing it back.
 #  Asked by Codex 873 (carried by Muse 3576), not Andrew's word. BUILD_LOG 2883.
+#  User intention (Andrew, 2026-12-03 16:03): "anything we can do to make thing better".
 # ============================================================================
 from __future__ import annotations
 

@@ -10,6 +10,7 @@
 #    short; a holder that is gone is not counted or kept alive; one look (`moment`) lets go nothing while the
 #    machine has room and the shortfall when it has not; giving memory back lets go of everything held first; an
 #    Eye's relation book tells of the tables it works out, they are let go, and asked again they are the same.
+#    BUILD_LOG 2880: adding to spilled sums stays on disk; only an explicit whole-table read restores them.
 #  User intention (Andrew, 2026-11-26 21:36): "The memory should be able to be adaptive moment to moment".
 # ============================================================================
 from __future__ import annotations
@@ -119,10 +120,12 @@ def test_relation_sums_nobody_is_using_leave_memory_and_come_back_exactly():
     twin.pairwise = SpilledTables({k: v.clone() for k, v in before.items()})
     twin.single = {k: v.clone() for k, v in gram.single.items()}
     twin.names, twin.index = list(gram.names), dict(gram.index)
-    gram.add(["a", "b", "c"], more)                              # touching brings them back, then adds
+    gram.add(["a", "b", "c"], more)                              # BUILD_LOG 2880: adds into the spilled files
     twin.add(["a", "b", "c"], more)
-    assert not gram.pairwise.spilled() and not folder.exists()
+    # Intention: adding must keep the tables spilled; explicitly reading a whole table brings them back.
+    assert gram.pairwise.spilled() and folder.exists()
     assert all(torch.equal(gram.pairwise[k], twin.pairwise[k]) for k in before)
+    assert not gram.pairwise.spilled() and not folder.exists()
     block = gram.block(["a", "c"])
     assert isinstance(block.pairwise, SpilledTables) and block.pairwise["ii"].shape == (2, 2)
 

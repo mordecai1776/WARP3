@@ -5,6 +5,7 @@
 #  Used by   : the launcher (piece 8); the tests, which run real passes;
 #              warp2/work/side/turns.py (take_what_was_asked, between the steps of a training round).
 #  Uses      : warp2/record/pathway.py (every step goes through the one door),
+#              warp2/control/terminal_packet.py (the runner files its own do_work end packet),
 #              warp2/store/dashboard.py (the board a work item's model is placed on),
 #              warp2/train/outputs.py (a write's verdict grades the answers
 #              that made it, through the fleet's `outputs`),
@@ -45,6 +46,7 @@ from __future__ import annotations
 import ast
 import re
 import sys
+import time
 from pathlib import Path
 
 from warp2.gate.contracts import contract_for, obligations
@@ -93,6 +95,11 @@ from warp2.work.hands import Hands
 from warp2.util import canonical, sha256_hex
 from warp2.work.queue import WorkQueue
 from warp2.record.swallowed import noted
+
+# Intention (BUILD_LOG 2910; Muse 3683, Codex 902): when this module - and so the do_work end-packet hook in it -
+# was imported in THIS process. The packet's coverage line starts its interval only where this shows the hook
+# was in place; without it coverage is filed as unknown.
+HOOK_LOADED_AT = time.time()
 
 # How many passes may go by with nothing closed and nothing raised before the
 # loop stops. This is no-progress detection: a loop that is running and
@@ -953,6 +960,15 @@ class Loop:
         finally:
             if lease is not None:
                 self.leases.release("model_work", self.pathway.run_id)
+        # Intention (BUILD_LOG 2907; Codex 897, Muse 3663/3667): the runner files its own end packet - pid, start,
+        # same-process census, sample pointers, each its own line, synced - before any reload can seal this
+        # process, and asks the watcher for its outside check. No wait on a reload, no veto; never raises.
+        try:
+            from warp2.control.terminal_packet import RunnerReport
+            RunnerReport(self.state, journal=getattr(getattr(self.pathway, "journal", None), "path", None)).file(
+                done.get("seq"), "do_work", str(done.get("outcome") or ""))
+        except Exception as exc:
+            noted("warp2/work/loop.py:do_work end packet", exc)
         # Intention (BUILD_LOG 1119): the job the make cycle is part way through is the one carried on next pass;
         # a job that handed its file over, or any other doer, carries nothing on.
         if make is not None and doer is make:

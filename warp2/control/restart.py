@@ -5,7 +5,8 @@
 #  Used by   : warp2/control/watcher.py (one restart per request).
 #  Uses      : warp2/control/files.py (paths, beats); warp2/control/windows.py
 #              (the hands — or a stand-in in tests); warp2/record/stop.py
-#              (is ALL_STOP raised); stdlib time.
+#              (is ALL_STOP raised); warp2/control/runner_born.py (the new
+#              runner's start time, read by the supervisor at launch); stdlib time.
 #  Description:
 #    An explicit restart, in the order that loses nothing; automatic recovery
 #    is narrower and never closes, opens, or foregrounds a user window:
@@ -54,7 +55,14 @@ from pathlib import Path
 
 from warp2.util import atomic_write_bytes
 
+# Intention (BUILD_LOG 2903): the text this restart writes into reload.flag in step 3, so a leftover flag can be
+# told apart from one the runner itself was asked to act on.
+OWN_FLAG_TEXT = b"full restart by control watcher\n"
+# Intention (BUILD_LOG 2903): how much of a leftover flag's text is filed - enough for any reason written there.
+FLAG_TEXT_KEPT = 200
+
 from warp2.control.files import ControlFiles, beat_pid
+from warp2.control.runner_born import RunnerBorn
 from warp2.control.windows import LANE_COMMANDS, LANE_ROLES, RUNNER_ROLES, WINDOW_COMMANDS
 
 # Intention: the defaults a request may change. The runner gets a short
@@ -104,6 +112,7 @@ class Restart:
         self.clock = clock
         self.sleep = sleep
         self.began = clock()
+        self.wrote_flag = False  # Intention (BUILD_LOG 2903): set once step 3 writes this restart's own reload.flag
         self.steps = []
 
     def _note(self, step: str, **said) -> None:
@@ -169,13 +178,32 @@ class Restart:
         else:
             self._end_politely([p for p in registered_lanes if self.hands.alive(p)], GRACE_WINDOW, "lane")
             self._end_politely(windows, GRACE_WINDOW, "window")
-        if self.files.reload_flag.exists():
-            self.files.reload_flag.unlink()
-            self._note("leftover_reload_flag_removed")
+        self._remove_leftover_flag()
         if self._stopped():
             self._note("not_started", why="ALL_STOP was raised during the restart")
             return self._answer("stopped_only", why)
         return self._start(why, headless=background)
+
+    def _remove_leftover_flag(self) -> None:
+        """Intention (BUILD_LOG 2903, Codex 894 via Muse 3651): KEEP THE FLAG'S PROOF BEFORE IT IS TAKEN AWAY.
+
+        On 2026-12-12 17:08Z the restart filed only "leftover_reload_flag_removed"; whether that flag was this
+        restart's own step-3 ask or a self-reload the runner never acted on could be read only from the source.
+        Now its text, when it was written (UTC) and whether this restart wrote it are filed before it is removed.
+        """
+        flag = self.files.reload_flag
+        if not flag.exists():
+            return
+        try:
+            text = flag.read_bytes()
+            written = flag.stat().st_mtime
+        except OSError:  # fault: ok - a flag that cannot be read is still removed; the note says it was unread
+            text, written = None, None
+        flag.unlink(missing_ok=True)
+        when = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(written)) if written is not None else None
+        said = text.decode("utf-8", errors="replace").strip()[:FLAG_TEXT_KEPT] if text is not None else None
+        self._note("leftover_reload_flag_removed", said=said, written_utc=when,
+                   ours=bool(self.wrote_flag and text == OWN_FLAG_TEXT))
 
     def _lanes_by_command(self) -> list:
         """Intention (BUILD_LOG 940): web lanes seen in the process list by their command; none where the hands
@@ -200,7 +228,8 @@ class Restart:
             self._note("no_runner")
             return
         self.files.reload_flag.parent.mkdir(parents=True, exist_ok=True)
-        atomic_write_bytes(self.files.reload_flag, b"full restart by control watcher\n")
+        atomic_write_bytes(self.files.reload_flag, OWN_FLAG_TEXT)
+        self.wrote_flag = True
         # Intention (muse-2193): the open step is always read, so a forced cut is filed whatever the restart; only a
         # planned restart waits, and only for the main lane's step - a side-lane pass (assemble_webs, usual ~4 h)
         # files its own receipt per pass and runs again, so waiting for it would turn "restart" into "some time tonight".
@@ -300,6 +329,10 @@ class Restart:
         if new_run and not new_web:
             new_web = self._wait_lane(old_web)
         self._note("beats", runner=new_run, lane=new_web)
+        # Intention (BUILD_LOG 2906, Muse 3664): the supervisor reads the new runner's start time itself, once, at
+        # launch, so a start time someone else files (the house's start line) has a second, separate reader.
+        if new_run:
+            self._note("runner_born", **RunnerBorn(self.hands).read(new_run))
         return self._answer("restarted" if new_run else "launched_no_beat_yet", why)
 
     def _wait_lane(self, old_web) -> int | None:

@@ -26,10 +26,12 @@ class _Look:
     """Intention: a machine with one outside program, 1 GB now."""
 
     def largest(self):
+        """Intention: stand-in largest for the test - answers as the real part would."""
         return 1024 * MB, "Game.exe"
 
     @staticmethod
     def free():
+        """Intention: stand-in free for the test - answers as the real part would."""
         return 2000 * MB, 16000 * MB
 
 
@@ -37,6 +39,7 @@ class _Stop:
     """Intention: a stop never raised."""
 
     def raised(self):
+        """Intention: stand-in raised for the test - answers as the real part would."""
         return False
 
 
@@ -56,7 +59,7 @@ def test_the_room_says_whom_it_is_owed_to_and_its_parts():
     owed = room.needed()
     to = room.owed_to()
     assert owed == 6144 * MB
-    assert to == {"name": "Game.exe", "most": 7168 * MB, "now": 1024 * MB}
+    assert {k: to[k] for k in ("name", "most", "now")} == {"name": "Game.exe", "most": 7168 * MB, "now": 1024 * MB}
     assert to["most"] - to["now"] == owed
 
 
@@ -71,13 +74,15 @@ def test_the_wait_and_the_refused_line_carry_whom_it_is_owed_to(tmp_path):
     assert got["room"] == 0 and got["reading"]["owed_to"]["name"] == "Game.exe"
 
     def _grow():
+        """Intention: stand-in _grow for the test - answers as the real part would."""
         raise AssertionError("ran without room")
 
     state = tmp_path / "state"
     sup = Supervisor(Deadlines(state / "deadlines.json"), _Stop(), state / "diagnostics", room=wait)
     out = sup.run("refuse_test", _grow, isolate=True)
     assert out["outcome"] == "refused"
-    assert out["memory"]["owed_to"] == {"name": "Game.exe", "most_mb": 7168, "now_mb": 1024}
+    said = out["memory"]["owed_to"]
+    assert {k: said[k] for k in ("name", "most_mb", "now_mb")} == {"name": "Game.exe", "most_mb": 7168, "now_mb": 1024}
 
 
 def test_a_given_owed_names_no_program():

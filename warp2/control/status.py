@@ -4,7 +4,7 @@
 #  Pathway   : WARP3/warp2/control/status.py
 #  Used by   : warp2/control/watcher.py (when state/control/status.request
 #              appears).
-#  Uses      : warp2/record/doing_now.py (read_now - each lane's step, 2026-11-21), warp2/control/files.py, warp2/control/regions.py (when asked
+#  Uses      : warp2/record/doing_now.py (read_now - each lane's step, 2026-11-21), warp2/control/files.py, warp2/control/terminal_packet.py (WatcherCheck, when the runner asks), warp2/control/regions.py (when asked
 #              for "regions"), warp2/control/memory_samples.py; stdlib json, subprocess, time.
 #  Description:
 #    How the machine is doing, from outside it: free and total memory, how
@@ -179,6 +179,12 @@ def answer_status(files) -> bool:
     # tied to the warp step in flight, so samples can be compared like for like.
     from warp2.control.memory_samples import MemorySamples
     MemorySamples(files.state).keep(found)
+    # Intention (BUILD_LOG 2907; Muse 3667): a request set off by the runner's own do_work end packet gets the
+    # watcher's outside read of that pid filed beside it, with its own read time and the gap (or the miss).
+    from warp2.control.terminal_packet import WatcherCheck
+    want = WatcherCheck.asked(text)
+    if want:
+        WatcherCheck(files.state).file(want, found)
     # Intention (2026-10-23, BUILD_LOG 488): a request that says "regions"
     # also gets one process's memory map (warp2/control/regions.py) — the
     # pid it names, or the biggest Python process — so where a big child's

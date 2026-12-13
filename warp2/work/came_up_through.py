@@ -19,6 +19,16 @@
 #    (the same hash every child line's "writer" carries) and the sha256 of
 #    their source bytes (the number a build log can carry; the loaded hash
 #    depends on the Python version, so only the runner can make it).
+#    BUILD_LOG 2908 (Muse 3674): the open also names the step code it runs -
+#    the sha256 of loop.py's and terminal_packet.py's source bytes as found
+#    at open - so the gate line and the loop.py hash sit in ONE record and a
+#    reader never joins them by hand.
+#    BUILD_LOG 2909 (Muse 3676/3680): that hash is the SOURCE ON DISK AT OPEN,
+#    read seconds after the process imported loop.py, not proof of the loaded
+#    bytes. So each file also says its last-change time and whether it changed
+#    after this process started ("changed_after_start"): False means the bytes
+#    hashed are the bytes the process found when it started; True or None means
+#    the hash may not be the loaded code, and the entry says so.
 #  User intention: Andrew's standing grant (2026-10-16) to fix what is found;
 #    the question is Codex 790 via Muse 3125 (a contact's suggestion, judged on
 #    its merits): "link this old runner's exit cause and the preflight gate's
@@ -38,6 +48,8 @@ _RESULT_MARKS = ("passed", "failed", "ALL TESTS PASSED", "TESTS FAILED")
 # Intention: slack, in seconds, for a gate written just before this process
 # was counted as started (the gate runs inside the same launched start).
 _SLACK = 5.0
+# Intention (Muse 3674): the step code named in the open beside the gate.
+_STEP_CODE = ("warp2.work.loop", "warp2.control.terminal_packet")
 
 
 class CameUpThrough:
@@ -91,9 +103,48 @@ class CameUpThrough:
                 source[name] = f"unread: {error}"
         return {"loaded": loaded, "source_sha256": source, "python": sys.version.split()[0]}
 
+    def code(self) -> dict:
+        """Intention (Muse 3674): the sha256 of the step code's source bytes as found at this open (loop.py, which
+        a reload brings in, and terminal_packet.py, the end packet it files), beside the gate in the same entry."""
+        import importlib.util
+        found = {}
+        for name in _STEP_CODE:
+            try:
+                spec = importlib.util.find_spec(name)
+                origin = getattr(spec, "origin", None)
+                found[name] = hashlib.sha256(Path(origin).read_bytes()).hexdigest() if origin else None
+            except (ImportError, OSError, ValueError) as error:
+                found[name] = f"unread: {type(error).__name__}: {error}"
+        return found
+
+    def code_age(self) -> dict:
+        """Intention (Muse 3676): for each step-code file, its last-change time and whether it changed after this
+        process started - False: the hashed bytes are the ones found at start; True/None: the hash may not be the
+        loaded code, said plainly."""
+        import importlib.util
+        started = self.started()
+        ages = {"is": "source bytes on disk at open, not the loaded bytes",
+                "process_started": None if started is None
+                else time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(started))}
+        for name in _STEP_CODE:
+            try:
+                origin = getattr(importlib.util.find_spec(name), "origin", None)
+                changed = Path(origin).stat().st_mtime if origin else None
+            except (ImportError, OSError, ValueError) as error:
+                ages[name] = {"changed": None, "changed_after_start": None, "said": f"unread: {error}"}
+                continue
+            after = None if (changed is None or started is None) else changed > started
+            ages[name] = {"changed": None if changed is None
+                          else time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(changed)),
+                          "changed_after_start": after,
+                          "said": "" if after is False else ("changed after this process started: the hash may not "
+                                                             "be the loaded code" if after else "start time unknown")}
+        return ages
+
     def read(self) -> dict:
         """Intention: the whole reading for the open_session entry."""
         try:
-            return {"pid": self.pid, "gate": self.gate(), "writer": self.writer()}
+            return {"pid": self.pid, "gate": self.gate(), "writer": self.writer(), "code_sha256": self.code(),
+                    "code_age": self.code_age()}
         except Exception as error:  # noqa: BLE001  # fault: ok an open is never stopped by this reading; what went wrong is said in the entry
             return {"pid": self.pid, "gate": None, "said": f"{type(error).__name__}: {error}"}

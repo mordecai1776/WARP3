@@ -7,8 +7,8 @@
 - train.weight_decay = 0.00043754062014018355 (the mine, 2026-12-07 20:13: nowhere worse on 34 seat-seeds (17 seats), better past the noise on 1)
 - train.epochs = 2 (the mine, 2026-12-10 21:11: nowhere worse on 74 seat-seeds (37 seats), better past the noise on 1)
 
-The panel: 37 seats - 3 made-up rungs and 34 of the Eye's pairs (1459 rows never shown in all; most on one seat 128).
-Readings against this best: the best itself on 86 of 74 seat-seeds; 1566 of candidates (32 candidates begun).
+The panel: 40 seats - 3 made-up rungs and 37 of the Eye's pairs (1534 rows never shown in all; most on one seat 128).
+Readings against this best: the best itself on 92 of 80 seat-seeds; 1729 of candidates (35 candidates begun).
 Smallest step reached: x2.
 The mine's check on itself - settings that cannot matter (18 begun, 18 finished): told from the best in 6, passed as better in 0. Any of either is the noise the measure lets through.
 
@@ -16,16 +16,16 @@ The mine's check on itself - settings that cannot matter (18 begun, 18 finished)
 
 | the change | better on | worse (inside the noise) on | read on |
 |---|---|---|---|
-| data.batch_size: 16 x 0.5 -> 8 | 0 | 0 | 74 |
-| data.batch_size: 16 x 2 -> 32 | 0 | 0 | 74 |
-| data.num_workers: 0 x 2 -> 1 | 0 | 0 | 74 |
-| data.val_split: 0.1 x 0.5 -> 0.05 | 0 | 0 | 74 |
-| data.val_split: 0.1 x 2 -> 0.2 | 0 | 0 | 74 |
-| data.image_size: 32 x 0.5 -> 16 | 0 | 0 | 74 |
-| data.image_size: 32 x 2 -> 64 | 0 | 1 | 74 |
-| data.augment_rotation_deg: 2.9480806174681398 x 0.5 -> 1.4740403087340699 | 0 | 1 | 74 |
-| data.augment_rotation_deg: 2.9480806174681398 x 2 -> 5.8961612349362795 | 0 | 1 | 74 |
-| data.augment_color_jitter: 0.01790125600395509 x 0.5 -> 0.008950628001977545 | 0 | 1 | 74 |
-| data.augment_color_jitter: 0.01790125600395509 x 2 -> 0.03580251200791018 | 0 | 1 | 74 |
-| data.augment_vflip: True -> False | 0 | 1 | 74 |
-| train.weight_decay: 0.00043754062014018355 x 2 -> 0.0008750812402803671 | 0 | 1 | 10 |
+| data.batch_size: 16 x 0.5 -> 8 | 0 | 0 | 80 |
+| data.batch_size: 16 x 2 -> 32 | 0 | 0 | 80 |
+| data.num_workers: 0 x 2 -> 1 | 0 | 0 | 80 |
+| data.val_split: 0.1 x 0.5 -> 0.05 | 0 | 0 | 80 |
+| data.val_split: 0.1 x 2 -> 0.2 | 0 | 0 | 80 |
+| data.image_size: 32 x 0.5 -> 16 | 0 | 0 | 80 |
+| data.image_size: 32 x 2 -> 64 | 0 | 1 | 80 |
+| data.augment_rotation_deg: 2.9480806174681398 x 0.5 -> 1.4740403087340699 | 0 | 1 | 80 |
+| data.augment_rotation_deg: 2.9480806174681398 x 2 -> 5.8961612349362795 | 0 | 1 | 80 |
+| data.augment_color_jitter: 0.01790125600395509 x 0.5 -> 0.008950628001977545 | 0 | 1 | 80 |
+| data.augment_color_jitter: 0.01790125600395509 x 2 -> 0.03580251200791018 | 0 | 1 | 80 |
+| data.augment_vflip: True -> False | 0 | 1 | 80 |
+| train.label_smoothing: 0.012594810374144984 x 2 -> 0.025189620748289968 | 0 | 1 | 19 |

@@ -105,10 +105,80 @@ class OutsideLook:
             if rss > 0 and name.lower() not in NOT_A_PROGRAM and proc.pid != os.getpid():
                 sized.append((rss, name, proc))
         sized.sort(key=lambda item: -item[0])
+        self.seen = {}
         for rss, name, proc in sized:
             if not self._ours(proc):
+                self.seen = self.who(proc)
                 return rss, name
         return 0, ""
+
+    @staticmethod
+    def who(proc) -> dict:
+        """{"pid", "parent_pid", "parent", "started"} of one process; a part that cannot be read is None (not shown).
+
+        Intention (BUILD_LOG 2901; Muse 3645, 2026-12-12: "have owed_to carry ... the process id, the parent process id
+        and parent name if seen, and the start time if seen. That makes the own-or-outside call checkable from the
+        line itself"): whether the warp started the program is told by its parent, not its name. Read only for the
+        one program found, so the look stays cheap (BUILD_LOG 1480). A parent gone or unreadable is filed as None,
+        never guessed.
+        """
+        said = {"pid": getattr(proc, "pid", None), "parent_pid": None, "parent": None, "started": None}
+        try:
+            said["parent_pid"] = int(proc.ppid())
+        except Exception:  # fault: ok - a parent id that cannot be read is filed as not shown
+            pass
+        try:
+            parent = proc.parent()
+            said["parent"] = str(parent.name()) if parent is not None else None
+        except Exception:  # fault: ok - a parent gone or hidden is filed as not shown
+            pass
+        try:
+            said["started"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(float(proc.create_time())))
+        except Exception:  # fault: ok - a start time that cannot be read is filed as not shown
+            pass
+        said["chain"] = OutsideLook.chain(getattr(proc, "pid", None))
+        return said
+
+    @staticmethod
+    def chain(pid, most: int = 8, parents=None, open_proc=None) -> list:
+        """[{"pid", "name", "started"}, ...] from the program up through its parents, as seen; stops at the top, at
+        `most` steps, or at the first step that cannot be read (that step filed with None, never jumped over).
+
+        Intention (BUILD_LOG 2902; Muse 3648, 2026-12-12: "Show the grandparent chain up to the runner pid too ...
+        File the whole chain as seen ... If a step cannot be read, file null there and stop"): a command line is
+        words another copy can carry; the chain of pids with start times ties the program to who started it. The
+        parent ids come from ONE snapshot of the machine (psutil's ppid_map) when it can be had, so the links are
+        read at one moment; names and start times are read per step after it. A parent that started AFTER its
+        child is a reused pid, not the parent: filed as None and the walk stops. `parents`/`open_proc` are given
+        by tests."""
+        import psutil
+        if parents is None:
+            try:
+                parents = dict(psutil._psplatform.ppid_map())
+            except Exception:  # fault: ok - without the one snapshot each parent id is read per step
+                parents = None
+        open_proc = open_proc or psutil.Process
+        steps, child_started = [], None
+        while pid and len(steps) < most:
+            step = {"pid": int(pid), "name": None, "started": None}
+            try:
+                proc = open_proc(pid)
+                started = float(proc.create_time())
+                name = str(proc.name())
+                up = parents.get(pid) if parents is not None else int(proc.ppid())
+            except Exception:  # fault: ok - a step that cannot be read is filed as not shown and the walk stops
+                steps.append(step)
+                break
+            if child_started is not None and started > child_started:
+                steps.append(step)  # a pid reused after the real parent died - not this program's parent
+                break
+            step["name"] = name
+            step["started"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(started))
+            steps.append(step)
+            if not up or int(up) == int(pid):
+                break
+            pid, child_started = int(up), started
+        return steps
 
     @staticmethod
     def free() -> tuple:
@@ -135,6 +205,7 @@ class BackgroundRoom:
         self.peaks: dict = {}
         self.most, self.by = self._read()
         self.now = (0, "")
+        self.now_who: dict = {}
 
     def _read(self) -> tuple:
         """Intention: the most seen and by which program, from the record beside the Eye; nothing kept is a fresh start."""
@@ -208,6 +279,7 @@ class BackgroundRoom:
                 size, name = 0, ""
             self.pace.ended(started)
             self.now = (size, name)
+            self.now_who = dict(getattr(self.look, "seen", None) or {})
             wrote = False
             if name and size > self.peaks.get(name.lower(), 0):
                 self.peaks[name.lower()] = size
@@ -225,13 +297,16 @@ class BackgroundRoom:
         Intention (BUILD_LOG 2900; Muse 3640, 2026-12-12: "File the owed breakdown once - what parts, how each part
         is sized - so the reserve itself can be graded, not just obeyed"): ten refusals on 2026-12-12 carried owed
         3102-6236 MB and nothing said whom it was kept for. The same rule as owed(), said by its parts.
+        Intention (BUILD_LOG 2901; Muse 3645): beside them, who the program is - its pid, its parent's pid and name,
+        and when it started, from the same look (None where not shown) - so own-or-outside is checked by parent.
         """
         size, name = self.now
+        who = {key: self.now_who.get(key) for key in ("pid", "parent_pid", "parent", "started", "chain")}
         if name and name == self.by:
-            return {"name": name, "most": int(self.most), "now": int(size)}
+            return {"name": name, "most": int(self.most), "now": int(size), **who}
         if name:
-            return {"name": name, "most": int(self.peaks.get(name.lower(), 0)), "now": int(size)}
-        return {"name": "", "most": 0, "now": 0}
+            return {"name": name, "most": int(self.peaks.get(name.lower(), 0)), "now": int(size), **who}
+        return {"name": "", "most": 0, "now": 0, **who}
 
     def line(self) -> tuple:
         """(in use plus the room kept, the machine's size) in bytes - over the size means give memory back.

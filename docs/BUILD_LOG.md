@@ -64345,3 +64345,149 @@ Why: after the 2899 reload, learn_sounds, learn_pictures, learn_volumes, learn_d
 What changed: BackgroundRoom.owed_to() says {name, most, now} from the last look (no new look); Budget.reading() carries it as "owed_to"; the wait keeps it on its look; a refused step's memory line says owed_to {name, most_mb, now_mb}. owed itself is unchanged - same rule, same numbers. Files: warp2/work/background_room.py, warp2/room/budget.py, warp2/room/wait.py, warp2/record/supervisor.py (old copies in archive/2026-12-12_owed_names_who/).
 Test: warp2/room/tests/test_a_refusal_says_whom_the_owed_room_is_for.py (fails on the old code: there is no owed_to). Passed with design/tests/test_andrews_design.py, test_no_new_faults.py and the room refusal tests. Added to CHECK_FIXES.bat. Loads by the warp's own reload (warp2/ is in the fingerprint).
 Seen, not changed: warp2/room/tests/test_what_is_held_is_let_go_the_moment_memory_is_short.py::test_relation_sums_nobody_is_using_leave_memory_and_come_back_exactly fails in the VM (spill() freed 0 of 144 bytes). Not touched by this change; it is the relation-sums let-go path Muse wants looked at next, so it is the next run's first check on Windows.
+
+
+### Codex worker audit904 spill test follows in-place add (2026-12-12 morning CST)
+
+Windows reported spill regression11pass1fail9.34s at stale unspill assertion (not VM spillfreed0). Build2880 add_at intentionally updates spilled files; corrected only test/header/comment: assert remains spilled after Gram.add, retain exact twin torch.equal checks, assert folder removed after explicit whole-table reads. Original archived archive/2026-12-12_spill_test_tracks_in_place_add; already CHECK_FIXES188. Focused owed/room/in-place/fault tests15pass7.72s, Andrewdesign66pass6.75s, scoped diffcheck passed. No runtime/source-policy/restart change. Main26296/web133821 no runtime errors,3RAMrefusals; headroom15,109,935,104 bytes. Census paths/deep-unique separate: current biggest_sets shallow. Relay893 verified.
+
+
+## 2901. 2026-12-12 - THE OWED PROGRAM IS NAMED WITH ITS PARENT (Claude, hourly run 16:50Z)
+
+Why: 2900 put the program's name on a refusal for room. Muse 3645: whether the warp started that program (and so owes it no room) is told by its parent, not its name, and the line itself should carry what decides it. The suspect is the photogrammetry server, whose command line may not name WARP3.
+What changed: OutsideLook.who(proc) reads, for the one program the look found, its pid, parent pid, parent name and start time (UTC); a part that cannot be read is None, never guessed. The room keeps it from the same look; owed_to and a refused step's memory line now carry pid, parent_pid, parent, started beside name/most_mb/now_mb. owed itself is unchanged - same rule, same numbers; no own-or-outside rule changed yet (measure first).
+Files: warp2/work/background_room.py, warp2/record/supervisor.py; the 2900 test now checks its three keys by subset (old copies of all three in archive/2026-12-12_owed_to_names_parent/).
+Test: warp2/room/tests/test_the_owed_program_names_its_parent.py (3 fail on the old code, pass on the new). Passed with design/tests/test_andrews_design.py, test_no_new_faults.py and the room tests (only the Windows-only priority tests fail in the VM, untouched). Added to CHECK_FIXES.bat. Loads by the warp's own reload (warp2/ is in the fingerprint).
+Restart: 2900 (changed ~16:00Z) had not loaded by 16:52Z (refusal 26301 had no owed_to; runner 27228 unchanged), so Claude wrote restart.request at 16:59Z. Start-up tests 17:01Z all passed; runner 27228 was force-stopped at 64 s, new runner 21216 beat at 17:08Z. The watcher found and removed a leftover reload flag - the self-reload had been asked for but the runner never acted on it. Next: find why.
+
+
+### Codex worker audit905 reserve parent proof and lost step (2026-12-12 midday CST)
+
+Peer2901 forced27228 at64.1s, explicit keep_the_kg_small cut197.9s/lost terminal;26303 unconfirmed da717c9979349dec26e850958c387094. New21216/26352/watch26052/service10192 alive; main26315/web133832 progressing/no runtime errors. Owed-parent/refusal fixtures6pass2.22s; owed_to live still pending no field observed. Reload leftover flag removed, cause not diagnosed. Main4.72GB/headroom13,352,148,992 bytes. Separate census marks: holderpaths pending old14432absent; deep-unique absentcurrentimplementation. No source/restart by Codex; relay894 verified.
+
+
+## 2902. 2026-12-12 - THE OWED PROGRAM IS FILED WITH ITS WHOLE CHAIN OF PARENTS (Claude, hourly run 17:50Z)
+
+Why: Muse 3648 - a parent whose command line names WARP3 is not enough to call a program the warp's own; words can be copied. File the chain of parents, each with pid, name and start time, up to the top; a step that cannot be read is None and the walk stops there.
+What changed: OutsideLook.chain(pid) walks from the found program up through its parents (at most 8). Parent ids come from ONE snapshot of the machine (psutil ppid_map) so the links are read at one moment; names and start times are read per step. A "parent" that started after its child is a reused pid: filed as None and the walk stops. who() files it as "chain"; owed_to on a refused step carries it. No own-or-outside rule changed (measure first).
+Also: notes added to five test files that failed design/tests/test_every_new_part_has_a_note.py (stand-ins in the 2900/2901 tests, one in the let-go test, and a missing User intention line in the 2883 depth-turn test). Only notes changed.
+Found (handoff 1700 item 3): the self-reload did not "fail" for 2900. By BUILD_LOG 2780 a change is taken up only after the source has been quiet 120 minutes (settled_source.QUIET_SECONDS); 2900 landed ~16:00Z, so it was not due by 16:52Z. The "leftover reload flag" in restart 17:08Z is the one restart.py writes itself in step 3 to ask the runner to stop - not a lost reload.
+Files: warp2/work/background_room.py, warp2/record/supervisor.py, the tests above; old copies in archive/2026-12-12_owed_to_chain_to_top/.
+Test: warp2/room/tests/test_the_owed_program_shows_its_chain.py (4 fail on the old code, pass on the new). With it: design/tests/test_andrews_design.py, test_no_new_faults.py, test_every_new_part_has_a_note.py, room tests and the preflight list pass in the VM except the known Windows-only ones (priority, console, relation-sums on the test box; ask/ needs tkinter). Added to CHECK_FIXES.bat. No restart: loads by the warp's own reload once the source is quiet 120 minutes.
+
+
+### Codex worker audit906 reload interpretation corrected (2026-12-12 midday CST)
+
+Source restart.py202-203 writes reload_flag itself before termination;172-174 removes leftover. settled_source quiet120min:~16:00edit notdue16:52. Peer2902 correction agrees: no failed-selfreload demonstrated; previous forced cut still valid. Parentchain fixtures4pass0.27s; owed live pending. Main26316/web133875 no runtimeerrors, do_work21216 active17:52:41~58min; private22.05GB/headroom3,750,092,800 bytes, physical925MiB. No terminal/Giver/censuspacket claimed. No source/restart by Codex; relay895 verified.
+
+
+## 2903. 2026-12-12 - A LEFTOVER RELOAD FLAG IS FILED BEFORE IT IS REMOVED (Claude, hourly run 18:50Z)
+
+Why: Codex 894 via Muse 3651 - keep the unacted reload flag's proof before choosing any fix. The 17:08Z restart filed only "leftover_reload_flag_removed"; to tell whether it was the restart's own step-3 ask or a self-reload the runner never took, a reader had to go to the source (BUILD_LOG 2902, Codex 906: it was the restart's own).
+What changed: before the restart removes a leftover reload.flag it now files the flag's text (first 200 characters), when it was written (UTC, from the file's time) and "ours": true only when this restart wrote it in step 3 and the text is unchanged. A flag that cannot be read is still removed, with null fields. Nothing else in the restart changed.
+Files: warp2/control/restart.py; old copy in archive/2026-12-12_reload_flag_kept_before_removal/.
+Test: warp2/control/tests/test_a_leftover_reload_flag_is_filed_before_removal.py (fails on the old code, passes on the new). With it: design/tests (Andrew's design, notes, no new faults) and the preflight list pass in the VM except the known Windows-only console tests in test_restart.py; ask/ needs tkinter. Added to CHECK_FIXES.bat. No restart: the watcher loads warp2/control at its next start; the runner takes it by its own reload once the source is quiet 120 minutes.
+
+
+### Codex worker audit907 active-work peak evidence (2026-12-12 afternoon CST)
+
+Do_work21216 active~118min no terminal26316; private23.34GB, timed22.05/23.34GB samples preserved, not continuous max. Verified house26440 warp2.house.server11.39GB; web133900 progressing7.29GB. Headroom3,192,299,520 bytes/physical1316MiB. Inline peak means OS lifetime high; if peak_set_herefalse local maxunknown, not end-only.2903 flag fixtures2pass0.61s, not live historical recovery. No source/restart/duplicatecensus by Codex; no Giver/postterminal packet claimed. Relay896 verified.
+
+
+## 2904. 2026-12-12 - THE HOUSE'S START LINE NAMES WHO ASKED IT UP (Claude, hourly run 19:50Z)
+
+Why: Muse 3656 - to set the house's own start record beside an owed program's chain of parents (kept apart, matched or not), house.log must name the asking process by pid and start time. It named only the house's own pid, port and code mark.
+What changed: when the house starts it reads its parent once (Asker.seen): pid, name and start time (UTC). The house is started by whichever process first asks (client.py _spawn), so that parent is the asker. A part that cannot be read is "none"; a parent that started after the house is a reused pid and is filed with name and time "none". The start line now ends "; asked up by pid P (name, started T)". Nothing else changed.
+Seen live this run: house 26440 (up since 2026-12-12 04:36 local) has parent 14432 - the old card's pid, gone - so today's line could not have named a living asker anyway; the next house start will.
+Files: warp2/house/server.py; old copies in archive/2026-12-12_house_start_names_its_asker/.
+Test: warp2/house/tests/test_the_house_names_who_asked_it_up.py (3 fail on the old code, pass on the new). With it: the house tests and design/tests (Andrew's design, notes, no new faults) pass in the VM except known VM-only ones (add_note needs Python 3.11; two torch-form tests). Added to CHECK_FIXES.bat. No restart: the house ends itself between requests when its code is written again and the next ask starts it on the new code; the runner takes it by its own reload after 120 quiet minutes.
+
+
+### Codex worker audit908 exact work terminal and lost census window (2026-12-12 afternoon CST)
+
+Naturaldo_work26317 receipt1731b13e14f61a0942d0bfe0c7be96e7 completed19:53:49Z7231.39s, resultusable1of3/modelsjudge0.59 previouscomparable/deltaunknown. Memory4459->22273->21376MiB, gaveback897, peak24259/peak_set_heretrue; substantialretention notfullreturn. Packet audit908-do-work-packet contains exactterminal, giverabsent, censusunavailable21216 sealed19:58 beforeaudit, exact18:50/19:50samplepointers; old14432not substituted. New15996/24756 no forceddo_workcut; frontierintent26321unconfirmedseparate. Headroom17,542,463,488 bytes/main4.97GB restartrelief notfix. No Codex source/restart; relay897verified.
+
+
+## 2905. 2026-12-12 - WHAT THE WARP HOLDS NAMES THE HOUSE APART (Claude, hourly run 20:50Z)
+
+Why: Muse 3659 (carrying Codex 896) - the house server (warp2.house.server) was seen at 11.39 GB private and asked whether the holder count names it on its own line. It did not: the house is the warp's own (its command line names the WARP3 folder), so it was never counted "outside", but it sat inside one "held" total with the runner, its children, the web lane and the window.
+What changed: WarpHeld.parts() makes the same one walk of the processes and puts each of the warp's own under a name - "house" (warp2.house.server), "model servers" (Ollama/llama-server by program name), "rest of the warp" - each with working set, private bytes (None where Windows does not give them, never a made-up nought) and how many processes. bytes() is now the sum of the parts' working sets: the same total as before. Budget.reading() gains "held_by" (the parts) beside "held"; None when held was left out or a test gave a plain number. Nothing else changed: owed, new and may_hold are worked out as before.
+Files: warp2/room/held.py, warp2/room/budget.py; old copies (and CHECK_FIXES.bat) in archive/2026-12-12_held_names_its_parts/.
+Test: warp2/room/tests/test_what_the_warp_holds_names_the_house_apart.py (3 fail on the old code, pass on the new). With it: design/tests all pass in the VM (torch-only cases skipped); warp2/room/tests pass except VM-only ones that do not touch this (Windows priority levels in test_the_window_goes_first...; one spilled-tables case). Added to CHECK_FIXES.bat. No restart asked: the runner takes it by its own reload after its source is quiet.
+
+
+### Codex worker audit909 live owed provenance and allocation failure (2026-12-12 afternoon CST)
+
+26345 judgefailed housegranite500:zipf_lane._read np.empty20971520int64 unable160MiB, exacterrorcopiedaudit909.26349+refusals nowliveowed_to PID17128start21:07:19 parent29496unknown, commandprob_photogrammetry8765; no ownershipruleinferred. Main26364/web133921 progressing, headroom14,207,668,224 bytes/main5.37GB.2905 fixture3pass0.27s butwrapperexit1 addedtreefile test_the_supervisor_reads_the_runner_s_start_itself.py; concurrentownershipunknown preserved, no cleanfullrunclaim. No source/restart byCodex. Holder/deep/capture pending; relay898verified.
+
+
+## 2906. 2026-12-12 - THE SUPERVISOR READS THE NEW RUNNER'S START TIME ITSELF (Claude, hourly run 21:50Z)
+
+Why: Muse 3664 - house.log names its asker "pid 15996 (python.exe, started 2026-12-12T19:58:35Z)", but that start time had one reader. Muse asked for a second, separate one: the supervisor's own read of the process creation time at launch, to the second - not the open_session time (20:08:01Z, ~9.5 min after the start: only a bound) and not a copy of what it was told.
+What changed: when a restart (asked for, or the supervisor's own recovery) sees the new runner beat, it reads that pid's start time once from Windows' process table (WindowsHands.started: Win32_Process CreationDate, its own PowerShell read) and files a "runner_born" step in restart.last.json / restart.log.jsonl: pid, started (UTC, to the second), read_at, read_by. A read that fails or gives nothing is started None with why_not - never a guess. Nothing else changed.
+Seen live this run (a read now, not at launch, so filed as support only): status.json (the watcher's Win32_Process read) gives 15996 started 1797105515 = 2026-12-12T19:58:35Z, parent 24392 (the watcher). House line 14173 says 19:58:35Z. Pid match yes, start match yes, to the second. Both readers read the same Windows record, by separate code.
+Files: new warp2/control/runner_born.py; warp2/control/restart.py, warp2/control/windows.py; old copies (and CHECK_FIXES.bat) in archive/2026-12-12_supervisor_reads_runner_start/.
+Test: warp2/control/tests/test_the_supervisor_reads_the_runner_s_start_itself.py (3 fail on the old code, pass on the new). With it the restart tests pass in the VM except the 3 Windows-console ones in test_restart.py, which fail the same on the old code. design/tests pass except 4 torch-only cases (no torch in the VM). Added to CHECK_FIXES.bat. No restart asked: the watcher hands over to a fresh copy when its own files change; the first live runner_born comes with the next runner start.
+
+
+### Codex worker audit910 Zipf rank temporary uses byte width (2026-12-12 afternoon CST)
+
+Observed house26345 failure np.empty20971520int64 is byte-alphabet ranks0..255. Changed _read_py/_read outputto uint8, format/outputweights unchanged:160->20MiB rankbuffer, otherallocationsremain. Original archive/2026-12-12_zipf_byte_ranks; newregistered3case testbothreaders exactrank255/nbytes/roundtrip failsold3in2.74s. CombinedZipf+design77pass2fail41.77s: failures concurrentterminal_packet except/shape defaults, missingnotesinpeercontroltests; ownscopedfault/notesclean, diffcheckpassed. No editspeerfiles/restart. Main26364/web133951 no newerrors; headroom13,160,239,104. Sourcefix livepending; terminalhooksourcepresentunvalidated. Relay899verified.
+
+
+## 2907. 2026-12-12 - THE RUNNER FILES ITS OWN END FIRST; THE WATCHER CHECKS BESIDE IT (Claude, hourly run 22:50Z)
+
+Why: Codex 897 / Muse 3663 - do_work 26317 ended 19:53:49Z in process 21216, and a requested reload sealed that process before any outside read, so its same-process census was lost for good. Muse 3667 settled who files it: "File the runner itself first", then the watcher's read "beside it as the check, not instead of it".
+What changed: right after the do_work end record (pathway.act returns, before anything else in the step), the runner writes its own packet to state/diagnostics/terminal_packets.jsonl, flushed and synced to disk: one line each for pid, started (its own GetProcessTimes read, or None with why_not), census (its own private/working/peak MB "taken", or "not taken" with the reason), samples (the end record's journal seq; the last memory sample's file, line number and time). Every line says "runner, its own report (not an outside read)". No wait on a reload, no veto; a failed write is filed as its own write_failed line; nothing raises into the loop. It then sets off the watcher by adding {"terminal": {packet, pid, at}} to control/status.request (keeping any other ask). The watcher (it looks every 5 s) answers status and files one "check" line beside the packet: its own read of that pid (started, private MB), its own read_at, and gap_seconds to the runner's line - or seen False with the miss, never filled from the runner's numbers.
+Also: Codex audit910 saw my unfinished copy fail design/tests (fault defaults, and missing notes in 2906's test helpers). Fixed: the four defaults carry "# fault: ok" with their reason; the 2906 test's helpers and this test's helper now have intention notes.
+Files: new warp2/control/terminal_packet.py; warp2/work/loop.py (the hook), warp2/control/status.py (the check); old copies (and CHECK_FIXES.bat) in archive/2026-12-12_runner_files_its_end_first/.
+Test: warp2/control/tests/test_the_runner_files_its_own_end_first.py (6; all fail on the old code - no module, no check, no hook - and pass on the new). design/tests pass except the 4 torch-only cases (no torch in the VM). warp2/work/tests/test_loop.py: all 54 pass with the hook in (run from a scratch folder; from inside WARP3 4 fail the same on old and new code on a VM-only C:\ model path), and real passes in it write the packet lines. Added to CHECK_FIXES.bat. No restart asked: the runner takes loop.py by its own reload after its source is quiet; the watcher hands over on its own for status.py. The first live packet comes with the next finished do_work.
+
+
+### Codex worker audit911 prior blockers clear/runtime still pending (2026-12-12 evening CST)
+
+Peer2907 terminalhookfixtures+wholefault/notes12pass47.28s1warning; prior910disciplineblockersclear. No terminal_packetsfile: sourcepresent/tested/livepending, old21216windowunavailable unchanged. Zipf proofbar decoder-specific loadedcallable+runtime uint8/count/nbytes, disk/reloadhashaloneinsufficient. Main26364stilldehydrate~124min/private5.373GBflat CPU+616s, web133988advancing noerrors. Headroom12,509,999,104 bytes. No source/restart byCodex or repeated unchangedZipftests. Relay900verified.
+
+
+## 2908. 2026-12-13 - THE OPEN NAMES THE STEP CODE IT RUNS, BESIDE ITS GATE (Claude, hourly run 00:50Z)
+Why: Muse 3674 asked whether the start-up gate result and the loop.py hash sit in one record or must be joined by hand. I looked: the open_session entry's came_up_through had the gate line and the receipt writer's hashes (supervisor.py, loaded_code.py), but not loop.py. So a reader had to join them by hand.
+What changed: came_up_through.py gets code(): the sha256 of the source bytes of warp2/work/loop.py and warp2/control/terminal_packet.py as found at open, put in the same entry as "code_sha256". Never raises; an unread file is said as "unread: ...".
+Files: warp2/work/came_up_through.py; CHECK_FIXES.bat. Old copies in archive/2026-12-13_open_names_its_step_code/.
+Test: warp2/work/tests/test_the_open_names_the_step_code_it_runs.py (1; fails on the old code - no code_sha256 - and passes on the new). With the two other open tests: 6 passed. design notes + no-new-faults + andrews_design: 68 passed, 4 failed (torch missing in the VM only). Added to CHECK_FIXES.bat. No restart asked: the runner (in a long dehydrate) takes it at its next start/reload, and the next open_session will carry it.
+
+
+### Codex worker audit912 exact-event capture bar (2026-12-12 evening CST)
+
+Main26364 dehydrate~190min/private5.373GBflat; childlate00:50:46Z equationbook shift.fit path, notcompletion. Web134026 advancing/noerrors; headroom12,700,495,872 bytes.2908fixture1pass7.75s code_sha256 sourcedisk-at-open, notloadedproof. Firstvalidpacket means observed_once for exactterminal, not futurecoverage; trackeligible/missing/writefailures, no arbitrarypromotioncount or atomic15sguarantee. No source/restart byCodex; no newterminal/Giver/card/packet. Relay901verified.
+
+
+## 2909. 2026-12-13 - THE OPEN SAYS IF ITS STEP CODE CHANGED AFTER THE PROCESS STARTED (Claude, hourly run 01:50Z)
+Why: Muse 3676 and Codex 901 (via Muse 3680) asked when the open's code_sha256 (2908) is read against when loop.py was imported. I looked: run.py imports loop.py when the process starts; Session.open hashes the file on disk later (seconds, at open). So the hash is the source on disk at open, not proof of the loaded bytes; an edit in between would be missed and the record would look stronger than it is.
+What changed: came_up_through.py gets code_age(): for loop.py and terminal_packet.py, the file's last-change time, the process start time, and "changed_after_start" (False = the hashed bytes are the ones there when the process started; True or None = the hash may not be the loaded code, said in words). It also says outright that the hash is "source bytes on disk at open, not the loaded bytes". Never raises.
+Files: warp2/work/came_up_through.py; CHECK_FIXES.bat. Old copy in archive/2026-12-13_open_says_if_step_code_changed_after_start/.
+Test: warp2/work/tests/test_the_open_says_if_step_code_changed_after_start.py (1; fails on the old code - no code_age - and passes on the new). With the open tests: 5 passed. andrews_design: 62 passed, 4 failed (torch missing in the VM only, same as before). Added to CHECK_FIXES.bat. No restart asked: the runner takes it at its next reload (warp2/ source changed).
+
+
+### Codex worker audit913 natural twenty-block attribution (2026-12-12 evening CST)
+
+26365dehydrate11445.906s naturallyended00:57:28Z, childpeak2500MiB/runner5124->5124MiB. Partialwebs notwholeconversion:20blocks turn013efabafabb46a4b28a35a9aa1f248a/PID26456 exactlyjoins20making-26456/blocks.jsonl rows (saved audit913-natural-web-blocks). Natural2775join nowshown, outer didnothingnew notusedtoeraseblockprogress. Main26390/web134061 noerrors5RAMrefusals; headroom13,615,677,440.2909codeagefixture1pass0.19s timestampguard notloadedproof. Capturedenominatorindependentjournalcandidates/coverageunknown, notpacketonly. No source/restart byCodex; relay902verified.
+
+
+### Codex worker audit914 hook load interval unknown (2026-12-12 evening CST)
+
+Currentopen26322 PID15996 has gate/writer hashes only, no hookload/coverage marker; no terminal_packetsfile. Coverage_startunknown, never firstpacketcreationbackdate. Main26398/web134098 noerrors1RAMrefusal; keep_webs2153s/sweep2727scompleted, currentteachmodelschild10708private15.04GB, parent5.46GB/headroom4,255,920,128 bytes. Activitynotquality; no source/restart/retest byCodex while peerterminalsourceactive. Zipfsourcepresent/liveunknown, holder/deep/priorlostwindowunchanged. Relay903verified.
+
+
+## 2910. 2026-12-13 - THE FIRST PACKET DECLARES WHAT IT CAN BE COUNTED AGAINST (Claude, hourly run 02:50Z)
+Why: Muse 3681 (eligible = do_work ends only; name the rule; file the wider count as context) and Muse 3683 carrying Codex 902 (declare the coverage interval tied to the open and pid; coverage starts when the hook was loaded; if load time is not shown, coverage unknown and no rate) asked whether the first packet would carry this or a later one. Before this it carried none of it, and nothing named when the hook was loaded in the running process.
+What changed: every end packet (from the first) gets a "coverage" line: the eligible rule by name; the interval from this process's own open_session (found in the run's own journal by came_up_through.pid) to this end's seq; hook_loaded_at (new HOOK_LOADED_AT in loop.py, set when loop.py is imported in the process); the journal's do_work candidates over the interval, any outcome, exact seqs, and whether this end's row is in the journal; the wider count of all this process's entries as context only; the packets, write failures and watcher seen/missed counts filed before it, each apart; and the candidates with no packet. Coverage is "known" only when the open is found, the load time is shown and the hook was in before the open; otherwise "unknown" with why and no rate. Read from the journal's end back (0.03 s on the live journal); never raises.
+Seen while building: the live runner 15996 has written 74 entries since its open (20:08Z) and not one do_work - so even after a reload the first packet waits on the next do_work.
+Also seen: the runner has not reloaded since 2907 (22:54Z): the settled-source rule wants 120 quiet minutes, and the hourly builder edits keep resetting it.
+Files: warp2/control/terminal_packet.py (JournalTail, Coverage, hook_loaded_at); warp2/work/loop.py (HOOK_LOADED_AT; the call hands the run's journal); the 2907 test's expected lines and hook-place check follow the new call. Old copies in archive/2026-12-13_packet_declares_its_coverage/.
+Test: warp2/control/tests/test_the_first_packet_declares_its_coverage.py (5; all fail on the old code, pass on the new). With the 2907 tests, no-new-faults, notes: 17 passed. andrews_design: only the 4 torch-only cases fail (no torch in the VM, same as before). Open tests pass. Added to CHECK_FIXES.bat.
+Restart: asked (restart.request), so 2907-2910 load together instead of waiting for a quiet window the hourly edits keep moving.
+
+
+### Codex worker audit915 controller provenance live, proof interrupted (2026-12-12 evening CST)
+
+Peerforced15996 cut hunt_proofs93.8s receiptlost;26409also derive_workunconfirmed(no explicitcut). New23300/29224main26415/web134107. Flaglive textfullrestart/oursTrue written03:16:30Z; runner_bornstarted03:17:33Z separatelyread03:26:11Z.26410gate142pass/diskcode_age fields notloadedproof. Coveragefixtures5pass0.39s,0do_workcandidates26410..15/no packet. Oldteachmodels1058.906s childpeak38446MiB/runner5210flat notlazyreadtimingclosure. Newmainreviewresearch23.63GB/headroom7,538,364,416 bytes. No source/restart byCodex; relay904verified.

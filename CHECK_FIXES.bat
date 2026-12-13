@@ -181,6 +181,7 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   projects/behemoth_eye/eye/held_small/tests/test_a_compacted_page_is_let_go_once_all_it_held_is_kept.py ^
   projects/behemoth_eye/eye/held_small/tests/test_a_whole_book_is_made_smaller_in_one_pass.py ^
   projects/behemoth_eye/eye/held_small/tests/test_a_lane_is_kept_against_zipf.py ^
+  projects/behemoth_eye/eye/held_small/tests/test_zipf_read_ranks_use_one_byte_each.py ^
   projects/behemoth_eye/eye/tests/test_each_pair_has_its_own_activation_node.py ^
   projects/behemoth_eye/eye/tests/test_the_master_orders_the_action_side.py ^
   projects/behemoth_eye/eye/tests/test_the_action_sides_relations_hold_only_its_own.py ^
@@ -1007,6 +1008,9 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/store/tests/test_a_verdict_is_written_under_one_hold_of_the_lane.py ^
   warp2/capability/tests/test_a_trials_pictures_go_to_the_eye_as_web_tags.py ^
   warp2/work/tests/test_an_open_names_its_runner_and_its_gate.py ^
+  warp2/work/tests/test_the_open_names_the_step_code_it_runs.py ^
+  warp2/work/tests/test_the_open_says_if_step_code_changed_after_start.py ^
+  warp2/control/tests/test_the_first_packet_declares_its_coverage.py ^
   warp2/work/tests/test_the_open_records_the_writer_it_started_with.py ^
   warp2/control/tests/test_the_card_names_who_holds_the_biggest_sets.py ^
   warp2/make/tests/test_the_agents_ask_models_in_plain_json.py ^
@@ -1092,6 +1096,13 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/work/side/tests/test_the_eye_reads_only_the_answers_it_teaches.py ^
   warp2/room/tests/test_the_give_back_line_says_before_and_after.py ^
   warp2/room/tests/test_a_refusal_says_whom_the_owed_room_is_for.py ^
+  warp2/room/tests/test_the_owed_program_names_its_parent.py ^
+  warp2/room/tests/test_the_owed_program_shows_its_chain.py ^
+  warp2/control/tests/test_a_leftover_reload_flag_is_filed_before_removal.py ^
+  warp2/house/tests/test_the_house_names_who_asked_it_up.py ^
+  warp2/room/tests/test_what_the_warp_holds_names_the_house_apart.py ^
+  warp2/control/tests/test_the_supervisor_reads_the_runner_s_start_itself.py ^
+  warp2/control/tests/test_the_runner_files_its_own_end_first.py ^
   design/tests/test_no_new_faults.py
 
 
