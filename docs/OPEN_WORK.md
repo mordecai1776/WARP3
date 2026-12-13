@@ -6,7 +6,37 @@ build log entries first (it may be done without saying so), work it by Andrew's 
 (design/ANDREW_DESIGN.md), and in your own BUILD_LOG entry write `Closes <entry>` or
 `Closes <entry>.<item>`. Then run this again so the page drops it.
 
-281 entries with something open.
+284 entries with something open.
+
+## 2925. 2026-12-13 - THE EYE EXPLORES OUTSIDE ITS TREES TO GROW THEM: QUIET READS, LINKS ON TRIAL, ONLY THE PROVEN KEPT (Claude, chat 23:20Z)
+
+NOT done (open):
+- 2925.1 Measure on the live Eye: quiet reads per cycle, trials made / proven / dropped / let go, what a look costs with exploring on, and whether trees above the tokens start to grow (2924.1).
+- 2925.2 The warp's lesson chooser does not pick lessons by how thin a concept's tree is; need is used only in who is explored (thinnest tree first among the closest).
+- 2925.3 Exploring links existing concepts; it does not make NEW bigger concepts. Hidden concepts over groups of tokens that keep firing together are still made only by the hidden finder (2924.1).
+- 2925.4 A quiet read wakes the pair it reads (its networks are loaded); the cost in memory is not measured.
+- 2925.5 The action side does not explore.
+The chain's own pairs are still not taught in order with the concept (2924.2 stays open).
+
+## 2924. 2026-12-13 - THE TREES DECIDE WHO MAY FIRE: A CONCEPT IS ASKED ONLY WHEN IT IS FED, A LAYER AT A TIME (Claude, chat 21:50Z)
+
+NOT done (open):
+- 2924.1 TREES ABOVE THE TOKENS HAVE NOT FORMED: 116 of 14,700 concepts are anything above a token. The gate limits firing; growing the bigger concepts (hidden concepts on hidden concepts, tokens funnelling into them) is the next work.
+- 2924.2 The chain's own pairs are not yet taught in order with the concept (2922.1's second half); a lesson only writes the links.
+- 2924.3 Measure on the live Eye: "asked" per cycle, Fed.base size, lesson memory and time, before and after.
+- 2924.4 The measured needs in state/room/peaks.json (33-40 GB for the Eye's steps) are from before 2922; a step is refused on them until it gets to run and is measured again (halfway down each run). Not changed by hand.
+- 2924.5 A token that is on nearly every piece (a hub) feeds whatever fired on it; the gate does not yet use hierarchy.spread to leave hubs out. Dependencies are not renamed when a pair is renamed (the renamed pair reads as nothing-feeds-yet). Other readers (Eye.readings at eye.py ~1352/1401, the action side) still ask every node. Closes nothing of these.
+- 2924.6 34 tests in projects/behemoth_eye/eye/tests fail on the code before today as well (old API or the dehydrated-only door): test_a_first_save_waits_for_the_teaching, test_a_lesson_fits_its_turn, test_a_part_reads_every_one_of_its_classes (2), test_a_picture_part_reads_through_the_scale (2), test_a_put_back_pass_is_read_on_the_same_rows, test_a_save_records_its_mix_work, test_a_whole_reply_is_made_in_one_pass (2), test_actions_are_taught_their_choice, test_apart_is_one_step, test_each_part_is_given_its_smallest_batch, test_each_retrain_payment_is_kept, test_every_written_save_logs_its_parts, test_growth_and_training, test_loops (rerun), test_merging, test_no_set_number_drops_what_the_eye_was_shown, test_old_examples_are_replayed, test_pacing, test_the_company_is_read_again_only_after_a_fire (3), test_the_eye_reads_its_looks_together, test_the_master_pass_says_where_its_seconds_went, test_the_tag_read_is_exact_and_split_over_cores, test_the_turn_holds_every_claimant_to_its_time (4), test_tokens_and_tasks (task record after a reload), test_training_leans_on_what_helps, test_tensegrity_and_warp_eye (one_raw_example; and test_a_round_measures... runs 15 minutes).
+Closes 2922.2 (a layer at a time: each cycle asks only what the layer before feeds; pairs wake only when asked). 2922.1 is half done (links written; see 2924.2). 2922.4 is done for the cascade (only fed nodes are asked).
+
+## 2922. 2026-12-13 - ONLY A FEW FIRE: THE EYE'S RELATION SUMS ARE KEPT ONLY FOR CONCEPTS THAT FIRED TOGETHER (Claude, chat 17:40Z)
+
+NOT done (open):
+- 2922.1 A concept learned with its chain (parents and children taught together) - not built.
+- 2922.2 Run a layer of the chain at a time, loading only the pairs in that layer (the pair book is still opened whole) - not built.
+- 2922.3 The whole-table readers (four_way.readings, mixes.signed_cov/signed_corr, space) still make a square table over the names they are given; with the Eye's 14,704 names a whole read is still N squared for a moment. They should read pairs.
+- 2922.4 The activation layer still scores every concept each cycle (one N-wide output) - cheap now, but it grows with the number of concepts.
+- 2922.5 Measure the first load and save on the live Eye: pairs kept per gram, bytes, and the lesson step's memory before and after.
 
 ## 2891. 2026-12-12 - LESSON TURNS AFTER THE PACE FIX (2887), MEASURED (Claude)
 

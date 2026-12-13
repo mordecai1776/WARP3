@@ -6,7 +6,7 @@
 #              run.py (`webs`), warp2/webs/tests/test_webs.py.
 #  Uses      : warp2/record/locks.py (Lock — the one writer),
 #              warp2/webs/{settings,use_links,use_webs,meaning_webs,task_trees,
-#              proof,order,oracle,research_seed,eat_old,web_tags,part_times,practice}.py,
+#              proof,order,oracle,research_seed,eat_old,web_tags,part_times,practice,setting_costs}.py,
 #              warp2/webs/connect/passes.py, projects/behemoth_eye/eye/turn_clock.py.
 #  Description:
 #    One turn of assembling the connection KG, code first — once the old
@@ -96,12 +96,18 @@ def turn(state_dir, store, overgraph=None, fleet=None) -> dict:
         # the seconds go on the receipt so the next fix goes to the slow
         # part; a turn a restart cut is named on the next turn's receipt.
         from warp2.webs.part_times import PartClock
+        # Intention (BUILD_LOG 2918, Muse 3716): the last turn's seconds counted for its settings before this turn's
+        # part note is written over - finished, or cut and counted as a lower bound.
+        import time
+        from warp2.webs import setting_costs
+        said = {"last_turn_cost": setting_costs.settle(state_dir)}
+        began = time.time()
         clock = PartClock(state_dir)
-        said = {}
         with clock.part("catch_up"):
             said["old"] = eat_old.catch_up(store, overgraph, state_dir)
         with clock.part("settings"):
             said.update({"settings": settings.choose(state_dir), "seeded": research_seed.seed(store)})
+            setting_costs.begin(state_dir, said["settings"], began)
         with clock.part("links"):
             pairs = use_links.links(state_dir)
             # Intention: THE LINKS COME BACK FROM THE LOG. With no links left

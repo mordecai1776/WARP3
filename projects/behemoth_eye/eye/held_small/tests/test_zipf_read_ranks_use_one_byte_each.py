@@ -1,6 +1,7 @@
 # WARP3/projects/behemoth_eye/eye/held_small/tests/test_zipf_read_ranks_use_one_byte_each.py
-# Pathway: Zipf lane unpacking; used by pytest and CHECK_FIXES.bat.
-# Uses: held_small.zipf_lane, numpy, pytest.
+# Pathway   : Zipf lane and ratio-set unpacking.
+# Used by   : pytest and CHECK_FIXES.bat.
+# Uses      : held_small.zipf_lane, ratio_set, PictureForm, numpy, pytest.
 # Description: decoded byte-alphabet ranks stay exact at rank255 and use one byte per symbol.
 # User intention: Andrew's "We need to make space" (2026-11-25); preserve exact kept weights.
 import numpy as np
@@ -27,3 +28,25 @@ def test_decoded_ranks_fit_one_byte_without_changing_the_lane(distinct):
         assert decoded.nbytes == len(lane)
         assert np.array_equal(order[decoded], lane)
     assert np.array_equal(z.unpack(z.pack(lane, counts)), lane)
+
+
+@pytest.mark.parametrize('distinct', [257, 1024])
+def test_shared_rank_reader_preserves_larger_ratio_set_alphabets(distinct):
+    """Intention: ratio_set shares the reader and can have more than 256 ranks; those must never wrap to bytes."""
+    expected = np.tile(np.arange(distinct, dtype=np.int64), 2)
+    lengths = z.lengths_of(np.ones(distinct))
+    codes, by_code, first, many, start = z.canonical(lengths)
+    data = np.frombuffer(z._write(expected, codes, lengths), dtype=np.uint8)
+    for reader in [z._read_py, z._read]:
+        decoded = reader(data, len(expected), first, many, start, by_code)
+        assert np.array_equal(decoded, expected)
+        assert decoded.dtype == np.int64
+    from warp2.tags.dehydrated.ratio_set import kept, back
+    assert back(kept(expected.tolist())) == expected.tolist()
+
+
+def test_picture_changes_round_trip_with_more_than_a_byte_alphabet():
+    """Intention: the picture-learning caller keeps arbitrary change values exactly through the shared decoder."""
+    from behemoth_eye.eye.made_of.picture_changes import PictureForm
+    picture = np.random.default_rng(714).integers(0, 256, size=(24, 24, 3), dtype=np.uint8)
+    assert np.array_equal(PictureForm.read(PictureForm.write(picture)), picture)

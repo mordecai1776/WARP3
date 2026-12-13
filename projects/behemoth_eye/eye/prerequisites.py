@@ -4,7 +4,8 @@
 #  Pathway   : WARP3/projects/behemoth_eye/eye/prerequisites.py
 #  Used by   : eye/eye.py (Eye.prerequisites; readings - a concept's parts read as its company),
 #              eye/warp_eye.py (saved beside the Eye as prerequisites.json),
-#              warp2/capability/components.py (ComponentSearch links a whole to its parts).
+#              warp2/capability/components.py (ComponentSearch links a whole to its parts),
+#              eye/fed.py (a part feeds its whole: which concepts may be asked, BUILD_LOG 2924).
 #  Uses      : nothing but the standard library.
 #  Description:
 #    The named links from a concept to the concepts it is made of (a dress: dress fabric, dress buttons, a
@@ -29,6 +30,9 @@ class PrerequisiteBook:
         self.links: dict = {}
         # Intention (2026-11-07): the wholes this process unlinked, so a merge with the file does not bring them back.
         self.removed: set = set()
+        # Intention (BUILD_LOG 2924): counted up at every change, so a reader that keeps its own view of the links
+        # (eye/fed.py) knows when to read them again.
+        self.changes = 0
 
     def of(self, whole: str) -> list:
         """Intention: the parts a concept is made of, in the order they were linked; none when it has none."""
@@ -41,6 +45,7 @@ class PrerequisiteBook:
             name = str(part)
             if name != str(whole) and name not in kept:
                 kept.append(name)
+                self.changes += 1
         return list(kept)
 
     def tree(self, whole: str) -> list:
@@ -64,6 +69,7 @@ class PrerequisiteBook:
         """Intention: a concept's links let go (its pair was retired, say)."""
         self.links.pop(str(whole), None)
         self.removed.add(str(whole))
+        self.changes += 1
 
     def merged(self, on_disk: dict) -> "PrerequisiteBook":
         """Intention: every link the file holds joins this book (a link another child made while this one had the Eye
@@ -86,4 +92,5 @@ class PrerequisiteBook:
     def restore(self, kept: dict) -> "PrerequisiteBook":
         """Intention: the book read back from what was saved."""
         self.links = {str(w): [str(p) for p in parts] for w, parts in dict(kept or {}).items()}
+        self.changes += 1
         return self

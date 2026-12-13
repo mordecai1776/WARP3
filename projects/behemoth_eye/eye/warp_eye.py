@@ -2004,6 +2004,11 @@ class WarpEye:
             self.unsaved = True
             return sorted(self.parts)
         started = self.pace.began()
+        # Intention (BUILD_LOG 2925): once a written save, the trials whose name has not come back since the save
+        # before are let go (eye/tree_trials.py), so what is kept does not pile up.
+        trials = getattr(self.eye, "tree_trials", None)
+        if trials is not None:
+            trials.let_go_unreturned()
         parts = self._write_all(checkpoint=checkpoint)
         if not checkpoint:
             self.pace.ended(started)

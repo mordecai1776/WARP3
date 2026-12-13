@@ -204,6 +204,8 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/room/tests/test_the_room_fits_the_work_instead_of_waiting_for_it.py ^
   warp2/room/tests/test_a_step_that_sizes_itself_is_never_refused_for_room.py ^
   warp2/room/tests/test_the_runner_lets_go_before_a_child_short_of_room.py ^
+  warp2/room/tests/test_the_runner_gives_back_what_it_holds_after_a_step.py ^
+  warp2/room/tests/test_the_give_back_says_what_each_kind_let_go.py ^
   warp2/room/tests/test_the_gap_between_steps_has_its_own_line.py ^
   warp2/capability/tests/test_a_readable_try_is_measured_again_so_there_is_a_line.py ^
   warp2/chat_learning/tests/test_an_answer_measured_to_teach_worse_is_left_out.py ^
@@ -583,6 +585,7 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/ask/tests/test_a_round_part_waits_on_the_memory_floor.py ^
   warp2/webs/tests/test_web_tags_match_fast.py ^
   warp2/webs/tests/test_meaning_write_times_each_step.py ^
+  warp2/webs/tests/test_a_setting_pays_for_its_hours.py ^
   warp2/make/tests/test_kg_wiring_counts_degrees_in_one_query.py ^
   warp2/make/tests/test_an_unreachable_judge_is_skipped.py ^
   warp2/train/tests/test_readers_look_only_at_kept_pictures.py ^
@@ -1050,7 +1053,9 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/work/side/tests/test_volumes_are_taught_as_change_forms.py ^
   projects/single_point_of_truth/tests/test_expressible.py ^
   warp2/record/tests/test_the_dead_man_waits_as_long_as_the_machine_makes_it.py ^
-  projects/behemoth_eye/eye/tests/test_spilled_sums_are_read_and_added_in_place.py ^
+  projects/behemoth_eye/eye/tests/test_relations_grow_only_with_what_fires_together.py ^
+  projects/behemoth_eye/eye/tests/test_a_concept_is_asked_only_when_it_is_fed.py ^
+  projects/behemoth_eye/eye/tests/test_the_eye_explores_to_grow_its_trees.py ^
   warp2/work/side/tests/test_the_pace_follows_this_turns_warm_up.py ^
   projects/behemoth_eye/eye/tests/test_a_cascades_sets_are_written_in_one_go.py ^
   warp2/work/side/tests/test_a_lesson_turn_learns_as_long_as_it_pays_to_open_and_save.py ^
@@ -1085,6 +1090,7 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   projects/behemoth_eye/eye/ladder/tests/test_a_big_picture_is_halved_without_full_copies.py ^
   warp2/room/tests/test_a_torn_footprint_record_stops_and_is_kept.py ^
   design/tests/test_andrews_words_2026_12_10_disk_limit.py ^
+  design/tests/test_andrews_words_2026_12_13_few_fire.py ^
   warp2/capability/tests/test_a_try_runs_in_a_child_and_ends_in_the_runner.py ^
   warp2/capability/tests/test_a_trials_pictures_go_to_the_eye_as_changes.py ^
   warp2/tests/test_no_error_is_dropped_without_a_word.py ^
@@ -1103,6 +1109,7 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/room/tests/test_what_the_warp_holds_names_the_house_apart.py ^
   warp2/control/tests/test_the_supervisor_reads_the_runner_s_start_itself.py ^
   warp2/control/tests/test_the_runner_files_its_own_end_first.py ^
+  projects/behemoth_eye/eye/tests/test_a_turn_says_in_which_phase_its_memory_peaked.py ^
   design/tests/test_no_new_faults.py
 
 

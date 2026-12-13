@@ -14,7 +14,8 @@
 #              warp2/work/side/change_form.py (AsChanges - a clip as its exact change form, BUILD_LOG 2829);
 #              warp2/tags/media/clips.py (is_small, keep_clip - clips kept in the
 #              dehydrated media form, BUILD_LOG 2209); warp2/work/side/web_tag_form.py (AsWebTags - a clip as
-#              windows of web-tag entries, BUILD_LOG 2587); (stdlib) time, pathlib.
+#              windows of web-tag entries, BUILD_LOG 2587); projects/behemoth_eye/eye/phase_peaks.py
+#              (PhasePeaks 2914/2915; ClipMemory - one memory line per clip, BUILD_LOG 2916); (stdlib) time, pathlib.
 #  Description:
 #    The Eye taught real sound and real video, the way the depth lessons teach it photos. A turn takes the next clip
 #    of its source, reads it through the Eye's own head for it ("sound samples", "video"), and teaches the Eye's part
@@ -178,6 +179,11 @@ class MediaLessons:
         # nothing on the receipt said whether getting the Eye ready, the looks, the held clips or the save took it.
         from projects.behemoth_eye.eye.phase_clock import PhaseClock
         clock = PhaseClock(0.0, first="getting_the_eye_ready")
+        # Intention (BUILD_LOG 2914, Muse 3704): WHERE THE TURN'S MEMORY PEAK IS MADE, beside where its time goes -
+        # learn_sounds peaked at 34 GB and learn_pictures at 38.5 GB on 16 GB with no word on which phase did it.
+        from projects.behemoth_eye.eye.phase_peaks import PhasePeaks
+        peaks = PhasePeaks("getting_the_eye_ready")
+        clock.into = _both(clock.into, peaks.into)
         if book is None:
             from projects.behemoth_eye.eye.warp_eye import EyeBook
             book = EyeBook(self.state)
@@ -204,9 +210,14 @@ class MediaLessons:
         # so neither kind of work is paced by the other's seconds.
         held_timing = ClipTime(progress, "seconds_per_held")
         taught, looked = [], []
+        # Intention (BUILD_LOG 2916, Muse 3710): each clip's own memory line, so a climb in "looking" is found at the
+        # clip, the pile or the join before anything is cut.
+        from projects.behemoth_eye.eye.phase_peaks import ClipMemory
+        clip_memory = ClipMemory()
         clock.into("looking")
         while not taught or timing.one_more():
             began = time.monotonic()
+            clip_memory.start()
             path, label, name = self.clips.next()
             data = reading.read(path, label)
             given = self._given(form, data)
@@ -215,7 +226,8 @@ class MediaLessons:
             # window, with its label on it - the Eye breaks it into its own concepts and builds up to the label.
             said = book.look(self.part, given, label, classes)
             looked.append({"clip": name, "label": label, "looked": said["looked"], "of": said["of"],
-                           "new_concepts": said["new_concepts"], "made": len(said["made"])})
+                           "new_concepts": said["new_concepts"], "made": len(said["made"]),
+                           "memory": clip_memory.end(data)})
             # Intention (BUILD_LOG 2472): the FIRST clip of the turn pays for the part being made ready in this
             # child process, so its seconds are the warm-up's, not a clip's.
             timing.measured(time.monotonic() - began, warming=not taught)
@@ -278,7 +290,18 @@ class MediaLessons:
                 "seconds_warming": round(float(progress["seconds_per_clip_warming"]["mean"]), 1),
                 "seconds_per_held": round(float(progress["seconds_per_held"]["mean"]), 1),
                 "read": dict(reading.counts), "saved": saved,
-                "phases": {name: round(sec, 1) for name, sec in clock.seconds.items()}}
+                "phases": {name: round(sec, 1) for name, sec in clock.seconds.items()},
+                "peak_by_phase": peaks.said()}
+
+
+def _both(first, second):
+    """Intention (BUILD_LOG 2914): one phase change told to the seconds clock and the memory peaks alike, so the two
+    can never split the turn at different places."""
+    def into(phase: str) -> None:
+        """Intention: move both to `phase`."""
+        first(phase)
+        second(phase)
+    return into
 
 
 def held_level(value):

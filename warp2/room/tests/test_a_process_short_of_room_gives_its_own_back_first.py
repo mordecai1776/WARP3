@@ -107,6 +107,6 @@ def test_a_real_process_says_what_it_held_before_and_after():
     held = [bytearray(MB) for _ in range(64)]
     held.clear()
     gave = own.give_back()
-    assert set(gave) == {"before", "after", "freed"}
+    assert set(gave) == {"before", "after", "freed", "let_go"}
     assert gave["before"] > 0 and gave["after"] > 0
     assert gave["freed"] == max(0, gave["before"] - gave["after"])

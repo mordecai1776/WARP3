@@ -5,7 +5,7 @@
 #  Used by   : eye/__init__.py, eye/keeping.py, eye/warp_eye.py,
 #              eye/producer.py, eye/growing.py, training/stages.py,
 #              growth/measure.py; eye/tests.
-#  Uses      : heads (Heads, Taken, Origin), eye/adapters.py,
+#  Uses      : eye/few_fired.py (fired_and_surely_not, BUILD_LOG 2922); eye/fed.py (through the concept cycle, BUILD_LOG 2924); eye/tree_explore.py (Explorer) and eye/tree_trials.py (Trials), BUILD_LOG 2925; heads (Heads, Taken, Origin), eye/adapters.py,
 #              eye/phase_clock.py (PhaseClock, phases_at_exit - training phases snapshotted before fallback, BUILD_LOG 2625/2628),
 #              eye/concepts.py, eye/activation.py, eye/prime_space.py,
 #              eye/space_pair.py, eye/actions.py, eye/dependencies.py,
@@ -85,6 +85,9 @@ from .action_cycle import ActionCycle
 from .actions import ActionBook
 from .master_order import MasterOrder
 from .activation import REST, ActivationLayer, ActivationNodes, NodeStore
+from .few_fired import fired_and_surely_not
+from .tree_explore import Explorer
+from .tree_trials import Trials
 from .adapters import Adapters
 from .concept_cycle import KNOWN_KINDS, ConceptCycle, first_looks, sides_of
 from .concepts import IS, IS_NOT, ConceptBook
@@ -340,6 +343,9 @@ class Eye:
         # Intention (Andrew, 2026-12-09): equivalence links between different real concepts that are the same concept,
         # and measured non-merge relation links (broader/narrower, opposites, and homonym sub-senses).
         self.same_concepts: dict = {}
+        # Intention (Andrew 2026-12-13 16:17-16:20; BUILD_LOG 2925): the links on trial that the trees grow by
+        # (eye/tree_trials.py), kept with the Eye.
+        self.tree_trials = Trials()
         self.concept_links: dict = {"broader": {}, "opposite": {}, "senses": {}}
         self.held: dict = {}
         # Intention (BUILD_LOG 2676): held pieces that left a full held set, kept until the save writes them down.
@@ -354,6 +360,14 @@ class Eye:
         """Intention: the two loops run the Eye's parts as they now are (at making, and after loading)."""
         self.concept_cycle = ConceptCycle(self.adapters, self.concepts, self.concept_activation,
                                           self.prime, self.concept_dependencies, self.settings)
+        # Intention (BUILD_LOG 2924): the trees that decide who may be asked read what is made of what, too - the
+        # book as it is when asked (a loaded Eye is given its book after this).
+        self.concept_cycle.fed.prerequisites = lambda: getattr(self, "prerequisites", None)
+        # Intention (BUILD_LOG 2925): the explorer reads a few concepts outside their trees each cycle
+        # (eye/tree_explore.py) - from the Eye's trials as they are now, and from who ran together before (the
+        # models' own answers in the relations, read when asked: a loaded Eye is given its relations after this).
+        self.concept_cycle.explorer = Explorer(self.concept_cycle.fed, self.tree_trials, self.concept_dependencies,
+                                               lambda name: self.concept_relations.own.company(name))
         # Intention (BUILD_LOG 1001): the turn this Eye is working inside, when it is inside one (turn_clock.py) —
         # None outside a turn. Set by `within`; the cascade reads it.
         self.clock = None
@@ -791,15 +805,17 @@ class Eye:
         cycles, weighted by how many answers each had.
         """
         gaps = []
-        # Intention: the activation layer's answer for every pair, each cycle
-        # one look — so names the layer never runs together (opposites, most
-        # of all) are still measured against each other.
-        # Intention (BUILD_LOG 2880): all the cycles' sets written in one go (relations/book.py saw_many) - the same
-        # sums, without reading and writing tables as wide as every name squared once a cycle.
+        # Intention (Andrew 2026-12-13 11:21: "It should have millions of concepts in the end and only a few should
+        # be tought or fire at any given time"; BUILD_LOG 2922): the activation layer's answer, each cycle one look,
+        # for the pairs that ran that cycle and as many it said most surely are not here (eye/few_fired.py) - so
+        # opposites are still measured. Before, it was written for every pair the Eye has, every cycle -
+        # every name's sums with every other name (measured 2026-12-13: those tables 100% filled, 14,704 names).
+        # All the cycles' sets in one go (relations/book.py saw_many, BUILD_LOG 2880).
         self.concept_relations.saw_many([{n: torch.tensor([v]) for n, v in every.items()}
-                                         for every in run.activation if len(every) > 1])
-        # Intention: each cycle, the layer's answer beside each model's own.
-        for layer, answered in zip(run.activation, run.strengths):
+                                         for every in run.layer_fired if len(every) > 1])
+        # Intention: each cycle, the layer's answer beside each model's own (BUILD_LOG 2922: cycle by cycle the
+        # same cycle - the layer's list had a set for cycles that ran no pair, so the two could fall out of step).
+        for layer, answered in zip(run.layer_fired, run.strengths):
             self.concept_link.saw(layer, {n: float(v.float().mean()) for n, v in answered.items()})
         gaps += self.concept_relations.saw_many(
             [{name: strength.float().reshape(-1) for name, strength in every.items()} for every in run.strengths if every],
@@ -812,9 +828,14 @@ class Eye:
 
     def _relate_actions(self, acted: dict) -> None:
         """Intention: one action cascade written into the action side's relations (each cascade one look) and load order, and its tree kept true."""
+        # Intention (BUILD_LOG 2922; Andrew 2026-12-13 11:21: "only a few should be tought or fire at any given
+        # time"): the layer's answer for the actions that answered only, not for every action the Eye has.
+        # The actions that answered, and as many the layer said most surely are not here (eye/few_fired.py).
+        ran = list(acted.get("answered") or {})
         for every in acted.get("activation", []):
-            if len(every) > 1:
-                self.action_relations.saw({n: torch.tensor([v]) for n, v in every.items()})
+            fired = fired_and_surely_not(every, ran)
+            if len(fired) > 1:
+                self.action_relations.saw({n: torch.tensor([v]) for n, v in fired.items()})
         # Intention: the layer's answer beside each action's own, as on the concept side.
         for layer in acted.get("activation", []):
             self.action_link.saw(layer, acted.get("answered", {}))
@@ -884,6 +905,12 @@ class Eye:
             birth(rows, len(here))
         with SubnetworkHold(self, name):
             said = {"concept": pair.learn(rows, [True] * len(here) + [False] * len(away))}
+        # Intention (Andrew 2026-12-13 11:21: "when it learns something it should learn that concept and its chain";
+        # BUILD_LOG 2924): what is on the places it was taught as here - the piece's tokens and whatever fired
+        # there - is written as what it rests on (eye/dependencies.py, the book the cascade writes when a pair fires
+        # on top of others). From then on the concept is asked only when one of them is on the piece (eye/fed.py).
+        for look in here:
+            self.concept_dependencies.saw(name, tags.seen_by(look, sides[look.side].shape, leave_out={name})[1])
         state = self.concept_cycle.state(adapted[:len(here)], tags, [])
         said["activation"] = self.concept_activation.learn(state.reshape(1, -1), [name])
         return said

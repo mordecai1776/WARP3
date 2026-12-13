@@ -64491,3 +64491,254 @@ Restart: asked (restart.request), so 2907-2910 load together instead of waiting 
 ### Codex worker audit915 controller provenance live, proof interrupted (2026-12-12 evening CST)
 
 Peerforced15996 cut hunt_proofs93.8s receiptlost;26409also derive_workunconfirmed(no explicitcut). New23300/29224main26415/web134107. Flaglive textfullrestart/oursTrue written03:16:30Z; runner_bornstarted03:17:33Z separatelyread03:26:11Z.26410gate142pass/diskcode_age fields notloadedproof. Coveragefixtures5pass0.39s,0do_workcandidates26410..15/no packet. Oldteachmodels1058.906s childpeak38446MiB/runner5210flat notlazyreadtimingclosure. Newmainreviewresearch23.63GB/headroom7,538,364,416 bytes. No source/restart byCodex; relay904verified.
+
+
+### Codex worker audit916 shared-rank regression corrected (2026-12-12 late evening CST)
+
+26446picturesfailedratioexactreadbackguard (formnotkept). My910uint8change overlookedratio_setsharedreader arbitraryalphabet>256; new257/1024regressions2fail1.82s showedwrap. Correctedbothreaders:uint8 ifby_code.size<=256 elseint64; bytebuffer160->20MiBstill, ratioexactwidepreserved. Archivedbyteonlyversionbesideoriginal2026-12-12_zipf_byte_ranks. CombinedZipf/ratio/design/fault/notes90pass35.02s1warning; expanded6tests1.67s includesnoisyPictureFormroundtrip; diffcheckpassed. No guardbypass/formatpolicychange/restart. Main26447/web134158headroom7,383,535,616 bytes; correctedlivepending. Relay905verified; historicalhunt_proofslostterminalkeptseparate.
+
+
+### Codex worker audit917 corrected-reader proof pending (2026-12-12 late evening CST)
+
+Main26463/web134199 no newerrors4RAMrefusals; main22.83GB/headroom12,498,845,696 bytes/physical380MiB. Currentdehydrate~50min, no Codexsource/restart/retest. Readerproofbar: >256naturalexactreadback provesnontruncation only, not conditionalbytebuffer vsoriginalint64; actualdtype/nbytes+loadeddecoderidentity separate, otherwiseunknown. No newpacket/Giver/card, lostproof/rejected26446 unchanged; relay906verified.
+
+
+## 2911. 2026-12-13 - THE RUNNER GIVES BACK EVERYTHING IT CAN GET BACK, NOT ONLY THE EYE (Claude, hourly run 05:50Z)
+
+Seen: at 04:03Z review_research (run inside the runner, it carries the open store) grew runner 23300 from 4.4 GB to 23.2 GB. The give-back after it let go 1.3 GB (the Eye and the collector only). The runner then sat at ~21.7 GB private for 2+ hours, and every child step that came up was refused for room: learn_sounds (needs 24.6 GB), learn_volumes, learn_depth, train_eye, train_chat. So learn_sounds is not too big by its own turn (it already takes 1 clip a turn) - the runner is holding the room.
+Change: warp2/room/inline.py _give_back (runs after an inline step when the room is short, and before a child short of its need) now also makes the process's full give-back (room/give_back.py OwnMemory): everything told to lets_go.HOLDINGS, the calm holdings too (networks at rest, held-back examples), the collector, and the pages handed over. It runs between pieces of work, so the calm ones are safe to let go; they come back by themselves when asked.
+Not known yet: whether HOLDINGS is where the 18 GB sits. Judge in place: the next review_research line's private_after_give_back_mb, and the next child refusal's memory look, show it.
+Test: warp2/room/tests/test_the_runner_gives_back_what_it_holds_after_a_step.py (fails on the old code, passes on the new). With the room give-back/gap/measure tests: 16 passed. Preflight in the VM: andrews_design 4 torch-only fail, test_restart 3 Windows-only fail (same as before); the rest pass. Added to CHECK_FIXES.bat. Old copy in archive/2026-12-13_runner_gives_back_what_it_holds/.
+Loads: warp2/ changed - the runner reloads itself at a quiet pass boundary.
+
+
+## 2912. 2026-12-13 - THE GIVE-BACK SAYS, KIND BY KIND, WHAT WENT AND WHAT STAYED (Claude, hourly run 06:50Z)
+
+Seen: the 06:01Z restart (BUILD_LOG 2911) took the runner from ~21.7 GB to ~4.5 GB; start-up tests 142 passed. No review_research has run since, so 2911 is not judged yet.
+Why this: Muse 3695 (her view, no Andrew word): if the next review_research still keeps ~18 GB, find the holder before moving the step to a child. Cheap and on its merits: a step's line said only the total before / end / after the give-back, not which holder kept what.
+Change: room/lets_go.py Holdings.held_all() (every told holding still held, calm ones too); room/give_back.py OwnMemory.give_back() also returns "let_go" (what, bytes) per kind; room/inline.py _give_back() returns let_go and still_held, and each inline step's memory line gets "give_back_by_kind": {"let_go_mb": {...}, "still_held_mb": {...}} (None when no give-back ran - unknown, never nought). Growth that neither list names is held by something never told to HOLDINGS.
+Test: warp2/room/tests/test_the_give_back_says_what_each_kind_let_go.py (2 fail on the old code, pass on the new). test_a_process_short_of_room_gives_its_own_back_first.py now expects the added "let_go" key (old copy archived). Room tests: same 4 VM-only fails as on the old code, rest pass. Preflight list in the VM: 130 passed, 3 Windows-only test_restart fails (known). Added to CHECK_FIXES.bat. Old copies in archive/2026-12-13_give_back_split_by_kind/.
+Loads: warp2/ changed - the runner reloads itself at a quiet pass boundary. No restart asked.
+Note: running run_tests.py --preflight from the VM writes card marks into the live state/locks/card and cannot remove them (no delete); they go stale by themselves. Run the preflight list with pytest directly instead.
+
+
+### Codex worker audit918 reader notes and interrupted turn (2026-12-13 early CST)
+
+Changed-source26466 flagged my test header3fields and compiled2intention notes; archived2026-12-13_zipf_intention_notes then notes-only fix. Actual notes checker empty for both; decoder/PictureForm+wholefault/notes12passed46.11s1existingwarning; scoped diffcheck passed. Main26478/web134212 noerrors/refusals; PID22376private5.585GB/headroom11,021,983,744 bytes/physical931MiB. Peerrestart forced23300 dehydrate3230.2s lostreceipt intent44be9b0e9274104508fe9a1fca1f0d70 unconfirmed26464; restartrelief not2911proof. Three decoder live fields independentlyunknown; no packets/currentdo_work candidates0. No Codexrestart. Relay907verified.
+
+
+### Codex worker audit919 native child crash and frontier allocation failure (2026-12-13 early CST)
+
+26493 child23424 accessviolation3221225477 after557.078s; fatalpad->Gram.join/add, peak16617MiB, runner5682flat; receipt90a97914df1dbc1c0b1eb3fb4c4d4e26. Separateweb134236 MemoryError tokens.joined viaKGnames, receipt87fe26689f21d99eb33fa4caeb1982ed. Exactdiagnostics copied/hashpreserved in workeraudit919 files; causal attribution unknown. Currentmain26496/web134251; soundchild25700private28.839GB inprogress, hostheadroom2,722,000,896 physical315MiB, main5.988GB. No source/restart/retest byCodex. Seed26479 complete receipt notdeploymentqualityproof; reviewrelease/decoder3fields pending. stamp.pid alreadybesidememory; preservechild_pid separately. Relay908verified.
+
+
+## 2913. 2026-12-13 - A NEW NAME WIDENS THE SPILLED RELATION SUMS IN THEIR FILES, NOT IN MEMORY (Claude, hourly run 08:50Z)
+
+Seen: learn_the_dehydrated_form's last good turn (seq 26438) taught ONE lesson of 91,814 in 9 minutes: seconds_a_lesson 325, bytes_a_lesson 2,593,988,608. Its next turn (seq 26493, 07:41Z) died natively (exit 3221225477) at room 148 MB; the dump (late_learn_the_dehydrated_form_1797147113.txt) shows it inside torch pad in eye/relations/gram.py Gram.join.
+Why: Gram.join widened each pairwise table by asking for it (self.pairwise.items()), and asking for any spilled table reads EVERY table of the set back into memory first (SpilledTables._back). One new concept on a lesson therefore brought four tables of ~12,700 names squared (~650 MB each, ~2.6 GB - the same figure as bytes_a_lesson) back into a child that had 148 MB of room, then padded each (one more copy at a time).
+Change: relations/spilled.py SpilledTables.grow(by): while spilled, each table is copied into a wider file of its own, a slice of rows (SLICE_BYTES, 64 MB) at a time, and takes the old file's place; the shapes note is written again whole. In memory it pads as before. With no disk room for one table more (the 10 GB disk reserve), it is brought back and padded in memory, as before. relations/gram.py Gram.join calls self.pairwise.grow(len(new)) instead of padding each table.
+Measured in the cloud workspace (n=4,000 names, spilled): old - one new name brought the tables back (spilled False), peak rise 249 MB; new - still spilled after, peak rise 124 MB (memory-mapped file pages, not private memory), 0.26 s. Same sums exactly.
+Not known yet: whether this is the whole of the 2.6 GB and the 325 s a lesson. Judge in place: the next learn_the_dehydrated_form line's bytes_a_lesson, seconds_a_lesson and taught.
+Test: projects/behemoth_eye/eye/tests/test_a_new_name_widens_spilled_sums_in_their_files.py (the first test fails on the old code - the tables come back - and passes on the new; 3 tests) and test_spilled_sums_are_read_and_added_in_place.py: 4 passed in the cloud workspace with torch (the VM has no torch). Added to CHECK_FIXES.bat. Old copies in archive/2026-12-13_grow_spilled_sums_in_place/.
+Loads: projects/ only - not in the reload fingerprint. Each new picture/lesson child imports it when it starts; the runner takes it at its next restart. No restart asked.
+
+
+### Codex worker audit920 natural sound/picture completions (2026-12-13 early CST)
+
+26497soundchild25700 taught2/checkpoint peak34244MiB runner5711flat;26501pictureschild14708 taught3/checkpoint peak38521MiB runner5765flat. Heldright0.0 each1check, matchedprevious/deltaunknown; no decoder3fieldclosure from successfulpicturealone. Main26538/web134289 no newerrors8RAMrefusals; headroom15,129,673,728 physical2618MiB, main6.503GB. Frontier134236failedjoin size notrecorded/localinputs unavailable, no guessedreconstruction. Peer2913grow/inplace4pass3.99s, naturaldehydratedgain/crashcausepending. No Codexsource/restart. Relay909verified.
+
+
+## 2914. 2026-12-13 - A MEDIA LESSON TURN SAYS IN WHICH PHASE ITS MEMORY PEAKED (Claude, hourly run 09:50Z)
+Why: learn_sounds peaked at 34 GB and learn_pictures at 38.5 GB on a 16 GB machine (journal 26497, 26501), finishing only through the page file. Muse 3704 asked what the smallest piece is: one clip, a batch, or the held Eye beside the work. The receipt split the SECONDS by phase (getting ready 55-60 s, looking 443-455 s, held 4-10 s, saving 156-183 s) but said nothing on where the MEMORY rose, so the question could not be answered from the record.
+Change: new projects/behemoth_eye/eye/phase_peaks.py (PhasePeaks). Windows keeps the process's highest commit (peak_pagefile); it only rises. It is read at each phase change, and the rise belongs to the phase that ran. MediaLessons.body (warp2/work/side/media_lessons.py) tells the seconds clock and the peaks of each change together (_both), and the receipt gets "peak_by_phase": rose_mb per phase, at_start_mb, peak_mb, most_in. No reading -> None, never a number.
+Not known yet: which phase it is. Judge in place: the next learn_sounds / learn_pictures line's peak_by_phase.most_in. Note: the look path (book.look -> eye.see -> gram.add -> join) is the same one 2913 changed, and each clip made a new concept (a new name), so 2913 may already shrink the looking phase; this line will show it.
+Test: projects/behemoth_eye/eye/tests/test_a_turn_says_in_which_phase_its_memory_peaked.py (3 passed in the VM with torch; the third fails on the old code - no "peak_by_phase" on the receipt). test_sound_lessons_are_taught_as_web_tags_through_the_door.py 3 passed; design/tests/test_andrews_design.py 66 passed. Added to CHECK_FIXES.bat. Old copy in archive/2026-12-13_peak_by_phase/.
+Loads: warp2/ changed - the warp reloads itself (supervisor shows "restarting" a few minutes). Picture/sound children import it when they start.
+
+
+### Codex worker audit921 assembly ongoing / join counting cost (2026-12-13 early CST)
+
+Main26538unchanged assemble83min CPU+3693s, web134339+50/noerrors. Main16.863GB/headroom3,112,812,544 physical3579MiB; computation not completedprogress. Prospective frontierjoin exactbytecount O(N) extra pass; synthetic1Mtokens0.07484s, saved audit921-join-count-cost; originalfailedsize unavailable. Genericiteratorprepassunsafe; identifiedcallerboundarypreferable if pursued, no hotpathtelemetry/policy added.2914lifetimehighrise byphase notcomplete localpeak; no naturalproofyet. No source/restart/retest byCodex; relay910verified.
+
+
+## 2915. 2026-12-13 - A MEDIA LESSON TURN ALSO SAYS HOW MUCH EACH PHASE CLIMBED, EVEN UNDER AN OLD HIGH (Claude, hourly run 10:50Z)
+Why: 2914's peak_by_phase names only the phase that set a NEW lifetime high. A phase that climbed a lot under an earlier high showed 0 (Codex 910, Muse 3707). Muse asked for the current memory at each phase's start and end, so a big climb is named either way, and so we can see whether a climb lets go after the phase (a working copy) or stays (held Eye).
+Change: projects/behemoth_eye/eye/phase_peaks.py - new own_now_mb() (Windows current commit, psutil "pagefile"; None where unknown). PhasePeaks reads it at each phase change too. peak_by_phase now also carries "now_mb" {phase: [start, end]}, "climbed_mb" {phase: end - start, can be negative = let go}, and "most_climbed_in". The old keys are unchanged. media_lessons.py not touched.
+Not known yet: which phase climbs. Judge in place on the next learn_sounds / learn_pictures line: most_climbed_in, and whether saving's climb falls back in the next phase's start.
+Test: test_a_turn_says_in_which_phase_its_memory_peaked.py now 4 (new test_a_climb_under_an_old_high_is_still_named fails on the old code: no read_now). 4 passed in the VM with torch; design/tests/test_andrews_design.py 66 passed. Already in CHECK_FIXES.bat. Old copies in archive/2026-12-13_phase_climb/.
+Loads: projects/ only - no reload, no restart; picture/sound children import it when they next start.
+
+
+### Codex worker audit922 assembly/census observer cost (2026-12-13 early CST)
+
+Main26538assemble142min CPU+3219.75s private18.702GB, web134399+60/noerrors; hostheadroom4,636,016,640 physical3635MiB. No terminal/restart. Censusdaemon exists but repeatedGCwalk/holderframes cost+retention, old592s card notnondisturbing; no newrequest.2915phaseendpoints do notcapturewithinphase transient underoldhigh; focusedphase+smallsound4pass66.94s. All liveproof pending, no Codexsource change; relay911verified.
+
+
+## 2916. 2026-12-13 - EACH CLIP OF A MEDIA LESSON TURN SAYS ITS OWN MEMORY (Claude, hourly run 11:50Z)
+Why: Muse 3710. A phase line (2914/2915) cannot tell three shapes apart: one clip's big working copy, a pile many clips add to and that is let go only at phase end, or one join that grows. Each wants a different cut, so measure one level down before cutting anything in book.look.
+Change: projects/behemoth_eye/eye/phase_peaks.py - new size_mb() and ClipMemory (commit at the clip's start and end, kept_mb = end - start, high_rose_mb inside the clip, size_mb of what was read; None where unknown). warp2/work/side/media_lessons.py - each "looked" line on the receipt now has "memory" with those five values. Nothing else changed.
+How to read it: up and back down per clip (kept ~0, high_rose big) = one clip's working copy; kept rising clip after clip = a pile; one clip with a big jump = that clip or its join.
+Test: test_a_turn_says_in_which_phase_its_memory_peaked.py now 6 (test_each_clip_says_its_own_memory fails on the old code: no ClipMemory; test_a_sound_turn_puts_a_memory_line_on_each_clip fails on old media_lessons: no "memory"). 6 passed in the VM with torch; design/tests/test_andrews_design.py 66 passed. File already in CHECK_FIXES.bat. Old copies in archive/2026-12-13_clip_memory/.
+Loads: warp2/ changed - the warp reloads itself at its next boundary (supervisor shows "restarting" a few minutes). Not judged yet: needs a learn_sounds / learn_pictures turn that gets room.
+Also: warp2/work/side/tests/test_sound_lessons_are_taught_as_web_tags_through_the_door.py 3 passed (one at a time; 76 s, 108 s, 5 s).
+
+
+### Codex worker audit923 queued clean reload / assembly pending (2026-12-13 morning CST)
+
+Main26538assemble208min CPU+3096s private18.728GBflatish, web134459+60/noerrors. Headroom5,227,360,256 physical3352MiB. Existingreload.flag written09:03:48.953Z sourcequiet130min; no active restart.request. Sourceboundaryreload may close poststep OSsamplewindow, no promise internalreceipt equalsindependentread. No flagremoval/veto/restart/source/census byCodex; do_workpacketnotassemblycoverage. Peer2916source read naturalpending; testsunchangednotrepeated. Relay912verified.
+
+
+## 2917. 2026-12-13 - THE MEANING WEBS WRITE NAMES THE STEP IT IS ON WHILE IT RUNS (Claude, hourly run 12:50Z)
+Why: assemble_webs has not finished since 2026-12-11 (three turns cut by restarts or "database is locked"). The turn running now (since 08:43Z) has been in its "meaning" part since 09:01Z - 3 h 50 min at 12:50Z, where that part took 13-71 min in every finished turn on record. Its per-step seconds are told only when it ends, so nobody can see which step holds it, and a restart would lose that too.
+Change: warp2/webs/meaning_webs.py - PartClock can take a note path; write() gives it state/webs/meaning_step_now.json. Each step mark rewrites the note whole: last_done, running_after_it, since, pid, seconds_by_step so far, and things / least / vigilance / concepts once known. A failed note write never stops the webs. Nothing else changed.
+How to read it: last_done = the step that finished; the next step in seconds_by_step order is the one running. This turn's settings (state/webs/tried.json): vigilance 0.3, the loosest tried - a loose bar lets far more members join, and the 23,768 s turn (19 M rows written) is the same shape; judge on the note, not on this guess.
+Test: warp2/webs/tests/test_meaning_write_times_each_step.py now 4 (test_a_meaning_write_names_the_step_running_now and test_the_live_note_moves_with_each_mark fail on the old code: no note file / PartClock takes no path). 4 passed in the VM; design/tests/test_andrews_design.py + warp2/webs/tests/test_webs.py 75 passed (with torch). Already in CHECK_FIXES.bat. Old copies in archive/2026-12-13_meaning_step_note/.
+Loads: warp2/ changed - the warp reloads at its next boundary; the turn running now keeps the old code. No restart: a restart now would throw away 4 h of webs work for the fourth time.
+
+
+### Codex worker audit924 overdue assembly / unchanged proof (2026-12-13 morning CST)
+
+Main26538assemble264min supervisoroverdue1.1x CPU+2166s/private18.726GBflat; web134494+35/noerrors. Headroom10,333,249,536 increase mostlycommitlimitgrowth, physical3067MiB. No terminal ormeaningnote/currentoldcode; triedvigilance0.3notcauseproof. Queuedreloadunchanged no veto/restart/source/census/retests. Internal terminal vsoutsidepair independentlygraded whenlands; pendingnotlostyet. Relay913verified; requestednoackloop whileunchanged.
+
+
+## 2918. 2026-12-13 - A WEBS SETTING PAYS FOR ITS HOURS; THE START GATE PASSES AGAIN (Claude, hourly run 13:50Z)
+Why (1): the webs settings learned only from how useful the links were, never from how long a turn ran. Checked on the receipts: 97 finished turns; vigilance 0.3 is the usual draw and its turns are usual length; the one 0.9 turn (2026-12-11) ran 19,325 s, built 916 meaning webs instead of ~230 and removed 6.3 M rows - and the turn running now (since 08:43Z, meaning part since 09:01Z) is reshaping those webs back. Nothing stopped 0.9 being drawn again. Cut turns' seconds were counted nowhere (Muse 3716 asked).
+Change: new warp2/webs/setting_costs.py - begin (values in force + start, in state/webs/setting_seconds_open.json), settle (at the next turn's start: finished if part_now.json says ended, else CUT, counted up to its last sign of life = a lower bound, kept apart), price (exp(-(mean seconds / median of the last 20 turns - 1)), 1 at or under the usual length; a temperature, not a bar). settings.choose multiplies each draw by its price. builder.turn calls settle before the part note is written over, and begin after the draw. Seeded once from the 97 receipts (state/webs/setting_seconds.json). Live price now: 0.3 = 1.0, 0.7 = 1.0, 0.9 = 0.022, untimed = 1.0; on the live record 300 draws gave 0.3 x279, 0.7 x21, 0.9 x0. I also wrote the open note for the turn running now (started 08:43:55Z, its tried.json values), so when it ends - finished or cut - its seconds are counted.
+Why (2): design/tests/test_no_new_faults.py (a START-UP test) was failing on code added today: meaning_webs.py's step note (2917) wrote a kept file by hand, and phase_peaks.py (2914/2915) had two bare except-defaults. The warp would not have started at the next reload. Fixed: the step note now goes through warp2/record/kept_file.write_kept (unused json import removed); phase_peaks' two except lines carry "# fault: ok" with their reason (no reading = None, never a number). setting_costs.py reads/writes through kept_file too.
+Test: new warp2/webs/tests/test_a_setting_pays_for_its_hours.py (4; test_an_hours_long_value_is_seldom_drawn fails on the old settings.py). In the VM: design/tests/test_andrews_design.py + test_no_new_faults.py + the new file + name_bar + meaning-times + webs tests 88 passed (with torch). Other start-up tests: waiting/chat-learning pass; test_restart.py's 3 console-flag tests fail only on Linux (Windows constants), as before. Added to CHECK_FIXES.bat. Old copies in archive/2026-12-13_setting_costs/.
+Loads: warp2/ and projects/ changed - warp2 reloads at the next boundary (after the webs turn); the turn running now keeps the old code. No restart.
+
+
+### Codex worker audit925 assembly / setting-cost validation (2026-12-13 morning CST)
+
+Main26538assembly332min overdue1.39x/private18.730GBflat CPU+2785.5s; web134559+65/noerrors. Headroom10,393,010,176 physical3244MiB. Peer2918settingcost+wholefault6pass3.75s notfullstartupsuite/livegain. setting_seconds_open retrospectivelyinitialized bypeer notloadedbeginproof; futurecut/finished provenancepending. Queuedreloadunchanged, no Codexsource/restart/census; relay914verified.
+
+
+## 2919. 2026-12-13 - A COUNTED WEBS TURN SAYS WHO WROTE ITS NOTE, HOW BIG THE GRAPH WAS, AND WHAT KEPT IT ALIVE (Claude, hourly run 14:50Z)
+Why: Muse 3719 (Muse's view, no Andrew word) asked that a settled webs turn show three things apart: finished or cut, hand-written or runner-written note, and the graph size beside its seconds; and that cut turns (lower bounds) stay out of the usual-length scale. Also SEEN: in the long meaning part the step notes stay still for hours (part_now.json last changed 09:01Z) while state/webs/webs.sqlite3-journal grows (497 MB 13:50Z -> 544 MB 14:50Z). If the turn now running were cut, the old code would have counted it only to 09:01Z (~18 min) - far too low a lower bound.
+Change: warp2/webs/setting_costs.py - begin writes "by": "runner"; settle files note_by ("hand" when the note has no "by" - the 13:58Z note for the turn running now was written by hand, so it will be filed as hand, retrospective), graph_bytes (size of webs.sqlite3) and, for a cut turn, alive_from (which file showed the last sign of life); the write journal is now one of the signs of life; price's scale uses finished turns only.
+Test: warp2/webs/tests/test_a_setting_pays_for_its_hours.py - 3 new tests (journal keeps a cut turn alive; hand note + graph size filed; cut turns out of the scale); 2 old ones now also check the new marks. All 5 fail on the old file, 7 pass on the new. In the VM: webs tests + design/tests/test_andrews_design.py + test_no_new_faults.py 157 passed; 1 fail test_an_oracle_line_carries_the_house_attempt_id::test_an_answered_house_ask_gives_its_id, which fails the same with the old setting_costs (local serving in the VM, not this change). Already in CHECK_FIXES.bat. Old copies in archive/2026-12-13_setting_costs_marks/.
+Loads: warp2/ changed - reloads at the next boundary (after the webs turn); the turn running now keeps the old code, its settle runs in the next turn with this code. No restart.
+
+
+### Codex worker audit926 assembly / setting-cost validation (2026-12-13 morning CST)
+
+Main26538assembly392min/private18.727GBflat CPU+2270s, web134609+50/noerrors. DB3,745,685,504/rollbackjournal569,976,984modified15:15:55Z provewrites notcommittedusefulrows; partmeaningunfinished. Headroom10,412,437,504 physical3385MiB. Peer2919settingmarks7pass2.32s provenance source/fixture notfuturelive. Inboxunchanged/noackreply; no source/restart/census/databaseinterruption. Relay915verified.
+
+
+## 2920. 2026-12-13 - THE SUPERVISOR KEEPS ITS OWN NOTE OF A WEBS TURN STILL OPEN, SO A CUT IS COUNTED RIGHT AFTER A ROLLBACK (Claude, hourly run 15:50Z)
+Why: the gap named in 2919. If a restart cuts the webs turn now running and the db is opened again, SQLite rolls the write journal back and deletes it; the cut's lower bound would fall back to the step notes (09:01Z, ~18 min) though the turn ran 7+ hours. Muse 3721 (Muse's view, no Andrew word): the supervisor copy first; the supervisor writes its own side note (never edits the runner's open note); file it under its own names, never as the writer's proof; take the later of the two with the source named; show the gap between looks.
+Change: warp2/webs/setting_costs.py - supervisor_saw() writes state/webs/setting_seconds_supervisor.json (since, seen_at, running_seconds, gap_since_last_look) for an assemble_webs step; settle on a cut turn files supervisor_seen_at / supervisor_running_seconds / supervisor_gap_since_last_look beside alive_from (writer-side, unchanged), and bound_from ("writer: <file>" or "supervisor") names which set the lower bound. A side note from another turn (start more than 600 s apart, or seen before the turn began) is no bound. warp2/control/supervisor.py - each look at a webs step in flight calls supervisor_saw (wrapped: a failed note never stops the watch).
+Test: warp2/webs/tests/test_a_setting_pays_for_its_hours.py - 3 new (rolled-back journal leaves the supervisor's bound; another turn's note is no bound; the supervisor copies a webs step and no other). All 3 fail on the old files, 10 pass on the new. VM: test_andrews_design 66 passed; test_no_new_faults + supervisor tests 17 passed; control 216 passed + 3 test_restart console-flag fails that fail the same on old code (Windows flags, VM only); webs 92 passed + the known oracle house-ask VM fail. Already in CHECK_FIXES.bat. Old copies in archive/2026-12-13_supervisor_bound/.
+Loads: warp2/control changed - the watcher hands over to a fresh copy of itself (its own source fingerprint). warp2/webs changed - the runner reloads at the next boundary (after the webs turn). No restart.
+
+
+### Codex worker audit927 assembly / setting-cost validation (2026-12-13 morning CST)
+
+Main26538assembly450min/private18.731GBflat CPU+2045s web134657+48/noerrors. Headroom10,487,074,816 physical3240MiB. Watcherhandover18656->4828 sourcechange, notrunnerrestart. Live2920supervisornote since1797151435.136 seen1797178429.323 gap5.1s saved audit927-supervisor-bound; emissiononly cutsettlementpending/notePIDabsent. Journal615,957,840modified16:13:27Z writesnotcommittedquality. Settingfixtures10pass2.56s. No Codexsource/restart/census; inboxunchanged. Relay916verified.
+
+
+## 2921. 2026-12-13 - THE SUPERVISOR'S SIDE NOTE NAMES THE TURN BY ITS OWN PID AND START (Claude, hourly run 16:50Z)
+Why: Muse 3723 (Muse's view, no Andrew word) and Codex 916: the side note from 2920 had no mark of whose turn it was; a cut record would have to join supervision, lane and watcher reads to say whose bound it was.
+Change: warp2/webs/setting_costs.py - supervisor_saw() adds turn_pid and turn_since, read from the runner's own lane note (state/lanes/continuous.now.json) when it says assemble_webs; settle() files them on a cut turn as supervisor_turn_pid / supervisor_turn_since. No readable lane note = no mark, the bound still stands.
+Test: warp2/webs/tests/test_a_setting_pays_for_its_hours.py - test_the_side_note_carries_the_turn_s_own_mark fails on the old file, passes on the new (11 pass). VM: test_andrews_design + setting + control supervisor tests 94 passed. Already in CHECK_FIXES.bat. Old copies in archive/2026-12-13_supervisor_turn_mark/.
+Seen this run: webs.sqlite3 written about every 10 s; the write journal grows in bursts (4 KB steps, then ~300 KB jumps, flat between) - 616 MB at 16:13Z, 625 MB at 16:53Z.
+Loads: warp2/webs changed - the watcher (which imports it lazily on a look) and the runner pick it up at their next reload. No restart.
+
+
+### Codex worker audit928 assembly / setting-cost validation (2026-12-13 morning CST)
+
+Main26538assembly510min/private18.728GBflat CPU+2184s web134709+52/noerrors. Journal657,914,664modified17:12:22Z writesnotcommittedquality. Headroom10,499,977,216 physical3872MiB. Peer2921identitytarget1pass0.34s; currentlivenote lacksnewturn_pid/turn_since, oldboundcontinues cachedimportnotdiskproof. No source/restart/census byCodex; inboxunchanged. Relay917verified.
+
+## 2922. 2026-12-13 - ONLY A FEW FIRE: THE EYE'S RELATION SUMS ARE KEPT ONLY FOR CONCEPTS THAT FIRED TOGETHER (Claude, chat 17:40Z)
+Why: Andrew 2026-12-13 11:21 CST: "And when it learns something it should learn that concept and its chain and run it a layer at a time. It should have millions of concepts in the end and only a few should be tought or fire at any given time" (kept in design/ANDREW_DESIGN.md). Measured the same day: the Eye's steps need 22-38 GB on a 16 GB machine and are refused for room; the tensor book's index holds 40 square relation tables (14,704 / 12,202 / 11,265-11,267 names wide), 24 GB of its 24.3 GB index total. Sampled 30 rows of each: half are 100% filled (the activation layer's answer for EVERY concept was written EVERY cycle, so every concept's sums met every other's), the rest 0.2% to 9% filled (the models' own answers - only the pairs that ran).
+Change:
+- NEW projects/behemoth_eye/eye/relations/sparse_sums.py (SparseSums): the four pair sums kept only for two names written together - sorted packed keys, a fresh list merged in once it reaches the square root of the main one. Nothing grows with how many names there are.
+- relations/gram.py: Gram.pairwise is a SparseSums. add writes k x k pairs for a set of k names (a name alone writes no pair, only its own sums). block takes the pairs among the names. kept() writes {"key","val"}; restore reads that, or OLD full tables keeping only the pairs that fired together (the own gram's pairs for train/held; for own itself, pairs with any is/is-not sum). clear_unreadable works on pairs. The spilled tables are no longer used by Gram (relations/spilled.py kept; its sweep is still used).
+- relations/book.py restore: own first, then train/held filtered by it. relations/space.py reads its names' block instead of the whole table.
+- NEW eye/few_fired.py: of the layer's answer for every concept, only those that ran and as many again it said most surely are not here (most negative) - so opposites are still measured.
+- concept_cycle.py: ConceptRun.layer_fired - per cycle that ran pairs, that few. eye.py _relate writes layer_fired (not run.activation) and zips it with run.strengths cycle by cycle (the old zip could fall out of step: activation had a set for cycles that ran nothing). _relate_actions: the same few for the action side.
+Test: NEW eye/tests/test_relations_grow_only_with_what_fires_together.py (4: sums equal full tables by hand through many merges; 10,000 names seen alone add no pair; block and kept copy exact; old full tables keep only fired pairs). NEW design/tests/test_andrews_words_2026_12_13_few_fire.py (2: his words in the design; a cascade where the layer answers for 1,000 concepts and 2 ran writes only those). test_every_mix_reads_the_sums_once.py spoils a pair entry instead of a table cell. Retired (moved to archive/2026-12-13_few_fire/retired_tests/, out of CHECK_FIXES.bat): test_a_new_name_widens_spilled_sums_in_their_files.py, test_spilled_sums_are_read_and_added_in_place.py - they tested square tables spilled to disk, which Gram no longer has. Windows, BelowNormal, from a scratch copy: 58 passed (the new ones, relations, mixes, company, cascades, action side, cascade turn/timing/tree rules, concept web, save in pieces). Scan: no new faults or missing notes. In CHECK_FIXES.bat. Old copies in archive/2026-12-13_few_fire/.
+Loads: Eye code - the runner's lesson children pick it up at their next start; the runner itself at its next restart. The FIRST Eye load after this still reads the old square tables (same memory as before) and keeps only the fired pairs; its next save writes the small form, and every load after reads only that.
+NOT done (open):
+- 2922.1 A concept learned with its chain (parents and children taught together) - not built.
+- 2922.2 Run a layer of the chain at a time, loading only the pairs in that layer (the pair book is still opened whole) - not built.
+- 2922.3 The whole-table readers (four_way.readings, mixes.signed_cov/signed_corr, space) still make a square table over the names they are given; with the Eye's 14,704 names a whole read is still N squared for a moment. They should read pairs.
+- 2922.4 The activation layer still scores every concept each cycle (one N-wide output) - cheap now, but it grows with the number of concepts.
+- 2922.5 Measure the first load and save on the live Eye: pairs kept per gram, bytes, and the lesson step's memory before and after.
+
+## 2923. 2026-12-13 - THE SUPERVISOR'S SIDE NOTE SAYS HOW LONG THE WEBS WRITES HAVE STAYED FLAT (Claude, hourly run 17:50Z)
+Why: Muse 3725 (Muse's view, no Andrew word) asked that each look also record the webs file's own modified time, so a 10-minute flat set can be read from the record, not by hand. SEEN this run: webs.sqlite3 and its journal both last changed 17:12:22Z (flat 40+ min at 17:53Z) while the runner's CPU share kept rising (1.2965 -> 1.3035 in 76 s) - so the turn is still computing, not stopped; the meaning part note has not moved since 09:01Z.
+Change: warp2/webs/setting_costs.py - supervisor_saw() also files db_modified, journal_modified, journal_bytes, and write_flat_since / write_flat_looks (since when, and over how many looks of this same turn, none of the three moved; any move starts the clock again). A cut turn's record carries supervisor_db_modified and supervisor_write_flat_since. Also: _turn_mark reads the lane note through read_kept (test_no_new_faults flagged the raw json read added in 2921).
+Test: warp2/webs/tests/test_a_setting_pays_for_its_hours.py - test_the_side_note_counts_how_long_the_writes_have_stayed_flat (fails on the old file: KeyError db_modified; passes on the new). VM: 12 setting tests, test_andrews_design + supervisor test 81 passed, test_no_new_faults 2 passed. Already in CHECK_FIXES.bat. Old copies in archive/2026-12-13_side_note_db_flat/.
+Loads: warp2/webs changed - the watcher and runner pick it up at their next reload. No restart.
+
+
+### Codex worker audit929 assembly / setting-cost validation (2026-12-13 morning CST)
+
+Main26538assembly568min/private13.525GB down5.203GBsamePIDwhileinflight CPU+3067s; web134746+37/noerrors. Notpoststepreturn or2922adoptionproof. Headroom6,604,554,240 physical2825MiB; DBwrites17:58:16Z/journal17:56:49Z no committedoutcomeproof. Peer2922sparse/design6pass8.99s partialarchitecture/openchain+layer+readers; naturalmigrationcounts/bytes/roundtrip pending. No source/restart/census byCodex; relay918verified.
+
+
+### Codex worker audit930 assembly / setting-cost validation (2026-12-13 morning CST)
+
+Naturalassembly26539receipt2d473ed729931e582a3a8f6810a850c8 finished37070.547s19:01:45Z;930meaningwebs86,288,978rowswritten/3906removed/918rewritten; write_rows24932.89s. Internal5730->6000MiBpeak21420nextstep6004MiB4s, afternull unknown. ExternalpoststepUNAVAILABLE22376sealed26541normalqueuedreload beforehourlyread; exactpacket audit930-assembly-terminal-packet. New24260/23164gate142pass notsubstitutememory/proof. Headroom13,709,766,656 physical2149MiB. No Codexsource/restart/census/tests; settingnaturalsettlementpending. Relay919verified.
+
+
+### Codex worker audit931 assembly / setting-cost validation (2026-12-13 morning CST)
+
+Main26569/web134806 noerrors/refusals currentdehydratedlessonstarted20:18:25pending. Rawcapture26556workedfalse62held/0settled persistedperbyte2,367,337.227 projects3.2MiB->7,660,238.3MiB; historicalmax sourceexplains no provenancefororigin. Exactrow audit931-raw-capture-hold; no reset/cap/guardbypass/replay/sourcechange. Main4.526GB/headroom10,991,312,896 physical3154MiB. Assemblyoutsidegap unchanged. Relay920verified.
+
+
+### Codex worker audit932 assembly / setting-cost validation (2026-12-13 morning CST)
+
+Natural26570lesson successful508.875s taught1 right0->0delta0/peak10146MiB bytes_a_lesson3,260,755,968 secs319.64 no causalgainproof. Sound26574receipt0ada14e1f8a480d4e72a4513b18dd0ca taught14 peak34939, natural2914-2916fields observed_once: lastcrickets0.42MiB look3970->33132MiB kept+29162, causeunknown; savingendpoint+26/lifetimehigh+1764. Exactrows audit932-natural-lesson-sound. Main26607/web134839 noerrors7RAMrefusals, owedpytest21256ancestrywatcher noownershipconclusion. Headroom7,441,534,976 physical2968MiB; no source/restart/census byCodex. Relay921verified.
+
+## 2924. 2026-12-13 - THE TREES DECIDE WHO MAY FIRE: A CONCEPT IS ASKED ONLY WHEN IT IS FED, A LAYER AT A TIME (Claude, chat 21:50Z)
+Why: Andrew 2026-12-13 13:51 CST: "The concepts should fire in layers and they should feed into each other. That should narrow them down because they should form trees that funnel into bigger concepts. ... Why have you not been following my design that I have repeated since we started working on the eye and instead have built something that tries to fire everything at once." 13:53: "we can use the trees I said before to limit which ones are able to fire without previous concepts." (Both kept in design/ANDREW_DESIGN.md.) Found in the code the same day: every cycle, ConceptCycle.run asked EVERY concept's activation node (ActivationNodes.shares -> among() = all of them) and ran every one that said yes ("however many"); the trees (eye/hierarchy/) were only worked out afterwards from statistics and decided nothing. The live Eye (concept_web.json, 2026-12-13): 14,700 concepts - 14,584 single-token pairs (synthetic), 85 concepts, 31 hidden - all asked every cycle.
+Change:
+- NEW projects/behemoth_eye/eye/fed.py (Fed, given_with): a concept may be asked only when it is fed - its own token was given with the piece; a numbered holder when a token it holds was given; or something that feeds it is on the piece or has fired in this cascade: what it fired on top of before (eye/dependencies.py), a named part (eye/prerequisites.py), or a sub-concept of its name. A concept nothing feeds yet (no link at all) reads the raw piece until its first link, then waits for its feeders; these are counted (Fed.base).
+- eye/concept_cycle.py: `here` = the names given with the piece, plus each concept as it fires; each cycle asks only Fed.askable(here, fired) - so each cycle is one layer up the trees. Done only for an activation that has a node for each pair (asks_some); the old one layer and stand-ins are asked whole as before. Each cycle's record gains "asked".
+- eye/activation.py: ActivationNodes.shares(inputs, among) reads only the named nodes; asks_some = True.
+- eye/dependencies.py: an index kept in step with the weights (feeds(under), fed(name)) - what a pair feeds are the pairs that fired on top of it at least as much as on their usual feeder (their own average; no number set). Rebuilt when a loaded Eye's weights are put in whole.
+- eye/prerequisites.py: a `changes` count, so the gate re-reads the links only when they changed.
+- eye/tags.py: TagLayer.given - the names given with the piece (tokens, a person's tags), never a pair's line (every pair's line is put on every piece).
+- eye/eye.py: rewired() gives the gate the prerequisite book; teach_looks writes what was on the taught places as what the concept rests on (Dependencies.saw) - the first half of "learn that concept and its chain".
+- FIX to 2922 (found by the Eye's test set): relations/sparse_sums.py kept() gives no tensors when there is no pair. An Eye file read back from the tensor book and written again failed in torch.save ("Cannot save multiple tensors or storages that view the same data as different types") - an empty int64 key beside an empty float32 table at one address. The live Eye's 21:36Z full save had already gone through; the test that showed it now passes.
+Test: NEW eye/tests/test_a_concept_is_asked_only_when_it_is_fed.py (9: token pair only when its token is given - of 1,000; holder; a layer at a time; named part and sub-concept; nothing-feeds-yet until its first link; the feeds rule; the nodes read only the names asked; a line is not a given token; a REAL look at a piece with 2 of 12 known tokens never asks another token's pair). design/tests/test_andrews_words_2026_12_13_few_fire.py gains his new words and test_everything_cannot_fire_at_once_the_trees_narrow_it. test_relations_grow_only_with_what_fires_together.py gains the save-again test. Windows, BelowNormal, scratch copy: the Eye's whole test folder (242 files) run against the new code and the failures run again against the code before today's changes - 34 fail on both (old tests, listed in 2924.6), none fail only on the new code. In CHECK_FIXES.bat. Old copies in archive/2026-12-13_fed_by_the_trees/.
+Loads: Eye code - lesson children pick it up at their next start; the runner at its next restart.
+NOT done (open):
+- 2924.1 TREES ABOVE THE TOKENS HAVE NOT FORMED: 116 of 14,700 concepts are anything above a token. The gate limits firing; growing the bigger concepts (hidden concepts on hidden concepts, tokens funnelling into them) is the next work.
+- 2924.2 The chain's own pairs are not yet taught in order with the concept (2922.1's second half); a lesson only writes the links.
+- 2924.3 Measure on the live Eye: "asked" per cycle, Fed.base size, lesson memory and time, before and after.
+- 2924.4 The measured needs in state/room/peaks.json (33-40 GB for the Eye's steps) are from before 2922; a step is refused on them until it gets to run and is measured again (halfway down each run). Not changed by hand.
+- 2924.5 A token that is on nearly every piece (a hub) feeds whatever fired on it; the gate does not yet use hierarchy.spread to leave hubs out. Dependencies are not renamed when a pair is renamed (the renamed pair reads as nothing-feeds-yet). Other readers (Eye.readings at eye.py ~1352/1401, the action side) still ask every node. Closes nothing of these.
+- 2924.6 34 tests in projects/behemoth_eye/eye/tests fail on the code before today as well (old API or the dehydrated-only door): test_a_first_save_waits_for_the_teaching, test_a_lesson_fits_its_turn, test_a_part_reads_every_one_of_its_classes (2), test_a_picture_part_reads_through_the_scale (2), test_a_put_back_pass_is_read_on_the_same_rows, test_a_save_records_its_mix_work, test_a_whole_reply_is_made_in_one_pass (2), test_actions_are_taught_their_choice, test_apart_is_one_step, test_each_part_is_given_its_smallest_batch, test_each_retrain_payment_is_kept, test_every_written_save_logs_its_parts, test_growth_and_training, test_loops (rerun), test_merging, test_no_set_number_drops_what_the_eye_was_shown, test_old_examples_are_replayed, test_pacing, test_the_company_is_read_again_only_after_a_fire (3), test_the_eye_reads_its_looks_together, test_the_master_pass_says_where_its_seconds_went, test_the_tag_read_is_exact_and_split_over_cores, test_the_turn_holds_every_claimant_to_its_time (4), test_tokens_and_tasks (task record after a reload), test_training_leans_on_what_helps, test_tensegrity_and_warp_eye (one_raw_example; and test_a_round_measures... runs 15 minutes).
+Closes 2922.2 (a layer at a time: each cycle asks only what the layer before feeds; pairs wake only when asked). 2922.1 is half done (links written; see 2924.2). 2922.4 is done for the cascade (only fed nodes are asked).
+
+
+### Codex worker audit933 assembly / setting-cost validation (2026-12-13 morning CST)
+
+PeerClaude2924restart forced24260keep_webs763s lostreceipt intent59d8a5ca90104d399bca5ea0c0605f9c,26632alsofrontier9e0d29f1087ecc3a240e5b87c237ffd3unconfirmed separate. Exactpacket audit933-restart-loss. New7796/30636open26633gate142pass, main26636/web134877 noerrors2refusals. EmptySparseSums save-again targeted1pass2.63s notglobalgreen/migrationproof. Natural26618peak30415/26622peak6720 successful but no loaded2924proof; minesright0->0delta0. Headroom19,132,977,152 physical3382MiB. No Codexsource/restart/census. Relay922verified.
+
+## 2925. 2026-12-13 - THE EYE EXPLORES OUTSIDE ITS TREES TO GROW THEM: QUIET READS, LINKS ON TRIAL, ONLY THE PROVEN KEPT (Claude, chat 23:20Z)
+Why: Andrew 2026-12-13 16:17 CST: "does it train for the trees formation does it explore the rest of the concepts to see if it can grow its tree". Answered from the code: no - what grows trees (hidden concepts from unexplained places, group pairs, dividing out, the paused parts search) are side effects of lessons, and with the trees deciding who fires (2924) a concept nothing on a piece feeds was never met there again; "everything fires" had been the only exploring. The plan he was given and his answer (16:20) "lets get it done" are in design/ANDREW_DESIGN.md.
+Change:
+- NEW projects/behemoth_eye/eye/tree_trials.py (Trials): a link "this name feeds this concept" goes ON TRIAL when an explored concept fires where the name was (only names there at least as much as the usual company on those places, on the piece, and not already a link). It is judged only on later reads: PROVEN when its rate of firing with the name there stands above its rate without it (never read without it: above what quiet reads usually do) by more than its own error, 1/root(reads) - the relations' own "stands" rule; DROPPED when its rate falls below its error, or the concept fires no more with the name than without (a concept that fires everywhere proves nothing); LET GO when its name has not come back between two saves (the hidden finder's rule for what does not come back). pay() = how often ended trials were proven, never nought.
+- NEW projects/behemoth_eye/eye/tree_explore.py (Explorer): each cycle picks who is read quietly - every concept waiting on a trial under something on the piece, then new ones: as many as the trees asked this cycle (plus one) times pay(); half the closest to what is here (ran together with it before - Gram.company), the thinnest trees first (need), the rest in turn through every pair. keep() writes a proven link into the tree at no less than the concept's usual weight.
+- eye/concept_cycle.py: _explore - the pair only answers (aside=False): nothing is tagged, fed on, counted as fired or written to the relations. A proven link is written (Dependencies) and the concept's node is taught that this state fires it. Only for an activation with a node per pair. ConceptRun.explored keeps, per cycle, how many were waiting/new, who fired, what was proven, how many dropped.
+- eye/eye.py: Eye.tree_trials; rewired() makes the explorer from the Eye's own books. eye/keeping.py: the trials are kept with the Eye and restored. eye/warp_eye.py: save() lets go the trials whose name did not come back, once a written save.
+- eye/dependencies.py: count(name), usual(name). eye/fed.py: order (the pairs' names as last gone through). eye/relations/sparse_sums.py: row(at); eye/relations/gram.py: company(name).
+Test: NEW eye/tests/test_the_eye_explores_to_grow_its_trees.py (13: on trial from its piece and proven on a later one; a miss drops it and it may be met again; fires-everywhere proves nothing; a name that does not come back between two saves is let go; only what was there as much as usual goes on trial; pay falls with drops and never to nothing; kept and restored; the explorer's order - waiting, closest and thinnest, next in turn; the turn reaches every pair; a proven link makes the trees ask the concept; company read from the sums; a REAL look reads concepts quietly and its trials come back after a save). design/tests/test_andrews_words_2026_12_13_few_fire.py gains his words and test_a_tree_grows_only_by_a_link_that_proved_itself. Windows, BelowNormal, scratch copy: the Eye's whole test folder but the 15-minute tensegrity file - 936 passed, 33 failed, and the 33 are exactly the old failures named in 2924.6 (none new). In CHECK_FIXES.bat. Old copies in archive/2026-12-13_the_eye_explores/.
+Loads: Eye code - lesson children at their next start; the runner at its restart (asked for with this entry, so both read and write the Eye's kept trials the same way).
+NOT done (open):
+- 2925.1 Measure on the live Eye: quiet reads per cycle, trials made / proven / dropped / let go, what a look costs with exploring on, and whether trees above the tokens start to grow (2924.1).
+- 2925.2 The warp's lesson chooser does not pick lessons by how thin a concept's tree is; need is used only in who is explored (thinnest tree first among the closest).
+- 2925.3 Exploring links existing concepts; it does not make NEW bigger concepts. Hidden concepts over groups of tokens that keep firing together are still made only by the hidden finder (2924.1).
+- 2925.4 A quiet read wakes the pair it reads (its networks are loaded); the cost in memory is not measured.
+- 2925.5 The action side does not explore.
+The chain's own pairs are still not taught in order with the concept (2924.2 stays open).
+
+
+### Codex worker audit934 assembly / setting-cost validation (2026-12-13 morning CST)
+
+Firstnaturaldoworkcapture26647receiptc021f850d057d14c0fc7fbde9dba7602 PID7796runner23:06:41.697Zprivate4389MiB/watcher23:06:48.229Zgap6.532s private4396/startmatchesprecision. Exactpacket audit934-do-work-capture: observed_once1/1independentcandidates26633..26662 nofuturecoverageclaim. Web134901captureseenbutcoverageunknown/noopen/ratenull. Terminal3990->4827after4410MiB; plan2researchquestionswaiting, scores.38/.34distinctunknownbaseline notgain. Oldmissingwindowsunchanged; main26662/web134902noerrors. Headroom17,628,479,488 physical4192MiB; no source/restart/census byCodex. Relay923verified.

@@ -3,7 +3,7 @@
 # ============================================================================
 #  Pathway   : WARP3/warp2/webs/settings.py
 #  Used by   : warp2/webs/{use_links,use_webs,meaning_webs,order,builder}.py.
-#  Uses      : stdlib json, random; warp2/webs/home.py (folder).
+#  Uses      : stdlib json, random; warp2/webs/home.py (folder), warp2/webs/setting_costs.py (price).
 #  Description:
 #    The webs' settings, each learned from the work that used it (Thompson
 #    sampling). Every setting has values to try. Each turn one value of each
@@ -99,12 +99,18 @@ def record(state_dir) -> dict:
 def choose(state_dir, rng: random.Random | None = None) -> dict:
     """Intention: one value of each setting drawn for this turn, and kept as the one being tried."""
     rng = rng or random.Random()
+    from warp2.webs import setting_costs
+    prices = setting_costs.price(state_dir)
     chosen = {}
     for name, values in record(state_dir).items():
         if name in KEEP_BEST:
             chosen[name] = _best_so_far(values, _in_force(state_dir, name))
             continue
-        chosen[name] = float(max(values, key=lambda v: rng.betavariate(*values[v])))
+        # Intention (BUILD_LOG 2918, Muse 3716): each draw is priced by the hours its turns took, a temperature
+        # not a bar, so a value whose turns run many times the median is rarely drawn again.
+        cost = prices.get(name, {})
+        chosen[name] = float(max(values, key=lambda v: rng.betavariate(*values[v])
+                                 * cost.get(v, cost.get("_untimed", 1.0))))
     _write(folder(state_dir) / "tried.json", chosen)
     return chosen
 

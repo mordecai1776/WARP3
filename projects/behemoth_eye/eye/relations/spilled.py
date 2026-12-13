@@ -12,7 +12,8 @@
 #    and the files are removed. It says whether it was touched since it was last asked, so only tables nobody is
 #    using are let go - one in use stays. `busy` is held around any change made in place, so a table is never
 #    written out half changed. While spilled, a block of a table can be read, and amounts added at places of it,
-#    in the file itself (block, add_at - BUILD_LOG 2880), so a few numbers never bring every table back. `sizes` says
+#    in the file itself (block, add_at - BUILD_LOG 2880), so a few numbers never bring every table back; and a new
+#    name widens every table in its file (grow - BUILD_LOG 2913). `sizes` says
 #    what each table is and whether it is in memory without bringing any back (BUILD_LOG 2883).
 #  User intention (Andrew, 2026-11-26 20:36): "the ram use should be adaptive and all the models should all be
 #    spread out like air llm it should not ever have to paws for ram"; 21:36: "The memory should be able to be
@@ -40,6 +41,8 @@ OWNER = "owner.pid"
 # Intention (Andrew, 2026-12-10: "This is why we build in safeguards ... fix it"): spilling never takes the disk
 # below this much free room. A spill that would is not made; the tables stay in memory.
 DISK_RESERVE_BYTES = int(float(os.environ.get("WARP3_SPILL_DISK_RESERVE_GB", "10")) * (1 << 30))
+# Intention (BUILD_LOG 2913): how many bytes of rows are copied at once when a spilled table is widened in its file.
+SLICE_BYTES = 64 << 20
 
 
 def _alive(pid: int) -> bool:
@@ -242,6 +245,55 @@ class SpilledTables(MutableMapping):
             np.add.at(flat_mm, flat.detach().cpu().numpy(), amounts.detach().cpu().numpy().astype(flat_mm.dtype))
             mm.flush()
             del mm
+
+    def grow(self, by: int) -> None:
+        """Every square table made `by` rows and columns wider, the new places nought.
+
+        Intention (BUILD_LOG 2913): GROWN WHERE THEY LIE. A new name widened the tables by asking for each of them,
+        and asking for one brought every spilled table back into memory first: measured 2026-12-13, one dehydrated
+        lesson with one new concept cost 2,593,988,608 bytes (four tables of ~12,700 names squared), took 325 s,
+        and the step's child died at 148 MB of room (exit 3221225477, inside this widening). While spilled, each
+        table is now widened file to file, a slice of rows at a time, so the memory it takes is one slice, not the
+        tables. In memory it is widened as before. With no disk room for one table more, it is brought back and
+        widened in memory, as before (the disk safeguard is kept).
+        """
+        by = int(by)
+        if by <= 0:
+            return
+        with self.busy:
+            if self._where is not None and not self._grow_in_files(by):
+                self._back()
+            if self._where is None:
+                self._touched = True
+                for name, table in list(self._tables.items()):
+                    self._tables[name] = torch.nn.functional.pad(table, (0, by, 0, by))
+
+    def _grow_in_files(self, by: int) -> bool:
+        """Intention: each spilled table copied, a slice of rows at a time, into a wider file of its own that takes
+        its place; the note of shapes written again whole. False, with nothing changed, when the disk has no room."""
+        folder, said = self._where
+        widest = max((int(np.dtype(d).itemsize) * (int(s[0]) + by) * (int(s[1]) + by) for d, s, _ in said.values()),
+                     default=0)
+        if not disk_has_room(widest, folder):
+            return False
+        for name, (dtype, shape, device) in list(said.items()):
+            rows, cols = int(shape[0]), int(shape[1])
+            kind = np.dtype(dtype)
+            wider = folder / f"{name}.bin.wider"
+            out = np.memmap(wider, dtype=kind, mode="w+", shape=(rows + by, cols + by))
+            if rows and cols:
+                old = np.memmap(folder / f"{name}.bin", dtype=kind, mode="r", shape=(rows, cols))
+                step = max(1, SLICE_BYTES // max(1, cols * kind.itemsize))
+                for at in range(0, rows, step):
+                    end = min(rows, at + step)
+                    out[at:end, :cols] = old[at:end]
+                del old
+            out.flush()
+            del out
+            os.replace(wider, folder / f"{name}.bin")
+            said[name] = (dtype, [rows + by, cols + by], device)
+        write_kept(folder / "tables.json", said)
+        return True
 
     def spilled(self) -> bool:
         """Intention: are the tables out of memory now."""

@@ -370,6 +370,13 @@ class ActivationNodes(ActivationLayer):
         super().__init__(role, width, device)
         self.store = store if store is not None else NodeStore(width, device)
         self.own: list = []
+        # Intention (BUILD_LOG 2924): each pair has its own node, so a few can be asked without the rest - what the
+        # cascade reads to know it may ask only the concepts the trees say are fed (eye/concept_cycle.py). The old
+        # one layer splits its whole among every pair in one read and cannot.
+        self.asks_some = True
+        # Intention (BUILD_LOG 2924): the same names as a set, made again when their number changed or one was
+        # renamed - so a few asked names are checked without going through every name.
+        self._owned = None
 
     def among(self) -> list:
         """Intention: every pair this side may wake - its own."""
@@ -388,6 +395,7 @@ class ActivationNodes(ActivationLayer):
         super().rename(old, new)
         self.store.rename(old, new)
         self.own = [str(new) if n == str(old) else n for n in self.own]
+        self._owned = None
 
     def _teacher(self, inputs: torch.Tensor, names: list) -> dict:
         """Intention: the old layer's answer for the names whose node does not decide yet, as a node's answer (its
@@ -405,10 +413,17 @@ class ActivationNodes(ActivationLayer):
         self.store.teach(inputs, waiting, [said[name] >= 0.5 for name in waiting], from_teacher=True)
         return said
 
-    def shares(self, inputs: torch.Tensor) -> dict:
+    def shares(self, inputs: torch.Tensor, among=None) -> dict:
         """Intention: every pair this side may wake, with how sure its node is (0..1) - or the teacher, for a pair
-        whose node does not decide yet."""
-        names = self.among()
+        whose node does not decide yet. With `among` (BUILD_LOG 2924; Andrew 2026-12-13 13:53: "limit which ones are
+        able to fire without previous concepts"), only those of this side's pairs are asked - the ones the trees say
+        are fed now (eye/fed.py) - and no other node is read."""
+        if among is None:
+            names = self.among()
+        else:
+            if self._owned is None or len(self._owned) != len(self.own):
+                self._owned = set(self.own)
+            names = [n for n in among if n in self._owned]
         given = self.store.answers(inputs, names)
         given.update(self._teacher(inputs, names))
         return given

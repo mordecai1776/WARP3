@@ -3,7 +3,9 @@
 # ============================================================================
 #  Pathway   : WARP3/projects/behemoth_eye/eye/dependencies.py
 #  Used by   : eye/concept_cycle.py, eye/action_cycle.py, eye/eye.py,
-#              eye/prime_space.py (linked_groups, for clusters).
+#              eye/prime_space.py (linked_groups, for clusters),
+#              eye/fed.py (feeds, fed - which concepts may be asked, BUILD_LOG 2924),
+#              eye/tree_explore.py (count), eye/concept_cycle.py (usual) - BUILD_LOG 2925.
 #  Uses      : (stdlib) nothing beyond builtins.
 #  Description:
 #    What depends on what, read from the activation loop. When a pair fires
@@ -13,6 +15,10 @@
 #    pairs joined by dependencies stronger than the average dependency — the
 #    average of what has actually been seen, so no number is set — and it is
 #    what gets used and trained together.
+#    What a pair feeds (BUILD_LOG 2924): the pairs that fired on top of it at
+#    least as much as on their usual feeder - read from a small index kept in
+#    step with the weights, so asking costs what that one pair feeds, never a
+#    pass over every dependency.
 #  User intention (Andrew, 2026-09-19):
 #    "when a concept forms dependencies from the activation system when they
 #    are trained that unit will be used and trained the same will be the
@@ -28,14 +34,62 @@ class Dependencies:
     def __init__(self) -> None:
         """Intention: nothing depends on anything until the loop shows it."""
         self.weights: dict = {}
+        # Intention (BUILD_LOG 2924): the same weights by what is under (under -> {fired: weight}) and, for each
+        # pair that fired, the sum and the count of what it fired on top of - made from `weights` when they are
+        # another dict than the one last gone through (eye/keeping.py puts a loaded Eye's in whole).
+        self._above: dict = {}
+        self._into: dict = {}
+        self._indexed = None
 
     def saw(self, fired: str, present: dict) -> None:
         """Intention: `fired` fired where each of `present` was attached, by that much."""
+        self._index()
         for other, amount in present.items():
             if other == fired or amount <= 0.0:
                 continue
             key = (str(other), str(fired))
+            self._put(key[0], key[1], float(amount), key not in self.weights)
             self.weights[key] = self.weights.get(key, 0.0) + float(amount)
+
+    def _index(self) -> None:
+        """Intention: the index made again only when the weights are not the ones it was made from."""
+        if self._indexed is not self.weights:
+            self._above, self._into = {}, {}
+            for (under, fired), weight in self.weights.items():
+                self._put(under, fired, float(weight), True)
+            self._indexed = self.weights
+
+    def _put(self, under: str, fired: str, amount: float, new: bool) -> None:
+        """Intention: one dependency's amount added to the index; a new one is counted among what `fired` rests on."""
+        above = self._above.setdefault(under, {})
+        above[fired] = above.get(fired, 0.0) + amount
+        into = self._into.setdefault(fired, [0.0, 0])
+        into[0] += amount
+        into[1] += 1 if new else 0
+
+    def feeds(self, under: str) -> list:
+        """Intention: the pairs `under` feeds - those that fired on top of it at least as much as on their usual
+        feeder (their own average, of what was seen: no number is set)."""
+        self._index()
+        return [fired for fired, weight in self._above.get(str(under), {}).items()
+                if weight * self._into[fired][1] >= self._into[fired][0]]
+
+    def count(self, name: str) -> int:
+        """Intention: how many pairs this one has fired on top of - how thin its tree is (eye/tree_explore.py)."""
+        self._index()
+        return int(self._into.get(str(name), (0.0, 0))[1])
+
+    def usual(self, name: str) -> float:
+        """Intention: how much this pair has usually fired on one of its feeders (nought with none) - what a link
+        proven by exploring is written at, so it counts as a feeder like the rest (eye/concept_cycle.py)."""
+        self._index()
+        total, many = self._into.get(str(name), (0.0, 0))
+        return total / many if many else 0.0
+
+    def fed(self, name: str) -> bool:
+        """Intention: whether this pair has ever fired on top of another."""
+        self._index()
+        return str(name) in self._into
 
     def units(self) -> list:
         """Groups of pairs joined by stronger-than-average dependencies, largest first.

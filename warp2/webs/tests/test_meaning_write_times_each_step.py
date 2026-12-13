@@ -39,3 +39,33 @@ def test_the_part_clock_adds_a_step_marked_twice():
     clock.mark("a")
     clock.mark("a")
     assert list(clock.as_dict()) == ["a"] and clock.as_dict()["a"] >= 0
+
+
+def test_a_meaning_write_names_the_step_running_now(tmp_path):
+    """Intention (BUILD_LOG 2917): while it runs, a live note names the last step done and the sizes; at the end
+    it names commit and says nothing is running."""
+    import json
+    from warp2.webs import meaning_webs
+    from warp2.webs.home import db
+    con = db(tmp_path / "state")
+    with con:
+        con.executemany("INSERT INTO term VALUES (?, ?)", [(f"s{i}", "kind:a") for i in range(4)])
+    con.close()
+    meaning_webs.write(tmp_path / "state")
+    note = json.loads((tmp_path / "state" / "webs" / "meaning_step_now.json").read_text(encoding="utf-8"))
+    assert note["last_done"] == "commit" and note["running_after_it"] is False
+    assert note["things"] == 4 and "vigilance" in note and "concepts" in note
+    assert list(note["seconds_by_step"])[-1] == "commit"
+
+
+def test_the_live_note_moves_with_each_mark(tmp_path):
+    """Intention: each mark rewrites the note, so a cut write leaves its last finished step named."""
+    import json
+    from warp2.webs.meaning_webs import PartClock
+    path = tmp_path / "now.json"
+    clock = PartClock(path)
+    assert json.loads(path.read_text(encoding="utf-8"))["last_done"] == ""
+    clock.know(things=7)
+    clock.mark("read_tags")
+    said = json.loads(path.read_text(encoding="utf-8"))
+    assert said["last_done"] == "read_tags" and said["running_after_it"] is True and said["things"] == 7

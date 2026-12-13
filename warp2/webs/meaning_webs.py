@@ -25,8 +25,11 @@
 from __future__ import annotations
 
 import math
+import os
 import sys
 import time
+from datetime import datetime, timezone
+from pathlib import Path
 
 from warp2.webs import settings
 from warp2.webs.home import db, tick
@@ -121,14 +124,19 @@ def write(state_dir) -> dict:
     from warp2.webs import arbiter, order, web_tags
     # Intention (BUILD_LOG 1328, claude-372/muse-1319): the meaning part took 3,091 s of the webs turn (15787) and
     # nobody could see which of its steps took it. Each step's seconds go into the record, so the cost is seen.
-    took = PartClock()
+    # Intention (BUILD_LOG 2917): the step running NOW is written down too (state/webs/meaning_step_now.json), so a
+    # meaning part that runs for hours (3 h 50 min on 2026-12-13, against 15-70 min before) shows which step holds it
+    # while it runs, not only after it ends - and a restart that cuts it leaves that step named.
+    took = PartClock(Path(state_dir) / "webs" / "meaning_step_now.json")
     con = db(state_dir)
     with con:
         things = context(con)
         took.mark("read_tags")
         least = max(2, math.ceil(settings.value(state_dir, "iceberg") * len(things)))
         vigilance = settings.value(state_dir, "vigilance")
+        took.know(things=len(things), least=least, vigilance=vigilance)
         found = concepts(things, least)
+        took.know(concepts=len(found))
         took.mark("find_concepts")
         before = order.members_of(con, MEANING)
         # Intention (BUILD_LOG 914): the members as they stand, with their strengths, so a web whose members did not
@@ -223,16 +231,37 @@ class PartClock:
     goes to the step that costs, not the one guessed.
     """
 
-    def __init__(self) -> None:
-        """Intention: the clock starts when the write starts."""
+    def __init__(self, note=None) -> None:
+        """Intention: the clock starts when the write starts; with a note path, the step running now is written there."""
         self.last = time.monotonic()
         self.steps: dict = {}
+        self.note = Path(note) if note else None
+        self.facts: dict = {}
+        self._tell("")
+
+    def know(self, **facts) -> None:
+        """Intention: sizes and settings of this write (things, concepts, vigilance) ride on the live note."""
+        self.facts.update(facts)
 
     def mark(self, step: str) -> None:
-        """Intention: the seconds since the last mark are filed under this step."""
+        """Intention: the seconds since the last mark are filed under this step; the live note moves on."""
         now = time.monotonic()
         self.steps[step] = round(self.steps.get(step, 0.0) + now - self.last, 3)
         self.last = now
+        self._tell(step)
+
+    def _tell(self, last_done: str) -> None:
+        """Intention: the live note, written whole (temp file then replace); a failed write never stops the webs."""
+        if self.note is None:
+            return
+        body = {"last_done": last_done, "running_after_it": last_done != "commit",
+                "since": datetime.now(timezone.utc).isoformat(timespec="seconds"), "pid": os.getpid(),
+                "seconds_by_step": dict(self.steps), **self.facts}
+        try:
+            from warp2.record.kept_file import write_kept
+            write_kept(self.note, body)
+        except OSError:
+            pass
 
     def as_dict(self) -> dict:
         """Intention: the steps and their seconds as they go into the turn's record."""

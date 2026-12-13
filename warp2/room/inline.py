@@ -3,7 +3,8 @@
 # ============================================================================
 #  Pathway   : WARP3/warp2/room/inline.py
 #  Used by   : warp2/record/supervisor.py (every step run inside the runner).
-#  Uses      : psutil; warp2/room/{peaks,mine}.py (the room left); warp2/models/free_card.py
+#  Uses      : psutil; warp2/room/{peaks,mine}.py (the room left); warp2/room/give_back.py (OwnMemory: what is
+#              held and can be got back, let go between pieces of work); warp2/models/free_card.py
 #              (_put_down_the_eye: the Eye saved and let go, only when it is
 #              open in this process).
 #  Description:
@@ -105,12 +106,12 @@ class InlineGrowth:
         after, peak_after = self.read()
         grew = max(0, after - self.before) if self.before and after else 0
         self.peaks.record(self.verb, grew)
-        gave, left = 0, None
+        gave, left, said_back = 0, None, None
         if grew:
             from warp2.room.mine import my_room
             room = self.budget.reading(held=False)["new"] if self.budget else my_room()
             if room < grew:
-                self.give_back()
+                said_back = self.give_back()
                 left = self.own()
                 gave = max(0, after - left)
         # Intention (BUILD_LOG 2893; Muse 3597): the runner's committed size before the step, at its end, and after
@@ -121,7 +122,18 @@ class InlineGrowth:
                  "private_after_give_back_mb": round(left / 2**20) if left else None}
         _ended_at(self.verb, left or after)
         return {"grew_mb": round(grew / 2**20), "gave_back_mb": round(gave / 2**20), **sizes,
-                **_peak_said(self.peak_before, peak_after), "gap_before": self.gap}
+                **_peak_said(self.peak_before, peak_after), "gap_before": self.gap,
+                "give_back_by_kind": _by_kind(said_back)}
+
+
+def _by_kind(said) -> dict | None:
+    """Intention (BUILD_LOG 2912; Muse 3695): the give-back split by kind, on the step's own line - what each
+    told holding let go and what each still holds after it, in MB. None when no give-back ran or it said nothing
+    (unknown, never nought). Growth that neither list names is held by something never told to HOLDINGS."""
+    if not isinstance(said, dict):
+        return None
+    mb = lambda pairs: {str(what): round(int(n) / 2**20) for what, n in (pairs or [])}
+    return {"let_go_mb": mb(said.get("let_go")), "still_held_mb": mb(said.get("still_held"))}
 
 
 def _gap_since_last(start: int):
@@ -148,9 +160,20 @@ def _peak_said(before, after) -> dict:
     return {"peak_mb": round(after / 2**20), "peak_set_here": after > before}
 
 
-def _give_back() -> None:
-    """Intention: what this process can let go of without losing work - the Eye (saved first), then the collector."""
+def _give_back() -> dict:
+    """Intention: what this process can let go of without losing work - the Eye (saved first), then everything it
+    told it holds and can get back, the collector, and the pages it no longer touches. {"let_go", "still_held"}:
+    (what, bytes) for each told holding let go, and for each still held after."""
     from warp2.models.free_card import _put_down_the_eye
     _put_down_the_eye(save=True)
-    import gc
-    gc.collect()
+    # Intention (BUILD_LOG 2911): seen 2026-12-13 04:03Z: review_research grew the runner 4.4 -> 23.2 GB and this
+    # give-back let go only 1.3 GB (the Eye and the collector); the runner then held ~21.7 GB for hours and every
+    # child step (learn_sounds, learn_volumes, learn_depth, train_eye, train_chat) was refused for room. This runs
+    # between pieces of work (after a step, or before a child starts), so what may only go when calm goes too -
+    # the same give-back a process makes before it would wait (room/give_back.py: HOLDINGS calm, the collector,
+    # the pages handed over). What is let go comes back by itself when it is next asked for.
+    from warp2.room.give_back import OwnMemory
+    said = OwnMemory().give_back()
+    # Intention (BUILD_LOG 2912): what stayed, kind by kind, read right after the give-back.
+    from warp2.room.lets_go import HOLDINGS
+    return {"let_go": said.get("let_go", []), "still_held": HOLDINGS.held_all()}

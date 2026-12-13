@@ -51,16 +51,19 @@ class OwnMemory:
             pass
 
     def give_back(self) -> dict:
-        """{"before", "after", "freed"} in bytes: what was held in RAM, what is held now, and the difference.
+        """{"before", "after", "freed"} in bytes, and "let_go" (what, bytes) for each holding let go: what was held in RAM, what is held now, and the difference.
 
         Intention: collected first, so what is handed over includes what was only waiting to be collected.
         """
         before = self.in_ram()
         # Intention (BUILD_LOG 2296): first, everything this process holds and can get back is let go
         # (room/lets_go.py) - what is collected and handed over next then includes it.
+        # Intention (BUILD_LOG 2912; Muse 3695): what each kind let go is kept and said ("let_go": [(what, bytes)]),
+        # so a give-back that leaves most of a step's growth held names which kinds went and which did not.
+        let_go = []
         try:
             from warp2.room.lets_go import HOLDINGS
-            HOLDINGS.let_go(calm=True)      # giving back is done between pieces of work: what needs calm goes too
+            let_go = list(HOLDINGS.let_go(calm=True)["let_go"])  # between pieces of work: what needs calm goes too
         except Exception:  # fault: ok - giving back is an offer; a holder that fails to let go leaves the rest as it was
             pass
         gc.collect()
@@ -69,4 +72,4 @@ class OwnMemory:
         except Exception:  # fault: ok - giving back is an offer; a machine that refuses it leaves the process as it was
             pass
         after = self.in_ram()
-        return {"before": before, "after": after, "freed": max(0, before - after)}
+        return {"before": before, "after": after, "freed": max(0, before - after), "let_go": let_go}

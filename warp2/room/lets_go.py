@@ -77,6 +77,13 @@ class Holdings:
             sized = [(h.what, h.size()) for h in self._all if not h.calm]
         return sorted([s for s in sized if s[1] > 0], key=lambda s: -s[1])
 
+    def held_all(self) -> list:
+        """Intention (BUILD_LOG 2912; Muse 3695): (what, bytes) for everything told here and still held, calm
+        holdings too, largest first - after a give-back it names, kind by kind, what stayed."""
+        with self._lock:
+            sized = [(h.what, h.size()) for h in self._all]
+        return sorted([s for s in sized if s[1] > 0], key=lambda s: -s[1])
+
     def let_go(self, need: int = 0, calm: bool = False) -> dict:
         """Intention: let go, largest first, until `need` bytes are let go (0: everything). With `calm` (the
         process is between pieces of work) the holdings that need calm go too; without it they are not even

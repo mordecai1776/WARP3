@@ -18,7 +18,7 @@
 #    Measured in the bench (claude/zipf_layers_design_2026_11_25.md): Zipf adjusted by the medians prices tags within
 #    0.4 percent of their true information. On a trained weight's exponent lane that is most of the lane taken away.
 #    No zip coder anywhere (Andrew 2026-11-19 22:31).
-#    Decoded ranks are byte-alphabet indices (0..255), so their temporary uses uint8 in both readers.
+#    Byte-alphabet ranks use uint8; ratio_set shares the readers with larger alphabets, which retain int64.
 #  User intention (Andrew, 2026-11-25 00:19: "Zipf's law is the universal average. We need to figure out the median
 #    of where the actual data that we're working with sits within Zipf's law. Then we need to adjust that."; 08:24:
 #    "We need to make space"; 17:57: "Yes" - the house models next).
@@ -161,7 +161,8 @@ def _write_py(ranks, codes, lengths) -> bytes:
 def _read_py(data, count, first, many, start, by_code) -> np.ndarray:
     """Intention: the ranks read back bit by bit (plain Python, for when numba is not here)."""
     bits = np.unpackbits(data)
-    out = np.empty(count, dtype=np.uint8)
+    # Intention: byte lanes have at most 256 ranks, but ratio_set can pass a larger alphabet to this shared reader.
+    out = np.empty(count, dtype=np.uint8 if by_code.size <= 256 else np.int64)
     at = 0
     for k in range(count):
         code, L = 0, 0
@@ -180,6 +181,7 @@ try:
 
     @numba.njit(cache=True)
     def _write_nb(ranks, codes, lengths, out):  # pragma: no cover - the same bits as _write_py, compiled
+        """Intention: write each canonical rank code into the caller's byte buffer, first bit first."""
         at = 0
         for k in range(ranks.size):
             r = ranks[k]
@@ -193,6 +195,7 @@ try:
 
     @numba.njit(cache=True)
     def _read_nb(data, count, first, many, start, by_code, out):  # pragma: no cover - as _read_py, compiled
+        """Intention: decode canonical ranks exactly into the caller's alphabet-sized integer buffer."""
         at = 0
         top = many.size
         for k in range(count):
@@ -228,6 +231,8 @@ try:
 
     def _read(data, count, first, many, start, by_code) -> np.ndarray:
         """Intention: the ranks read back (compiled)."""
-        return _compiled("read", data, count, first, many, start, by_code, np.empty(count, dtype=np.uint8))
+        # Intention: preserve wider ratio-set ranks while avoiding eight-byte temporaries for actual byte lanes.
+        out = np.empty(count, dtype=np.uint8 if by_code.size <= 256 else np.int64)
+        return _compiled("read", data, count, first, many, start, by_code, out)
 except ImportError:  # fault: ok - without numba the same bits are written and read by numpy and plain Python
     _write, _read = _write_py, _read_py

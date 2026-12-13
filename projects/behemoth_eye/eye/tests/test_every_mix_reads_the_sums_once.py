@@ -3,7 +3,7 @@
 # ============================================================================
 #  Pathway   : WARP3/projects/behemoth_eye/eye/tests/test_every_mix_reads_the_sums_once.py
 #  Used by   : pytest; CHECK_FIXES.bat.
-#  Uses      : eye/relations/ (RelationBook, Gram, mixes); torch.
+#  Uses      : eye/relations/ (RelationBook, Gram, mixes, sparse_sums.pack); torch.
 #  Description:
 #    Every mix the window's hierarchy summary asks of the book comes from ONE
 #    read of the relation sums (until something new is written), and gives
@@ -32,6 +32,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
 
 from behemoth_eye.eye.relations import Gram, RelationBook  # noqa: E402
 from behemoth_eye.eye.relations import mixes as mixes_module  # noqa: E402
+from behemoth_eye.eye.relations.sparse_sums import pack  # noqa: E402
 
 
 def _book(names: int = 30, sets: int = 60, seed: int = 0) -> RelationBook:
@@ -100,7 +101,12 @@ def test_sums_spoiled_before_are_started_over_when_read_back():
     kept = book.kept()
     spoiled = kept["train"]
     at = spoiled["names"].index("n2")
-    spoiled["pairwise"]["ii"][at, 4] = float("nan")
+    # Intention (BUILD_LOG 2922): the sums are kept by pair - the NaN goes into n2's pair with the name at place 4
+    # ("ii", the first sum); every name of a set meets every other, so the pair is there.
+    key = int(pack(torch.tensor([at]), torch.tensor([4]))[0])
+    where = (spoiled["sparse"]["key"] == key).nonzero().reshape(-1)
+    assert where.numel() == 1
+    spoiled["sparse"]["val"][0, where] = float("nan")
     spoiled["single"]["si"][at] = float("nan")
     gram = Gram.restore(spoiled)
     # Intention: the NaN sits where n2 meets the name at place 4, so those two begin again — no other.

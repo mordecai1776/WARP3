@@ -3,7 +3,7 @@
 # ============================================================================
 #  Pathway   : WARP3/projects/behemoth_eye/eye/concept_cycle.py
 #  Used by   : eye/eye.py.
-#  Uses      : ladder (values, levels, looks, glimpse; flower.sees_by_flower - picture and video, BUILD_LOG
+#  Uses      : eye/few_fired.py (fired_and_surely_not, BUILD_LOG 2922); eye/fed.py (Fed, given_with, BUILD_LOG 2924); eye/tree_explore.py (the explorer, through Eye.rewired, BUILD_LOG 2925); ladder (values, levels, looks, glimpse; flower.sees_by_flower - picture and video, BUILD_LOG
 #              2211), heads/registry.py
 #              (Taken, for its sides), eye/adapters.py, eye/concepts.py, eye/activation.py,
 #              eye/prime_space.py, eye/tags.py, eye/dependencies.py,
@@ -58,6 +58,8 @@ from .ladder.values import ValueLadder
 from .loops import OrderBook, Rerun
 from .missing_pair import MissingPairs
 from .node_tags import put_nodes
+from .few_fired import fired_and_surely_not
+from .fed import Fed, given_with
 from .signal_carried import SignalCarried, parents_of
 from .space import identity
 
@@ -186,6 +188,11 @@ class ConceptRun:
     first_state: object = None
     looks: int = 0
     strengths: list = field(default_factory=list)
+    # Intention (BUILD_LOG 2922): per cycle that ran pairs, the activation layer's answer for those pairs and as
+    # many it said most surely are not here (eye/few_fired.py).
+    layer_fired: list = field(default_factory=list)
+    # Intention (BUILD_LOG 2925): per cycle, what exploring read quietly and what it showed (eye/tree_explore.py).
+    explored: list = field(default_factory=list)
     activation: list = field(default_factory=list)
     first_fired: dict = field(default_factory=dict)
     first_strength: dict = field(default_factory=dict)
@@ -358,6 +365,12 @@ class ConceptCycle:
         """Intention: the loop owns nothing; it runs the Eye's own parts, by the Eye's own settings."""
         self.adapters, self.concepts = adapters, concepts
         self.activation, self.prime, self.dependencies = activation, prime, dependencies
+        # Intention (Andrew 2026-12-13 13:51, 13:53; BUILD_LOG 2924): the trees decide which concepts may be asked
+        # (eye/fed.py); the Eye gives it the prerequisite book (Eye.rewired).
+        self.fed = Fed(concepts, dependencies)
+        # Intention (BUILD_LOG 2925): who is read quietly outside its tree (eye/tree_explore.py); the Eye gives it
+        # (Eye.rewired). None: nothing is explored.
+        self.explorer = None
         self.settings = settings
         # Intention (Andrew, 2026-10-28: "running in the proper order ... or rerunning if needed ... build that in to
         # the concept network itself"; BUILD_LOG 891): which concept goes first, learned; kept with the Eye.
@@ -403,6 +416,44 @@ class ConceptCycle:
         return torch.cat([adapted.mean(dim=0), tags.pooled().to(adapted.device),
                           self.prime.view(contributions).reshape(-1).to(adapted.device)])
 
+    def _explore(self, run, cycle: int, here: set, around: list, asked: set, asked_now: int, tried: set, inputs,
+                 seen, looks, state) -> None:
+        """A few concepts outside their trees read quietly on this cycle's looks; what it showed, kept in the run.
+
+        Intention (BUILD_LOG 2925): the pair only answers - nothing is tagged, fed on, counted as fired or written
+        to the relations, and its reading is not set aside (a read made to measure). Where it fires, what was on
+        those places goes on trial as feeding it (eye/tree_trials.py); a trial that ends proven is written into
+        the tree (Explorer.keep), and its node is taught that this state fires it, so the trees ask it from then
+        on.
+        """
+        from .turn_clock import over
+        waiting, new = self.explorer.pick(around, asked, tried, getattr(self.activation, "retired", ()), asked_now)
+        said = {"cycle": cycle, "waiting": len(waiting), "new": len(new), "fired": [], "proven": [], "dropped": 0}
+        for name in waiting + new:
+            if not self.missing.ready(name, self.concepts):
+                continue
+            tried.add(name)
+            strength = self.concepts.pairs[name].strength(inputs, aside=False)
+            present: dict = {}
+            where = [i for i in range(len(looks)) if float(strength[i]) > self.settings["fire_point"]]
+            for i in where:
+                for other, amount in seen[i][1].items():
+                    if other != name and amount > 0.0:
+                        present[other] = present.get(other, 0.0) + float(amount)
+            ended = self.explorer.trials.saw(
+                name, here, bool(where), present,
+                known=lambda under, n=name: self.dependencies.weights.get((under, n), 0.0) > 0.0)
+            if where:
+                said["fired"].append(name)
+            grown = self.explorer.keep(name, ended["proven"])
+            if grown:
+                self.activation.settle(state, name, self.settings["activation_point"])
+                said["proven"] += grown
+            said["dropped"] += len(ended["dropped"])
+            if over(getattr(self, "clock", None)):
+                break
+        run.explored.append(said)
+
     def run(self, sides: dict, tags) -> ConceptRun:
         """Intention: one cascade over the sides being seen, until the activation layer or population settles."""
         looks, fired, run, cycle = first_looks(sides), set(), ConceptRun(), 0
@@ -436,6 +487,14 @@ class ConceptCycle:
         # Intention (Andrew, muse-464; closes 2833.2): each parent is deferred at most once per pass when one of its
         # sub-concepts is active in the same cycle, so the sub-concept fires first and its tag reaches the parent.
         deferred_once: set = set()
+        # Intention (Andrew 2026-12-13 13:51: "The concepts should fire in layers and they should feed into each
+        # other"; BUILD_LOG 2924): every name on the piece - given with it, then each concept as it fires. Each cycle
+        # is one layer: only the concepts these names feed are asked (eye/fed.py), so the cascade climbs the trees
+        # from the tokens up and a concept nothing here leads to is never asked.
+        here = given_with(tags)
+        # Intention (BUILD_LOG 2925): for the explorer - what was given, in one order every run; the concepts in the
+        # order they fired; and what was read quietly in this cascade already.
+        given_names, climbed, tried = sorted(here), [], set()
         while looks:
             if over(clock) and run.looks:
                 run.stop_reason = "out of time"
@@ -447,7 +506,12 @@ class ConceptCycle:
                 run.first_state = state
             if pass_start is None:
                 pass_start = state
-            given = self.activation.shares(state)
+            # Intention (BUILD_LOG 2924): an activation with a node for each pair is asked only for the concepts
+            # that are fed; one that cannot be asked a few at a time (the old one layer, a stand-in) is asked whole.
+            if getattr(self.activation, "asks_some", False):
+                given = self.activation.shares(state, self.fed.askable(here, fired))
+            else:
+                given = self.activation.shares(state)
             active = self.order.sort(self.activation.pick(given, fired, self.settings["activation_point"]), given)
             # Intention (muse-464; closes 2833.2): if a sub-concept ("cat paw") and its parent ("cat") are both
             # active in the same cycle, defer the parent once so the sub-concept attaches its tag first and the
@@ -571,6 +635,8 @@ class ConceptCycle:
                     run.carried.fired(name, self.concepts.pairs, cycle)
                     fired.add(name)
                     fired_now.append(name)
+                    here.add(name)
+                    climbed.append(name)
                     run.first_fired.setdefault(name, cycle)
                     # Intention: how strongly it fired the first time — what its
                     # place in the load order is counted at.
@@ -581,16 +647,26 @@ class ConceptCycle:
                 if over(clock):
                     run.stop_reason = "out of time"
                     break
+            # Intention (Andrew 2026-12-13 16:17: "does it explore the rest of the concepts to see if it can grow its
+            # tree"; BUILD_LOG 2925): a few concepts nothing here feeds are read quietly on this cycle's looks.
+            if self.explorer is not None and getattr(self.activation, "asks_some", False) and not over(clock):
+                self._explore(run, cycle, here, climbed[::-1] + given_names, set(given) | fired, len(given), tried,
+                              inputs, seen, looks, state)
             # Every pair has consumed this cycle's snapshot for dependency
             # learning, and inputs owns the copied vectors. Release the large
             # reading list before the next cycle adapts its expanded looks.
             del seen
             # Intention (2026-10-31): kept as values (detached) — read only by the relations, never trained through.
             run.strengths.append({n: v.detach() for n, v in every.items()})
+            # Intention (Andrew 2026-12-13 11:21: "only a few should be tought or fire at any given time"; BUILD_LOG
+            # 2922): of the activation layer's answer, only the pairs that ran this cycle and as many again that it
+            # said most surely are not here (eye/few_fired.py) - what the relations take from the layer.
+            run.layer_fired.append(fired_and_surely_not(run.activation[-1], every))
             # Intention (BUILD_LOG 891): a pass after the first is a cascade of its own (each concept still fires once a
             # cascade, muse-467), kept apart in run.rerun_cycles.
             (run.cycles if rerun.passes == 1 else run.rerun_cycles).append(
-                {"cycle": cycle, "activated": list(active), "fired": fired_now, "looks": len(looks)})
+                {"cycle": cycle, "activated": list(active), "fired": fired_now, "looks": len(looks),
+                 "asked": len(given)})
             explained |= {looks[i].key() for i in hits}
             for i, names in fired_at.items():
                 if len(names) > 1:

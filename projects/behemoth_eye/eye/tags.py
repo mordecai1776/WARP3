@@ -195,6 +195,10 @@ class TagLayer:
         # this piece only, so the cache disappears when the piece does.
         self._labels: dict = {}
         self._spans: dict = {}
+        # Intention (BUILD_LOG 2924): the names given with the piece before anything looks - its own tokens and a
+        # person's tags, never a pair's line (every pair's line is put on every piece). What the bottom of every
+        # tree is fed by (eye/fed.py).
+        self.given: set = set()
 
     def add(self, name: str, look: Look, shape: Shape, size: tuple, strength: float,
             by: str, cycle: int, node: bool = False) -> Tag:
@@ -232,6 +236,8 @@ class TagLayer:
         tag = Tag(str(name), str(side), center, span, float(strength), str(by),
                   is_hidden_place(look, shape, size), 0, str(look_name or f"person:{by}"))
         self._keep(tag)
+        if not str(by).endswith(" line"):
+            self.given.add(tag.name)
         return tag
 
     def seen_by(self, look: Look, shape: Shape, leave_out: set = frozenset()) -> tuple:

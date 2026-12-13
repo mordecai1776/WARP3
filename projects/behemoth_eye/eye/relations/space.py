@@ -85,9 +85,11 @@ class ConceptSpace:
         gram = book.own if book.own.names else book.train
         self.gram = gram
         self.names = [n for n in gram.names if n in self.kinds]
-        at = [gram.index[n] for n in self.names]
-        self.r = signed_corr(gram)[at][:, at] if at else torch.zeros(0, 0)
-        self.shared = gram.pairwise["c"][at][:, at] if at else torch.zeros(0, 0)
+        # Intention (BUILD_LOG 2922): read from these names' own block - the same sums, never a table as wide as every
+        # name the gram has.
+        sub = gram.block(self.names) if self.names else None
+        self.r = signed_corr(sub) if sub is not None else torch.zeros(0, 0)
+        self.shared = sub.pairwise["c"] if sub is not None else torch.zeros(0, 0)
 
     def _real(self) -> torch.Tensor:
         """Intention: which names are real concepts the scale may rest on, as a mask in the space's order."""

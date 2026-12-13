@@ -215,6 +215,9 @@ def kept(eye, apart: bool = False) -> dict:
         "prime": _prime_kept(eye.prime),
         "action_prime": _prime_kept(eye.action_prime),
         "concept_dependencies": [[a, b, w] for (a, b), w in eye.concept_dependencies.weights.items()],
+        # Intention (BUILD_LOG 2925): the links on trial and what exploring has shown, so a trial is carried from one
+        # lesson's process to the next (eye/tree_trials.py).
+        "tree_trials": eye.tree_trials.kept(),
         "action_dependencies": [[a, b, w] for (a, b), w in eye.action_dependencies.weights.items()],
         # Intention: what the Eye has — its relations — and the hierarchy
         # that arose from them, both sides (relations/, hierarchy/).
@@ -392,6 +395,9 @@ def restored(saved: dict, device: str = "", folder=None):
         _prime_back(eye.action_prime, saved["action_prime"])
     eye.action_prime = eye.prime
     eye.concept_dependencies.weights = {(a, b): float(w) for a, b, w in saved["concept_dependencies"]}
+    # Intention (BUILD_LOG 2925): an Eye kept before it explored starts with no trials.
+    from .tree_trials import Trials
+    eye.tree_trials = Trials.restore(saved.get("tree_trials"))
     eye.action_dependencies.weights = {(a, b): float(w) for a, b, w in saved["action_dependencies"]}
     # Intention: an Eye saved before it had relations starts them empty and
     # grows them from its next cascades.

@@ -28,6 +28,9 @@
 #    left; stuck is acted on - the runner is started again, once for that step.
 #  2026-12-07 (BUILD_LOG 2781): a pass far past its own phase's usual length
 #    is said as "pass_slow" (warp2/control/pass_clock.py) - said only.
+#  2026-12-13 (BUILD_LOG 2920): each look at a webs step in flight is copied to
+#    the webs' own side note (warp2/webs/setting_costs.py supervisor_saw), so a
+#    cut turn keeps an outside lower bound after its write journal is rolled back.
 # ============================================================================
 """Conservative runner supervision for the restart watcher."""
 from __future__ import annotations
@@ -155,6 +158,13 @@ class RunnerSupervisor:
             self._step = step_in_flight(files.state)
             self._work = self.work.look(self._step, [row["pid"] for row in runners], now)
         except Exception:  # noqa: BLE001 - fault: ok no reading is no verdict; the beat still decides health
+            pass
+        try:
+            # Intention (Muse 3721, BUILD_LOG 2920): the outside bound for a webs turn, in its own note.
+            if (self._step or {}).get("verb") == "assemble_webs":
+                from warp2.webs.setting_costs import supervisor_saw
+                supervisor_saw(files.state, self._step, now)
+        except Exception:  # noqa: BLE001 - fault: ok a side note that fails is no bound; the watch goes on
             pass
 
     def _stuck_step(self, now: float) -> dict | None:

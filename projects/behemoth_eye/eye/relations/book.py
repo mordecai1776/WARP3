@@ -375,9 +375,12 @@ class RelationBook:
         """Intention: the book back as kept; an Eye saved before it had one starts with an empty book."""
         book = cls(device)
         if kept:
-            book.train = Gram.restore(kept.get("train"), device)
-            book.held = Gram.restore(kept.get("held"), device)
+            # Intention (BUILD_LOG 2922): the models' own answers first - their pairs are what fired together, and
+            # sums kept before as full tables keep only those pairs (relations/gram.py restore).
             book.own = Gram.restore(kept.get("own"), device)
+            fired = book.own if book.own.names else None
+            book.train = Gram.restore(kept.get("train"), device, fired)
+            book.held = Gram.restore(kept.get("held"), device, fired)
             book.order = Order.restore(kept.get("order"), device)
             book.sets = int(kept.get("sets", 0))
             book.gaps = dict(kept.get("gaps") or book.gaps)
