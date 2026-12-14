@@ -35,6 +35,8 @@ import torch
 # Intention: the sums kept for every two names (n × n) and for every name (n).
 PAIRWISE = ("ii", "in", "nn", "c")
 SINGLE = ("si", "sn", "qi", "qn", "n")
+# Intention (BUILD_LOG 2931): the pairwise sums that are the same whichever of the two names is named first.
+SAME_BOTH_WAYS = ("ii", "nn", "c")
 
 
 from .sparse_sums import SparseSums, pack, unpack  # noqa: E402
@@ -64,6 +66,8 @@ class Gram:
         self.single = {k: torch.zeros(0, device=self.device) for k in SINGLE}
         # Intention: the names whose spoiled (NaN) sums were started over when read back (clear_unreadable).
         self.cleared: list = []
+        # Intention (BUILD_LOG 2931): how many pairs were given their other way round when read back (restore).
+        self.mirrored = 0
 
     def join(self, names) -> torch.Tensor:
         """Where each name is, new names given a row and column of nothing first.
@@ -187,6 +191,9 @@ class Gram:
         else:
             tables = kept["pairwise"]
             gram.pairwise.take_where(tables, gram.fired_keys(tables, fired))
+        # Intention (BUILD_LOG 2931): a pair read back one way round only has its other way round too - what both
+        # were on, what both were off and the looks they shared are the same either way (sparse_sums.py mirror).
+        gram.mirrored = gram.pairwise.mirror(SAME_BOTH_WAYS)
         for k in SINGLE:
             gram.single[k] = kept["single"][k].to(gram.device)
         gram.cleared = gram.clear_unreadable()

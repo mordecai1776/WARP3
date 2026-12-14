@@ -10,7 +10,9 @@
 #    short; a holder that is gone is not counted or kept alive; one look (`moment`) lets go nothing while the
 #    machine has room and the shortfall when it has not; giving memory back lets go of everything held first; an
 #    Eye's relation book tells of the tables it works out, they are let go, and asked again they are the same.
-#    BUILD_LOG 2880: adding to spilled sums stays on disk; only an explicit whole-table read restores them.
+#    BUILD_LOG 2931: the book's table is held as its pairs, and is compared kind by kind in full. The check
+#    that a Gram's sums spill to disk was retired (archive/2026-12-14_relations_read_by_pair/retired_tests/):
+#    since BUILD_LOG 2922 a Gram keeps its sums as pairs, which are small and are not spilled.
 #  User intention (Andrew, 2026-11-26 21:36): "The memory should be able to be adaptive moment to moment".
 # ============================================================================
 from __future__ import annotations
@@ -87,47 +89,16 @@ def test_an_eyes_relation_tables_are_let_go_and_worked_out_again_the_same():
     gen = torch.Generator().manual_seed(0)
     for _ in range(8):
         book.saw({n: torch.rand(1, generator=gen) * 2 - 1 for n in ("a", "b", "c")})
-    before = {k: v.clone() for k, v in book.table().items() if torch.is_tensor(v)}
+    # Intention (BUILD_LOG 2931): the table is held as its pairs (relations/pair_table.py); each kind is compared in
+    # full, as it was when the table itself was full.
+    before = {k: v.dense().clone() for k, v in book.table().items()}
     book.reading()
     assert book.worked_out_bytes() > 0
     assert ("relation tables", book.worked_out_bytes()) in HOLDINGS.held()
     HOLDINGS.let_go()
     assert book._table is None and book._read is None and book.worked_out_bytes() == 0
     after = book.table()
-    assert before and all(torch.equal(after[k], v) for k, v in before.items())
-
-
-def test_relation_sums_nobody_is_using_leave_memory_and_come_back_exactly():
-    """Intention: the pairwise sums of a Gram are told to the room; sums in use are not let go; idle ones are
-    written to the process's own folder and dropped; touched again they are the same, and adding goes on right."""
-    from behemoth_eye.eye.relations.gram import Gram
-    from behemoth_eye.eye.relations.spilled import SpilledTables
-    gram = Gram()
-    gen = torch.Generator().manual_seed(1)
-    gram.add(["a", "b", "c"], torch.rand(3, 5, generator=gen) * 2 - 1)
-    before = {k: v.clone() for k, v in gram.pairwise.items()}
-    assert isinstance(gram.pairwise, SpilledTables)
-    assert gram.pairwise.bytes_idle() == 0                       # it was just touched: in use, not let go
-    idle = gram.pairwise.bytes_idle()
-    assert idle > 0                                              # not touched since the last ask
-    gram.pairwise.bytes_idle()
-    freed = gram.pairwise.spill()
-    assert freed == idle and gram.pairwise.spilled() and gram.pairwise._tables == {}
-    folder = gram.pairwise._where[0]
-    assert sorted(p.name for p in folder.iterdir()) == ["c.bin", "ii.bin", "in.bin", "nn.bin", "tables.json"]
-    more = torch.rand(3, 5, generator=gen) * 2 - 1
-    twin = Gram()
-    twin.pairwise = SpilledTables({k: v.clone() for k, v in before.items()})
-    twin.single = {k: v.clone() for k, v in gram.single.items()}
-    twin.names, twin.index = list(gram.names), dict(gram.index)
-    gram.add(["a", "b", "c"], more)                              # BUILD_LOG 2880: adds into the spilled files
-    twin.add(["a", "b", "c"], more)
-    # Intention: adding must keep the tables spilled; explicitly reading a whole table brings them back.
-    assert gram.pairwise.spilled() and folder.exists()
-    assert all(torch.equal(gram.pairwise[k], twin.pairwise[k]) for k in before)
-    assert not gram.pairwise.spilled() and not folder.exists()
-    block = gram.block(["a", "c"])
-    assert isinstance(block.pairwise, SpilledTables) and block.pairwise["ii"].shape == (2, 2)
+    assert before and all(torch.equal(after[k].dense(), v) for k, v in before.items())
 
 
 def test_a_childs_room_is_read_again_each_time_it_is_asked(monkeypatch):

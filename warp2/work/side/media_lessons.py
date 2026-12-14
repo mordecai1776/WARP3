@@ -11,6 +11,8 @@
 #              warp2/work/side/asked_child.py (put_down_picture_work), warp2/work/side/true_image_lessons.py
 #              (UNTRAINED_TURN_SECONDS), warp2/work/side/pace.py (Pace - what ClipTime is),
 #              warp2/work/side/set_aside.py (SetAside - adapters set aside this turn, BUILD_LOG 2843);
+#              warp2/work/side/tree_need.py (TreeNeed - each label's need by how thin its concept's tree is,
+#              BUILD_LOG 2935);
 #              warp2/work/side/change_form.py (AsChanges - a clip as its exact change form, BUILD_LOG 2829);
 #              warp2/tags/media/clips.py (is_small, keep_clip - clips kept in the
 #              dehydrated media form, BUILD_LOG 2209); warp2/work/side/web_tag_form.py (AsWebTags - a clip as
@@ -20,7 +22,8 @@
 #    The Eye taught real sound and real video, the way the depth lessons teach it photos. A turn takes the next clip
 #    of its source, reads it through the Eye's own head for it ("sound samples", "video"), and teaches the Eye's part
 #    for that source (e.g. "sounds: esc50") the clip's label; it goes on while the turn has the time one more clip
-#    has measurably taken. Then one clip held apart (never taught) is read, in turn, and its answer kept - the part's
+#    has measurably taken. Which label's clip comes next goes by how thin the label's concept's tree is in the Eye
+#    (BUILD_LOG 2935). Then one clip held apart (never taught) is read, in turn, and its answer kept - the part's
 #    score is the share of held-apart clips it last answered right. The Eye is saved at the end of the turn (a
 #    child's paced save would be held back and lost). The turn runs in a child process, as the depth lessons do,
 #    so its memory ends with it. Every clip goes through the dehydrated media form (BUILD_LOG 2209): read from its
@@ -214,11 +217,20 @@ class MediaLessons:
         # clip, the pile or the join before anything is cut.
         from projects.behemoth_eye.eye.phase_peaks import ClipMemory
         clip_memory = ClipMemory()
+        # Intention (BUILD_LOG 2935; Andrew 2026-12-13 13:51: "they should form trees that funnel into bigger
+        # concepts"; 17:33, to "the lesson chooser by thinness": "then continue"): WHICH LABEL IS TAUGHT NEXT GOES
+        # BY HOW THIN ITS CONCEPT'S TREE IS. The Eye is open here, so each label's concept is asked how many things
+        # feed it (tree_need.py); the labels take turns in that measure (the clips' next_by_need). A source of clips
+        # that only goes round its list is taken as it comes, as before.
+        from warp2.work.side.tree_need import TreeNeed
+        need = TreeNeed(book, self.part)
+        by_need = getattr(self.clips, "next_by_need", None)
         clock.into("looking")
         while not taught or timing.one_more():
             began = time.monotonic()
             clip_memory.start()
-            path, label, name = self.clips.next()
+            path, label, name = by_need(need) if by_need is not None else self.clips.next()
+            fed_by = need.feeders(label)
             data = reading.read(path, label)
             given = self._given(form, data)
             # Intention (BUILD_LOG 2697; Andrew 2026-12-05 13:42: "it has a entire system to create hidden concepts on
@@ -227,7 +239,9 @@ class MediaLessons:
             said = book.look(self.part, given, label, classes)
             looked.append({"clip": name, "label": label, "looked": said["looked"], "of": said["of"],
                            "new_concepts": said["new_concepts"], "made": len(said["made"]),
-                           "memory": clip_memory.end(data)})
+                           "memory": clip_memory.end(data),
+                           # Intention (BUILD_LOG 2935): what fed the label's concept when it was chosen, and after.
+                           "fed_by": fed_by, "fed_by_after": need.feeders(label)})
             # Intention (BUILD_LOG 2472): the FIRST clip of the turn pays for the part being made ready in this
             # child process, so its seconds are the warm-up's, not a clip's.
             timing.measured(time.monotonic() - began, warming=not taught)

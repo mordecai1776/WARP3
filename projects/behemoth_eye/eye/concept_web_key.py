@@ -7,7 +7,8 @@
 #              eye/tests/test_the_concept_web_is_not_made_when_nothing_moved.py.
 #  Uses      : eye/concept_web_parts.py (WebParts), eye/key_receipt.py (the
 #              earned gap, the receipts), warp2/record/kept_file.py
-#              (read_kept, write_kept), stdlib hashlib, json, sys, pathlib; numpy (torch only when the tables are tensors).
+#              (read_kept, write_kept), eye/relations/pair_table.py (PairTable - a table held as its pairs is
+#              fingerprinted as held), stdlib hashlib, json, sys, pathlib; numpy.
 #  Description:
 #    THE CONCEPT WEB'S KEY: one fingerprint of everything the saved
 #    concept_web.json is made from - the code that makes it, the side and
@@ -71,9 +72,11 @@ import numpy as np
 
 # Intention: the files whose code decides the web's bytes; a change to any of them makes the web again.
 _MAKERS = ("concept_web_parts.py", "relations/web_edges.py", "piece_json.py", "concept_web_key.py",
-           "concept_web_arrays.py")  # Intention (BUILD_LOG 2863): the arrays form decides the web's files too
+           "concept_web_arrays.py",  # Intention (BUILD_LOG 2863): the arrays form decides the web's files too
+           "relations/pair_rows.py")  # Intention (BUILD_LOG 2931): which twos are drawn is decided there
 # Intention: the reading tables each_edge_of reads.
 _KINDS = ("value", "synonym", "opposite", "broader", "shared", "stands")
+from .relations.pair_table import PairTable
 from .key_receipt import KeyReceipts, check_due, clean_after, gap
 
 
@@ -87,6 +90,17 @@ def _raw(x) -> np.ndarray:
             # Intention: a kind numpy has no type for (bfloat16) is widened; the same numbers give the same bytes.
             return x.float().numpy()
     return np.ascontiguousarray(np.asarray(x))
+
+
+def table_bytes(x) -> tuple:
+    """Intention (BUILD_LOG 2931): a table as (its kind and shape as text, its bytes) for a fingerprint. A table
+    held as its pairs (relations/pair_table.py) gives its pairs and their numbers as held - never the full table
+    made only to be fingerprinted (six of them, each as wide as every name squared, were the first thing a full
+    save made). A table held in full gives what it always gave."""
+    if isinstance(x, PairTable):
+        return x.raw()
+    a = _raw(x)
+    return f"{a.dtype.str}{a.shape}", a.tobytes()
 
 
 class WebKey:
@@ -111,9 +125,9 @@ class WebKey:
 
     def _put_array(self, label: str, x) -> None:
         """Intention: a table as its kind, shape and bytes."""
-        a = _raw(x)
-        self._put(label + ".shape", f"{a.dtype.str}{a.shape}".encode("utf-8"))
-        self._put(label, a.tobytes())
+        said, data = table_bytes(x)
+        self._put(label + ".shape", said.encode("utf-8"))
+        self._put(label, data)
 
     def _put_makers(self) -> None:
         """Intention: the code that makes the web; a missing file still counts, as missing."""

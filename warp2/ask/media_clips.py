@@ -5,12 +5,14 @@
 #  Used by   : warp2/work/side/sound_lessons.py (SoundClips), warp2/work/side/video_lessons.py (VideoClips),
 #              warp2/ask/tests/test_media_clips.py.
 #  Uses      : warp2/ask/hub_pictures.py (_get, fetch - the same web calls the picture and depth pulls use),
+#              warp2/ask/need_turns.py (NeedTurns - the labels' turns by need, BUILD_LOG 2935),
 #              warp2/record/kept_file.py (read_kept, write_kept); (stdlib) csv, io, pathlib.
 #  Description:
 #    Real sound and real video to learn from, one clip at a time, fetched when a lesson needs it and kept on disk
 #    (nothing thrown away), the place in the list kept so a restart goes on where it was.
 #    ClipList: the shared part - the list of (where it comes from, its name, its label) made once and kept, the
-#    place, the next clip fetched and kept, and the clips held apart (never taught) for measuring.
+#    place, the next clip fetched and kept, and the clips held apart (never taught) for measuring. With a need
+#    given for each label (`next_by_need`), the labels take turns in the measure of their need.
 #    SoundClips: ESC-50 - 2,000 five-second WAV recordings of 50 kinds of everyday sound (dog, rain, siren ...),
 #    from its own GitHub home; its fifth fold is held apart, as its makers intend.
 #    VideoClips: Kinetics-mini on the Hugging Face hub - short clips of people doing things (archery, bowling ...),
@@ -87,6 +89,33 @@ class ClipList:
         address, name, label = clips[place % len(clips)]
         path = self.fetched(address, name)
         self._keep("place.json", {"at": place + 1})
+        return path, label, name
+
+    def next_by_need(self, need) -> tuple:
+        """(the clip's path, its label, its name) - the next clip of the label whose turn it is by need.
+
+        Intention (BUILD_LOG 2935; Andrew 2026-12-13 17:33, to "the lesson chooser by thinness": "then continue"):
+        `need(label)` says how much each label needs teaching now (warp2/work/side/tree_need.py: how thin its
+        concept's tree is in the Eye). The labels take turns in the measure of their need (warp2/ask/need_turns.py),
+        each label going round its own clips; the credits and each label's place are kept (by_need.json), so a
+        restart goes on where it was. The place of `next` (the round of the whole list) is left as it is.
+        """
+        from warp2.ask.need_turns import NeedTurns
+        by_label: dict = {}
+        for address, name, label in self.listed("taught"):
+            by_label.setdefault(label, []).append((address, name))
+        if not by_label:
+            raise LookupError("no clips listed")
+        kept = self._kept("by_need.json", {})
+        kept = kept if isinstance(kept, dict) else {}
+        turns = NeedTurns(kept.get("credit"))
+        label = turns.take({one: need(one) for one in by_label})
+        places = {one: int(at) for one, at in (kept.get("place") or {}).items() if one in by_label}
+        at = places.get(label, 0)
+        address, name = by_label[label][at % len(by_label[label])]
+        path = self.fetched(address, name)
+        places[label] = at + 1
+        self._keep("by_need.json", {"credit": turns.credit, "place": places})
         return path, label, name
 
     def held_apart(self, count: int) -> list:

@@ -18,7 +18,15 @@
 #    And (BUILD_LOG 2925, his words of 16:17 and 16:20): the Eye explores outside its trees to grow them - a
 #    concept nothing feeds is read quietly, a link it shows goes on trial, and only a proven link joins the tree
 #    (eye/tree_explore.py, eye/tree_trials.py).
-#    NOT yet checked, because not yet built: the chain's own pairs taught in order with the concept.
+#    And (BUILD_LOG 2926): bigger concepts grow from concepts that fired together and came back - a hidden concept
+#    above them, fed by them (eye/fired_together.py; checked in
+#    eye/tests/test_bigger_concepts_grow_from_what_fires_together.py).
+#    And (BUILD_LOG 2927, his words of 18:36): a concept is taught with its chain held and with it free in the same
+#    measure, the chain lowest layer first (eye/chain_turns.py; checked in
+#    eye/tests/test_a_concept_learns_with_its_chain_held_and_free_in_equal_measure.py), and thin trees are a need.
+#    And (BUILD_LOG 2931, his 20:38 "continue"): the relations are read only for the pairs that have sums -
+#    reading them costs what fired together, not every name squared (eye/relations/pair_table.py; checked in
+#    eye/tests/test_relations_are_read_only_for_pairs_with_sums.py and the last test here).
 #  User intention (Andrew, 2026-12-13 11:21): "And when it learns something it should learn that concept and its
 #    chain and run it a layer at a time. It should have millions of concepts in the end and only a few should be
 #    tought or fire at any given time"
@@ -48,6 +56,9 @@ def test_his_words_are_written_in_his_design():
     assert "The concepts should fire in layers and they should feed into each other" in text
     assert "limit which ones are able to fire without previous concepts" in text
     assert "does it explore the rest of the concepts to see if it can grow its tree" in text
+    assert "(17:33" in text and "then continue" in text
+    assert "it should train with and without in the same measure" in text
+    assert "(20:38" in text and "the relations read only for the pairs that have sums" in text
 
 
 def test_everything_cannot_fire_at_once_the_trees_narrow_it():
@@ -122,3 +133,29 @@ def test_a_tree_grows_only_by_a_link_that_proved_itself():
     second = explorer.trials.saw("whole", {"t5"}, True, {"t5": 1.0})
     assert explorer.keep("whole", second["proven"]) == [["t5", "whole"]]
     assert "whole" in fed.askable({"t5"}) and "whole" not in fed.askable({"t6"})
+
+
+def test_reading_the_relations_costs_what_fired_together_not_every_name(monkeypatch):
+    """Intention (BUILD_LOG 2931; his words of 11:21, "millions of concepts ... only a few ... fire"): three names
+    that fired together among three thousand that never did - the book's table holds the three's pairs and no
+    more, is made without one full table of the sums, and still reads their relation."""
+    from projects.behemoth_eye.eye.relations.pair_table import PairTable
+    from projects.behemoth_eye.eye.relations.sparse_sums import SparseSums
+    gen = torch.Generator().manual_seed(2)
+    book = RelationBook()
+    for _ in range(40):  # fault: ok enough looks for the three names' relations to stand
+        hot = torch.rand(12, generator=gen) * 2 - 1
+        book.saw({"hot": hot, "warm": hot, "cold": -hot})
+    book.train.join([f"alone {k}" for k in range(3000)])  # fault: ok many names, to show they cost nothing
+
+    def refuse(self, *args, **kwargs):
+        """Intention: the full table is never given."""
+        raise AssertionError("a full table of the sums was made")
+    monkeypatch.setattr(SparseSums, "dense", refuse)
+    book._table = None
+    table = book.table()
+    assert all(isinstance(t, PairTable) for t in table.values())
+    assert table["value"].shape == (3003, 3003) and table["value"].count() == 9
+    assert sum(t.nbytes() for t in table.values()) < 1000
+    assert book.relation("hot", "cold")["value"] < 0.0 < book.relation("hot", "warm")["value"]
+    assert book.relation("hot", "alone 7") == {}

@@ -8,7 +8,7 @@
 #              strongly, together), eye/hierarchy/ (the tree is built from
 #              it), eye/keeping.py, warp2/app/pages/eye_tree.py (through the
 #              kept Eye), eye/tests/test_relations.py.
-#  Uses      : eye/relations/{gram,four_way,order,mixes}.py; torch.
+#  Uses      : eye/relations/{gram,four_way,order,mixes,pair_table}.py; torch.
 #  Description:
 #    WHAT THE EYE HAS: every relation between every two of its names, kept
 #    and reaffirmed as it goes. Every set of looks the cascades read is
@@ -24,7 +24,8 @@
 #    seen is reaffirmed and one that is contradicted moves. The gap is also
 #    what the piece is worth to training (Eye.see gives it back).
 #    Reading: `table` (every relation, recomputed only when something new
-#    was written), `relation(a, b)`, `related(name)` (the relations that
+#    was written - held for the pairs that have sums, each kind a PairTable,
+#    BUILD_LOG 2931), `relation(a, b)`, `related(name)` (the relations that
 #    stand, strongest first), `mix(name)` (a proven weighted mix),
 #    `mix_each()` (every name's mix; all mixes share one read of the sums
 #    until something new is written) and
@@ -47,10 +48,11 @@ from __future__ import annotations
 
 import torch
 
-from .four_way import readings
+from .four_way import pair_readings, readings
 from .gram import Gram
 from .mixes import Readings, between, combined_corr, mix, opposite_of
 from .order import Order
+from .pair_table import block_of
 
 # Intention: every fifth set of looks is held back for proving — the same
 # rule the Eye's pairs use for their own examples (eye.py HOLD_EVERY).
@@ -73,7 +75,9 @@ class RelationBook:
         self.own = Gram(self.device)
         self.order = Order(self.device)
         self.sets = 0
-        self.gaps = {"sets": 0, "mean": 0.0}
+        # Intention (BUILD_LOG 2940; muse-3748/3749 "never met is not zero"): `mean` is over the sets whose gap was
+        # measured; a set with nothing kept to compare it with is counted in `not_measured`, never as a gap of 0.
+        self.gaps = {"sets": 0, "mean": 0.0, "measured": 0, "not_measured": 0}
         self._table = None
         # Intention (2026-11-09): one read of both sets of sums for every mix
         # asked until something new is written (mixes.Readings).
@@ -111,7 +115,7 @@ class RelationBook:
             rows = rows[finite]
             if not names:
                 return 0.0
-        gap = self.gap_of(names, rows)
+        gap = self.measured_gap(names, rows)
         self.sets += 1
         into = self.held if self.sets % HOLD_EVERY == 0 else self.train
         into.add(names, rows, weight)
@@ -119,13 +123,13 @@ class RelationBook:
             self.own.add(names, rows, weight)
         self._table = None
         self._read = None
-        self.gaps["sets"] += 1
-        self.gaps["mean"] += (gap - self.gaps["mean"]) / self.gaps["sets"]
-        return gap
+        self._count_gap(gap)
+        return 0.0 if gap is None else gap
 
     def saw_many(self, sets: list, weight: float = 1.0, own: bool = False) -> list:
         """Many sets of looks at once - one cascade's cycles - each counted as `saw` counts it; (gap, looks) for
-        each run of sets that had the same names.
+        each run of sets that had the same names. The gap is None for a run that could not be measured (BUILD_LOG
+        2941; muse-3760 "same rule one level up"), so a caller that weighs runs together leaves it out, never as 0.
 
         Intention (BUILD_LOG 2880): ONE WRITE FOR A RUN OF SETS, NOT ONE A SET. Every cycle's set names every pair
         the Eye has (about 7,000 now), and each `saw` read and wrote sums as wide as the names squared - four tables
@@ -155,13 +159,12 @@ class RelationBook:
         said = []
         for names, parts in runs:
             together = torch.cat(parts, dim=1)
-            gap = self.gap_of(names, together)
+            gap = self.measured_gap(names, together)
             to_train, to_held = [], []
             for rows in parts:
                 self.sets += 1
                 (to_held if self.sets % HOLD_EVERY == 0 else to_train).append(rows)
-                self.gaps["sets"] += 1
-                self.gaps["mean"] += (gap - self.gaps["mean"]) / self.gaps["sets"]
+                self._count_gap(gap)
             if to_train:
                 self.train.add(names, torch.cat(to_train, dim=1), weight)
             if to_held:
@@ -178,20 +181,44 @@ class RelationBook:
         self.order.saw({str(k): v for k, v in first.items()}, weight,
                        {str(k): v for k, v in (strength or {}).items()})
 
-    def gap_of(self, names: list, rows: torch.Tensor) -> float:
-        """How far this set's own relations are from the kept ones, weighted by what the kept ones rest on.
+    def _count_gap(self, gap) -> None:
+        """Intention (BUILD_LOG 2940; muse-3749 "part met is not whole", "never met is not zero"): one set counted in
+        the gap record. A measured gap moves the mean of the measured sets; a set that could not be measured is
+        counted apart and moves nothing, so the mean is never pulled toward 0 by sets that were never compared."""
+        self.gaps["sets"] = self.gaps.get("sets", 0) + 1
+        if gap is None:
+            self.gaps["not_measured"] = self.gaps.get("not_measured", 0) + 1
+            return
+        self.gaps["measured"] = self.gaps.get("measured", 0) + 1
+        # Intention (BUILD_LOG 2941; muse-3760): sets from a book kept before the split stand in the mean by their
+        # count, but are filed as `measured_unknown`, never relabelled as measured.
+        self.gaps["mean"] += (gap - self.gaps["mean"]) / (self.gaps["measured"] + self.gaps.get("measured_unknown", 0))
 
-        Intention: 0 when there is nothing to compare (fewer than two names
-        or looks, or none of these names ever shared a look before).
+    def gap_of(self, names: list, rows: torch.Tensor) -> float:
+        """How far this set's own relations are from the kept ones; 0.0 when it could not be measured.
+
+        Intention: the plain number for callers that take one (eye.Eye._gap_of, the look's report). Whether it was
+        measured at all is `measured_gap`'s answer, and the book's own record keeps the two apart (BUILD_LOG 2940).
+        """
+        gap = self.measured_gap(names, rows)
+        return 0.0 if gap is None else gap
+
+    def measured_gap(self, names: list, rows: torch.Tensor):
+        """How far this set's own relations are from the kept ones, weighted by what the kept ones rest on; None
+        when it cannot be measured.
+
+        Intention: None - not 0 - when there is nothing to compare (fewer than two names or looks, fewer than two
+        of these names kept, or none of the kept ones ever shared a look). A never-met pair has shared count 0 and so
+        weight 0 here: it never reaches the gap (BUILD_LOG 2940; muse-3749).
         """
         if len(names) < 2 or rows.shape[1] < 2:
-            return 0.0
+            return None
         now = Gram(self.device)
         now.add(names, rows)
         here = readings(now)["value"]
         kept = [n for n in names if n in self.train.index]
         if len(kept) < 2:
-            return 0.0
+            return None
         # Intention: only the kept names' own block is read — the cost is the
         # size of what is there, not of everything the Eye has.
         table = readings(self.train.block(kept))
@@ -201,7 +228,7 @@ class RelationBook:
         diff = (here[mine][:, mine] - had).abs() / 2.0
         weight = rest.clamp(min=0.0)
         total = float(weight.sum())
-        return float((diff * weight).sum() / total) if total > 0 else 0.0
+        return float((diff * weight).sum() / total) if total > 0 else None
 
     def table(self) -> dict:
         """Intention: every relation, read again only when something new has been written - or after it was let go
@@ -209,7 +236,9 @@ class RelationBook:
         thread in the middle never hands back nothing."""
         table = self._table
         if table is None:
-            table = readings(self.train)
+            # Intention (BUILD_LOG 2931): read for the pairs that have sums, each kind a PairTable - the same
+            # numbers as the full tables, which took 14.5 GB at 14,721 names and ended the Eye's save.
+            table = pair_readings(self.train)
             self._table = table
         return table
 
@@ -270,8 +299,8 @@ class RelationBook:
         t = self.table()
         rows = torch.tensor(mine, device=t["value"].device)
         cols = torch.tensor(theirs, device=t["value"].device)
-        value = t["value"][rows][:, cols].abs()
-        shared = t["shared"][rows][:, cols] > 0.0
+        value = block_of(t["value"], rows, cols).abs()
+        shared = block_of(t["shared"], rows, cols) > 0.0
         best = torch.where(shared, value, torch.zeros_like(value)).max(dim=0).values
         for m, v in zip([m for m in others if m in index], best.tolist()):
             out[m] = float(v)
@@ -384,4 +413,12 @@ class RelationBook:
             book.order = Order.restore(kept.get("order"), device)
             book.sets = int(kept.get("sets", 0))
             book.gaps = dict(kept.get("gaps") or book.gaps)
+            # Intention (BUILD_LOG 2941; muse-3760 "mark them legacy, or measured unknown"): a book kept before
+            # measured sets were counted apart had its mean over every set, measured or not. Those sets are filed as
+            # `measured_unknown` - they keep their weight in the mean, but are not called measured.
+            if "measured" not in book.gaps:
+                book.gaps["measured_unknown"] = int(book.gaps.get("sets", 0))
+                book.gaps["measured"] = 0
+            book.gaps.setdefault("not_measured", 0)
+            book.gaps.setdefault("measured_unknown", 0)
         return book

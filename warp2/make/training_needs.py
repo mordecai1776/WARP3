@@ -6,6 +6,7 @@
 #              warp2/make/practice.py (the top need is what is practised),
 #              warp2/ui/make_tab.py (shown).
 #  Uses      : warp2/make/{ledger,trust}.py, warp2/research/weak_spots.py,
+#              warp2/record/kept_file.py (the Eye's tree reading, BUILD_LOG 2927),
 #              warp2/makers/skills.py (ranked).
 #  Description:
 #    What needs training most, measured and ranked, one number each from 0
@@ -22,6 +23,10 @@
 #    judgement part at each level, each of the Eye's block domains - its kind
 #    "skill:<kind>", its need the table's own (room left times how it moves or
 #    how long since it was tried).
+#    BUILD_LOG 2927: the Eye's trees are a need too ("eye_trees") - how much of
+#    what it knows feeds nothing bigger (eye/tree_shape.py) - answered by the
+#    steps that teach the Eye by looks, so thin trees count as worst when the
+#    round's steps are ordered and given their share (warp2/work/side/need.py).
 #  User intention (Andrew, 2026-09-24): "have a system to what needs the most
 #    training it should also look for what it needs to pratice on."
 # ============================================================================
@@ -50,7 +55,31 @@ STEPS_FOR = {
     "skill:code": ("practice_what_is_weakest", "make_code"),
     "skill:judge": ("practice_what_is_weakest", "teach_eye_what_was_made"),
     "skill:blocks": ("train_pairs",),
+    # Intention (Andrew 2026-12-13 18:36, to thin trees counting as worst: "do so"; BUILD_LOG 2927): the steps that
+    # teach the Eye by looks - where its trees grow (links proven by exploring, bigger concepts from what fires
+    # together) - answer the need "the Eye's trees are thin".
+    "eye_trees": ("learn_the_dehydrated_form", "train_eye", "teach_eye_what_was_made", "teach_eye_what_models_did",
+                  "learn_pictures", "learn_sounds", "learn_videos", "learn_volumes"),
 }
+
+
+def eye_trees(state_dir) -> dict | None:
+    """Intention (BUILD_LOG 2927): the need row for the Eye's trees, from the reading the Eye writes beside itself
+    at each save (state/models/eye/trees.json, eye/tree_shape.py): `thin` is the share of its concepts that feed
+    nothing bigger - 1 with nothing grown above the tokens. None while there is no reading."""
+    from pathlib import Path
+    from warp2.record.kept_file import UnreadableKept, read_kept
+    try:
+        shape = read_kept(Path(state_dir) / "models" / "eye" / "trees.json", None)
+        thin, total = float(shape["thin"]), int(shape["concepts"])
+    except (UnreadableKept, ValueError, KeyError, TypeError):  # fault: ok no reading yet (or not a reading): no row
+        return None
+    if total <= 0:
+        return None
+    return {"area": "the Eye's trees", "kind": "eye_trees", "need": round(max(0.0, min(1.0, thin)), 4),
+            "why": f"{int(shape.get('feed_something', 0))} of {total} concepts feed a bigger one; "
+                   f"{int(shape.get('above_tokens_fed', 0))} of {int(shape.get('above_tokens', 0))} above the "
+                   f"tokens have something feeding them"}
 
 
 def _levels(ledger) -> list:
@@ -93,6 +122,9 @@ def needs(state_dir, store, fleet, ledger) -> list:
                      "skill_kind": skill["kind"], "need": skill["need"],
                      "why": f"level {skill['level']:.2f} over {skill['tries']} tries, moving {skill['progress']}, "
                             f"stale {skill['stale']:.2f}"})
+    trees = eye_trees(state_dir)
+    if trees is not None:
+        rows.append(trees)
     rows.sort(key=lambda r: (-r["need"], r["area"]))
     try:
         (home(state_dir) / "training_needs.json").write_text(json.dumps(rows[:50], indent=1), encoding="utf-8")

@@ -8,7 +8,9 @@
 #              eye/tests/test_hierarchy.py.
 #  Uses      : eye/hierarchy/split.py (one cut), eye/relations/four_way.py
 #              (the relations of what was learned from and what was held
-#              back); torch; (stdlib) dataclasses.
+#              back), eye/relations/pair_table.py (PairTable, block_of - the
+#              relations held as their pairs), eye/relations/sparse_sums.py
+#              (unpack); torch; (stdlib) dataclasses.
 #  Description:
 #    THE HIERARCHY, arising from the relations — how alike names' answers are
 #    and how alike their places in the firing order are (counted by strength),
@@ -48,6 +50,8 @@ from dataclasses import dataclass, field
 
 import torch
 
+from ..relations.pair_table import PairTable, block_of
+from ..relations.sparse_sums import unpack
 from .split import gain_of, split
 
 
@@ -105,9 +109,36 @@ def _weights(table: dict, index: dict, names: list) -> torch.Tensor:
         return out
     at = torch.tensor([index[n] for n in have])
     mine = torch.tensor([names.index(n) for n in have])
-    v = torch.where(table["stands"][at][:, at], table["value"][at][:, at], torch.zeros(()))
+    stands, value = block_of(table["stands"], at, at), block_of(table["value"], at, at)
+    v = torch.where(stands, value, torch.zeros((), dtype=value.dtype, device=value.device))
     out[mine.unsqueeze(1), mine.unsqueeze(0)] = v.double().cpu()
     return out
+
+
+def _related(table: dict, index: dict, names: list) -> set:
+    """The names in a standing relation (not 0) with another of these names - the only ones a cut can use.
+
+    Intention (BUILD_LOG 2931; Andrew 2026-12-13 11:21: "It should have millions of concepts in the end and only a
+    few should be tought or fire at any given time"): FOUND FROM THE PAIRS, NOT FROM A FULL TABLE. Before, a group
+    of every name was laid out as a table of every name squared just to see who had any relation at all - 14,721
+    names for the 574 that had one (measured on the live Eye, 2026-12-14). A table held as its pairs is read
+    through its pairs; a table held in full (the firing order's, a small one) is read as before.
+    """
+    have = [n for n in names if n in index]
+    if len(have) < 2:
+        return set()
+    value, stands = table["value"], table["stands"]
+    if isinstance(value, PairTable):
+        inside = torch.zeros(value.size, dtype=torch.bool, device=value.device)
+        inside[torch.tensor([index[n] for n in have], dtype=torch.long, device=value.device)] = True
+        rows, cols = unpack(value.keys)
+        tied = stands.at(rows, cols).bool() & (value.vals != 0) & (rows != cols) & inside[rows] & inside[cols]
+        # Intention: both names of each such pair - a relation read from one side only still ties the other in.
+        found = set(torch.unique(torch.cat([rows[tied], cols[tied]])).tolist())
+        return {n for n in have if index[n] in found}
+    at = torch.tensor([index[n] for n in have])
+    v = torch.where(block_of(stands, at, at), block_of(value, at, at), torch.zeros(())).abs()
+    return {n for n, any_ in zip(have, ((v.sum(dim=1) > 0) | (v.sum(dim=0) > 0)).tolist()) if any_}
 
 
 class TreeBuilder:
@@ -138,7 +169,10 @@ class TreeBuilder:
             return
         gains = []
         for table, index in ((self.train, self.train_index), (self.stage, self.order.index)):
-            w = _weights(table, index, names)
+            # Intention (BUILD_LOG 2931): only the names that have a relation here are laid out - a name with none
+            # is a row and column of nothing, and adds nothing to either cut's gain.
+            near = _related(table, index, names)
+            w = _weights(table, index, [n for n in names if n in near])
             gains.append(max(split(w.abs())[1], split(w)[1], 0.0))
         total = sum(gains)
         self.mix = (gains[0] / total, gains[1] / total) if total > 0 else (0.5, 0.5)
@@ -149,6 +183,14 @@ class TreeBuilder:
         if self.stage is None or self.mix[1] <= 0.0:
             return w
         return self.mix[0] * w + self.mix[1] * _weights(self.stage, self.order.index, names)
+
+    def _near(self, names: list) -> list:
+        """Intention (BUILD_LOG 2931): the names of a group that could be tied to another of it - by their answers,
+        or by the firing order when that counts - in the group's own order. Only these are laid out as a table."""
+        near = _related(self.train, self.train_index, names)
+        if self.stage is not None and self.mix[1] > 0.0:
+            near |= _related(self.stage, self.order.index, names)
+        return [n for n in names if n in near]
 
     def _order_between(self, a: list, b: list) -> float:
         """Intention: how surely side a loads before side b, over every two of their names that were ordered."""
@@ -191,9 +233,13 @@ class TreeBuilder:
         self.next_uid += 1
         if depth == 0:
             self._weigh(list(names))
-        w = self._both(self.train, self.train_index, list(names))
-        tied = [n for i, n in enumerate(names) if float(w[i].abs().sum()) > 0.0]
-        node.loose = [n for n in names if n not in tied]
+        # Intention (BUILD_LOG 2931): who is tied is read among the names that have any relation (`_near`); the rest
+        # have none and are loose, as they were when every name was laid out.
+        near = self._near(list(names))
+        w = self._both(self.train, self.train_index, near)
+        tied = [n for i, n in enumerate(near) if float(w[i].abs().sum()) > 0.0]
+        held = set(tied)
+        node.loose = [n for n in names if n not in held]
         if len(tied) < 2:
             return node
         wt = self._both(self.train, self.train_index, tied)

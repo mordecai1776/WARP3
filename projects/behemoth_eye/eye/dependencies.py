@@ -5,7 +5,8 @@
 #  Used by   : eye/concept_cycle.py, eye/action_cycle.py, eye/eye.py,
 #              eye/prime_space.py (linked_groups, for clusters),
 #              eye/fed.py (feeds, fed - which concepts may be asked, BUILD_LOG 2924),
-#              eye/tree_explore.py (count), eye/concept_cycle.py (usual) - BUILD_LOG 2925.
+#              eye/tree_explore.py (count), eye/concept_cycle.py (usual) - BUILD_LOG 2925,
+#              eye/eye.py (under - a concept's chain, BUILD_LOG 2927).
 #  Uses      : (stdlib) nothing beyond builtins.
 #  Description:
 #    What depends on what, read from the activation loop. When a pair fires
@@ -39,6 +40,9 @@ class Dependencies:
         # another dict than the one last gone through (eye/keeping.py puts a loaded Eye's in whole).
         self._above: dict = {}
         self._into: dict = {}
+        # Intention (BUILD_LOG 2927): the same weights by what fired (fired -> {under: weight}) - what feeds a pair,
+        # read for its chain (eye/chain_turns.py) without going through every dependency.
+        self._below: dict = {}
         self._indexed = None
 
     def saw(self, fired: str, present: dict) -> None:
@@ -54,7 +58,7 @@ class Dependencies:
     def _index(self) -> None:
         """Intention: the index made again only when the weights are not the ones it was made from."""
         if self._indexed is not self.weights:
-            self._above, self._into = {}, {}
+            self._above, self._into, self._below = {}, {}, {}
             for (under, fired), weight in self.weights.items():
                 self._put(under, fired, float(weight), True)
             self._indexed = self.weights
@@ -63,6 +67,8 @@ class Dependencies:
         """Intention: one dependency's amount added to the index; a new one is counted among what `fired` rests on."""
         above = self._above.setdefault(under, {})
         above[fired] = above.get(fired, 0.0) + amount
+        below = self._below.setdefault(fired, {})
+        below[under] = below.get(under, 0.0) + amount
         into = self._into.setdefault(fired, [0.0, 0])
         into[0] += amount
         into[1] += 1 if new else 0
@@ -73,6 +79,13 @@ class Dependencies:
         self._index()
         return [fired for fired, weight in self._above.get(str(under), {}).items()
                 if weight * self._into[fired][1] >= self._into[fired][0]]
+
+    def under(self, name: str) -> list:
+        """Intention (BUILD_LOG 2927): the pairs that feed this one - those it fired on top of at least as much as
+        on its usual feeder (the same rule as `feeds`, read from the other side)."""
+        self._index()
+        total, many = self._into.get(str(name), (0.0, 0))
+        return [under for under, weight in self._below.get(str(name), {}).items() if weight * many >= total]
 
     def count(self, name: str) -> int:
         """Intention: how many pairs this one has fired on top of - how thin its tree is (eye/tree_explore.py)."""

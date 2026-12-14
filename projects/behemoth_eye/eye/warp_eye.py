@@ -2009,6 +2009,9 @@ class WarpEye:
         trials = getattr(self.eye, "tree_trials", None)
         if trials is not None:
             trials.let_go_unreturned()
+        # Intention (BUILD_LOG 2927): how much of what the Eye knows funnels into something bigger, written beside
+        # it at every written save (eye/tree_shape.py) - what the warp's chooser reads as the need to grow trees.
+        self._write_tree_shape()
         parts = self._write_all(checkpoint=checkpoint)
         if not checkpoint:
             self.pace.ended(started)
@@ -2016,6 +2019,17 @@ class WarpEye:
         self.door.write(self.home)
         self.unsaved = bool(checkpoint)
         return parts
+
+    def _write_tree_shape(self) -> None:
+        """Intention: trees.json beside the Eye - its tree's counts and `thin`, with when it was written. A file
+        that cannot be written is let go: it is a reading for the chooser, written again at the next save."""
+        import time
+        from .tree_shape import tree_shape
+        try:
+            data = json.dumps(dict(tree_shape(self.eye), at=time.time())).encode("utf-8")
+            _atomic(self.home / "trees.json", lambda p: p.write_bytes(data))
+        except (OSError, AttributeError):  # fault: ok - a reading for the chooser; written again at the next save
+            pass
 
     def save_picture_head(self) -> bool:
         """Intention (BUILD_LOG 816): the picture head written now, alone — its file and its kinds' concept pairs — as

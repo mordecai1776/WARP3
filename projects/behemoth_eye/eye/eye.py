@@ -5,7 +5,7 @@
 #  Used by   : eye/__init__.py, eye/keeping.py, eye/warp_eye.py,
 #              eye/producer.py, eye/growing.py, training/stages.py,
 #              growth/measure.py; eye/tests.
-#  Uses      : eye/few_fired.py (fired_and_surely_not, BUILD_LOG 2922); eye/fed.py (through the concept cycle, BUILD_LOG 2924); eye/tree_explore.py (Explorer) and eye/tree_trials.py (Trials), BUILD_LOG 2925; heads (Heads, Taken, Origin), eye/adapters.py,
+#  Uses      : eye/tree_bottom.py (is_bottom, BUILD_LOG 2938); eye/few_fired.py (fired_and_surely_not, BUILD_LOG 2922); eye/fed.py (through the concept cycle, BUILD_LOG 2924); eye/tree_explore.py (Explorer) and eye/tree_trials.py (Trials), BUILD_LOG 2925; eye/fired_together.py (together, state_after, BUILD_LOG 2926); eye/chain_turns.py (ChainTurns, chain_below, BUILD_LOG 2927); eye/chain_places.py (chain_places, BUILD_LOG 2932); eye/tree_tally.py (TreeTally, BUILD_LOG 2929); heads (Heads, Taken, Origin), eye/adapters.py,
 #              eye/phase_clock.py (PhaseClock, phases_at_exit - training phases snapshotted before fallback, BUILD_LOG 2625/2628),
 #              eye/concepts.py, eye/activation.py, eye/prime_space.py,
 #              eye/space_pair.py, eye/actions.py, eye/dependencies.py,
@@ -86,6 +86,10 @@ from .actions import ActionBook
 from .master_order import MasterOrder
 from .activation import REST, ActivationLayer, ActivationNodes, NodeStore
 from .few_fired import fired_and_surely_not
+from .tree_tally import TreeTally
+from .chain_places import chain_places
+from .chain_turns import ChainTurns, chain_below
+from .fired_together import state_after, together
 from .tree_explore import Explorer
 from .tree_trials import Trials
 from .adapters import Adapters
@@ -115,6 +119,7 @@ from .synthetic.converging import Convergence
 from .tags import TagLayer
 from .tasks import Tasks
 from .token_concepts import TokenConcepts
+from .tree_bottom import is_bottom
 
 # Intention: the prime space's slots when nobody says otherwise. It is fixed
 # for the life of an Eye (the recorded rule), and chosen when one is made.
@@ -304,6 +309,9 @@ class Eye:
         self.watch = None
         self.finder = HiddenFinder()
         self.overlaps = HiddenFinder(key_width=SPACE_WIDTH)
+        # Intention (Andrew 2026-12-13 13:51: "trees that funnel into bigger concepts"; BUILD_LOG 2926): the same
+        # finder, watching the looks two or more concepts FIRED on - what comes back becomes a concept above them.
+        self.joined = HiddenFinder(key_width=SPACE_WIDTH)
         # Intention (BUILD_LOG 2799; Muse 3351): each hidden pair's birth rows, kept so it can be taught again.
         from .hidden_birth import HiddenBirth
         self.hidden_birth = HiddenBirth()
@@ -346,6 +354,12 @@ class Eye:
         # Intention (Andrew 2026-12-13 16:17-16:20; BUILD_LOG 2925): the links on trial that the trees grow by
         # (eye/tree_trials.py), kept with the Eye.
         self.tree_trials = Trials()
+        # Intention (Andrew 2026-12-13 18:36: "train with and without in the same measure"; BUILD_LOG 2927): each
+        # concept's lessons with its chain held and with it free (eye/chain_turns.py), kept with the Eye.
+        self.chain_turns = ChainTurns()
+        # Intention (BUILD_LOG 2929): running counts of what the trees, exploring and the making of bigger concepts
+        # did (eye/tree_tally.py) - kept with the Eye and written beside it, so the live Eye can be read.
+        self.tree_tally = TreeTally()
         self.concept_links: dict = {"broader": {}, "opposite": {}, "senses": {}}
         self.held: dict = {}
         # Intention (BUILD_LOG 2676): held pieces that left a full held set, kept until the save writes them down.
@@ -653,8 +667,11 @@ class Eye:
             concentration = self.prime.settle(run.contributions)
             self.convergence.offer(tags.tags, self._held_tokens(), self._known())
             self._note_near(tags)
+            joined = self._joined_from(piece, run)
             made += (self._hidden_from(piece, run) + self._patterns_from(piece, run)
-                     + self._overlapping_from(piece, run))
+                     + self._overlapping_from(piece, run) + joined)
+            self.tree_tally.look(run)
+            self.tree_tally.joined(len(joined))
             made += self._relate(run, piece)
             settled = self.prime.settled
         # Intention (2026-10-01 & 2026-12-09): the master reads the settled prime
@@ -787,9 +804,12 @@ class Eye:
         """
         if run is getattr(self, "_related_run", None):
             return self._related_gap
-        gaps = [(self.concept_relations.gap_of(list(every), torch.stack(
+        # Intention (BUILD_LOG 2941; muse-3760 "same hole one level up"): a set that could not be measured
+        # (measured_gap None) is left out of the weighted mean, never weighed in as 0.
+        gaps = [(self.concept_relations.measured_gap(list(every), torch.stack(
             [v.float().reshape(-1) for v in every.values()])), sum(v.numel() for v in every.values()))
             for every in run.strengths if len(every) > 1]
+        gaps = [(g, w) for g, w in gaps if g is not None]
         total = sum(w for _, w in gaps)
         return sum(g * w for g, w in gaps) / total if total else 0.0
 
@@ -821,6 +841,9 @@ class Eye:
             [{name: strength.float().reshape(-1) for name, strength in every.items()} for every in run.strengths if every],
             own=True)
         self.concept_relations.saw_order(run.first_fired, strength=run.first_strength)
+        # Intention (BUILD_LOG 2941; muse-3760): a run of sets that could not be measured (gap None) stays out of
+        # the look's gap - it is not weighed in as 0.
+        gaps = [(g, w) for g, w in gaps if g is not None]
         total = sum(w for _, w in gaps)
         self._related_run, self._related_gap = run, (sum(g * w for g, w in gaps) / total if total else 0.0)
         self.concept_hierarchy.update(self.concept_relations, self.concept_dependencies, set(self.concepts.pairs))
@@ -889,9 +912,57 @@ class Eye:
                 if not _holds(child, side.shape, center)]
         return here, away
 
-    def teach_looks(self, name: str, sides: dict, here: list, away: list, tags=None, birth=None) -> dict:
+    def _under(self, name: str) -> list:
+        """Intention: what feeds a concept - what it fired on top of at least as much as usual, and its named parts."""
+        return list(dict.fromkeys(self.concept_dependencies.under(name) + self.prerequisites.of(name)))
+
+    def _teach_chain(self, name: str, sides: dict, tags) -> list:
+        """A concept's chain taught on this piece, lowest layer first; the members taught.
+
+        Intention (Andrew 2026-12-13 11:21: "learn that concept and its chain and run it a layer at a time"; BUILD_LOG
+        2927): on a lesson that leaves the chain free, every concept under this one whose own token is on the piece
+        is taught its own place there (what it is) against the rest of the piece (what it is not) - as a token's
+        pair is always taught - the layer it stands on before the layer above. A hidden concept under it is taught
+        the place where what feeds it is together (BUILD_LOG 2932). Only the chain is taught, never
+        every concept on the piece; a member is taught with its own subnetwork held, and not counted as a turn of
+        its own. THE SAME MEASURE IN TIME: the chain is taught until its seconds have caught up with the seconds
+        this concept's held lessons took (always at least one member), carrying on from the member the last free
+        lesson reached - so only a few of a wide chain are taught at a time. It stops at the turn's end; the
+        concept itself is still taught after.
+        """
+        from .turn_clock import over
+        placed: dict = {}
+        for tag in tags.tags:
+            if tag.by == "token":
+                placed.setdefault(tag.name, tag)
+        # Intention (BUILD_LOG 2932): a hidden concept in the chain has no token of its own - it is where what feeds
+        # it is together on this piece (eye/chain_places.py), so the layer between the tokens and the concept is
+        # taught too, after the layer it stands on.
+        below = [m for m in chain_below(name, self._under) if m in self.concepts.pairs]
+        places = chain_places(below, {n: (t.side, t.center, t.span) for n, t in placed.items()},
+                              lambda m: self.concepts.pairs[m].kind, self._under)
+        members = [m for m in below if m in places]
+        if not members:
+            return []
+        start, room = self.chain_turns.reached(name) % len(members), self.chain_turns.chain_room(name)
+        began, taught = time.monotonic(), []
+        for step in range(len(members)):
+            if over(self.clock) or (taught and time.monotonic() - began >= room):
+                break
+            member = members[(start + step) % len(members)]
+            side, center, span = places[member]
+            here, away = self.here_and_away(sides, side, center, span)
+            self.teach_looks(member, sides, here, away, tags, chain=False)
+            taught.append(member)
+        self.chain_turns.chain_took(name, time.monotonic() - began, (start + len(taught)) % len(members))
+        return taught
+
+    def teach_looks(self, name: str, sides: dict, here: list, away: list, tags=None, birth=None,
+                    chain: bool = True) -> dict:
         """Intention: a concept pair taught looks where it is and looks where it is not; the activation layer taught to activate it.
-        `birth`, when given, is handed the rows taught (here first) and how many are here, to keep (BUILD_LOG 2801)."""
+        `birth`, when given, is handed the rows taught (here first) and how many are here, to keep (BUILD_LOG 2801).
+        `chain` False is a chain member taught inside another concept's free lesson (BUILD_LOG 2927): always held."""
+        lesson_began = time.monotonic()
         self._take_refined(name)
         tags = tags if tags is not None else TagLayer()
         looks = here + away
@@ -903,14 +974,30 @@ class Eye:
         rows = torch.cat([adapted, seen.to(adapted.device)], dim=1)
         if birth is not None:
             birth(rows, len(here))
-        with SubnetworkHold(self, name):
+        # Intention (Andrew 2026-12-13 18:36: "it should train with and without in the same measure"; BUILD_LOG 2927):
+        # lesson about, its chain is held still while it learns, or is free and taught this piece first, lowest
+        # layer first (eye/chain_turns.py).
+        hold = SubnetworkHold(self, name, count=chain)
+        with hold:
+            taught_chain = self._teach_chain(name, sides, tags) if hold.free else []
+            own = time.monotonic()
             said = {"concept": pair.learn(rows, [True] * len(here) + [False] * len(away))}
+            if hold.counted and not hold.free:
+                # Intention: what this held lesson took, from its start - the measure its chain may be taught in.
+                self.chain_turns.held_took(name, time.monotonic() - lesson_began)
+        said["chain"] = {"free": hold.free, "taught": taught_chain, "own_seconds": round(time.monotonic() - own, 4)}
         # Intention (Andrew 2026-12-13 11:21: "when it learns something it should learn that concept and its chain";
         # BUILD_LOG 2924): what is on the places it was taught as here - the piece's tokens and whatever fired
         # there - is written as what it rests on (eye/dependencies.py, the book the cascade writes when a pair fires
         # on top of others). From then on the concept is asked only when one of them is on the piece (eye/fed.py).
-        for look in here:
-            self.concept_dependencies.saw(name, tags.seen_by(look, sides[look.side].shape, leave_out={name})[1])
+        # (BUILD_LOG 2927: only what is there by its own token or by firing - a token's line, which runs along its
+        # whole row and column, is not the token being on the place; and a token's own pair is the bottom of its
+        # tree, so it is given no feeders from a lesson.)
+        # (BUILD_LOG 2938: a label a lesson or a person gave is not such a bottom, though it is made the same way -
+        # it is given what it rests on like any concept above the tokens; eye/tree_bottom.py.)
+        if not is_bottom(pair):
+            for look in here:
+                self.concept_dependencies.saw(name, tags.on_place(look, sides[look.side].shape, leave_out={name}))
         state = self.concept_cycle.state(adapted[:len(here)], tags, [])
         said["activation"] = self.concept_activation.learn(state.reshape(1, -1), [name])
         return said
@@ -1244,6 +1331,59 @@ class Eye:
                 made.append(name)
         return made
 
+    def _joined_from(self, piece: str, run) -> list:
+        """Bigger concepts from concepts that fired together.
+
+        Intention (Andrew 2026-12-13 13:51: "they should form trees that funnel into bigger concepts"; 2026-12-05:
+        "hidden concepts on top of hidden concepts"; BUILD_LOG 2926): a look two or more concepts fired on is those
+        concepts together (eye/fired_together.py). Looks whose groups are alike beyond the usual and come back
+        across pieces - the hidden finder's own rule - become a hidden pair ABOVE them: taught those looks as what
+        it is and the other together-looks as what it is not, its members written as what feeds it
+        (eye/dependencies.py), and its node taught the state after they had fired - so the trees ask it when its
+        members fire, and it is the next layer up. A hidden concept fires too, so what fires together with it
+        makes a concept above that: levels. Nothing is made where a concept above the group already answers its
+        looks (that one is taught them), or where one of the group is already fed by all the rest.
+        """
+        found = together(run, self.concept_dependencies.weights)
+        if not found:
+            return []
+        fdev = found[0][0].device
+        rows = torch.stack([torch.cat([names_vector(sig, device=fdev), row.float().to(fdev)]) for row, sig in found])
+        made = []
+        for group in self.joined.offer(piece, rows, [sig for _, sig in found]):
+            members = torch.stack([m[SPACE_WIDTH:].to(fdev) for ms in group.members.values() for m in ms])
+            notes = [n for ns in group.notes.values() for n in ns if n]
+            signature: dict = {}
+            for note in notes:
+                for concept, v in note.items():
+                    signature[concept] = signature.get(concept, 0.0) + v / len(notes)
+            feeders = {c: v for c, v in signature.items() if c in self.concepts.pairs}
+            if len(feeders) < 2:
+                continue
+            others = torch.stack([row.float().to(fdev) for row, _ in found])
+            others = others[_not_members(others, members)]
+            above = sorted({h for m in feeders for h in self.concept_dependencies.feeds(m)
+                            if h in self.concepts.pairs})
+            # Intention: a concept a person named, above the group and answering its looks, already is its bigger
+            # concept - nothing is made, and a named concept is not taught from looks nobody labelled.
+            named = [h for h in above if self.concepts.pairs[h].kind != "hidden"]
+            if any(float(self.concepts.pairs[h].strength(members, aside=False).mean()) > self.settings["fire_point"]
+                   for h in named):
+                continue
+            words = ", ".join(sorted(feeders)[:4])
+            name = self._new_hidden(group.pieces(), (), members, others, run,
+                                    f"fired together and came back ({words})",
+                                    among=[h for h in above if h not in named])
+            if not name:
+                continue
+            self.concepts.pairs[name].signature = signature
+            self.concept_dependencies.saw(name, feeders)
+            state = state_after(run, feeders)
+            if state is not None:
+                self.concept_activation.settle(state, name, self.settings["activation_point"], clock=self.clock)
+            made.append(name)
+        return made
+
     def _patterns_from(self, piece: str, run) -> list:
         """Intention: hidden concepts from count patterns that came back (numbers, arrangements, levels of hidden)."""
         made = []
@@ -1285,7 +1425,7 @@ class Eye:
                 return steps
             before = now
 
-    def _new_hidden(self, pieces: list, pattern: tuple, members, others, run, why: str) -> str:
+    def _new_hidden(self, pieces: list, pattern: tuple, members, others, run, why: str, among=None) -> str:
         """One new hidden pair, taught what it is and is not, made activatable, with a receipt — or "" when one the Eye has already answers it.
 
         Intention: what came back unexplained may be what a hidden pair
@@ -1298,7 +1438,11 @@ class Eye:
         """
         inputs = torch.cat([members, others]) if len(others) else members
         labels = [True] * len(members) + [False] * len(others)
-        for known in [p for p in self.concepts.pairs.values() if p.kind == "hidden"]:
+        # Intention (BUILD_LOG 2926): `among` names the pairs that could already answer these places (the concepts
+        # above a group that fired together) - only they are asked, not every hidden pair the Eye has.
+        candidates = ([p for p in self.concepts.pairs.values() if p.kind == "hidden"] if among is None
+                      else [self.concepts.pairs[n] for n in among if n in self.concepts.pairs])
+        for known in candidates:
             if float(known.strength(members).mean()) > self.settings["fire_point"]:
                 self._settle(known, inputs, labels)
                 if run.first_state is not None:

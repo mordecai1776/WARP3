@@ -3,7 +3,7 @@
 # ============================================================================
 #  Pathway   : WARP3/projects/behemoth_eye/eye/relations/web_edges.py
 #  Used by   : eye/concept_web_parts.py (WebParts.edges); eye/tests.
-#  Uses      : numpy, torch.
+#  Uses      : eye/relations/pair_rows.py (drawn_rows - the drawn twos, a name at a time); numpy, torch.
 #  Description:
 #    The edges of the Eye's concept web, for one relation book.
 #    Each reading (value, synonym, opposite, broader, shared, stands, and
@@ -12,7 +12,9 @@
 #    number of every two, one tensor index at a time, and held the runner
 #    for more than two minutes after a child (stuck_stacks 2026-11-05
 #    23:50:47, eye.py line 773). Same edges, same numbers, same order.
-#    Each row's drawn twos are read at once (BUILD_LOG 2751).
+#    Each row's drawn twos are read at once (BUILD_LOG 2751). A book whose
+#    table is held as its pairs is walked through its pairs alone (BUILD_LOG
+#    2931): two names that never shared a look have no edge.
 #    each_edge_of gives the same edges one at a time, so a save can write
 #    each and let it go (BUILD_LOG 1574; Andrew, 2026-11-11 21:31: "It works
 #    in chunks of time and not in the moment"); edges_of is all of them.
@@ -25,6 +27,8 @@ from __future__ import annotations
 
 import numpy as np
 import torch
+
+from .pair_rows import drawn_rows
 
 _KINDS = ("value", "synonym", "opposite", "broader", "shared", "stands")
 
@@ -54,25 +58,22 @@ def each_edge_of(book, side: str, min_weight: float = 0.0):
     if not n:
         return
     raw = book.table()
-    t = {k: _plain(raw[k]) for k in _KINDS}
     order = _plain(book.order.of())
     where = book.order.index
     # Intention: each name's place in the order table, -1 where it has none (then the edge has no "order").
     place = np.array([where[a] if a in where else -1 for a in names], dtype=np.int64)
-    drawn = (np.abs(t["value"]) >= min_weight) | t["stands"].astype(bool)
-    drawn = np.triu(drawn[:n, :n], k=1)
-    for i in np.flatnonzero(drawn.any(axis=1)):
-        i = int(i)
-        js = np.flatnonzero(drawn[i])
+    # Intention (BUILD_LOG 2931): the drawn twos come a name at a time from pair_rows.drawn_rows - through the
+    # table's pairs when it is held as pairs, so two names that never shared a look have no edge.
+    for i, js, t in drawn_rows(raw, n, min_weight, _KINDS):
         a = names[i]
         # Intention (BUILD_LOG 2842): vectorize rounding per row in NumPy instead of 6 Python round() calls per edge
         # (~318M round() calls on 53M edges), preserving identical float values and order.
-        val_col = np.round(t["value"][i, js], 4).tolist()
-        syn_col = np.round(t["synonym"][i, js], 4).tolist()
-        opp_col = np.round(t["opposite"][i, js], 4).tolist()
-        brd_col = np.round(t["broader"][i, js], 4).tolist()
-        shr_col = np.round(t["shared"][i, js], 1).tolist()
-        std_col = t["stands"][i, js].astype(bool).tolist()
+        val_col = np.round(t["value"], 4).tolist()
+        syn_col = np.round(t["synonym"], 4).tolist()
+        opp_col = np.round(t["opposite"], 4).tolist()
+        brd_col = np.round(t["broader"], 4).tolist()
+        shr_col = np.round(t["shared"], 1).tolist()
+        std_col = t["stands"].astype(bool).tolist()
         pa = int(place[i])
         if pa >= 0:
             pbs = place[js]

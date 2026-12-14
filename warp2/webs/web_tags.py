@@ -3,7 +3,8 @@
 # ============================================================================
 #  Pathway   : WARP3/warp2/webs/web_tags.py
 #  Used by   : warp2/webs/{use_webs,meaning_webs}.py (match), warp2/webs/builder.py (note).
-#  Uses      : warp2/webs/home.py, the store's one door (web tags in the KG).
+#  Uses      : warp2/webs/home.py, the store's one door (web tags in the KG), warp2/webs/shared_counts.py
+#              (how many members a group shares with each web there, BUILD_LOG 2934).
 #  Description:
 #    (2026-10-26, BUILD_LOG 696: match looks only at old webs a group shares a member with.)
 #    (2026-10-26, BUILD_LOG 701: note writes in turns of a few minutes, keeping what it wrote.)
@@ -48,18 +49,10 @@ def _shared(groups: list, before: dict) -> list:
     A group and an old web with nothing shared have overlap 0, which never
     reaches the vigilance and never makes a parent, so they are not looked at.
     """
-    holders: dict = {}
-    for old, m in before.items():
-        for member in m:
-            holders.setdefault(member, []).append(old)
-    out = []
-    for g in groups:
-        counts: dict = {}
-        for member in set(g):
-            for old in holders.get(member, ()):
-                counts[old] = counts.get(old, 0) + 1
-        out.append(counts)
-    return out
+    # Intention (BUILD_LOG 2934): counted by warp2/webs/shared_counts.py - member by member as before, or with each
+    # web as one number of bits when that takes fewer steps (the meaning webs). The same counts.
+    from warp2.webs.shared_counts import shared_counts
+    return shared_counts([set(g) for g in groups], before)
 
 
 def match(before: dict, groups: list, vigilance: float, kind: str, tick: int, name_bar: float | None = None) -> list:

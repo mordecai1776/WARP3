@@ -7,7 +7,8 @@
 #              here; expand reads them back); eye/warp_eye.py (the save sets
 #              eye.web_home); eye/tests/test_concept_web_edges_are_kept_beside.py.
 #  Uses      : eye/relations/web_edges.py (_plain, _KINDS: the same reading of
-#              the tables each_edge_of does), eye/hierarchy/relations_file.py
+#              the tables each_edge_of does), eye/relations/pair_rows.py
+#              (drawn_rows), eye/hierarchy/relations_file.py
 #              (_ArrayWriter: one .npy a block at a time, moved into place),
 #              eye/edge_set_digest.py (EdgeSet.add_parts),
 #              warp2/record/kept_file.py; numpy; stdlib hashlib, math, pathlib.
@@ -116,24 +117,22 @@ def book_blocks(book, side: str, min_weight: float = 0.0):
     Intention: the same edges and the same numbers as each_edge_of (relations/web_edges.py), a table row at a time
     as arrays: values rounded in float64 exactly as there, "order" NaN where that edge has none.
     """
+    from .relations.pair_rows import drawn_rows
     from .relations.web_edges import _KINDS, _plain
     names = book.train.names
     n = len(names)
     if not n:
         return
     raw = book.table()
-    t = {k: _plain(raw[k]) for k in _KINDS}
     order = _plain(book.order.of())
     where = book.order.index
     place = np.array([where[a] if a in where else -1 for a in names], dtype=np.int64)
-    drawn = (np.abs(t["value"]) >= min_weight) | t["stands"].astype(bool)
-    drawn = np.triu(drawn[:n, :n], k=1)
-    for i in np.flatnonzero(drawn.any(axis=1)):
-        i = int(i)
-        js = np.flatnonzero(drawn[i])
-        columns = {"value": np.round(t["value"][i, js], 4), "synonym": np.round(t["synonym"][i, js], 4),
-                   "opposite": np.round(t["opposite"][i, js], 4), "broader": np.round(t["broader"][i, js], 4),
-                   "shared": np.round(t["shared"][i, js], 1), "stands": t["stands"][i, js].astype(bool)}
+    # Intention (BUILD_LOG 2931): the drawn twos come from pair_rows.drawn_rows - through the table's pairs when it
+    # is held as pairs - the same rows each_edge_of walks.
+    for i, js, t in drawn_rows(raw, n, min_weight, _KINDS):
+        columns = {"value": np.round(t["value"], 4), "synonym": np.round(t["synonym"], 4),
+                   "opposite": np.round(t["opposite"], 4), "broader": np.round(t["broader"], 4),
+                   "shared": np.round(t["shared"], 1), "stands": t["stands"].astype(bool)}
         pa = int(place[i])
         if pa >= 0:
             pbs = place[js]

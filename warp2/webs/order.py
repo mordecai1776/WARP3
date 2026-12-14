@@ -5,7 +5,8 @@
 #  Used by   : warp2/webs/{use_links,oracle,builder,reader}.py,
 #              warp2/ui/webs_tab.py.
 #  Uses      : warp2/webs/home.py, warp2/webs/proof.py (read),
-#              warp2/webs/settings.py (given_lead).
+#              warp2/webs/settings.py (given_lead), warp2/webs/shared_counts.py
+#              (carry: how many of an old web's members each new web holds, BUILD_LOG 2934).
 #  Description:
 #    The webs put in order for each kind of work by how much they helped it,
 #    counted two ways: when what they brought was GIVEN (found outside) and
@@ -130,24 +131,6 @@ def carry_seen() -> dict:
     return seen
 
 
-def _webs_holding(webs: dict) -> dict:
-    """Intention: for each member, the webs that hold it."""
-    holding: dict = {}
-    for wid, members in webs.items():
-        for member in members:
-            holding.setdefault(member, []).append(wid)
-    return holding
-
-
-def _held_counts(members, holding: dict) -> dict:
-    """Intention: how many of these members each web holds."""
-    counts: dict = {}
-    for member in members:
-        for wid in holding.get(member, ()):
-            counts[wid] = counts.get(wid, 0) + 1
-    return counts
-
-
 def carry(con, old: dict, new: dict) -> None:
     """A web found again keeps the record of the webs it grew from.
 
@@ -172,14 +155,19 @@ def carry(con, old: dict, new: dict) -> None:
     # each new web holds is counted from the members' side - each member looked up once in which new webs hold it -
     # instead of a set intersection with every new web. The counts are the same; the shares are made in the new
     # webs' order, as before, so every sum below is added in the same order.
-    holding = _webs_holding(new)
+    # Intention (BUILD_LOG 2934): the old webs that have a record to carry are counted against the new webs all at
+    # once by warp2/webs/shared_counts.py - member by member as above, or with each web as one number of bits when
+    # that takes fewer steps (carry_order was 1,796 s of the 2026-12-13 turn). The same counts, in the same order.
+    from warp2.webs.shared_counts import shared_counts
+    carried = [oid for oid, omembers in old.items() if omembers and kept_by_web.get(str(oid))]
+    counted = dict(zip(carried, shared_counts([old[oid] for oid in carried], new)))
     for oid, omembers in old.items():
         if not omembers:
             continue
         kept = kept_by_web.get(str(oid), [])
         if not kept:
             continue
-        held = _held_counts(omembers, holding)
+        held = counted[oid]
         shares = {}
         for nid in new:
             if held.get(nid):

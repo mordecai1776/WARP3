@@ -218,6 +218,11 @@ def kept(eye, apart: bool = False) -> dict:
         # Intention (BUILD_LOG 2925): the links on trial and what exploring has shown, so a trial is carried from one
         # lesson's process to the next (eye/tree_trials.py).
         "tree_trials": eye.tree_trials.kept(),
+        # Intention (BUILD_LOG 2927): each concept's lessons with its chain held and free, so the measure stays even
+        # from one lesson's process to the next (eye/chain_turns.py).
+        "chain_turns": eye.chain_turns.kept(),
+        # Intention (BUILD_LOG 2929): the running counts of what the trees did (eye/tree_tally.py).
+        "tree_tally": eye.tree_tally.kept(),
         "action_dependencies": [[a, b, w] for (a, b), w in eye.action_dependencies.weights.items()],
         # Intention: what the Eye has — its relations — and the hierarchy
         # that arose from them, both sides (relations/, hierarchy/).
@@ -253,6 +258,8 @@ def kept(eye, apart: bool = False) -> dict:
         "needs": eye.needs.kept(),
         "finder": _finder_kept(eye.finder),
         "overlaps": _finder_kept(eye.overlaps),
+        # Intention (BUILD_LOG 2926): the groups of concepts that fired together, still being watched to come back.
+        "joined": _finder_kept(eye.joined),
         "convergence": eye.convergence.kept(),
         "token_pieces": {t: _piece_kept(p) for t, p in eye.token_pieces.items()},
         "untrained": sorted(eye.untrained),
@@ -398,6 +405,10 @@ def restored(saved: dict, device: str = "", folder=None):
     # Intention (BUILD_LOG 2925): an Eye kept before it explored starts with no trials.
     from .tree_trials import Trials
     eye.tree_trials = Trials.restore(saved.get("tree_trials"))
+    from .chain_turns import ChainTurns
+    eye.chain_turns = ChainTurns.restore(saved.get("chain_turns"))
+    from .tree_tally import TreeTally
+    eye.tree_tally = TreeTally.restore(saved.get("tree_tally"))
     eye.action_dependencies.weights = {(a, b): float(w) for a, b, w in saved["action_dependencies"]}
     # Intention: an Eye saved before it had relations starts them empty and
     # grows them from its next cascades.
@@ -463,6 +474,9 @@ def restored(saved: dict, device: str = "", folder=None):
     _finder_back(eye.finder, saved["finder"])
     if "overlaps" in saved:
         _finder_back(eye.overlaps, saved["overlaps"])
+    # Intention (BUILD_LOG 2926): an Eye kept before it watched what fired together starts watching from nothing.
+    if "joined" in saved:
+        _finder_back(eye.joined, saved["joined"])
     eye.convergence.restore(saved.get("convergence", {}))
     eye.token_pieces = {t: _piece_back(p) for t, p in saved.get("token_pieces", {}).items()}
     eye.untrained = set(saved.get("untrained", []))

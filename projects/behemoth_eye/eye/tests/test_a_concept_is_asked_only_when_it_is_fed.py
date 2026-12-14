@@ -99,6 +99,15 @@ def test_a_concept_nothing_feeds_yet_is_asked_until_its_first_link():
     assert "new" in fed.askable({"t4"})
 
 
+def test_a_tokens_own_pair_is_never_asked_because_another_token_feeds_it():
+    """Intention (BUILD_LOG 2929): a link into a token's own pair (a line that crossed where it fired) does not
+    make the trees ask it - only its own token does."""
+    deps, book = Dependencies(), _book({})
+    deps.saw("t9", {"t1": 5.0})
+    fed = Fed(book, deps)
+    assert fed.askable({"t1"}) == ["t1"] and fed.askable({"t9"}) == ["t9"]
+
+
 def test_what_a_pair_feeds_is_what_fired_on_it_at_least_as_much_as_usual():
     """Intention: a strong feeder counts, a far weaker one does not; weights put in whole (a loaded Eye) are read."""
     deps = Dependencies()

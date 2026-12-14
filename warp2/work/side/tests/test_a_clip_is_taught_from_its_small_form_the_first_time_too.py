@@ -92,6 +92,7 @@ def test_the_lessons_on_the_dehydrated_form_lead_the_round_with_the_rest_of_andr
     assert "learn_the_dehydrated_form" in FOCUS_FIRST
     # Intention (BUILD_LOG 2621): the picture lessons (2605) and the Eye's tensegrity round (train_eye) are in the focus too.
     # (BUILD_LOG 2714) and the chat's training, last.
+    # (BUILD_LOG 2937) the 3-D lessons (learn_volumes, put in the focus by the 2832.9 work) sit beside the picture lessons.
     assert closest_first(FOCUS_FIRST) == ["learn_true_image", "learn_the_dehydrated_form",
                                           "teach_eye_what_models_did", "learn_sounds", "learn_videos",
-                                          "learn_pictures", "learn_depth", "train_eye", "train_chat"]
+                                          "learn_pictures", "learn_volumes", "learn_depth", "train_eye", "train_chat"]

@@ -5,7 +5,8 @@
 #  Used by   : eye/concept_cycle.py (ConceptCycle._explore - which concepts are read quietly each cycle),
 #              eye/eye.py (Eye.rewired makes it from the Eye's own books);
 #              eye/tests/test_the_eye_explores_to_grow_its_trees.py.
-#  Uses      : eye/fed.py (Fed.order - the pairs, in the order they were made), eye/tree_trials.py (Trials),
+#  Uses      : eye/tree_bottom.py (is_bottom - a label a lesson gave is tried like any concept, BUILD_LOG 2938);
+#              eye/fed.py (Fed.order - the pairs, in the order they were made), eye/tree_trials.py (Trials),
 #              eye/dependencies.py (Dependencies.count - how thin a concept's tree is); math.
 #  Description:
 #    WHO IS TRIED OUTSIDE ITS TREE. The trees decide who may fire (eye/fed.py), so a concept nothing on a piece
@@ -16,8 +17,14 @@
 #      * then new ones, as many as were asked this cycle times what exploring pays (Trials.pay), so it costs
 #        with what fires, never with how many concepts the Eye holds. Half are the concepts closest to what is
 #        here - those that ran together with it before - the thinnest trees first (need: a concept with few
-#        feeders has the most to gain); the rest are taken in turn through every pair, so each is tried as
-#        little as any other.
+#        feeders has the most to gain); the rest are taken in turn through every concept above the tokens, so
+#        each is tried as little as any other.
+#    ONLY CONCEPTS ABOVE THE TOKENS ARE TRIED (BUILD_LOG 2929): a tree grows by a bigger concept gaining what
+#    feeds it; a token's own pair is the bottom of its tree and is asked by its own token alone.
+#    IN THE MEASURE OF TIME (BUILD_LOG 2929). A quiet read wakes the pair it reads, which costs far more than
+#    asking a pair already awake. So over one cascade, exploring is given as many seconds as the cascade's own
+#    pairs took times what exploring pays (`room`), and always one read - it can no longer make a look several
+#    times longer (measured live 2026-12-14: 73 s a clip against 24 s).
 #  User intention (Andrew, 2026-12-13 16:17): "does it explore the rest of the concepts to see if it can grow
 #    its tree" (16:20): "lets get it done".
 # ============================================================================
@@ -25,6 +32,8 @@
 from __future__ import annotations
 
 import math
+
+from .tree_bottom import is_bottom
 
 
 class Explorer:
@@ -48,12 +57,18 @@ class Explorer:
         """
         pairs = self.fed.concepts.pairs
         out = set(asked) | set(done) | set(skip)
-        waiting = [n for n in self.trials.waiting(around) if n in pairs and n not in out]
+        waiting = sorted(n for n in self.trials.waiting(around)
+                         if n in pairs and n not in out and not is_bottom(pairs[n]))
         out |= set(waiting)
         many = math.ceil((asked_now + 1) * self.trials.pay())  # fault: ok the one read a cycle that asked nothing still gets
         near = self._near(around, pairs, out, many - many // 2)
         out |= set(near)
         return waiting, near + self._in_turn(pairs, out, many - len(near))
+
+    def room(self, pair_seconds: float) -> float:
+        """Intention: the seconds exploring may take in a cascade whose own pairs have taken `pair_seconds` so far -
+        that, times what exploring pays."""
+        return max(0.0, float(pair_seconds)) * self.trials.pay()
 
     def keep(self, name: str, proven: list) -> list:
         """Intention: trials of `name` that ended proven ([(under, amount)]) written into the tree for good - each at
@@ -70,14 +85,14 @@ class Explorer:
             if len(found) >= many:
                 break
             for other in self.company(name):
-                if other in pairs and other not in out:
+                if other in pairs and other not in out and not is_bottom(pairs[other]):
                     found[other] = True
         return sorted(found, key=self.dependencies.count)[:many]
 
     def _in_turn(self, pairs: dict, out: set, many: int) -> list:
-        """Intention: the next `many` pairs in the turn through all of them, passing over those left out; the turn
-        goes round at most once a call."""
-        order = self.fed.order
+        """Intention: the next `many` concepts above the tokens in the turn through all of them, passing over those
+        left out; the turn goes round at most once a call."""
+        order = self.fed.above
         found = []
         for _ in range(len(order)):
             if len(found) >= many:

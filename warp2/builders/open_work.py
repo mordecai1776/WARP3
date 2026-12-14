@@ -103,10 +103,29 @@ class OpenWork:
         for entry in reversed(self.log.entries):
             parts = [lines for n, lines in entry.numbered_items() if not self.log.is_closed(entry.number, n)]
             if not self.log.is_closed(entry.number):
-                parts += entry.open_passages()
+                parts += [kept for kept in (self._still_open(entry.number, lines) for lines in entry.open_passages())
+                          if kept]
             if parts:
                 out.append((entry, parts))
         return out
+
+    def _still_open(self, number: int, lines: list) -> list:
+        """Intention (BUILD_LOG 2926): a not-done passage without the numbered items a later entry closed ("Closes
+        <entry>.<n>") - each such item goes with the lines that carry it on; a passage left with nothing but its
+        opening line is gone whole. Before, an item of a passage could not be closed by itself, so a finished item
+        stayed on the page until the whole entry was closed."""
+        kept, dropping, items, left = [], False, 0, 0
+        for line in lines:
+            hit = NUMBERED.match(line.strip())
+            if hit:
+                items += 1
+                dropping = self.log.is_closed(number, int(hit.group(1)))
+                left += 0 if dropping else 1
+            elif dropping and not line.startswith(" "):
+                dropping = False
+            if not dropping:
+                kept.append(line)
+        return [] if items and not left else kept
 
     def page(self) -> str:
         """Intention: the whole page - how to use it, then every open passage under its entry."""

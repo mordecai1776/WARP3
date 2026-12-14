@@ -24,6 +24,8 @@
 #    size_check.py holds the web-tag forms to, counted here on the finished bytes, since this form is all bytes).
 #    Reading back goes along the picture's diagonals: every point of one diagonal depends only on points of the
 #    diagonals before it, so each diagonal is worked out at once.
+#    Both ways are worked a band of rows at a time (BUILD_LOG 2928): a very large picture is never held as many
+#    full-size working copies at once, and the numbers are the same as working the whole picture at once.
 #  User intention (Andrew, 2026-12-06 17:25): "Anything that repeats we need to do the same for other modalities
 #    while keeping their structures"; (17:01) a form that does not make things smaller is not a dehydrated form in
 #    any modality; (18:11) "All that matters is what works best".
@@ -52,12 +54,36 @@ class EdgeGuess:
 
 
 class Changes:
-    """Intention: a picture as its changes from the guess, one number per point (its channels together), and back."""
+    """Intention: a picture as its changes from the guess, one number per point (its channels together), and back -
+    worked a band of rows at a time (BUILD_LOG 2928), so a very large picture never needs more than its joined
+    changes and one band in memory. A row's guess reads only itself and the row above, so the bands give the very
+    same numbers as the whole picture at once."""
+
+    # Intention (BUILD_LOG 2928): the points (rows x columns) worked at once. A picture of 6928 x 9526 x 3 ran out
+    # of memory (MemoryError, 2026-12-14 01:27Z) when every point's guess was worked out at once.
+    BAND_POINTS = 1 << 23
+
+    @classmethod
+    def _rows_a_band(cls, cols: int) -> int:
+        """Intention: how many whole rows fit in one band (at least one)."""
+        return max(1, cls.BAND_POINTS // max(1, cols))
+
+    @classmethod
+    def of(cls, picture: np.ndarray) -> np.ndarray:
+        """Intention: every point's change from its guess, mod 256 a channel, the channels joined into one number."""
+        rows, cols = picture.shape[:2]
+        joined = np.zeros((rows, cols), dtype=np.int64)
+        step = cls._rows_a_band(cols)
+        for top in range(0, rows, step):
+            bottom = min(rows, top + step)
+            joined[top:bottom] = cls._band_of(picture, top, bottom)
+        return joined
 
     @staticmethod
-    def of(picture: np.ndarray) -> np.ndarray:
-        """Intention: every point's change from its guess, mod 256 a channel, the channels joined into one number."""
-        values = picture.astype(np.int16)
+    def _band_of(picture: np.ndarray, top: int, bottom: int) -> np.ndarray:
+        """Intention: the joined changes of rows top..bottom, read with the one row above them (zeros above row 0)."""
+        start = max(0, top - 1)
+        values = picture[start:bottom].astype(np.int16)
         left, up, upleft = (np.zeros_like(values) for _ in range(3))
         left[:, 1:] = values[:, :-1]
         up[1:] = values[:-1]
@@ -66,22 +92,43 @@ class Changes:
         joined = np.zeros(change.shape[:2], dtype=np.int64)
         for channel in range(change.shape[2]):
             joined = (joined << 8) | change[:, :, channel]
-        return joined
+        return joined[top - start:]
+
+    @classmethod
+    def back(cls, joined: np.ndarray, channels: int) -> np.ndarray:
+        """Intention: the picture again from its changes - band by band, each band diagonal by diagonal, each
+        diagonal at once, the band above giving its last row."""
+        rows, cols = joined.shape
+        out = np.zeros((rows, cols, channels), dtype=np.uint8)
+        step = cls._rows_a_band(cols)
+        above = None
+        for top in range(0, rows, step):
+            bottom = min(rows, top + step)
+            out[top:bottom] = cls._band_back(joined[top:bottom], channels, above)
+            above = out[bottom - 1]
+        return out
 
     @staticmethod
-    def back(joined: np.ndarray, channels: int) -> np.ndarray:
-        """Intention: the picture again from its changes - diagonal by diagonal, each diagonal at once."""
+    def _band_back(joined: np.ndarray, channels: int, above) -> np.ndarray:
+        """Intention: one band's points from their changes; local row 0 holds the row above the band (or nothing,
+        for the picture's first band)."""
         rows, cols = joined.shape
-        change = np.stack([(joined >> (8 * (channels - 1 - c))) & 255 for c in range(channels)], axis=2).astype(np.int16)
-        out = np.zeros((rows, cols, channels), dtype=np.int16)
+        change = np.stack([((joined >> (8 * (channels - 1 - c))) & 255).astype(np.int16) for c in range(channels)],
+                          axis=2)
+        out = np.zeros((rows + 1, cols, channels), dtype=np.int16)
+        if above is not None:
+            out[0] = above
+        has_above = above is not None
         for diagonal in range(rows + cols - 1):
-            i = np.arange(max(0, diagonal - cols + 1), min(rows, diagonal + 1))
-            j = diagonal - i
+            k = np.arange(max(0, diagonal - cols + 1), min(rows, diagonal + 1))
+            j = diagonal - k
+            i = k + 1
+            has_up = (k > 0) | has_above
             left = np.where((j > 0)[:, None], out[i, np.maximum(j - 1, 0)], 0)
-            up = np.where((i > 0)[:, None], out[np.maximum(i - 1, 0), j], 0)
-            upleft = np.where(((i > 0) & (j > 0))[:, None], out[np.maximum(i - 1, 0), np.maximum(j - 1, 0)], 0)
-            out[i, j] = (EdgeGuess.of(left, up, upleft) + change[i, j]) % 256
-        return out.astype(np.uint8)
+            up = np.where(has_up[:, None], out[i - 1, j], 0)
+            upleft = np.where((has_up & (j > 0))[:, None], out[i - 1, np.maximum(j - 1, 0)], 0)
+            out[i, j] = (EdgeGuess.of(left, up, upleft) + change[k, j]) % 256
+        return out[1:].astype(np.uint8)
 
 
 class PictureForm:

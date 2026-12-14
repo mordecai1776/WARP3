@@ -7,7 +7,8 @@
 #              eye/eye.py (Eye.rewired gives it the prerequisite book);
 #              eye/tests/test_a_concept_is_asked_only_when_it_is_fed.py,
 #              design/tests/test_andrews_words_2026_12_13_few_fire.py.
-#  Uses      : eye/signal_carried.py (parents_of - a sub-concept's parents by name).
+#  Uses      : eye/signal_carried.py (parents_of - a sub-concept's parents by name);
+#              eye/tree_bottom.py (is_bottom - a token's own pair, never a label a lesson gave, BUILD_LOG 2938).
 #  Description:
 #    THE TREES DECIDE WHO MAY FIRE. A concept's activation node is asked only when the concept is fed:
 #      * its own token was given with the piece (a token's pair reads the raw piece - the bottom of every tree);
@@ -30,6 +31,7 @@
 from __future__ import annotations
 
 from .signal_carried import parents_of
+from .tree_bottom import is_bottom
 
 
 def given_with(tags) -> set:
@@ -53,6 +55,9 @@ class Fed:
         # Intention (BUILD_LOG 2925): the pairs' names in the order they were made, as last gone through - what the
         # explorer takes its turn through (eye/tree_explore.py).
         self.order: list = []
+        # Intention (BUILD_LOG 2929): of those, the concepts above the tokens - the only ones exploring tries where
+        # nothing feeds them (a token's pair is asked by its own token and nothing else).
+        self.above: list = []
         self._holder: dict = {}
         self._wholes: dict = {}
         self._links_seen = None
@@ -65,12 +70,16 @@ class Fed:
         if seen != self._seen:
             self.base, self._holder = set(), {}
             self.order = list(pairs)
+            self.above = []
             for name, pair in pairs.items():
                 if pair.kind == "synthetic":
                     for token in pair.holds:
                         self._holder[str(token)] = name
-                else:
+                # Intention (BUILD_LOG 2938): a label a lesson or a person gave is made the way a token's pair is, but
+                # it is above the tokens - asked until its first link, then when what feeds it is on the piece.
+                if not is_bottom(pair):
                     self.base.add(name)
+                    self.above.append(name)
             self._seen = seen
         return pairs
 
@@ -107,8 +116,12 @@ class Fed:
             holder = self._holder.get(name)
             if holder is not None and holder in pairs:
                 out[holder] = True
+            # Intention (BUILD_LOG 2929): a token's own pair is the bottom of its tree - nothing feeds it but its own
+            # token. Read live 2026-12-14: 13,334 of 14,722 concepts "fed" another, nearly all of them tokens whose
+            # lines had crossed where another token's pair fired - so tokens' pairs were asked with their tokens
+            # nowhere on the piece. Only a concept above the tokens is asked because something feeds it.
             for above in self.dependencies.feeds(name):
-                if above in pairs:
+                if above in pairs and not is_bottom(pairs[above]):
                     out[above] = True
             for whole in wholes.get(name, ()):
                 if whole in pairs:

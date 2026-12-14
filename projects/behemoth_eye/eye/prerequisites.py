@@ -55,6 +55,7 @@ class PrerequisiteBook:
         out, seen = [], {str(whole)}
 
         def walk(name: str) -> None:
+            """Intention: one concept's parts are walked down first, so each part lands after its own parts."""
             for part in self.links.get(name, []):
                 if part in seen:
                     continue

@@ -7,8 +7,8 @@
 - train.weight_decay = 0.00043754062014018355 (the mine, 2026-12-07 20:13: nowhere worse on 34 seat-seeds (17 seats), better past the noise on 1)
 - train.epochs = 2 (the mine, 2026-12-10 21:11: nowhere worse on 74 seat-seeds (37 seats), better past the noise on 1)
 
-The panel: 41 seats - 3 made-up rungs and 38 of the Eye's pairs (1538 rows never shown in all; most on one seat 128).
-Readings against this best: the best itself on 96 of 82 seat-seeds; 2107 of candidates (53 candidates begun).
+The panel: 41 seats - 3 made-up rungs and 38 of the Eye's pairs (1540 rows never shown in all; most on one seat 128).
+Readings against this best: the best itself on 100 of 82 seat-seeds; 2398 of candidates (60 candidates begun).
 Smallest step reached: x2.
 The mine's check on itself - settings that cannot matter (18 begun, 18 finished): told from the best in 6, passed as better in 0. Any of either is the noise the measure lets through.
 
@@ -28,4 +28,4 @@ The mine's check on itself - settings that cannot matter (18 begun, 18 finished)
 | data.augment_color_jitter: 0.01790125600395509 x 0.5 -> 0.008950628001977545 | 0 | 1 | 82 |
 | data.augment_color_jitter: 0.01790125600395509 x 2 -> 0.03580251200791018 | 0 | 1 | 82 |
 | data.augment_vflip: True -> False | 0 | 1 | 82 |
-| grouping.target_group_size: 11 x 2 -> 22 | 0 | 1 | 13 |
+| grouping.attention_weight: 0.4009335277717969 x 0.5 -> 0.20046676388589846 | 0 | 1 | 11 |

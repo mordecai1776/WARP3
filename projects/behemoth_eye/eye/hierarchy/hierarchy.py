@@ -7,7 +7,7 @@
 #              eye/keeping.py, warp2/app/pages/eye_tree.py (through the kept
 #              Eye), eye/tests/test_hierarchy.py.
 #  Uses      : eye/hierarchy/{tree,placing,influence,rebuild,node_pairs}.py,
-#              eye/relations/four_way.py; (stdlib) time.
+#              eye/relations/four_way.py (pair_readings); (stdlib) time.
 #  Description:
 #    ONE SIDE'S HIERARCHY, whole. It holds the tree and keeps it true:
 #      * update — when need says (rebuild.py), the tree is built again from
@@ -36,7 +36,7 @@ from __future__ import annotations
 
 import time
 
-from ..relations.four_way import readings
+from ..relations.four_way import pair_readings
 from .influence import trace
 from .node_pairs import NodePairs
 from .placing import place, spreads
@@ -67,7 +67,10 @@ class Hierarchy:
         if not self.rebuild.due(book.sets) or not book.train.names:
             return False
         started = time.monotonic()
-        builder = TreeBuilder(book.table(), book.train.index, readings(book.held), book.held.index, book.order)
+        # Intention (BUILD_LOG 2931): the held-back relations are read for the pairs that have sums, as the
+        # book's own table is - never a table as wide as every name squared.
+        builder = TreeBuilder(book.table(), book.train.index, pair_readings(book.held), book.held.index,
+                              book.order)
         # Intention: only the names still in the Eye — a merged or retired
         # one keeps its sums (nothing is thrown away) but has no place.
         tree = builder.build([n for n in book.train.names if alive is None or n in alive])

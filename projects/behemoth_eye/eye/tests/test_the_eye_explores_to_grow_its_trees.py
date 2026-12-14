@@ -145,23 +145,24 @@ def _explorer(company=None) -> tuple:
 
 def test_the_explorer_picks_the_waiting_then_the_closest_thinnest_then_the_next_in_turn():
     """Intention: with one asked and exploring paying in full, two new ones: the closest with the thinnest tree
-    (c3, one feeder) and the next pair in turn; a concept waiting on a trial under what is here comes first; none
-    is one already asked, done or retired."""
-    explorer, _, _ = _explorer(lambda name: ["c1", "c2", "c3"] if name == "t1" else [])
+    (c3, one feeder) and the next concept above the tokens in turn; a concept waiting on a trial under what is here
+    comes first; none is one already asked, done or retired - and never a token's own pair (BUILD_LOG 2929)."""
+    explorer, _, _ = _explorer(lambda name: ["t6", "c1", "c2", "c3"] if name == "t1" else [])
     explorer.trials.saw("c2", {"t1"}, True, {"t1": 1.0})
+    explorer.trials.saw("t7", {"t1"}, True, {"t1": 1.0})
     waiting, new = explorer.pick(["t1"], {"t1"}, set(), {"t0"}, asked_now=1)
-    assert waiting == ["c2"] and new == ["c3", "t2"]
-    again_waiting, again = explorer.pick(["t1"], {"t1"}, {"c2", "c3", "t2"}, {"t0"}, asked_now=1)
-    assert again_waiting == [] and again == ["c1", "t3"]
+    assert waiting == ["c2"] and new == ["c3", "c1"]
+    again_waiting, again = explorer.pick(["t1"], {"t1"}, {"c2", "c3", "c1"}, {"t0"}, asked_now=1)
+    assert again_waiting == [] and again == []
 
 
 def test_the_turn_goes_through_every_pair():
-    """Intention: with nobody close, pick after pick takes each pair once before any twice."""
+    """Intention: with nobody close, pick after pick takes each concept above the tokens once before any twice."""
     explorer, _, fed = _explorer()
     met = []
-    for _ in range(len(fed.order)):
+    for _ in range(len(fed.above)):
         met += explorer.pick([], set(), set(), asked_now=0)[1]
-    assert sorted(met) == sorted(fed.order)
+    assert sorted(met) == sorted(fed.above) == ["c1", "c2", "c3"]
 
 
 def test_a_proven_link_makes_the_trees_ask_the_concept():
@@ -199,6 +200,9 @@ def test_a_real_look_reads_some_concepts_quietly_and_the_trials_are_kept(tmp_pat
 
     for name in ("w0", "w1", "w2", "w3", "w4", "w5"):
         eye.see(piece([name]))
+    # Intention: a concept above the tokens that stands on w0 - not fed by a piece with w3 and w5, so it is tried.
+    eye.define("pet", "a pet", "test")
+    eye.concept_dependencies.saw("pet", {"w0": 1.0})
     before = eye.tree_trials.all[0]
     eye.see(piece(["w3", "w5"]))
     assert eye.tree_trials.all[0] > before, "the look read concepts outside their trees"

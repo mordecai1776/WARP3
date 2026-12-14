@@ -16,7 +16,8 @@
 #    fresh list has grown to the square root of the main one - where merging
 #    and searching cost about the same. Read back, the sums can be given as a
 #    full table for a set of names (`dense`), or as a smaller store of their
-#    own (`block`).
+#    own (`block`). `mirror` gives a pair kept one way round only its other
+#    way round (BUILD_LOG 2931).
 #  User intention (Andrew, 2026-12-13 11:21): "And when it learns something it
 #    should learn that concept and its chain and run it a layer at a time. It
 #    should have millions of concepts in the end and only a few should be
@@ -168,6 +169,36 @@ class SparseSums:
             rows, cols = unpack(keys)
             keep = ~(bad[rows] | bad[cols]) if keys.numel() else torch.zeros(0, dtype=torch.bool)
             self.main_key, self.main_val = keys[keep], vals[:, keep]
+
+    def mirror(self, same: tuple) -> int:
+        """Intention (BUILD_LOG 2931): a pair kept one way round only is given its other way round, with the sums
+        named in `same` - the sums that are the same both ways round by what they are (how much both were on, how
+        much both were off, the looks they shared). Its other sums start from nothing. How many pairs were given.
+
+        Every write puts in both ways round at once, so this finds nothing in sums written here. It mends sums
+        read back from the old full tables (BUILD_LOG 2922), where a pair's way round whose is and is-not sums
+        were all nothing was not taken - and with it went the looks the two shared: 26,771 of the live Eye's
+        185,921 pairs (measured 2026-12-14), which then read as never seen together from one side."""
+        with self.busy:
+            keys, vals = self.entries()
+            if not keys.numel():
+                return 0
+            rows, cols = unpack(keys)
+            back = pack(cols, rows)
+            place = torch.searchsorted(keys, back).clamp(max=keys.numel() - 1)
+            alone = keys[place] != back
+            given = int(alone.sum())
+            if not given:
+                return 0
+            new = torch.zeros(len(self.keys), given, dtype=vals.dtype, device=self.device)
+            for key in same:
+                at = self.keys.index(key)
+                new[at] = vals[at, alone]
+            keys = torch.cat([keys, back[alone]])
+            vals = torch.cat([vals, new], dim=1)
+            order = torch.argsort(keys)
+            self.main_key, self.main_val = keys[order], vals[:, order]
+            return given
 
     def unreadable_rows(self, size: int) -> torch.Tensor:
         """Intention: the names (as a mask of `size`) in any entry whose sums are not all numbers."""

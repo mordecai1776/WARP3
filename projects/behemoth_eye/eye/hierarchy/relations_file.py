@@ -8,6 +8,7 @@
 #              warp2/app/parts/eye_digest.py (reads the arrays back);
 #              eye/tests/test_relations_are_kept_beside_hierarchy.py.
 #  Uses      : eye/hierarchy/kept_relations.py (relations_key, the same key),
+#              eye/relations/pair_rows.py (standing_rows),
 #              eye/own_temporary.py, eye/keeping.py (replace_patiently),
 #              warp2/record/kept_file.py; numpy; stdlib hashlib, pathlib.
 #  Description:
@@ -68,13 +69,13 @@ def each_row_block(book):
     """
     if not book.train.names:
         return
+    from ..relations.pair_rows import standing_rows
     table = book.table()
-    for i in range(len(book.train.names)):
-        js = table["stands"][i, i + 1:].nonzero().flatten() + (i + 1)
-        if not len(js):
-            continue
-        values = np.round(_numpy(table["value"][i, js]).astype(np.float64), 4).astype(np.float32)
-        shared = np.round(_numpy(table["shared"][i, js]).astype(np.float64), 1).astype(np.float32)
+    # Intention (BUILD_LOG 2931): the rows come from pair_rows.standing_rows - through the table's pairs when it is
+    # held as pairs - the same rows summary.each_standing walks.
+    for i, js, value, share in standing_rows(table, len(book.train.names)):
+        values = np.round(_numpy(value).astype(np.float64), 4).astype(np.float32)
+        shared = np.round(_numpy(share).astype(np.float64), 1).astype(np.float32)
         yield i, _numpy(js).astype(np.int32), values, shared
 
 

@@ -44,6 +44,7 @@ from contextlib import nullcontext
 
 import os
 import sys
+import time
 from pathlib import Path
 import numpy as np
 import torch
@@ -193,6 +194,13 @@ class ConceptRun:
     layer_fired: list = field(default_factory=list)
     # Intention (BUILD_LOG 2925): per cycle, what exploring read quietly and what it showed (eye/tree_explore.py).
     explored: list = field(default_factory=list)
+    # Intention (BUILD_LOG 2926): what the activation read at each cycle - so a concept made above what fired
+    # together is taught the state it will be asked in (eye/fired_together.py state_after).
+    states: dict = field(default_factory=dict)
+    # Intention (BUILD_LOG 2929): the seconds this cascade's own pairs took to answer, and the seconds its quiet
+    # reads took - exploring is held to the first times what it pays (eye/tree_explore.py room).
+    pair_seconds: float = 0.0
+    explore_seconds: float = 0.0
     activation: list = field(default_factory=list)
     first_fired: dict = field(default_factory=dict)
     first_strength: dict = field(default_factory=dict)
@@ -428,11 +436,19 @@ class ConceptCycle:
         """
         from .turn_clock import over
         waiting, new = self.explorer.pick(around, asked, tried, getattr(self.activation, "retired", ()), asked_now)
-        said = {"cycle": cycle, "waiting": len(waiting), "new": len(new), "fired": [], "proven": [], "dropped": 0}
+        said = {"cycle": cycle, "waiting": len(waiting), "new": len(new), "read": 0, "fired": [], "proven": [],
+                "dropped": 0}
+        began = time.monotonic()
         for name in waiting + new:
+            # Intention (BUILD_LOG 2929): IN THE MEASURE OF TIME - over the cascade, the quiet reads take no longer
+            # than its own pairs took times what exploring pays, but for the one read a cascade always gets.
+            spent = run.explore_seconds + (time.monotonic() - began)
+            if (tried or said["read"]) and spent >= self.explorer.room(run.pair_seconds):
+                break
             if not self.missing.ready(name, self.concepts):
                 continue
             tried.add(name)
+            said["read"] += 1
             strength = self.concepts.pairs[name].strength(inputs, aside=False)
             present: dict = {}
             where = [i for i in range(len(looks)) if float(strength[i]) > self.settings["fire_point"]]
@@ -452,6 +468,8 @@ class ConceptCycle:
             said["dropped"] += len(ended["dropped"])
             if over(getattr(self, "clock", None)):
                 break
+        said["seconds"] = round(time.monotonic() - began, 4)
+        run.explore_seconds += time.monotonic() - began
         run.explored.append(said)
 
     def run(self, sides: dict, tags) -> ConceptRun:
@@ -504,6 +522,7 @@ class ConceptCycle:
             state = self.state(adapted, tags, run.contributions)
             if run.first_state is None:
                 run.first_state = state
+            run.states[cycle] = state
             if pass_start is None:
                 pass_start = state
             # Intention (BUILD_LOG 2924): an activation with a node for each pair is asked only for the concepts
@@ -569,6 +588,7 @@ class ConceptCycle:
             # Intention: every active pair's answer on every look — what the
             # relations are read from (eye/relations/book.py).
             every: dict = {}
+            pairs_began = time.monotonic()
             for name in active:
                 if not self.missing.ready(name, self.concepts):
                     continue
@@ -649,6 +669,7 @@ class ConceptCycle:
                     break
             # Intention (Andrew 2026-12-13 16:17: "does it explore the rest of the concepts to see if it can grow its
             # tree"; BUILD_LOG 2925): a few concepts nothing here feeds are read quietly on this cycle's looks.
+            run.pair_seconds += time.monotonic() - pairs_began
             if self.explorer is not None and getattr(self.activation, "asks_some", False) and not over(clock):
                 self._explore(run, cycle, here, climbed[::-1] + given_names, set(given) | fired, len(given), tried,
                               inputs, seen, looks, state)

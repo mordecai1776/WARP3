@@ -4,7 +4,9 @@
 #  Pathway   : WARP3/projects/behemoth_eye/eye/relations/mixes.py
 #  Used by   : eye/relations/book.py (RelationBook.mix), eye/tests/
 #              test_relations.py.
-#  Uses      : eye/relations/gram.py (the sums); torch.
+#  Uses      : eye/relations/gram.py (the sums), eye/relations/pair_table.py (PairTable, block_of - the
+#              covariance and correlation held only for the pairs that have sums, BUILD_LOG 2931),
+#              eye/relations/sparse_sums.py (pack, unpack); torch.
 #  Description:
 #    COMBINED AND WEIGHTED RELATIONS. A name's strength can be explained as
 #    a weighted mix of other names' strengths, with weights above and below
@@ -41,6 +43,9 @@ from __future__ import annotations
 
 import torch
 
+from .pair_table import PairTable, block_of
+from .sparse_sums import pack, unpack
+
 
 def signed_cov(gram) -> tuple:
     """Intention: every two names' whole strengths (is less is not) — their covariance over the looks they shared, and where they shared any."""
@@ -48,6 +53,8 @@ def signed_cov(gram) -> tuple:
     count = s["n"].clamp(min=1e-12)
     m = (s["si"] - s["sn"]) / count
     v = ((s["qi"] + s["qn"]) / count - m * m).clamp(min=0.0)
+    if hasattr(p, "entries"):
+        return _pair_cov(p, m, v, len(gram.names))
     ss = p["ii"] + p["nn"] - p["in"] - p["in"].T
     c = p["c"]
     cov = torch.where(c > 0, ss / c.clamp(min=1e-12) - m.unsqueeze(1) * m.unsqueeze(0), torch.zeros_like(ss))
@@ -56,9 +63,42 @@ def signed_cov(gram) -> tuple:
     return cov, c > 0
 
 
+def _pair_cov(p, m: torch.Tensor, v: torch.Tensor, size: int) -> tuple:
+    """Intention (BUILD_LOG 2931): `signed_cov` for sums kept as pairs - the same steps on the same numbers, one
+    pair at a time, held as a PairTable. Two names with no looks shared have no covariance in the full table (0),
+    and no entry here; every name's own spread is the table's own diagonal. Before, each ask made the covariance
+    as wide as every name squared - twice (learned from, held back) for the mixes of one save."""
+    keys, vals = p.entries()
+    rows, cols = unpack(keys)
+    order = {k: at for at, k in enumerate(p.keys)}
+    turned = torch.zeros(keys.numel(), dtype=vals.dtype, device=vals.device)
+    if keys.numel():
+        back = pack(cols, rows)
+        place = torch.searchsorted(keys, back).clamp(max=keys.numel() - 1)
+        hit = keys[place] == back
+        turned[hit] = vals[order["in"], place[hit]]
+    c = vals[order["c"]]
+    ss = vals[order["ii"]] + vals[order["nn"]] - vals[order["in"]] - turned
+    cov = torch.where(c > 0, ss / c.clamp(min=1e-12) - m[rows] * m[cols], torch.zeros_like(ss))
+    return PairTable(keys, cov.double(), size, v.double()), PairTable(keys, c > 0, size)
+
+
+def _pair_corr(cov: PairTable) -> PairTable:
+    """Intention (BUILD_LOG 2931): the correlation of every two names that have a covariance, from a PairTable of
+    covariances - the same steps as the full table took; every name goes with itself at 1."""
+    d = cov.diagonal().clamp(min=0.0).sqrt()
+    rows, cols = unpack(cov.keys)
+    spread = d[rows] * d[cols]
+    r = torch.where(spread > 1e-12, cov.vals / spread.clamp(min=1e-12), torch.zeros_like(cov.vals)).clamp(-1.0, 1.0)
+    return cov.with_vals(r, torch.ones(cov.size, dtype=r.dtype, device=r.device))
+
+
 def signed_corr(gram) -> torch.Tensor:
     """Intention: the correlation of every two names' whole strengths over the looks they shared."""
     cov, _ = signed_cov(gram)
+    if isinstance(cov, PairTable):
+        # Intention (BUILD_LOG 2931): the full table is still what is given - it is asked for a small set of names.
+        return _pair_corr(cov).dense().float()
     d = cov.diagonal().clamp(min=0.0).sqrt()
     spread = torch.outer(d, d)
     r = torch.where(spread > 1e-12, cov / spread.clamp(min=1e-12), torch.zeros_like(cov)).clamp(-1.0, 1.0)
@@ -112,18 +152,25 @@ def combined_corr(gram, target, cov: torch.Tensor = None) -> torch.Tensor:
 def between(gram, a, b) -> float:
     """Intention: how one combination goes with another, -1 (opposite) .. 1 (the same), from the sums alone."""
     cov, _ = signed_cov(gram)
-    vecs = []
+    # Intention (BUILD_LOG 2931): ONLY THE TWO COMBINATIONS' OWN ROWS AND COLUMNS ARE READ. The weights are nothing
+    # outside the two combinations, so the three sums below are the same sums as over every name; a name the gram
+    # never saw counts as nothing, and a side with no name it saw has no spread (0.0, as before).
+    sides = []
     for target in (a, b):
-        w = torch.zeros(len(gram.names), dtype=torch.float64, device=cov.device)
+        taken = {}
         for name, weight in as_combination(target).items():
             if name in gram.index:
-                w[gram.index[name]] = weight
-        vecs.append(w)
-    wa, wb = vecs
-    va, vb = float(wa @ cov @ wa), float(wb @ cov @ wb)
+                taken[gram.index[name]] = weight
+        if not taken:
+            return 0.0
+        sides.append((torch.tensor(list(taken), dtype=torch.long, device=cov.device),
+                      torch.tensor(list(taken.values()), dtype=torch.float64, device=cov.device)))
+    (ia, wa), (ib, wb) = sides
+    va = float(wa @ block_of(cov, ia, ia).double() @ wa)
+    vb = float(wb @ block_of(cov, ib, ib).double() @ wb)
     if va <= 1e-12 or vb <= 1e-12:
         return 0.0
-    return max(-1.0, min(1.0, float(wa @ cov @ wb) / (va * vb) ** 0.5))
+    return max(-1.0, min(1.0, float(wa @ block_of(cov, ia, ib).double() @ wb) / (va * vb) ** 0.5))
 
 
 def between_each(gram) -> torch.Tensor:
@@ -141,6 +188,15 @@ def between_each(gram) -> torch.Tensor:
     cov, _ = signed_cov(gram)
     var = cov.diagonal()
     moved = var > 1e-12
+    if isinstance(cov, PairTable):
+        # Intention (BUILD_LOG 2931): worked out for the pairs that have a covariance (and each name with itself),
+        # then given as the full table the callers read - it is asked for the names that fired (the models' own).
+        rows, cols = unpack(cov.keys)
+        wide = var.clamp(min=0.0)
+        spread = (wide[rows] * wide[cols]).sqrt()
+        r = torch.where(moved[rows] & moved[cols], cov.vals / spread.clamp(min=1e-300), torch.zeros_like(cov.vals))
+        own = torch.where(moved, var / (wide * wide).sqrt().clamp(min=1e-300), torch.zeros_like(var))
+        return cov.with_vals(r.clamp(-1.0, 1.0), own.clamp(-1.0, 1.0)).dense()
     spread = torch.outer(var.clamp(min=0.0), var.clamp(min=0.0)).sqrt()
     out = torch.where(moved.unsqueeze(1) & moved.unsqueeze(0), cov / spread.clamp(min=1e-300), torch.zeros_like(cov))
     return out.clamp(-1.0, 1.0)
@@ -182,6 +238,12 @@ class Readings:
         """Intention: the gram, its signed covariance and its correlation, read now."""
         self.gram = gram
         self.cov, _ = signed_cov(gram)
+        if isinstance(self.cov, PairTable):
+            # Intention (BUILD_LOG 2931): sums kept as pairs are read as pairs - the same numbers (read as float,
+            # then double), never a table as wide as every name squared.
+            corr = _pair_corr(self.cov)
+            self.corr = corr.with_vals(corr.vals.float().double(), corr.diag)
+            return
         d = self.cov.diagonal().clamp(min=0.0).sqrt()
         spread = torch.outer(d, d)
         r = torch.where(spread > 1e-12, self.cov / spread.clamp(min=1e-12),

@@ -83,7 +83,9 @@ class _Patience:
     def ran_out(self, name):
         self.out += 1
 
-    def answered(self, name):
+    def answered(self, name, took=None):
+        # Intention (BUILD_LOG 2937): the same call as warp2/models/patience.py Patience.answered(name, took) -
+        # the roster now passes how long the answer took, and this stand-in must take it as the real one does.
         self.ok += 1
 
 

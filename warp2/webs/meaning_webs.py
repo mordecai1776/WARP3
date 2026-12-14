@@ -6,7 +6,8 @@
 #  Uses      : warp2/webs/home.py, warp2/webs/settings.py (iceberg, vigilance, name_bar),
 #              warp2/webs/order.py (carry), warp2/webs/arbiter.py (apart),
 #              warp2/store/overgraph.py (terms_of, read only),
-#              warp2/webs/web_tags.py (existing web tags keep their names).
+#              warp2/webs/web_tags.py (existing web tags keep their names); numpy (each tag's things as
+#              one number of bits, BUILD_LOG 2933).
 #  Description:
 #    The meaning webs, by Formal Concept Analysis: a web is the largest set
 #    of things that share exactly a set of tags. For the same tags there is
@@ -72,43 +73,88 @@ def context(con) -> dict:
     return out
 
 
+def _bits(things: dict, least: int) -> tuple:
+    """The things in one fixed order, and each tag held by at least `least` things as one whole number whose bit k
+    is set when thing k has the tag.
+
+    Intention (BUILD_LOG 2933): a set of things as one number, so two sets meet in one step and are counted in
+    one - whatever the number of things. Only the tags that at least `least` things have are made: no other tag
+    can begin a web or be in a web's tags (a web holds at least `least` things, and every one of them has each of
+    its tags).
+    """
+    import numpy as np
+    order = list(things)
+    place = {subject: k for k, subject in enumerate(order)}
+    by_tag: dict = {}
+    for subject, tags in things.items():
+        at = place[subject]
+        for t in tags:
+            by_tag.setdefault(t, []).append(at)
+    masks = {}
+    for t, places in by_tag.items():
+        if len(places) < least:
+            continue
+        on = np.zeros(len(order), dtype=np.uint8)
+        on[np.asarray(places, dtype=np.int64)] = 1
+        masks[t] = int.from_bytes(np.packbits(on, bitorder="little").tobytes(), "little")
+    return order, masks
+
+
+def _things_of(mask: int, order: list) -> frozenset:
+    """Intention (BUILD_LOG 2933): the things a number of bits stands for."""
+    import numpy as np
+    if not order:
+        return frozenset()
+    raw = np.frombuffer(mask.to_bytes((len(order) + 7) // 8, "little"), dtype=np.uint8)
+    return frozenset(order[k] for k in np.flatnonzero(np.unpackbits(raw, bitorder="little")[:len(order)]).tolist())
+
+
 def concepts(things: dict, least: int) -> list:
     """Every formal concept holding at least `least` things: [(extent, intent)].
 
     Intention: extents are closed under meeting — each concept's things are
     where two others' things meet — so starting from each tag's things and
     meeting them until nothing new comes gives every concept, and only those.
+    Intention (BUILD_LOG 2933; Andrew 2026-11-11 21:31: "It works in chunks of time and not in the moment"): THE
+    SAME CONCEPTS, FOUND WITH EACH SET OF THINGS AS ONE NUMBER (`_bits`). Before, every meeting was a Python set of
+    tens of thousands of things made and hashed, and every web's tags were found by making a set of each of its
+    things' tags: with the webs grown from 295 to 930 this step went from 190 s to 2,047 s of a turn (journal,
+    2026-12-08 and 2026-12-13). A web's tags are the tags whose things hold all of its things - the same tags.
     """
-    by_tag: dict = {}
-    for subject, tags in things.items():
-        for t in tags:
-            by_tag.setdefault(t, set()).add(subject)
-    found = {frozenset(e) for e in by_tag.values() if len(e) >= least}
+    order, masks = _bits(things, least)
+    found = set(masks.values())
     fresh = list(found)
     while fresh:
         made = []
         for e in fresh:
             for f in list(found):
                 g = e & f
-                if len(g) >= least and g not in found:
+                if g.bit_count() >= least and g not in found:
                     found.add(g)
                     made.append(g)
         fresh = made
     out = []
-    for extent in found:
-        intent = frozenset.intersection(*(frozenset(things[s]) for s in extent))
+    for mask in found:
+        intent = frozenset(t for t, m in masks.items() if mask & m == mask)
         if intent:
-            out.append((extent, intent))
+            out.append((_things_of(mask, order), intent))
     return sorted(out, key=lambda c: (-len(c[0]), sorted(c[1])))
 
 
 def covers(found: list) -> list:
-    """Intention: (general, specific) for each concept and the concepts right above it in the lattice."""
+    """Intention: (general, specific) for each concept and the concepts right above it in the lattice.
+    Intention (BUILD_LOG 2933): which concept is above which is worked out once and read from then on. Before, for
+    every concept and every two above it, "is this one inside that one" was asked again of the whole sets of
+    things - about 2,800 s of a turn at 930 webs (the drop_gone_and_link step, 2026-12-13). The same pairs, in the
+    same order."""
+    extents = [e for e, _t in found]
+    above = [[j for j, f in enumerate(extents) if j != i and e < f] for i, e in enumerate(extents)]
+    over = [set(mine) for mine in above]
     pairs = []
-    for i, (e, _t) in enumerate(found):
-        above = [j for j, (f, _u) in enumerate(found) if j != i and e < f]
-        for j in above:
-            if not any(k != j and e < found[k][0] < found[j][0] for k in above):
+    for i, mine in enumerate(above):
+        for j in mine:
+            # Intention: j is right above i unless another concept above i is itself below j.
+            if not any(k != j and j in over[k] for k in mine):
                 pairs.append((j, i))
     return pairs
 

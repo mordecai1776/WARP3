@@ -59,3 +59,13 @@ def test_the_page_is_written_beside_the_log(tmp_path):
     (tmp_path / "docs" / "BUILD_LOG.md").write_text(LOG, encoding="utf-8")
     out = write(tmp_path)
     assert out.name == "OPEN_WORK.md" and "the right half" in out.read_text(encoding="utf-8")
+
+
+def test_a_numbered_item_of_a_not_done_passage_is_closed_by_itself():
+    """Intention (BUILD_LOG 2926): "Closes 20.2" takes item two (and the line carrying it on) out of entry 20's
+    not-done passage and leaves the rest; with every item closed the passage is gone."""
+    log = "## 20. A thing\nNOT done (open):\n1. One.\n2. Two.\n   more of two.\n3. Three.\n"
+    page = OpenWork(BuildLog(log + "\n## 21. Later\nCloses 20.2\n")).page()
+    assert "1. One." in page and "3. Three." in page and "2. Two." not in page and "more of two." not in page
+    gone = OpenWork(BuildLog(log + "\n## 21. Later\nCloses 20.1 Closes 20.2 Closes 20.3\n")).page()
+    assert "## 20." not in gone

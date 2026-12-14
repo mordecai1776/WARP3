@@ -6,7 +6,7 @@
 #              state/models/eye/hierarchy.json), state/diagnostics/probes/
 #              eye_hierarchy_probe.py, warp2/app/pages/eye_tree.py (reads the
 #              file), eye/tests/test_hierarchy.py.
-#  Uses      : eye/relations/book.py (the relations), eye/relations/
+#  Uses      : eye/relations/book.py (the relations), eye/relations/pair_rows.py (standing_rows), eye/relations/
 #              space.py (the real concepts' scale), eye/relations/link.py
 #              (through the Eye), eye/hierarchy/
 #              hierarchy.py (the tree); (stdlib) time.
@@ -63,18 +63,16 @@ def each_standing(book):
     """Intention: one relation at a time; never make the whole upper triangle's Python rows for a save."""
     if not book.train.names:
         return
+    from ..relations.pair_rows import standing_rows
     table = book.table()
     names = book.train.names
-    for i in range(len(names)):
-        # Intention (BUILD_LOG 2749): a row's standing twos read out of the two tables at once, not one tensor
-        # element at a time - 13.2M twos took 143 s of each save that way (save_phases.jsonl 2026-12-06 20:40Z).
-        # Same rows, same numbers (tolist gives what float() of each element gave), same order.
-        js = table["stands"][i, i + 1:].nonzero().flatten() + (i + 1)
-        if not len(js):
-            continue
-        values = table["value"][i, js].tolist()
-        shared = table["shared"][i, js].tolist()
-        for j, value, share in zip(js.tolist(), values, shared):
+    # Intention (BUILD_LOG 2749): a row's standing twos read out of the two tables at once, not one tensor
+    # element at a time - 13.2M twos took 143 s of each save that way (save_phases.jsonl 2026-12-06 20:40Z).
+    # Same rows, same numbers (tolist gives what float() of each element gave), same order.
+    # Intention (BUILD_LOG 2931): the rows come from pair_rows.standing_rows - through the table's pairs when it is
+    # held as pairs, never a row of the full table for every name.
+    for i, js, values, shared in standing_rows(table, len(names)):
+        for j, value, share in zip(js.tolist(), values.tolist(), shared.tolist()):
             yield [names[i], names[j], round(float(value), 4), round(float(share), 1)]
 
 

@@ -256,6 +256,19 @@ class TagLayer:
         spans = np.array([t.span for t in mine], dtype=np.float64)
         return _reading(mine, centers, spans, look, shape)
 
+    def on_place(self, look: Look, shape: Shape, leave_out: set = frozenset()) -> dict:
+        """Intention (BUILD_LOG 2927): who is on one place by its own token or by having fired there ({name: how
+        much}) - never by a line. A token's line runs along its whole row and column so a joining is read with
+        both its tokens; it is not the token being on every place of them, so it is not what a concept taught
+        there rests on (Eye.teach_looks)."""
+        mine = [t for t in self._seen.get(look.side, ())
+                if t.name not in leave_out and (t.by == "token" or t.by.startswith("pair:"))]
+        if not mine:
+            return {}
+        centers = np.array([t.center for t in mine], dtype=np.float64)
+        spans = np.array([t.span for t in mine], dtype=np.float64)
+        return _reading(mine, centers, spans, look, shape)[1]
+
     def seen_by_many(self, looks: list, shapes: dict, pace_callback=None) -> list:
         """Intention: read a batch without rebuilding the same side's coordinate arrays for every look.
 

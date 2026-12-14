@@ -142,6 +142,7 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/seed/tests/test_seed_bloom.py ^
   warp2/seed/tests/test_warp3_has_its_own_seed_folder.py ^
   warp2/work/side/tests/test_sound_and_video_lessons.py ^
+  warp2/ask/tests/test_the_next_clip_goes_to_the_thinnest_tree.py ^
   warp2/work/side/tests/test_a_turn_is_not_a_chunk.py ^
   warp2/work/side/tests/test_behind_is_weighed_against_waiting.py ^
   warp2/work/side/tests/test_a_round_turn_is_once.py ^
@@ -585,6 +586,8 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/ask/tests/test_a_round_part_waits_on_the_memory_floor.py ^
   warp2/webs/tests/test_web_tags_match_fast.py ^
   warp2/webs/tests/test_meaning_write_times_each_step.py ^
+  warp2/webs/tests/test_meaning_concepts_are_found_as_numbers_of_bits.py ^
+  warp2/webs/tests/test_shared_members_are_counted_the_quicker_way.py ^
   warp2/webs/tests/test_a_setting_pays_for_its_hours.py ^
   warp2/make/tests/test_kg_wiring_counts_degrees_in_one_query.py ^
   warp2/make/tests/test_an_unreachable_judge_is_skipped.py ^
@@ -1056,6 +1059,9 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   projects/behemoth_eye/eye/tests/test_relations_grow_only_with_what_fires_together.py ^
   projects/behemoth_eye/eye/tests/test_a_concept_is_asked_only_when_it_is_fed.py ^
   projects/behemoth_eye/eye/tests/test_the_eye_explores_to_grow_its_trees.py ^
+  projects/behemoth_eye/eye/tests/test_bigger_concepts_grow_from_what_fires_together.py ^
+  projects/behemoth_eye/eye/tests/test_a_concept_learns_with_its_chain_held_and_free_in_equal_measure.py ^
+  projects/behemoth_eye/eye/tests/test_what_the_trees_did_is_counted_and_written.py ^
   warp2/work/side/tests/test_the_pace_follows_this_turns_warm_up.py ^
   projects/behemoth_eye/eye/tests/test_a_cascades_sets_are_written_in_one_go.py ^
   warp2/work/side/tests/test_a_lesson_turn_learns_as_long_as_it_pays_to_open_and_save.py ^
@@ -1110,6 +1116,13 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/control/tests/test_the_supervisor_reads_the_runner_s_start_itself.py ^
   warp2/control/tests/test_the_runner_files_its_own_end_first.py ^
   projects/behemoth_eye/eye/tests/test_a_turn_says_in_which_phase_its_memory_peaked.py ^
+  projects/behemoth_eye/eye/made_of/tests/test_a_large_picture_is_worked_a_band_at_a_time.py ^
+  projects/behemoth_eye/eye/tests/test_relations_are_read_a_band_of_rows_at_a_time.py ^
+  projects/behemoth_eye/eye/tests/test_relations_are_read_only_for_pairs_with_sums.py ^
+  projects/behemoth_eye/eye/tests/test_a_label_a_lesson_gave_is_not_the_bottom_of_a_tree.py ^
+  design/tests/test_andrews_words_2026_12_13_grow_from_two.py ^
+  projects/behemoth_eye/eye/tests/test_prerequisites_every_part_noted.py ^
+  projects/behemoth_eye/eye/tests/test_a_gap_never_measured_is_not_zero.py ^
   design/tests/test_no_new_faults.py
 
 

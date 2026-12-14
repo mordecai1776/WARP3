@@ -8,7 +8,7 @@
 #              eye/tests/test_hierarchy_relations_are_kept_when_nothing_moved.py.
 #  Uses      : eye/hierarchy/summary.py (each_standing), eye/piece_json.py
 #              (Raw, the member's bytes), eye/key_receipt.py (the earned
-#              gap, the receipts), eye/concept_web_key.py (_raw, a
+#              gap, the receipts), eye/concept_web_key.py (table_bytes, a
 #              table's own bytes), warp2/record/kept_file.py (read_kept,
 #              write_kept); stdlib hashlib, json, math, os, sys, pathlib.
 #  Description:
@@ -50,7 +50,8 @@ from ..key_receipt import KeyReceipts, check_due, clean_after, gap
 from ..piece_json import Raw, _whole
 
 # Intention: the files whose code decides the relations' bytes; a change to any of them makes them again.
-_MAKERS = ("hierarchy/summary.py", "hierarchy/kept_relations.py", "piece_json.py")
+# Intention (BUILD_LOG 2931): relations/pair_rows.py decides which twos stand in a row, so it is a maker too.
+_MAKERS = ("hierarchy/summary.py", "hierarchy/kept_relations.py", "piece_json.py", "relations/pair_rows.py")
 # Intention: the tables each_standing reads.
 _KINDS = ("stands", "value", "shared")
 # Intention: how much of the old file is read at a time when it is checked and copied (4 MB).
@@ -83,7 +84,7 @@ def _row_text(row, said: dict) -> str:
 
 def relations_key(book) -> str:
     """The key of one side's relations: its writers' code, names and the three tables. Intention: same key, same rows."""
-    from ..concept_web_key import _raw
+    from ..concept_web_key import table_bytes
     taking = hashlib.sha256()
 
     def put(label: str, data: bytes) -> None:
@@ -102,9 +103,10 @@ def relations_key(book) -> str:
     if names:
         table = book.table()
         for kind in _KINDS:
-            a = _raw(table[kind])
-            put(kind + ".shape", f"{a.dtype.str}{a.shape}".encode("utf-8"))
-            put(kind, a.tobytes())
+            # Intention (BUILD_LOG 2931): a table held as its pairs is fingerprinted as held (table_bytes).
+            said, data = table_bytes(table[kind])
+            put(kind + ".shape", said.encode("utf-8"))
+            put(kind, data)
     return taking.hexdigest()
 
 

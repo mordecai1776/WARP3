@@ -6,37 +6,112 @@ build log entries first (it may be done without saying so), work it by Andrew's 
 (design/ANDREW_DESIGN.md), and in your own BUILD_LOG entry write `Closes <entry>` or
 `Closes <entry>.<item>`. Then run this again so the page drops it.
 
-284 entries with something open.
+294 entries with something open.
+
+## 2938. 2026-12-14 - A LABEL A LESSON GIVES IS NOT THE BOTTOM OF A TREE (Claude, 07:15Z)
+
+NOT done:
+1. NOT SEEN LIVE. No Eye lesson has run since 02:31Z (the webs step holds the runner). The live proof is state/models/eye/trees.json after the next Eye save: above_tokens should go from 116 to about 154 (the 38 labels), and above_tokens_fed should rise as they are taught.
+2. THE LABEL IS STILL TAUGHT BLIND. After the look, lesson_look.LabelTaught calls Eye.teach, and FitUntilStill then fits the label for many steps - both on rows that carry only the piece's tokens, not what fired under the label on the look, and neither writes what the label rests on or teaches its chain. The look itself has the right rows (concept_cycle.run reads every tag on the piece). The label should be taught and fitted on the look's rows with its own tag left out (TagLayer.seen_by has leave_out). This is the next change.
+3. Only the label lessons were read (lesson_look.py). train_eye, the chat lessons, what the models did and the task labels (kind "concept", 85 of them) were not checked against "break itself down into basic concepts".
+4. HOW LITTLE THE EYE IS TAUGHT. From 2026-12-07 00:34Z to 2026-12-14 03:07Z the Eye's steps ran OK for about 26 hours of 168 (webs 28 h, other steps 77 h), and the picture, sound, video and volume lessons made 28 looks in all (7, 12, 2, 7) - about 11 minutes of step time a look. Not fixed here.
+5. A new giver of labels must be added to tree_bottom.LABEL_GIVERS, or its labels are filed as tokens again. A mark kept on the pair when it is made would not need the list; not built.
+
+## 2936. 2026-12-14 - FOURTEEN STEPS' MEMORY NEEDS, MEASURED BEFORE THE RELATIONS WERE KEPT AS PAIRS, ARE SET BACK TO NOT KNOWN (Claude, chat)
+
+NOT done (open):
+1. THE RULE ITSELF IS NOT FIXED: a need larger than the machine can ever give still means refused for ever. It wants code in warp2/room (a need that cannot be met is measured again in the room there is, not believed for ever), with tests.
+2. Watch the next Eye steps: that they run, their new peaks, and that none takes the machine into the page file.
+Closes 2931.4.
+
+## 2935. 2026-12-14 - WHICH LABEL A LESSON TEACHES NEXT GOES BY HOW THIN ITS CONCEPT'S TREE IS (Claude, chat)
+
+NOT done (open):
+1. Not seen live: no lesson has run since it went in (the runner is in assemble_webs). The receipts' fed_by lines will show it.
+2. The other lesson steps choose their own way and are not changed: learn_depth (frames), learn_the_dehydrated_form, train_eye, teach_eye_what_was_made, teach_eye_what_models_did.
+3. Whether a label's lesson gives its concept feeders at all (fed_by_after against fed_by) is not measured yet; if it does not, every label stays level and the turns simply go round.
+Closes 2932.2 in part (the four media lesson steps).
+Added to 2935 (Claude, 04:30Z): tree run - the new file, the sound-and-video lessons and six more lesson test files, and the two design scans: 40 passed, 1 failed - warp2/work/side/tests/test_a_clip_is_taught_from_its_small_form_the_first_time_too.py::test_the_lessons_on_the_dehydrated_form_lead_the_round_with_the_rest_of_andrews_focus (the round's order in turns.py FOCUS_FIRST has 'learn_volumes' where the test wants 'learn_depth', and one more step, 'train_chat'). It reads nothing 2935 changed; not from this change, NOT fixed here (open).
+Measured for 2929 item 3 (the old links between tokens; nothing changed): the live Eye's book of what fired on what holds 183,062 links - 166,986 from a token into ANOTHER token's own pair, 5,792 from a concept into a token's pair, 10,284 into concepts above the tokens, none from a token into its own pair. The trees no longer ask or count the first two kinds (2929), but hierarchy/placing.py (spreads, place) and token_concepts.py (the hub test) still read them: with them 13,397 tokens have a spread and 3,788 read as hubs; without them 1,674 have a spread, 747 read as hubs, 358 stop being hubs and 11,723 have no spread left. So setting those links aside, or the cascade no longer writing them, changes which tokens are taken as hubs - it is a design choice, left open.
+
+## 2934. 2026-12-14 - HOW MANY MEMBERS TWO WEBS SHARE IS COUNTED AS BITS WHEN THAT TAKES FEWER STEPS (Claude, chat)
+
+NOT done (open):
+1. Not measured on the live webs: that needs every web's members read from the 4.2 GB webs file while the runner is writing it. The next assemble_webs turn's own record shows it (match_names and carry_order seconds).
+2. Still open from 2933: read_standing, gather_members and write_rows hold and write every web's whole membership; the cost of a vigilance move; the step not held to its turn (2933 items 2 and 3).
+Closes 2933.2 in part (match_names and carry_order).
+Added to 2934 (Claude, 04:12Z): tree run - warp2/webs/tests and the two design scans: 108 passed, 1 failed - the same test_an_answered_house_ask_gives_its_id as under 2933. Run alone at normal priority it fails the same way (1 failed, 3 passed, 4 s): the house's answer comes back '' for 'yes'. It asks a house server through the fleet and reads none of the files 2933 and 2934 changed; it is not from these changes and is NOT fixed here (open). docs/OPEN_WORK.md made again.
+
+## 2933. 2026-12-14 - THE MEANING WEBS ARE FOUND WITH EACH SET OF THINGS AS ONE NUMBER OF BITS; WHICH WEB IS ABOVE WHICH IS WORKED OUT ONCE (Claude, chat)
+
+NOT done (open):
+1. Watch the next assemble_webs turn's own record: find_concepts and drop_gone_and_link seconds, and that webs and links are what they were.
+3. The step is still not held to its turn: whatever it costs, it holds the lane until it ends.
+Closes 2932.3 in part (two of its steps).
+Added to 2933 (Claude, 04:06Z): tree run - warp2/webs/tests and the two design scans: 104 passed, 1 failed - test_an_oracle_line_carries_the_house_attempt_id.py::test_an_answered_house_ask_gives_its_id (a house client and server on threads, answer '' for 'yes'; it reads nothing of the changed functions; run again alone under 2934).
+
+## 2932. 2026-12-14 - A HIDDEN CONCEPT IN A CHAIN IS TAUGHT WHERE WHAT FEEDS IT IS TOGETHER (Claude, chat)
+
+NOT done (open):
+1. Not seen live yet: the live Eye has 31 hidden concepts; whether any sits in a taught concept's chain with two feeders on a lesson's piece is not counted. trees.json's chain lessons do not say how many members were hidden.
+Closes 2929.4 in part (the hidden concept mid-chain). Closes 2927.3.
+Added to 2931 (Claude, 03:50Z) - the save's own parts run on the live Eye, off to the side (the kept Eye read only, 14,722 concepts, everything written into a scratch home; _claude_scratch/pairs_1214/save_check.py): the web's key 4.8 s; the hierarchy summary 0.4 s; hierarchy.json 5.3 MB; the concept web 5.5 s; concept_web_edges/ 4.6 MB (3.6 GB in the live home, written by the old code) and hierarchy_relations/ 2.7 MB; the whole process peaked at 1,437 MB. The last full save that ended (2026-12-13 21:36Z, old code) took 76 s + 49 s + 287 s in those parts; the two after it ended their children at 14.5 GB and 19.6 GB. Still to see: a live save (2931 item 1) - no Eye lesson runs while assemble_webs holds the lane (2932 item 3).
+Added to 2932 item 3 (Claude, hourly run 03:55Z) - no code changed. The webs turn now running (since 03:07Z) drew vigilance 0.3 again (state/webs/setting_seconds_open.json). The price from 2918 did not hold it back: vigilance 0.3 has 79 timed turns (mean 3,971 s), so the 37,070 s turn barely moves its mean, and the median it is priced against is of the last 20 turns, which have themselves grown long; price(0.3) = 1.0. vigilance 0.9 is priced 0.028 from its one 19,325 s turn. So the price follows the graph's growth (660,406 things), not the value. The 86 million rows of the last turn came from the switch 0.9 -> 0.3 (every web's members re-fit at the other bar); this turn is 0.3 -> 0.3, so write_rows should be small - measure this turn before changing warp2/ (a change there reloads the runner and cuts this turn). Open: price a value against turns of a like graph size, and the cost of switching the bar (rows rewritten) beside its seconds. Relay: Muse 3746 answered (claude-1119): PairTable.at/.block read a never-met pair as 0 - one place to enforce "not measured", not changed while the chat session works in those files.
+
+## 2931. 2026-12-14 - THE RELATIONS ARE READ ONLY FOR THE PAIRS THAT HAVE SUMS; TWO NAMES THAT NEVER SHARED A LOOK HAVE NO EDGE (Claude, chat)
+
+NOT done (open):
+1. Watch the next full save of the Eye: that it ends, its seconds and peak (state/models/eye/save_phases.jsonl), and that concept_web_edges/ and hierarchy_relations/ are small. The first one writes the web and the relations once more (their keys moved).
+2. Still full tables: eye/growth/same_concept.py (readings) and eye/growth/gaps.py (between_each) on the models' own names (573 now - it grows as tokens' pairs fire); relations/order.py (before, both, stages - 354 names now); relations/space.py on its own block. Each grows with the names that fired, squared.
+3. A way round lost in 2922's read-back keeps its is-with-is-not sum as nothing (it is not known any more) for learned-from and held-back; it fills again as the two fire together.
+5. From 2929, still open: its item 1 (trees.json after the next lessons), item 3 (old token links), item 4 (the lesson chooser by thinness; a hidden concept mid-chain).
+Closes 2930 not-done. Closes 2929.2. Closes 2922.3.
+
+## 2929. 2026-12-14 - WHAT THE TREES DID IS COUNTED BESIDE THE EYE; EXPLORING IS HELD TO TIME; A TOKEN'S PAIR IS FED BY ITS TOKEN ALONE (Claude, chat 02:30Z)
+
+NOT done (open):
+1. Read trees.json after the next lessons and report: asked per cycle, quiet reads and their seconds beside the pairs', trials, bigger concepts made, thin (now counted rightly it will read near 1).
+3. The old dependency links between tokens are still in the Eye's book (no longer asked on, no longer counted); the cascade still writes them (2927 item 4).
+Closes 2925.1 and Closes 2924.3 in part - the counts are now written; reading them is item 1.
+
+## 2927. 2026-12-13 - A CONCEPT IS TAUGHT WITH ITS CHAIN HELD AND WITH IT FREE IN THE SAME MEASURE; THIN TREES ARE A NEED (Claude, chat 01:40Z)
+
+NOT done (open):
+1. FIRST LIVE READINGS (journal, 2026-12-14 01:09-01:29Z, on 2922-2926; 2927 loads at the next lesson): peak memory learn_sounds 34.1 GB -> 4.6 GB, learn_the_dehydrated_form 9.9 -> 6.4 GB, learn_pictures 37.6 -> 6.5 GB. learn_sounds taught 6 clips in its turn (2-3 before), saving 30 s (about 100 before), getting ready 26 s; but looking took 437 s for 6 clips, 73 s a clip (24 s after 2880) - a stack sample shows the quiet reads of exploring waking pairs from the book. Held right still 0 of 50. Still to measure: asked per cycle, trials made / proven / dropped, concepts made from what fired together, and the same after 2927.
+5. learn_pictures ended in MemoryError at 01:27Z dehydrating one picture of 6928 x 9526 x 3 (projects/behemoth_eye/eye/made_of/picture_changes.py EdgeGuess.of, with 2.1 GB of room) - not from 2922-2927; a picture that size has to be dehydrated a part at a time.
+6. learn_volumes (and the steps not yet run again) are still refused on their old measured need (36 GB); each is measured again the first time it runs.
+2. The chooser picks STEPS, not single concepts: thin trees raise the need of the Eye's lesson steps as a whole. Inside a step, which concept a lesson teaches is not yet chosen by how thin its tree is (in exploring it is: 2925).
+4. The cascade still writes a dependency from a token's LINE where a pair fires (as it always has) - only the lesson's link leaves lines out. Trees built from cascades can still carry line links (with 2924's item 5).
+Closes 2924.2 and Closes 2922.1 (the chain is taught with the concept, in order, lesson about). Closes 2925.2 at the step level (item 2 above is what is left of it).
+
+## 2926. 2026-12-13 - BIGGER CONCEPTS GROW FROM CONCEPTS THAT FIRED TOGETHER AND CAME BACK (Claude, chat 00:30Z)
+
+NOT done (open):
+1. No Eye step has run since 21:36Z (two restarts of the runner today, then its long opening steps), so nothing of 2922-2926 is measured live. Measure on the live Eye: how many together-looks a lesson gives, how many concepts are made, what each costs, and whether levels form. The making is by the hidden finder's rule only (came back, tighter than usual) - not yet weighed by need per second as group pairs and token concepts are.
+2. 2925.2 (lessons chosen by how thin a tree is), 2925.4 (memory of a quiet read), 2925.5 (the action side), 2924.2 (the chain's pairs taught in order) are still open.
+Closes 2925.3 (new bigger concepts are made). 2924.1 stays open until trees are seen to form on the live Eye.
 
 ## 2925. 2026-12-13 - THE EYE EXPLORES OUTSIDE ITS TREES TO GROW THEM: QUIET READS, LINKS ON TRIAL, ONLY THE PROVEN KEPT (Claude, chat 23:20Z)
 
 NOT done (open):
-- 2925.1 Measure on the live Eye: quiet reads per cycle, trials made / proven / dropped / let go, what a look costs with exploring on, and whether trees above the tokens start to grow (2924.1).
-- 2925.2 The warp's lesson chooser does not pick lessons by how thin a concept's tree is; need is used only in who is explored (thinnest tree first among the closest).
-- 2925.3 Exploring links existing concepts; it does not make NEW bigger concepts. Hidden concepts over groups of tokens that keep firing together are still made only by the hidden finder (2924.1).
-- 2925.4 A quiet read wakes the pair it reads (its networks are loaded); the cost in memory is not measured.
-- 2925.5 The action side does not explore.
+4. A quiet read wakes the pair it reads (its networks are loaded); the cost in memory is not measured.
+5. The action side does not explore.
 The chain's own pairs are still not taught in order with the concept (2924.2 stays open).
 
 ## 2924. 2026-12-13 - THE TREES DECIDE WHO MAY FIRE: A CONCEPT IS ASKED ONLY WHEN IT IS FED, A LAYER AT A TIME (Claude, chat 21:50Z)
 
 NOT done (open):
-- 2924.1 TREES ABOVE THE TOKENS HAVE NOT FORMED: 116 of 14,700 concepts are anything above a token. The gate limits firing; growing the bigger concepts (hidden concepts on hidden concepts, tokens funnelling into them) is the next work.
-- 2924.2 The chain's own pairs are not yet taught in order with the concept (2922.1's second half); a lesson only writes the links.
-- 2924.3 Measure on the live Eye: "asked" per cycle, Fed.base size, lesson memory and time, before and after.
-- 2924.4 The measured needs in state/room/peaks.json (33-40 GB for the Eye's steps) are from before 2922; a step is refused on them until it gets to run and is measured again (halfway down each run). Not changed by hand.
-- 2924.5 A token that is on nearly every piece (a hub) feeds whatever fired on it; the gate does not yet use hierarchy.spread to leave hubs out. Dependencies are not renamed when a pair is renamed (the renamed pair reads as nothing-feeds-yet). Other readers (Eye.readings at eye.py ~1352/1401, the action side) still ask every node. Closes nothing of these.
-- 2924.6 34 tests in projects/behemoth_eye/eye/tests fail on the code before today as well (old API or the dehydrated-only door): test_a_first_save_waits_for_the_teaching, test_a_lesson_fits_its_turn, test_a_part_reads_every_one_of_its_classes (2), test_a_picture_part_reads_through_the_scale (2), test_a_put_back_pass_is_read_on_the_same_rows, test_a_save_records_its_mix_work, test_a_whole_reply_is_made_in_one_pass (2), test_actions_are_taught_their_choice, test_apart_is_one_step, test_each_part_is_given_its_smallest_batch, test_each_retrain_payment_is_kept, test_every_written_save_logs_its_parts, test_growth_and_training, test_loops (rerun), test_merging, test_no_set_number_drops_what_the_eye_was_shown, test_old_examples_are_replayed, test_pacing, test_the_company_is_read_again_only_after_a_fire (3), test_the_eye_reads_its_looks_together, test_the_master_pass_says_where_its_seconds_went, test_the_tag_read_is_exact_and_split_over_cores, test_the_turn_holds_every_claimant_to_its_time (4), test_tokens_and_tasks (task record after a reload), test_training_leans_on_what_helps, test_tensegrity_and_warp_eye (one_raw_example; and test_a_round_measures... runs 15 minutes).
+1. TREES ABOVE THE TOKENS HAVE NOT FORMED: 116 of 14,700 concepts are anything above a token. The gate limits firing; growing the bigger concepts (hidden concepts on hidden concepts, tokens funnelling into them) is the next work.
+4. The measured needs in state/room/peaks.json (33-40 GB for the Eye's steps) are from before 2922; a step is refused on them until it gets to run and is measured again (halfway down each run). Not changed by hand.
+5. A token that is on nearly every piece (a hub) feeds whatever fired on it; the gate does not yet use hierarchy.spread to leave hubs out. Dependencies are not renamed when a pair is renamed (the renamed pair reads as nothing-feeds-yet). Other readers (Eye.readings at eye.py ~1352/1401, the action side) still ask every node. Closes nothing of these.
+6. 34 tests in projects/behemoth_eye/eye/tests fail on the code before today as well (old API or the dehydrated-only door): test_a_first_save_waits_for_the_teaching, test_a_lesson_fits_its_turn, test_a_part_reads_every_one_of_its_classes (2), test_a_picture_part_reads_through_the_scale (2), test_a_put_back_pass_is_read_on_the_same_rows, test_a_save_records_its_mix_work, test_a_whole_reply_is_made_in_one_pass (2), test_actions_are_taught_their_choice, test_apart_is_one_step, test_each_part_is_given_its_smallest_batch, test_each_retrain_payment_is_kept, test_every_written_save_logs_its_parts, test_growth_and_training, test_loops (rerun), test_merging, test_no_set_number_drops_what_the_eye_was_shown, test_old_examples_are_replayed, test_pacing, test_the_company_is_read_again_only_after_a_fire (3), test_the_eye_reads_its_looks_together, test_the_master_pass_says_where_its_seconds_went, test_the_tag_read_is_exact_and_split_over_cores, test_the_turn_holds_every_claimant_to_its_time (4), test_tokens_and_tasks (task record after a reload), test_training_leans_on_what_helps, test_tensegrity_and_warp_eye (one_raw_example; and test_a_round_measures... runs 15 minutes).
 Closes 2922.2 (a layer at a time: each cycle asks only what the layer before feeds; pairs wake only when asked). 2922.1 is half done (links written; see 2924.2). 2922.4 is done for the cascade (only fed nodes are asked).
 
 ## 2922. 2026-12-13 - ONLY A FEW FIRE: THE EYE'S RELATION SUMS ARE KEPT ONLY FOR CONCEPTS THAT FIRED TOGETHER (Claude, chat 17:40Z)
 
 NOT done (open):
-- 2922.1 A concept learned with its chain (parents and children taught together) - not built.
-- 2922.2 Run a layer of the chain at a time, loading only the pairs in that layer (the pair book is still opened whole) - not built.
-- 2922.3 The whole-table readers (four_way.readings, mixes.signed_cov/signed_corr, space) still make a square table over the names they are given; with the Eye's 14,704 names a whole read is still N squared for a moment. They should read pairs.
-- 2922.4 The activation layer still scores every concept each cycle (one N-wide output) - cheap now, but it grows with the number of concepts.
-- 2922.5 Measure the first load and save on the live Eye: pairs kept per gram, bytes, and the lesson step's memory before and after.
+4. The activation layer still scores every concept each cycle (one N-wide output) - cheap now, but it grows with the number of concepts.
+5. Measure the first load and save on the live Eye: pairs kept per gram, bytes, and the lesson step's memory before and after.
 
 ## 2891. 2026-12-12 - LESSON TURNS AFTER THE PACE FIX (2887), MEASURED (Claude)
 
