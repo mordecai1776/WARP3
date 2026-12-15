@@ -65222,7 +65222,8 @@ Read with _claude_scratch/sum2.py. Right = the look named the label.
   B  a pass measured from the last pass's end 72 right,   336 cycles    51 right,   682 cycles, nothing fired on 3
   A + B                                       72 right,   336 cycles    40 right,   384 cycles, nothing fired on 32
   A + B + C  first layer on a raw piece       (not run)                  8 right,   123 cycles, nothing fired on 55
-  raw, seeds 4-6: B 16 of 72 (nothing fired on 49); as installed, seeds 4-5: 32 of 48 (nothing fired on 8).
+  raw, more seeds: B, seeds 4-9, 31 of 144 (nothing fired on 97); as installed, seeds 4-7, 68 of 96 (nothing fired on 20).
+  As installed over all seven raw seeds: 129 of 168 right, nothing fired on 30.
 Worse on the raw pieces every time, so NONE IS PUT IN (the rule: a change that scores worse on a measure is not installed).
 Whole Eye folder in a scratch copy: A alone 1,078 passed / 38 failed, A + B 1,084 / 38 - both with 3 failures that are new, all in eye/tests/test_eye.py on raw pictures (a taught concept tagged a picture it is not on; a look with no cycles; a saved and loaded Eye seeing differently).
 
