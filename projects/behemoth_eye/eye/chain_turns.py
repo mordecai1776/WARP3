@@ -88,16 +88,21 @@ def chain_below(name: str, under_of) -> list:
     """Intention: everything under a concept - what feeds it, what feeds those, and so on - lowest layer first, each
     once, never the concept itself, a loop never followed twice. `under_of(name)` gives what feeds one concept."""
     out, seen = [], {str(name)}
-
-    def walk(one: str) -> None:
-        """Intention: what is under `one` first, then `one` - so a layer is always after the layer it stands on."""
-        for under in under_of(one):
+    # Intention (BUILD_LOG 2961): THE WALK KEEPS ITS OWN PLACE, HOWEVER DEEP THE CHAIN. It called itself once a layer,
+    # and a chain of web tags (each made of two parts, one of them the web tag before) is as deep as the run is
+    # long - read 2026-12-15: a lesson on a sound's web tags ended in "maximum recursion depth exceeded" at 1,000
+    # layers. The same order as before: what is under a concept first, each once.
+    waiting = [(str(name), iter(under_of(str(name))))]
+    while waiting:
+        one, below = waiting[-1]
+        for under in below:
             under = str(under)
-            if under in seen:
-                continue
-            seen.add(under)
-            walk(under)
-            out.append(under)
-
-    walk(str(name))
+            if under not in seen:
+                seen.add(under)
+                waiting.append((under, iter(under_of(under))))
+                break
+        else:
+            waiting.pop()
+            if waiting:
+                out.append(one)
     return out

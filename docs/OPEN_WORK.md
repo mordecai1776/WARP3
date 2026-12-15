@@ -6,7 +6,11 @@ build log entries first (it may be done without saying so), work it by Andrew's 
 (design/ANDREW_DESIGN.md), and in your own BUILD_LOG entry write `Closes <entry>` or
 `Closes <entry>.<item>`. Then run this again so the page drops it.
 
-310 entries with something open.
+311 entries with something open.
+
+## 2961. 2026-12-15 - A CONCEPT'S CHAIN IS WALKED HOWEVER DEEP IT IS (Claude, 2026-12-15 06:20Z)
+
+NOT done: other walks of a tree that call themselves were not looked for (eye/prerequisites.py tree has one). The scratch measure of web-tag lessons is run again from the start with this in.
 
 ## 2960. 2026-12-14 - A NEW WEB FORM ONLY WHEN NO FORM THE BOOK HAS MAKES THE ARRAY SMALLER: TWO CLIPS OF A LABEL NOW SHARE 68 IN 100 OF THEIR WEB TAGS, NOT 14 (Claude, 2026-12-15 05:29Z)
 

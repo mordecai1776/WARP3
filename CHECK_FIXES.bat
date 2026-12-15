@@ -1138,6 +1138,7 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   projects/behemoth_eye/eye/tests/test_a_pass_is_measured_from_the_end_of_the_pass_before.py ^
   design/tests/test_andrews_words_2026_12_14_the_tags_are_the_tokens.py ^
   projects/behemoth_eye/eye/made_of/tests/test_a_new_form_only_when_no_form_the_book_has_makes_the_array_smaller.py ^
+  projects/behemoth_eye/eye/tests/test_a_chain_is_walked_however_deep_it_is.py ^
   design/tests/test_no_new_faults.py
 
 
