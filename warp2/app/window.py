@@ -102,11 +102,13 @@ class WarpWindow(FluentWindow):
         self._reload_timer.start()
         # Intention (BUILD_LOG 2549; Andrew, 2026-12-02 22:19: "why is the gui still freezing up"): the window keeps
         # its own record of when it froze, for how long, and where its thread was (warp2/app/ui_stall.py) -
-        # started once for the application, so a window made again on a reload does not start a second.
+        # one watch for the application, so a window made again on a reload does not start a second, and the watch
+        # ends when this window does (BUILD_LOG 2986).
         try:
             from PySide6.QtWidgets import QApplication
             from warp2.app.ui_stall import keep_watch
-            keep_watch(QApplication.instance(), self.feed.state)
+            # Intention (BUILD_LOG 2986): the window is given to the watch, so the watch ends when this window does.
+            keep_watch(QApplication.instance(), self.feed.state, window=self)
         except Exception as trouble:  # noqa: BLE001 - a watch that cannot start must never stop the window
             from warp2.record.swallowed import noted
             noted("warp2/app/window.py:WarpWindow.ui_stall", trouble)

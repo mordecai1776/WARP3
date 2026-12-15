@@ -134,17 +134,23 @@ class StallBook:
             out.write(json.dumps(row) + "\n")
 
 
-def keep_watch(app, state) -> bool:
+def keep_watch(app, state, window=None) -> bool:
     """Intention: one watch for the application, made again with each window - a window made again on a reload is
     new code, so the watch before it is ended (its timer stopped, its watcher told to leave) and this one takes
     its place. Seen 2026-12-03: kept "once for the application", the first watch outlived three reloads, with a
     watcher that had already raised and was watching nothing. The beat is the screen's own refresh - the pace the
-    window is asked to keep. True when a watch before this one was replaced."""
+    window is asked to keep. True when a watch before this one was replaced.
+
+    Intention (BUILD_LOG 2986): A WATCH ENDS WITH ITS WINDOW. Given the window it watches, the watch is ended when
+    that window is gone - before, it only ended when a NEWER window replaced it, so a window that closed with none
+    after it left a watcher taking the stack of every other thread of the process, at the screen's pace, for as
+    long as the process lived. Measured in the app test folder, where four tests make a window: the last one's
+    watcher ran through every test after it (a run took 118.6 s with it against 100.3 s without)."""
     before = getattr(app, "_warp_ui_stall", None)
     if before is not None:
         try:
-            before["timer"].stop()
-            before["leave"].set()
+            # Intention (BUILD_LOG 2986): ONE way to end a watch - the watch itself knows how (`end`).
+            before["end"]()
         except Exception as trouble:  # noqa: BLE001 - an old watch that cannot be ended is said; the new one still starts
             from warp2.record.swallowed import noted
             noted("warp2/app/ui_stall.py:keep_watch.before", trouble)
@@ -178,9 +184,22 @@ def keep_watch(app, state) -> bool:
 
     timer.timeout.connect(beaten)
     timer.start()
+
+    def ended() -> None:
+        """Intention: this watch is over - the beat stops, the watcher leaves, and the application holds it no
+        longer. Called when the window it watches is gone, and when a newer watch takes its place. The timer is
+        stopped and left to its parent to free: giving it up here (deleteLater) put a Qt object with no owner in
+        the way of the next garbage collection, and the app test folder died in one (BUILD_LOG 2986)."""
+        timer.stop()
+        leave.set()
+        if getattr(app, "_warp_ui_stall", None) is not None and app._warp_ui_stall.get("leave") is leave:
+            app._warp_ui_stall = None
+
+    if window is not None:
+        window.destroyed.connect(ended)
     # Intention: the first line of a run says the watch began and at what pace - so an empty record means "no
     # freeze", and cannot be mistaken for "not watching".
     book.write({"started": time.strftime("%Y-%m-%d %H:%M:%S"), "beat_ms": timer.interval(), "noticed_s": NOTICED})
     threading.Thread(target=watching, name="window-stall-watch", daemon=True).start()
-    app._warp_ui_stall = {"watch": watch, "book": book, "timer": timer, "leave": leave}
+    app._warp_ui_stall = {"watch": watch, "book": book, "timer": timer, "leave": leave, "end": ended}
     return before is not None

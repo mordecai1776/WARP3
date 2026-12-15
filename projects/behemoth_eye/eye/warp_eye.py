@@ -2320,10 +2320,23 @@ class WarpEye:
                                                files=self.changed.take_outcomes(),
                                                web={"action": action, "reason": reason},
                                                inside=getattr(self.eye, "save_inside_last", None),
-                                               books=getattr(self, "save_books", None), started_at=phases.started_at)
+                                               books=getattr(self, "save_books", None), started_at=phases.started_at,
+                                               overlap=self._company_overlap())
         if unlogged:
             print(f"[WARP3] the save's part seconds were not logged: {unlogged}", file=sys.stderr, flush=True)
         return sorted(self.parts)
+
+    def _company_overlap(self):
+        """Intention (BUILD_LOG 2986; Muse 3822/3824): this child's company reads kept as a fixed-size mark beside the
+        Eye, and counted against the newest earlier child's mark - probably read before, may over-count, never
+        under-count. None when this child read no company pairs; the save never fails for it."""
+        try:
+            from .company_mark import CompanyMark
+            from .keeping import CYCLE
+            names = CYCLE.read_by_kind.get("company")
+            return CompanyMark(self.home).file_and_compare(names) if names else None
+        except Exception as why:  # noqa: BLE001 - the save's line says why rather than the save failing
+            return {"error": f"{type(why).__name__}: {why}"}
 
     def concept_web(self, side: str = "concepts", min_weight: float = 0.0) -> dict:
         """Intention: the Eye's concept web graph for the WARP, window, and inspection."""

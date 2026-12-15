@@ -30,6 +30,8 @@
 #    ("step": the supervisor's child verb, or "runner" for the runner's own
 #    save), so a teach save is told from a task trial on the line itself, and
 #    it says which read numbers count since the last save and which are levels.
+#    BUILD_LOG 2986 (Muse 3824): and "company_overlap" (eye/company_mark.py), the
+#    company reads an earlier child probably read too, filed apart from read_again.
 #  User intention (Andrew, 2026-11-11 21:31): "It works in chunks of time and
 #    not in the moment ... even if we need to breake things into smaller
 #    parts" — the save's parts are measured so the slow one can be found.
@@ -171,7 +173,7 @@ class SavePhaseLog:
         self.path = Path(home) / LOG_NAME
 
     def add(self, seconds: dict, mixes=None, carry=None, reads=None, files=None, web=None, inside=None,
-            books=None, started_at=None) -> str:
+            books=None, started_at=None, overlap=None) -> str:
         """Intention (BUILD_LOG 2206; Grok 731 via Muse 2242): one line per written save - when, which process,
         each part's seconds, their total and the mix work - so the slow part shows on every save, whichever step
         saved. Gives "" when written, else why not (the caller says it aloud): the save never fails for its log.
@@ -206,6 +208,10 @@ class SavePhaseLog:
         # job's seconds, tensor-book writes and bytes - so the part is not read as one write.
         if books is not None:
             line["books_inside"] = dict(books)
+        # Intention (BUILD_LOG 2986; Muse 3824): how many of this child's company reads the newest earlier child
+        # probably read too (eye/company_mark.py) - filed apart from read_again, with what it is on its face.
+        if overlap is not None:
+            line["company_overlap"] = dict(overlap)
         # Intention (BUILD_LOG 2741; Muse 3257): the saving process's peak memory beside the last line's peak.
         memory = SaveMemory.line(self.path)
         if memory:
