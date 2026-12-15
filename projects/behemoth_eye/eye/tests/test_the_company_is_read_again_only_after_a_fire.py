@@ -53,8 +53,9 @@ class _Pair:
         """Intention: which looks it fires at; what it saw."""
         self.fire_at, self.shown = fire_at, []
 
-    def strength(self, inputs):
-        """Intention: strong at its firing looks, weak elsewhere."""
+    def strength(self, inputs, aside=True):
+        """Intention: strong at its firing looks, weak elsewhere. Takes `aside` as the real pair does (concepts.py);
+        a stand-in keeps nothing aside (BUILD_LOG 2971)."""
         self.shown.append(inputs.clone())
         return torch.tensor([0.9 if i in self.fire_at else -0.9 for i in range(inputs.shape[0])])
 

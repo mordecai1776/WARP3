@@ -36,7 +36,8 @@ def test_every_class_of_a_part_is_read(tmp_path):
     part = book.pair("task: many", classes, "image")
     names = [part.concept(c) for c in classes]
     array, modality = part._as_piece(inputs[0])
-    strengths, _ = book.warp.eye.readings(book.warp.piece(array, modality), names, part="task: many")
+    # Intention (BUILD_LOG 2971): the part reads back its own kept example, so it says so at the door and is counted.
+    strengths, _ = book.warp.eye.readings(book.warp.piece(array, modality, not_dehydrated=True), names, part="task: many")
     assert sorted(strengths) == sorted(names), f"only {len(strengths)} of {len(names)} classes were read"
 
 
@@ -49,6 +50,6 @@ def test_the_master_reads_what_its_rule_woke(tmp_path):
     book.learn("task: many", inputs, list(classes), classes, "image")
     part = book.pair("task: many", classes, "image")
     array, modality = part._as_piece(inputs[0])
-    strengths, _ = book.warp.eye.readings(book.warp.piece(array, modality))
+    strengths, _ = book.warp.eye.readings(book.warp.piece(array, modality, not_dehydrated=True))  # its own kept example
     # Intention (Andrew, 19:11: no hard cap anywhere): what woke is what the activation rule said, nothing more.
     assert strengths and set(strengths) <= set(book.warp.eye.concepts.pairs)

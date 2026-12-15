@@ -65401,3 +65401,28 @@ Tests: NEW projects/behemoth_eye/eye/tests/test_reads_are_counted_by_kind.py (fa
 Reload: projects/ only - the teach child loads it when it next starts; nothing restarted.
 Before: archive/2026-12-15_reads_by_kind/.
 Next: the next teach run's save line carries read_again, distinct_read_back, resident_when_full and the part/company split; that decides the hold-for-the-walk build.
+
+
+### Codex worker audit964 — long teach terminal and task trial (2026-12-15 09:19 CST)
+
+26995 ab2c3ebe9674f981ca9017c394470ec0 completed14832.687s/read5/taughtplan1review1task2; child5484MiB/room3669/fencedfalse parent5630→5633. Oldchildno2968/2970roomcounters, notretroproof. Normalreload new20840open26999host142pass;26998 frontier5501f4f765efe41a8000fe06c62e1a55unconfirmed.27004 task7eae586dc982d47f12a64ba54b6ada6f multi_nli score0.4125/80unseen guessing0.4125; previousmatchedUNKNOWNdeltaUNKNOWN despitefiledrose0.125sampleunknown. Headroom6,403,002,368physical1158MiB. No Codexsource/restart/reset/tests; deferredMuse3800 answeredrelay944 contentparentverified.
+
+## 2971. 2026-12-15 - TWO STALE EYE TESTS MADE TO MATCH THE CODE (Claude, hourly run, 2026-12-15 15:55Z)
+Why: 2970 named company/part tests that failed on old and new code alike. Run again one by one, two files fail, not four: test_the_company_is_read_again_only_after_a_fire.py (its stand-in pair's strength() took no `aside`; the real ConceptPair.strength has taken it since the set-aside work) and test_a_part_reads_every_one_of_its_classes.py (it gave an image piece through the warp's door without saying it reads back the part's own kept example, so the dehydrated door rightly refused it). test_company_is_read_once_for_all.py and test_a_concepts_parts_are_read_as_its_company.py pass as they are.
+Changed: tests only. The stand-in's strength takes aside=True; the part test says not_dehydrated=True, as test_a_concepts_parts_are_read_as_its_company.py already does. No warp code changed; the door's rule stands.
+Tests: the four files, 15 passed (5 failed before). Both changed files were already in CHECK_FIXES.bat.
+Reload: none - tests only.
+Before: archive/2026-12-15_stale_company_tests/.
+
+
+### Codex worker audit965 — previously blocked folder operation recovered (2026-12-15 10:20 CST)
+
+27022 097a9c9a74a8348ba1c775573978b5ea bringfolderKGnowcompleted2files284943bytes/1left after26865UnreadableKept; notwholefolder/recoveredunrecordedmining orloadedfsyncproof. Same20840/no newdo_work/error. Headroom8,399,130,624physical4419MiB; no ownsource/restart/reset/tests.27027score0previous0delta0withinlesson. Muse3811read/deferredcounterjoinpending. Relay945contentparentverified;next946.
+## 2972. 2026-12-15 - MEASURED (2960 not-done 2): SOUND LESSONS AS WEB TAGS, BY THE PRESENT CODE - EVERY LABEL NOW FIRES, ONE LABEL WINS EVERY CLIP (Claude, 2026-12-15 16:52Z)
+Nothing in the tree is changed by this entry. Tool: _claude_scratch/tokens_1214/measure2.py (a scratch Eye and web-tag book of its own; 3 labels, 2 real clips each taught window by window, 1 held-apart clip each).
+  as change forms:              0 of 3 right - two clips fired nothing, one said another label; label trees 0, 0, 1 feeders.
+  as web tags, the old book rule: 0 of 3 right - two fired nothing, one said another label; 4,387 token pairs; label trees 260, 317, 194 feeders; lessons 221 to 400 s.
+  as web tags, the new rule (2960): 1 of 3 right - EVERY label fired on every clip, and "breathing" was said for all three (its share 3.7, 3.0, 5.1; the right label's 3.7, 3.0, 1.5); 2,635 token pairs; label trees 401, 180, 83 feeders; lessons 120 to 556 s.
+Read: with one form the tokens come back, so the labels wake and their pairs fire - the dead answers are gone. But in a window a clip shares 0.378 of its web tags with a clip of its label and 0.334 with a clip of another label: nearly the same. What every sound has wakes every label, and the label with the biggest tree (the one taught the longest clips) wins. Three held clips is a thin measure - only two taught clips a label are on the disk for most labels.
+Live, since the runner's restart at 04:10Z (2943 in): 14 Eye steps finished, none refused, none failed (the three days before: 26 finished, 59 refused, 7 failed). learn_the_dehydrated_form 0.0 -> 0.0 right, three times. teach_eye_what_was_made took 14,833 s once.
+NOT done: 1. A TOKEN THAT FEEDS EVERY LABEL SHOULD COUNT FOR LITTLE - by how few concepts it feeds, the way SAX-VSM weighs a word by how few classes have it (tf-idf); in eye/dependencies.py share, and in what a label's pair reads. To be measured on this same run before it goes in. 2. The lessons still give change forms live (2958). 3. More clips on the disk for a wider measure. 4. Why teach_eye_what_was_made took four hours.
