@@ -149,16 +149,18 @@ def test_a_real_look_never_asks_another_tokens_pair(monkeypatch):
     for name in names:
         eye.see(piece([name]))
     assert all(eye.concepts.pairs[n].kind == "synthetic" for n in names)
-    asked, real = [], eye.concept_activation.shares
+    # Intention (BUILD_LOG 2950): the tree is the activation now - the names the trees ask each cycle go to the
+    # waker (eye/tree_wake.py), not to an activation node, so that is where the asking is read.
+    asked, real = [], eye.concept_cycle.wake.asked
 
-    def spy(state, among=None):
-        """Intention: keeps which names each ask named, then asks as before."""
-        asked.append(among)
-        return real(state, among)
+    def spy(names, here, given):
+        """Intention: keeps which names each cycle asked, then asks as before."""
+        asked.append(list(names))
+        return real(names, here, given)
 
-    monkeypatch.setattr(eye.concept_activation, "shares", spy)
+    monkeypatch.setattr(eye.concept_cycle.wake, "asked", spy)
     eye.see(piece(["w3", "w7"]))
-    cascade = [set(a) for a in asked if a is not None]
+    cascade = [set(a) for a in asked]
     assert cascade, "the cascade asks through the trees"
     for one in cascade:
         assert one & set(names) <= {"w3", "w7"}

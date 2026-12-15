@@ -7,7 +7,8 @@
 #              master's look at a kept example), warp2/work/side/media_lessons.py (pictures, sounds, videos),
 #              warp2/work/side/eye_from_models.py (what the models did), projects/behemoth_eye/eye/tests/
 #              test_a_lesson_is_a_look_that_makes_concepts.py.
-#  Uses      : projects/behemoth_eye/eye/sides_read_once.py (open_here - sides built once per look, BUILD_LOG 2706),
+#  Uses      : projects/behemoth_eye/eye/node_fit.py (NodeFit - the label's node fitted with its pair, BUILD_LOG 2945);
+#              projects/behemoth_eye/eye/sides_read_once.py (open_here - sides built once per look, BUILD_LOG 2706),
 #              projects/behemoth_eye/eye/divide_out.py (LessonRows - a labelled look's rows kept for the turn's
 #              growth round), projects/behemoth_eye/eye/master_practice.py (is_check), projects/behemoth_eye/eye/training/
 #              stages.py (pooled_conclusion, teach_master), projects/behemoth_eye/eye/eye.py (Eye.see, Eye.teach,
@@ -78,17 +79,37 @@ class Fired:
     """Intention: how strongly each named concept fired in a look - the strongest of its tags."""
 
     @staticmethod
-    def of(seen, names) -> dict:
+    def of(seen, names, whole=None) -> dict:
         """Intention: {name: strongest strength} for the names that fired in `seen`; names that did not fire are
-        left out (no share is made up for them)."""
+        left out (no share is made up for them).
+
+        Intention (BUILD_LOG 2947): with `whole` - the size of the piece's data side - a name's strength is how
+        strongly it fired ON THE WHOLE DATA SIDE, the place a lesson's label is given (WholeTag): a label taught as
+        the whole piece is answered there, not by a part of the piece or by its metadata, where it was never
+        taught to tell one piece from another. When none of the names fired on the whole data side (a piece with
+        no one look of all of it), the strongest firing anywhere stands, as before.
+        """
         wanted = set(names)
         out: dict = {}
+        there: dict = {}
         for tag in getattr(seen, "tags", None) or ():
             name = tag.get("name") if isinstance(tag, dict) else getattr(tag, "name", None)
             if name in wanted:
                 strength = float(tag.get("strength", 0.0) if isinstance(tag, dict) else tag.strength)
                 out[name] = max(out.get(name, 0.0), strength)
-        return out
+                if whole is not None and Fired.on_whole(tag, whole):
+                    there[name] = max(there.get(name, 0.0), strength)
+        return there or out
+
+    @staticmethod
+    def on_whole(tag, whole) -> bool:
+        """Intention: whether a tag sits on the whole data side - on that side, and its span no smaller than the
+        side on any axis."""
+        side = tag.get("side") if isinstance(tag, dict) else getattr(tag, "side", None)
+        span = tag.get("span") if isinstance(tag, dict) else getattr(tag, "span", None)
+        if side != "data" or span is None or len(span) != len(whole):
+            return False
+        return all(float(s) >= float(n) for s, n in zip(span, whole))
 
 
 class LabelTaught:
@@ -177,7 +198,12 @@ class FitUntilStill:
         device = next(iter(pair.pair.normal.model.parameters())).device
         rows = [(label, r.to(device=device, dtype=torch.float32)) for label, r in kept]
         said = fitted_block(eye, name, cls.block_of(rows, name))
-        return {k: said.get(k) for k in ("steps", "right_before", "right_after", "why") if k in said}
+        out = {k: said.get(k) for k in ("steps", "right_before", "right_after", "why") if k in said}
+        # Intention (BUILD_LOG 2945): the pair is run in a look only when its activation node says yes - so the node
+        # is fitted on the same kept pieces, or what the pair learned is never asked for.
+        from .node_fit import NodeFit
+        out["node"] = NodeFit.lesson(eye, task, name)
+        return out
 
 
 class LessonLook:
@@ -246,7 +272,9 @@ class LessonLook:
         names = {eye.named(label): str(label) for label in labels}
         with eye.within(TurnLeft.seconds()):
             seen = eye.see(taken, quiet=True)
-        return {names[n]: s for n, s in Fired.of(seen, list(names)).items()}
+        # Intention (BUILD_LOG 2947): read where a lesson's label is given - the whole data side.
+        whole = tuple(int(n) for n in taken.data.shape[1:])
+        return {names[n]: s for n, s in Fired.of(seen, list(names), whole=whole).items()}
 
 
 class PairsSay:

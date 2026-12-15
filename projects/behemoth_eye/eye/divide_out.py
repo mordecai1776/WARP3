@@ -40,6 +40,8 @@ class LessonRows:
     """Intention: the rows of the turn's labelled looks, kept on the Eye until a growth round takes them."""
 
     ATTR = "turn_lesson_rows"
+    # Intention (BUILD_LOG 2945): beside each look's rows, the state its activation node is asked on (eye/node_fit.py).
+    STATES = "turn_lesson_states"
 
     @classmethod
     def keep(cls, eye, task: str, name: str, taken) -> bool:
@@ -50,18 +52,41 @@ class LessonRows:
         if held is None:
             held = {}
             setattr(eye, cls.ATTR, held)
-        rows = eye.lesson(taken)["inputs"].detach().to("cpu", torch.float16)
+        read = eye.lesson(taken)
+        rows = read["inputs"].detach().to("cpu", torch.float16)
         size = sum(int(r.numel()) * r.element_size() for lesson in held.values() for _n, r in lesson)
         if size + int(rows.numel()) * rows.element_size() > SHARE * machine_free():
             return False
         held.setdefault(str(task), []).append((str(name), rows))
+        # Intention (BUILD_LOG 2945): the state the label's activation node is asked on, from the same reading, kept
+        # beside the rows - so the node is fitted on the very pieces its pair is (eye/node_fit.py). A reading with
+        # no state (a stand-in Eye's) keeps none.
+        if read.get("state") is not None:
+            cls.keep_state(eye, task, name, read["state"])
         return True
 
     @classmethod
+    def keep_state(cls, eye, task: str, name: str, state) -> None:
+        """Intention (BUILD_LOG 2945): a look's state kept under its lesson and its label - one small row for a piece,
+        held as long as the rows are."""
+        held = getattr(eye, cls.STATES, None)
+        if held is None:
+            held = {}
+            setattr(eye, cls.STATES, held)
+        held.setdefault(str(task), []).append((str(name), state.detach().to("cpu", torch.float32)))
+
+    @classmethod
+    def states(cls, eye, task: str) -> list:
+        """Intention: this lesson's kept states ([(label, state)]), none when nothing is kept."""
+        return list((getattr(eye, cls.STATES, None) or {}).get(str(task)) or [])
+
+    @classmethod
     def take(cls, eye) -> dict:
-        """Intention: every lesson's kept rows ({task: [(label, rows)]}), let go from the Eye as they are taken."""
+        """Intention: every lesson's kept rows ({task: [(label, rows)]}), let go from the Eye as they are taken -
+        and the states kept beside them let go with them."""
         held = getattr(eye, cls.ATTR, None) or {}
         setattr(eye, cls.ATTR, {})
+        setattr(eye, cls.STATES, {})
         return held
 
 

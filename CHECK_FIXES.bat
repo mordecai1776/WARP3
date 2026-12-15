@@ -586,6 +586,7 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/ask/tests/test_a_round_part_waits_on_the_memory_floor.py ^
   warp2/webs/tests/test_web_tags_match_fast.py ^
   warp2/webs/tests/test_meaning_write_times_each_step.py ^
+  warp2/webs/tests/test_the_meaning_standing_rows_are_read_once.py ^
   warp2/webs/tests/test_meaning_concepts_are_found_as_numbers_of_bits.py ^
   warp2/webs/tests/test_shared_members_are_counted_the_quicker_way.py ^
   warp2/webs/tests/test_a_setting_pays_for_its_hours.py ^
@@ -692,6 +693,7 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   projects/behemoth_eye/eye/tests/test_a_link_made_in_one_child_survives_another_childs_save.py ^
   warp2/capability/tests/test_a_link_is_on_disk_the_moment_it_is_made.py ^
   warp2/record/tests/test_an_unreadable_kept_file_is_never_replaced.py ^
+  warp2/record/tests/test_a_kept_file_is_on_disk_before_it_is_moved_in.py ^
   warp2/ask/tests/test_a_torn_ledger_is_never_replaced.py ^
   projects/behemoth_eye/eye/tests/test_nothing_measured_is_never_a_number.py ^
   projects/behemoth_eye/eye/tests/test_an_error_is_said_not_used_as_an_answer.py ^
@@ -859,6 +861,7 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/webs/tests/test_a_huge_record_does_not_stop_the_oracle.py ^
   warp2/webs/tests/test_a_carried_record_is_never_multiplied.py ^
   warp2/webs/tests/test_the_carry_tally_reaches_the_receipt.py ^
+  warp2/webs/tests/test_each_new_meaning_web_says_what_it_is.py ^
   warp2/house/tests/test_a_house_model_with_no_written_length_answers_in_full.py ^
   warp2/make/tests/test_a_judge_that_cannot_tell_true_from_false_counts_little.py ^
   warp2/make/tests/test_a_panel_that_cannot_see_decides_nothing.py ^
@@ -1123,6 +1126,15 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   design/tests/test_andrews_words_2026_12_13_grow_from_two.py ^
   projects/behemoth_eye/eye/tests/test_prerequisites_every_part_noted.py ^
   projects/behemoth_eye/eye/tests/test_a_gap_never_measured_is_not_zero.py ^
+  projects/behemoth_eye/eye/tests/test_a_part_met_set_is_filed_beside_its_gap.py ^
+  projects/behemoth_eye/eye/tests/test_a_dropped_not_a_number_name_is_counted.py ^
+  projects/behemoth_eye/eye/tests/test_the_nan_counting_start_is_filed.py ^
+  projects/behemoth_eye/eye/tests/test_a_labels_node_is_fitted_with_its_pair.py ^
+  projects/behemoth_eye/eye/tests/test_a_pair_reads_its_own_tree_in_a_look.py ^
+  design/tests/test_andrews_words_2026_12_14_activation_by_trees.py ^
+  projects/behemoth_eye/eye/tests/test_a_concept_wakes_by_its_own_tree.py ^
+  projects/behemoth_eye/eye/tests/test_the_learned_order_is_kept_across_a_load.py ^
+  projects/behemoth_eye/eye/tests/test_a_named_concept_keeps_its_tree.py ^
   design/tests/test_no_new_faults.py
 
 

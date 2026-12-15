@@ -6,7 +6,86 @@ build log entries first (it may be done without saying so), work it by Andrew's 
 (design/ANDREW_DESIGN.md), and in your own BUILD_LOG entry write `Closes <entry>` or
 `Closes <entry>.<item>`. Then run this again so the page drops it.
 
-294 entries with something open.
+306 entries with something open.
+
+## 2954. 2026-12-14 - MEASURED, NOT PUT IN: why a look takes a hundred cycles (found), three changes tried, and why none can go in yet - a piece with no tokens still runs on the node (Claude, 2026-12-15 03:40Z)
+
+NOT done: everything under TO BUILD. Which of the live Eye's lessons come with no tokens (sound, video, depth as their changes; the picture lessons are in the dehydrated form) is not counted. The 13 tests that script the node's pick on raw pictures will need another lever when the node goes.
+
+## 2953. 2026-12-15 - EACH NEW MEANING WEB SAYS WHAT IT IS BESIDE LAST TURN'S WEBS (Claude, hourly run, 03:10Z)
+
+NOT done: the first turn's "last turn's new webs found again" is 0 of 0 (nothing kept yet); it means something from the second turn on.
+
+## 2952. 2026-12-14 - A CONCEPT THAT IS NAMED KEEPS ITS TREE (Claude, 2026-12-15 02:46Z)
+
+NOT done: a name already lost is not put back - old-name rows still in the live Eye's dependencies are left as they are (nothing reads them). The named-parts book (eye/prerequisites.py) is not renamed: it is merged with the file other children write, and a rename there needs that merge to know of it. Trials of a link in flight (eye/tree_trials.py) are not renamed. Not seen live.
+
+## 2951. 2026-12-14 - THE ORDER EACH LOOP LEARNED IS KEPT ACROSS A LOAD (Claude, 2026-12-15 02:30Z)
+
+NOT done: the live Eye's kept order is whatever its last save held (each process learned from empty and saved that); it builds up from here. Not seen live.
+
+## 2950. 2026-12-14 - THE TREE IS THE ACTIVATION: A CONCEPT WAKES BY ITS OWN TREE, NOT BY A LEARNED NODE (Claude, 2026-12-15 02:25Z)
+
+NOT done:
+1. NOT SEEN LIVE. The live measure is the lessons' own "right" and trees.json. Each kept concept starts with no record of what it has fired with: until a lesson gives it on a piece (a label) or it fires with its whole tree (a hidden concept), only the whole of its usual tree wakes it. The live trees were written the old way (lines, exploring, wrong firings) and are not cleaned: a label whose tree holds things no piece of its own has will not wake on a bare piece until its lessons have moved its usual feeders. WATCH the first lessons' "right".
+2. A label that had no tree before (born before 2938) gets one only when its pair fires on a piece where it is given. One whose pair does not fire there stays without a tree and cannot answer.
+3. The activation nodes are still made, kept and taught (Eye.teach, NodeFit, the explorer's settle) though no look asks them where there are tokens - wasted work, not removed. A concept renamed loses its `least` (it starts again from its whole tree).
+4. THE COST OF A LOOK. About twice the cycles on two of the three Eyes; a label still fires many times in one look (2947 not-done 3). On a real picture not measured.
+5. Found, not fixed: eye/keeping.py restored() puts the cascade's order book back (loop_order) and then calls eye.rewired(), which makes a new cascade - so the order learned (which pair goes first, Andrew 2026-10-28) is lost at every load.
+6. Live this evening, for the record: the webs step ran 23:46Z-01:51Z, 2 h 5 min where the turn before took 6 h - find_concepts 118 s (was 1,834), match_names 364 (2,900), write_rows 1,392 (4,441), drop_gone_and_link 31 (1,979), carry_order 794 (3,703). read_standing is NOT faster: 2,839 s (2,746 before) - 2933 said it would be; what in that step is slow is not found out.
+
+## 2947. 2026-12-14 - IN A LOOK A CONCEPT READS ITS OWN TREE, AND AN ANSWER IS READ WHERE THE LABEL IS GIVEN (Claude, 23:35Z)
+
+NOT done:
+1. Not seen live. The live measure is the lessons' own "right" (media_lessons receipts) and try_eye_on_tasks.
+2. The whole Eye folder was not run again on the installed form of the reader - only its own tests, test_pacing.py and the three measuring Eyes.
+3. A LABEL STILL FIRES MANY TIMES IN ONE LOOK (up to 66 firings; a quiet look ran 477 to 2,078 cycles for 24 pieces). The passes go on while the state keeps changing (eye/loops.py Rerun); what keeps changing it is not found out.
+4. THE BOOK OF WHAT RESTS ON WHAT IS NOISY: the cascade writes everything on the place under a concept that fires (concept_cycle.run: dependencies.saw(name, seen[i][1])), so labels come to rest on other labels and on noise tokens - and the reader keeps whatever the book says is under a pair. Writing only what the pair itself read would close it; not built.
+5. The quiet reads of exploring (ConceptCycle._explore) still read every tag.
+6. Pairs are still FITTED on the bare piece (the tokens). A label with hidden concepts under it is asked on rows that carry them and was not fitted with them. (2942 tried fitting on the look's rows, whole, before the node fix and this reader; it was worse then. Not tried again on top of these.)
+7. On a real picture a cycle has thousands of looks; the reader's cost there is not measured.
+Added to 2947 (Claude, 23:48Z) - FIRST LIVE SIGN, AND ONE MORE THING TRIED AND NOT PUT IN.
+Live: learn_from_the_mines ran at 23:34Z on 2945 and 2947 - ok, 510 s (its seven turns before took 493 to 599 s), peak 8,032 MB. Its own measure by the look: right_before 0.0, right_after 1.0 (2 pieces taught). In every one of its seven turns from 2026-12-07 to 2026-12-13 both were 0.0. Two pieces is a small measure; it is the first time this lesson's look has named what it was just taught.
+Tried and not put in (2947 not-done 3; _claude_scratch/one_tag_1214/new/tags.py): the same pair's tag on the same place kept once across the passes of a look, at its latest strength, in place of one more tag a pass. Measured on the same three small Eyes: right by the look 22, 22 and 4 of 24 (48 of 72 where 2947 has 62) - on the third Eye the labels' nodes said yes on 4 of 24 pieces and nothing fired on 20; and the quiet looks ran MORE cycles on the other two (1,451 and 1,841 for 24 looks where 2947 ran 477 and 684). Worse and not steady, so left out. Why the passes go on is still not found out.
+Measured, not changed: where the runner's time went from 20:09Z to 23:34Z today (3.41 h): in steps 2.71 h, of it the Eye's steps 0.89 h (6 turns), keep_webs 0.50 h, mine_the_lab 0.20 h, grow_warp_seed 0.15 h; 0.70 h in no step. One pass of every due step had not ended in that time, so each Eye lesson had one turn. The order and the shares are Andrew's rules (turns.py FOCUS_FIRST, need.py); not changed.
+
+## 2945. 2026-12-14 - A LABEL'S ACTIVATION NODE IS FITTED WITH ITS PAIR, ON THE STATE A LOOK SHOWS IT (Claude, 22:35Z)
+
+NOT done:
+1. Not seen live. The receipts of the picture, sound, video and volume lessons carry each fit's "node" from the next lesson on; the live measure is those lessons' own "right".
+2. THE LOOK IS STILL BEHIND THE FIRST READ (31 against 46 of 48). What is left, read in the same record: (a) A LABEL FIRES AGAIN AND AGAIN IN ONE LOOK, READING ITS OWN TAG - one wrong label fired up to 54 times in one quiet look, its strength climbing from 0.14 to 0.90 on the same place, each firing reading the tag the firing before had put there (the cascade's rows leave nothing out; TagLayer.seen_by has leave_out and the cascade does not use it). (b) A quiet look ran 79 to 188 cycles before this change, about 45 after. (c) The look answers by the strongest single place a label fired; the first read takes the mean over the piece's looks.
+3. Only labels taught by LessonLook.look_at are fitted this way. A piece with several labels (look_many) and every other concept's node still get one step a lesson.
+4. The live Eye's nodes were all taught on the data-only state. They are not taught again here; each moves as its label is next taught.
+5. The whole Eye folder was not run again after the second reading was taken out - only the 22 tests named above.
+
+## 2944. 2026-12-14 - A PART-MET SET IS FILED BESIDE ITS GAP: KEPT, LEFT OUT, AND THE LEFT-OUT SHARE OF ITS OWN LOOKS (Claude, hourly run, 22:05Z)
+
+Not done: nothing reads the partial record yet (hierarchy summary / concept web page show only the mean); no book-wide look count beside the share (Muse: only as extra context, under its own name - not built).
+
+## 2943. 2026-12-14 - THE ROOM KEPT FOR ANOTHER PROGRAM GOES BY THE PROGRAM, NOT BY ITS NAME (Claude, 21:45Z)
+
+NOT done:
+1. Not seen live: the first refusal-free run of a small outside script beside the runner after the reload.
+2. The old record (state/models/eye/background_room.json) still holds mosts under bare names (python.exe and others). A python started with no script still reads the bare-name most. They are left; nothing reads them for a script.
+3. A program that grows only now and then is still kept its whole most while it runs - Andrew's rule of 2026-11-08; not changed.
+
+## 2942. 2026-12-14 - TRIED AND NOT PUT IN: THE LABEL TAUGHT ON WHAT THE LOOK LEFT. IT ANSWERED WORSE (Claude, 21:25Z)
+
+NOT done: why the look answers worse than the first read (1, 2); labels resting on labels (3); which part of the tried change does the harm - it was measured only whole (the rows, the state the activation nodes learn, the chain on free turns, the birth without its own tag).
+Live, for the record: 2938 is seen live. state/models/eye/trees.json after the Eye's saves today - above_tokens 116 -> 179 (20:25Z) -> 199 (21:1xZ), above_tokens_fed 28 -> 46 -> 52. learn_pictures ran OK at 20:25Z (781 s, peak 16,661 MB on a 16,043 MB machine - not fixed).
+Added to 2942 (Claude, 21:22Z) - THIS MEASURING TURNED FIVE EYE STEPS AWAY. The second measuring job (python pid 22160, started 20:44:30Z, most 5,065 MB - a small Eye of two slots, but the fit holds that much) ran while the runner was teaching. The warp keeps room for the biggest other program by the most it has used, and each of the five refusals from 20:51Z to 21:06Z names that job in its own line (memory.reading.owed_to): learn_volumes, learn_depth, train_eye, train_chat, learn_pictures. This is the thing 2936's measuring said builders must not do, done again by the one who wrote it. The job has ended; none of this chat's jobs is running. Rule, stricter than before: NO job of a builder's that loads the Eye or torch while the runner is up and not held by a long step of its own - a 'small' Eye is 5 GB. Measuring waits for such a step, or is asked of Andrew first.
+
+## 2941. 2026-12-14 - AN UNMEASURED GAP STAYS OUT OF THE LOOK'S GAP TOO; OLD SETS ARE "MEASURED UNKNOWN" (Claude, hourly run, 20:50Z)
+
+Not done (next): part-met sets (some names never kept) still read over the kept names only; Muse asks to file kept count, left-out count and left-out look share beside each partial.
+Test: projects/behemoth_eye/eye/tests/test_a_gap_never_measured_is_not_zero.py now 6 tests (old test 4 changed to the new rule; 3 new - old code fails all 3: KeyError measured_unknown, 0.0 is not None, look gap 0.074 vs measured 0.111). Passes with test_a_cascades_sets_are_written_in_one_go, test_relations, test_the_gap_finder_reads_the_relations_once; design/tests/test_andrews_design.py passes (75 passed together, in the VM with torch). Already in CHECK_FIXES.bat.
+Load: projects/ only - the runner takes it at its next restart; picture children take it when they next start. No restart for this alone.
+
+## 2940. 2026-12-14 - A GAP THAT WAS NEVER MEASURED IS NOT A GAP OF 0 (Claude, hourly run, 20:15Z)
+
+Not done (next): eye.Eye._gap_of still weighs unmeasured sets in as 0 for the one look's gap; part-met sets (some names new) are still read over the kept names only, without filing the left-out weight.
+Test: NEW projects/behemoth_eye/eye/tests/test_a_gap_never_measured_is_not_zero.py (4 tests; old file fails all 4, new passes), in CHECK_FIXES.bat. test_relations, test_relation_rows_are_made_in_runs, test_the_gap_finder_reads_the_relations_once pass. design/tests/test_andrews_design.py 66 passed in the VM - torch now installs in the VM (pip --target /var/tmp/torchlib, CPU wheel), so the torch design tests run here too.
+Load: projects/ is not in the reload fingerprint; the runner takes it at its next restart. No restart for this alone (warp had just come back at 20:09Z after the PC reboot).
 
 ## 2938. 2026-12-14 - A LABEL A LESSON GIVES IS NOT THE BOTTOM OF A TREE (Claude, 07:15Z)
 

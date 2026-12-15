@@ -7,7 +7,8 @@
 #              warp2/webs/order.py (carry), warp2/webs/arbiter.py (apart),
 #              warp2/store/overgraph.py (terms_of, read only),
 #              warp2/webs/web_tags.py (existing web tags keep their names); numpy (each tag's things as
-#              one number of bits, BUILD_LOG 2933).
+#              one number of bits, BUILD_LOG 2933); warp2/webs/new_web_split.py (what each new web is
+#              beside last turn's, BUILD_LOG 2953).
 #  Description:
 #    The meaning webs, by Formal Concept Analysis: a web is the largest set
 #    of things that share exactly a set of tags. For the same tags there is
@@ -167,13 +168,16 @@ def _name(intent) -> str:
 
 def write(state_dir) -> dict:
     """Intention: the meaning webs found again from the tags read so far; what was found."""
-    from warp2.webs import arbiter, order, web_tags
+    from warp2.webs import arbiter, new_web_split, order, web_tags
     # Intention (BUILD_LOG 1328, claude-372/muse-1319): the meaning part took 3,091 s of the webs turn (15787) and
     # nobody could see which of its steps took it. Each step's seconds go into the record, so the cost is seen.
     # Intention (BUILD_LOG 2917): the step running NOW is written down too (state/webs/meaning_step_now.json), so a
     # meaning part that runs for hours (3 h 50 min on 2026-12-13, against 15-70 min before) shows which step holds it
     # while it runs, not only after it ends - and a restart that cuts it leaves that step named.
     took = PartClock(Path(state_dir) / "webs" / "meaning_step_now.json")
+    # Intention (BUILD_LOG 2953): last turn's new webs are read first, so a kept file that cannot be read stops the
+    # turn before any web is touched.
+    last_turn = new_web_split.NewWebRecord(state_dir)
     con = db(state_dir)
     with con:
         things = context(con)
@@ -184,12 +188,17 @@ def write(state_dir) -> dict:
         found = concepts(things, least)
         took.know(concepts=len(found))
         took.mark("find_concepts")
-        before = order.members_of(con, MEANING)
         # Intention (BUILD_LOG 914): the members as they stand, with their strengths, so a web whose members did not
         # change is left as it is — before, every run deleted and rewrote every membership row (7.08 million,
         # measured 2026-10-29) whether anything moved or not, and the webs file grew to 6.3 GB.
-        standing = _standing_members(con, before)
+        # Intention (BUILD_LOG 2949): the standing rows are read ONCE. Before, the same join was read twice in a
+        # row (members_of for `before`, then again with strengths for `standing`); read_standing took 2,745 s of
+        # the 2026-12-14 turn with ~930 webs. `before` is made from the one read, in the same order.
+        before, standing = _standing_and_before(con)
         took.mark("read_standing")
+        # Intention (BUILD_LOG 2953, Muse 3778): last turn's names, read before the table is cleared, so each web
+        # new this turn can say what it is beside them (warp2/webs/new_web_split.py).
+        table_names = [n for (n,) in con.execute("SELECT name FROM web WHERE kind = ?", (MEANING,))]
         con.execute("DELETE FROM web WHERE kind = ?", (MEANING,))
         con.execute("DELETE FROM web_link")
         now = tick(con)
@@ -255,6 +264,19 @@ def write(state_dir) -> dict:
         con.executemany("INSERT OR IGNORE INTO web_link VALUES (?, ?)",
                         [(ids[g], ids[s]) for g, s in covers(found)])
         took.mark("drop_gone_and_link")
+        # Intention (BUILD_LOG 2953, Muse 3778): whether the webs grow by new meaning or by finer cuts of the old is
+        # shown, not guessed: each new web's kind beside last turn's webs, and the things no old web held. Its
+        # seconds are in its own record, so the steps above keep their names.
+        found_names = [_name(intent) for _e, intent in found]
+
+        def unheld(new_names: set) -> int:
+            """Intention: how many things the new webs hold that no old web held."""
+            left = set().union(*(e for e, intent in found if _name(intent) in new_names)) if new_names else set()
+            for members in before.values():
+                left -= members
+            return len(left)
+
+        new_webs = new_web_split.split(last_turn, table_names, found_names, unheld)
         # Intention (Remy 2026-11-01): what is written is let go before the record is carried, so the old and new
         # memberships are not held alongside every other copy of them at once.
         n_webs, n_things = len(found), len(things)
@@ -267,7 +289,7 @@ def write(state_dir) -> dict:
             "members_kept_whole": kept_whole, "members_rewritten": rewritten,
             "member_rows_written": written, "member_rows_removed": removed,
             "vigilance": vigilance, "name_bar": keep_name, "why_rewritten": why.as_dict(),
-            "seconds_by_step": took.as_dict()}
+            "seconds_by_step": took.as_dict(), "new_webs": new_webs}
 
 
 class PartClock:
@@ -374,3 +396,19 @@ def _standing_members(con, before: dict) -> dict:
             (MEANING,)):
         out.setdefault(web, {})[sys.intern(subject)] = float(strength)
     return out
+
+
+def _standing_and_before(con) -> tuple:
+    """Intention (BUILD_LOG 2949): ({web: set of members}, {web: {subject: strength}}) for the meaning webs as
+    they stand, from ONE read of their rows. The sets are what order.members_of gives (same webs, same order,
+    same members added in the same order); the strengths are what _standing_members gives."""
+    before: dict = {}
+    standing: dict = {}
+    one = sys.intern
+    for web, subject, strength in con.execute(
+            "SELECT m.web, m.subject, m.strength FROM member m JOIN web w ON w.id = m.web WHERE w.kind = ?",
+            (MEANING,)):
+        subject = one(subject)
+        before.setdefault(web, set()).add(subject)
+        standing.setdefault(web, {})[subject] = float(strength)
+    return before, standing

@@ -3,7 +3,7 @@
 # ============================================================================
 #  Pathway   : WARP3/projects/behemoth_eye/eye/concept_cycle.py
 #  Used by   : eye/eye.py.
-#  Uses      : eye/few_fired.py (fired_and_surely_not, BUILD_LOG 2922); eye/fed.py (Fed, given_with, BUILD_LOG 2924); eye/tree_explore.py (the explorer, through Eye.rewired, BUILD_LOG 2925); ladder (values, levels, looks, glimpse; flower.sees_by_flower - picture and video, BUILD_LOG
+#  Uses      : eye/tree_wake.py (TreeWake - the tree is the activation, BUILD_LOG 2950); eye/tree_read.py (TreeRead - a pair is asked on its own tree, BUILD_LOG 2947); eye/few_fired.py (fired_and_surely_not, BUILD_LOG 2922); eye/fed.py (Fed, given_with, BUILD_LOG 2924); eye/tree_explore.py (the explorer, through Eye.rewired, BUILD_LOG 2925); ladder (values, levels, looks, glimpse; flower.sees_by_flower - picture and video, BUILD_LOG
 #              2211), heads/registry.py
 #              (Taken, for its sides), eye/adapters.py, eye/concepts.py, eye/activation.py,
 #              eye/prime_space.py, eye/tags.py, eye/dependencies.py,
@@ -61,6 +61,9 @@ from .missing_pair import MissingPairs
 from .node_tags import put_nodes
 from .few_fired import fired_and_surely_not
 from .fed import Fed, given_with
+from .tree_read import TreeRead
+from .tree_bottom import given_label
+from .tree_wake import TreeWake
 from .signal_carried import SignalCarried, parents_of
 from .space import identity
 
@@ -376,6 +379,10 @@ class ConceptCycle:
         # Intention (Andrew 2026-12-13 13:51, 13:53; BUILD_LOG 2924): the trees decide which concepts may be asked
         # (eye/fed.py); the Eye gives it the prerequisite book (Eye.rewired).
         self.fed = Fed(concepts, dependencies)
+        # Intention (BUILD_LOG 2950; Andrew 2026-12-14 17:59: "lets go with one"): the tree is the activation - which
+        # asked concepts are run is said by each one's own tree, not by a learned node (eye/tree_wake.py). It reads
+        # the book of parts through the same callable the trees do, so it sees the one the Eye gives them.
+        self.wake = TreeWake(concepts, dependencies, lambda: self.fed.prerequisites())
         # Intention (BUILD_LOG 2925): who is read quietly outside its tree (eye/tree_explore.py); the Eye gives it
         # (Eye.rewired). None: nothing is explored.
         self.explorer = None
@@ -385,6 +392,23 @@ class ConceptCycle:
         self.order = OrderBook()
         # Intention (BUILD_LOG 1001): the turn's clock while the Eye is inside a turn (Eye.within); None outside one.
         self.clock = None
+
+    def _under(self, name: str) -> list:
+        """Intention (BUILD_LOG 2947): what feeds a concept - what it fired on top of at least as much as usual, and its
+        named parts (the same rule as Eye._under)."""
+        book = self.fed.prerequisites()
+        parts = list(book.of(name)) if book is not None and hasattr(book, "of") else []
+        return list(dict.fromkeys(list(self.dependencies.under(name)) + parts))
+
+    def _true_under(self, present: dict, given: set, here: set) -> dict:
+        """Intention (BUILD_LOG 2950): what a concept that fired on a place rests on - only what is truly on the
+        piece (`here`: given with it, or fired in this look), never a pair's line (a line of every pair is put
+        on every piece, so a line is not that pair being here - read 2026-12-14: one label's tree held another
+        label's tokens, by their lines, more heavily than its own); and without the labels that were not given
+        with the piece - a label that is here only because it fired is not something to rest on."""
+        pairs = self.concepts.pairs
+        return {other: amount for other, amount in present.items()
+                if other in here and (other in given or other not in pairs or not given_label(pairs[other]))}
 
     def read_looks(self, sides: dict, looks: list) -> tuple:
         """Every look in the shared space, and how much of each was real data.
@@ -436,6 +460,13 @@ class ConceptCycle:
         """
         from .turn_clock import over
         waiting, new = self.explorer.pick(around, asked, tried, getattr(self.activation, "retired", ()), asked_now)
+        # Intention (BUILD_LOG 2950): A LABEL'S TREE IS GROWN BY ITS LESSONS, NOT BY EXPLORING. A quiet read of a
+        # label on a piece where it was not given is an answer, not a truth - read 2026-12-14: a label whose pair
+        # was still young "fired" quietly on another label's piece and that label's tokens were written into its
+        # tree at its full usual weight. Hidden concepts, which no lesson names, are still explored.
+        pairs = self.concepts.pairs
+        waiting = [n for n in waiting if n not in pairs or not given_label(pairs[n])]
+        new = [n for n in new if n not in pairs or not given_label(pairs[n])]
         said = {"cycle": cycle, "waiting": len(waiting), "new": len(new), "read": 0, "fired": [], "proven": [],
                 "dropped": 0}
         began = time.monotonic()
@@ -513,6 +544,7 @@ class ConceptCycle:
         # Intention (BUILD_LOG 2925): for the explorer - what was given, in one order every run; the concepts in the
         # order they fired; and what was read quietly in this cascade already.
         given_names, climbed, tried = sorted(here), [], set()
+        given_set = set(here)
         while looks:
             if over(clock) and run.looks:
                 run.stop_reason = "out of time"
@@ -527,11 +559,24 @@ class ConceptCycle:
                 pass_start = state
             # Intention (BUILD_LOG 2924): an activation with a node for each pair is asked only for the concepts
             # that are fed; one that cannot be asked a few at a time (the old one layer, a stand-in) is asked whole.
-            if getattr(self.activation, "asks_some", False):
-                given = self.activation.shares(state, self.fed.askable(here, fired))
+            # Intention (BUILD_LOG 2950; Andrew 2026-12-14 17:49/17:59): with the Eye's own pairs the tree is the
+            # activation - each concept the trees ask wakes by how much of its own tree is on the piece
+            # (eye/tree_wake.py); no node is asked. A stand-in activation is asked whole, as before.
+            by_tree = getattr(self.activation, "asks_some", False)
+            if by_tree:
+                given = self.wake.asked(self.fed.askable(here, fired), here, given_set)
+                woke = self.wake.pick(given, fired)
+                if self.wake.bare:
+                    # A raw piece (no tokens): for a concept nothing feeds the trees cannot say - its node does,
+                    # by its own rule (shares, pick), as before.
+                    said = self.activation.shares(state, self.wake.bare)
+                    woke += [name for name in self.activation.pick(said, fired, self.settings["activation_point"])
+                             if name not in given]
+                    given.update(self.activation.signed(said, self.settings["activation_point"]))
+                active = self.order.sort(woke, given)
             else:
                 given = self.activation.shares(state)
-            active = self.order.sort(self.activation.pick(given, fired, self.settings["activation_point"]), given)
+                active = self.order.sort(self.activation.pick(given, fired, self.settings["activation_point"]), given)
             # Intention (muse-464; closes 2833.2): if a sub-concept ("cat paw") and its parent ("cat") are both
             # active in the same cycle, defer the parent once so the sub-concept attaches its tag first and the
             # parent reads it on the next cycle (still firing at most once per cascade).
@@ -547,7 +592,8 @@ class ConceptCycle:
             else:
                 to_defer = set()
             # Intention: the layer's answer for every pair, kept for the relations.
-            run.activation.append(self.activation.signed(given, self.settings["activation_point"]))
+            run.activation.append(dict(given) if by_tree
+                                  else self.activation.signed(given, self.settings["activation_point"]))
             run.looks += len(looks)
             if not active:
                 if fired and rerun.again(pass_start, state):
@@ -582,6 +628,7 @@ class ConceptCycle:
                     run.stop_reason = "out of time"
                     break
             inputs = torch.cat([adapted, torch.stack([v.to(adapted.device) for v, _ in seen])], dim=1)
+            tree_read = TreeRead(self.concepts.pairs, self._under, seen)
             hits, fired_now = set(), []
             fired_at: dict = {}
             answered: dict = {}
@@ -593,7 +640,9 @@ class ConceptCycle:
                 if not self.missing.ready(name, self.concepts):
                     continue
                 with pair_memory_scope(getattr(self, "observation_home", None), run, cycle, name, inputs), run.timing.measure("pair_strength"):
-                    strength = self.concepts.pairs[name].strength(inputs)
+                    # Intention (BUILD_LOG 2947): a pair above the tokens is asked on the piece's tokens and its own tree -
+                    # never on its own tag, or on a concept that does not feed it (eye/tree_read.py).
+                    strength = self.concepts.pairs[name].strength(tree_read.rows(name, inputs, adapted.shape[1]))
                 every[name] = strength
                 if self.concepts.pairs[name].kind in KNOWN_KINDS:
                     answered[name] = strength
@@ -606,7 +655,17 @@ class ConceptCycle:
                     # the cycle's whole adapted batch (and its graph) alive.
                     content = s * (identity(name) + adapted[i].detach()) / 2.0
                     run.contributions.append((name, content, s * coverage[i]))
-                    self.dependencies.saw(name, seen[i][1])
+                    # Intention (BUILD_LOG 2950): WHAT A CONCEPT RESTS ON IS WRITTEN FROM WHAT IS TRUE. A label a
+                    # lesson or a person gave learns its tree only on a piece where it is given - its firing anywhere
+                    # else is an answer, not a lesson - and no label that was not given on this piece is written
+                    # under anything (it fired here wrongly, as far as the lesson says). Before, every firing wrote
+                    # everything on the place, so labels came to rest on each other and on whatever was on a piece
+                    # they fired on by mistake - and a tree that wakes its concept has to be true.
+                    if by_tree:
+                        if name in given_set or not given_label(self.concepts.pairs[name]):
+                            self.dependencies.saw(name, self._true_under(seen[i][1], given_set, here))
+                    else:
+                        self.dependencies.saw(name, seen[i][1])
                     hits.add(i)
                     fired_at.setdefault(i, []).append(name)
                     if looks[i].key() in refed:
@@ -654,6 +713,10 @@ class ConceptCycle:
                     # Intention (muse-614, BUILD_LOG 685): the cycle is kept, to name parents that fired too early to read it.
                     run.carried.fired(name, self.concepts.pairs, cycle)
                     fired.add(name)
+                    if by_tree and (name in given_set or not given_label(self.concepts.pairs[name])):
+                        # Intention (BUILD_LOG 2950): what it fired with is kept - its own usual (eye/tree_wake.py) -
+                        # from what is true: a label's own usual is written only where the label is given.
+                        self.wake.fired(name)
                     fired_now.append(name)
                     here.add(name)
                     climbed.append(name)

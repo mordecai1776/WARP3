@@ -519,6 +519,14 @@ class Eye:
             self.use_looks.rename(old, new)
         if self.used_by_master is not None:  # Intention (BUILD_LOG 2806): and its use and owed retrain.
             self.used_by_master.rename(old, new)
+        # Intention (BUILD_LOG 2952; Andrew 2026-12-13: "they should form trees that funnel into bigger concepts"): and
+        # ITS TREE - what feeds it and what it feeds (eye/dependencies.py), the least of its tree it has fired with
+        # (eye/tree_wake.py) and its place in the learned order (eye/loops.py). The trees wake the concepts (2950),
+        # so a concept that lost its tree at its naming was one nothing fed.
+        if getattr(self, "concept_dependencies", None) is not None:
+            self.concept_dependencies.rename(old, new)
+            self.concept_cycle.wake.renamed(old, new)
+            self.concept_cycle.order.rename(old, new)
 
     def need_action(self, name: str, choices: list, effect=None):
         """Intention: an action pair for a need, made the first time; the action side can then activate it. A hidden
@@ -543,6 +551,9 @@ class Eye:
         its node and its place."""
         action = self.actions.rename(hidden, name)
         self.action_activation.rename(hidden, action.name)
+        # Intention (BUILD_LOG 2952): and what it fired on top of, and its place in the learned order.
+        self.action_dependencies.rename(hidden, action.name)
+        self.action_cycle.order.rename(hidden, action.name)
         self.growth.record("action", action.name, f"hidden action {hidden!r} named by {by}")
         return action
 
@@ -2038,8 +2049,10 @@ class Eye:
         adapted, _ = self.concept_cycle.read_looks(sides, looks)
         empty = self.token_layer(taken, sides)[0]
         inputs = torch.cat([adapted, looks_seen(empty, looks, lambda look: sides[look.side].shape, adapted.device)], dim=1)
-        data = [i for i, look in enumerate(looks[:first]) if look.side == "data"]
-        state = self.concept_cycle.state(adapted[data], empty, [])
+        # Intention (BUILD_LOG 2945): the state an activation node is taught on is the state it is asked on. A look's
+        # first cycle reads every first look of the piece, its data and its metadata (concept_cycle.run); taught
+        # on the data looks alone, a node learned a state no look ever shows it.
+        state = self.concept_cycle.state(adapted[:first], empty, [])
         return {"inputs": inputs.detach(), "looks": len(looks), "state": state.detach().reshape(1, -1)}
 
     def teach(self, name: str, taken: Taken, is_it: bool, holdable: bool = False, rate: float = 1.0,

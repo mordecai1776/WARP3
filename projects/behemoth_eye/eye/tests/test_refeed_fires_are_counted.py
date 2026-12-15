@@ -38,6 +38,11 @@ def test_a_fire_on_a_re_fed_look_is_counted_and_others_are_not():
         return [n for n in next(order, []) if n not in fired]
 
     eye.concept_activation.pick = scripted
+    # Intention (BUILD_LOG 2950): the tree is the activation now. Once second_tag has fired on top of first_tag it
+    # has a tree, and in a later pass of the look that tree wakes it again - no script decides that. This test is
+    # about ONE pass (first cycle, second cycle, then nothing), so the look is kept to one pass: a change over a
+    # pass never counts enough to go round again.
+    eye.settings["rerun_cut"] = float("inf")
     runs = []
     real = eye.concept_cycle.run
     eye.concept_cycle.run = lambda sides, tags: runs.append(real(sides, tags)) or runs[-1]

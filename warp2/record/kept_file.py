@@ -12,7 +12,8 @@
 #    measured 2026-11-07 (design/plans/AUDIT_2026-11-07.md, group A): about twenty-five places read a kept file,
 #    took "unreadable" as "nothing kept", and then wrote the fresh default over the real one, losing every lesson
 #    row, place, streak, ledger or ability the file held. Writes go whole under a temporary name and are moved
-#    into place, so a cut mid-write never leaves a torn file for the next reader.
+#    into place, so a cut mid-write never leaves a torn file for the next reader. 2946 - the temporary file's
+#    bytes are forced to the disk before the move, so a hard stop of the machine cannot leave a zero-filled file.
 #  User intention (Andrew, 2026-11-06 00:06): "Clean is nothing left behind."
 # ============================================================================
 """A kept JSON file: missing is fresh, unreadable stops, written atomically."""
@@ -49,5 +50,11 @@ def write_kept(path, value, **dumps) -> None:
     file = Path(path)
     file.parent.mkdir(parents=True, exist_ok=True)
     temporary = file.with_name(file.name + ".tmp")
-    temporary.write_text(json.dumps(value, **dumps), encoding="utf-8")
+    # Intention (BUILD_LOG 2946): the bytes are forced onto the disk BEFORE the move. Without it, a machine that
+    # stopped hard just after the move (2026-12-14 09:56Z) left vault/mined/frontier.json as 69 zero bytes - the
+    # move had reached the disk, the contents had not - and two steps stopped on it for hours.
+    with open(temporary, "w", encoding="utf-8") as out:
+        out.write(json.dumps(value, **dumps))
+        out.flush()
+        os.fsync(out.fileno())
     os.replace(temporary, file)

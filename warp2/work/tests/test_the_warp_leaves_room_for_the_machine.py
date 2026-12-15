@@ -97,6 +97,52 @@ def test_the_warps_own_processes_are_not_outside(monkeypatch):
     assert OutsideLook("C:/APEX/WARP3").largest() == (2 * GB, "OxygenNotIncluded.exe")
 
 
+def test_a_program_that_runs_a_script_is_that_script_not_the_interpreter():
+    """Intention (BUILD_LOG 2943): the name, then the first word after it that is not an option, without its folder;
+    a program with no such word, or whose command line will not show, is its name alone."""
+    def proc(*line):
+        """Intention: a process with this command line."""
+        return SimpleNamespace(cmdline=lambda: list(line))
+
+    def hidden():
+        """Intention: a command line that will not show."""
+        raise PermissionError("not shown")
+    program = OutsideLook.program
+    assert program(proc("C:/Py/python.exe", "-u", "-B", "C:\\work\\scratch\\diag.py", "out.jsonl"),
+                   "python.exe") == "python.exe diag.py"
+    assert program(proc("python.exe", "-m", "prob_photogrammetry.server"), "python.exe") \
+        == "python.exe prob_photogrammetry.server"
+    assert program(proc("C:/Games/OxygenNotIncluded.exe"), "OxygenNotIncluded.exe") == "OxygenNotIncluded.exe"
+    assert program(proc("chrome.exe", "--type=renderer", "--lang=en"), "chrome.exe") == "chrome.exe"
+    assert program(SimpleNamespace(cmdline=hidden), "game.exe") == "game.exe"
+
+
+def test_the_largest_outside_program_is_named_by_what_it_runs(monkeypatch):
+    """Intention (BUILD_LOG 2943): the look says which script the largest python is running."""
+    procs = [SimpleNamespace(pid=21, info={"name": "python.exe", "memory_info": SimpleNamespace(rss=5 * GB)},
+                             cmdline=lambda: ["python.exe", "-u", "C:/work/scratch/measure.py"])]
+    import psutil
+    monkeypatch.setattr(psutil, "process_iter", lambda attrs=None: iter(procs))
+    monkeypatch.setattr(OutsideLook, "who", staticmethod(lambda proc: {}))
+    assert OutsideLook("C:/APEX/WARP3").largest() == (5 * GB, "python.exe measure.py")
+
+
+def test_a_small_script_is_not_kept_the_room_of_another_script(tmp_path):
+    """Intention (BUILD_LOG 2943): one script held 5 GB and ended; a different script now holds half a GB - nothing
+    is kept for it beyond what it holds (before, 4.5 GB was kept because both were python.exe). The first script,
+    run again, is still kept the room to grow back to its own most."""
+    look = _Look((5 * GB, "python.exe measure.py"), 8 * GB)
+    room = BackgroundRoom(tmp_path / "background_room.json", look)
+    assert room.needed() == 0 and room.most == 5 * GB
+    look.big = (GB // 2, "python.exe diag.py")
+    room.pace.last_end = None
+    assert room.needed() == 0
+    assert room.owed_to()["name"] == "python.exe diag.py" and room.owed_to()["most"] == GB // 2
+    look.big = (GB // 2, "python.exe measure.py")
+    room.pace.last_end = None
+    assert room.needed() == 5 * GB - GB // 2
+
+
 def test_the_runners_floor_is_the_measured_room(monkeypatch):
     monkeypatch.setattr(memory_gate, "MIN_FREE_MB", 1536)
     running = BackgroundRoom(None, _Look((4 * GB, "game"), 8 * GB))

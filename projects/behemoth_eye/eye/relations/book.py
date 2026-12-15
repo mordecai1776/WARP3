@@ -38,6 +38,8 @@
 #    BUILD_LOG 1465: asked pair by pair, with the whole load-order table
 #    worked out again for every pair, it held the runner 90 minutes in
 #    try_eye_on_tasks).
+#    BUILD_LOG 2946 (muse-3766): a name dropped for answering not-a-number is
+#    counted in the gap record (`dropped_nan`), apart from the partial.
 #  User intention (Andrew, 2026-09-25): "It needs to be able to represent
 #    the logic of what is there with the logic of what it has and learn and
 #    reaffirm that through the training of the master then individual thing
@@ -78,6 +80,10 @@ class RelationBook:
         # Intention (BUILD_LOG 2940; muse-3748/3749 "never met is not zero"): `mean` is over the sets whose gap was
         # measured; a set with nothing kept to compare it with is counted in `not_measured`, never as a gap of 0.
         self.gaps = {"sets": 0, "mean": 0.0, "measured": 0, "not_measured": 0}
+        # Intention (BUILD_LOG 2948; muse-3769 "the record should say it on its face"): the gap set from which the
+        # three dropped-not-a-number counts (dropped_nan, dropped_nan_sets, dropped_nan_whole_sets) are counted. A new
+        # book counts from set 0; a book kept before the counting began gets the set count at its restore.
+        self.gaps["dropped_nan_counted_from_set"] = 0
         self._table = None
         # Intention (2026-11-09): one read of both sets of sums for every mix
         # asked until something new is written (mixes.Readings).
@@ -111,11 +117,13 @@ class RelationBook:
         # nothing in this set — left out of the gap and of every set of sums.
         finite = torch.isfinite(rows).all(dim=1)
         if not bool(finite.all()):
+            self._count_dropped(len(names) - int(finite.sum()), whole=not bool(finite.any()))
             names = [n for n, ok in zip(names, finite.tolist()) if ok]
             rows = rows[finite]
             if not names:
                 return 0.0
         gap = self.measured_gap(names, rows)
+        part = self.part_met(names, rows)
         self.sets += 1
         into = self.held if self.sets % HOLD_EVERY == 0 else self.train
         into.add(names, rows, weight)
@@ -123,7 +131,7 @@ class RelationBook:
             self.own.add(names, rows, weight)
         self._table = None
         self._read = None
-        self._count_gap(gap)
+        self._count_gap(gap, part)
         return 0.0 if gap is None else gap
 
     def saw_many(self, sets: list, weight: float = 1.0, own: bool = False) -> list:
@@ -148,6 +156,7 @@ class RelationBook:
                                 for n in one])
             finite = torch.isfinite(rows).all(dim=1)
             if not bool(finite.all()):
+                self._count_dropped(len(names) - int(finite.sum()), whole=not bool(finite.any()))
                 names = [n for n, ok in zip(names, finite.tolist()) if ok]
                 rows = rows[finite]
                 if not names:
@@ -162,9 +171,11 @@ class RelationBook:
             gap = self.measured_gap(names, together)
             to_train, to_held = [], []
             for rows in parts:
+                # Intention (BUILD_LOG 2944; muse-3763): each set's part-met record, read before the run is written in.
+                part = self.part_met(names, rows)
                 self.sets += 1
                 (to_held if self.sets % HOLD_EVERY == 0 else to_train).append(rows)
-                self._count_gap(gap)
+                self._count_gap(gap, part)
             if to_train:
                 self.train.add(names, torch.cat(to_train, dim=1), weight)
             if to_held:
@@ -181,10 +192,60 @@ class RelationBook:
         self.order.saw({str(k): v for k, v in first.items()}, weight,
                        {str(k): v for k, v in (strength or {}).items()})
 
-    def _count_gap(self, gap) -> None:
+    def part_met(self, names: list, rows: torch.Tensor):
+        """A set where some names are kept and some were never kept: its kept count, left-out count, and the left-out
+        names' share of the looks tried in THIS set. None for a set that is not part-met (all kept, or none kept).
+
+        Intention (BUILD_LOG 2944; muse-3749 "part met is not whole", muse-3763 "this set only"): the gap of such a
+        set is read over the kept names only, so beside it is filed how much of the set was left out. A name's looks
+        in this set are the looks it answered on (strength not 0). The share is left-out looks / all looks tried in
+        this set; when no look in the set answered, the share is not measured (None), never 0.
+        """
+        kept = [n in self.train.index for n in names]
+        held, left = sum(kept), len(names) - sum(kept)
+        if held == 0 or left == 0:
+            return None
+        answered = (rows != 0).sum(dim=1)
+        tried = int(answered.sum())
+        out_looks = int(answered[torch.tensor([not k for k in kept], device=answered.device)].sum())
+        return {"kept": held, "left_out": left, "left_out_looks": out_looks, "looks": tried,
+                "left_out_look_share": (out_looks / tried) if tried else None}
+
+    def _count_dropped(self, dropped: int, whole: bool) -> None:
+        """Intention (BUILD_LOG 2946; muse-3766 "not measured must be filed as not measured, never as absent"): names
+        that answered not-a-number are dropped before anything is read, so they are neither kept nor left out. They are
+        counted here, at the drop, apart from the partial counts and its share: `dropped_nan` names, `dropped_nan_sets`
+        sets that lost any, and `dropped_nan_whole_sets` sets that lost every name (those are filed nowhere else)."""
+        g = self.gaps
+        g["dropped_nan"] = g.get("dropped_nan", 0) + int(dropped)
+        g["dropped_nan_sets"] = g.get("dropped_nan_sets", 0) + 1
+        if whole:
+            g["dropped_nan_whole_sets"] = g.get("dropped_nan_whole_sets", 0) + 1
+
+    def _count_part(self, gap, part: dict) -> None:
+        """Intention (BUILD_LOG 2944; muse-3763): a part-met set filed under `partial` - its counts beside its gap,
+        labelled partial, no cut-off (its gap still stands in the mean). The looks are each set's own, summed over
+        the part-met sets; a set whose looks could not be counted is counted apart, never as 0."""
+        g = self.gaps
+        g["partial"] = g.get("partial", 0) + 1
+        g["partial_kept"] = g.get("partial_kept", 0) + part["kept"]
+        g["partial_left_out"] = g.get("partial_left_out", 0) + part["left_out"]
+        if part["left_out_look_share"] is None:
+            g["partial_share_not_measured"] = g.get("partial_share_not_measured", 0) + 1
+        else:
+            g["partial_left_out_looks"] = g.get("partial_left_out_looks", 0) + part["left_out_looks"]
+            g["partial_looks"] = g.get("partial_looks", 0) + part["looks"]
+        if gap is not None:
+            g["partial_measured"] = g.get("partial_measured", 0) + 1
+            g["partial_mean"] = g.get("partial_mean", 0.0) + (gap - g.get("partial_mean", 0.0)) / g["partial_measured"]
+
+    def _count_gap(self, gap, part: dict = None) -> None:
         """Intention (BUILD_LOG 2940; muse-3749 "part met is not whole", "never met is not zero"): one set counted in
         the gap record. A measured gap moves the mean of the measured sets; a set that could not be measured is
-        counted apart and moves nothing, so the mean is never pulled toward 0 by sets that were never compared."""
+        counted apart and moves nothing, so the mean is never pulled toward 0 by sets that were never compared.
+        A part-met set is also filed under `partial` (BUILD_LOG 2944)."""
+        if part:
+            self._count_part(gap, part)
         self.gaps["sets"] = self.gaps.get("sets", 0) + 1
         if gap is None:
             self.gaps["not_measured"] = self.gaps.get("not_measured", 0) + 1
@@ -421,4 +482,7 @@ class RelationBook:
                 book.gaps["measured"] = 0
             book.gaps.setdefault("not_measured", 0)
             book.gaps.setdefault("measured_unknown", 0)
+            # Intention (BUILD_LOG 2948; muse-3769): a book kept without the counting start had no drops counted
+            # before now, so its dropped counts read "from this set on; before it, not counted" - never a plain 0.
+            book.gaps.setdefault("dropped_nan_counted_from_set", int(book.gaps.get("sets", 0)))
         return book

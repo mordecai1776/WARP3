@@ -6,7 +6,8 @@
 #              eye/prime_space.py (linked_groups, for clusters),
 #              eye/fed.py (feeds, fed - which concepts may be asked, BUILD_LOG 2924),
 #              eye/tree_explore.py (count), eye/concept_cycle.py (usual) - BUILD_LOG 2925,
-#              eye/eye.py (under - a concept's chain, BUILD_LOG 2927).
+#              eye/eye.py (under - a concept's chain, BUILD_LOG 2927; rename - a named concept keeps its tree,
+#              BUILD_LOG 2952).
 #  Uses      : (stdlib) nothing beyond builtins.
 #  Description:
 #    What depends on what, read from the activation loop. When a pair fires
@@ -98,6 +99,39 @@ class Dependencies:
         self._index()
         total, many = self._into.get(str(name), (0.0, 0))
         return total / many if many else 0.0
+
+    def share(self, name: str, here) -> float | None:
+        """Intention (BUILD_LOG 2950): how much of what this pair USUALLY rests on is among `here`, by weight - 0 when
+        none of it is, 1 when all of it is; None when nothing feeds it (eye/tree_wake.py). What it usually rests on
+        is the same rule as `under`: the feeders it fired on top of at least as much as on its usual feeder (its own
+        average - no number is set). What was only sometimes on its pieces (below its average) is not counted, so
+        a piece does not have to carry the same odd things its lessons did."""
+        self._index()
+        below = self._below.get(str(name))
+        if not below:
+            return None
+        total, many = self._into.get(str(name), (0.0, 0))
+        usual = {other: weight for other, weight in below.items() if weight * many >= total}
+        whole = sum(usual.values())
+        if whole <= 0.0:
+            return None
+        return sum(weight for other, weight in usual.items() if other in here) / whole
+
+    def rename(self, old: str, new: str) -> None:
+        """Intention (BUILD_LOG 2952): A PAIR'S TREE FOLLOWS ITS NAME. Every dependency it is in - what it fired on
+        top of and what fired on top of it - is carried to the new name, added to whatever the new name already
+        had. The weights are made as a new dict, so the index is made again from them (`_index`). Before this a
+        concept the Eye found and a person then named kept its relations and its place in the hierarchy but lost
+        every link of its tree, and with the trees doing the waking (2950) it was a concept nothing fed."""
+        old, new = str(old), str(new)
+        if old == new:
+            return
+        carried: dict = {}
+        for (under, fired), weight in self.weights.items():
+            key = (new if under == old else under, new if fired == old else fired)
+            if key[0] != key[1]:
+                carried[key] = carried.get(key, 0.0) + float(weight)
+        self.weights = carried
 
     def fed(self, name: str) -> bool:
         """Intention: whether this pair has ever fired on top of another."""

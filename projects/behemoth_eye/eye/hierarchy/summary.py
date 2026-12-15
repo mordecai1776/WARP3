@@ -237,6 +237,9 @@ def side(book, hierarchy, before: dict = None, streamed: bool = False, work: boo
             "relations": relations,
             **mixes(book, before, work=work),
             "sets": book.sets, "gap": book.gaps.get("mean", 0.0),
+            # Intention (BUILD_LOG 2948; muse-3769 "name the first receipt"): the whole gap record on the file's
+            # face - measured, not measured, partial, dropped-not-a-number and the set its counting began at.
+            "gaps": dict(getattr(book, "gaps", None) or {}),
             "builds": hierarchy.rebuild.builds, "moved": hierarchy.rebuild.moved,
             "pairs_made": sum(1 for n in hierarchy.tree.walk() if n.pair) if hierarchy.tree is not None else 0}
 

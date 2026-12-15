@@ -221,6 +221,8 @@ def kept(eye, apart: bool = False) -> dict:
         # Intention (BUILD_LOG 2927): each concept's lessons with its chain held and free, so the measure stays even
         # from one lesson's process to the next (eye/chain_turns.py).
         "chain_turns": eye.chain_turns.kept(),
+        # Intention (BUILD_LOG 2950): what each concept has fired with - how much of its own tree (eye/tree_wake.py).
+        "tree_wake": eye.concept_cycle.wake.kept(),
         # Intention (BUILD_LOG 2929): the running counts of what the trees did (eye/tree_tally.py).
         "tree_tally": eye.tree_tally.kept(),
         "action_dependencies": [[a, b, w] for (a, b), w in eye.action_dependencies.weights.items()],
@@ -428,8 +430,6 @@ def restored(saved: dict, device: str = "", folder=None):
     eye.settings.update(saved["settings"])
     from .loops import OrderBook
     orders = dict(saved.get("loop_order") or {})
-    eye.concept_cycle.order = OrderBook(orders.get("concepts"))
-    eye.action_cycle.order = OrderBook(orders.get("actions"))
     # Intention: a setting added since the Eye was saved starts where a new
     # Eye's does.
     from .eye import SETTINGS
@@ -486,6 +486,15 @@ def restored(saved: dict, device: str = "", folder=None):
     eye.synthetic_birth.restore(saved.get("synthetic_birth", {}))  # Intention (BUILD_LOG 2801): none in older saves.
     eye.use_looks.restore(saved.get("use_looks", {}))  # Intention (BUILD_LOG 2813): none in older saves.
     eye.rewired()
+    # Intention (BUILD_LOG 2951; Andrew 2026-10-28: "make sure that they're running in the proper order"): THE ORDER EACH
+    # LOOP LEARNED IS PUT BACK AFTER THE LOOPS ARE MADE AGAIN. It was put back before `rewired`, which makes both
+    # loops new - each with an empty order book - so which pair goes first was forgotten at every load.
+    eye.concept_cycle.order = OrderBook(orders.get("concepts"))
+    eye.action_cycle.order = OrderBook(orders.get("actions"))
+    # Intention (BUILD_LOG 2950): what each concept has fired with is put back AFTER the loops are made again
+    # (rewired makes a new cascade, and the record lives in it). An Eye kept before its concepts woke by their trees
+    # starts with no record.
+    eye.concept_cycle.wake.restore(saved.get("tree_wake"))
     return eye
 
 

@@ -123,6 +123,14 @@ class OrderBook:
         got[0] += 1
         got[1] += float(cycles)
 
+    def rename(self, old: str, new: str) -> None:
+        """Intention (BUILD_LOG 2952): a pair's tally follows its name, added to what the new name already had."""
+        got = self.tally.pop(str(old), None)
+        if got is not None:
+            had = self.tally.setdefault(str(new), [0, 0.0])
+            had[0] += got[0]
+            had[1] += got[1]
+
     def kept(self) -> dict:
         """Intention: plain data to keep."""
         return {"tally": {k: list(v) for k, v in self.tally.items()}}

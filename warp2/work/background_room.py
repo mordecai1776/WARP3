@@ -21,6 +21,8 @@
 #    read (BUILD_LOG 1480).
 #    The model servers the WARP asks (Ollama's) are the WARP's own, not a
 #    program beside it (BUILD_LOG 1481).
+#    A program that runs a script or a module is that script, not the
+#    interpreter - each keeps its own most (BUILD_LOG 2943).
 #  User intention (Andrew, 2026-11-08 15:39): "we can't have the program
 #    taking up the entire RAM of the device ... it needs to be an adaptive
 #    system to where it can run full tilt, but it needs to ... at least leave
@@ -109,8 +111,31 @@ class OutsideLook:
         for rss, name, proc in sized:
             if not self._ours(proc):
                 self.seen = self.who(proc)
-                return rss, name
+                return rss, self.program(proc, name)
         return 0, ""
+
+    @staticmethod
+    def program(proc, name: str) -> str:
+        """Which program a process is: its name, and for one that runs another thing what it runs.
+
+        Intention (BUILD_LOG 2943; Andrew 2026-11-11 21:03: "it should not hold water for things not running ... it
+        should adapt to the current state"): a program given a script or a module to run - `python diag.py`,
+        `python -m some.server` - is that script, not the interpreter: the most one script ever held says nothing of
+        another. The room was kept by the name alone, so every python on the machine was kept the room of the
+        biggest python ever seen. Read live 2026-12-14: 4,288 MB kept for a new script holding about 500 MB because
+        a different script had held 5,065 MB two hours before - and from 2026-12-13 04:40Z to 2026-12-14 21:22Z, 37
+        refusals of the warp's steps named some python.exe. So: the name, then the first word after it on the
+        command line that is not an option, without its folder. A program started with no such word (a game, a
+        browser's own parts) is its name alone, as before; so is one whose command line will not show.
+        """
+        try:
+            words = [str(word) for word in (proc.cmdline() or [])][1:]
+        except Exception:  # fault: ok - a command line that will not show leaves the program its name alone
+            words = []
+        for word in words:
+            if word and not word.startswith("-"):
+                return f"{name} {Path(word.replace(chr(92), '/')).name}"
+        return name
 
     @staticmethod
     def who(proc) -> dict:
