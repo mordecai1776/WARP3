@@ -6,7 +6,11 @@ build log entries first (it may be done without saying so), work it by Andrew's 
 (design/ANDREW_DESIGN.md), and in your own BUILD_LOG entry write `Closes <entry>` or
 `Closes <entry>.<item>`. Then run this again so the page drops it.
 
-307 entries with something open.
+308 entries with something open.
+
+## 2958. 2026-12-14 - ANDREW: "THE TAGS AND WEB TAGS ARE THE TOKENS" - WRITTEN IN HIS DESIGN; WHAT STANDS AGAINST IT, READ (Claude, 2026-12-15 05:05Z)
+
+NOT done (the build): a. measure, on real clips of a few labels in a scratch Eye, the same lessons as web tags and as change forms by the present code - held-apart right, and how many of a clip's tokens are shared with other clips of its label and of other labels; b. by that measure, the lessons give each clip with its tags and web tags as its tokens (the web-tag door, or the tags put on the change form's own places - "a tag given with the data is the data's own token on its own place", eye/tags.py); c. the 3-D lessons and the trials the same way; d. the picture lessons' header put right.
 
 ## 2956. 2026-12-14 - ON A PIECE WITH TOKENS A PASS IS MEASURED FROM WHERE THE PASS BEFORE ENDED: A LOOK IS 5 CYCLES, NOT 91 (Claude, 2026-12-15 04:54Z)
 

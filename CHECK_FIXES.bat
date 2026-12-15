@@ -1136,6 +1136,7 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   projects/behemoth_eye/eye/tests/test_the_learned_order_is_kept_across_a_load.py ^
   projects/behemoth_eye/eye/tests/test_a_named_concept_keeps_its_tree.py ^
   projects/behemoth_eye/eye/tests/test_a_pass_is_measured_from_the_end_of_the_pass_before.py ^
+  design/tests/test_andrews_words_2026_12_14_the_tags_are_the_tokens.py ^
   design/tests/test_no_new_faults.py
 
 
