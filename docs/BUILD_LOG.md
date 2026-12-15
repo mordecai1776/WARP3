@@ -65511,3 +65511,9 @@ Tests: NEW warp2/app/tests/test_a_graph_is_made_when_it_is_seen.py (2: nothing i
 Reload: the WINDOW has to be closed and opened again.
 Before: archive/2026-12-15_improving_tab_light/.
 NOT done: not looked at on the screen by me. The access violation in the whole warp2/app/tests folder (2977) is not understood. The Eye is still in none of the graded graphs - nothing grades its answers into that file.
+
+## 2980. 2026-12-15 - RECORD: THE WEIGHED ANSWER IS NOT BETTER ON SOUND, SO IT IS NOT PUT IN (Claude, 2026-12-15 19:20Z)
+Tried, NOT installed: _claude_scratch/told_1215/new/told_share.py (Told(dependencies, names): a feeder's weight is log(how many labels there are / how many of them that feeder reaches), and share(name, here) spreads it) and Fired.told, which weighs each firing by how much the thing that fired it tells the labels apart, instead of counting pair strength plainly.
+Measured: token pieces (72 looks) - plain 72 of 72, told 72 of 72, no change. Real ESC-50 sound lessons in a scratch Eye (3 taught labels + 1 held clip each, 4 held looks, 60 min) - plain 1 of 4, told 1 of 4. On every held clip the weighed answer moved every label DOWN and kept the same order, because nearly every web tag reaches nearly every label: the web tags a label's tree holds (388 / 177 / 316 / 54) share 0.322 inside a label against 0.280 across labels, so there is almost nothing to weigh by.
+So the weighing cannot help until the tags tell the labels apart. What that says about the real problem: the Eye's sound answer is wrong because its web tags are nearly label-blind, not because the counting is plain.
+NOT done: the same measure on pictures was not run (sound was the harder case and it said enough). The files stay in scratch.
