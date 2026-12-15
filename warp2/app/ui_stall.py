@@ -141,7 +141,7 @@ def keep_watch(app, state, window=None) -> bool:
     watcher that had already raised and was watching nothing. The beat is the screen's own refresh - the pace the
     window is asked to keep. True when a watch before this one was replaced.
 
-    Intention (BUILD_LOG 2986): A WATCH ENDS WITH ITS WINDOW. Given the window it watches, the watch is ended when
+    Intention (BUILD_LOG 2987): A WATCH ENDS WITH ITS WINDOW. Given the window it watches, the watch is ended when
     that window is gone - before, it only ended when a NEWER window replaced it, so a window that closed with none
     after it left a watcher taking the stack of every other thread of the process, at the screen's pace, for as
     long as the process lived. Measured in the app test folder, where four tests make a window: the last one's
@@ -149,7 +149,7 @@ def keep_watch(app, state, window=None) -> bool:
     before = getattr(app, "_warp_ui_stall", None)
     if before is not None:
         try:
-            # Intention (BUILD_LOG 2986): ONE way to end a watch - the watch itself knows how (`end`).
+            # Intention (BUILD_LOG 2987): ONE way to end a watch - the watch itself knows how (`end`).
             before["end"]()
         except Exception as trouble:  # noqa: BLE001 - an old watch that cannot be ended is said; the new one still starts
             from warp2.record.swallowed import noted
@@ -189,7 +189,7 @@ def keep_watch(app, state, window=None) -> bool:
         """Intention: this watch is over - the beat stops, the watcher leaves, and the application holds it no
         longer. Called when the window it watches is gone, and when a newer watch takes its place. The timer is
         stopped and left to its parent to free: giving it up here (deleteLater) put a Qt object with no owner in
-        the way of the next garbage collection, and the app test folder died in one (BUILD_LOG 2986)."""
+        the way of the next garbage collection, and the app test folder died in one (BUILD_LOG 2987)."""
         timer.stop()
         leave.set()
         if getattr(app, "_warp_ui_stall", None) is not None and app._warp_ui_stall.get("leave") is leave:

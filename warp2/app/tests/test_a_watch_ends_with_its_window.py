@@ -10,7 +10,7 @@
 #    of other threads. A newer watch ends the one before it the same one way.
 #    NOTHING QT IS MADE HERE AND NO THREAD IS STARTED: the timer, the thread and the window are stand-ins. A test
 #    that made real ones left a watcher and a given-up timer behind, and the app test folder died 46 tests later
-#    in a garbage collection (BUILD_LOG 2986). What is being tested is the wiring, which the stand-ins show whole.
+#    in a garbage collection (BUILD_LOG 2987). What is being tested is the wiring, which the stand-ins show whole.
 #  User intention (Andrew): the window never freezes the thing it watches; nothing left running that nobody asked
 #    for.
 # ============================================================================
