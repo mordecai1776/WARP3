@@ -65553,3 +65553,24 @@ Tests: projects/behemoth_eye/eye/made_of/tests/test_a_written_array_goes_through
 Reload: the runner reloads itself at the end of its pass; a child loads it when it next starts.
 Before: archive/2026-12-15_a_plain_value_is_its_own_value_tag/.
 NOT done: the clips-a-tag number (1.8 to 2.1 of 16) is the real trouble and nothing here changes it - what would is web tags that come back in more clips, which is 2981's thread (the book holds short pieces because of how `learn` lifts pairs). The whole warp2/work/side/tests folder was not finished - one of its tests was still running after 25 minutes (not understood, and not touched by this change; the four lesson tests of that folder that go through the door were run on their own and passed).
+
+## 2984. 2026-12-15 - RECORD: EVERY CUT MEASURED, AND MAKING THE TAGS COME BACK MORE MAKES THE LABEL WORSE - THAT DIRECTION IS CLOSED (Claude, 2026-12-15 21:35Z)
+Why: 2983 measured that a web tag comes back in only 1.8 to 2.1 clips of 16, and the plain reading of that is "make the tags come back more". This measures that reading three ways, and it is wrong.
+1. EVERY CUT, forced in turn, the same 16 real clips written against a fresh book each time (_claude_scratch/cuts_1215/cuts.py; share of a clip's tags in another clip, counting the value tags of 2983, so these numbers are not the 0.311 of the three-form runs):
+     cut  form/raw   tags  clips a tag  same label  other label  tells apart
+      1    0.9642   41,405    5.95        0.626       0.587        1.07
+      5    0.8751   34,588    5.31        0.668       0.586        1.14
+      9    0.7519   15,278    4.69        0.740       0.570        1.30
+     10    0.7577   10,751    4.62        0.766       0.571        1.34
+     12    0.8087    4,284    5.37        0.814       0.600        1.36
+     13    0.8544    3,021    6.01        0.846       0.642        1.32
+     15    0.9709    2,608    7.12        0.839       0.692        1.21
+   EVERY cut is smaller than the raw data, so the size gate does not choose between them. The smallest form is at cut 9 (0.752); the live rule lands clips on cuts 0, 10 and 13.
+2. A CLIP'S FORM IS PART OF ITS TAGS' NAMES, so two clips written at different cuts share NOTHING. Over all 197 clips the live rule makes three forms (<i2:0, <i2:10, <i2:13) - the 0-cut one is a clip so flat it has one bit, and it takes its own cut because none the book had was smaller than its raw data.
+3. SO: ONE CUT FOR EVERY CLIP, on the no-Eye proxy over all 197 clips and 50 labels (chance 1), values counted as their own tags:
+     the live rule, three forms:  4 / 6 / 5 right (plain / by how few labels have it / as a share of the label's own), 16,145 tags in one label only, 111,980 tags
+     one cut at 10:               1 / 3 / 5, 3,250 in one label only, 54,079 tags
+     one cut at 12:               1 / 3 / 7, 2,405 in one label only, 23,827 tags
+   Sharing rose a long way and the label got WORSE by two of the three readings. The count of tags that are in one label only fell by four fifths. (The 7 at cut 12 is one clip better than the 6 the live rule gets with the same weighing - on 50 tries that is not a difference.)
+What this says, and it is the point: FOR THESE SOUNDS THE TAGS THAT SAY A LABEL ARE THE RARE, SPECIFIC ONES, AND ANYTHING THAT MAKES PIECES MATCH MORE BROADLY DESTROYS THE SIGNAL. Three ways of making them come back more have now been measured - a web tag with one place altered (2981), one cut for every clip (here, at 10 and at 12), and 2960's shared-form rule which did raise sharing - and the label does not follow sharing. So the Eye's sound trouble is NOT that the tags are too specific to come back. They are specific and they are right; a held clip simply shares its label's rare tags with only some of the clips that taught it.
+NOT done, and this is where the thread goes next: nothing here is installed, nothing in the tree changed. The next question is not the tag book at all - it is whether the Eye USES the specific tags it has. A label's rare tags are exactly what trees of concepts should be funneling, and the measure to make is inside the Eye, not in the forms. The one thing in the forms still worth its own look is the 0-cut form: a clip of one bit drags its own form into the book and shares nothing with any other clip.
