@@ -23,9 +23,14 @@ def test_reads_are_counted_since_the_last_save():
     """Intention: the first save counts from zero; the next counts only what was read after the first."""
     reads = ReadsSinceSave()
     room = {"read_back": 40, "read_from_book": 30}
-    assert reads.take(room, 12) == {"pairs_written": 12, "read_back": 40, "read_from_book": 30}
+    # BUILD_LOG 2968: the line also carries the room cycle (zero here - nothing let go or read again).
+    assert reads.take(room, 12) == {"pairs_written": 12, "read_back": 40, "read_from_book": 30, "read_again": 0,
+                                    "distinct_read_back": 0, "resident_when_full": 0,
+                                   "read_again_by_kind": {}, "distinct_by_kind": {}}
     room.update(read_back=45, read_from_book=31)
-    assert reads.take(room, 2) == {"pairs_written": 2, "read_back": 5, "read_from_book": 1}
+    assert reads.take(room, 2) == {"pairs_written": 2, "read_back": 5, "read_from_book": 1, "read_again": 0,
+                                   "distinct_read_back": 0, "resident_when_full": 0,
+                                   "read_again_by_kind": {}, "distinct_by_kind": {}}
 
 
 def test_a_count_that_went_down_starts_again_from_zero():

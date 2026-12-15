@@ -1140,6 +1140,13 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   projects/behemoth_eye/eye/made_of/tests/test_a_new_form_only_when_no_form_the_book_has_makes_the_array_smaller.py ^
   projects/behemoth_eye/eye/tests/test_a_chain_is_walked_however_deep_it_is.py ^
   projects/behemoth_eye/eye/tests/test_the_named_parts_tree_is_walked_however_deep_it_is.py ^
+  projects/behemoth_eye/eye/tests/test_prerequisites_loads_on_its_own_by_its_path.py ^
+  warp2/webs/tests/test_the_held_count_says_if_it_crossed_a_restart.py ^
+  warp2/webs/tests/test_the_held_line_is_on_the_note_with_its_restart_points.py ^
+  projects/behemoth_eye/eye/tests/test_a_drawing_keeps_its_draw_lesson.py ^
+  projects/behemoth_eye/eye/tests/test_the_room_cycle_is_measured.py ^
+  projects/behemoth_eye/eye/tests/test_a_pair_is_sized_without_a_copy.py ^
+  projects/behemoth_eye/eye/tests/test_reads_are_counted_by_kind.py ^
   design/tests/test_no_new_faults.py
 
 

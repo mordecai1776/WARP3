@@ -63,7 +63,7 @@ from .few_fired import fired_and_surely_not
 from .fed import Fed, given_with
 from .tree_read import TreeRead
 from .tree_bottom import given_label
-from .tree_wake import comes_raw, TreeWake
+from .tree_wake import TreeWake
 from .signal_carried import SignalCarried, parents_of
 from .space import identity
 
@@ -545,18 +545,6 @@ class ConceptCycle:
         # order they fired; and what was read quietly in this cascade already.
         given_names, climbed, tried = sorted(here), [], set()
         given_set = set(here)
-        # Intention (BUILD_LOG 2956; Andrew 2026-10-28: "rerunning if needed"): WHERE THE TREES ARE THE ACTIVATION, A
-        # PASS IS MEASURED FROM WHERE THE PASS BEFORE IT ENDED - the way the action loop and the picture's error
-        # loop already measure. Each pass was measured from its own first cycle to its own last; those two states
-        # are read on different looks, so they differed by the same share EVERY pass whether or not the pass said
-        # anything new. Read 2026-12-14 on a small Eye: every pass of a quiet look "changed" 0.80, 34 passes
-        # running, until the cooling cut climbed past it - 73 to 143 cycles a look; from the last pass's end a look
-        # is 2 passes, 4 to 6 cycles, the same answers.
-        # ONLY ON A PIECE THAT COMES WITH TOKENS. On a raw piece no tree is written and the activation node still
-        # decides (eye/tree_wake.py); measured, its answers lean on the repeat passes - 61 of 72 fresh raw
-        # pictures right as it is, 51 with this, 31 of 144 on more seeds - so there a pass is measured as before
-        # until a raw piece has a first layer of its own (BUILD_LOG 2954).
-        from_last_end = bool(getattr(self.activation, "asks_some", False)) and not comes_raw(self.concepts.pairs, given_set)
         while looks:
             if over(clock) and run.looks:
                 run.stop_reason = "out of time"
@@ -609,8 +597,7 @@ class ConceptCycle:
             run.looks += len(looks)
             if not active:
                 if fired and rerun.again(pass_start, state):
-                    looks, fired, expanded, cycle = first_looks(sides), set(), set(), cycle + 1
-                    pass_start = state if from_last_end else None
+                    looks, fired, expanded, pass_start, cycle = first_looks(sides), set(), set(), None, cycle + 1
                     continue
                 run.stop_reason = "activation settled"
                 self._unexplained(run, looks, adapted, sides, tags, explained, keep)
@@ -820,10 +807,8 @@ class ConceptCycle:
                         keys.add(key)
                         nxt.append(look)
             if not nxt:
-                ended = self.state(adapted, tags, run.contributions)
-                if fired and rerun.again(pass_start, ended):
-                    nxt, fired, expanded, deferred_once = first_looks(sides), set(), set(), set()
-                    pass_start = ended if from_last_end else None
+                if fired and rerun.again(pass_start, self.state(adapted, tags, run.contributions)):
+                    nxt, fired, expanded, pass_start, deferred_once = first_looks(sides), set(), set(), None, set()
                 else:
                     run.stop_reason = "population settled"
             looks, cycle = nxt, cycle + 1

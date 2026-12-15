@@ -17,6 +17,8 @@
 #    save_phases.jsonl beside the Eye (SavePhaseLog), whichever step saved -
 #    train_chat runs seldom, so its receipt alone left the 2201 marks unseen.
 #    BUILD_LOG 2737: callers can attach the save timer's UTC started_at beside the existing writer PID and at.
+#    BUILD_LOG 2968 (2026-12-15; Muse 3803): and the room cycle - reads of a pair let go before, distinct pairs
+#    read back, and pairs in memory when room was made (eye/room_cycle.py).
 #    BUILD_LOG 2422 (2026-11-29; Muse 2706): the same line carries how many
 #    pairs this save wrote and how many pairs this process read back (and of
 #    those, from the tensor book) since its last save (ReadsSinceSave), so
@@ -68,7 +70,13 @@ class ReadsSinceSave:
     """How many pairs one process read back since its last save, and how many the save wrote."""
 
     # Intention (BUILD_LOG 2422): the counters of keeping.ROOM this line carries.
-    COUNTED = ("read_back", "read_from_book")
+    COUNTED = ("read_back", "read_from_book", "read_again")
+    # Intention (BUILD_LOG 2968; Muse 3803): the room cycle's levels for this process, carried as they stand -
+    # distinct pairs read back so far and pairs in memory the last time room was made (eye/room_cycle.py).
+    LEVELS = ("distinct_read_back", "resident_when_full")
+    # Intention (BUILD_LOG 2970; Muse 3807): the same, split by why a pair was read (part, company, own) - as they
+    # stand for this process, so company and parts can be told apart in what comes and goes.
+    BY_KIND = ("read_again_by_kind", "distinct_by_kind")
 
     def __init__(self) -> None:
         """Intention: nothing was counted before the process's first save, so its first line counts from zero."""
@@ -84,6 +92,10 @@ class ReadsSinceSave:
             before = self._before.get(name, 0)
             line[name] = now - before if now >= before else now
             self._before[name] = now
+        for name in self.LEVELS:
+            line[name] = int((room or {}).get(name, 0) or 0)
+        for name in self.BY_KIND:
+            line[name] = {str(k): int(v) for k, v in dict((room or {}).get(name) or {}).items()}
         return line
 
 

@@ -21,7 +21,18 @@
 """The named links from a concept to the concepts it is made of."""
 from __future__ import annotations
 
-from .chain_turns import chain_below
+try:
+    from .chain_turns import chain_below
+except ImportError:
+    # Intention (BUILD_LOG 2963): Andrew's design test and other tools load this file on its own, by its path,
+    # with no package around it; then chain_turns.py is loaded from beside this file by its path. Same walk.
+    import importlib.util as _importlib_util
+    from pathlib import Path as _Path
+    _spec = _importlib_util.spec_from_file_location("_chain_turns_beside_prerequisites",
+                                                    _Path(__file__).with_name("chain_turns.py"))
+    _chain_turns = _importlib_util.module_from_spec(_spec)
+    _spec.loader.exec_module(_chain_turns)
+    chain_below = _chain_turns.chain_below
 
 
 class PrerequisiteBook:

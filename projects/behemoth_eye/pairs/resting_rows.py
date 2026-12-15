@@ -122,6 +122,12 @@ class RestingRows:
         """Intention: one row by its place (the last is -1)."""
         return self._awake()[at]
 
+    def in_memory(self) -> list:
+        """Intention (BUILD_LOG 2969): the rows held in memory now, as they are - never read back from their file and
+        not touched, so sizing a pair neither wakes its resting rows nor counts them (resting rows hold no memory)."""
+        with self._lock:
+            return list(self._rows) if self._where is None else []
+
     def idle_bytes(self) -> int:
         """Intention: the bytes resting would let go - nought while resting already, empty, or touched since the
         last look (and that look is now taken)."""

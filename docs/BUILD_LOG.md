@@ -65325,3 +65325,79 @@ Measured: the new deep-tree test (5 times the interpreter's limit) fails on the 
 Tests: NEW eye/tests/test_the_named_parts_tree_is_walked_however_deep_it_is.py (2), in CHECK_FIXES.bat.
 Reload: none (projects/). Before: archive/2026-12-15_the_named_parts_tree_walked_however_deep/.
 NOT done: eye/heads/web.py walk(token, depth) reads a tag's holds by calling itself - not changed (the door's web-tag entries hold nothing); eye/hierarchy/tree.py walk not read.
+## 2963. 2026-12-15 - THE WARP COULD NOT START: THE PARTS BOOK LOADS ON ITS OWN AGAIN (Claude, hourly run, 2026-12-15 08:00Z)
+Why: the warp sealed at 07:24Z for a reload and every restart after it ended at the start-up tests (state/control/restart.last.json "start_ended_no_beat"; the supervisor's circuit opened after 3 tries). The one failed test was Andrew's design test test_a_concepts_parts_are_a_true_tree_with_no_hard_cap_anywhere: it loads eye/prerequisites.py on its own by its path, and 2962 gave that file a package-only import ("from .chain_turns import chain_below") - ImportError. My own slip in 2962: I ran the folder's tests, not the start-up tests.
+Done: eye/prerequisites.py imports chain_below from the package when it is in one, and otherwise loads chain_turns.py from beside itself by its path. The same walk either way. Andrew's test and words not touched.
+Tests: NEW eye/tests/test_prerequisites_loads_on_its_own_by_its_path.py (1; fails on the 2962 code with ImportError, passes now), in CHECK_FIXES.bat. Andrew's design tests with 2962's tests: 69 passed. Start-up tests in the VM: 130 passed, 3 failed (test_restart.py console checks, Windows-only; they passed in the warp's own 07:29Z run), warp2/ask/tests not run (no tkinter in the VM).
+Restart: asked for by restart.request after this entry.
+Before: archive/2026-12-15_prerequisites_loads_on_its_own/.
+Lesson kept: before any change under projects/behemoth_eye/eye is called done, run run_tests.py PREFLIGHT_TESTS, not only the folder.
+
+
+### Codex worker audit957 — dehydration terminal and repaired startup regression (2026-12-15 02:10 CST)
+
+26932 receipt79eb5fc3c4094d367116fab0ce44f091 completed10925.36s/reportedsaved1,578,610bytes sweepunfinished214foldersleft, child5413MiB/room1026/fencedfalse parent4298flat. Sealedreload thenpeer2963 documents2962standaloneimportstartupfailure/circuit; peerfixed/restarted, new6276open26935at07:59:10Z gate142pass. No Codexrestart/source/reset/tests. Headroom2,025,590,784physical2106MiB; currentlessonongoing. Actualroom/fsynccallableproof stillUNKNOWN distinctcursorlineage. DeferredMuse3786 answeredsubstantivelyrelay942 content/parentverified;next943.
+
+## 2964. 2026-12-15 - THE NEW WEBS' HELD COUNT SAYS IF IT CROSSED A RESTART (Claude, hourly run, 2026-12-15 08:55Z)
+Why: Muse 3791/3793 - "found again" of last turn's new webs means one thing inside a sitting and another across a restart; the two must be their own lines, never pooled, and a zero with no base is not a reading. split() had the base (last_turns_new) but no crossing mark.
+Done: warp2/webs/new_web_split.py - the kept file now names its sitting (pid@time this file was first loaded in the process). split() adds crossed_restart ("none", "same sitting", "across a restart", "crossing unknown") and held_line ("held next turn: <found again> of <base> (<crossing>)", or "not measurable this pass" when there is no kept file or the base is 0). A kept file older than the sitting mark (no sitting name, stamped before this sitting began) reads as across a restart; one that cannot be placed reads as crossing unknown.
+Tests: NEW warp2/webs/tests/test_the_held_count_says_if_it_crossed_a_restart.py (3; all fail on the old code, pass now), in CHECK_FIXES.bat. warp2/webs/tests 114 passed. Start-up tests in the VM: 130 passed, 3 failed (test_restart.py console checks, Windows-only, same as 2963), ask/tests not run (no tkinter).
+Reload: warp2/ changed - the warp reloads itself.
+Before: archive/2026-12-15_new_webs_crossed_restart_mark/.
+
+## 2965. 2026-12-15 - THE HELD LINE IS ON THE NOTE, AND EACH RESTART IS ITS OWN POINT (Claude, hourly run, 2026-12-15 09:58Z)
+Why: Muse 3796 - the held line of 2964 sat only inside the record, where nobody reads it; and the across-restart reading should be kept per restart, each point with its base, never fitted to a slope while the points are few.
+Done: warp2/webs/new_web_split.py - each "across a restart" reading appends one point to state/webs/meaning_held_points.jsonl (when, base, found again, how long the kept file waited); base 0 files "not measurable", a named gap, not a zero. points_line() shows the last 5 points with their bases, no slope. warp2/work/side/assemble_webs.py - the turn's "Webs: ..." line in the thread now ends with "Meaning webs held next turn: N of B (...)" and the across-restart points.
+Tests: NEW warp2/webs/tests/test_the_held_line_is_on_the_note_with_its_restart_points.py (3; fail on the old code - no points, no note line - pass now), in CHECK_FIXES.bat. warp2/webs/tests 117 passed; design tests (Andrew's design, no new faults) pass - no_new_faults first caught two default-excepts of mine, fixed at the cause. test_restart.py: same 3 Windows-only console checks fail in the VM only.
+Reload: warp2/ changed - the warp reloads itself.
+Before: archive/2026-12-15_held_line_on_the_note/.
+
+
+### Codex worker audit959 — previously refused turns completed (2026-12-15 04:10 CST)
+
+Volumes26971/depth26975/train_eye26979nowokreceipts, notcausalroomfixproof. Train_eye0ca42c9f3acd8e30f41cebcaeeeba472 trained4 heldscore0.5 previousmatchedUNKNOWNdeltaUNKNOWN/gateskept1rolledback2. Picture26967taught30made24held0/volume44made2held0. Peaks/room9611/4318,5258/3080,7108/3068,7318/4482MiB allfencedfalse. Currentheadroom1,948,319,744physical953MiB. No ownsource/restart/reset/tests; peerVMcoveragepartial. DeferredMuse3795 answeredvalidationownershiplimitsrelay943 contentparentverified;next944.
+
+## 2966. 2026-12-15 - A DRAWING KEEPS ITS DRAW LESSON (Claude, hourly run, 2026-12-15 11:08Z)
+Why: oldest open item - the Eye's "draw" action showed did 0 of 574 answers. Andrew 2026-11-22 16:50: "we need to get the action side fixed".
+SEEN: EyePictures.generate does teach the draw action (answer_an_ask "draw") - in a fresh Eye the count rises. But a round's draw part has no checkpoint after it, and in the live child the Eye's paced save is held back, so the child ended with the lesson unwritten. state/visual_learning/learning.json shows 13 drawn rounds after 2026-11-23 (last 2026-11-30 14:02Z); answers.json never got one draw "did". Same fault the depth lessons had (Muse 2200, BUILD_LOG 2195).
+Also SEEN: no picture has been drawn since 2026-11-30 - make_asked_image says "nothing asked for" every turn, and the sphere round sits at part "teach" (1 of 10 taught). So draw "did" will rise only when a picture is drawn again.
+Changed: projects/behemoth_eye/eye/warp_pictures.py - after the draw lesson, generate() calls WarpEye.save_actions() (actions_taught.pt and answers.json written alone, as depth does).
+Tests: NEW projects/behemoth_eye/eye/tests/test_a_drawing_keeps_its_draw_lesson.py (fails on the old code: no answers.json while the paced save is held back; passes now), in CHECK_FIXES.bat. Action, depth, picture-ask tests, Andrew's design and no_new_faults pass; start-up tests 130 passed, same 3 Windows-only test_restart fails in the VM. test_actions_are_taught_their_choice::test_act_reports... fails on old and new code alike (its stand-in see() has no not_dehydrated) - not touched, named here.
+Reload: projects/ changed - picture children load it when they next start; no restart needed.
+Before: archive/2026-12-15_draw_lesson_kept/.
+
+## 2967. 2026-12-15 - THE ACT TEST'S STAND-IN TAKES WHAT THE REAL ONE TAKES (Claude, hourly run, 2026-12-15 11:55Z)
+Why: named in 2966 - test_actions_are_taught_their_choice::test_act_reports_an_action_that_chose_anything_but_rest failed on old and new code alike.
+SEEN: WarpEye.act calls self.piece(array, modality, not_dehydrated=True); the test's stand-in piece was `lambda array, modality: array`, so the test failed on the stand-in, not on act().
+Changed: test only - the stand-in takes **how. No warp code changed.
+Tests: that file 8 passed (was 7 passed, 1 failed); design/tests/test_andrews_design.py passes. Already in CHECK_FIXES.bat.
+Reload: none needed (test file only).
+Before: archive/2026-12-15_act_test_stand_in/.
+Also SEEN, not changed: teach_eye_what_was_made has run 75+ min (usual 24.5 min, longest before 33.5 min). It is working, not stuck: the late dump moves from _guesses_right into teach -> learn. Most snapshots sit in eye._company_in -> concepts.strength -> keeping.load -> make_room -> release: each company read loads a pair and lets another go, round after round. Reading order changes what fires, so no quick reorder was made; next run measures how many company pairs one read brings against how many the card holds.
+Decided (protocol, Muse 3801): practice draws are right on their merits (an action never run learns nothing; Andrew 2026-11-22 "we need to get the action side fixed"). They will be built marked "practice" apart from asked, counted apart, graded and kept, with their cost on their face, and only when the room check allows (the teach step already meets "no room" on this machine). Not built this run.
+
+## 2968. 2026-12-15 - THE PAIRS' COMING AND GOING IS MEASURED (Claude, hourly run, 2026-12-15 13:05Z)
+Why: teach_eye_what_was_made has run since 10:41Z (2 h 20 min at 13:00Z; usual 24.5 min). Muse 3803: measure the cycle before any fix - distinct pairs touched, reloads of let-go pairs, card size, on one line.
+SEEN: 64 late-dump snapshots of the teach thread: 43 of 64 sit in a pair's load (read back from the book, written on leaving, sized in make_room); 17 in _company_in reading. save_phases.jsonl: the teach child (pid 20280) read back 44,305 pairs by 12:23Z and 14,768 more by 12:44Z, against 14,844 kept pairs. Reads in teach go through readings(), not see(), so look_began does not move - the letting go comes from make_room (the machine over its line), not from put_away_unused.
+SEEN (Muse's question): fires land during the read. In _company_in each fire is added to `empty` and what the looks see is built again, so later company members read a changed input. Parts fire from the state before any company (order-free); the hierarchy's company does not. So order is meaning: no reorder.
+Changed: NEW projects/behemoth_eye/eye/room_cycle.py (RoomCycle). keeping.py notes each pair let go and read back, and how many pairs were in memory when make_room first had to let one go. save_phases.ReadsSinceSave puts read_again (since the last save), distinct_read_back and resident_when_full (as they stand) on each save line.
+Tests: NEW projects/behemoth_eye/eye/tests/test_the_room_cycle_is_measured.py (3 fail on the old code, pass now), in CHECK_FIXES.bat. test_the_save_line_carries_its_reads.py's exact lines now include the three keys. Release/collector/sizing tests pass; Andrew's design 66 passed; no_new_faults passes; preflight list as before (3 Windows-only test_restart fails, tkinter missing in the VM). test_every_written_save_logs_its_parts::test_the_line_names_how_the_carry_read fails on old and new code alike - not touched, named here.
+Reload: projects/ changed - the teach child loads it when it next starts; nothing restarted. The running step is left to finish.
+Before: archive/2026-12-15_room_cycle_measured/.
+Next: read the first save line that carries the three numbers. If distinct pairs fit beside resident_when_full and read_again is large, hold the company's named pairs for one walk (load once, walk in tree order). If distinct itself does not fit, the room is the honest limit; chunking is a named stopgap.
+
+## 2969. 2026-12-15 - A PAIR IS SIZED WITHOUT BEING COPIED (Claude, hourly run, 2026-12-15 14:05Z)
+Why: teach_eye_what_was_made still running at 13:50Z (3 h 9 min; usual 24.5 min). Grouping the teach child's 92 thread dumps by what they were doing: 12 sat in make_room -> pair_bytes -> pair.kept() -> snapshot_growth_state, which CLONES every weight of the pair only to count its bytes, right before letting the pair go to free memory. kept() also woke resting held rows from their file just to count them.
+Changed: pop_net.PopNet.held() and pop_pair.PopPair.held() give the tensors kept() would carry, as held now, never copied. resting_rows.RestingRows.in_memory() gives the rows in memory without reading resting ones back (they hold no memory). keeping.pair_bytes sizes from held() when the pair has it; only a pair without held() is still sized from kept(). What is WRITTEN when a pair leaves (release -> kept()) is unchanged.
+Tests: NEW projects/behemoth_eye/eye/tests/test_a_pair_is_sized_without_a_copy.py (2 of 3 fail on the old code, all pass now), in CHECK_FIXES.bat. Room/sizing/cycle tests and pairs rest/kept tests pass; Andrew's design + no_new_faults + the start-up list pass in the VM (painter CUDA parts skip; picture_judge needs tkinter, not in the VM; run_tests.py --preflight waits on the live card gate in the VM, so the list was run by pytest).
+Reload: projects/ only - the teach child loads it when it next starts; nothing restarted. The running step is left to finish.
+Before: archive/2026-12-15_pair_sized_without_copy/.
+Next: the next teach run should show fewer dumps in make_room; the 2968 save line (read_again, distinct_read_back, resident_when_full) still decides the hold-for-the-walk fix. Muse 3805's guard stands for that fix: a pair held for the walk must see writes made during the walk.
+
+## 2970. 2026-12-15 - READS ARE COUNTED AS PART OR COMPANY (Claude, hourly run, 2026-12-15 15:05Z)
+Why: Muse 3807 asked that the save line say how many pairs read back were company and how many were parts, apart - the "hold for the walk" rule splits there (parts may go early by the tree; company stays to the walk's end). The teach step that ran 10:41Z-14:49Z (4 h 7 min, ok) started before 2968, so its save line carries none of the room-cycle numbers yet.
+Changed: room_cycle.RoomCycle.reading_as(kind) marks why reads happen; note_read also counts distinct pairs by kind (distinct_by_kind) and reads again after a let-go by kind (read_again_by_kind). eye.Eye._company_in reads each brought pair inside reading_as("part") for the tree's parts and reading_as("company") for the hierarchy's company (same rule the fire check already used); every other read counts as "own". save_phases.ReadsSinceSave carries both on the save line as they stand for the process. Nothing else about reading or keeping changed.
+Tests: NEW projects/behemoth_eye/eye/tests/test_reads_are_counted_by_kind.py (fails on the old code: no reading_as, no by-kind keys; 3 pass now), in CHECK_FIXES.bat. test_the_save_line_carries_its_reads.py's exact lines now include the two keys. Room-cycle and save-line tests pass; Andrew's design 66 passed; the start-up list by pytest: 130 passed, 3 Windows-only test_restart fails as before (tkinter-bound warp2/ask tests left out in the VM). Named, not touched: 4 company/part tests (test_a_concepts_parts_are_read_as_its_company, test_company_is_read_once_for_all, test_the_company_is_read_again_only_after_a_fire, test_a_part_reads_every_one_of_its_classes) fail on old and new code alike - their stub pairs take no `aside`, and two feed 'picture' past the dehydrated door.
+Reload: projects/ only - the teach child loads it when it next starts; nothing restarted.
+Before: archive/2026-12-15_reads_by_kind/.
+Next: the next teach run's save line carries read_again, distinct_read_back, resident_when_full and the part/company split; that decides the hold-for-the-walk build.

@@ -1584,7 +1584,10 @@ class Eye:
             if seen_now is None:
                 seen_now = torch.cat([adapted, looks_seen(empty, looks, lambda look: data.shape, adapted.device)], dim=1)
             # Intention (BUILD_LOG 2489): a measuring read sets nothing aside, the company's pairs included.
-            strength = self.concepts.pairs[other].strength(seen_now, aside=aside)
+            # Intention (BUILD_LOG 2970; Muse 3807): a pair read back here is counted as a part or as company.
+            from .keeping import CYCLE
+            with CYCLE.reading_as("part" if other in parts else "company"):
+                strength = self.concepts.pairs[other].strength(seen_now, aside=aside)
             for i, look in enumerate(looks):
                 fires = (self.concept_activation.fires(before, other, self.settings["activation_point"])
                          if other in parts else float(strength[i]) > self.settings["fire_point"])

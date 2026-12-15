@@ -3,7 +3,8 @@
 # ============================================================================
 #  Pathway   : WARP3/warp2/work/side/assemble_webs.py
 #  Used by   : warp2/work/side/turns.py.
-#  Uses      : warp2/webs/builder.py (turn), warp2/work/side/step.py.
+#  Uses      : warp2/webs/builder.py (turn), warp2/webs/new_web_split.py (note_line),
+#              warp2/work/side/step.py.
 #  Description:
 #    The general training phase's turn at the connection KG: the webs above
 #    the base assembled again from use, meaning and task trees, code first,
@@ -22,6 +23,12 @@ def progress_line(tags) -> str:
     more = "more next turn" if tags.get("more_to_do") else "all written"
     return (f" Web tags this turn: {tags['webs_done']} of {tags['webs']} webs done, "
             f"{tags['joined']} joined, {tags['left']} left, {tags.get('waiting', 0)} still waiting; {more}.")
+
+
+def held_note(said: dict, state_dir) -> str:
+    """Intention (BUILD_LOG 2965, Muse 3796): the meaning webs' held line and across-restart points on the note."""
+    from warp2.webs.new_web_split import note_line
+    return note_line((said.get("meaning") or {}).get("new_webs"), state_dir)
 
 
 class AssembleWebsStep(Step):
@@ -45,7 +52,8 @@ class AssembleWebsStep(Step):
                              f"{said['tasks']['trees']} task trees, "
                              f"{(said.get('practice') or {}).get('webs', 0)} practice webs; "
                              f"{said['seeded']['ideas']} ideas seeded, "
-                             f"{said['patterns']['offered']} patterns offered{tested}." + progress_line(said.get("web_tags")))
+                             f"{said['patterns']['offered']} patterns offered{tested}." + progress_line(said.get("web_tags"))
+                             + held_note(said, self.shared.state))
         elif said.get("why") != getattr(self, "_last_why", None):
             # Intention: why it waits, said once — not every turn.
             self.shared.tell(f"Webs: {said.get('why')}.")

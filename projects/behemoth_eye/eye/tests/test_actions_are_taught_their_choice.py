@@ -79,7 +79,9 @@ def test_a_photo_given_a_depth_map_teaches_the_depth_action():
 
 def test_act_reports_an_action_that_chose_anything_but_rest():
     warp = _warp({"draw": "pixels", "depth": REST})
-    warp.piece = lambda array, modality: array
+    # Intention (BUILD_LOG 2967): the stand-in takes what the real WarpEye.piece takes (`not_dehydrated`), so
+    # the test checks act() and not the stand-in's old shape.
+    warp.piece = lambda array, modality, **how: array
     assert warp.act("words", ["draw", "depth"]) == {"draw": 0.7}
 
 

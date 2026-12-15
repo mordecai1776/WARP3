@@ -844,6 +844,16 @@ class PopNet:
                 "birth": dict(self.birth), "whole_set": bool(self.whole_set),
                 "growth_held": bool(self.growth_held)}
 
+    def held(self) -> dict:
+        """Intention (BUILD_LOG 2969): the tensors kept() would carry, as they are held now and never copied - the
+        live weights, the optimizer's state, the held rows in memory and the controller's memory - so the room can
+        size a pair it is about to let go without cloning every weight first (the teach child of 2026-12-15 spent
+        12 of 92 thread dumps cloning pairs only to measure them)."""
+        return {"weights": self.model.state_dict(), "optimizer": self.optimizer.state_dict(),
+                "held_x": self.held_x.in_memory(), "held_t": self.held_t.in_memory(),
+                "controller": {name: getattr(self.controller, name) for name in CONTROLLER_MEMORY
+                               if hasattr(self.controller, name)}}
+
     @classmethod
     def restore(cls, kept: dict, device: str = "") -> "PopNet":
         """Intention: the saved size, front, weights and held-back examples, all back."""

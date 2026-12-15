@@ -30,6 +30,17 @@
 #    kind's count is a range on the face (unmarked low, all new high); a kind
 #    with more marked than unmarked is not trusted as a number (BUILD_LOG
 #    2957, Muse 3784).
+#    The "found again" count says whether it crossed a restart: the kept file
+#    names the sitting (this process) that wrote it, so a count against a
+#    file from an earlier sitting is its own line ("across a restart"), never
+#    pooled with in-sitting counts; a kept file that does not say, and is not
+#    older than this sitting, is "crossing unknown"; base 0 or no kept file is
+#    "not measurable this pass" (BUILD_LOG 2964, Muse 3791/3793).
+#    Each across-restart reading is one point, appended to
+#    state/webs/meaning_held_points.jsonl with its base, its found-again and
+#    how long the kept file waited; one with base 0 files "not measurable"
+#    (a named gap, not a zero). Points are shown, no slope is fitted
+#    (BUILD_LOG 2965, Muse 3796).
 #  User intention (Andrew, 2026-12-13): "The concepts should fire in layers
 #    and they should feed into each other ... they should form trees that
 #    funnel into bigger concepts." Whether the webs grow by new meaning or by
@@ -37,11 +48,19 @@
 # ============================================================================
 from __future__ import annotations
 
+import calendar
+import os
+import re
 import time
 from pathlib import Path
 
 FILE = "meaning_new_webs.json"
+POINTS = "meaning_held_points.jsonl"
 KINDS = ("narrower", "wider", "joins", "some_new_tags", "all_new_tags")
+# Intention (BUILD_LOG 2964): when this sitting first loaded this file. Every keep() of this sitting comes after it,
+# so a kept file stamped before it was written by an earlier sitting. The sitting's name is pid and that time.
+OPENED = time.time()
+SITTING = f"{os.getpid()}@{time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime(OPENED))}"
 
 
 def forms_of(intents) -> dict:
@@ -77,6 +96,86 @@ def kind_ranges(lines: list) -> dict:
 def tags_of(name: str) -> frozenset:
     """Intention: a web's tags as its name gives them (meaning_webs._name joins them with ", ")."""
     return frozenset(t for t in str(name).split(", ") if t)
+
+
+def crossing(kept, sitting: str = SITTING, opened: float = OPENED) -> str:
+    """Intention: where last turn's kept file came from: "none" (no kept file), "same sitting", "across a restart"
+    (written by an earlier sitting), or "crossing unknown" (an older file that does not name its sitting and whose
+    time does not show it came before this sitting)."""
+    if kept is None:
+        return "none"
+    if kept.get("sitting"):
+        return "same sitting" if kept["sitting"] == sitting else "across a restart"
+    try:
+        at = calendar.timegm(time.strptime(str(kept["at"]), "%Y-%m-%dT%H:%M:%SZ"))
+    except (KeyError, ValueError, OverflowError):
+        return "crossing unknown"
+    return "across a restart" if at < int(opened) else "crossing unknown"
+
+
+def held_line(crossed: str, base: int, found_again: int) -> str:
+    """Intention: the held count on one line for the note: "held next turn: <found again> of <base>" with its
+    crossing; base 0 or no kept file is not a reading (Muse 3791: a zero needs its base)."""
+    if crossed == "none" or base == 0:
+        return "held next turn: not measurable this pass"
+    where = {"same sitting": "in this sitting", "across a restart": "across a restart"}.get(crossed, crossed)
+    return f"held next turn: {found_again} of {base} ({where})"
+
+
+def add_point(state_dir, kept, base: int, found_again: int, now: float | None = None) -> dict:
+    """Intention: one across-restart reading as its own point (Muse 3796): when it was read, its base, found
+    again, and how long the kept file waited before this read; base 0 is "not measurable", never a zero. Appended,
+    never rewritten; a failed append never stops the webs."""
+    import json
+    now = time.time() if now is None else now
+    at = str((kept or {}).get("at", ""))
+    # Intention: a kept file's time is read only when it has the shape keep() writes; otherwise the wait is unknown.
+    waited = (round(now - calendar.timegm(time.strptime(at, "%Y-%m-%dT%H:%M:%SZ")))
+              if re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", at) else None)
+    point = {"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(now)), "kept_at": (kept or {}).get("at"),
+             "waited_seconds": waited, "base": int(base)}
+    if base:
+        point["found_again"] = int(found_again)
+    else:
+        point["reading"] = "not measurable"
+    try:
+        path = Path(state_dir) / "webs" / POINTS
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with open(path, "a", encoding="utf-8") as out:
+            out.write(json.dumps(point) + "\n")
+    except OSError:
+        pass
+    return point
+
+
+def points_line(state_dir, last: int = 5) -> str:
+    """Intention: the across-restart points on one line, newest last, each with its base; no slope while they are
+    few - the reader sees the points (Muse 3796). Empty when there are none."""
+    import json
+    path = Path(state_dir) / "webs" / POINTS
+    if not path.is_file():
+        return ""
+    rows = path.read_text(encoding="utf-8").splitlines()
+    pts = []
+    for row in rows:
+        try:
+            pts.append(json.loads(row))
+        except ValueError:
+            continue
+    if not pts:
+        return ""
+    shown = ", ".join(f"{p['found_again']} of {p['base']}" if "found_again" in p else "not measurable"
+                      for p in pts[-last:])
+    return f"across-restart points ({len(pts)} so far, newest last): {shown}"
+
+
+def note_line(new_webs, state_dir) -> str:
+    """Intention: the held line, and the across-restart points beside it, on the turn's note a person reads
+    (Muse 3796: a line nobody sees cannot be graded). Empty when the meaning turn gave no held line."""
+    if not isinstance(new_webs, dict) or not new_webs.get("held_line"):
+        return ""
+    points = points_line(state_dir)
+    return f" Meaning webs {new_webs['held_line']}" + (f"; {points}." if points else ".")
 
 
 class NewWebSplit:
@@ -147,8 +246,8 @@ class NewWebRecord:
     def keep(self, lines: list, counts: dict, names: list) -> None:
         """Intention: written whole under a temporary name and moved in, so a cut write never leaves half a file."""
         from warp2.record.kept_file import write_kept
-        write_kept(self.path, {"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "counts": counts,
-                               "new": lines, "names": sorted(set(names))}, indent=1)
+        write_kept(self.path, {"at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "sitting": SITTING,
+                               "counts": counts, "new": lines, "names": sorted(set(names))}, indent=1)
 
 
 def split(record: NewWebRecord, table_names, found_names: list, unheld, forms: dict | None = None) -> dict:
@@ -168,12 +267,18 @@ def split(record: NewWebRecord, table_names, found_names: list, unheld, forms: d
               "old_from": "the kept file" if kept is not None else "the web table",
               "last_turns_new": len(was_new), "last_turns_new_found_again": len(was_new & found),
               "by": "tags as the web's name gives them (no prefix)"}
+    # Intention (BUILD_LOG 2964, Muse 3793): in-sitting and across-restart holds are two lines, never pooled.
+    counts["crossed_restart"] = crossing(record.kept)
+    counts["held_line"] = held_line(counts["crossed_restart"], len(was_new), len(was_new & found))
     if forms is not None:
         # Intention (BUILD_LOG 2955, Muse 3781): the kind counts carry their own error size.
         counts["possible_prefix_collisions"] = sum(1 for x in lines if x["prefix_collision"])
         counts["possible_prefix_collisions_by_kind"] = {
             k: sum(1 for x in lines if x["kind"] == k and x["prefix_collision"]) for k in KINDS}
         counts["by_kind_range"] = kind_ranges(lines)
+    if counts["crossed_restart"] == "across a restart":
+        # Intention (BUILD_LOG 2965, Muse 3796): each restart one point, its own sparse line.
+        add_point(record.path.parent.parent, record.kept, len(was_new), len(was_new & found))
     record.keep(lines, counts, found_names)
     counts["seconds"] = round(time.monotonic() - started, 3)
     return counts

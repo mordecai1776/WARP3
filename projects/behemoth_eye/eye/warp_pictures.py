@@ -851,6 +851,12 @@ class EyePictures:
         if callable(teach):
             try:
                 teach(str(subject), "draw")
+                # Intention (BUILD_LOG 2966): the lesson written at once, as the depth lessons are (Muse 2200, BUILD_LOG
+                # 2195). A round's draw part has no checkpoint after it and the Eye's paced save is held back, so the
+                # child ended with the draw lessons unwritten: answers.json showed draw "did" 0 after 13 drawn rounds.
+                keep = getattr(self.warp, "save_actions", None)
+                if callable(keep):
+                    keep()
             except Exception as exc:  # noqa: BLE001 - a lesson that cannot be given never stops the drawing
                 logging.getLogger(__name__).warning("EyePictures.generate: draw action not taught: %s: %s",
                                                     type(exc).__name__, exc)

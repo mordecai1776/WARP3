@@ -235,6 +235,11 @@ class PopPair:
                 "seen": self.seen, "normal": self.normal.kept(), "inverse": self.inverse.kept(),
                 "set_aside": list(self.set_aside), "share": self.share.kept()}
 
+    def held(self) -> dict:
+        """Intention (BUILD_LOG 2969): both networks' tensors as held now, never copied - what letting the pair go
+        can give back - for sizing; kept() stays what is written."""
+        return {"normal": self.normal.held(), "inverse": self.inverse.held()}
+
     @classmethod
     def restore(cls, kept: dict, device: str = "") -> "PopPair":
         """Intention: built without its networks, then both put back from what was kept."""

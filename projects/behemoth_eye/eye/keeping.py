@@ -526,6 +526,11 @@ ROOM = {"let_go": 0, "read_back": 0, "written_on_leaving": 0,
         # the last one gave nothing back and this process has not grown by a pair since.
         "skipped_after_nothing": 0}
 
+# Intention (BUILD_LOG 2968; Muse 3803): the cycle measured - distinct pairs read back, reads of a pair let go before,
+# and pairs in memory when room was made (eye/room_cycle.py); its counts go into ROOM, onto the save line.
+from .room_cycle import RoomCycle  # noqa: E402
+CYCLE = RoomCycle(ROOM)
+
 
 def _lazy(eye, folder: Path, name: str, concept, device: str):
     """A concept pair's deferred load: room is made on the card first, then the pair is read from its file.
@@ -547,6 +552,7 @@ def _lazy(eye, folder: Path, name: str, concept, device: str):
         make_room(eye, folder, device)  # Intention: on the card or off it (build log 320: room).
         if path.is_file() or has_beside(path):
             ROOM["read_back"] += 1  # Intention: counted (build log 321).
+            CYCLE.note_read(name)  # Intention (BUILD_LOG 2968): distinct, and read again after being let go.
             # Intention (Andrew, 2026-11-11 20:24, on loading from the tensor book with the pair files kept as the
             # fallback: "lets go with you recommendation"; BUILD_LOG 1547): the pair's small form is read while it
             # still matches this file (eye/held_small/door.py), or when only the small form is kept; otherwise the
@@ -756,6 +762,7 @@ def release(eye, folder: Path, name: str, device: str) -> None:
         ROOM["written_on_leaving"] += 1  # Intention: counted (build log 321).
     object.__setattr__(concept, "pair", None)
     object.__setattr__(concept, "_pair_loader", _lazy(eye, Path(folder), name, concept, device))
+    CYCLE.note_let_go(name)  # Intention (BUILD_LOG 2968): a later read of it counts as a read again.
 
 
 # Intention (BUILD_LOG 1154): how many hold a pair that only its concept holds, as sys.getrefcount counts them inside
@@ -847,6 +854,8 @@ def make_room(eye, folder: Path, device: str, measure=None, own=None) -> list:
                     if c.peek_pair() is not None]
         if not resident:
             break
+        if not gone:
+            CYCLE.note_full(len(resident))  # Intention (BUILD_LOG 2968): pairs in memory when room had to be made.
         name = min(resident)[1]
         size = pair_bytes(eye.concepts.pairs[name].peek_pair())  # Intention: measured before it goes
         release(eye, folder, name, device)
@@ -899,7 +908,15 @@ def tensor_bytes(thing, seen=None) -> int:
 
 
 def pair_bytes(pair) -> int:
-    """Intention: the bytes a held pair's tensors take (tensor_bytes of what it keeps); 0 for a thing that keeps none."""
+    """Intention: the bytes a held pair's tensors take; 0 for a thing that keeps none.
+
+    Intention (BUILD_LOG 2969): a pair that can say what it holds now (held()) is sized from that, uncopied; only a
+    pair without held() is sized from kept(), which clones every weight - 12 of 92 thread dumps of the slow teach
+    child of 2026-12-15 were inside that clone, made only to be counted and thrown away while memory was short.
+    """
+    held = getattr(pair, "held", None)
+    if callable(held):
+        return tensor_bytes(held())
     kept = getattr(pair, "kept", None)
     return tensor_bytes(kept()) if callable(kept) else 0
 
