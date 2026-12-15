@@ -6,7 +6,11 @@ build log entries first (it may be done without saying so), work it by Andrew's 
 (design/ANDREW_DESIGN.md), and in your own BUILD_LOG entry write `Closes <entry>` or
 `Closes <entry>.<item>`. Then run this again so the page drops it.
 
-311 entries with something open.
+312 entries with something open.
+
+## 2962. 2026-12-15 - THE NAMED-PARTS TREE IS WALKED BY THE SAME WALK, HOWEVER DEEP (Claude, 2026-12-15 06:37Z)
+
+NOT done: eye/heads/web.py walk(token, depth) reads a tag's holds by calling itself - not changed (the door's web-tag entries hold nothing); eye/hierarchy/tree.py walk not read.
 
 ## 2961. 2026-12-15 - A CONCEPT'S CHAIN IS WALKED HOWEVER DEEP IT IS (Claude, 2026-12-15 06:20Z)
 

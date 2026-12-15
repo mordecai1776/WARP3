@@ -6,7 +6,7 @@
 #              eye/warp_eye.py (saved beside the Eye as prerequisites.json),
 #              warp2/capability/components.py (ComponentSearch links a whole to its parts),
 #              eye/fed.py (a part feeds its whole: which concepts may be asked, BUILD_LOG 2924).
-#  Uses      : nothing but the standard library.
+#  Uses      : eye/chain_turns.py (chain_below - the walk down a tree, BUILD_LOG 2962).
 #  Description:
 #    The named links from a concept to the concepts it is made of (a dress: dress fabric, dress buttons, a
 #    collar), and each of those to its own parts - a true tree. When a part of the Eye reads a concept, the
@@ -20,6 +20,8 @@
 # ============================================================================
 """The named links from a concept to the concepts it is made of."""
 from __future__ import annotations
+
+from .chain_turns import chain_below
 
 
 class PrerequisiteBook:
@@ -52,19 +54,9 @@ class PrerequisiteBook:
         """Intention: every concept under a whole - its parts, their parts, and so on - deepest first, each once,
         a loop never followed twice. A sub-concept has sub-concepts of its own: a true tree (Andrew, 2026-11-05
         19:07), read from the bottom up."""
-        out, seen = [], {str(whole)}
-
-        def walk(name: str) -> None:
-            """Intention: one concept's parts are walked down first, so each part lands after its own parts."""
-            for part in self.links.get(name, []):
-                if part in seen:
-                    continue
-                seen.add(part)
-                walk(part)
-                out.append(part)
-
-        walk(str(whole))
-        return out
+        # Intention (BUILD_LOG 2962): walked by the one walk that keeps its own place (eye/chain_turns.py chain_below) -
+        # the same order; a tree deeper than a function may call itself no longer ends in RecursionError (2961).
+        return chain_below(whole, lambda name: self.links.get(name, []))
 
     def unlink(self, whole: str) -> None:
         """Intention: a concept's links let go (its pair was retired, say)."""

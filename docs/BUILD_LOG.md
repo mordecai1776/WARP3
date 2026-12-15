@@ -65318,3 +65318,10 @@ Tests: NEW eye/tests/test_a_chain_is_walked_however_deep_it_is.py (2), in CHECK_
 Reload: none (projects/).
 Before: archive/2026-12-15_a_chain_is_walked_however_deep/.
 NOT done: other walks of a tree that call themselves were not looked for (eye/prerequisites.py tree has one). The scratch measure of web-tag lessons is run again from the start with this in.
+## 2962. 2026-12-15 - THE NAMED-PARTS TREE IS WALKED BY THE SAME WALK, HOWEVER DEEP (Claude, 2026-12-15 06:37Z)
+Why (2961 not-done): eye/prerequisites.py PrerequisiteBook.tree walked a whole's parts with a function calling itself once a layer - the shape that ended a lesson in RecursionError in chain_below.
+Done: tree() is chain_below over the book's links (eye/chain_turns.py) - one walk for both, the same order.
+Measured: the new deep-tree test (5 times the interpreter's limit) fails on the old code with RecursionError and passes now; the order test passes on both.
+Tests: NEW eye/tests/test_the_named_parts_tree_is_walked_however_deep_it_is.py (2), in CHECK_FIXES.bat.
+Reload: none (projects/). Before: archive/2026-12-15_the_named_parts_tree_walked_however_deep/.
+NOT done: eye/heads/web.py walk(token, depth) reads a tag's holds by calling itself - not changed (the door's web-tag entries hold nothing); eye/hierarchy/tree.py walk not read.
