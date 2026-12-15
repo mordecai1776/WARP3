@@ -65484,3 +65484,30 @@ The whole warp2/app/tests folder was run three times today with the page in: onc
 Reload: the WINDOW has to be closed and opened again to show it. The runner reloads itself at the end of its pass.
 Before: archive/2026-12-15_graded_answers_a_graph_a_model/.
 NOT done: not looked at on the screen by me. On the live file the graphs will be: "the passes" (8,642 of the last 8,808 graded answers), qwen3-1.7b (55), granite-4.1-3b, qwen2.5-coder-1.5b-instruct, the supervisor, the warp, and "(judge)" for the judges' own votes - the Eye is in none of them, because nothing grades the Eye's answers into that file. The access violation in the app test folder. Whether the "Training promoted" card should go with the rounds chart.
+
+## 2978. 2026-12-15 - A KEPT SAVE'S LINE STILL SAYS THE CARRY'S CLEAN AND SINCE (Claude, hourly run, 2026-12-15 19:05Z)
+Found: the test test_the_line_names_how_the_carry_read failed on the present code (named in the 18:03Z handoff). Since 2847 a save whose hierarchy is unchanged is "kept" (or "waited") and never reads the carry, so its line had only {"how": "kept"} - it lost the "clean"/"since" that 2219 promised on every line. Seen live: save line 18:52:43Z, pid 11100, carry {"how": "kept"}.
+Done:
+1. projects/behemoth_eye/eye/hierarchy/carry.py - new Carry.standing(how): reads only the small carry record (no hash of hierarchy.json, record untouched) and gives {"how", "clean", "since"}; no record gives nought, nought.
+2. projects/behemoth_eye/eye/warp_eye.py - the kept and waited branches use it, so every line has the same three keys.
+3. The old test's second save now accepts "kept" with the record's standing (the 2847 gate means the second save no longer re-reads); "kept" and "waited_delta" added to the allowed "how" words. New test test_a_kept_save_says_the_carry_standing_without_reading_it (fails on the old code: no standing).
+Tests: that file 5 passed; the carry tests, the 2847 test, the save-line step test, test_andrews_design and test_no_new_faults 82 passed. File already in CHECK_FIXES.bat.
+Also seen (not changed): the train_pairs child at 18:51Z (pid 11100) wrote "step": "runner", because the runner has not reloaded since 2975 and so does not yet hand children WARP3_CHILD_STEP. It mends itself at the runner's next reload.
+Reload: projects/ is not in the reload fingerprint - picture/Eye children load it when they next start; the runner at its next restart.
+Before: archive/2026-12-15_carry_says_its_standing_when_kept/.
+
+## 2979. 2026-12-15 - THE "TRAINING PROMOTED" CARD IS OUT, AND THE TAB LOADS AGAIN: A GRAPH IS MADE WHEN IT IS FIRST ON THE SCREEN (Claude, 2026-12-15 19:15Z)
+Andrew's words: 2026-12-15 12:57 "so you left in the training premoted card I directly told you to take out and not the did it improve tab is now to slow to even load properly?"
+Both true. He told me at 12:25 to get rid of "the passed boundry one"; the rounds chart and the "Training promoted" card are the same measure (rounds promoted against what each had to beat), so the card goes with the chart. And the page I shipped in 2977 made one graph a model at once - 32 of them on the live file.
+Measured first, on the live state (_claude_scratch/tab_1215/time_page.py, the real reading):
+  before - first draw 0.566 s, 32 graphs made, 8 "All-NaN" warnings; the window's own stall record (state/diagnostics/ui_stalls.jsonl) had the tab's opening at 12:55 as five freezes, 4.2 s in all (one of 1.75 s, 277,639 page faults), and 1.8 s more in ViewBox.resizeEvent when it was sized.
+  after  - first draw 0.051 s (11x), 0 graphs made; scrolling down to the graphs makes the 8 that come into view, 0.215 s; a second reading draws nothing (0.002 s).
+Done:
+1. NEW warp2/app/parts/seen_chart.py - SeenChart(make, height): the place of a graph, held at the graph's own height so the page is as long as it will be, with no graph in it. The first time the place is painted (Qt paints only what is in view) the graph is made, once, and handed what was kept for it. What it was last drawn with is kept, so a reading with the same days draws nothing.
+2. warp2/app/pages/improving.py - the "Training promoted" card is gone (with training_card); three cards now, not four. Each model's graded graph is a SeenChart.
+3. warp2/app/parts/progress_charts.py - NEW DAYS_HEIGHT (the room one graph takes, said once, so a place kept for a graph not made yet is the size the graph will be). DaysChart.wheelEvent ignores the wheel: with a graph a model, a wheel that stopped to zoom whichever graph was under it would not get down the page.
+4. warp2/progress/graded.py - NEW both(path): the whole count and each model's count from ONE pass over the file, not two (outputs.jsonl is 24 MB and both passes were taken every time it grew). by_day and by_model now ask both. The models come with the one that answered most first, so the graphs that say most are at the top. Same numbers as before, checked against the archived file on the live 24 MB ledger: days same, models same.
+Tests: NEW warp2/app/tests/test_a_graph_is_made_when_it_is_seen.py (2: nothing is made while the place is out of sight; painted, the graph is made once, is handed the kept numbers, and is not drawn again for the same numbers). test_graded_answers_are_counted_for_each_model.py +1 (one pass gives both counts, busiest model first). test_the_improving_page.py: the training card is gone. In the tree: 41 passed. The start-up tests: 142 passed.
+Reload: the WINDOW has to be closed and opened again.
+Before: archive/2026-12-15_improving_tab_light/.
+NOT done: not looked at on the screen by me. The access violation in the whole warp2/app/tests folder (2977) is not understood. The Eye is still in none of the graded graphs - nothing grades its answers into that file.

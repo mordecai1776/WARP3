@@ -74,7 +74,8 @@ def test_the_page_draws_a_real_reading_and_says_the_answer(app, tmp_path):
     page = ImprovingPage(Feed(reading))
     page.draw(reading)
     assert page.banner.answer.text() == "Yes"
-    assert page.training.value.text() == "1 of 1"
+    # BUILD_LOG 2978: the "Training promoted" card is out.
+    assert not hasattr(page, "training")
     assert page.points.rowCount() == 1 and page.errors.rowCount() == 1
     # BUILD_LOG 2976: every model on its own line (the step is no model's lessons; the action model and the skill are).
     assert [page.apart.item(i, 0).text() for i in range(page.apart.rowCount())] == ["gate_accepts", "s"]
@@ -92,7 +93,7 @@ def test_the_page_and_card_draw_nothing_measured_as_dashes(app):
     page.draw({})
     assert "first full reading" in page.failed.text()
     page.draw({"progress": {"verdict": {}, "failed": {}}})
-    assert page.training.value.text() == "0 of 0" and page.graded.value.text() == "—" and page.graded_charts == {}
+    assert page.graded.value.text() == "—" and page.graded_charts == {}
     assert page.apart.rowCount() == 0
     card = HealthCard()
     card.take({})

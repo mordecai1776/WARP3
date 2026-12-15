@@ -92,9 +92,12 @@ def test_the_line_names_how_the_carry_read(tmp_path):
     for line in lines:
         assert set(line["carry"]) == {"how", "clean", "since"}, line
         assert line["carry"]["how"] in {"no record", "trusted by stat", "checked clean", "hashed", "missed",
-                                        "stale"}
+                                        "stale", "kept", "waited_delta"}
     assert lines[0]["carry"]["how"] == "no record"
-    assert lines[1]["carry"] == {"how": "trusted by stat", "clean": 0, "since": 1}
+    # BUILD_LOG 2978: since BUILD_LOG 2847 an untouched hierarchy is kept, not re-read; the line still says the
+    # carry's standing (clean/since as the record holds them). Failed on the old code: the line had only "how".
+    assert lines[1]["carry"] in ({"how": "trusted by stat", "clean": 0, "since": 1},
+                                 {"how": "kept", "clean": 0, "since": 0})
     WarpEye.forget(tmp_path)
 
 
@@ -105,3 +108,16 @@ def test_a_line_without_a_carry_keeps_its_old_shape(tmp_path):
     assert "carry" not in _lines(tmp_path)[0]
     assert SavePhaseLog(tmp_path).add({"eye_pt": 1.0}, carry={"how": "hashed", "clean": 3, "since": 0}) == ""
     assert _lines(tmp_path)[1]["carry"] == {"how": "hashed", "clean": 3, "since": 0}
+
+
+def test_a_kept_save_says_the_carry_standing_without_reading_it(tmp_path):
+    """Intention (BUILD_LOG 2978): Carry.standing gives "how" with the record's clean/since, nought with no record,
+    and does not touch the record. Fails on the old code: Carry had no standing."""
+    from warp2.record.kept_file import write_kept
+    from projects.behemoth_eye.eye.hierarchy.carry import Carry
+    assert Carry(tmp_path).standing("kept") == {"how": "kept", "clean": 0, "since": 0}
+    write_kept(tmp_path / "hierarchy_carry.json", {"sha256": "x", "stat": None, "clean": 3, "since": 2,
+                                                   "before": {}})
+    before = (tmp_path / "hierarchy_carry.json").read_bytes()
+    assert Carry(tmp_path).standing("waited_delta") == {"how": "waited_delta", "clean": 3, "since": 2}
+    assert (tmp_path / "hierarchy_carry.json").read_bytes() == before

@@ -2,7 +2,7 @@
 #
 # ============================================================================
 #  Pathway   : WARP3/warp2/app/parts/progress_charts.py
-#  Used by   : warp2/app/pages/improving.py.
+#  Used by   : warp2/app/pages/improving.py (DaysChart, DAYS_HEIGHT; RoundsChart is on no page since BUILD_LOG 2977).
 #  Uses      : pyqtgraph, PySide6, warp2/app/parts/chart.py (see_through),
 #              warp2/app/theme.py.
 #  Description:
@@ -76,19 +76,29 @@ class RoundsChart(pg.PlotWidget):
             self.setXRange(0.5, len(xs) + 0.5, padding=0)
 
 
+# Intention: the room one graded-answers graph takes on the page, in pixels - said once, so the place kept for a
+# graph not made yet (warp2/app/parts/seen_chart.py) is the size the graph will be.
+DAYS_HEIGHT = 210
+
+
 class DaysChart(pg.PlotWidget):
     """Graded answers, day by day: the share that passed, and the mean score."""
 
     def __init__(self, parent=None) -> None:
         """Intention: bars for the passed share, a line over them for the mean score."""
         super().__init__(parent=parent)
-        styled(self, 210)
+        styled(self, DAYS_HEIGHT)
         self.legend = self.addLegend(offset=(8, 4), labelTextColor="#94A3B8")
         self.bars = pg.BarGraphItem(x=[], height=[], width=0.62, brush=QColor(74, 222, 128, 150), pen=None)
         self.addItem(self.bars)
         self.legend.addItem(self.bars, "share passed")
         self.mean = self.plot([], [], name="mean score", connect="finite", pen=pg.mkPen("#F472B6", width=2),
                               symbol="o", symbolSize=5, symbolBrush="#F472B6", symbolPen=None)
+
+    def wheelEvent(self, event) -> None:
+        """Intention: the wheel moves the page, not this graph - there is a graph a model now, and a wheel that
+        stopped to zoom whichever graph was under it would not get down the page (BUILD_LOG 2978)."""
+        event.ignore()
 
     def set(self, days: list) -> None:
         """Intention: one bar per day with answers; under it the day and how many answers it rests on."""

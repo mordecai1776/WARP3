@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import json
 
-from warp2.progress.graded import GradedByDay, by_model, whose
+from warp2.progress.graded import GradedByDay, both, by_day, by_model, whose
 
 
 def _file(tmp_path):
@@ -53,3 +53,11 @@ def test_the_reading_holds_both_the_whole_and_each_model(tmp_path):
     read = GradedByDay(tmp_path).read()
     assert read["total"] == 4 and [d["n"] for d in read["days"]] == [1, 3]
     assert set(read["models"]) == {"(judge)", "granite", "qwen"}
+
+
+def test_one_pass_gives_the_whole_and_each_model_busiest_first(tmp_path):
+    """Intention (BUILD_LOG 2978): the file is read once for both counts, and the model that answered most is first."""
+    path = _file(tmp_path)
+    got = both(path)
+    assert got["days"] == by_day(path) and got["models"] == by_model(path)
+    assert list(got["models"]) == ["qwen", "(judge)", "granite"]

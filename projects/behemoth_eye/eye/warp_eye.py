@@ -2232,14 +2232,17 @@ class WarpEye:
         h_action, h_reason = kept_hierarchy.decide(key)
         if h_action == "kept":
             kept_hierarchy.left_alone()
-            self.save_carry = {"how": "kept"}
+            # Intention (BUILD_LOG 2978): the line keeps "clean"/"since" though the carry was not read.
+            from .hierarchy.carry import Carry
+            self.save_carry = Carry(self.home).standing("kept")
             self.save_mixes = {}
             self.save_relations = {}
             phases.mark("hierarchy")
         elif h_action == "waited":
             self._append_delta("hierarchy.delta.jsonl", {"key": key, "reason": h_reason,
                                                          "inputs_moved": list(web_key.inputs.keys())})
-            self.save_carry = {"how": "waited_delta"}
+            from .hierarchy.carry import Carry
+            self.save_carry = Carry(self.home).standing("waited_delta")  # Intention (BUILD_LOG 2978)
             self.save_mixes = {}
             self.save_relations = {}
             phases.mark("hierarchy")

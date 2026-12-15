@@ -58,6 +58,17 @@ class Carry:
         self.how = "missed" if same_stat else "stale"
         return fallback()
 
+    def standing(self, how: str) -> dict:
+        """What a save that did not read the carry says of it: its own "how" and the record's clean/since as they stand.
+
+        Intention (BUILD_LOG 2978; BUILD_LOG 2219's line shape, Codex 583 via Muse 2273): since BUILD_LOG 2847 a save
+        whose hierarchy is kept or waited never reads the carry, and its line had only "how" - so the line lost the
+        learned "clean"/"since" it promised. This reads the small record only (no hash of hierarchy.json) and leaves
+        the record untouched; no record reads as nought, nought."""
+        record = read_kept(self.path, None) if self.path.is_file() else None
+        record = record if isinstance(record, dict) else {}
+        return {"how": how, "clean": int(record.get("clean", 0) or 0), "since": int(record.get("since", 0) or 0)}
+
     def write(self, summary, digest):
         """Keep exactly what summary uses from its prior version, bound to the writer's own digest and the
         file's stat as it stands just after being written."""
