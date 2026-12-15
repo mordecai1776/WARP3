@@ -580,7 +580,8 @@ class Supervisor:
         from warp2.room.machine import idle_threads, thread_env
         from warp2.room.mine import ROOM_ENV
         runner_before = _runner_now()  # BUILD_LOG 2859: the runner's own bytes, before and after its child
-        handed = dict(thread_env(idle_threads()), **{ROOM_ENV: str(int(given["room"]))})
+        # BUILD_LOG 2975: the child is handed its step's name too (STEP_ENV), put back after start like the rest.
+        handed = dict(thread_env(idle_threads()), **{ROOM_ENV: str(int(given["room"])), STEP_ENV: str(verb)})
         was = {name: os.environ.get(name) for name in handed}
         os.environ.update(handed)
         try:
@@ -815,6 +816,11 @@ def _refused_room(given: dict) -> dict:
 # costs. Top level so it can be pickled on the platforms that need to.
 def _noop() -> None:
     return None
+
+
+# Intention (BUILD_LOG 2975; Muse 3815): the setting a child is handed with its step's verb, so what it writes
+# (the Eye's save line, projects/behemoth_eye/eye/save_phases.py STEP_ENV - the same text) names the step itself.
+STEP_ENV = "WARP3_CHILD_STEP"
 
 
 def _rest(ready, done) -> None:

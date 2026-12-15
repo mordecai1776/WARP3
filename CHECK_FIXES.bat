@@ -897,6 +897,7 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   projects/behemoth_eye/eye/tests/test_every_written_save_logs_its_parts.py ^
   projects/behemoth_eye/eye/tests/test_the_eye_save_is_timed_in_its_parts.py ^
   projects/behemoth_eye/eye/tests/test_the_save_line_names_files_written_or_skipped.py ^
+  projects/behemoth_eye/eye/tests/test_the_save_line_names_its_step.py ^
   projects/behemoth_eye/eye/tests/test_the_eye_save_times_its_inside.py ^
   projects/behemoth_eye/eye/held_small/tests/test_home_save_splits_its_stages.py ^
   projects/behemoth_eye/eye/tests/test_the_books_save_splits_its_jobs.py ^
@@ -1147,6 +1148,7 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   projects/behemoth_eye/eye/tests/test_the_room_cycle_is_measured.py ^
   projects/behemoth_eye/eye/tests/test_a_pair_is_sized_without_a_copy.py ^
   projects/behemoth_eye/eye/tests/test_reads_are_counted_by_kind.py ^
+  warp2/app/tests/test_each_model_has_its_own_line.py ^
   design/tests/test_no_new_faults.py
 
 

@@ -4,11 +4,12 @@
 #  Pathway   : WARP3/warp2/app/pages/improving.py
 #  Used by   : warp2/app/lean/parts.py (second in the side menu).
 #  Uses      : warp2/app/parts/{page,cards,table,tone,verdict_banner,
-#              progress_charts,judge_rows}.py; draws snapshot["progress"]
+#              progress_charts,judge_rows,model_rows}.py; draws snapshot["progress"]
 #              (warp2/progress/gather.py, read by warp2/ui/snapshot.py).
 #  Description:
 #    "Is it improving?" — the plain answer first, then the record behind it:
-#    training rounds against what each had to beat, graded answers by day,
+#    every model on its own line (BUILD_LOG 2976 - the Eye's lesson kinds, its master and pairs, each action
+#    model, each trained skill model), training rounds against what each had to beat,
 #    each side step's measured progress, every decision point's action model
 #    against its rule, how often the judges vote apart, what this run has done and where it broke, and the
 #    newest changes made to the warp. Everything is read from files the warp
@@ -17,6 +18,9 @@
 #    improving as a whole"; "lets do that now so I can give feedback go wild
 #    on the redesign but put as much care to it as has been put to the rest
 #    of the warp."
+#    (2026-12-15 12:25): "on the gui the did it improve tab lets have it seprate out all the modles and get rid
+#    of the passed boundry one" - asked which, he named the "Graded answers passed" card (and its chart by day)
+#    as the one to go, and every kind of model to stand on its own.
 # ============================================================================
 from __future__ import annotations
 
@@ -26,8 +30,9 @@ from warp2.app import theme
 from warp2.app.parts import tone
 from warp2.app.parts.cards import KeyValue, Panel, StatCard
 from warp2.app.parts.judge_rows import judge_rows, pair_rows, summary_lines
+from warp2.app.parts.model_rows import HEADERS as MODEL_HEADERS, model_rows
 from warp2.app.parts.page import Page, row
-from warp2.app.parts.progress_charts import DaysChart, RoundsChart
+from warp2.app.parts.progress_charts import RoundsChart
 from warp2.app.parts.table import Table
 from warp2.app.parts.verdict_banner import VerdictBanner
 
@@ -54,17 +59,6 @@ def training_card(training: dict) -> tuple:
     last = str(training.get("last_at") or "")[:10]
     caption = f"{temp_part}slope {mark} {words}" + (f" · last {last}" if last else "")
     return (f"{improved} of {total}", caption, theme.GOOD if improved else theme.BAD if total else theme.QUIET)
-
-
-def graded_card(graded: dict) -> tuple:
-    """Intention: (value, caption, colour) for the graded card — the last day's passed share and the direction."""
-    days = graded.get("days") or []
-    if not days:
-        return ("—", "no graded answers yet", theme.QUIET)
-    last = days[-1]
-    mark, words, sign = tone.arrow(graded.get("pass_heat"))
-    return (tone.pct(last.get("passed_share")), f"{last.get('n')} answers on {last.get('day')} · {mark} {words}",
-            tone.colour(sign))
 
 
 def models_card(decisions: dict) -> tuple:
@@ -119,7 +113,7 @@ class ImprovingPage(Page):
     """Is the whole warp improving — the answer, and the record behind it."""
 
     def __init__(self, feed, parent=None) -> None:
-        """Intention: the answer, four cards, two charts, and the tables under them."""
+        """Intention: the answer, three cards, every model on its own line, the rounds chart, and the tables."""
         super().__init__("improving", "Is it improving?",
                          "The plain answer, and the record it comes from. Nothing here is guessed.", parent)
         self.failed = CaptionLabel("")
@@ -129,19 +123,23 @@ class ImprovingPage(Page):
         self.banner = VerdictBanner()
         self.body.addWidget(self.banner)
         self.training = StatCard("Training promoted")
-        self.graded = StatCard("Graded answers passed")
         self.models = StatCard("Action model vs rule")
         self.session = StatCard("This run")
-        self.body.addLayout(row(self.training, self.graded, self.models, self.session))
+        self.body.addLayout(row(self.training, self.models, self.session))
+        # Intention (BUILD_LOG 2976; Andrew 2026-12-15: "seprate out all the modles"): EVERY MODEL ON ITS OWN LINE,
+        # straight under the answer - the Eye's master and pairs, each of its lesson kinds, each action model,
+        # each trained skill model (warp2/app/parts/model_rows.py).
+        apart = Panel("Each model on its own")
+        explain(apart, "One line a model: how it is measured, where it stands now, which way it went, and on how "
+                       "much that rests. A model nobody measured shows —.")
+        self.apart = apart.add(Table(list(MODEL_HEADERS), stretch=0))
+        self.apart.setMinimumHeight(330)
+        self.body.addWidget(apart)
         rounds = Panel("Training rounds — pass rate against what each had to beat")
         explain(rounds, "Each dot is one finished round's held-out pass rate; the dashed line is what it had to "
                         "beat to be promoted. A star marks a promoted round. Gaps are rounds nobody measured.")
         self.rounds = rounds.add(RoundsChart())
-        days = Panel("Graded answers by day")
-        explain(days, "Bars: the share of answers that passed. Line: their mean score. Under each day, how "
-                      "many answers it rests on — a day with few says little.")
-        self.days = days.add(DaysChart())
-        self.body.addLayout(row(rounds, days))
+        self.body.addWidget(rounds)
         steps = Panel("Side steps — measured progress")
         explain(steps, "Only measured progress (side_progress.json). The old made-up gains are not shown.")
         self.steps = steps.add(Table(["Step", "Measured", "Mean", "Spread", "Progress", "Time"], stretch=0))
@@ -186,13 +184,14 @@ class ImprovingPage(Page):
             self.failed.setText("No progress reading yet — the window is still taking its first full reading.")
             return
         self.banner.set(progress.get("verdict") or {})
-        training, graded = progress.get("training") or {}, progress.get("graded") or {}
+        training = progress.get("training") or {}
         decisions, session = progress.get("decisions") or {}, progress.get("session") or {}
-        for card, said in ((self.training, training_card(training)), (self.graded, graded_card(graded)),
+        for card, said in ((self.training, training_card(training)),
                            (self.models, models_card(decisions)), (self.session, session_card(session))):
             card.set(said[0], said[1], said[2])
         self.rounds.set(training.get("rounds") or [])
-        self.days.set(graded.get("days") or [])
+        apart_rows, apart_colours = model_rows(progress)
+        self.apart.fill(apart_rows, colours=apart_colours)
         self.steps.fill(step_rows(progress.get("steps") or {}))
         rows, colours = point_rows(decisions)
         self.points.fill(rows, colours=colours)

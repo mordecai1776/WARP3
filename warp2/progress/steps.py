@@ -35,6 +35,9 @@ def _step(name: str, held: dict) -> dict:
             "mean": _number(seen.get("mean")),
             "spread": math.sqrt(variance) if variance is not None and variance >= 0 else None,
             "progress": _number(held.get("score")), "rate": _number(held.get("rate")),
+            # Intention (BUILD_LOG 2976): how good the step's model is now, where the step says (its held-apart score) -
+            # what "Each model on its own" shows as Now (warp2/app/parts/model_rows.py).
+            "level": _number(held.get("level")),
             "seconds": _number(held.get("seconds"))}
 
 

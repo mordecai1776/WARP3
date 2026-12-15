@@ -26,6 +26,10 @@
 #    BUILD_LOG 2741 (Muse 3257): the same line carries the saving process's
 #    peak memory so far and the peak on the log's last line that had one
 #    (SaveMemory), so a before/after of a save change is one line.
+#    BUILD_LOG 2975 (2026-12-15; Muse 3815): the line names the step that saved
+#    ("step": the supervisor's child verb, or "runner" for the runner's own
+#    save), so a teach save is told from a task trial on the line itself, and
+#    it says which read numbers count since the last save and which are levels.
 #  User intention (Andrew, 2026-11-11 21:31): "It works in chunks of time and
 #    not in the moment ... even if we need to breake things into smaller
 #    parts" — the save's parts are measured so the slow one can be found.
@@ -40,6 +44,11 @@ from pathlib import Path
 
 # Intention (BUILD_LOG 2206): the log's name in the Eye's own folder.
 LOG_NAME = "save_phases.jsonl"
+# Intention (BUILD_LOG 2975; Muse 3815): the name of the setting the supervisor hands a child with its step's verb
+# (warp2/record/supervisor.py STEP_ENV is the same text); unset in the runner itself.
+STEP_ENV = "WARP3_CHILD_STEP"
+# Intention (BUILD_LOG 2975; Muse 3815): the step named on a save made outside any supervised child.
+RUNNER_STEP = "runner"
 
 
 class SavePhases:
@@ -77,6 +86,12 @@ class ReadsSinceSave:
     # Intention (BUILD_LOG 2970; Muse 3807): the same, split by why a pair was read (part, company, own) - as they
     # stand for this process, so company and parts can be told apart in what comes and goes.
     BY_KIND = ("read_again_by_kind", "distinct_by_kind")
+
+    @classmethod
+    def labels(cls) -> dict:
+        """Intention (BUILD_LOG 2975; Muse 3815: "Label them on the face - level vs since-last-save"): which of the
+        line's read numbers count since the last save and which are levels for the whole process."""
+        return {"since_last_save": ["pairs_written", *cls.COUNTED], "level_for_process": [*cls.LEVELS, *cls.BY_KIND]}
 
     def __init__(self) -> None:
         """Intention: nothing was counted before the process's first save, so its first line counts from zero."""
@@ -166,13 +181,15 @@ class SavePhaseLog:
         BUILD_LOG 2422 (Muse 2706): "reads" (ReadsSinceSave.take) - pairs this save wrote, pairs read back since the
         last save - on the same line, so the two numbers the 2421 mark compares come from one record."""
         line = {"at": datetime.now(timezone.utc).isoformat(), "pid": os.getpid(), "seconds": dict(seconds),
-                "total": round(sum(float(v) for v in seconds.values()), 3), "mixes": dict(mixes or {})}
+                "total": round(sum(float(v) for v in seconds.values()), 3), "mixes": dict(mixes or {}),
+                "step": os.environ.get(STEP_ENV) or RUNNER_STEP}
         if started_at is not None:
             line["started_at"] = str(started_at)
         if carry is not None:
             line["carry"] = dict(carry)
         if reads is not None:
             line["reads"] = dict(reads)
+            line["reads_are"] = ReadsSinceSave.labels()
         # Intention (BUILD_LOG 2530; Codex 737 via Muse 2927): each file the save was asked to write - written whole
         # or skipped as the same bytes, its bytes and seconds - and the web key's decision (action, reason), on the
         # same line as the part seconds, so a mix-due save's rewrites are told from its skips without joining records.
