@@ -276,7 +276,11 @@ def write(state_dir) -> dict:
                 left -= members
             return len(left)
 
-        new_webs = new_web_split.split(last_turn, table_names, found_names, unheld)
+        # Intention (BUILD_LOG 2955, Muse 3781): this turn's whole tags, so each new web says whether its name may
+        # fold two tags that differ only by prefix into one.
+        forms = new_web_split.forms_of(intent for _e, intent in found)
+        new_webs = new_web_split.split(last_turn, table_names, found_names, unheld, forms)
+        del forms
         # Intention (Remy 2026-11-01): what is written is let go before the record is carried, so the old and new
         # memberships are not held alongside every other copy of them at once.
         n_webs, n_things = len(found), len(things)

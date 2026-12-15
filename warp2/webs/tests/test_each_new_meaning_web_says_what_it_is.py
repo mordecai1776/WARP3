@@ -57,3 +57,55 @@ def test_a_meaning_turn_files_its_new_webs_and_which_came_back(tmp_path):
     kept = json.loads((state / "webs" / "meaning_new_webs.json").read_text(encoding="utf-8"))
     assert kept["new"][0]["name"] == "a, b" and kept["new"][0]["nearest"] == "a"
     assert sorted(kept["names"]) == ["a", "a, b"]
+
+
+def test_a_new_web_says_when_its_tags_may_fold_two_prefixes():
+    """Intention (BUILD_LOG 2955, Muse 3781): a tag held under two prefixes this turn, or shown twice in a name,
+    marks the new web as a possible prefix pair, and the counts say how many, by kind."""
+    from warp2.webs.new_web_split import NewWebRecord, forms_of, split
+    forms = forms_of([{"kind:a", "kind:b"}, {"kind:a", "place:b"}, {"kind:q", "kind:r"}, {"kind:z", "size:z"}])
+    assert forms["b"] == {"kind:b", "place:b"}
+
+    class _Record(NewWebRecord):
+        def __init__(self):
+            self.kept = {"new": [], "names": ["a"]}
+
+        def keep(self, lines, counts, names):
+            self.lines = lines
+
+    record = _Record()
+    counts = split(record, [], ["a", "a, b", "q, r", "z, z"], lambda names: 0, forms)
+    flags = {x["name"]: x["prefix_collision"] for x in record.lines}
+    assert flags == {"a, b": True, "q, r": False, "z, z": True}
+    assert counts["possible_prefix_collisions"] == 2
+    assert counts["possible_prefix_collisions_by_kind"]["narrower"] == 1
+
+
+def test_a_meaning_turn_counts_possible_prefix_pairs(tmp_path):
+    """Intention: the meaning turn passes its whole tags, so the record always carries the count."""
+    from warp2.webs import meaning_webs
+    state = tmp_path / "state"
+    _terms(state, [(f"s{i}", "kind:a") for i in range(8)])
+    got = meaning_webs.write(state)["new_webs"]
+    assert got["possible_prefix_collisions"] == 0
+
+
+def test_each_kind_files_marked_and_unmarked_side_by_side():
+    """Intention (BUILD_LOG 2957, Muse 3784): per kind, new, marked and unmarked on the face, a range low..high,
+    and a kind with more marked than unmarked is not trusted as a number."""
+    from warp2.webs.new_web_split import kind_ranges
+    lines = [{"kind": "joins", "prefix_collision": True}, {"kind": "joins", "prefix_collision": True},
+             {"kind": "joins", "prefix_collision": False}, {"kind": "narrower", "prefix_collision": False}]
+    got = kind_ranges(lines)
+    assert got["joins"] == {"new": 3, "marked": 2, "unmarked": 1, "low": 1, "high": 3, "number_trusted": False}
+    assert got["narrower"]["number_trusted"] is True and got["narrower"]["low"] == 1
+    assert got["wider"] == {"new": 0, "marked": 0, "unmarked": 0, "low": 0, "high": 0, "number_trusted": True}
+
+
+def test_a_meaning_turn_files_the_kind_ranges(tmp_path):
+    """Intention: the meaning turn's record carries the per-kind ranges."""
+    from warp2.webs import meaning_webs
+    state = tmp_path / "state"
+    _terms(state, [(f"s{i}", "kind:a") for i in range(8)])
+    got = meaning_webs.write(state)["new_webs"]
+    assert set(got["by_kind_range"]) == {"narrower", "wider", "joins", "some_new_tags", "all_new_tags"}

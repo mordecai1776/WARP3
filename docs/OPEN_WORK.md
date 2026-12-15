@@ -6,7 +6,11 @@ build log entries first (it may be done without saying so), work it by Andrew's 
 (design/ANDREW_DESIGN.md), and in your own BUILD_LOG entry write `Closes <entry>` or
 `Closes <entry>.<item>`. Then run this again so the page drops it.
 
-306 entries with something open.
+307 entries with something open.
+
+## 2956. 2026-12-14 - ON A PIECE WITH TOKENS A PASS IS MEASURED FROM WHERE THE PASS BEFORE ENDED: A LOOK IS 5 CYCLES, NOT 91 (Claude, 2026-12-15 04:54Z)
+
+NOT done: A PIECE WITH NO TOKENS HAS NO FIRST LAYER. That is the open thing, and it is a design matter, not a fix: by Andrew's rule the dehydrated form is the universal input ("dehydrated tags are the Eye's universal input tokens", 2026-12-08), and a web piece or a dehydrated picture comes with its tokens; but sound, video, depth and picture changes come as numbers, and what the Eye finds in numbers by itself (hidden concepts) does not fire again. By step names, in the last three days 5 of the Eye's 26 finished steps were of that kind (sounds 4, videos 1). Until such a piece has tokens of its own, the node stays there, and one tag a pair a place (2954 A) stays out. Not seen live.
 
 ## 2954. 2026-12-14 - MEASURED, NOT PUT IN: why a look takes a hundred cycles (found), three changes tried, and why none can go in yet - a piece with no tokens still runs on the node (Claude, 2026-12-15 03:40Z)
 

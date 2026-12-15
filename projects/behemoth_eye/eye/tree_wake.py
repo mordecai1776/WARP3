@@ -2,7 +2,8 @@
 #
 # ============================================================================
 #  Pathway   : WARP3/projects/behemoth_eye/eye/tree_wake.py
-#  Used by   : eye/concept_cycle.py (ConceptCycle.run - which of the concepts the trees ask are run each cycle),
+#  Used by   : eye/concept_cycle.py (ConceptCycle.run - which of the concepts the trees ask are run each cycle;
+#              comes_raw - where a pass is measured from, BUILD_LOG 2956),
 #              eye/keeping.py (kept with the Eye and put back);
 #              eye/tests/test_a_concept_wakes_by_its_own_tree.py.
 #  Uses      : eye/dependencies.py (Dependencies.share - how much of what feeds a concept is on the piece),
@@ -25,8 +26,10 @@
 #        few such concepts quietly each cycle, so a tree can start.
 #      * A concept nothing feeds, on a RAW piece - one that comes with no tokens at all, so there is nothing for
 #        any tree to rest on: the trees cannot say, and it is left to its activation node, as before (`bare`).
-#        NOT DECIDED BY ANDREW: his words were for the trees; a raw piece has none. The live Eye is given only
-#        dehydrated forms, which come with tokens, so no node is asked there.
+#        NOT DECIDED BY ANDREW: his words were for the trees; a raw piece has none. (Corrected 2026-12-14,
+#        BUILD_LOG 2954: pieces with no tokens ARE given to the live Eye - the depth, true-image and media
+#        lessons take raw pictures, picture changes, sound and video. Measured there: no tree is written, the
+#        node decides, 129 of 168 fresh raw pictures right. What was tried in its place is in 2954 and 2955.)
 #    What each concept has fired with is kept with the Eye (its least share). No number is set here.
 #  User intention (Andrew, 2026-12-14 17:49): "We should also sit there and figure out a better system than the
 #    node activation system for actually activating the concept pairs, since we're doing it in trees." (17:59, to
@@ -39,6 +42,13 @@ from __future__ import annotations
 
 from .signal_carried import parents_of
 from .tree_bottom import is_bottom
+
+
+def comes_raw(pairs: dict, given) -> bool:
+    """Intention: whether a piece comes RAW - with no tokens at all. Everything given with it, if anything, is a
+    label (a pair above the tokens); a token (or a name with no pair yet) given with it makes it a piece with
+    tokens. One rule for whoever asks (TreeWake.asked; the cascade's passes, BUILD_LOG 2956)."""
+    return all(other in pairs and not is_bottom(pairs[other]) for other in given)
 
 
 class TreeWake:
@@ -78,8 +88,7 @@ class TreeWake:
         is most surely not here is known.
         """
         pairs, led, out = self.concepts.pairs, self._led(here), {}
-        # Intention: a raw piece comes with no tokens - everything given with it, if anything, is a label.
-        raw = all(other in pairs and not is_bottom(pairs[other]) for other in given)
+        raw = comes_raw(pairs, given)
         self.bare = []
         for name in names:
             pair = pairs.get(name)
