@@ -6,7 +6,11 @@ build log entries first (it may be done without saying so), work it by Andrew's 
 (design/ANDREW_DESIGN.md), and in your own BUILD_LOG entry write `Closes <entry>` or
 `Closes <entry>.<item>`. Then run this again so the page drops it.
 
-308 entries with something open.
+309 entries with something open.
+
+## 2959. 2026-12-14 - MEASURED (2958 a): A SOUND CLIP'S WEB TAGS DO NOT COME BACK IN OTHER CLIPS OF ITS LABEL - 6 IN 100 (Claude, 2026-12-15 05:13Z)
+
+NOT done: everything under 2958 b to d; the count for pictures and video; a count of how many alterations the live book holds.
 
 ## 2958. 2026-12-14 - ANDREW: "THE TAGS AND WEB TAGS ARE THE TOKENS" - WRITTEN IN HIS DESIGN; WHAT STANDS AGAINST IT, READ (Claude, 2026-12-15 05:05Z)
 

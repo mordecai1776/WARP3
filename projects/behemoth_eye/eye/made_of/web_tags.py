@@ -18,8 +18,10 @@
 #      * AN ARRAY IS WRITTEN AGAINST THE BOOK: at each place the web tag that fills the most is used, a value no
 #        web tag fills is written as itself, and the fine rest is kept beside as the array's alterations. Read
 #        back, the array is exact.
-#      * A NEW FORM IS MADE ONLY WHEN NEEDED: an array is written in a form the book has unless its own cut is
-#        cheaper than every one of them.
+#      * A NEW FORM IS MADE ONLY WHEN NEEDED: an array is written in the cheapest form the book has while that
+#        is smaller than its raw data; its own cut makes a new form only when no form the book has does that
+#        (BUILD_LOG 2960 - before, its own cut won whenever it was cheaper, so nearly every array had its own form
+#        and shared no web tag with the next).
 #    Values are read from the kind's own floor (layers.Whole kind_floor), so a value has the same place in every
 #    array of its kind.
 #    What it does not do yet, said so it is not mistaken for done: two pieces nearly alike are two web tags (a
@@ -215,14 +217,32 @@ class WebBook:
         return part
 
     def _choose(self, whole: layers.Whole) -> Form:
-        """Intention: a form the book has, unless the array's own cut is cheaper than every one of them."""
+        """Intention: a form the book has - the cheapest of them for this array - while written in it the array
+        is smaller than its raw data; a form of the array's own cut only when no form the book has does that.
+
+        Intention (BUILD_LOG 2960; Andrew 2026-09-24: web tags "form new web forms only when needed and the rest are
+        existing web tags with alterations noted"; 2026-12-14 23:01: "The tags and web tags are the tokens"): A NEW
+        FORM ONLY WHEN IT IS NEEDED, AND NEEDED MEANS NO FORM THE BOOK HAS MAKES THE ARRAY SMALLER. Before, an
+        array took its own cut whenever its own cut was cheaper than the book's forms - nearly every array - and
+        a web tag's name carries its form, so two sounds cut at different places shared NO web tag. Measured
+        2026-12-14 on 12 real sound clips (4 labels): written each at its own cut they took 6 cuts, and of a clip's
+        web tags 0.145 were in another clip of its label (0.091 of another label's); written in the book's form
+        while smaller, one cut, 0.679 (0.503); the form 0.518 -> 0.603 of the raw bits; 12,929 -> 6,332 web tags.
+        The fine part an array has below the form's cut is still kept exactly beside it (`rest`)."""
         whole = self._stretch(whole)
-        own, own_cost = self._own_cut(whole)
         had = [form for form in self.forms.values() if form.kind == whole.dtype]
-        if any(form.shift == own for form in had) or not had:
-            return self._form(whole.dtype, own)
-        cost, shift = min((self._price(whole, form.shift, form), form.shift) for form in had)
-        return self._form(whole.dtype, shift if cost <= own_cost else own)
+        if had:
+            cost, shift = min((self._price(whole, form.shift, form), form.shift) for form in had)
+            if cost < self._raw_bits(whole):
+                return self._form(whole.dtype, shift)
+        own, _ = self._own_cut(whole)
+        return self._form(whole.dtype, own)
+
+    @staticmethod
+    def _raw_bits(whole: layers.Whole) -> float:
+        """Intention: what the priced stretch costs as raw data - each value in its kind's own width (the measure
+        size_check.py holds a written array to)."""
+        return float(whole.values.size) * np.dtype(whole.dtype).itemsize * 8   # fault: ok eight bits to a byte
 
     def write(self, data) -> dict:
         """Intention: the array written against the book - its form, its entries (web tags, and values no web tag
