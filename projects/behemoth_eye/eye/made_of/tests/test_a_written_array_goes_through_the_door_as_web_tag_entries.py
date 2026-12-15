@@ -38,14 +38,21 @@ def test_the_entries_are_read_by_the_web_head_as_dehydrated_web_tags():
     to read."""
     from projects.behemoth_eye.eye.heads.tag_tokens import tokens_of
     book = web_tags.WebBook()
-    given = door_form.for_door(book, book.write(_sound(0)))
+    # Intention (BUILD_LOG 2983): three loud values met once each, so more than one value is left for no web tag to
+    # fill - what shows that two values are two tokens.
+    sound = np.concatenate([_sound(0), np.array([29000, 27000, 24000], dtype=np.int16)])
+    given = door_form.for_door(book, book.write(sound))
     tokens, form = tokens_of(given)
     assert form == "dehydrated web tags" and len(tokens) == len(given)
     filled = [token for token in tokens if token.name.startswith("<wt:")]
-    plain = [token for token in tokens if token.name.startswith("<wf:")]
+    # BUILD_LOG 2983: a value no web tag fills is its OWN value tag, not the form with one place altered - so it is
+    # a token that says which value it is, as every other token says what it is.
+    plain = [token for token in tokens if token.name.startswith("<ly:")]
     assert filled and plain and len(filled) + len(plain) == len(tokens)
     assert all(not token.holds for token in filled), "a web tag that fills a stretch has nothing altered"
-    assert all(len(token.holds) == 1 for token in plain), "a plain value is the form with its one place altered"
+    assert all(not token.holds for token in plain), "a plain value is said by its own name, with nothing altered"
+    assert len({token.name for token in plain}) > 1, "two values are two tokens, not one name for every value"
+    assert all(token.weight == 1.0 for token in plain), "a value stands for itself alone"
     assert all(token.weight >= 2 for token in filled), "a web tag weighs the values it fills"   # fault: ok a web tag is two parts at the least
 
 
