@@ -1149,6 +1149,7 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   projects/behemoth_eye/eye/tests/test_a_pair_is_sized_without_a_copy.py ^
   projects/behemoth_eye/eye/tests/test_reads_are_counted_by_kind.py ^
   warp2/app/tests/test_each_model_has_its_own_line.py ^
+  warp2/progress/tests/test_graded_answers_are_counted_for_each_model.py ^
   design/tests/test_no_new_faults.py
 
 
