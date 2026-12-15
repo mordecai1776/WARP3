@@ -6,7 +6,11 @@ build log entries first (it may be done without saying so), work it by Andrew's 
 (design/ANDREW_DESIGN.md), and in your own BUILD_LOG entry write `Closes <entry>` or
 `Closes <entry>.<item>`. Then run this again so the page drops it.
 
-309 entries with something open.
+310 entries with something open.
+
+## 2960. 2026-12-14 - A NEW WEB FORM ONLY WHEN NO FORM THE BOOK HAS MAKES THE ARRAY SMALLER: TWO CLIPS OF A LABEL NOW SHARE 68 IN 100 OF THEIR WEB TAGS, NOT 14 (Claude, 2026-12-15 05:29Z)
+
+NOT done: 1. THE LESSONS STILL GIVE CHANGE FORMS (2958) - this fix does nothing live until the sound, picture, video and 3-D lessons give web tags again; that is the next change and it is under warp2/. 2. Half of a clip's web tags are also in a clip of ANOTHER label (0.50): tags that come back everywhere do not say which label is here - whether the trees can tell labels apart on these tokens is not measured (the scratch run of 2959 as web tags taught two clips in 520 s and was not finished). 3. A lesson as web tags costs about 300 s a clip (14 windows of about 200 tokens). 4. Pictures and video not counted. 5. "A web tag with one place altered is that web tag and the alteration" (his words of 09-24) is still not built - only the cut does the matching.
 
 ## 2959. 2026-12-14 - MEASURED (2958 a): A SOUND CLIP'S WEB TAGS DO NOT COME BACK IN OTHER CLIPS OF ITS LABEL - 6 IN 100 (Claude, 2026-12-15 05:13Z)
 
