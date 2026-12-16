@@ -11,9 +11,10 @@
 #              evidence.py (Evidence — the answers the record kept), warp2/gate/
 #              mend.py (Mend — the door's own mechanical fixes), warp2/gate/
 #              calls_exist.py (BOOK — the rows' calls looked up a hundred at a
-#              look, BUILD_LOG 2998), the
+#              look, BUILD_LOG 2998), warp2/record/kept_file.py (read_kept,
+#              write_kept — the count of starts, BUILD_LOG 3000), the
 #              training datasets (state/datasets/<skill>/{train,test}.jsonl);
-#              stdlib hashlib, json, pathlib.
+#              stdlib hashlib, json, pathlib, time.
 #  Description:
 #    Standard candles for the gate. Two fixed yardsticks the gate is measured
 #    against every time its code changes:
@@ -35,6 +36,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import time
 from pathlib import Path
 
 # Intention: the journals the loop writes its actions into. Read, never written.
@@ -273,18 +275,43 @@ class GateCandles:
         """Intention: where the measurement for this gate is kept."""
         return self.state_dir / "gate" / f"candles_{gate_print(self.root)}.json"
 
-    def measure_once(self) -> dict:
-        """The measurement for the gate as it is now — read back if already taken."""
+    def measure_once(self, after=None) -> dict:
+        """The measurement for the gate as it is now — read back if already taken.
+
+        Intention (BUILD_LOG 3000, Muse 3840): "WEIGHED" MEANS FINISHED. The
+        kept file is written only after the weighing AND the work that must
+        follow it (`after`, given the report: the debt sweep) have ended, so a
+        run cut off by a restart is run again for the same gate, never skipped
+        with its debts left unstated. Each start is marked before any work,
+        and the starts that never finished ride on the report as
+        cut_off_before, so a gate that can never finish says so out loud.
+        """
         path = self.kept()
         if path.is_file():
             try:
                 return dict(json.loads(path.read_text(encoding="utf-8")), fresh=False)
             except (OSError, ValueError):
                 pass
+        tries = self.mark_start()
         report = self.weigh()
+        report["cut_off_before"] = tries - 1
+        if after is not None:
+            report["after"] = after(report)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(report, indent=1), encoding="utf-8")
         return dict(report, fresh=True)
+
+    def started(self) -> Path:
+        """Intention: where this gate's starts are counted (kept apart from the candles_*.json files)."""
+        return self.state_dir / "gate" / f"started_{gate_print(self.root)}.json"
+
+    def mark_start(self) -> int:
+        """Intention: count this start before any work is done; says how many starts this gate has had, this one included."""
+        from warp2.record.kept_file import read_kept, write_kept
+        # Intention: only a missing mark is a first start; an unreadable one stops the step with its reason.
+        tries = int(read_kept(self.started(), {"tries": 0})["tries"])
+        write_kept(self.started(), {"gate": gate_print(self.root), "tries": tries + 1, "last_start": time.time()})
+        return tries + 1
 
 
 def _blank() -> dict:

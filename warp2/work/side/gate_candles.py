@@ -31,21 +31,30 @@ class GateCandlesStep(Step):
         """Intention: the gate is governed, so a finding is TOLD to Andrew, never acted on here."""
         from warp2.gate.candles import GateCandles, plainly
         candles = GateCandles(self.shared.root, self.shared.state)
-        report = candles.measure_once()
-        if not report.pop("fresh", False):
-            return {"did": "nothing", "why": "this gate was already weighed", "gate": report.get("gate")}
         # Intention: A NEW GATE IS NEW RULES, AND A NEW RULE IS NEW DEBT for
         # every file made before it (Andrew, 2026-09-23: grandfathered, with
         # "a system to update things like that"). The sweep states each debt
-        # once; warp2/work/sources.py makes each one an update.
-        owed = {}
+        # once; warp2/work/sources.py makes each one an update. It runs INSIDE
+        # measure_once (BUILD_LOG 3000), so the gate counts as weighed only
+        # once its sweep has finished, and a cut-off sweep is run again.
         store = getattr(self.shared.loop, "store", None)
-        if store is not None:
+
+        def sweep(_report) -> dict:
+            """Intention: the debts this gate's rules state, over every project file."""
+            if store is None:
+                return {}
             from warp2.gate.owed import Owed
-            owed = Owed(self.shared.root, store).sweep()
+            return Owed(self.shared.root, store).sweep()
+
+        report = candles.measure_once(after=sweep)
+        if not report.pop("fresh", False):
+            return {"did": "nothing", "why": "this gate was already weighed", "gate": report.get("gate")}
+        owed = report.get("after") or {}
+        cut = report.get("cut_off_before", 0)
         self.shared.tell(plainly(report) + (f" Files owing a rule: {owed['owed']} "
-                                            f"({owed['stated']} new, {owed['ended']} paid)." if owed else ""))
+                                            f"({owed['stated']} new, {owed['ended']} paid)." if owed else "")
+                         + (f" {cut} earlier tries at this gate were cut off before finishing." if cut else ""))
         return {"did": "weighed", "owed": owed, "gate": report["gate"], "good": report["good"],
                 "good_refused": report["good_refused"], "crowd": report["crowd"],
                 "through_door": report.get("crowd_through_door"), "swing": report["swing"],
-                "too_tight": report["too_tight"]}
+                "too_tight": report["too_tight"], "cut_off_before": cut}
