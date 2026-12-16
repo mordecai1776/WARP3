@@ -123,7 +123,7 @@ def test_a_newer_watch_ends_the_one_before_it(watching):
 
 
 def test_the_stacks_are_written_without_walking_one_python_frame(tmp_path):
-    """Intention (BUILD_LOG 2991): the real stack reader writes every thread's stack with faulthandler and gives
+    """Intention (BUILD_LOG 2992): the real stack reader writes every thread's stack with faulthandler and gives
     back one line pointing at the file - no Python frame is walked, which is what killed the process."""
     import threading
     from warp2.app.ui_stall import WHERE, _dumps_where, _others

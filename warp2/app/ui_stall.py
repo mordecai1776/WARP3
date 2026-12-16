@@ -16,7 +16,7 @@
 #    The lines of this window's own run are in state/diagnostics/ui_stalls.jsonl; the run before is kept beside it
 #    (ui_stalls.before.jsonl), and older runs are not kept. The stacks themselves are in ui_stall_where.txt beside
 #    them (the run before in ui_stall_where.before.txt), written by faulthandler.
-#    THE WATCHER NEVER WALKS PYTHON FRAMES (BUILD_LOG 2991). It used to take the window thread's stack with
+#    THE WATCHER NEVER WALKS PYTHON FRAMES (BUILD_LOG 2992). It used to take the window thread's stack with
 #    traceback.extract_stack while that thread was running, which sys._current_frames is documented not to be for,
 #    and that killed the process: measured 2026-12-15 on the app test folder - with the watch on, 2 of 3 runs died
 #    in a Qt call about fifty tests in; with the watch taking no stacks, 3 of 3 runs clean (80 passed); with it off
@@ -45,7 +45,7 @@ WHERE, WHERE_BEFORE = "ui_stall_where.txt", "ui_stall_where.before.txt"
 def _dumps_where(where):
     """A stack reader that writes every thread's stack to a file and says where it put them.
 
-    Intention (BUILD_LOG 2991): THE STACKS ARE TAKEN WITHOUT WALKING ONE PYTHON FRAME. faulthandler reads the
+    Intention (BUILD_LOG 2992): THE STACKS ARE TAKEN WITHOUT WALKING ONE PYTHON FRAME. faulthandler reads the
     frames in C, which is what it is for; walking them from another thread with traceback.extract_stack killed the
     process (see the head of this file). What goes in the record is one line saying where they were written, so a
     stall's line still leads to its stacks.
@@ -153,7 +153,7 @@ class StallBook:
         self.file = self.home / FILE
         if self.file.exists():
             self.file.replace(self.home / BEFORE)
-        # Intention (BUILD_LOG 2991): the stacks of this run are kept beside its lines, the run before them beside
+        # Intention (BUILD_LOG 2992): the stacks of this run are kept beside its lines, the run before them beside
         # that, and nothing older - as the lines themselves are.
         self.where = self.home / WHERE
         if self.where.exists():

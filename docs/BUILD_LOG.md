@@ -65658,7 +65658,7 @@ ARCHIVE: archive/2026-12-16_company_mark_uses_kept_file/.
 RESTART: written restart.request so the watcher starts the warp again past the open circuit.
 NOTE FOR BUILDERS: run design/tests/test_no_new_faults.py after ANY change - it is in the start gate, and a fault it finds keeps the whole warp down. (A VM run of run_tests.py --preflight cannot work here: it needs to take away its card lock file and the folder does not allow deleting; the two lock files it left were moved to _to_delete/2026-12-16_vm_card_locks/.)
 
-## 2991. 2026-12-15 - THE APP FOLDER'S CRASH IS FIXED: THE WATCH NEVER WALKS A PYTHON FRAME AGAIN (Claude, 2026-12-16 01:15Z)
+## 2992. 2026-12-15 - THE APP FOLDER'S CRASH IS FIXED: THE WATCH NEVER WALKS A PYTHON FRAME AGAIN (Claude, 2026-12-16 01:15Z)
 What it was: warp2/app/ui_stall.py took the window thread's stack with traceback.extract_stack(sys._current_frames()[id]) from its watcher thread, while that thread was running. sys._current_frames is documented as "for internal and specialized purposes only"; walking those frames from another thread killed the process.
 How it was found, each step measured on the whole warp2/app/tests folder:
   * the watch OFF for the run: clean.
