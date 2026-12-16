@@ -24,7 +24,7 @@
 #    for that source (e.g. "sounds: esc50") the clip's label; it goes on while the turn has the time one more clip
 #    has measurably taken. Which label's clip comes next goes by how thin the label's concept's tree is in the Eye
 #    (BUILD_LOG 2935). Each held-apart answer is also written to the record of graded answers under the Eye's own
-#    part (BUILD_LOG 2995), so the Eye stands in the graded graphs beside every other model.
+#    part (BUILD_LOG 2996), so the Eye stands in the graded graphs beside every other model.
 #    Then one clip held apart (never taught) is read, in turn, and its answer kept - the part's
 #    score is the share of held-apart clips it last answered right. The Eye is saved at the end of the turn (a
 #    child's paced save would be held back and lost). The turn runs in a child process, as the depth lessons do,
@@ -157,7 +157,7 @@ class MediaLessons:
         return form.lessons(data) if form is not None else [(data, self.modality)]
 
     def _graded(self, clip: str, label: str, said, shares: dict) -> None:
-        """Intention (BUILD_LOG 2995): THE EYE'S HELD-APART ANSWER IS A GRADED ANSWER LIKE ANY MODEL'S. A clip the
+        """Intention (BUILD_LOG 2996): THE EYE'S HELD-APART ANSWER IS A GRADED ANSWER LIKE ANY MODEL'S. A clip the
         Eye was never taught from, answered right or wrong, is exactly what the record of graded answers is for
         (state/training/outputs.jsonl) - and until now nothing wrote the Eye's there, so the Eye stood in none of
         the graded-answers graphs on the "Is it improving?" tab (BUILD_LOG 2979) while every other model stood in

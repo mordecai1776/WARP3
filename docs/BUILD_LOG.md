@@ -65717,7 +65717,7 @@ ARCHIVE: archive/2026-12-16_company_mark_says_with_kind/.
 RELOAD: projects/ is not in the reload fingerprint - the next child that saves the Eye loads it. No restart.
 STILL TO SEE: still no company_marks/ folder (no Eye save with company reads yet).
 
-## 2995. 2026-12-16 - THE EYE IS IN THE GRADED GRAPHS NOW; AND THE 0-CUT FORM IS NOT WHAT I SAID IT WAS (Claude, 2026-12-16 03:45Z)
+## 2996. 2026-12-16 - THE EYE IS IN THE GRADED GRAPHS NOW; AND THE 0-CUT FORM IS NOT WHAT I SAID IT WAS (Claude, 2026-12-16 03:45Z)
 Two of the things I have been listing as not done, closed.
 DONE - THE EYE'S HELD-APART ANSWER IS A GRADED ANSWER LIKE ANY MODEL'S (warp2/work/side/media_lessons.py, NEW `_graded`). Every media lesson turn reads clips the Eye was never taught from and counts them right or wrong (`held.noted`), and nothing wrote those into state/training/outputs.jsonl - so on the "Is it improving?" tab the Eye stood in NONE of the graded-answers graphs (2979) while every other model stood in one, which is what I reported to him twice as still open. Now each held-apart answer is written there under the Eye's own part ("eye:sound samples", the name its line in that tab's table already carries), with:
   * passed - whether the label it said was the clip's own;
