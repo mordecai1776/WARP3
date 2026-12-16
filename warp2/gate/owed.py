@@ -6,7 +6,9 @@
 #              gate, every project file is swept for the rules it does not
 #              meet yet), warp2/work/truth.py (`_update_done` — does the file
 #              meet the rule now), warp2/work/sources.py (`owed_updates`).
-#  Uses      : warp2/gate/contracts.py (contract_for), warp2/store/store.py
+#  Uses      : warp2/gate/contracts.py (contract_for), warp2/gate/calls_exist.py
+#              (BOOK - the sweep's calls looked up a hundred files a look),
+#              warp2/store/store.py
 #              (an owed rule is an attribute fact on the file:
 #              `owes:<clause>` = the complaint); stdlib pathlib.
 #  Description:
@@ -95,20 +97,36 @@ class Owed:
         file made before it; nothing else about a file's debt changes unless
         the file does, and a change is judged at the door.
         """
+        from warp2.gate.calls_exist import BOOK
         stated = ended = files = 0
         held = set(self.held())
         seen = set()
-        for full in self.files():
-            path = full.relative_to(self.root).as_posix()
-            files += 1
-            for clause, said in self.now(path).items():
-                seen.add((path, clause))
-                if (path, clause) not in held:
-                    self.store.assert_fact(path, "has", attr=OWES + clause, value=str(said))
-                    stated += 1
+        every = self.files()
+        # Intention (BUILD_LOG 2998): the whole tree's calls are looked up a hundred files a look before the files
+        # are judged one by one; one look per file held the runner's pass for hours on 2026-12-16.
+        with BOOK.filled(self._texts(every)):
+            for full in every:
+                path = full.relative_to(self.root).as_posix()
+                files += 1
+                for clause, said in self.now(path).items():
+                    seen.add((path, clause))
+                    if (path, clause) not in held:
+                        self.store.assert_fact(path, "has", attr=OWES + clause, value=str(said))
+                        stated += 1
         for path, clause in held - seen:
             ended += self._end(path, clause)
         return {"files": files, "stated": stated, "ended": ended, "owed": len(seen)}
+
+    @staticmethod
+    def _texts(files: list) -> list:
+        """Intention: each file's text read the way now() reads it, so the book's answers are found by the same bytes."""
+        out = []
+        for full in files:
+            try:
+                out.append(full.read_text(encoding="utf-8", errors="replace"))
+            except OSError:
+                continue
+        return out
 
     def held(self) -> list:
         """Every (file, clause) the store says is owed now.

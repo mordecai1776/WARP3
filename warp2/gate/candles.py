@@ -9,7 +9,9 @@
 #              judges with, called WITHOUT the gate's scoreboard, so weighing
 #              the gate never counts as the gate judging), warp2/record/
 #              evidence.py (Evidence — the answers the record kept), warp2/gate/
-#              mend.py (Mend — the door's own mechanical fixes), the
+#              mend.py (Mend — the door's own mechanical fixes), warp2/gate/
+#              calls_exist.py (BOOK — the rows' calls looked up a hundred at a
+#              look, BUILD_LOG 2998), the
 #              training datasets (state/datasets/<skill>/{train,test}.jsonl);
 #              stdlib hashlib, json, pathlib.
 #  Description:
@@ -220,8 +222,17 @@ class GateCandles:
                          gate refuses everything it used to let in, −1 the
                          reverse.
         """
-        clauses: dict = {}
+        from warp2.gate.calls_exist import BOOK
         good_rows = self.good.rows()
+        crowd_rows = self.crowd.rows()
+        # Intention (BUILD_LOG 2998): every yardstick's calls are looked up a hundred at a look first; one look
+        # per row made this weighing take 22 minutes on 2026-12-16. A mended row is new bytes and looks alone.
+        with BOOK.filled(str(row["content"]) for row in good_rows + crowd_rows):
+            return self._weigh(good_rows, crowd_rows)
+
+    def _weigh(self, good_rows: list, crowd_rows: list) -> dict:
+        """Intention: the measurement itself, over rows already read (weigh's own words say what it measures)."""
+        clauses: dict = {}
         good_refused = 0
         for row in good_rows:
             said = complaints(row["kind"], row["content"], row["context"])
@@ -230,7 +241,6 @@ class GateCandles:
             good_refused += 1
             for name in said:
                 clauses.setdefault(name, _blank())["refused_good"] += 1
-        crowd_rows = self.crowd.rows()
         to_refused = to_accepted = accepted_now = through_door = 0
         for row in crowd_rows:
             said = complaints(row["kind"], row["content"], row["context"])

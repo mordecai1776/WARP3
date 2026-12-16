@@ -2,7 +2,10 @@
 #
 # ============================================================================
 #  Pathway   : WARP3/warp2/gate/calls_exist.py
-#  Used by   : warp2/gate/checks.py (the clause ITS_CALLS_EXIST).
+#  Used by   : warp2/gate/checks.py (the clause ITS_CALLS_EXIST),
+#              warp2/gate/owed.py and warp2/gate/candles.py (BOOK - many
+#              files' looks answered a hundred at a time, BUILD_LOG 2998),
+#              warp2/sweep/work_sweep.py (missing_many).
 #  Uses      : stdlib ast, json, sys, tempfile, pathlib;
 #              warp2/record/children.py (run_watched — the look happens in its
 #              own process, so nothing the code imports runs in the loop),
@@ -26,9 +29,11 @@
 from __future__ import annotations
 
 import ast
+import hashlib
 import json
 import sys
 import tempfile
+from contextlib import contextmanager
 from pathlib import Path
 
 # Intention: the modules that only exist inside Blender's own Python.
@@ -206,7 +211,14 @@ def _look(rows: list, in_blender: bool) -> dict | None:
 
 
 def missing(code: str) -> list:
-    """Every `module.a.b` in the code that does not exist; [] when all do or it cannot tell."""
+    """Every `module.a.b` in the code that does not exist; [] when all do or it cannot tell.
+
+    Intention (BUILD_LOG 2998): bytes the BOOK already answered are not looked at again - the answer is the same
+    one this function would have given, worked out from a shared look.
+    """
+    booked = BOOK.answer(code)
+    if booked is not None:
+        return booked
     try:
         tree = ast.parse(code)
     except SyntaxError:
@@ -260,3 +272,129 @@ def missing_many(codes: dict) -> dict:
                         out[path].append(name)
                 break
     return out
+
+
+# Intention (BUILD_LOG 2998): how many files share one look. One child for every file of the project tree
+# imports everything the tree imports in one process (RAM the machine may not have: 2 GB free on 2026-12-15);
+# one child per file cost 4 to 37 s each on this machine, 1,227 files, the runner's whole pass held for hours.
+# A hundred a look is thirteen looks for the tree, each importing no more than a hundred files' worth.
+SHARED_LOOK = 100
+
+
+def _head_names(row: dict) -> list:
+    """Intention: every name a look can say is missing for this row, as the looker writes it."""
+    head = row["shown"].split(".")[0]
+    return [head + "." + ".".join(row["names"][:i + 1]) for i in range(len(row["names"]))]
+
+
+class SharedLook:
+    """Many files' rows asked in a few looks; each row's own answer read back out.
+
+    Intention: the looker writes a missing name as the row's shown head plus the names up to the first gone one,
+    not which row said it. So a name two rows of DIFFERENT modules could both write cannot be given back to
+    either: those rows are "could not tell" here, and their files keep their own look.
+    """
+
+    def __init__(self, rows: list) -> None:
+        """Intention: keep the rows and find the ones whose answer could not be told apart."""
+        self.rows = rows
+        roots_by_name: dict = {}
+        for row in rows:
+            for name in _head_names(row):
+                roots_by_name.setdefault(name, set()).add(row["root"])
+        self.unclear = {id(row) for row in rows
+                        if any(len(roots_by_name[name]) > 1 for name in _head_names(row))}
+
+    def gone(self, in_blender: bool) -> set | None:
+        """Intention: every missing name these rows' looks gave, or None when any look could not tell."""
+        asked = [row for row in self.rows if id(row) not in self.unclear]
+        found: set = set()
+        for start in range(0, len(asked), SHARED_LOOK):
+            said = _look(asked[start:start + SHARED_LOOK], in_blender)
+            if said is None:
+                return None
+            found |= set(said.get("missing", []))
+        return found
+
+    def first_gone(self, row: dict, gone: set) -> str:
+        """Intention: what the looker would have said for this row alone - its first missing name, or ""."""
+        for name in _head_names(row):
+            if name in gone:
+                return name
+        return ""
+
+
+class AnswerBook:
+    """missing()'s answers for many files, worked out from shared looks and kept by the code's bytes.
+
+    Intention (BUILD_LOG 2998): the gate's sweep (owed.py) and its weighing (candles.py) judge every file of the
+    tree and every kept answer, one file at a time, and each judgement used to start its own look. Filled before
+    such a run and emptied after it, the book answers those files without a child each; a file whose answer it
+    could not tell is not in it and is looked at alone, exactly as before.
+    """
+
+    def __init__(self) -> None:
+        """Intention: start empty - a book only holds answers while a run that filled it is going."""
+        self.by_code: dict = {}
+
+    @staticmethod
+    def key(code: str) -> str:
+        """Intention: the bytes themselves pick the answer, so changed code is never answered from old bytes."""
+        return hashlib.sha256(str(code).encode("utf-8", "replace")).hexdigest()
+
+    def answer(self, code: str) -> list | None:
+        """Intention: the kept answer (a copy), or None when this code was not answered here."""
+        kept = self.by_code.get(self.key(code))
+        return None if kept is None else list(kept)
+
+    def fill(self, codes) -> int:
+        """Answer every code that can be answered from shared looks; how many were answered."""
+        parsed, rows, seen = {}, [], {}
+        for code in codes:
+            try:
+                tree = ast.parse(code)
+            except SyntaxError:
+                self.by_code[self.key(code)] = []
+                continue
+            own = []
+            for row in chains(tree):
+                mark = (row["root"], tuple(row["names"]), row["shown"])
+                if mark not in seen:
+                    seen[mark] = row
+                    rows.append(row)
+                own.append(seen[mark])
+            parsed[code] = own
+        blender_rows = [r for r in rows if r["root"].split(".")[0] in BLENDER_MODULES]
+        plain_rows = [r for r in rows if r["root"].split(".")[0] not in BLENDER_MODULES]
+        plain, blender = SharedLook(plain_rows), SharedLook(blender_rows)
+        gone_plain, gone_blender = plain.gone(False), blender.gone(True)
+        answered = 0
+        for code, own in parsed.items():
+            mine_plain = [r for r in own if r["root"].split(".")[0] not in BLENDER_MODULES]
+            mine_blender = [r for r in own if r["root"].split(".")[0] in BLENDER_MODULES]
+            if any(id(r) in plain.unclear for r in mine_plain) or any(id(r) in blender.unclear for r in mine_blender):
+                continue
+            if (mine_plain and gone_plain is None) or (mine_blender and gone_blender is None):
+                continue
+            said = [plain.first_gone(r, gone_plain) for r in mine_plain]
+            said += [blender.first_gone(r, gone_blender) for r in mine_blender]
+            self.by_code[self.key(code)] = [name for name in said if name]
+            answered += 1
+        return answered
+
+    def clear(self) -> None:
+        """Intention: empty the book, so nothing outside the run that filled it is answered from it."""
+        self.by_code = {}
+
+    @contextmanager
+    def filled(self, codes):
+        """Intention: the book holds these codes' answers for the length of one run, and is always emptied after."""
+        try:
+            self.fill(list(codes))
+            yield self
+        finally:
+            self.clear()
+
+
+# Intention: the one book missing() reads.
+BOOK = AnswerBook()
