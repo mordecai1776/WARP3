@@ -4,7 +4,7 @@
 #  Pathway   : WARP3/warp2/vault/mined/small.py
 #  Used by   : warp2/vault/mined/points.py; tests/.
 #  Uses      : warp2/vault/mined/rule.py (paying - a run made again); warp2/corpus/varint.py (pack, unpack);
-#              warp2/corpus/kinds/framing.py (joined, apart); numpy; (stdlib) math, os, pathlib.
+#              warp2/corpus/kinds/framing.py (joined, apart); numpy; (stdlib) math, os, pathlib, time.
 #  Description:
 #    ONE PART OF THE VAULT'S POINTS, KEPT SMALL. Three files for part N.
 #    runs-N.bin IS THE RECORD: every run (permutation, seed digits, starter)
@@ -18,6 +18,12 @@
 #    each, every number written only as long as it is; look-N.bin says how
 #    many points, the block length, each block's first number and its bytes.
 #    A number is found by halving the first numbers and reading one block.
+#    3001 - a look-up is checked as it is read: each block must hold just the
+#    points the look-up says (a blocks file found all zeros on the PC after
+#    2026-12-14 broke every read of its part). A block that does not raises
+#    BrokenLook; `set_aside` moves that look-up into broken/ (never deleted)
+#    so the part is made again from its record. Files are flushed to the disk
+#    before they are moved into place, so a crash cannot leave one zeroed.
 #  User intention (Andrew, 2026-11-20 05:38): "Look for ways to keep the vault small and still
 #    hold where numbers are in the generation". (05:45): "Let's do 5 and 2" -
 #    only the runs that pay written down as the record, and the look-up with
@@ -28,6 +34,7 @@ from __future__ import annotations
 
 import math
 import os
+import time
 from pathlib import Path
 
 import numpy as np
@@ -41,12 +48,20 @@ RUNS, LOOK, BLOCKS, NEW = "runs-%06d.bin", "look-%06d.bin", "blocks-%06d.bin", "
 PER_POINT = ("step", "run", "row", "box")
 # Intention: what the record holds for each run: where it is in the mine, and the first and one past the last row it has a point at.
 RUN = ("setting", "digits", "starter", "from_row", "to_row")
+# Intention: the folder, beside the parts, that a broken look-up is moved into so it is kept, not deleted.
+BROKEN = "broken"
+
+
+class BrokenLook(ValueError):
+    """Intention: a part's look-up that does not hold what it says - the part can be made again from its record."""
 
 
 def _put(path: Path, raw: bytes) -> None:
     """Intention: a file written whole under a new name, then moved into place."""
     with open(str(path) + NEW, "wb") as out:
         out.write(raw)
+        out.flush()
+        os.fsync(out.fileno())  # Intention (3001): the bytes are on the disk before the name points at them
     os.replace(str(path) + NEW, path)
 
 
@@ -121,9 +136,36 @@ def held(folder, index: int) -> int:
     return _head(Path(folder), index)[0]
 
 
-def _block(raw: bytes, first: int, table: np.ndarray, place_type: np.dtype) -> tuple:
-    """Intention: one block's points from its bytes - (numbers, places)."""
-    steps, which, rows, boxes = unpack(raw).reshape(len(PER_POINT), -1)
+def set_aside(folder, index: int) -> list:
+    """Intention (3001): a broken look-up moved into broken/ under a stamped name (kept, never deleted), so the part
+    has no look-up and is made again from its record when next wanted; the paths it went to."""
+    folder = Path(folder)
+    aside = folder / BROKEN
+    aside.mkdir(parents=True, exist_ok=True)
+    stamp, went = time.strftime("%Y%m%d-%H%M%S"), []
+    for name in (LOOK, BLOCKS):
+        path = folder / (name % index)
+        if path.is_file():
+            to = aside / f"{path.name}.{stamp}"
+            os.replace(path, to)
+            went.append(to)
+    return went
+
+
+def _points(count: int, length: int, k: int) -> int:
+    """Intention (3001): how many points block k of a part holds, from its look-up."""
+    return max(min(length, count - k * length), 0)
+
+
+def _block(raw: bytes, first: int, table: np.ndarray, place_type: np.dtype, points: int) -> tuple:
+    """Intention: one block's points from its bytes - (numbers, places); BrokenLook when the bytes do not hold the
+    points the look-up says, or name a run the record does not have."""
+    got = unpack(raw)
+    if got.size != len(PER_POINT) * points:
+        raise BrokenLook(f"a block holds {got.size} numbers, not {len(PER_POINT)} for each of {points} points")
+    steps, which, rows, boxes = got.reshape(len(PER_POINT), -1)
+    if which.size and (which.min() < 0 or which.max() >= len(table)):
+        raise BrokenLook(f"a block names run {int(which.max())} of a record of {len(table)}")
     places = np.zeros(steps.size, dtype=place_type)
     for at, name in enumerate(RUN[:3]):
         places[name] = table[which, at]
@@ -136,7 +178,7 @@ def load(folder, index: int, place_type: np.dtype) -> tuple:
     folder = Path(folder)
     count, length, firsts, begins = _head(folder, index)
     table, raw = runs(folder, index), (folder / (BLOCKS % index)).read_bytes()
-    got = [_block(raw[begins[k]:begins[k + 1]], int(firsts[k]), table, place_type) for k in range(firsts.size)]
+    got = [_block(raw[begins[k]:begins[k + 1]], int(firsts[k]), table, place_type, _points(count, length, k)) for k in range(firsts.size)]
     return np.concatenate([g[0] for g in got]), np.concatenate([g[1] for g in got])
 
 
@@ -150,7 +192,8 @@ def find(folder, index: int, values: np.ndarray, place_type: np.dtype) -> tuple:
     with open(folder / (BLOCKS % index), "rb") as blocks:
         for k in np.unique(at[at >= 0]).tolist():
             blocks.seek(int(begins[k]))
-            held_numbers, held_places = _block(blocks.read(int(begins[k + 1] - begins[k])), int(firsts[k]), table, place_type)
+            held_numbers, held_places = _block(blocks.read(int(begins[k + 1] - begins[k])), int(firsts[k]), table, place_type,
+                                               _points(count, length, k))
             hit = np.isin(held_numbers, values[at == k])
             numbers.append(held_numbers[hit])
             places.append(held_places[hit])
@@ -179,7 +222,8 @@ def nearest(folder, index: int, values: np.ndarray, place_type: np.dtype) -> tup
             """Intention: read block k once from disk."""
             if k not in cache:
                 blocks.seek(int(begins[k]))
-                cache[k] = _block(blocks.read(int(begins[k + 1] - begins[k])), int(firsts[k]), table, place_type)
+                cache[k] = _block(blocks.read(int(begins[k + 1] - begins[k])), int(firsts[k]), table, place_type,
+                                  _points(count, length, k))
             return cache[k]
 
         if np.any(at < 0):
@@ -221,4 +265,4 @@ def iter_blocks(folder, index: int, place_type: np.dtype):
     with open(folder / (BLOCKS % index), "rb") as blocks:
         for k in range(firsts.size):
             blocks.seek(int(begins[k]))
-            yield _block(blocks.read(int(begins[k + 1] - begins[k])), int(firsts[k]), table, place_type)
+            yield _block(blocks.read(int(begins[k + 1] - begins[k])), int(firsts[k]), table, place_type, _points(count, length, k))

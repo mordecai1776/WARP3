@@ -34,6 +34,9 @@
 #    before the two it came from are taken away, record first; so whoever
 #    reads and finds a part gone looks at the parts afresh and reads again
 #    (`_steady`).
+#    3001 - a part whose look-up reads broken (small.BrokenLook) has it set
+#    aside and made again from its record, then is read again (`_mended`); a
+#    stream of blocks goes on in the remade part past the last number it gave.
 #  User intention (Andrew, 2026-11-18 02:18): the mine keeps every point it finds; when a needed
 #    piece meets a mined point it becomes a special case in the book.
 #    (2026-11-20 03:35): "It should be using the vault as storage for the
@@ -99,6 +102,17 @@ def remake(home, index: int) -> int:
     return int(numbers.size)
 
 
+def _mended(read, home, index: int):
+    """Intention (3001): a read of a small part; when its look-up is broken, the look-up is set aside, the part made
+    again from its record and read once more (a second break is raised, not looped on)."""
+    try:
+        return read()
+    except small.BrokenLook:
+        small.set_aside(home, index)
+        remake(home, index)
+        return read()
+
+
 def _ready(home, index: int) -> None:
     """Intention: a small part whose look-up is not on disk has it made again before it is read."""
     if not _plain(home, index) and not small.has_look(home, index):
@@ -110,7 +124,7 @@ def _open(home, index: int) -> tuple:
     if _plain(home, index):
         return (np.load(Path(home) / (NUMBERS % index), mmap_mode="r"), np.load(Path(home) / (PLACES % index), mmap_mode="r"))
     _ready(home, index)
-    return small.load(home, index, PLACE)
+    return _mended(lambda: small.load(home, index, PLACE), home, index)
 
 
 def _held(home, index: int) -> int:
@@ -215,7 +229,7 @@ def find(home, values) -> dict:
             got = values[hit], np.asarray(places[at[hit]]).astype(PLACE)
         else:
             _ready(home, index)
-            got = small.find(home, index, values, PLACE)
+            got = _mended(lambda: small.find(home, index, values, PLACE), home, index)
         for number, row in zip(got[0].tolist(), got[1].tolist()):
             place = tuple(int(part) for part in row)
             if number not in found or _room(place) < _room(found[number]):
@@ -295,7 +309,7 @@ def nearest(home, values: np.ndarray) -> tuple:
             bn, bp, bok, an, ap, aok = _plain_nearest(*_open(home, index), values)
         else:
             _ready(home, index)
-            bn, bp, bok, an, ap, aok = small.nearest(home, index, values, PLACE)
+            bn, bp, bok, an, ap, aok = _mended(lambda: small.nearest(home, index, values, PLACE), home, index)
         bc = np.where(bok, place_cost(bp), np.iinfo(np.int64).max)
         ac = np.where(aok, place_cost(ap), np.iinfo(np.int64).max)
         take_b = bok & (~b_ok | (bn > b_num) | ((bn == b_num) & (bc < b_cost)))
@@ -305,6 +319,25 @@ def nearest(home, values: np.ndarray) -> tuple:
         if np.any(take_a):
             a_num[take_a], a_plc[take_a], a_cost[take_a], a_ok[take_a] = an[take_a], ap[take_a], ac[take_a], True
     return b_num, b_plc, b_cost, b_ok, a_num, a_plc, a_cost, a_ok
+
+
+def _small_blocks(home, index: int):
+    """Intention (3001): a small part's blocks as (numbers, places, cost); when its look-up reads broken part way,
+    it is set aside and made again, and the stream goes on in the remade part past the last number already given."""
+    last = None
+    try:
+        for ns, ps in small.iter_blocks(home, index, PLACE):
+            if ns.size:
+                last = int(ns[-1])
+            yield ns, ps, place_cost(ps)
+        return
+    except small.BrokenLook:
+        small.set_aside(home, index)
+        remake(home, index)
+    for ns, ps in small.iter_blocks(home, index, PLACE):
+        keep = ns > last if last is not None else np.ones(ns.size, dtype=bool)
+        if np.any(keep):
+            yield ns[keep], ps[keep], place_cost(ps[keep])
 
 
 def iter_blocks(home, chunk: int = 1 << 16):
@@ -320,8 +353,7 @@ def iter_blocks(home, chunk: int = 1 << 16):
                     yield ns, ps, place_cost(ps)
             else:
                 _ready(home, index)
-                for ns, ps in small.iter_blocks(home, index, PLACE):
-                    yield ns, ps, place_cost(ps)
+                yield from _small_blocks(home, index)
         except FileNotFoundError:  # fault: ok a digger joined this part away mid-stream; remaining parts still stream
             continue
 

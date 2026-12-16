@@ -8,7 +8,8 @@
 #              warp2/store/overgraph.py (terms_of, read only),
 #              warp2/webs/web_tags.py (existing web tags keep their names); numpy (each tag's things as
 #              one number of bits, BUILD_LOG 2933); warp2/webs/new_web_split.py (what each new web is
-#              beside last turn's, BUILD_LOG 2953).
+#              beside last turn's, BUILD_LOG 2953); psutil (the process's own memory after each step,
+#              BUILD_LOG 3008). RowTotals (BUILD_LOG 3009) puts the row totals before and after on the record.
 #  Description:
 #    The meaning webs, by Formal Concept Analysis: a web is the largest set
 #    of things that share exactly a set of tags. For the same tags there is
@@ -245,8 +246,11 @@ def write(state_dir) -> dict:
         # not touched; members that left are deleted by (web, subject); new and changed ones are written.
         kept_whole, rewritten, written, removed = 0, 0, 0, 0
         why = RewriteReasons(RewriteReasons.prints_of(standing))
+        totals = RowTotals(standing)
+        totals.add_gone(standing, wanted)
         for wid, held in wanted.items():
             stand = standing.get(wid, {})
+            totals.add(wid in standing, stand, held)
             if stand == held:
                 kept_whole += 1
                 continue
@@ -293,7 +297,8 @@ def write(state_dir) -> dict:
             "members_kept_whole": kept_whole, "members_rewritten": rewritten,
             "member_rows_written": written, "member_rows_removed": removed,
             "vigilance": vigilance, "name_bar": keep_name, "why_rewritten": why.as_dict(),
-            "seconds_by_step": took.as_dict(), "new_webs": new_webs}
+            "row_totals": totals.as_dict(),
+            "seconds_by_step": took.as_dict(), "private_gb_after_step": took.memory_dict(), "new_webs": new_webs}
 
 
 class PartClock:
@@ -309,6 +314,10 @@ class PartClock:
         self.steps: dict = {}
         self.note = Path(note) if note else None
         self.facts: dict = {}
+        # Intention (BUILD_LOG 3008): the process's own memory after each step, in GB, beside its seconds. On
+        # 2026-12-16 the runner held 26 GB of its own inside the meaning part with 5 GB of commit left, and which
+        # step grew it could not be seen; now it is, so a memory fix goes to the step that grows, not one guessed.
+        self.memory: dict = {}
         self._tell("")
 
     def know(self, **facts) -> None:
@@ -320,6 +329,9 @@ class PartClock:
         now = time.monotonic()
         self.steps[step] = round(self.steps.get(step, 0.0) + now - self.last, 3)
         self.last = now
+        held = own_private_gb()
+        if held is not None:
+            self.memory[step] = held
         self._tell(step)
 
     def _tell(self, last_done: str) -> None:
@@ -328,7 +340,7 @@ class PartClock:
             return
         body = {"last_done": last_done, "running_after_it": last_done != "commit",
                 "since": datetime.now(timezone.utc).isoformat(timespec="seconds"), "pid": os.getpid(),
-                "seconds_by_step": dict(self.steps), **self.facts}
+                "seconds_by_step": dict(self.steps), "private_gb_after_step": dict(self.memory), **self.facts}
         try:
             from warp2.record.kept_file import write_kept
             write_kept(self.note, body)
@@ -338,6 +350,22 @@ class PartClock:
     def as_dict(self) -> dict:
         """Intention: the steps and their seconds as they go into the turn's record."""
         return dict(self.steps)
+
+    def memory_dict(self) -> dict:
+        """Intention (BUILD_LOG 3008): the process's own memory in GB after each step, as it goes into the turn's
+        record; a step whose memory could not be read is left out, never filled in."""
+        return dict(self.memory)
+
+
+def own_private_gb():
+    """Intention (BUILD_LOG 3008): this process's own memory (what a fresh start would give back) in GB, two places;
+    None when it cannot be read - the webs never stop for a reading."""
+    try:
+        import psutil
+        info = psutil.Process(os.getpid()).memory_info()
+        return round(int(getattr(info, "private", None) or info.vms) / 1e9, 2)
+    except Exception:  # fault: ok - a memory reading is only shown; a machine that cannot give one shows none
+        return None
 
 
 class RewriteReasons:
@@ -389,6 +417,39 @@ class RewriteReasons:
                 "rows_strength_moved": self.moved, "largest_strength_move": self.largest_move,
                 "same_members_new_id": self.same_members_new_id}
 
+
+class RowTotals:
+    """How many member rows stood before the turn, how many after, and how many stayed exactly as they were.
+
+    Intention (BUILD_LOG 3009, Muse 3866): "rows_joined" counts a row as joined when its web did not hold it
+    before; written rows are only the joined and the moved ones, so the record never said how many rows stood
+    unchanged or how many stood at all. 1.13 million joined could be growth or rows re-earned; the totals tell
+    which. Rows joined into a web under a new id, and rows lost with a web that is gone, are kept apart.
+    """
+
+    def __init__(self, standing: dict) -> None:
+        """Intention: the rows standing at the start of the turn are counted once, from the rows already read."""
+        self.before = sum(len(members) for members in standing.values())
+        self.after = 0
+        self.unchanged = 0
+        self.joined_into_new_ids = 0
+        self.in_gone_webs = 0
+
+    def add(self, stood_before: bool, stand: dict, held: dict) -> None:
+        """Intention: one web of this turn - its rows after, the rows that stayed the same, rows of a new id."""
+        self.after += len(held)
+        self.unchanged += sum(1 for subject, fit in held.items() if stand.get(subject) == fit)
+        if not stood_before:
+            self.joined_into_new_ids += len(held)
+
+    def add_gone(self, standing: dict, kept_ids) -> None:
+        """Intention: the rows of the standing webs that no concept matched this turn (they are deleted)."""
+        self.in_gone_webs += sum(len(members) for wid, members in standing.items() if wid not in kept_ids)
+
+    def as_dict(self) -> dict:
+        """Intention: the totals as they go into the turn's record."""
+        return {"rows_before": self.before, "rows_after": self.after, "rows_unchanged": self.unchanged,
+                "rows_joined_into_new_ids": self.joined_into_new_ids, "rows_in_gone_webs": self.in_gone_webs}
 
 def _standing_members(con, before: dict) -> dict:
     """Intention: {web: {subject: strength}} for the meaning webs as they stand, read once."""

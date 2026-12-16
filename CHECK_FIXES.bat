@@ -187,6 +187,11 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   projects/behemoth_eye/eye/tests/test_the_master_orders_the_action_side.py ^
   projects/behemoth_eye/eye/tests/test_the_action_sides_relations_hold_only_its_own.py ^
   warp2/progress/tests/test_live_memory_health.py ^
+  warp2/progress/tests/test_the_health_card_counts_vault_lookups_remade.py ^
+  warp2/progress/tests/test_the_health_card_shows_the_shelf_reread.py ^
+  warp2/work/side/tests/test_the_shelf_reread_is_its_own_side_step.py ^
+  warp2/pieces_book/tests/test_the_reread_names_why_and_a_book_error_pulls_it_forward.py ^
+  warp2/pieces_book/tests/test_the_reread_rests_by_its_reading_time.py ^
   warp2/room/tests/test_what_is_held_is_let_go_the_moment_memory_is_short.py ^
   warp2/room/tests/test_odd_jobs_are_done_in_memory_that_is_free.py ^
   warp2/room/tests/test_the_transfer_stands_aside_when_it_can_do_no_more.py ^
@@ -586,6 +591,8 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/ask/tests/test_a_round_part_waits_on_the_memory_floor.py ^
   warp2/webs/tests/test_web_tags_match_fast.py ^
   warp2/webs/tests/test_meaning_write_times_each_step.py ^
+  warp2/webs/tests/test_meaning_steps_say_their_memory.py ^
+  warp2/webs/tests/test_meaning_says_its_row_totals.py ^
   warp2/webs/tests/test_the_meaning_standing_rows_are_read_once.py ^
   warp2/webs/tests/test_meaning_concepts_are_found_as_numbers_of_bits.py ^
   warp2/webs/tests/test_shared_members_are_counted_the_quicker_way.py ^
@@ -1093,6 +1100,7 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   projects/behemoth_eye/eye/tests/test_a_big_split_finds_only_its_top_direction.py ^
   warp2/house/held_small/tests/test_after_the_prompt_the_floor_is_half_the_start.py ^
   warp2/pieces_book/tests/test_a_subpart_sweep_weighs_its_hits_whole.py ^
+  warp2/pieces_book/tests/test_an_exact_vault_hit_is_made_again_before_it_is_kept.py ^
   warp2/room/tests/test_a_step_the_drive_cannot_hold_stands_aside.py ^
   warp2/webs/connect/tests/test_a_held_webs_file_ends_the_connect_turn_not_the_webs.py ^
   projects/behemoth_eye/eye/held_small/tests/test_a_file_kept_only_small_waits_out_a_page_still_being_written.py ^
@@ -1157,6 +1165,7 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/work/side/tests/test_the_eyes_held_apart_answer_is_a_graded_answer.py ^
   warp2/gate/tests/test_gate_looks_are_shared_a_hundred_at_a_time.py ^
   warp2/gate/tests/test_the_gate_counts_as_weighed_only_once_swept.py ^
+  warp2/vault/mined/tests/test_a_broken_vault_lookup_is_made_again_from_its_record.py ^
   design/tests/test_no_new_faults.py
 
 

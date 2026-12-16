@@ -13,6 +13,10 @@
 #    (status.json), each with how old it is. Read only; it asks nothing.
 #  User intention (Andrew, 2026-10-16): tonight's 381 MB and the restart that
 #    left no window were invisible — "is the gui fit for the program".
+#    BUILD_LOG 3002: it also says how many vault look-ups were found broken
+#    and made again (warp2/progress/vault_remakes.py). BUILD_LOG 3004: and
+#    the last shelf re-read - files checked, how many not the same
+#    (warp2/progress/shelf_reread.py).
 # ============================================================================
 from __future__ import annotations
 
@@ -21,6 +25,8 @@ import time
 from pathlib import Path
 
 from warp2.progress import files
+from warp2.progress.shelf_reread import shelf_reread
+from warp2.progress.vault_remakes import vault_remakes
 
 # Intention: the runner's own words about memory. `_TIGHT` is what it says now (BUILD_LOG 2439): the room is
 # short, so the pass runs work that sizes itself - it is NOT waiting and must not be shown as paused. `_LOW` is
@@ -100,4 +106,6 @@ class Health:
                 "memory_said": _memory_said(files.text(lanes / "web.log")),
                 "memory_measured": {"free_mb": status.get("memory_free_mb"),
                                     "total_mb": status.get("memory_total_mb"),
-                                    "when": str(status.get("when") or "")}}
+                                    "when": str(status.get("when") or "")},
+                "vault_remakes": vault_remakes(self.state),
+                "shelf_reread": shelf_reread(self.state)}

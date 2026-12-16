@@ -3,7 +3,8 @@
 # ============================================================================
 #  Pathway   : WARP3/warp2/app/parts/health_card.py
 #  Used by   : warp2/app/parts/now_view.py (down the right, on every tab).
-#  Uses      : PySide6, qfluentwidgets, warp2/app/parts/{cards,tone,standing_words}.py
+#  Uses      : PySide6, qfluentwidgets, warp2/app/parts/{cards,tone,standing_words}.py,
+#              warp2/progress/vault_remakes.py, warp2/progress/shelf_reread.py (BUILD_LOG 3004)
 #              (the memory floor the runner measures comes in the quick reading,
 #              warp2/app/feed.py).
 #  Description:
@@ -20,6 +21,8 @@
 #    nears it; an old measure says how old it is; a long step is the step in
 #    flight past its own usual time, named, not a set half hour of silence;
 #    with no health reading the pills say so instead of keeping old words.
+#    BUILD_LOG 3002: one line for vault look-ups found broken and made again,
+#    zero as zero, "not measured" only when there is no vault.
 # ============================================================================
 from __future__ import annotations
 
@@ -30,6 +33,8 @@ from warp2.app import theme
 from warp2.app.parts import tone
 from warp2.app.parts.cards import KeyValue, Pill
 from warp2.app.parts.standing_words import memory_heat, measured_age, step_words
+from warp2.progress.shelf_reread import reread_words
+from warp2.progress.vault_remakes import remakes_words
 
 
 def health_lines(health: dict, session: dict, floor_mb=None, now: float | None = None) -> list:
@@ -41,6 +46,7 @@ def health_lines(health: dict, session: dict, floor_mb=None, now: float | None =
     current = health.get("memory_current") or {}
     image = health.get("image_memory") or {}
     import time
+    remakes = health.get("vault_remakes")
     measured_ago = measured_age(measured.get("when"), time.time() if now is None else now)
     lines = [
         ("Free RAM now", f"{current['free_mb']:,} MB"
@@ -55,6 +61,8 @@ def health_lines(health: dict, session: dict, floor_mb=None, now: float | None =
          if type(measured.get("free_mb")) in (int, float) else "—"),
         ("Runner waits under", f"{floor_mb:,} MB (measured)" if type(floor_mb) is int else "—"),
         ("Waited for memory", f"{waits} times" if waits is not None else "—"),
+        ("Vault look-ups remade", remakes_words(remakes)),
+        ("Shelf re-read", reread_words(health.get("shelf_reread"))),
         ("Last restart", f"{restart.get('when') or '—'} ({restart.get('outcome') or '—'})"),
         ("Why", restart.get("why") or "—"),
         ("This run", f"{session.get('steps', 0)} steps, {session.get('ok', 0)} ok, "

@@ -42,7 +42,7 @@ import math
 import numpy as np
 
 from warp2.vault.mined import points, shifts, yields
-from warp2.vault.mined.rule import made  # noqa: F401 (the reader's side, used by named.py)
+from warp2.vault.mined.rule import made  # the reader's side, used by named.py and to check exact hits
 from warp2.pieces_book.timing import phase
 
 # Intention: the vault in use, what it was when last asked, and optional in-memory cache when small enough.
@@ -53,6 +53,8 @@ _near: dict = {}
 _part: dict = {}
 _shift_part: dict = {}
 _join: dict = {}
+# Intention (BUILD_LOG 3003): vault hits dropped because the rule did not make their number again, by way.
+_dropped: dict = {"exact": 0}
 # Intention: extra fields added to a place by each vault way.
 NEAR_EXTRA = 4  # fault: ok shift kind, shift distance, before adjustment, after adjustment
 PART_EXTRA = 4  # fault: ok digits off end, digits taken, backwards or not, after adjustment
@@ -427,6 +429,28 @@ def _record_yields(new_vals: list) -> None:
             pass
 
 
+def _made_again(got: dict) -> dict:
+    """Intention (BUILD_LOG 3003): an exact hit is kept only when the rule makes its number again at its place, as
+    the near, part, shift and join ways already check - a broken vault look-up that hands back a wrong place must
+    not become a file's form. Hits dropped are counted in `_dropped` for the health face."""
+    kept: dict = {}
+    for v, place in got.items():
+        try:
+            same = made(*(int(x) for x in place)) == int(v)
+        except ValueError:  # fault: ok the mine makes no number there - a wrong place, dropped like a mismatch
+            same = False
+        if same:
+            kept[v] = place
+        else:
+            _dropped["exact"] += 1
+    return kept
+
+
+def dropped() -> dict:
+    """Intention: how many vault hits this process dropped because the rule did not make their number again."""
+    return dict(_dropped)
+
+
 def look(fields) -> int:
     """Intention: the vault asked for every number of these fields not asked since it last grew; how many of them
     it holds or can make from what it holds (works both in-memory and out-of-core when the vault exceeds free RAM)."""
@@ -442,7 +466,7 @@ def look(fields) -> int:
     values = np.unique(np.asarray(fields, dtype=np.int64))
     new = np.array([v for v in values[values > 0].tolist() if v not in _asked], dtype=np.int64)
     _asked.update(new.tolist())
-    got = points.find(_now["home"], new)
+    got = _made_again(points.find(_now["home"], new))
     _found.update(got)
     before = len(_near) + len(_part) + len(_shift_part) + len(_join)
     if mark[1] and new.size:

@@ -4,7 +4,7 @@
 #  Pathway   : WARP3/warp2/work/side/turns.py
 #  Used by   : warp2/work/loop.py (Loop.run, once per pass).
 #  Uses      : warp2/work/side/{shared,asked,eye_book_small,depth_lessons,sound_lessons,video_lessons,volume_lessons,true_image_lessons,images,triage,games,code,make_code,house_steps,logic,maths,fleet,
-#              proofs,pairs,eye,chat,wise_men,inflate,builds,models_life,gate_candles,break_down,refine,turn_book,blender,capability,make_eye,tag_catchup,practice,doctor,assemble_webs,tag_types,keep_outputs,raw_capture_backlog,dehydrate_rest,to_the_kg,pieces_book,whole_papers,research_reliability,seed,share,picture_concepts,picture_pull}.py, warp2/work/cadence.py (via the
+#              proofs,pairs,eye,chat,wise_men,inflate,builds,models_life,gate_candles,break_down,refine,turn_book,blender,capability,make_eye,tag_catchup,practice,doctor,assemble_webs,tag_types,keep_outputs,raw_capture_backlog,dehydrate_rest,to_the_kg,pieces_book,shelf_reread,whole_papers,research_reliability,seed,share,picture_concepts,picture_pull}.py, warp2/work/cadence.py (via the
 #              loop), warp2/ask/waiting.py, warp2/record/pathway.py (act),
 #              warp2/work/lanes.py (which steps this process's lane owns),
 #              warp2/control/reload_waiting.py (a round makes way for a reload, BUILD_LOG 2537),
@@ -93,6 +93,7 @@ from warp2.work.side.lab_mine import MineTheLabStep
 from warp2.work.side.mine_lessons import MineLessonsStep
 from warp2.work.side.needs_tags import NeedsTagsStep
 from warp2.work.side.pieces_book import PiecesBookStep
+from warp2.work.side.shelf_reread import ShelfRereadStep
 from warp2.work.side.whole_papers import WholePapersStep
 from warp2.work.side.research_reliability import ResearchReliabilityStep
 from warp2.work.side.seed import SeedStep
@@ -196,6 +197,10 @@ ORDER = (RefineStep, DoctorSweepStep, MakeEyeStep, TagCatchUpStep, PracticeStep,
          # something"; BUILD_LOG 1600w): one more of the warp's own files mapped onto the pieces book's shelves each
          # turn, or a shelf kept again or dug into; the files themselves are only read (warp2/work/side/pieces_book.py).
          PiecesBookStep,
+         # Intention (BUILD_LOG 3005; Muse 3855; Andrew's protocol: keep everything, measure it, show it): every file on
+         # the pieces book's shelves read back again, a turn at a time, as its own step - so the check goes on when the
+         # book's own turn is sick; it rests as long as a whole re-read took (warp2/work/side/shelf_reread.py).
+         ShelfRereadStep,
          # Intention (0250n, Andrew 2026-11-20 02:47): a short look, each turn, for what is not dehydrated yet and
          # what has no tag yet; it changes nothing, it keeps the list (warp2/work/side/needs_tags.py).
          NeedsTagsStep,

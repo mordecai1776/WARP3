@@ -4,7 +4,7 @@
 
 - **What it is for:** A system to create game rules, maps, and objects from learned patterns and user prompts.
 - **State:** open
-- **Areas:** 25 (5 files present, 20%)
+- **Areas:** 26 (5 files present, 19%)
 - File presence does not establish passing tests, integration, or project acceptance.
 
 | Area | What it is for | Artifact | File present |
@@ -294,6 +294,10 @@ What the found copy of snake does (keep all of it):
 | game sokoban | Code the game sokoban so a player can play it and learn it.
 What it is: A 1982 transport puzzle game in which the player pushes boxes or crates around in a warehouse, trying to get them to storage locations.
 What the found copy of sokoban does (keep all of | `projects/game_builder/games/sokoban.py` | no |
+| game space invaders | Code the game space invaders so a player can play it and learn it.
+What it is: space invaders: a game the game maker asked to make.
+What the found copy of space invaders does (keep all of it):
+- things: path; font; image; sound; player space ship; enemy sp | `projects/game_builder/games/space_invaders.py` | no |
 | game t | Code the game t so a player can play it and learn it.
 What it is: T: a game the game maker asked to make.
 What the found copy of t does (keep all of it):
