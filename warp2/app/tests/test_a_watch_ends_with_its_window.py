@@ -120,3 +120,30 @@ def test_a_newer_watch_ends_the_one_before_it(watching):
     assert second["timer"].isActive() and not second["leave"].is_set()
     second["end"]()
     assert second["leave"].is_set() and app._warp_ui_stall is None
+
+
+def test_the_stacks_are_written_without_walking_one_python_frame(tmp_path):
+    """Intention (BUILD_LOG 2991): the real stack reader writes every thread's stack with faulthandler and gives
+    back one line pointing at the file - no Python frame is walked, which is what killed the process."""
+    import threading
+    from warp2.app.ui_stall import WHERE, _dumps_where, _others
+    where = tmp_path / WHERE
+    said = _dumps_where(where)(threading.get_ident())
+    assert said and said[0].startswith(WHERE)
+    written = where.read_text(encoding="utf-8", errors="replace")
+    assert "the window's thread went quiet" in written and "most recent call first" in written
+    # Intention: the other threads are NAMED, never walked; the watcher asking is not one of them.
+    names = _others(threading.get_ident())
+    assert all(isinstance(name, str) for name in names)
+    assert threading.current_thread().name not in names
+
+
+def test_a_watch_with_no_reader_given_takes_no_stack():
+    """Intention: a watch made with no stack reader takes none - the one a window uses is made by keep_watch."""
+    from warp2.app.ui_stall import NOTICED, StallWatch
+    now = [0.0]
+    watch = StallWatch(1, clock=lambda: now[0], machine=dict, others=lambda thread: [])
+    watch.beat()
+    now[0] = NOTICED + NOTICED
+    watch.look()
+    assert watch._open is not None and watch._open["stacks"][0]["stack"] == []

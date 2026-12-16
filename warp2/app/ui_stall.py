@@ -4,7 +4,7 @@
 #  Pathway   : WARP3/warp2/app/ui_stall.py
 #  Used by   : warp2/app/window.py (WarpWindow: `keep_watch` once for the application).
 #  Uses      : PySide6 (QTimer, only in `keep_watch`); psutil (free memory, this process's page faults);
-#              stdlib json, sys, threading, time, traceback, pathlib.
+#              stdlib faulthandler, json, threading, time, pathlib.
 #  Description:
 #    THE WINDOW SAYS WHEN IT FROZE, FOR HOW LONG, AND WHERE. A timer on the window's own thread beats; a small
 #    thread beside it watches the beats. When the window's thread has not beaten for longer than a person
@@ -14,7 +14,14 @@
 #    the same line of the tree in every stack; a freeze that is the machine reading the window's memory back from
 #    the page file shows many page reads and stacks anywhere.
 #    The lines of this window's own run are in state/diagnostics/ui_stalls.jsonl; the run before is kept beside it
-#    (ui_stalls.before.jsonl), and older runs are not kept.
+#    (ui_stalls.before.jsonl), and older runs are not kept. The stacks themselves are in ui_stall_where.txt beside
+#    them (the run before in ui_stall_where.before.txt), written by faulthandler.
+#    THE WATCHER NEVER WALKS PYTHON FRAMES (BUILD_LOG 2991). It used to take the window thread's stack with
+#    traceback.extract_stack while that thread was running, which sys._current_frames is documented not to be for,
+#    and that killed the process: measured 2026-12-15 on the app test folder - with the watch on, 2 of 3 runs died
+#    in a Qt call about fifty tests in; with the watch taking no stacks, 3 of 3 runs clean (80 passed); with it off
+#    altogether, clean. Now the stacks of every thread are written by faulthandler, which reads frames in C for
+#    exactly this purpose, and the line in the record points at the file.
 #  Seen (2026-12-02 22:19-22:26): 258 to 525 MB free of 16,043; 46 GB committed; the window held 4.7 GB with 365 MB
 #    of it in memory. Nothing in the tree recorded a freeze of the window, so its cause could only be guessed.
 #  User intention (Andrew, 2026-12-02 22:19): "I thought we had already finished the moment to moment ram system
@@ -23,24 +30,45 @@
 """The window's own record of when it froze, for how long, and where its thread was."""
 from __future__ import annotations
 
+import faulthandler
 import json
-import sys
 import threading
 import time
-import traceback
 from pathlib import Path
 
 # Intention: the shortest silence of the window's thread a person notices as a freeze. Below it nothing is written.
 NOTICED = 0.25  # fault: ok a fact about people (a quarter of a second is felt as a hitch), not a limit on the work
 FILE, BEFORE = "ui_stalls.jsonl", "ui_stalls.before.jsonl"
+WHERE, WHERE_BEFORE = "ui_stall_where.txt", "ui_stall_where.before.txt"
 
 
-def _stack_of(thread_id: int) -> list:
-    """Intention: where that thread is now, as the lines of this tree (the file and line, innermost last)."""
-    frame = sys._current_frames().get(thread_id)
-    if frame is None:
-        return []
-    return [f"{Path(row.filename).name}:{row.lineno} {row.name}" for row in traceback.extract_stack(frame)]
+def _dumps_where(where):
+    """A stack reader that writes every thread's stack to a file and says where it put them.
+
+    Intention (BUILD_LOG 2991): THE STACKS ARE TAKEN WITHOUT WALKING ONE PYTHON FRAME. faulthandler reads the
+    frames in C, which is what it is for; walking them from another thread with traceback.extract_stack killed the
+    process (see the head of this file). What goes in the record is one line saying where they were written, so a
+    stall's line still leads to its stacks.
+    """
+    where = Path(where)
+
+    def taken(thread_id: int) -> list:
+        """Intention: every thread's stack written now, and the line that points at it."""
+        said = time.strftime("%Y-%m-%d %H:%M:%S")
+        try:
+            with where.open("a", encoding="utf-8") as out:
+                out.write(f"\n==== {said} - the window's thread went quiet ====\n")
+                out.flush()
+                faulthandler.dump_traceback(file=out, all_threads=True)
+        except (OSError, RuntimeError, ValueError) as trouble:
+            # Intention: a dump that cannot be written is SAID, not passed over - the stall's own line then carries
+            # no stacks, and the reason is in the record where whoever looks next will find it.
+            from warp2.record.swallowed import noted
+            noted("warp2/app/ui_stall.py:_dumps_where", trouble)
+            return []
+        return [f"{where.name} at {said}"]
+
+    return taken
 
 
 def _machine() -> dict:
@@ -55,26 +83,25 @@ def _machine() -> dict:
 
 
 def _others(thread_id: int) -> list:
-    """Intention (BUILD_LOG 2550): where every OTHER thread of the window is, innermost line of this tree only - a
-    window's thread that is kept from running by another thread's work shows nothing in its own stack; the work is
-    in theirs."""
-    found, me = [], threading.get_ident()
-    for other, frame in sys._current_frames().items():
-        if other in (thread_id, me):                      # not the window's thread, and not the watcher asking
-            continue
-        rows = [row for row in traceback.extract_stack(frame) if "warp2" in row.filename or "projects" in row.filename]
-        if rows:
-            found.append(f"{Path(rows[-1].filename).name}:{rows[-1].lineno} {rows[-1].name}")
-    return sorted(found)
+    """Intention (BUILD_LOG 2550, remade 2991): WHICH other threads of the window were alive while it was quiet -
+    a window's thread that is kept from running by another thread's work shows nothing in its own stack, and the
+    work is in theirs. Their NAMES, not their stacks: where each of them was is in the file the stacks are written
+    to (`_dumps_where`), and walking their frames from here is what killed the process."""
+    me = threading.get_ident()
+    return sorted(f"{thread.name}" for thread in threading.enumerate()
+                  if thread.ident not in (thread_id, me) and thread.is_alive())
 
 
 class StallWatch:
     """Intention: the beats of the window's thread, and what is known of a silence while it lasts."""
 
-    def __init__(self, thread_id: int, clock=time.monotonic, stack_of=_stack_of, machine=_machine,
+    def __init__(self, thread_id: int, clock=time.monotonic, stack_of=None, machine=_machine,
                  others=_others) -> None:
         """Intention: whose beats these are; the last beat is now; no silence is being followed."""
-        self.thread_id, self.clock, self.stack_of, self.machine = thread_id, clock, stack_of, machine
+        self.thread_id, self.clock, self.machine = thread_id, clock, machine
+        # Intention: with no reader given, no stack is taken - the one a window uses is made by keep_watch, which
+        # knows where to write them (`_dumps_where`); a test gives its own.
+        self.stack_of = stack_of if stack_of is not None else (lambda thread: [])
         self.others = others
         self.last = clock()
         self._open = None
@@ -126,6 +153,11 @@ class StallBook:
         self.file = self.home / FILE
         if self.file.exists():
             self.file.replace(self.home / BEFORE)
+        # Intention (BUILD_LOG 2991): the stacks of this run are kept beside its lines, the run before them beside
+        # that, and nothing older - as the lines themselves are.
+        self.where = self.home / WHERE
+        if self.where.exists():
+            self.where.replace(self.home / WHERE_BEFORE)
 
     def write(self, line: dict) -> None:
         """Intention: one stall, one line; what the watch kept for itself (`next`) is not written."""
@@ -157,7 +189,8 @@ def keep_watch(app, state, window=None) -> bool:
     from PySide6.QtCore import QTimer
     screen = app.primaryScreen()
     refresh = float(screen.refreshRate()) if screen is not None and screen.refreshRate() > 0 else 1.0 / NOTICED
-    watch, book = StallWatch(threading.get_ident()), StallBook(state)
+    book = StallBook(state)
+    watch = StallWatch(threading.get_ident(), stack_of=_dumps_where(book.where))
     timer = QTimer(app)
     timer.setInterval(max(1, int(round(1000.0 / refresh))))
 

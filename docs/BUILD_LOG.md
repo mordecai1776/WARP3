@@ -65649,3 +65649,29 @@ Carrying on from 2987, which pinned the crash to test_the_library_shows_the_kg_i
 3. NOT "the watcher walks a thread that never beat". Tried and TAKEN BACK OUT: StallWatch was given `beaten_once`, so it looked at nothing until the window's thread had beaten once - a freeze being a beat that STOPPED, while a test's thread has no event loop and never beats at all. It does not hold: a test that calls app.processEvents() DELIVERS the beat timer, so the watch is beaten in exactly the tests that crash. Measured with it in: one run of the folder clean, the next crashed anyway (and at 86%, past the library test), and it broke test_the_window_says_when_it_froze_and_where (which looks without beating) and added a set number to its own test. Reverted whole; the tree is back to what 2987 left.
 Where that leaves it: the watch is still the only thing measured to make a difference (the folder passes with the watch off; with it on, 2 of 3 runs crashed before 2987 and 1 of 2 after), and the one piece of the watch not yet ruled out is `_stack_of` - taking the window thread's own stack with traceback.extract_stack while that thread is running Qt code, which is what sys._current_frames is documented not to be for.
 NOT done: still not fixed. The next measure is the narrow one: leave the watch running but take `_stack_of` away (as `_others` was taken away in 2987, which did not help), and run the folder three times. If that stops it, the fix is to stop walking a running thread's frames at all and keep only what is safe to read.
+
+## 2991. 2026-12-16 - THE WARP WAS DOWN 20 MINUTES: 2988/2989 WROTE THE STEP FILE OUTSIDE kept_file, AND THE START GATE SAID NO (Claude, hourly run, 01:00Z)
+WHAT I SAW: the runner sealed for a reload at 00:34Z; three starts in a row (00:37, 00:39, 00:41Z) ended at the start-up tests, and the supervisor opened its circuit. The one failing test was design/tests/test_no_new_faults.py: projects/behemoth_eye/eye/company_mark.py read and wrote its <mark>.json step file with plain json + read_text/write_text (kept_file fault, 2 lines, baseline 0). The 2988/2989 entries ran only their own test file, not the fault test.
+FIX: company_mark.py only. step_of reads through warp2/record/kept_file.read_kept (missing -> "not kept", unreadable or not a mapping -> said plainly as "unreadable: ..."); the step file is written with write_kept (whole, fsync'd, moved into place). Nothing else changed.
+TEST: test_no_new_faults.py fails on the old file and passes now; test_a_child_marks_its_company_reads.py 5 of 5. Both already in CHECK_FIXES.bat.
+ARCHIVE: archive/2026-12-16_company_mark_uses_kept_file/.
+RESTART: written restart.request so the watcher starts the warp again past the open circuit.
+NOTE FOR BUILDERS: run design/tests/test_no_new_faults.py after ANY change - it is in the start gate, and a fault it finds keeps the whole warp down. (A VM run of run_tests.py --preflight cannot work here: it needs to take away its card lock file and the folder does not allow deleting; the two lock files it left were moved to _to_delete/2026-12-16_vm_card_locks/.)
+
+## 2991. 2026-12-15 - THE APP FOLDER'S CRASH IS FIXED: THE WATCH NEVER WALKS A PYTHON FRAME AGAIN (Claude, 2026-12-16 01:15Z)
+What it was: warp2/app/ui_stall.py took the window thread's stack with traceback.extract_stack(sys._current_frames()[id]) from its watcher thread, while that thread was running. sys._current_frames is documented as "for internal and specialized purposes only"; walking those frames from another thread killed the process.
+How it was found, each step measured on the whole warp2/app/tests folder:
+  * the watch OFF for the run: clean.
+  * the watch on, not walking OTHER threads (`_others` stood down): still crashed - so that half was not it.
+  * the watch on, taking NO stacks at all (`_stack_of` and `_others` both stood down): 3 of 3 runs clean, 80 passed.
+  * the watch as it was: 2 of 3 runs died this afternoon, 1 of 2 after 2987, always in the same place (the Library page test's own `settle`, about fifty tests in).
+Done:
+1. warp2/app/ui_stall.py - NEW `_dumps_where(where)`: the stack reader a window uses now writes EVERY thread's stack with faulthandler (which reads frames in C, being made for exactly this) to state/diagnostics/ui_stall_where.txt, and gives the record one line saying where it put them. No Python frame is walked anywhere in this file; `sys` and `traceback` are no longer imported.
+2. `_others` now gives the NAMES of the other threads that were alive while the window was quiet, not their stacks - where each of them was is in the dump beside it.
+3. StallBook keeps the stacks file as it keeps its lines: this run's beside the run before it (ui_stall_where.before.txt), nothing older.
+4. StallWatch takes no stack reader by default (a watch made without one takes no stack); keep_watch gives it the one that knows where to write.
+Tests: warp2/app/tests/test_a_watch_ends_with_its_window.py +2 (the real reader writes the dump and points at it, and names the other threads without walking them; a watch with no reader takes no stack). The watch's own older tests pass their own stand-in readers, so they are untouched.
+Measured with it in: the app test folder SIX runs - 84 passed, 84, 84, 84 and two of 83 passed with one failure that was my own too-picky assertion on faulthandler's wording (fixed between runs). NO CRASH IN ANY OF THEM. The start-up tests 142 passed.
+Reload: the WINDOW has to be closed and opened again.
+Before: archive/2026-12-15_the_watch_takes_no_frames/.
+NOT done: what a stall's line in ui_stalls.jsonl now holds is a POINTER to the stacks, not the stacks themselves, so a reader of that file has two files to open instead of one. The live window has not been watched freeze with this in - the next real freeze will be the first to write ui_stall_where.txt.

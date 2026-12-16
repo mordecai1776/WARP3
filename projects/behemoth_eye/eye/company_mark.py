@@ -5,7 +5,7 @@
 #  Used by   : projects/behemoth_eye/eye/warp_eye.py (WarpEye._write_all, the
 #              save line's "company_overlap");
 #              projects/behemoth_eye/eye/tests/test_a_child_marks_its_company_reads.py.
-#  Uses      : stdlib hashlib, os, time, pathlib.
+#  Uses      : stdlib hashlib, os, time, pathlib; warp2/record/kept_file.py (the step file, BUILD_LOG 2991).
 #  Description:
 #    BUILD_LOG 2986 (2026-12-15; Muse 3822/3824, Claude 1146): a second
 #    train_pairs child re-reading the same company pairs is a different
@@ -111,12 +111,17 @@ class CompanyMark:
     def step_of(self, mark: Path) -> str:
         """Intention (Muse 3826): the step a kept mark's child worked for, read from beside it; said plainly when
         it was not kept or cannot be read."""
+        # Intention (BUILD_LOG 2991): read through warp2/record/kept_file.py - only a missing file is "not kept".
+        from warp2.record.kept_file import UnreadableKept, read_kept
         try:
-            return str(json.loads(mark.with_suffix(".json").read_text(encoding="utf-8")).get("step") or NOT_KEPT)
-        except FileNotFoundError:
-            return NOT_KEPT
-        except (OSError, ValueError) as why:
+            kept = read_kept(mark.with_suffix(".json"), None)
+        except UnreadableKept as why:
             return f"unreadable: {type(why).__name__}: {why}"
+        if kept is None:
+            return NOT_KEPT
+        if not isinstance(kept, dict):
+            return f"unreadable: the step file holds a {type(kept).__name__}, not a mapping"
+        return str(kept.get("step") or NOT_KEPT)
 
     def earlier(self):
         """Intention: the newest mark that is not this child's, or None when there is none yet. A folder that cannot
@@ -142,7 +147,9 @@ class CompanyMark:
             temp.write_bytes(bytes(mine.bits))
             os.replace(temp, path)
             # Intention (BUILD_LOG 2988): the child's step kept beside its mark, for the next child's line.
-            path.with_suffix(".json").write_text(json.dumps({"step": self.step}), encoding="utf-8")
+            # BUILD_LOG 2991: written whole through kept_file.write_kept, never torn.
+            from warp2.record.kept_file import write_kept
+            write_kept(path.with_suffix(".json"), {"step": self.step})
         except OSError as why:
             line["error"] = f"{type(why).__name__}: {why}"
             return line
