@@ -6,6 +6,7 @@
 #              warp2/work/side/tests/test_media_lessons_are_taught_as_change_forms.py.
 #  Uses      : projects/behemoth_eye/eye/made_of/{sound_changes,video_changes,picture_changes,array_changes}.py (dehydrated - the
 #              form, checked smaller); projects/behemoth_eye/eye/made_of/size_check.py (NotSmallerThanRaw);
+#              projects/behemoth_eye/eye/made_of/whole_tags.py (what the whole clip is like, given with it);
 #              projects/behemoth_eye/eye/heads/{sound_changes_reader,array_changes_reader,picture_changes_reader}.py
 #              (the door's names for each kind); numpy.
 #  Description:
@@ -14,6 +15,13 @@
 #    form's bytes under the door's name for its kind ("sound changes", "picture changes", "video changes"). The
 #    Eye's head reads the form back to the exact changes, so nothing of the clip is lost on the way in. A clip whose
 #    form is not smaller is not taught: it is counted and left out, and the turn goes on with the next clip.
+#    AND WITH IT, WHAT THE WHOLE CLIP IS LIKE (BUILD_LOG 3013, 3014). The change form says what is at each place;
+#    measured on the study's 3-D solids, that is not what says which shape it is - the shapes are turned, so two
+#    balls look no more alike place by place than a ball and a cube, and everything the Eye was given got 1 to 3 of
+#    6 right where ONE count (how much of the box is filled) got 5. So each clip is given TWO things in one look:
+#    the tags of its whole (made_of/whole_tags.py, through the web door) FIRST - they are small and a turn always
+#    looks at its first input - and then its exact change form. Nothing is taken away; the whole-tags are worked
+#    out from the clip and the form still puts it back exactly.
 #  User intention (Andrew, 2026-12-08 23:46): "WE ARE GOING FOR EXACTLY RECREATION TO GO TO THE EYE WHY ELSE HAVE THE
 #    FIRST PART". (2026-12-08): "We need to set dehydration as a universal input, because if we get it correct,
 #    that's what it will be." (2026-12-09 13:00): "continue".
@@ -75,9 +83,11 @@ class AsChanges:
         self.counts = {"clips": 0, "form_bytes": 0, "raw_bytes": 0, "refused_not_smaller": 0}
 
     def lessons(self, data) -> list:
-        """Intention: the clip as one input for the Eye - (form bytes, door name) - or none when its form is not
-        smaller than its raw data."""
+        """Intention: the clip as the Eye's inputs for one look - what its WHOLE is like (through the web door, first
+        so a short turn always sees it) and its exact change form - or none when the form is not smaller than its
+        raw data."""
         from projects.behemoth_eye.eye.made_of.size_check import NotSmallerThanRaw
+        from projects.behemoth_eye.eye.made_of.whole_tags import of_the_whole
         try:
             form = self.kind.form(data)
         except NotSmallerThanRaw:
@@ -86,7 +96,9 @@ class AsChanges:
         self.counts["clips"] += 1
         self.counts["form_bytes"] += len(form)
         self.counts["raw_bytes"] += int(np.asarray(data).nbytes)
-        return [(form, self.kind.door)]
+        whole = of_the_whole(data)
+        self.counts["whole_tags"] = len(whole)
+        return ([(whole, "web")] if whole else []) + [(form, self.kind.door)]
 
     def keep(self) -> dict:
         """Intention: the turn's counts said - the form's share of the raw bytes over the clips taught."""

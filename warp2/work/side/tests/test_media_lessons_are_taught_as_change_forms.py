@@ -55,16 +55,18 @@ def test_every_kind_of_lesson_is_its_own_change_part():
 
 
 def test_a_sound_is_given_as_its_form_and_the_eyes_head_puts_it_back_exactly():
-    """Intention: one input - the form's bytes under "sound changes" - smaller than the raw clip, and the very
-    sound again from what the Eye's head reads of it."""
+    """Intention: the clip's exact form - the form's bytes under "sound changes" - smaller than the raw clip, and
+    the very sound again from what the Eye's head reads of it. Since BUILD_LOG 3014 it is the LAST of two inputs:
+    what the whole clip is like comes first (its own test is in made_of/tests)."""
     from projects.behemoth_eye.eye.heads.registry import Heads
     from projects.behemoth_eye.eye.made_of.sound_changes import SoundChangeMap
     from warp2.work.side.change_form import AsChanges
     sound = _tone(220.0)
     form = AsChanges("sound samples")
     given = form.lessons(sound)
-    assert len(given) == 1 and given[0][1] == "sound changes" and len(given[0][0]) < sound.nbytes
-    changes, meta = Heads().readers["sound changes"].read(given[0][0])
+    assert given[-1][1] == "sound changes" and len(given[-1][0]) < sound.nbytes
+    assert [row[1] for row in given] == ["web", "sound changes"], "what it is like, then the exact form"
+    changes, meta = Heads().readers["sound changes"].read(given[-1][0])
     assert np.array_equal(SoundChangeMap.sound(changes, meta.extra), sound)
     assert form.keep()["clips"] == 1 and form.keep()["form_to_raw"] < 1.0
 
@@ -77,7 +79,9 @@ def test_a_picture_is_laid_out_as_the_picture_form_takes_it():
     y, x = np.mgrid[0:24, 0:20]
     picture = np.stack([(x * 3 + y) % 256, (y * 5) % 256, (x + y * 2) % 256], axis=-1).astype(np.uint8)
     given = AsChanges("picture").lessons(np.moveaxis(picture, -1, 0))
-    assert given == [(picture_changes.dehydrated(picture), "picture changes")]
+    # BUILD_LOG 3014: the exact form is the last input; what the whole picture is like is handed over before it.
+    assert given[-1] == (picture_changes.dehydrated(picture), "picture changes")
+    assert [row[1] for row in given] == ["web", "picture changes"]
 
 
 def test_a_clip_whose_form_is_not_smaller_is_counted_and_not_taught():
