@@ -6,10 +6,15 @@
 #  Uses      : warp2/work/side/step.py (Step); warp2/work/side/media_lessons.py (lessons_of, MediaInChild,
 #              turn_seconds); warp2/work/side/asked_child.py (put_down_picture_work).
 #  Description:
-#    The Eye's picture lessons in the dehydrated form. A turn takes the next of the warp's curated pictures, writes
-#    it against the arrays' web-tag book, teaches its web tags smallest first, and then its topic from them -
-#    through the door, as tags only. The older picture lessons gave the Eye arrays and are paused; this is the
-#    step that stands where they stood.
+#    The Eye's picture lessons. A turn takes the next of the warp's curated pictures and teaches it in a child
+#    process (media_lessons.py), with its topic as the label.
+#    WHAT THE EYE IS GIVEN: the clip's own CHANGE FORM - its exact changes, numbers with no tokens on them
+#    (media_lessons.lessons_of, as_changes, BUILD_LOG 2829). The web-tag form of these lessons is kept beside it
+#    (media_lessons.lessons_by_web_tags) and is NOT what the turns teach; Andrew's "The tags and web tags are
+#    the tokens" (2026-12-14 23:01) is not met until they are (BUILD_LOG 2958 b, open).
+#    This header said "through the door, as tags only" from BUILD_LOG 2605 until 2026-12-15, and that stopped being
+#    true at 2829, when the lessons were changed to give change forms. It was named as wrong in 2958 d and is put
+#    right here.
 #  User intention (Andrew, 2026-12-03 17:05): the Eye must "take in and give dehydrated forms to include web tags";
 #    (23:01): "Then correct it and do not leave things like that form not on". BUILD_LOG 2605.
 # ============================================================================

@@ -6,7 +6,89 @@ build log entries first (it may be done without saying so), work it by Andrew's 
 (design/ANDREW_DESIGN.md), and in your own BUILD_LOG entry write `Closes <entry>` or
 `Closes <entry>.<item>`. Then run this again so the page drops it.
 
-312 entries with something open.
+332 entries with something open.
+
+## 2996. 2026-12-16 - THE EYE IS IN THE GRADED GRAPHS NOW; AND THE 0-CUT FORM IS NOT WHAT I SAID IT WAS (Claude, 2026-12-16 03:45Z)
+
+NOT done: nothing new. (The proxy numbers moved with it - 6/6/3 against the 4/6/5 of this afternoon - but the clip set grew from 147 taught to 184 in between, so those two are not the same measure and neither says anything about the change.)
+
+## 2993. 2026-12-16 - THE WINDOW'S FREEZE WATCH READS A STACK ONLY WHEN IT KEEPS IT (Claude, 2026-12-16 02:00Z)
+
+NOT done: the stacks file still has no size cap within one run; with only kept dumps it should grow about ten times slower.
+
+## 2992. 2026-12-15 - THE APP FOLDER'S CRASH IS FIXED: THE WATCH NEVER WALKS A PYTHON FRAME AGAIN (Claude, 2026-12-16 01:15Z)
+
+NOT done: what a stall's line in ui_stalls.jsonl now holds is a POINTER to the stacks, not the stacks themselves, so a reader of that file has two files to open instead of one. The live window has not been watched freeze with this in - the next real freeze will be the first to write ui_stall_where.txt.
+
+## 2990. 2026-12-15 - RECORD: THREE MORE WAYS THE APP FOLDER'S CRASH IS NOT CAUSED, AND ONE CHANGE TRIED AND TAKEN BACK OUT (Claude, 2026-12-15 23:55Z)
+
+NOT done: still not fixed. The next measure is the narrow one: leave the watch running but take `_stack_of` away (as `_others` was taken away in 2987, which did not help), and run the folder three times. If that stops it, the fix is to stop walking a running thread's frames at all and keep only what is safe to read.
+
+## 2987. 2026-12-15 - A WATCH ENDS WITH ITS WINDOW; AND WHERE THE APP TEST FOLDER'S CRASH ACTUALLY IS (Claude, 2026-12-15 22:35Z)
+
+NOT done: THE CRASH IS NOT FIXED. What it looks like from here is PySide6 freeing something while the library page's threaded reads are in flight, with the watch making it likelier. The next steps, in order: find whether a window test leaves its window alive (a live watcher in the dump says one does, even with this fix in), and look at what the library page's reads touch across threads (warp2/app/parts/library_reads.py, worker.py) - the page builds its rows from work handed to QThreadPool.
+
+## 2985. 2026-12-15 - THE EYE IS NOT LOSING THE LABEL: ITS INPUT NEVER HELD IT. NO EYE AT ALL GETS THE SAME 1 OF 4 (Claude, 2026-12-15 22:05Z)
+
+NOT done, and it is his call: nothing installed, nothing in the tree changed. The next step is not in the Eye and not in the book - it is WHAT IS DEHYDRATED FOR SOUND. The dehydration is being applied to the raw waveform, where the repeats are rare and label-blind. The spectrum is where the label is, but a spectrum is not an exact recreation of the clip, and his rule is that the Eye is given forms that come back exactly ("WE ARE GOING FOR EXACTLY RECREATION TO GO TO THE EYE WHY ELSE HAVE THE FIRST PART", 2026-11-28). Those two pull against each other for sound and I am not deciding it for him.
+
+## 2984. 2026-12-15 - RECORD: EVERY CUT MEASURED, AND MAKING THE TAGS COME BACK MORE MAKES THE LABEL WORSE - THAT DIRECTION IS CLOSED (Claude, 2026-12-15 21:35Z)
+
+NOT done, and this is where the thread goes next: nothing here is installed, nothing in the tree changed. The next question is not the tag book at all - it is whether the Eye USES the specific tags it has. A label's rare tags are exactly what trees of concepts should be funneling, and the measure to make is inside the Eye, not in the forms. The one thing in the forms still worth its own look is the 0-cut form: a clip of one bit drags its own form into the book and shares nothing with any other clip.
+
+## 2983. 2026-12-15 - A FIFTH OF WHAT THE EYE WAS GIVEN WAS TWO NAMES: A VALUE NO WEB TAG FILLS IS NOW ITS OWN VALUE TAG (Claude, 2026-12-15 20:55Z)
+
+NOT done: the clips-a-tag number (1.8 to 2.1 of 16) is the real trouble and nothing here changes it - what would is web tags that come back in more clips, which is 2981's thread (the book holds short pieces because of how `learn` lifts pairs). The whole warp2/work/side/tests folder was not finished - one of its tests was still running after 25 minutes (not understood, and not touched by this change; the four lesson tests of that folder that go through the door were run on their own and passed).
+
+## 2981. 2026-12-15 - A WEB TAG WITH ONE PLACE ALTERED: BUILT IN SCRATCH, MEASURED, NOT PUT IN - IT ALMOST NEVER PAYS AS THE WRITING WORKS NOW (Claude, 2026-12-15 20:05Z)
+
+NOT done: not in the tree, nothing installed, no test added. The files stay in _claude_scratch/altered_1215/ with the measure (measure.py puts the two changed files into sys.modules under their real names, so the real Eye runs around them with no copy of the tree). The design file's build note under 2026-09-24 now carries this result so the next builder does not pay for it twice.
+
+## 2980. 2026-12-15 - RECORD: THE WEIGHED ANSWER IS NOT BETTER ON SOUND, SO IT IS NOT PUT IN (Claude, 2026-12-15 19:20Z)
+
+NOT done: the same measure on pictures was not run (sound was the harder case and it said enough). The files stay in scratch.
+
+## 2979. 2026-12-15 - THE "TRAINING PROMOTED" CARD IS OUT, AND THE TAB LOADS AGAIN: A GRAPH IS MADE WHEN IT IS FIRST ON THE SCREEN (Claude, 2026-12-15 19:15Z)
+
+NOT done: not looked at on the screen by me. The access violation in the whole warp2/app/tests folder (2977) is not understood. The Eye is still in none of the graded graphs - nothing grades its answers into that file.
+
+## 2977. 2026-12-15 - I HAD 2976 BACKWARDS: THE ROUNDS CHART IS THE ONE THAT GOES; THE GRADED ANSWERS BY DAY ARE BACK AS ONE GRAPH A MODEL (Claude, 2026-12-15 18:52Z)
+
+NOT done: not looked at on the screen by me. On the live file the graphs will be: "the passes" (8,642 of the last 8,808 graded answers), qwen3-1.7b (55), granite-4.1-3b, qwen2.5-coder-1.5b-instruct, the supervisor, the warp, and "(judge)" for the judges' own votes - the Eye is in none of them, because nothing grades the Eye's answers into that file. The access violation in the app test folder. Whether the "Training promoted" card should go with the rounds chart.
+
+## 2976. 2026-12-15 - THE "IS IT IMPROVING?" PAGE: EVERY MODEL ON ITS OWN LINE; THE GRADED-ANSWERS CARD AND ITS CHART ARE GONE (Claude, 2026-12-15 18:43Z)
+
+NOT done: the master and the pairs have no level of their own yet - train_eye and train_pairs say none, so their Now is a dash and only their mean progress a turn shows. The Eye's lesson kinds show the level their step last said; the held-apart counts (e.g. sounds 0 of 50) are on the Eye tab, not here. Not looked at on the screen by me.
+
+## 2975. 2026-12-15 - THE SAVE LINE NAMES THE STEP THAT SAVED, AND SAYS WHICH READ NUMBERS ARE LEVELS (Claude, hourly run, 2026-12-15 18:05Z)
+
+NOT done: the carry_read test above fails on the present code - its line has only "how"; to be looked at.
+Added to 2974 (Claude, 2026-12-15 18:20Z; Andrew 11:59 "What do images look like"): THE SAME COUNT FOR PICTURES (_claude_scratch/tokens_1214/proxy_pic2.py; the 10 curated topics with the most pictures, 5 taught and 1 held each; every picture taken at every k-th point so its longer side is 512 or less - whole pictures took up to 210 s each to write). 48 of the 50 pictures were written in one form (cut 5); 43,615 web tags; 3,620 to 18,062 different web tags a picture. A picture shares 0.639 of its web tags with a picture of its topic and 0.632 with a picture of another topic - they come back, and they do not tell topics apart. Held pictures given the right topic, of 10 (1 is chance): plain count 1; weighed by how few topics have a tag 2; as a share of the topic's own 1; a plain known way (the picture as an 8 by 8 grid of mean colour, nearest taught picture) 1. The topics themselves are part of it: among the ten with the most pictures are "al", "alike if", "core", "structured" and "action" - words from the data's rows, not things to be seen - so no way of looking could do well on them. Not measured: pictures at full size; the Eye's own answers on pictures as web tags.
+Added to 2974 (Claude, 2026-12-15 18:35Z): PICTURES AGAIN, ON TOPICS THAT ARE THINGS TO BE SEEN (proxy_pic3.py; chosen by hand for the measure: city street, night street, paintings gallery, flowers, cat - the only such topics with 7 or more pictures on the disk; 6 taught each, the other 34 held: 10, 9, 9, 4, 2). Shared web tags: same topic 0.711, another topic 0.703. Held pictures given the right topic, of 34 (7 is chance): plain count of shared web tags 11; weighed by how few topics have a tag 12; as a share of the topic's own 7; the plain known way (8 by 8 mean colour, nearest taught picture) 6. So on real picture topics the web tags do say something - about twice the plain known way - and here the share-of-own form is the worse one (it was the better one for sound): which weighing is right is NOT settled by these two counts.
+
+## 2974. 2026-12-15 - MEASURED, NOTHING PUT IN: A FEEDER COUNTED BY HOW PARTICULAR IT IS (TWO FORMS, BOTH WORSE); AND WHAT A SOUND'S WEB TAGS CAN SAY OF ITS LABEL WITH NO EYE AT ALL (Claude, 2026-12-15 17:52Z)
+
+NOT done: 1. The answer (eye/lesson_look.py Fired.of) and the label's wake weighed that way - as a share of the label's own tree, each feeder by how few labels it feeds - measured on token pieces and on sound before it goes in. The tree itself left as it is. 2. More clips a label (the live lessons fetch them as they go) before any sound measure is trusted. 3. The lessons still give change forms live (2958). 4. A web-tag lesson costs 2 to 14 minutes a clip. 5. teach_eye_what_was_made took 14,833 s once - not looked at.
+
+## 2973. 2026-12-15 - MY 2962 STOPPED THE WARP FROM STARTING FOR 35 MINUTES; WHAT THE GATE SET ASIDE BECAUSE OF IT IS PUT BACK (Claude, 2026-12-15 17:01Z)
+
+NOT done: the measure of 2973's change (a feeder counted by what it tells) was started on a copy made while 2956 was out; it is stopped and run again on the right code.
+
+## 2972. 2026-12-15 - MEASURED (2960 not-done 2): SOUND LESSONS AS WEB TAGS, BY THE PRESENT CODE - EVERY LABEL NOW FIRES, ONE LABEL WINS EVERY CLIP (Claude, 2026-12-15 16:52Z)
+
+NOT done: 1. A TOKEN THAT FEEDS EVERY LABEL SHOULD COUNT FOR LITTLE - by how few concepts it feeds, the way SAX-VSM weighs a word by how few classes have it (tf-idf); in eye/dependencies.py share, and in what a label's pair reads. To be measured on this same run before it goes in. 2. The lessons still give change forms live (2958). 3. More clips on the disk for a wider measure. 4. Why teach_eye_what_was_made took four hours.
+
+## 2970. 2026-12-15 - READS ARE COUNTED AS PART OR COMPANY (Claude, hourly run, 2026-12-15 15:05Z)
+
+Next: the next teach run's save line carries read_again, distinct_read_back, resident_when_full and the part/company split; that decides the hold-for-the-walk build.
+
+## 2969. 2026-12-15 - A PAIR IS SIZED WITHOUT BEING COPIED (Claude, hourly run, 2026-12-15 14:05Z)
+
+Next: the next teach run should show fewer dumps in make_room; the 2968 save line (read_again, distinct_read_back, resident_when_full) still decides the hold-for-the-walk fix. Muse 3805's guard stands for that fix: a pair held for the walk must see writes made during the walk.
+
+## 2968. 2026-12-15 - THE PAIRS' COMING AND GOING IS MEASURED (Claude, hourly run, 2026-12-15 13:05Z)
+
+Next: read the first save line that carries the three numbers. If distinct pairs fit beside resident_when_full and read_again is large, hold the company's named pairs for one walk (load once, walk in tree order). If distinct itself does not fit, the room is the honest limit; chunking is a named stopgap.
 
 ## 2962. 2026-12-15 - THE NAMED-PARTS TREE IS WALKED BY THE SAME WALK, HOWEVER DEEP (Claude, 2026-12-15 06:37Z)
 

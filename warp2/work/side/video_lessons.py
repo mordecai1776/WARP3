@@ -8,6 +8,10 @@
 #  Description:
 #    The Eye's video lessons as one of the warp's own steps: real video clips (Kinetics-mini) read through the Eye's video
 #    head (frames through time) and taught to its "videos: kinetics_mini" part, in a child process (media_lessons.py).
+#    WHAT THE EYE IS GIVEN: the clip's own CHANGE FORM - its exact changes, numbers with no tokens on them
+#    (media_lessons.lessons_of, as_changes, BUILD_LOG 2829). The web-tag form of these lessons is kept beside it
+#    (media_lessons.lessons_by_web_tags) and is NOT what the turns teach; Andrew's "The tags and web tags are
+#    the tokens" (2026-12-14 23:01) is not met until they are (BUILD_LOG 2958 b, open).
 #  User intention (Andrew, 2026-11-23 10:57, "suere" - to: a video reader and a step that teaches from it).
 # ============================================================================
 """The Eye's video lessons step."""
