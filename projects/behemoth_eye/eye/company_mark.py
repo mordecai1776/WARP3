@@ -20,12 +20,21 @@
 #    never under-counts; the line says so on its face and files the mark's
 #    size and how full each mark is, so a reader can tell how big the
 #    over-count could be.
+#    BUILD_LOG 2988 (Muse 3826): the line names each child's step - this
+#    child's and the earlier one's - so the share is never read without
+#    knowing whether the two children were doing the same kind of work. The
+#    step is kept in a small <mark>.json beside each mark.
+#    BUILD_LOG 2989 (Muse 3829): the line also says on its face whether the
+#    two steps are the same ("same_step": true / false / "not known ..."),
+#    so the same-step count can be read off the line without joining it to
+#    anything else.
 #  User intention (Andrew, 2026-10-25): concept pairs are saved and retrained,
 #    not thrown away - this measures whether the same company comes back.
 # ============================================================================
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import time
 from pathlib import Path
@@ -40,6 +49,26 @@ HASHES = 3
 IS = "probably read before by the earlier child - may over-count, never under-count"
 # Intention: this process's own mark name - its pid and when it started, so a reused pid is a new mark.
 OWN = f"{os.getpid()}_{int(time.time())}"
+# Intention (BUILD_LOG 2988): the child's step as the supervisor hands it (warp2/record/supervisor.py STEP_ENV and
+# save_phases.py STEP_ENV are the same text); unset in the runner itself.
+STEP_ENV = "WARP3_CHILD_STEP"
+RUNNER_STEP = "runner (not a child)"
+# Intention: what an earlier mark made before its step was kept says, rather than a guess.
+NOT_KEPT = "not kept (mark made before BUILD_LOG 2988)"
+# Intention (BUILD_LOG 2989): what "same_step" says when the earlier child's step is not known.
+NOT_KNOWN = "not known (the earlier child's step was not kept or could not be read)"
+
+
+def same_step(step: str, with_step: str):
+    """Intention (Muse 3829): True or False when both steps are known; said plainly, not guessed, when not."""
+    if with_step == NOT_KEPT or str(with_step).startswith("unreadable:"):
+        return NOT_KNOWN
+    return str(step) == str(with_step)
+
+
+def my_step() -> str:
+    """Intention (Muse 3826): the step this process works for - the child's own, or the runner's."""
+    return os.environ.get(STEP_ENV) or RUNNER_STEP
 
 
 class BitMark:
@@ -73,10 +102,21 @@ class BitMark:
 class CompanyMark:
     """The kept marks beside the Eye: this child's is written, the newest earlier child's is compared."""
 
-    def __init__(self, home, own: str = OWN) -> None:
-        """Intention: the marks live in the Eye's folder; `own` names this child's mark."""
+    def __init__(self, home, own: str = OWN, step: str | None = None) -> None:
+        """Intention: the marks live in the Eye's folder; `own` names this child's mark, `step` its work."""
         self.folder = Path(home) / FOLDER
         self.own = str(own)
+        self.step = str(step) if step else my_step()
+
+    def step_of(self, mark: Path) -> str:
+        """Intention (Muse 3826): the step a kept mark's child worked for, read from beside it; said plainly when
+        it was not kept or cannot be read."""
+        try:
+            return str(json.loads(mark.with_suffix(".json").read_text(encoding="utf-8")).get("step") or NOT_KEPT)
+        except FileNotFoundError:
+            return NOT_KEPT
+        except (OSError, ValueError) as why:
+            return f"unreadable: {type(why).__name__}: {why}"
 
     def earlier(self):
         """Intention: the newest mark that is not this child's, or None when there is none yet. A folder that cannot
@@ -91,7 +131,7 @@ class CompanyMark:
         mine = BitMark()
         for name in names:
             mine.add(name)
-        line = {"is": IS, "child": self.own, "of_company_reads": len(names), "mark_bits": BITS,
+        line = {"is": IS, "child": self.own, "step": self.step, "of_company_reads": len(names), "mark_bits": BITS,
                 "hashes": HASHES, "mine_filled": mine.filled()}
         try:
             self.folder.mkdir(parents=True, exist_ok=True)
@@ -101,6 +141,8 @@ class CompanyMark:
             temp = path.with_suffix(".tmp")
             temp.write_bytes(bytes(mine.bits))
             os.replace(temp, path)
+            # Intention (BUILD_LOG 2988): the child's step kept beside its mark, for the next child's line.
+            path.with_suffix(".json").write_text(json.dumps({"step": self.step}), encoding="utf-8")
         except OSError as why:
             line["error"] = f"{type(why).__name__}: {why}"
             return line
@@ -108,6 +150,7 @@ class CompanyMark:
             line.update(with_child=None, probably_read_before=None, note="no earlier child's mark yet")
             return line
         theirs = BitMark(other.read_bytes())
-        line.update(with_child=other.stem, their_filled=theirs.filled(),
-                    probably_read_before=sum(1 for name in names if theirs.has(name)))
+        with_step = self.step_of(other)
+        line.update(with_child=other.stem, with_step=with_step, same_step=same_step(self.step, with_step),
+                    their_filled=theirs.filled(), probably_read_before=sum(1 for name in names if theirs.has(name)))
         return line
