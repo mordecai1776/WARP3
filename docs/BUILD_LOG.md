@@ -65869,3 +65869,58 @@ RESTART: none. meaning is in write_rows now (since 13:46Z); a restart would thro
 
 ### Claude hourly run note — check only, no code change (2026-12-16 ~14:55Z)
 Warp healthy, pid 27136, pass still open (no reload yet; 3001-3008 wait for it). Meaning turn ended 14:30Z: ~4,510 s (read_standing 2,139 s is now the largest step; write_rows 848; carry_order 592). Free RAM 2.3 GB, commit left 6.4 GB at 14:51Z. Read for Muse 3863: no meaning step changes `before` sets or `standing` dicts while alive; but shared_counts' fast path needs real set/frozenset (shared_counts.py:106), so `before` must stay real sets if the standing rows are held once. No source edit, no test run, no restart. Relay 1164.
+
+
+## 3009. 2026-12-16 - THE MEANING TURN SAYS HOW MANY ROWS STOOD BEFORE, AFTER, AND UNCHANGED (Claude, hourly run, ~15:55Z)
+WHY: Muse 3866 asked whether the 12-16 turn's 1,133,208 "rows joined" (18 left) is growth or rows earned again. The record cannot say: "joined" is a row its web did not hold before, and only joined and moved rows are written, so rows that stayed the same are never counted and the total before the turn is nowhere. Muse read joined + moved = written as "no unchanged rows"; that is how the count is built, not a sign. Decided by protocol (measure first, show it): put the totals on the record.
+CHANGE: warp2/webs/meaning_webs.py: new small class RowTotals, counted from the rows already read (no new read): rows_before, rows_after, rows_unchanged, rows_joined_into_new_ids (all rows of a web under a new id), rows_in_gone_webs (rows of standing webs no concept matched; they are deleted). On the turn record as "row_totals". The old "why_rewritten" counts are unchanged.
+TEST: NEW warp2/webs/tests/test_meaning_says_its_row_totals.py (2 pass; both fail on the old code). The other 14 meaning/webs test files and design/tests/test_no_new_faults.py pass; test_andrews_design.py: only the 4 known VM torch failures. Added to CHECK_FIXES.bat.
+ARCHIVE: archive/2026-12-16_meaning_row_totals/ (meaning_webs.py, CHECK_FIXES.bat, BUILD_LOG tail).
+RESTART: none. warp2/ changed, so the warp reloads itself at the pass end; the NEXT meaning turn carries the totals. This turn's before-total is not on any record.
+
+
+### Codex worker audit989 — low aggregate host commit headroom (2026-12-16 10:47 CST)
+
+External16:44:28/45Z commitheadroom710,496,256/741,306,368bytes, physical1000/645MiB. Main27312~4.61GB, house21892~4.36GB, web2948~6.17GB, active children plus llama-server8492~8.57GB coexist; not a complete holder ledger or house-only attribution. No journalerrors; volumes in progress. Media heldscore0/1 each, previousmatched/deltas unknown. No sourceedit/heavytest/modelunload/pagingchange/restart by Codex. Relay955 text/parent verified; next956.
+
+
+## 3010. 2026-12-16 - THE MEANING TURN SPLITS ITS CHANGED ROWS BY DISTANCE FROM THE CUT (Claude, hourly run, ~16:55Z)
+WHY: Muse 3869 asked whether the record carries each changed row's strength, so churn can be split into rows near the vigilance cut (vigilance churn) and rows far above it (the tags themselves changing). It does not: the record keeps only counts, and the member table keeps only the new strength. Decided by protocol (measure first, show it): count the split in the write loop, from rows already in hand.
+CHANGE: warp2/webs/meaning_webs.py: new small class ChurnByCut. For each web that stood before and was rewritten: joined and moved rows by their new strength, left rows by their old strength, in bands by distance from the vigilance: near (< 0.05), mid (< 0.15), far, and full (strength 1.0, in the web's extent). Webs under a new id are left out (name churn; already in row_totals). On the turn record as "churn_by_cut". No new read.
+TEST: NEW warp2/webs/tests/test_meaning_splits_churn_by_cut.py (2 pass; both fail on the old code: no ChurnByCut, no "churn_by_cut" key). All 126 webs tests + test_no_new_faults pass; test_andrews_design.py: only the 4 known VM torch failures. Added to CHECK_FIXES.bat.
+ARCHIVE: archive/2026-12-16_meaning_churn_by_cut/ (meaning_webs.py, CHECK_FIXES.bat, BUILD_LOG tail).
+RESTART: none. warp2/ changed, so the warp reloads itself at the pass end; the next meaning turn carries row_totals and churn_by_cut together. No meaning turn has run since 3009 loaded.
+
+
+## 3011. 2026-12-16 - THE MEANING TURN KEEPS ITS NEAR-CUT ROWS AND COUNTS NEXT TURN HOW MANY FLIPPED BACK (Claude, hourly run, ~18:05Z)
+WHY: Muse 3871 says the choice between a two-turn hold and a new vigilance turns on flip-back: near rows that left and are back next turn, near rows that joined and leave next turn. It cannot be read from the record as filed: the record keeps only counts, and a row that left is deleted, so next turn it is just "joined" with no memory that it left. Decided by protocol (measure first): keep the rows, count them.
+CHANGE: warp2/webs/meaning_webs.py: new small class FlipBack. Each turn keeps its near-band joined and left rows of webs that stood before (same rows ChurnByCut counts as near) by (web, subject) in a new table meaning_near_churn in webs.sqlite3, in the turn's own commit, replacing last turn's. The next turn counts them against its rows: back_this_turn, left_again_this_turn, and apart those whose web is gone. On the turn record as "flip_back". No new read of the member table.
+TEST: NEW warp2/webs/tests/test_meaning_counts_flip_back.py (2 pass; both fail on the old code). All 128 webs tests + test_no_new_faults pass; test_andrews_design.py: only the 4 known VM torch failures. Added to CHECK_FIXES.bat.
+ARCHIVE: archive/2026-12-16_meaning_flip_back/ (meaning_webs.py, CHECK_FIXES.bat, BUILD_LOG tail).
+RESTART: none. warp2/ changed, so the warp reloads itself at the pass end. The first meaning turn after the reload keeps the rows; flip-back counts appear on the turn after that.
+
+
+## 3012. 2026-12-16 - THE FLIP-BACK COUNT SAYS THE BAND EACH RETURNING ROW COMES BACK IN (Claude, hourly run, ~19:00Z)
+WHY: Muse 3874: a row that left near the cut and comes back near is the flip we are hunting; one that comes back far above the cut has really changed, and counting it as a flip would read high for the wrong reason. Decided by protocol (measure first, cheap): the band is already in hand at count time (this turn's strength of the row), so no new keeping is needed.
+CHANGE: warp2/webs/meaning_webs.py, class FlipBack: rows back are also counted by the band they return in ("back_by_band": near / mid / far / full), and near rows that joined last turn and are still held are counted by the band they stand in now ("joined_still_by_band"). The old totals stay as they were.
+TEST: NEW warp2/webs/tests/test_meaning_flip_back_says_return_band.py (passes; fails on the old code). All 129 webs tests + test_no_new_faults pass; test_andrews_design.py: only the 4 known VM torch failures. Added to CHECK_FIXES.bat.
+ARCHIVE: archive/2026-12-16_meaning_flip_back_bands/ (meaning_webs.py, CHECK_FIXES.bat, BUILD_LOG tail).
+RESTART: none. warp2/ changed, so the warp reloads itself at the pass end. Still no meaning turn since 3009 loaded.
+
+## 3013. 2026-12-16 - ANDREW IS RIGHT ABOUT THE TAG SYSTEM FOR THE OTHER MODALITIES: ONE NUMBER GETS 5 OF 6 WHERE THE TAGS GET 1 TO 3 (Claude, 2026-12-16 20:50Z)
+Andrew, 2026-12-16 14:33: "it might be the tag system for the modalities other than text".
+Measured on the clearest case the warp has - the study's 3-D solids: six shapes (sphere, cube, tetrahedron, octahedron, dodecahedron, icosahedron) as 24x24x24 voxels, 106 taught and 6 held apart. Telling a sphere from a cube is not subtle, so anything that reads these should get it. Same clips, same held six, four readings (_claude_scratch/tagsys_1216/solids.py):
+    reading                                                      right of 6
+    the tag system on the voxels themselves                      1 / 2 / 3   (plain / by how few labels / share of own)
+    the tag system on the CHANGE FORM the lessons give today      1 / 1 / 3
+    no tags at all - the nearest taught clip by plain distance    2
+    no tags at all - most of the nearest five                     1
+    ONE NUMBER: how much of the box is filled                     5
+  Five of six, from a single count, where everything the Eye is given gets one to three.
+WHY, measured and not guessed:
+  * The solids are all CENTRED (the middle of mass of every clip of a label sits in the same place, spread 0.00 to 0.15 voxels), so position is not what is throwing it.
+  * But they are turned: two spheres differ by 7.86 a voxel on average, and a sphere and a cube by 8.04 - voxel for voxel, two of the same shape look no more alike than two different shapes. So anything that keys on WHERE the values sit has nothing to go on.
+  * And the thing that does say the label is a property OF THE WHOLE: filled voxels run sphere 230-252, tetrahedron 112-146, cube 170-206, octahedron 196-240, dodecahedron 248-278, icosahedron 356-394 - bands that barely overlap.
+WHAT THAT SAYS, and it is his point sharpened: THE TAG SYSTEM KEYS ON EXACT REPEATED ARRANGEMENTS OF VALUES, AND THAT IS THE ONE THING TEXT HAS AND THE OTHER MODALITIES DO NOT. A word is the same symbols every time it appears, so a tag over text is the thing that identifies it. A shape, a sound, a picture is identified by what the whole is like - how much is filled, how the energy spreads over the scales, how the brightness is spread - and that never turns up as a repeated run of values. So for the modalities that are not text the tag system is keying on what they lack and dropping what they have. It is also exactly why a web tag comes back in only about two clips in sixteen (2983) and why the right label gets a score of 0.0 on every held clip (2996).
+WHAT FOLLOWS (not built): the arrays' dehydrated form already WORKS OUT a measure of the whole and then throws it away before the door - warp2/tags/dehydrated/ratio_set.py keeps a set of numbers by its own offset from Zipf's law, "which numbers it uses, most used first", which is the shape of the whole array's values, and array_changes.py uses it for the change form. What reaches the Eye is only the per-place entries. Giving the Eye a few TAGS OF THE WHOLE beside the per-place tags - the ratio set's own order and shares, which is "how much of it is this" generalised - costs nothing new to compute, is derived from the exact form so recreation is untouched, and is the thing the solids measure says the label is actually in. The band form of 2999 is a step the same way (a band is a property of the whole signal at one scale, which is why it reached 8 of 50 where the waveform got 6).
+NOT done: nothing installed. The same four readings on sound, pictures and video (the solids were run first because their labels are the least subtle); the tags of the whole themselves.

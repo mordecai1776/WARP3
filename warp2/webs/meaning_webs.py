@@ -9,7 +9,10 @@
 #              warp2/webs/web_tags.py (existing web tags keep their names); numpy (each tag's things as
 #              one number of bits, BUILD_LOG 2933); warp2/webs/new_web_split.py (what each new web is
 #              beside last turn's, BUILD_LOG 2953); psutil (the process's own memory after each step,
-#              BUILD_LOG 3008). RowTotals (BUILD_LOG 3009) puts the row totals before and after on the record.
+#              BUILD_LOG 3008). RowTotals (BUILD_LOG 3009) puts the row totals before and after on the record;
+#              ChurnByCut (BUILD_LOG 3010) splits the changed rows by their distance from the vigilance;
+#              FlipBack (BUILD_LOG 3011) keeps this turn's near-cut joined and left rows (table
+#              meaning_near_churn) and counts next turn how many flipped back.
 #  Description:
 #    The meaning webs, by Formal Concept Analysis: a web is the largest set
 #    of things that share exactly a set of tags. For the same tags there is
@@ -248,20 +251,26 @@ def write(state_dir) -> dict:
         why = RewriteReasons(RewriteReasons.prints_of(standing))
         totals = RowTotals(standing)
         totals.add_gone(standing, wanted)
+        churn = ChurnByCut(vigilance)
+        flips = FlipBack(con, churn)
+        flips.add_gone(wanted)
         for wid, held in wanted.items():
             stand = standing.get(wid, {})
             totals.add(wid in standing, stand, held)
+            flips.add(wid, wid in standing, stand, held)
             if stand == held:
                 kept_whole += 1
                 continue
             rewritten += 1
             why.add(wid in standing, stand, held)
+            churn.add(wid in standing, stand, held)
             gone = [(wid, subject) for subject in stand if subject not in held]
             changed = [(wid, subject, fit) for subject, fit in held.items() if stand.get(subject) != fit]
             con.executemany("DELETE FROM member WHERE web = ? AND subject = ?", gone)
             con.executemany("INSERT OR REPLACE INTO member VALUES (?, ?, ?)", changed)
             written += len(changed)
             removed += len(gone)
+        flips.save()
         took.mark("write_rows")
         # Intention: a web that is gone (no concept matched it this run) loses its members.
         con.executemany("DELETE FROM member WHERE web = ?", [(w,) for w in before if w not in set(ids)])
@@ -297,7 +306,8 @@ def write(state_dir) -> dict:
             "members_kept_whole": kept_whole, "members_rewritten": rewritten,
             "member_rows_written": written, "member_rows_removed": removed,
             "vigilance": vigilance, "name_bar": keep_name, "why_rewritten": why.as_dict(),
-            "row_totals": totals.as_dict(),
+            "row_totals": totals.as_dict(), "churn_by_cut": churn.as_dict(),
+            "flip_back": flips.as_dict(),
             "seconds_by_step": took.as_dict(), "private_gb_after_step": took.memory_dict(), "new_webs": new_webs}
 
 
@@ -450,6 +460,130 @@ class RowTotals:
         """Intention: the totals as they go into the turn's record."""
         return {"rows_before": self.before, "rows_after": self.after, "rows_unchanged": self.unchanged,
                 "rows_joined_into_new_ids": self.joined_into_new_ids, "rows_in_gone_webs": self.in_gone_webs}
+
+
+class ChurnByCut:
+    """The changed rows of webs that stood before, split by how far their strength sits from the vigilance.
+
+    Intention (BUILD_LOG 3010, Muse 3869): the record counted joined, left and moved rows but kept no strengths,
+    so it could not say whether the churn is rows near the cut flipping in and out (vigilance churn) or rows far
+    above it (the tags themselves changing). Each changed row is put in one band by its distance from the
+    vigilance - the new strength for joined and moved rows, the old one for rows that left; a strength of 1.0
+    (the thing is in the web's extent) is its own band. Webs under a new id are left out (name churn, counted in
+    row_totals as rows_joined_into_new_ids).
+    """
+
+    BANDS = (("near", 0.05), ("mid", 0.15), ("far", math.inf))
+
+    def __init__(self, vigilance: float) -> None:
+        """Intention: every band starts at nothing for each kind of change."""
+        self.vigilance = float(vigilance)
+        self.counts = {kind: {"near": 0, "mid": 0, "far": 0, "full": 0} for kind in ("joined", "left", "moved")}
+
+    def band(self, strength: float) -> str:
+        """Intention: the band one strength falls in."""
+        if strength >= 1.0:
+            return "full"
+        distance = abs(strength - self.vigilance)
+        return next(name for name, upto in self.BANDS if distance < upto)
+
+    def add(self, stood_before: bool, stand: dict, held: dict) -> None:
+        """Intention: one rewritten web's changed rows put in their bands; a web under a new id is skipped."""
+        if not stood_before:
+            return
+        for subject, fit in held.items():
+            old = stand.get(subject)
+            if old is None:
+                self.counts["joined"][self.band(fit)] += 1
+            elif old != fit:
+                self.counts["moved"][self.band(fit)] += 1
+        for subject, old in stand.items():
+            if subject not in held:
+                self.counts["left"][self.band(old)] += 1
+
+    def as_dict(self) -> dict:
+        """Intention: the bands as they go into the turn's record, with the band edges said."""
+        return {"vigilance": self.vigilance, "near_below": 0.05, "mid_below": 0.15, **self.counts}
+
+
+class FlipBack:
+    """Whether the rows that crossed the cut by a little last turn crossed back this turn.
+
+    Intention (BUILD_LOG 3011, Muse 3871): to choose between a two-turn hold and a new vigilance, the number that
+    decides is flip-back - "how many near rows that left are back next turn, and how many near joined rows leave
+    next turn". The record keeps only counts and a row that left is deleted, so this cannot be read from what was
+    filed. The near-band joined and left rows of webs that stood before (the same rows ChurnByCut counts as near)
+    are kept by (web, subject) in the table meaning_near_churn, written in the same commit as the turn; the next
+    turn counts them against its own rows. Rows of last turn's webs that are gone now are counted apart.
+    BUILD_LOG 3012, Muse 3874: a row that left near and is back near is the flip; one back far above the cut
+    has really changed. So the rows back are also counted by the band they return in (back_by_band), and the
+    near joined rows still held are counted by the band they stand in now (joined_still_by_band). The band is
+    read from this turn's strength, already in hand; nothing new is kept.
+    """
+
+    TABLE = "meaning_near_churn"
+
+    def __init__(self, con, churn: "ChurnByCut") -> None:
+        """Intention: last turn's near rows read once, by web; this turn starts with none kept."""
+        self.con = con
+        self.churn = churn
+        con.execute(f"CREATE TABLE IF NOT EXISTS {self.TABLE} (web TEXT, subject TEXT, kind TEXT, "
+                    "PRIMARY KEY (web, subject, kind))")
+        self.last: dict = {}
+        for web, subject, kind in con.execute(f"SELECT web, subject, kind FROM {self.TABLE}"):
+            self.last.setdefault(web, {}).setdefault(kind, set()).add(sys.intern(subject))
+        self.last_left = sum(len(k.get("left", ())) for k in self.last.values())
+        self.last_joined = sum(len(k.get("joined", ())) for k in self.last.values())
+        self.back, self.left_again, self.left_in_gone, self.joined_in_gone = 0, 0, 0, 0
+        self.back_by_band: dict = {}
+        self.joined_still_by_band: dict = {}
+        self.now: list = []
+
+    def add_gone(self, kept_ids) -> None:
+        """Intention: last turn's near rows whose web no concept matched this turn; neither back nor left again."""
+        for web, kinds in self.last.items():
+            if web not in kept_ids:
+                self.left_in_gone += len(kinds.get("left", ()))
+                self.joined_in_gone += len(kinds.get("joined", ()))
+
+    def add(self, wid, stood_before: bool, stand: dict, held: dict) -> None:
+        """Intention: one web of this turn - last turn's near rows checked against it, this turn's near rows kept."""
+        kinds = self.last.get(wid, {})
+        for subject in kinds.get("left", ()):
+            if subject in held:
+                self.back += 1
+                band = self.churn.band(held[subject])
+                self.back_by_band[band] = self.back_by_band.get(band, 0) + 1
+        for subject in kinds.get("joined", ()):
+            if subject not in held:
+                self.left_again += 1
+            else:
+                band = self.churn.band(held[subject])
+                self.joined_still_by_band[band] = self.joined_still_by_band.get(band, 0) + 1
+        if not stood_before or stand == held:
+            return
+        for subject, fit in held.items():
+            if subject not in stand and self.churn.band(fit) == "near":
+                self.now.append((wid, subject, "joined"))
+        for subject, old in stand.items():
+            if subject not in held and self.churn.band(old) == "near":
+                self.now.append((wid, subject, "left"))
+
+    def save(self) -> None:
+        """Intention: this turn's near rows replace last turn's, in the turn's own commit."""
+        self.con.execute(f"DELETE FROM {self.TABLE}")
+        self.con.executemany(f"INSERT OR IGNORE INTO {self.TABLE} VALUES (?, ?, ?)", self.now)
+
+    def as_dict(self) -> dict:
+        """Intention: the flip-back counts as they go into the turn's record, with this turn's kept rows said."""
+        return {"last_turn_near_left": self.last_left, "back_this_turn": self.back,
+                "back_by_band": dict(self.back_by_band),
+                "last_turn_near_joined": self.last_joined, "left_again_this_turn": self.left_again,
+                "joined_still_by_band": dict(self.joined_still_by_band),
+                "last_left_in_gone_webs": self.left_in_gone, "last_joined_in_gone_webs": self.joined_in_gone,
+                "kept_near_joined": sum(1 for r in self.now if r[2] == "joined"),
+                "kept_near_left": sum(1 for r in self.now if r[2] == "left")}
+
 
 def _standing_members(con, before: dict) -> dict:
     """Intention: {web: {subject: strength}} for the meaning webs as they stand, read once."""
