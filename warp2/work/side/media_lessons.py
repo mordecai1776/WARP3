@@ -23,7 +23,9 @@
 #    of its source, reads it through the Eye's own head for it ("sound samples", "video"), and teaches the Eye's part
 #    for that source (e.g. "sounds: esc50") the clip's label; it goes on while the turn has the time one more clip
 #    has measurably taken. Which label's clip comes next goes by how thin the label's concept's tree is in the Eye
-#    (BUILD_LOG 2935). Then one clip held apart (never taught) is read, in turn, and its answer kept - the part's
+#    (BUILD_LOG 2935). Each held-apart answer is also written to the record of graded answers under the Eye's own
+#    part (BUILD_LOG 2995), so the Eye stands in the graded graphs beside every other model.
+#    Then one clip held apart (never taught) is read, in turn, and its answer kept - the part's
 #    score is the share of held-apart clips it last answered right. The Eye is saved at the end of the turn (a
 #    child's paced save would be held back and lost). The turn runs in a child process, as the depth lessons do,
 #    so its memory ends with it. Every clip goes through the dehydrated media form (BUILD_LOG 2209): read from its
@@ -154,6 +156,28 @@ class MediaLessons:
         web tags, else the clip's array with its head named (the form being set aside)."""
         return form.lessons(data) if form is not None else [(data, self.modality)]
 
+    def _graded(self, clip: str, label: str, said, shares: dict) -> None:
+        """Intention (BUILD_LOG 2995): THE EYE'S HELD-APART ANSWER IS A GRADED ANSWER LIKE ANY MODEL'S. A clip the
+        Eye was never taught from, answered right or wrong, is exactly what the record of graded answers is for
+        (state/training/outputs.jsonl) - and until now nothing wrote the Eye's there, so the Eye stood in none of
+        the graded-answers graphs on the "Is it improving?" tab (BUILD_LOG 2979) while every other model stood in
+        one. It is written under the name of the Eye's own part, which its line in that tab's table already
+        carries. The score is the share the Eye gave the RIGHT label, so a wrong answer that nearly had it is not
+        the same as one that had nothing. Nothing here feeds the Eye: a held clip is a measure only (2489).
+        """
+        who = f"eye:{self.part}"
+        try:
+            from warp2.train.outputs import Outputs
+            Outputs(self.state).graded_answer(
+                who, str(said or "nothing"), passed=bool(said == label),
+                score=float(shares.get(label, 0.0)) if shares else 0.0,
+                by={who: 1.0}, how="held apart", kind=f"eye:{self.modality}", about=str(clip))
+        except Exception as trouble:  # noqa: BLE001
+            # Intention: a measure that cannot be written down must never stop the lesson turn that made it; it is
+            # said where the swallowed troubles are read.
+            from warp2.record.swallowed import noted
+            noted("warp2/work/side/media_lessons.py:MediaLessons._graded", trouble)
+
     def _form_said(self) -> str:
         """Intention: how the turn's clips were given to the Eye, in words for its receipt."""
         if self.as_changes:
@@ -262,6 +286,7 @@ class MediaLessons:
             shares = book.answer(self.part, self._given(form, data), classes)
             said = max(shares, key=shares.get) if shares else None
             held.noted(name, said == label)
+            self._graded(name, label, said, shares)
             held_timing.measured(time.monotonic() - began, warming=not checked_now)
             checked = {"clip": name, "label": label, "said": said}
             checked_now.append(checked)

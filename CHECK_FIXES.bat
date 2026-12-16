@@ -1154,6 +1154,7 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/app/tests/test_a_graph_is_made_when_it_is_seen.py ^
   warp2/app/tests/test_a_watch_ends_with_its_window.py ^
   warp2/gate/tests/test_a_gate_look_is_bounded_by_what_it_measures.py ^
+  warp2/work/side/tests/test_the_eyes_held_apart_answer_is_a_graded_answer.py ^
   design/tests/test_no_new_faults.py
 
 

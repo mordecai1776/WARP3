@@ -28,6 +28,10 @@
 #    two steps are the same ("same_step": true / false / "not known ..."),
 #    so the same-step count can be read off the line without joining it to
 #    anything else.
+#    BUILD_LOG 2995 (Muse 3835): the line also says on its face what KIND
+#    each side is - "kind" / "with_kind": "runner", "child" or "not known" -
+#    so a runner's mark is told from a child's without the reader having to
+#    know the runner's step name.
 #  User intention (Andrew, 2026-10-25): concept pairs are saved and retrained,
 #    not thrown away - this measures whether the same company comes back.
 # ============================================================================
@@ -64,6 +68,20 @@ def same_step(step: str, with_step: str):
     if with_step == NOT_KEPT or str(with_step).startswith("unreadable:"):
         return NOT_KNOWN
     return str(step) == str(with_step)
+
+
+# Intention (BUILD_LOG 2995; Muse 3835): the kinds a mark's maker can be, said on the line's face.
+RUNNER = "runner"
+CHILD = "child"
+KIND_NOT_KNOWN = "not known"
+
+
+def kind_of(step: str) -> str:
+    """Intention (Muse 3835): "runner" for the runner's own mark, "child" for a child's known step, and "not known"
+    when the step was not kept or could not be read - never a guess."""
+    if same_step(step, step) == NOT_KNOWN:
+        return KIND_NOT_KNOWN
+    return RUNNER if str(step) == RUNNER_STEP else CHILD
 
 
 def my_step() -> str:
@@ -136,7 +154,7 @@ class CompanyMark:
         mine = BitMark()
         for name in names:
             mine.add(name)
-        line = {"is": IS, "child": self.own, "step": self.step, "of_company_reads": len(names), "mark_bits": BITS,
+        line = {"is": IS, "child": self.own, "step": self.step, "kind": kind_of(self.step), "of_company_reads": len(names), "mark_bits": BITS,
                 "hashes": HASHES, "mine_filled": mine.filled()}
         try:
             self.folder.mkdir(parents=True, exist_ok=True)
@@ -158,6 +176,7 @@ class CompanyMark:
             return line
         theirs = BitMark(other.read_bytes())
         with_step = self.step_of(other)
-        line.update(with_child=other.stem, with_step=with_step, same_step=same_step(self.step, with_step),
+        line.update(with_child=other.stem, with_step=with_step, with_kind=kind_of(with_step),
+                    same_step=same_step(self.step, with_step),
                     their_filled=theirs.filled(), probably_read_before=sum(1 for name in names if theirs.has(name)))
         return line
