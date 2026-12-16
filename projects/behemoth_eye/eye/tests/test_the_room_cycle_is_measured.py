@@ -4,6 +4,7 @@
 #  Pathway   : WARP3/projects/behemoth_eye/eye/tests/test_the_room_cycle_is_measured.py
 #  Used by   : CHECK_FIXES.bat; pytest.
 #  Uses      : behemoth_eye.eye (Eye, keeping, save_phases).
+#  User intention: measure and store only; never supply training input or direction.
 #  Description:
 #    BUILD_LOG 2968 (Muse 3803): the pairs' coming and going is measured -
 #    a pair let go and read back counts as a read again, distinct pairs read

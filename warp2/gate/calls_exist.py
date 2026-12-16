@@ -141,17 +141,31 @@ def _patience():
 
 
 def _ask(command: list, name: str) -> dict:
-    """Run one look; {"missing": [...], "unknown": [...]} or None when it could not tell."""
+    """Run one look; {"missing": [...], "unknown": [...]} or None when it could not tell.
+
+    Intention (BUILD_LOG 2993): THE WAIT IS THE REACH - the bound the patience book works out from the looks that
+    actually answered - and the look SAYS HOW LONG IT TOOK, so that bound is its own measure. Before, the wait was
+    `whole`, which only ever doubles on a miss and which nothing else in the warp waits on: on 2026-12-15 it stood
+    at 21,600 s for "gate look" (6 hours, from three misses in 53,002 looks), and for granite-4.1-3b at 6.1e18 s -
+    a bound past the age of the universe is no bound. And because the look never said how long an answer took, its
+    reach never learned anything and sat at the floor every model starts from. One look is now bounded by what the
+    looks before it needed, and a look ended at that bound widens it the way every other call's does.
+    """
     from warp2.record.children import FINISHED, TIMED_OUT, run_watched
     patience = _patience()
-    ran = run_watched(command, seconds=patience.whole(name), cwd=str(ROOT),
-                      quiet_seconds=patience.silence(name))
+    reach = patience.reach(name)
+    ran = run_watched(command, seconds=reach, cwd=str(ROOT), quiet_seconds=patience.silence(name))
     if ran["how"] == TIMED_OUT:
-        patience.went_silent(name)
+        # Intention: a look ended AT the bound ran out; one ended before it went quiet. The two are told apart by
+        # how long it ran, and each widens the room it was short of.
+        if float(ran.get("seconds") or 0.0) >= reach:
+            patience.ran_out(name)
+        else:
+            patience.went_silent(name)
         return None
     if ran["how"] != FINISHED:
         return None
-    patience.answered(name)
+    patience.answered(name, took=float(ran.get("seconds") or 0.0))
     for line in reversed(str(ran["said"]).splitlines()):
         if line.startswith(MARK):
             try:

@@ -92,3 +92,19 @@ def test_the_task_card_reads_the_one_store_the_window_holds_and_opens_none(tmp_p
     import importlib
     view = importlib.import_module("warp2.app.parts.warp_tasks_view")
     assert view.tasks_now(tmp_path) == [] and seen == {"store": held, "limit": 4} and not opened
+
+
+def test_a_stack_is_read_only_when_it_will_be_kept():
+    """BUILD_LOG 2993: the look read every thread's stack at the screen's pace through a whole silence and kept one
+    each time it doubled - 3,446 dumps written for 358 kept. Now a stack is read only for a look that keeps it."""
+    watch, at = _watch()
+    read = []
+    watch.stack_of = lambda thread: read.append(at["now"]) or [f"feed.py:10 read at {at['now']}"]
+    step = 1.0 / 60.0                                              # the screen's pace
+    while at["now"] < NOTICED * 8.0:
+        at["now"] += step
+        watch.look()
+    at["now"] += step
+    line = watch.beat()
+    assert len(line["stacks"]) >= 3                                # once noticed, then each time it doubled
+    assert len(read) == len(line["stacks"])                        # and no stack read that was not kept

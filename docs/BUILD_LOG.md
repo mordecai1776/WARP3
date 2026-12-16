@@ -65675,3 +65675,35 @@ Measured with it in: the app test folder SIX runs - 84 passed, 84, 84, 84 and tw
 Reload: the WINDOW has to be closed and opened again.
 Before: archive/2026-12-15_the_watch_takes_no_frames/.
 NOT done: what a stall's line in ui_stalls.jsonl now holds is a POINTER to the stacks, not the stacks themselves, so a reader of that file has two files to open instead of one. The live window has not been watched freeze with this in - the next real freeze will be the first to write ui_stall_where.txt.
+
+
+### Codex worker audit974 — startup recovery and lost annotations restored (2026-12-15 19:29 CST)
+
+Peer2991company_markkeptfilefaultblocked3starts, fixed/restarted; new20896open27127actualgate142pass.27128same4missingUserintentionheaders: directfilesnotesgone, room_cyclemtime00:40laterthanaudit971repair; replacementoriginunknown. RestoredoneheaderlineeachonCURRENTbodies, archived2026-12-16_room_counter_intention_notes_restored.4ASTequal/individualheader_gapsandparts_without_a_noteclear/scopedgitdiffcheckpass; validationaudit974-note-validation.json. No runtimechange/tests/restart byCodex. Preserveannotationsinfutureinstalls; nextnaturalcheckpending. Peer2992sixUItestswithoutcrash strengthens testsbutlivewindowunverified. Headroom7,696,429,056physical4741MiB. DeferredMuse3828 answerednaturalNOTCLEARthenstaticCLEARperfile;relay948contentparentverified.
+
+## 2993. 2026-12-16 - THE WINDOW'S FREEZE WATCH READS A STACK ONLY WHEN IT KEEPS IT (Claude, 2026-12-16 02:00Z)
+Seen: state/diagnostics/ui_stall_where.txt (made by 2992) was 13 MB after 35 minutes: 3,446 dumps written, but the stall lines kept only 358 of them. During a freeze the watcher read EVERY thread's stack about thirty times a second (the screen's pace) and kept one only each time the silence doubled - so it wrote ten times what it kept, and each dump was more work inside the process that was already frozen.
+Done: warp2/app/ui_stall.py StallWatch.look - first asks (under its short hold) whether this look will keep a stack (silence noticed and, if one is open, doubled since the last kept); only then reads the stack, the machine and the other threads. Nothing else changed.
+Test: warp2/app/tests/test_the_window_says_when_it_froze_and_where.py +1 test_a_stack_is_read_only_when_it_will_be_kept - fails on the old file (a stack read on every look), passes on the new. The file's other tests pass in the VM except the ones that need PySide6, which the VM does not have. design/tests/test_andrews_design.py + test_no_new_faults.py: all pass in the VM except 4 that need torch.
+Reload: the WINDOW has to be closed and opened again. No warp restart.
+Before: archive/2026-12-16_the_watch_reads_stacks_only_when_kept/.
+NOT done: the stacks file still has no size cap within one run; with only kept dumps it should grow about ten times slower.
+
+## 2994. 2026-12-16 - THE SIDE TESTS WERE NEVER HUNG, AND THE GATE'S LOOK WAITED ON A BOUND PAST THE AGE OF THE UNIVERSE (Claude, 2026-12-16 02:30Z)
+The thing I called a hang in warp2/work/side/tests since 2977 is not a hang: the folder runs EVERY side step for real, each taking tens of seconds, so it needs about 40 minutes and looks stuck. Run with a dump after four minutes on any one test (pytest -o faulthandler_timeout=240), it named the one test that does stop: test_every_step_runs[weigh_the_gate], and the dump gave the whole chain -
+  gate_candles.body -> owed.sweep -> owed_by -> clause.complaints -> checks._its_calls_exist -> calls_exist.missing -> _look -> _ask -> children.run_watched -> subprocess.wait
+Found there: warp2/gate/calls_exist.py `_ask` was the ONE place in the warp that waits on `patience.whole(name)`. Every other caller waits on the REACH, which the patience book works out from the calls that actually answered (BUILD_LOG 2247, 2342, 2608) and which comes back down when they answer. `whole` only ever doubles on a miss and nothing brings it down. What it stood at on the live machine, measured:
+  "gate look"                  whole 21,600 s (6 hours) - from THREE misses in 53,002 looks
+  qwen2.5-coder-1.5b-instruct  whole 691,200 s (8 days)
+  qwen3-1.7b                   whole 45,298,483,200 s (1,436 years)
+  granite-4.1-3b               whole 6,079,859,496,950,169,600 s (about 193 billion years)
+A bound past the age of the universe is no bound. And because `_ask` never told the book how long an answer took, "gate look" had no measured answer at all (no `worked`, no `recent`), so even its reach sat at the floor every call starts from and never learned its own cost.
+Done - warp2/gate/calls_exist.py `_ask`:
+1. The look waits the REACH (patience.reach), not `whole`.
+2. A look that answers SAYS HOW LONG IT TOOK (patience.answered(name, took=...)), so the bound becomes its own measure - twice the longest of its recent answers, never under the floor - and comes back down as soon as it answers quickly again.
+3. A look ended at the bound is told apart from one that went quiet by how long it ran: the first widens the bound (ran_out), the second the silence (went_silent). Before, both were counted as silence.
+So the gate's look is now bounded by what the looks before it needed: 600 s where it was 21,600 s, and less than that as soon as it measures itself.
+Tests: NEW warp2/gate/tests/test_a_gate_look_is_bounded_by_what_it_measures.py (2 - the wait handed to the child is the reach and the answer's time is kept; the two ways a look is ended widen the room each was short of). In the tree: warp2/gate/tests with warp2/models/tests and the no-new-faults test 234 passed (the same folders ran 232 passed with my own two tests failing on the way, from my test writing the patience book in the wrong shape - the book is flat, one row a name). The start-up tests 142 passed.
+Reload: the runner reloads itself at the end of its pass.
+Before: archive/2026-12-15_a_gate_look_is_bounded_by_what_it_measures/.
+NOT done: the runaway `whole` values are still in state/models/patience.json. Nothing waits on them now, so they bound nothing, but they are also not true of anything - whether `whole` should be taken out of the book, or brought back down the way the reach is, is a question for whoever next touches warp2/models/patience.py. And the side test folder still takes about 40 minutes; nothing here makes it quicker, it just is not hung.

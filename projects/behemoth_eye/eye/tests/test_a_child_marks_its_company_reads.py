@@ -4,6 +4,7 @@
 #  Pathway   : WARP3/projects/behemoth_eye/eye/tests/test_a_child_marks_its_company_reads.py
 #  Used by   : CHECK_FIXES.bat; pytest.
 #  Uses      : behemoth_eye.eye (company_mark, save_phases).
+#  User intention: measure and store only; never supply training input or direction.
 #  Description:
 #    BUILD_LOG 2986 (Muse 3822/3824): each child keeps a fixed-size mark of
 #    its company reads beside the Eye, and the next child's save line counts

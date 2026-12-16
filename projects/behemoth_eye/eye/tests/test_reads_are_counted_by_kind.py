@@ -4,6 +4,7 @@
 #  Pathway   : WARP3/projects/behemoth_eye/eye/tests/test_reads_are_counted_by_kind.py
 #  Used by   : CHECK_FIXES.bat; pytest.
 #  Uses      : behemoth_eye.eye (Eye, keeping, room_cycle, save_phases).
+#  User intention: measure and store only; never supply training input or direction.
 #  Description:
 #    BUILD_LOG 2970 (Muse 3807): pairs read back are counted by why they were
 #    read - a tree part, the hierarchy's company, or any other read - and the

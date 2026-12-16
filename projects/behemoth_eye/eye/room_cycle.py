@@ -7,6 +7,7 @@
 #              line (save_phases.ReadsSinceSave);
 #              projects/behemoth_eye/eye/tests/test_the_room_cycle_is_measured.py.
 #  Uses      : nothing outside the standard library.
+#  User intention: measure and store only; never supply training input or direction.
 #  Description:
 #    BUILD_LOG 2968 (2026-12-15; Muse 3803): before any fix to the pairs'
 #    coming and going, measure the cycle itself - how many distinct pairs

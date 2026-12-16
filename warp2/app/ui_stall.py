@@ -129,6 +129,15 @@ class StallWatch:
         again each time the silence has doubled, so a long freeze shows where it was all the way through."""
         if self.clock() - self.last < NOTICED:
             return
+        # Intention (BUILD_LOG 2993): A STACK IS READ ONLY WHEN IT WILL BE KEPT. Seen 2026-12-16 01:50Z: the look
+        # read every thread's stack at the screen's pace all through a silence and kept one each time it doubled -
+        # 3,446 dumps written to ui_stall_where.txt (13 MB in 35 minutes) for 358 kept, about thirty a second
+        # during a freeze, each one more work in the very process that was frozen.
+        with self._one_at_a_time:
+            silent = self.clock() - self.last
+            due = silent >= NOTICED and (self._open is None or silent >= self._open["next"])
+        if not due:
+            return
         # Intention: what is slow to read (the stack, the machine) is read before the hold, so a beat never waits on it.
         stack, seen, others = self.stack_of(self.thread_id), self.machine(), self.others(self.thread_id)
         with self._one_at_a_time:
