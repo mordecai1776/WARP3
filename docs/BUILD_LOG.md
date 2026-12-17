@@ -66199,6 +66199,11 @@ collides. NOT BUILT TONIGHT: the card is chosen in a dozen places (`warp2/house/
 `projects/behemoth_eye/eye/small_device.py` and more), so there is no one place to take the mark late, and getting
 this wrong brings back the very OOM 1471 closed. It needs one door to the card first.
 
+What it costs, measured further the same night: the only hard bound on a step that keeps beating is the master
+deadline, 6 hours (`supervisor.MASTER_SECONDS`) - deliberately far out, as Andrew asked ("have a master deadline
+way out there"). So a healthy step that beats can hold the card, and every start gate behind it, for hours; this
+one held it past 80 minutes with its measured max at 85. The gate's wait is not bounded by the step's measured turn.
+
 ## 3025 — with the fit fixed, the whole-tags are what the labels rest on (2026-12-16)
 
 The same measure again, now that a fit runs to the end (3021): the scratch Eye taught the study's four solids by the
