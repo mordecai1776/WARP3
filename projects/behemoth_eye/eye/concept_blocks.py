@@ -99,6 +99,11 @@ def _fitted(pair, name: str, block: list, clock=None) -> dict:
     here, or when the block has been flat for as many steps in a row as it has rows - the block's own size is the
     patience, so no number is set. The turn's end still ends it, as before, and a block whose weights have gone to
     nothing still ends.
+
+    Intention (BUILD_LOG 3038): AND IT STOPS THE MOMENT IT IS WORSE THAN IT STARTED. Measured 2026-12-17 on sound
+    lessons: a fit ran 32 steps and came out with 0.5228 of its rows right where it began with 0.7046 - the patience
+    let it wander away, and the pair keeps every step it takes. A fit that has gone past where it began is not
+    learning this block, so it ends there: one step's worth of harm instead of thirty.
     """
     wrong = mistakes(pair, block)
     before = last = sum(wrong) / len(wrong)
@@ -118,6 +123,9 @@ def _fitted(pair, name: str, block: list, clock=None) -> dict:
         last = now
         if all(w < 0.5 for w in wrong):
             why = "every row right"
+            break
+        if now > before:
+            why = "it went worse than it started"
             break
         if flat >= len(block):
             why = "flat for as many steps as the block has rows"

@@ -176,6 +176,24 @@ class EyePictures:
             parts["classes"].append(subject)
         return subject
 
+    def _drawn_taken(self, pixels):
+        """A drawing (rows, columns, 3 bytes) as the Eye takes it, to read how sure the subject's concept is.
+
+        Intention (BUILD_LOG 3036): the warp's Eye refuses the raw picture head (Andrew 2026-12-03: the Eye must
+        "TAKE IN AND GIVE DEHYDRATED FORMS"), so every drawing ended in "a piece of 'picture' is refused" AFTER it
+        was drawn and its draw lesson given - the practice count was never kept and the same subject was drawn
+        again and again. The drawing is read as its exact change form then, as a photo is (depth_lessons.take_photo).
+        """
+        from .heads import Metadata, Origin
+        origin = Origin(maker="the Eye itself", how="generated")
+        if "picture" not in getattr(self.eye.heads, "refused", ()):
+            return self.eye.heads.take("picture", np.asarray(pixels).transpose(2, 0, 1).copy(),
+                                       Metadata("picture", origin=origin))
+        from .heads.picture_changes_reader import PICTURE_CHANGES
+        from .made_of.picture_changes import PictureForm
+        form = PictureForm.write(np.asarray(pixels, dtype=np.uint8))
+        return self.eye.heads.take(PICTURE_CHANGES, *self.eye.heads.readers[PICTURE_CHANGES].read(form, origin))
+
     def _picture(self, path, longest: int = 0) -> tuple:
         """Intention: a picture file as the picture head reads it, and as 0..1 RGB for the painter."""
         from PIL import Image
@@ -901,9 +919,7 @@ class EyePictures:
         picture.save(destination)
         reading = {}
         if subject in self.eye.concepts.pairs:
-            from .heads import Metadata, Origin
-            taken = self.eye.heads.take("picture", pixels.transpose(2, 0, 1).copy(),
-                                        Metadata("picture", origin=Origin(maker="the Eye itself", how="generated")))
+            taken = self._drawn_taken(pixels)
             strength = self.eye.readings(taken, [subject])[0][subject]
             reading = {subject: (strength + 1.0) / 2.0, f"not {subject}": (1.0 - strength) / 2.0}
         return {"pixels": made.flatten().tolist(), "wide": made.shape[1], "high": made.shape[0],

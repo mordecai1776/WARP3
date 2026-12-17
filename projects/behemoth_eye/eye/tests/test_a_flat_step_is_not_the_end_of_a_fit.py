@@ -1,3 +1,4 @@
+# WARP3/projects/behemoth_eye/eye/tests/test_a_flat_step_is_not_the_end_of_a_fit.py
 # Pathway: projects/behemoth_eye/eye/tests/test_a_flat_step_is_not_the_end_of_a_fit.py
 #
 # Used by: run_tests (PREFLIGHT), CHECK_FIXES.bat
@@ -63,3 +64,13 @@ def test_a_fit_that_never_moves_stops_after_as_many_flat_steps_as_rows():
     pair = Pair([0.0])
     said = _fitted(pair, "a concept", block_of(rows))
     assert said["steps"] == len(rows) and said["why"] == "flat for as many steps as the block has rows"
+
+def test_a_fit_stops_as_soon_as_it_is_worse_than_it_started():
+    """Intention (BUILD_LOG 3038): the pair keeps every step it takes, so a fit that has gone past where it began is
+    stopped there - measured on a live sound lesson, 32 steps from 0.7046 of its rows right down to 0.5228."""
+    # Intention: still wrong on every row, a little better, then well past where it began - and it would go on
+    # getting worse if nothing stopped it.
+    pair = Pair([-0.2, -0.1, -0.9, -0.9, -0.9])
+    said = _fitted(pair, "a concept", block_of([True, False, True, False]))
+    assert said["why"] == "it went worse than it started"
+    assert said["steps"] == len(("one", "two"))

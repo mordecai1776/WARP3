@@ -46,6 +46,18 @@ class ChangeKind:
         maker = importlib.import_module(f"projects.behemoth_eye.eye.made_of.{self.made_of}")
         return maker.dehydrated(self.laid_out(np.asarray(data)))
 
+    def as_a_picture(self, data) -> tuple:
+        """Intention (BUILD_LOG 3037): THE CLIP SHOWN AS A PICTURE, through the one door every kind now uses - the
+        form's bytes and the picture door's name. The clip still comes back byte for byte (made_of/as_a_picture.py),
+        and a volume or a video stops arriving as a piece of three or four axes: it is a two-axis piece the Eye reads
+        the way it reads any picture (heads/picture_changes_reader.py)."""
+        from projects.behemoth_eye.eye.heads.picture_changes_reader import PICTURE_CHANGES
+        from projects.behemoth_eye.eye.made_of import picture_changes
+        from projects.behemoth_eye.eye.made_of.as_a_picture import AsAPicture
+        # Intention: a picture's own layout first (channels last), so a picture goes in as the picture it is.
+        picture, _how = AsAPicture.shown(self.laid_out(np.asarray(data)))
+        return picture_changes.dehydrated(picture), PICTURE_CHANGES
+
 
 def _as_is(data):
     """Intention: a clip already in the form's layout (a sound: channels x samples; a video: channels, rows,
@@ -87,24 +99,30 @@ class AsChanges:
 
     def lessons(self, data) -> list:
         """Intention: the clip as the Eye's inputs for one look - what its WHOLE is like (through the web door, first
-        so a short turn always sees it) and its exact change form - or none when the form is not smaller than its
-        raw data. Each measure of the whole is also named by its value, placed against the spread the book beside the
+        so a short turn always sees it) and THE CLIP AS A PICTURE through the one picture door - or none when that
+        picture's form is not smaller than the clip's raw data. Each measure of the whole is also named by its value, placed against the spread the book beside the
         Eye has seen (BUILD_LOG 3017), so two clips that are not alike do not carry the same tokens."""
         from projects.behemoth_eye.eye.made_of.size_check import NotSmallerThanRaw
         from projects.behemoth_eye.eye.made_of.whole_tags import of_the_whole
+        # Intention (BUILD_LOG 3037; Andrew 2026-12-17 02:36: "Everything was meant to be taken in as a picture and
+        # there is a universal systems for them"): the clip is shown as a picture through the ONE picture door, in
+        # place of the four doors of its own kind - and the size law is kept on the form actually given, never on a
+        # form nothing is taught from. A volume or a video stops arriving as a piece of three or four axes: it is a
+        # two-axis piece the Eye reads the way it reads any picture. Measured on the solids 2 of 4 either way and on
+        # sound 1 of 4 either way - the same answers - so his design decides it, and four doors become one.
         try:
-            form = self.kind.form(data)
+            shown = self.kind.as_a_picture(data)
         except NotSmallerThanRaw:
             self.counts["refused_not_smaller"] += 1
             return []
         self.counts["clips"] += 1
-        self.counts["form_bytes"] += len(form)
+        self.counts["form_bytes"] += len(shown[0])
         self.counts["raw_bytes"] += int(np.asarray(data).nbytes)
         whole = of_the_whole(data, book=self.measures)
         if self.measures is not None:
             self.measures.keep()
         self.counts["whole_tags"] = len(whole)
-        return ([(whole, "web")] if whole else []) + [(form, self.kind.door)]
+        return ([(whole, "web")] if whole else []) + [shown]
 
     def keep(self) -> dict:
         """Intention: the turn's counts said - the form's share of the raw bytes over the clips taught."""

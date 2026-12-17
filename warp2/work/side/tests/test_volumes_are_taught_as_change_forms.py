@@ -9,7 +9,7 @@
 #              turn_clock, made_of/array_changes); numpy.
 #  Description:
 #    The warp's 3-D lessons: the study's 3-D figures drawn as volumes, a figure a label, the last turns held apart;
-#    each volume goes to the Eye as its exact change form ("volume changes") and comes back to the very point; the
+#    each volume is shown to the Eye as a picture ("picture changes", BUILD_LOG 3037) and comes back to the very point; the
 #    step is the warp's own and in its focus; a real turn teaches from the 3-D door only.
 #  User intention (Andrew, 2026-12-08 23:47): "We need to set dehydration as a universal input". (2026-12-09 15:01):
 #    "Quit leaveing tings not done get it done" (closes 2832.9).
@@ -36,16 +36,20 @@ def test_the_figures_are_drawn_as_volumes_and_listed():
 
 
 def test_a_volume_goes_in_as_its_form_and_comes_back_exactly():
-    """Intention: the exact form under "volume changes" is the LAST input, smaller than the raw volume, and the very
+    """Intention: the clip is shown as a PICTURE and is the LAST input, smaller than the raw volume, and the very
     volume comes back from it. What the whole volume is like goes in first, through the web door (BUILD_LOG 3014), so
     a turn with time for one input only still sees something about the whole - that one is not what puts it back."""
-    from projects.behemoth_eye.eye.made_of.array_changes import ArrayForm
     from warp2.work.side.change_form import AsChanges
     volume = drawn("octahedron", 1)
     given = AsChanges("volume").lessons(volume)
-    assert [row[1] for row in given] == ["web", "volume changes"]
+    # Intention (BUILD_LOG 3037): the clip goes through the ONE picture door now, and comes back from it whole.
+    from projects.behemoth_eye.eye.made_of import picture_changes
+    from projects.behemoth_eye.eye.made_of.as_a_picture import AsAPicture
+    assert [row[1] for row in given] == ["web", "picture changes"]
     assert len(given[-1][0]) < volume.nbytes
-    assert np.array_equal(ArrayForm.read(given[-1][0]), volume)
+    _picture, how = AsAPicture.shown(volume)
+    shown = np.asarray(picture_changes.PictureForm.read(given[-1][0]))
+    assert np.array_equal(AsAPicture.back(shown, how), volume)
 
 
 def test_the_step_is_the_warps_own_and_in_its_focus():
@@ -59,7 +63,7 @@ def test_the_step_is_the_warps_own_and_in_its_focus():
 
 
 def test_a_real_turn_teaches_from_the_3d_door_only(tmp_path):
-    """Intention: a turn of volume lessons on a real Eye - the door sees only "volume changes", and each figure is
+    """Intention: a turn of volume lessons on a real Eye - the door sees only "picture changes", and each figure is
     the Eye's own concept."""
     pytest.importorskip("torch")
     from projects.behemoth_eye.eye import door_count
@@ -73,6 +77,6 @@ def test_a_real_turn_teaches_from_the_3d_door_only(tmp_path):
     assert said["taught"] >= 1 and said["form"] == "change forms through the door" and said["classes"] == 6
     home = state / "models" / "eye"
     kept, fresh = door_count.read(home), book.warp.door.fresh
-    assert kept["dehydrated"].get("volume changes", 0) + fresh["dehydrated"].get("volume changes", 0) > 0
+    assert kept["dehydrated"].get("picture changes", 0) + fresh["dehydrated"].get("picture changes", 0) > 0
     assert not kept["not_dehydrated"] and not fresh["not_dehydrated"]
     assert any(name.startswith("volumes: solids as changes: ") for name in book.warp.eye.concepts.pairs)

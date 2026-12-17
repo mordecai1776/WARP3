@@ -70,3 +70,47 @@ def test_this_turn_carries_the_same_counts_as_the_pool(tmp_path):
     from warp2.webs.meaning_webs import OldOnlyShare
     got = OldOnlyShare(sqlite3.connect(tmp_path / "w.db")).file(7, 4)["this_turn"]
     assert got["both"] == 7 and got["old_only"] == 4 and got["rows"] == got["both"] + got["old_only"]
+
+
+def test_the_mirror_share_is_filed_as_its_own_line(tmp_path, monkeypatch):
+    """Intention (BUILD_LOG 3034, Muse 3901): a meaning turn files new_only_share beside old_only_share, the same
+    shape, rows = both + new_only, pooled in its own table (fails on the old code: no NewOnlyShare, no line)."""
+    import sqlite3
+    from warp2.webs import home, meaning_webs, settings
+    from warp2.webs.meaning_webs import NewOnlyShare
+    con = sqlite3.connect(tmp_path / "w.db")
+    got = NewOnlyShare(con).file(6, 2)
+    assert got["count_only"] is True and got["this_turn"]["new_only"] == 2 and "old_only" not in got["this_turn"]
+    assert got["this_turn"]["rows"] == got["this_turn"]["both"] + got["this_turn"]["new_only"] == 8
+    assert got["this_turn"]["share"] == 0.25
+    again = NewOnlyShare(con).file(1, 1)
+    assert again["pooled"]["turns"] == 2 and again["pooled"]["new_only"] == 3 and again["pooled"]["rows"] == 10
+    state = tmp_path / "state"
+    db = home.db(state)
+    with db:
+        db.executemany("INSERT OR REPLACE INTO term VALUES (?, ?)",
+                       [(f"thing:{i}", "tag:a") for i in range(12)] + [(f"thing:{i}", "tag:b") for i in range(0, 12, 2)])
+    db.close()
+    monkeypatch.setattr(settings, "value", lambda state_dir, name: {"iceberg": 0.2, "vigilance": 0.9}[name])
+    meaning_webs.write(state)
+    turn = meaning_webs.write(state)
+    line = turn["new_only_share"]
+    assert line["pooled"]["turns"] == 2 and line["pooled"]["new_only"] == turn["left_by_new_fit"]["new_only"] + \
+        line["pooled"]["new_only"] - line["this_turn"]["new_only"]
+    assert line["this_turn"]["rows"] == line["this_turn"]["both"] + line["this_turn"]["new_only"]
+    assert turn["old_only_share"]["pooled"]["turns"] == 2
+
+
+def test_new_only_rows_are_counted_by_their_old_band():
+    """Intention (BUILD_LOG 3035, Muse 3903): only old-not-near, new-near rows go in new_only_by_old_band, by the
+    band of their OLD strength (fails on the old code: no key)."""
+    from warp2.webs.meaning_webs import ChurnByCut, LeftByNewFit
+    intent = frozenset({"t1", "t2", "t3", "t4", "t5"})
+    things = {"a": {"t1", "t2", "t3"}, "b": {"t1", "t2", "t3"}, "c": {"t1", "t2"}}
+    stand = {"a": 0.9, "b": 0.75, "c": 0.62}
+    left = LeftByNewFit(ChurnByCut(0.62))
+    left.add(True, stand, {}, [("hub", intent)], things, set())
+    got = left.as_dict()
+    churn = ChurnByCut(0.62)
+    assert sum(got["new_only_by_old_band"].values()) == got["new_only"] == 2
+    assert got["new_only_by_old_band"] == {churn.band(0.9): 1, churn.band(0.75): 1}

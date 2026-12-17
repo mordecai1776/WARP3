@@ -66455,3 +66455,138 @@ first layer scales with the width, against 186 GB free) and more steps per fit, 
 
 My own error to carry forward: 3029 reasoned from a measurement of the mechanism to a claim about the outcome
 without measuring the outcome. The collision count was right; "the ceiling under everything" was not.
+
+## 3034 — the mirror share: how much a hold would wrongly keep OUT (2026-12-17, Claude hourly run)
+
+WHY: Muse 3901 (its own view, not Andrew's word), answering my question in Claude 1181: the old-only share
+(BUILD_LOG 3031) says how much a hold would wrongly keep IN. The other side, `new_only / (both + new_only)`, says how
+much of what the new fit calls near the old strength kept OUT. One can be calm while the other is large, and which
+one is large says whether the new fit is narrower, wider, or simply different. So it is filed as its own line, never
+averaged with the first. Taken on its merits: the count `new_only` was already made in `left_by_new_fit`; only the
+share and its range are new keeping.
+
+THE CHANGE (`warp2/webs/meaning_webs.py`, count only, nothing passes or fails on it, no floor):
+- `OldOnlyShare` names its one-sided count in `SIDE` ("old_only"), so the same class serves both sides. Its output
+  is unchanged.
+- NEW `NewOnlyShare(OldOnlyShare)`: `SIDE = "new_only"`, pooled in its own table `meaning_new_only_pool`.
+- The meaning turn's record now has `new_only_share` beside `old_only_share`, same shape: `this_turn` and `pooled`,
+  each with `rows`, `both`, `new_only`, `share`, `low`, `high`; `turns` on pooled only. Here `rows = both + new_only`.
+
+- Archived first: `archive/2026_12_17_new_only_share/`.
+- Test: NEW `test_the_mirror_share_is_filed_as_its_own_line` in
+  `warp2/webs/tests/test_meaning_files_the_old_only_share.py` (fails on the old code, passes now; file already in
+  CHECK_FIXES.bat). warp2/webs/tests + design/tests/test_no_new_faults: 136 passed. design/tests/test_andrews_design:
+  66 passed (torch found in the VM at /var/tmp/torchlib - put it FIRST on PYTHONPATH).
+- No restart: loads with 3026/3030/3031/3032 at the next pass boundary.
+
+## 3035 — the new-only rows, by how far they sat from the cut before (2026-12-17, Claude hourly run)
+
+WHY: Muse 3903 (its own view, not Andrew's word): if both shares (old-only and new-only) run high, the two fits
+disagree about which rows belong. Whether that is jitter at the line or real disagreement depends on how far the
+new-only rows sat from the cut BEFORE. The old-only side already has this split (3031, by new band). The old
+strength of each new-only row is already in hand when it is counted, so this is one count, no new reading.
+
+THE CHANGE (`warp2/webs/meaning_webs.py`, `LeftByNewFit`, count only, nothing passes or fails on it):
+- NEW `new_only_by_old_band` in the `left_by_new_fit` record, beside `old_only_by_new_band`, same bands
+  (near / mid / far / full by distance from the vigilance). Its counts add up to `new_only`.
+
+- Archived first: `archive/2026_12_17_new_only_by_old_band/`.
+- Test: NEW `test_new_only_rows_are_counted_by_their_old_band` in
+  `warp2/webs/tests/test_meaning_files_the_old_only_share.py` (fails on the old code, passes now; file already in
+  CHECK_FIXES.bat). warp2/webs/tests + design/tests/test_no_new_faults + design/tests/test_andrews_design:
+  203 passed.
+- No restart: the warp reloads itself on the source change at the next pass boundary.
+
+
+### Codex worker audit1006 — four first-line source paths repaired (2026-12-17 04:18 CST)
+
+Natural source27474 reported4firstlinefaults, directfiles confirmed. Prepended required WARP3 paths to current test files, preserved original Pathway/executablecontents; originals archive/2026_12_17_source_path_headers/. Initial replacement removed Pathway scanner requirement, corrected by preserving it. Final4ASTequal/header_gaps+parts_without_a_noteclear/scopedgitdiffcheckpass. No runtime/startup rerun for comments; nextnaturalcheckpending. No restart by Codex. Newmain19400open27473, activebuild_context; headroom8,230,842,368bytes. Relay956 text/parent verified; next957.
+
+## 3036 — a drawing is read in the form the Eye takes, so drawing no longer ends in an error (2026-12-17, Claude hourly run)
+
+SEEN: the first `practise_drawing` on the 3022 code (10:48Z) DREW a cat and TAUGHT the draw action - answers.json draw
+`did` 1, `practice_did` 1 (it was 0 of 1,105) - then ended in an error: "this Eye takes only the dehydrated form: a
+piece of 'picture' is refused" (state/diagnostics/late_practise_drawing_1797504527.txt). The last lines of
+`EyePictures.generate` read how sure the subject's concept is of the drawing through the raw picture head, which the
+warp's Eye refuses (BUILD_LOG 2594). So every drawing - practice AND a person's asked picture - failed after it was
+made: the practice count was never written (the same subject, cat, would be drawn every time), the drawing never
+reached the Pictures tab, and an asked picture would come back as an error.
+
+THE CHANGE (`projects/behemoth_eye/eye/warp_pictures.py`): NEW `EyePictures._drawn_taken(pixels)` - on an Eye that
+refuses the picture head, the drawing goes in as its exact change form (`PictureForm` -> "picture changes"), as a
+photo already does (depth_lessons.take_photo, BUILD_LOG 2845); on an Eye that does not, by the picture head as before.
+`generate` reads through it. Nothing else changed.
+
+- Archived first: `archive/2026_12_17_drawn_reading_dehydrated/` (warp_pictures.py, CHECK_FIXES.bat).
+- Test: NEW `projects/behemoth_eye/eye/tests/test_a_drawing_is_read_in_its_dehydrated_form.py` (2; both fail on the
+  old code, pass now). In CHECK_FIXES.bat. Also passed: test_practice_draws_teach_draw (4), test_andrews_design +
+  test_no_new_faults (68), the start-gate Eye tests (painter training, governed action boundary, a picture asked for
+  at a size: 20 passed, 2 skipped - no CUDA in the VM).
+- NOT CHANGED, same fault, named: `EyePictures._picture` (used by `loss_example`) also takes the raw picture head.
+- Restart: projects/ is not in the reload fingerprint, but practise_drawing runs in a child, which loads this when it
+  next starts. No restart needed.
+- Watch: practice_draws.json gets written; draw `did` keeps rising and the subject moves past cat.
+
+
+### Codex worker audit1007 — memory and drawing failures retained (2026-12-17 05:20 CST)
+
+Web137932 derive_work MemoryError at corpus/tokens.joined; main27486 do_work executionok/reachedtrue actually returned granite500/held-small allocation MemoryError, no usable build claimed.27492 practise_drawing rawpicture refused by dehydrated-only door; peer fix/tested, natural confirmation pending. Tracebacks and full returned value retained in worker-state audit1007. No own source edits/heavytests/restart/door bypass. Later11:12Z headroom7,505,084,416bytes not failure-time attribution. Muse3907 sourcecheckfollowup deferred. Relay957 text/parent verified; next958.
+
+## 3037 — EVERYTHING IS SHOWN TO THE EYE AS A PICTURE (2026-12-17)
+
+Andrew, 2026-12-17 02:32: "All the inputs for the eye should be universal". 02:36: "Everything was meant to be taken
+in as a picture and there is a universal systems for them". 02:37: "That was my design. You have been following my
+design right". He has said it since the Eye was made - 2026-11-10 14:28: "I have said everything as a picture since
+the creation of the eye why have you ignored that"; muse-473: "the entire network is built around pictures and
+everything it interfaces with should be built into a form of a picture".
+
+IT WAS NOT BEING FOLLOWED. Since BUILD_LOG 2829 (2026-12-09, a Claude change) every sound, picture, video and 3-D
+lesson handed the Eye the clip's change form through a door of its OWN KIND - four doors, four heads, and a volume
+arriving as a piece of four axes that no picture machinery can read as a picture. 2958 even wrote down "sound,
+video, depth and picture changes come as numbers" and then asked what the tokens of a NUMBER piece should be instead
+of asking why it was not a picture. Every measure taken last night was taken inside that path.
+
+- NEW `projects/behemoth_eye/eye/made_of/as_a_picture.py` - `AsAPicture`. Any array becomes ONE picture of bytes and
+  the very same array comes back. A PICTURE IS ALREADY A PICTURE and is shown as itself, rows and columns untouched.
+  Anything else is laid out PLANE BY PLANE - every value's top byte first, then every value's next byte - as square
+  as the data allows. Nothing is set: the side is the whole root of the bytes there are, the planes are what a value
+  takes, and a short last row is filled with zeros that `back` cuts off by the count of values.
+- `warp2/work/side/change_form.py` - `ChangeKind.as_a_picture`; `AsChanges.lessons` gives the clip as a picture
+  through the ONE picture door (`heads/picture_changes_reader.py`), whose head gives the Eye a TWO-AXIS piece it
+  reads the way it reads any picture. The size law is now kept on the form actually given, not on a form nothing is
+  taught from. The four per-kind doors are no longer used by a lesson.
+- Archived first: `archive/2026_12_17_everything_as_a_picture/change_form.py`.
+
+Measured before it went in (`_claude_scratch/picture_1217`, `_claude_scratch/firstlayer_1216/run_picture.py`,
+`run_sound_picture.py`):
+
+| | its own door | as a picture |
+|---|---|---|
+| the solids, 4 held | 2 of 4 | **2 of 4** |
+| sound, 4 held | 1 of 4 | **1 of 4** |
+| a sound's form | 6.0% of raw | 8.0% |
+| a volume's form | 2.8% of raw | 4.6% |
+| the clip comes back | yes | yes, byte for byte |
+
+The same answers, a little more size, four doors become one - and his design says a picture, so his design decides
+it. A sound with a value's two bytes SIDE BY SIDE (two channels) was refused by the door: its form came out 1.0748
+of the picture, because a low byte is near enough noise and noise does not compress. Plane by plane it passes.
+
+Tests: NEW `projects/behemoth_eye/eye/made_of/tests/test_everything_is_shown_as_a_picture.py` (4). Four tests that
+held the old per-kind doors now hold the one door and the clip coming back through it. In CHECK_FIXES.bat. 16 passed.
+
+NOT DONE: the sound head's own showing system (`eye/sound_head/showing.py` - the ladder of lengths, built to mirror
+the picture's size ladder, with his note "the same shape for each modality") is still unused; its header says "the
+sound head's lessons (coming)" and they have not come. The picture a sound is shown as here is its bytes, not its
+wave drawn at the ladder's rungs.
+
+## 3038 — a fit stops the moment it is worse than it started (2026-12-17)
+
+My own defect from 3021. The patience let a fit wander, and the pair keeps every step it takes. Measured 2026-12-17
+on sound lessons as pictures: a fit ran 32 steps and ended with 0.5228 of its rows right where it began with 0.7046.
+
+`projects/behemoth_eye/eye/concept_blocks.py` `_fitted` now ends with "it went worse than it started" the first time
+the mean mistake is above where the fit began. One step's worth of harm instead of thirty. Nothing else changes:
+every row right, the block's own patience, nothing left to weigh and the turn's end all end it as before.
+
+Tests: `test_a_flat_step_is_not_the_end_of_a_fit.py` + 1 (a fit that goes past where it began stops there). 10 passed.

@@ -55,19 +55,22 @@ def test_every_kind_of_lesson_is_its_own_change_part():
 
 
 def test_a_sound_is_given_as_its_form_and_the_eyes_head_puts_it_back_exactly():
-    """Intention: the clip's exact form - the form's bytes under "sound changes" - smaller than the raw clip, and
-    the very sound again from what the Eye's head reads of it. Since BUILD_LOG 3014 it is the LAST of two inputs:
-    what the whole clip is like comes first (its own test is in made_of/tests)."""
+    """Intention (BUILD_LOG 3037): the clip is SHOWN AS A PICTURE through the one picture door, smaller than the raw
+    clip, and the very sound comes back from what the Eye's head reads of that picture. Since BUILD_LOG 3014 it is
+    the LAST of two inputs: what the whole clip is like comes first (its own test is in made_of/tests)."""
     from projects.behemoth_eye.eye.heads.registry import Heads
-    from projects.behemoth_eye.eye.made_of.sound_changes import SoundChangeMap
+    from projects.behemoth_eye.eye.made_of.as_a_picture import AsAPicture
     from warp2.work.side.change_form import AsChanges
     sound = _tone(220.0)
     form = AsChanges("sound samples")
     given = form.lessons(sound)
-    assert given[-1][1] == "sound changes" and len(given[-1][0]) < sound.nbytes
-    assert [row[1] for row in given] == ["web", "sound changes"], "what it is like, then the exact form"
-    changes, meta = Heads().readers["sound changes"].read(given[-1][0])
-    assert np.array_equal(SoundChangeMap.sound(changes, meta.extra), sound)
+    assert given[-1][1] == "picture changes" and len(given[-1][0]) < sound.nbytes
+    assert [row[1] for row in given] == ["web", "picture changes"], "what it is like, then the clip as a picture"
+    changes, meta = Heads().readers["picture changes"].read(given[-1][0])
+    assert changes is not None and meta is not None
+    _picture, how = AsAPicture.shown(sound)
+    from projects.behemoth_eye.eye.made_of import picture_changes
+    assert np.array_equal(AsAPicture.back(np.asarray(picture_changes.PictureForm.read(given[-1][0])), how), sound)
     assert form.keep()["clips"] == 1 and form.keep()["form_to_raw"] < 1.0
 
 
@@ -100,7 +103,7 @@ def test_a_head_with_no_change_form_is_said():
 
 
 def test_a_real_turn_teaches_from_the_change_form_only(tmp_path):
-    """Intention: a turn of sound lessons on a real Eye - the door sees only "sound changes", nothing not
+    """Intention: a turn of sound lessons on a real Eye - the door sees only "picture changes", nothing not
     dehydrated, and each label is the Eye's own concept."""
     pytest.importorskip("torch")
     from projects.behemoth_eye.eye import door_count
@@ -117,6 +120,6 @@ def test_a_real_turn_teaches_from_the_change_form_only(tmp_path):
     assert said["taught"] >= 1 and said["form"] == "change forms through the door"
     home = state / "models" / "eye"
     kept, fresh = door_count.read(home), book.warp.door.fresh
-    assert kept["dehydrated"].get("sound changes", 0) + fresh["dehydrated"].get("sound changes", 0) > 0
+    assert kept["dehydrated"].get("picture changes", 0) + fresh["dehydrated"].get("picture changes", 0) > 0
     assert not kept["not_dehydrated"] and not fresh["not_dehydrated"]
     assert any(name.startswith(f"{part}: ") for name in book.warp.eye.concepts.pairs)

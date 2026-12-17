@@ -16,6 +16,10 @@
 #              counts the rows that left by their NEW below-cut fit beside their old strength (count only);
 #              BUILD_LOG 3031 adds old_only_by_new_band, and OldOnlyShare files the old-only share with how sure
 #              it is (a temperature, not a floor) and pooled over turns (table meaning_old_only_pool).
+#              BUILD_LOG 3034: NewOnlyShare files the mirror share new_only / (both + new_only) the same way
+#              (table meaning_new_only_pool), as its own line. BUILD_LOG 3035 adds new_only_by_old_band:
+#              the new-only rows by how far their OLD strength sat from the cut (jitter at the line vs real
+#              disagreement about belonging).
 #  Description:
 #    The meaning webs, by Formal Concept Analysis: a web is the largest set
 #    of things that share exactly a set of tags. For the same tags there is
@@ -265,6 +269,7 @@ def write(state_dir) -> dict:
         flips.add_gone(wanted)
         left_fit = LeftByNewFit(churn)
         old_only_share = OldOnlyShare(con)
+        new_only_share = NewOnlyShare(con)
         for wid, held in wanted.items():
             stand = standing.get(wid, {})
             totals.add(wid in standing, stand, held)
@@ -284,6 +289,7 @@ def write(state_dir) -> dict:
             removed += len(gone)
         flips.save()
         share_line = old_only_share.file(left_fit.both, left_fit.old_only)
+        mirror_line = new_only_share.file(left_fit.both, left_fit.new_only)
         took.mark("write_rows")
         # Intention: a web that is gone (no concept matched it this run) loses its members.
         con.executemany("DELETE FROM member WHERE web = ?", [(w,) for w in before if w not in set(ids)])
@@ -321,7 +327,7 @@ def write(state_dir) -> dict:
             "vigilance": vigilance, "name_bar": keep_name, "why_rewritten": why.as_dict(),
             "row_totals": totals.as_dict(), "churn_by_cut": churn.as_dict(),
             "flip_back": flips.as_dict(), "left_by_new_fit": left_fit.as_dict(),
-            "old_only_share": share_line,
+            "old_only_share": share_line, "new_only_share": mirror_line,
             "seconds_by_step": took.as_dict(), "private_gb_after_step": took.memory_dict(), "new_webs": new_webs}
 
 
@@ -618,6 +624,7 @@ class LeftByNewFit:
         self.near_by_old, self.near_by_new, self.both, self.old_only, self.new_only = 0, 0, 0, 0, 0
         self.new_fit_by_band: dict = {}
         self.old_only_by_new_band: dict = {}
+        self.new_only_by_old_band: dict = {}
         self.no_fit = {kind: {"old_near": 0, "old_not_near": 0} for kind in ("no_intent_tag", "apart")}
 
     @staticmethod
@@ -661,6 +668,10 @@ class LeftByNewFit:
                 # Intention (BUILD_LOG 3031, Muse 3891/3893): how far the old-only rows fell, apart from all leavers.
                 self.old_only_by_new_band[band] = self.old_only_by_new_band.get(band, 0) + 1
             self.new_only += new_near and not old_near
+            if new_near and not old_near:
+                # Intention (BUILD_LOG 3035, Muse 3903): how far the new-only rows sat from the cut before.
+                old_band = self.churn.band(old)
+                self.new_only_by_old_band[old_band] = self.new_only_by_old_band.get(old_band, 0) + 1
 
     def as_dict(self) -> dict:
         """Intention: the overlap line as it goes into the turn's record; it says it is a count only."""
@@ -669,6 +680,7 @@ class LeftByNewFit:
                 "both": self.both, "old_only": self.old_only, "new_only": self.new_only,
                 "new_fit_by_band": dict(self.new_fit_by_band),
                 "old_only_by_new_band": dict(self.old_only_by_new_band),
+                "new_only_by_old_band": dict(self.new_only_by_old_band),
                 "left_with_no_fit": {k: dict(v) for k, v in self.no_fit.items()}}
 
 
@@ -685,37 +697,54 @@ class OldOnlyShare:
     """
 
     TABLE = "meaning_old_only_pool"
+    # Intention (BUILD_LOG 3034): the name of the one-sided count, so the mirror share (NewOnlyShare) is this same
+    # class with its own table and count name, not a copy of it.
+    SIDE = "old_only"
 
     def __init__(self, con) -> None:
         """Intention: the pool so far read once (none yet = nothing pooled)."""
         self.con = con
         con.execute(f"CREATE TABLE IF NOT EXISTS {self.TABLE} (id INTEGER PRIMARY KEY, turns INTEGER, "
-                    "both INTEGER, old_only INTEGER)")
-        row = con.execute(f"SELECT turns, both, old_only FROM {self.TABLE} WHERE id = 1").fetchone()
-        self.turns, self.both, self.old_only = row if row else (0, 0, 0)
+                    f"both INTEGER, {self.SIDE} INTEGER)")
+        row = con.execute(f"SELECT turns, both, {self.SIDE} FROM {self.TABLE} WHERE id = 1").fetchone()
+        self.turns, self.both, self.side = row if row else (0, 0, 0)
 
     @staticmethod
-    def share(both: int, old_only: int) -> dict:
-        """Intention: the share and its 95% Wilson range; with no rows there is no share, said as None."""
-        n = both + old_only
+    def share(both: int, side: int) -> dict:
+        """Intention: the share side / (both + side) and its 95% Wilson range; with no rows there is no share,
+        said as None."""
+        n = both + side
         if not n:
             return {"rows": 0, "share": None, "low": None, "high": None}
-        p, z = old_only / n, 1.96
+        p, z = side / n, 1.96
         middle = (p + z * z / (2 * n)) / (1 + z * z / n)
         half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / (1 + z * z / n)
         return {"rows": n, "share": round(p, 4), "low": round(max(0.0, middle - half), 4),
                 "high": round(min(1.0, middle + half), 4)}
 
-    def file(self, both: int, old_only: int) -> dict:
+    def file(self, both: int, side: int) -> dict:
         """Intention: this turn's share and the pool's after this turn; the pool is written in the turn's commit."""
-        self.turns, self.both, self.old_only = self.turns + 1, self.both + both, self.old_only + old_only
+        self.turns, self.both, self.side = self.turns + 1, self.both + both, self.side + side
         self.con.execute(f"INSERT OR REPLACE INTO {self.TABLE} VALUES (1, ?, ?, ?)",
-                         (self.turns, self.both, self.old_only))
+                         (self.turns, self.both, self.side))
         # Intention (BUILD_LOG 3032, Muse 3899): this turn carries its both/old_only counts too, so both lines have
         # the same fields and the share can be checked from the face alone.
-        return {"count_only": True, "this_turn": dict(self.share(both, old_only), both=both, old_only=old_only),
-                "pooled": dict(self.share(self.both, self.old_only), turns=self.turns, both=self.both,
-                               old_only=self.old_only)}
+        return {"count_only": True, "this_turn": dict(self.share(both, side), both=both, **{self.SIDE: side}),
+                "pooled": dict(self.share(self.both, self.side), turns=self.turns, both=self.both,
+                               **{self.SIDE: self.side})}
+
+
+class NewOnlyShare(OldOnlyShare):
+    """The mirror share new_only / (both + new_only), this turn's and pooled, each with its Wilson range.
+
+    Intention (BUILD_LOG 3034, Muse 3901, its own view): the old-only share says how much a hold would wrongly keep
+    IN; this says how much of what the new fit calls near the old strength kept OUT, the rows a hold would wrongly
+    keep out. Filed as its own line beside the first, never averaged with it, so which way the two fits differ
+    shows. Inside it `rows` is both + new_only. Count only, no floor: nothing passes or fails on it.
+    """
+
+    TABLE = "meaning_new_only_pool"
+    SIDE = "new_only"
 
 
 def _standing_members(con, before: dict) -> dict:
