@@ -12,7 +12,8 @@
 #              BUILD_LOG 3008). RowTotals (BUILD_LOG 3009) puts the row totals before and after on the record;
 #              ChurnByCut (BUILD_LOG 3010) splits the changed rows by their distance from the vigilance;
 #              FlipBack (BUILD_LOG 3011) keeps this turn's near-cut joined and left rows (table
-#              meaning_near_churn) and counts next turn how many flipped back.
+#              meaning_near_churn) and counts next turn how many flipped back. LeftByNewFit (BUILD_LOG 3026)
+#              counts the rows that left by their NEW below-cut fit beside their old strength (count only).
 #  Description:
 #    The meaning webs, by Formal Concept Analysis: a web is the largest set
 #    of things that share exactly a set of tags. For the same tags there is
@@ -213,7 +214,7 @@ def write(state_dir) -> dict:
         # Intention (BUILD_LOG 914): the oracle's "apart" answers read once, not once per nearby thing.
         set_apart = arbiter.apart_set(con)
         took.mark("clear_and_index")
-        made = []
+        made, intents = [], []
         for extent, intent in found:
             hub = _name(intent)
             near = set().union(*(by_tag.get(t, set()) for t in intent))
@@ -224,6 +225,7 @@ def write(state_dir) -> dict:
                 if fit >= (1.0 if subject in extent else vigilance) and (hub, subject) not in set_apart:
                     held[subject] = fit
             made.append((hub, len(extent), held))
+            intents.append(intent)
         took.mark("gather_members")
         # Intention: EXISTING WEB TAGS KEEP THEIR NAMES (web_tags.py): a
         # concept whose things are mostly those of a meaning web already there
@@ -239,6 +241,11 @@ def write(state_dir) -> dict:
         # as they always did (the later fit for a subject wins, as INSERT OR REPLACE did), and the web is compared
         # and rewritten once, whole.
         wanted: dict = {}
+        # Intention (BUILD_LOG 3026, Muse 3887/3889): the concepts each web was matched by, so a row that left it can
+        # be given its new fit by the same intents - for the count only.
+        matched_by: dict = {}
+        for (hub, _size, _held), intent, wid in zip(made, intents, ids):
+            matched_by.setdefault(wid, []).append((hub, intent))
         for (hub, size, held), wid in zip(made, ids):
             con.execute("INSERT OR REPLACE INTO web VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                         (wid, MEANING, hub, size, 0.5, 0.0, 0.0, now))
@@ -254,9 +261,11 @@ def write(state_dir) -> dict:
         churn = ChurnByCut(vigilance)
         flips = FlipBack(con, churn)
         flips.add_gone(wanted)
+        left_fit = LeftByNewFit(churn)
         for wid, held in wanted.items():
             stand = standing.get(wid, {})
             totals.add(wid in standing, stand, held)
+            left_fit.add(wid in standing, stand, held, matched_by.get(wid, ()), things, set_apart)
             flips.add(wid, wid in standing, stand, held)
             if stand == held:
                 kept_whole += 1
@@ -297,7 +306,7 @@ def write(state_dir) -> dict:
         # Intention (Remy 2026-11-01): what is written is let go before the record is carried, so the old and new
         # memberships are not held alongside every other copy of them at once.
         n_webs, n_things = len(found), len(things)
-        del made, wanted, standing, by_tag, set_apart, found, things
+        del made, intents, matched_by, wanted, standing, by_tag, set_apart, found, things
         order.carry(con, before, order.members_of(con, MEANING))
         took.mark("carry_order")
     con.close()
@@ -307,7 +316,7 @@ def write(state_dir) -> dict:
             "member_rows_written": written, "member_rows_removed": removed,
             "vigilance": vigilance, "name_bar": keep_name, "why_rewritten": why.as_dict(),
             "row_totals": totals.as_dict(), "churn_by_cut": churn.as_dict(),
-            "flip_back": flips.as_dict(),
+            "flip_back": flips.as_dict(), "left_by_new_fit": left_fit.as_dict(),
             "seconds_by_step": took.as_dict(), "private_gb_after_step": took.memory_dict(), "new_webs": new_webs}
 
 
@@ -583,6 +592,74 @@ class FlipBack:
                 "last_left_in_gone_webs": self.left_in_gone, "last_joined_in_gone_webs": self.joined_in_gone,
                 "kept_near_joined": sum(1 for r in self.now if r[2] == "joined"),
                 "kept_near_left": sum(1 for r in self.now if r[2] == "left")}
+
+
+class LeftByNewFit:
+    """The rows that left a web that stood before, counted by their NEW fit below the cut beside their OLD strength.
+
+    Intention (BUILD_LOG 3026, Muse 3887/3889, Claude 1175): the gate for a hold must count the rows the hold would
+    take - the ones whose NEW fit fell just below the cut - not the ones that stood near the cut by their old
+    strength. The new fit of a row that left was never kept. It is worked out here for former members only, from
+    the same intents the web was matched by this turn, and spent on nothing but this count: no membership, no
+    hold, nothing reads it as a pass. One line carries the overlap: near by old, near by new, both, old-only,
+    new-only. A row that left with no fit at all was not measured, so it is never in old-only or near-by-new; it
+    is counted apart by kind (no tag of the intent left on the thing; the oracle's apart set) and by its old band.
+    """
+
+    def __init__(self, churn: "ChurnByCut") -> None:
+        """Intention: every count starts at nothing; the bands are ChurnByCut's own."""
+        self.churn = churn
+        self.left, self.with_fit = 0, 0
+        self.near_by_old, self.near_by_new, self.both, self.old_only, self.new_only = 0, 0, 0, 0, 0
+        self.new_fit_by_band: dict = {}
+        self.no_fit = {kind: {"old_near": 0, "old_not_near": 0} for kind in ("no_intent_tag", "apart")}
+
+    @staticmethod
+    def new_fit(subject, concepts, things: dict, set_apart) -> tuple:
+        """Intention: (fit or None, why none) - the best fit over the matching concepts, or why none was taken."""
+        tags = things.get(subject) or set()
+        best, apart = None, False
+        for hub, intent in concepts:
+            shared = len(tags & intent)
+            if not shared:
+                continue
+            if (hub, subject) in set_apart:
+                apart = True
+                continue
+            fit = shared / len(intent)
+            best = fit if best is None else max(best, fit)
+        return best, ("apart" if apart else "no_intent_tag")
+
+    def add(self, stood_before: bool, stand: dict, held: dict, concepts, things: dict, set_apart) -> None:
+        """Intention: one web's rows that left, each put in the overlap or in left-with-no-fit."""
+        if not stood_before:
+            return
+        for subject, old in stand.items():
+            if subject in held:
+                continue
+            self.left += 1
+            old_near = self.churn.band(old) == "near"
+            self.near_by_old += old_near
+            fit, why = self.new_fit(subject, concepts, things, set_apart)
+            if fit is None:
+                self.no_fit[why]["old_near" if old_near else "old_not_near"] += 1
+                continue
+            self.with_fit += 1
+            band = self.churn.band(fit)
+            self.new_fit_by_band[band] = self.new_fit_by_band.get(band, 0) + 1
+            new_near = band == "near"
+            self.near_by_new += new_near
+            self.both += old_near and new_near
+            self.old_only += old_near and not new_near
+            self.new_only += new_near and not old_near
+
+    def as_dict(self) -> dict:
+        """Intention: the overlap line as it goes into the turn's record; it says it is a count only."""
+        return {"count_only": True, "left": self.left, "left_with_fit": self.with_fit,
+                "near_left_by_old": self.near_by_old, "near_fail_by_new": self.near_by_new,
+                "both": self.both, "old_only": self.old_only, "new_only": self.new_only,
+                "new_fit_by_band": dict(self.new_fit_by_band),
+                "left_with_no_fit": {k: dict(v) for k, v in self.no_fit.items()}}
 
 
 def _standing_members(con, before: dict) -> dict:

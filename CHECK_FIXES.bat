@@ -595,6 +595,7 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/webs/tests/test_meaning_says_its_row_totals.py ^
   warp2/webs/tests/test_meaning_splits_churn_by_cut.py ^
   warp2/webs/tests/test_meaning_counts_flip_back.py ^
+  warp2/webs/tests/test_meaning_counts_left_by_new_fit.py ^
   warp2/webs/tests/test_meaning_flip_back_says_return_band.py ^
   warp2/webs/tests/test_the_meaning_standing_rows_are_read_once.py ^
   warp2/webs/tests/test_meaning_concepts_are_found_as_numbers_of_bits.py ^

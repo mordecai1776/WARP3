@@ -66221,3 +66221,50 @@ broken fit (3015, 3016) this looked like 1 of 4 either way, because every answer
 not be made until the fit worked.
 
 Both halves of 3016 are closed: what feeds a label differs between labels, and the answer moves with the clip.
+
+## 3026 — the rows that left a web are counted by their NEW fit, beside their old strength (count only) (2026-12-17)
+
+Muse 3887/3889 and Claude 1175 agreed: a hold on the cut would take the rows whose NEW fit fell just below it, so the
+gate that decides on a hold must count those rows - not the rows that stood near the cut by their OLD strength. The
+new fit of a row that left was never worked out or kept.
+
+Now `meaning_webs.write` works it out for former members only, from the same intents the web was matched by this
+turn, and spends it on nothing but a count (new class `LeftByNewFit`; the turn's record has `left_by_new_fit`). No
+membership, no hold, nothing reads it as a pass. One line carries the overlap: `near_left_by_old`,
+`near_fail_by_new`, `both`, `old_only`, `new_only`, and `new_fit_by_band`. A row that left with NO fit was not
+measured, so it is never in old-only or near-fail: it is counted apart in `left_with_no_fit`, by kind
+(`no_intent_tag` - no tag of the intent left on the thing; `apart` - the oracle's apart set) and by its old band
+(near or not). The line adds up: near_left_by_old = both + old_only + the no-fit rows that were old-near.
+
+Decided by protocol (Muse's suggestion on its merits; handoff 02:15Z "next in line"). Archived first:
+`archive/2026_12_17_left_by_new_fit/` (meaning_webs.py, CHECK_FIXES.bat).
+
+Tests: NEW `warp2/webs/tests/test_meaning_counts_left_by_new_fit.py` (2; both fail on the old code - no class, no
+key). In CHECK_FIXES.bat. Also passed: the nine other meaning-web tests, test_andrews_design, test_no_new_faults,
+test_waiting_is_not_progress.
+
+Watch: the first real line, in the next meaning turn's record. No gate fires on it yet.
+
+## 3027 — the same measure on sound: the fit carries, the tags do not (2026-12-16)
+
+The solids are four labels of drawn shapes; sound is the one with fifty. So the same scratch measure on ESC-50
+(`_claude_scratch/firstlayer_1216/run_sound.py` - the real lesson path, the Eye's own sound head, four labels, three
+clips each, four held; nothing written beside the live clips).
+
+THE FIT CARRIES. The lessons go in as ["web", "sound changes"], so the tags of the whole reach sound as they reach
+the solids, and the fits run to their end: 124 steps to "every row right" (0.0625 -> 1.0 on its rows), 77 steps to
+"every row right", 45 steps stopping on patience at 0.9722. All four labels ended fed, 3,723 dependency links, 90
+token concepts.
+
+THE ANSWER IS STILL MOSTLY ONE LABEL. 1 of 4 right. The shares do move - breathing 0.3622 on one clip,
+can_opening 0.1822 on another - but airplane sits at 0.2911-0.2924 on every clip and wins three of the four.
+
+So on sound the fit is no longer the thing holding it back; WHAT THE WHOLE-TAGS SAY ABOUT A SOUND IS. That agrees
+with what was measured before any of tonight's work (2999): on the 197-clip sound proxy, the waveform told 6/6/3
+apart, the bands laid out as one array 4/5/5, and EACH BAND ON ITS OWN 7/8/5 - the best of the three. The bands are
+in the tags now only as one number each (`<of:band:k>` and its value name); the measure that won gives each band to
+the Eye as its own input.
+
+That is the next build, and it is now worth making: a band form beside the exact change form in
+`warp2/work/side/change_form.py`, its door entry carrying the scale, taught as its own part the way 2587 added the
+web-tag parts. The exact form stays last and stays exact, so nothing about putting the clip back changes.
