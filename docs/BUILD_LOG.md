@@ -66373,3 +66373,85 @@ the whole vault alone, not against the other values asked beside it. Expected: o
 - No restart asked: warp2/ changed, so the warp reloads after the running step ends (it is on its last parts).
   Next run: read the next `keep_in_the_pieces_book` receipt - one `vault_subparts` with all the sought values, and
   the step's seconds.
+
+## 3031 — how far the old-only rows fell, and their share with how sure it is (2026-12-17, Claude hourly run)
+
+WHY. Muse 3891/3893: `new_fit_by_band` counts ALL fitted leavers by their new band, so it cannot say how far the
+old-only rows (near by old strength, not near by new fit - the rows a hold would wrongly take) fell. And the share
+old_only / (both + old_only) is noise over a handful of rows.
+
+THE CHANGE (`warp2/webs/meaning_webs.py`, count only, nothing reads it as a pass):
+- `LeftByNewFit` adds `old_only_by_new_band` beside `new_fit_by_band`: the same bands, old-only rows only.
+- NEW `OldOnlyShare`: each meaning turn files `old_only_share` = this turn's share and a pool over all turns, each
+  with its rows and 95% Wilson range (low, high). The pool is kept in table `meaning_old_only_pool`, written in the
+  turn's own commit, and says how many turns went in, so a pooled share is never read as one turn's.
+- DECIDED BY PROTOCOL: Muse asked for a floor of 30 rows under which the share is "not read". Andrew's rule is
+  temperatures, not bars ("instead of hard limits there should be a design to make the need to have said limit
+  not exist"), so no count is cut off: the range's width says how far to trust it (5 rows: about 0.6 wide; 80
+  rows: under 0.25). Small turns still count, through the pool.
+
+- Archived first: `archive/2026_12_17_old_only_by_band/`.
+- Tests: NEW `warp2/webs/tests/test_meaning_files_the_old_only_share.py` (3; all fail on the old code: no key,
+  no class). All 132 of warp2/webs/tests pass; design/tests/test_no_new_faults passes. In CHECK_FIXES.bat.
+- No restart asked: warp2/ changed, so the warp reloads at its next pass boundary (together with 3026 and 3030,
+  which have not loaded yet: the runner has run since 23:16Z).
+
+
+## 3032 — this turn's share carries its own both and old-only counts (2026-12-17, Claude hourly run)
+
+WHY: Muse 3899 (its own view, not Andrew's word): the `this_turn` line of `old_only_share` (BUILD_LOG 3031) had
+only `rows` and the share, while `pooled` had `both` and `old_only` too. Same fields on both lines lets a reader
+check the share from the face and later rebuild a pool from its turns. It costs nothing: the counts were already made.
+
+THE CHANGE (`warp2/webs/meaning_webs.py`, `OldOnlyShare.file`, count only): `this_turn` now also has `both` and
+`old_only`. `rows` is always `both + old_only` (the share is made from just those two), so there is no third count.
+`turns` stays on `pooled` only.
+
+- Archived first: `archive/2026_12_17_this_turn_counts/`.
+- Test: NEW `test_this_turn_carries_the_same_counts_as_the_pool` in
+  `warp2/webs/tests/test_meaning_files_the_old_only_share.py` (fails on the old code, passes now). All of
+  warp2/webs/tests and design/tests/test_no_new_faults pass in the VM. test_andrews_design: 4 Eye tests could not
+  import torch in this fresh VM (not touched by this change). The file is already in CHECK_FIXES.bat.
+- No restart: loads with 3026/3030/3031 at the next pass boundary (dehydrate_what_is_not running since 06:03Z).
+
+## 3033 — CORRECTION TO 3029: the 256 places are real, and widening them buys nothing (2026-12-17)
+
+Andrew, 2026-12-17 01:53: "Then fix it". So I measured what the fix would be worth before paying for it, and it is
+worth nothing. 3029 called the 256-place name space "the ceiling under everything" - READ THAT ENTRY WITH THIS ONE. The
+collisions are exactly as measured there. The CONSEQUENCE I drew from them is wrong.
+
+Measured two ways.
+
+**A scratch Eye at four times the width** (`_claude_scratch/firstlayer_1216/run_wide.py` - the width set before
+anything reads it, a fresh Eye so nothing needs migrating), on the same four solids, four held:
+
+| | width 256 | width 1024 |
+|---|---|---|
+| held clips right | 2 of 4 | 2 of 4 |
+| the shares | octahedron 0.2055 on its own clip | octahedron 0.7937 on its own clip, icosahedron 0.4975 on its |
+
+Sharper answers, the same count.
+
+**And where the names are many** (`_claude_scratch/widefit_1217/widefit.py` - eight sound labels, 31 taught clips, 8
+held, rows built from band-wise tags with their weights, one pair of the Eye's own kind fitted by hand at each
+width, 300 steps each):
+
+| width | of 1,215 names, how many have no place of their own | right on the 31 taught | right on the 8 held |
+|---|---|---|---|
+| 256 | 960 | 16 | **2** |
+| 1024 | 498 | 16 | **2** |
+| 4096 | 169 | 12 | **1** |
+| 16384 | 40 | 16 | **1** |
+
+Collisions fall from 960 names to 40 and NOTHING IMPROVES. A wider space also fits more slowly (more numbers for the
+same 300 steps), which is why 4096 came out worse.
+
+So: the 256 places are real, every name does share one, and it is not what is stopping the Eye. What is stopping it
+is what the tags SAY. A pair cannot separate eight sounds on these rows even when every name has a place of its own -
+it gets 16 of 31 of the clips it was taught. The information is not in there to begin with.
+
+NOT PUT IN. Widening would have cost about three times the Eye's size (the pair fronts are 70 GB at 256 and the
+first layer scales with the width, against 186 GB free) and more steps per fit, for no measured gain.
+
+My own error to carry forward: 3029 reasoned from a measurement of the mechanism to a claim about the outcome
+without measuring the outcome. The collision count was right; "the ceiling under everything" was not.

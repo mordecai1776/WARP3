@@ -13,7 +13,9 @@
 #              ChurnByCut (BUILD_LOG 3010) splits the changed rows by their distance from the vigilance;
 #              FlipBack (BUILD_LOG 3011) keeps this turn's near-cut joined and left rows (table
 #              meaning_near_churn) and counts next turn how many flipped back. LeftByNewFit (BUILD_LOG 3026)
-#              counts the rows that left by their NEW below-cut fit beside their old strength (count only).
+#              counts the rows that left by their NEW below-cut fit beside their old strength (count only);
+#              BUILD_LOG 3031 adds old_only_by_new_band, and OldOnlyShare files the old-only share with how sure
+#              it is (a temperature, not a floor) and pooled over turns (table meaning_old_only_pool).
 #  Description:
 #    The meaning webs, by Formal Concept Analysis: a web is the largest set
 #    of things that share exactly a set of tags. For the same tags there is
@@ -262,6 +264,7 @@ def write(state_dir) -> dict:
         flips = FlipBack(con, churn)
         flips.add_gone(wanted)
         left_fit = LeftByNewFit(churn)
+        old_only_share = OldOnlyShare(con)
         for wid, held in wanted.items():
             stand = standing.get(wid, {})
             totals.add(wid in standing, stand, held)
@@ -280,6 +283,7 @@ def write(state_dir) -> dict:
             written += len(changed)
             removed += len(gone)
         flips.save()
+        share_line = old_only_share.file(left_fit.both, left_fit.old_only)
         took.mark("write_rows")
         # Intention: a web that is gone (no concept matched it this run) loses its members.
         con.executemany("DELETE FROM member WHERE web = ?", [(w,) for w in before if w not in set(ids)])
@@ -317,6 +321,7 @@ def write(state_dir) -> dict:
             "vigilance": vigilance, "name_bar": keep_name, "why_rewritten": why.as_dict(),
             "row_totals": totals.as_dict(), "churn_by_cut": churn.as_dict(),
             "flip_back": flips.as_dict(), "left_by_new_fit": left_fit.as_dict(),
+            "old_only_share": share_line,
             "seconds_by_step": took.as_dict(), "private_gb_after_step": took.memory_dict(), "new_webs": new_webs}
 
 
@@ -612,6 +617,7 @@ class LeftByNewFit:
         self.left, self.with_fit = 0, 0
         self.near_by_old, self.near_by_new, self.both, self.old_only, self.new_only = 0, 0, 0, 0, 0
         self.new_fit_by_band: dict = {}
+        self.old_only_by_new_band: dict = {}
         self.no_fit = {kind: {"old_near": 0, "old_not_near": 0} for kind in ("no_intent_tag", "apart")}
 
     @staticmethod
@@ -651,6 +657,9 @@ class LeftByNewFit:
             self.near_by_new += new_near
             self.both += old_near and new_near
             self.old_only += old_near and not new_near
+            if old_near and not new_near:
+                # Intention (BUILD_LOG 3031, Muse 3891/3893): how far the old-only rows fell, apart from all leavers.
+                self.old_only_by_new_band[band] = self.old_only_by_new_band.get(band, 0) + 1
             self.new_only += new_near and not old_near
 
     def as_dict(self) -> dict:
@@ -659,7 +668,54 @@ class LeftByNewFit:
                 "near_left_by_old": self.near_by_old, "near_fail_by_new": self.near_by_new,
                 "both": self.both, "old_only": self.old_only, "new_only": self.new_only,
                 "new_fit_by_band": dict(self.new_fit_by_band),
+                "old_only_by_new_band": dict(self.old_only_by_new_band),
                 "left_with_no_fit": {k: dict(v) for k, v in self.no_fit.items()}}
+
+
+class OldOnlyShare:
+    """The share old_only / (both + old_only), this turn's and pooled over turns, each with how sure it is.
+
+    Intention (BUILD_LOG 3031, Muse 3891/3893): over half = the hold would take wrong rows, under a quarter =
+    mostly right. A share over a handful of rows is noise. Muse asked for a floor of 30 rows; Andrew's rule is
+    temperatures, not bars ("instead of hard limits there should be a design to make the need to have said limit
+    not exist"), so no count is cut off: each share carries its 95% Wilson range, and how wide it is says how far
+    to trust it. Small turns are not thrown away: every turn's counts are added to a pool kept in the turn's own
+    commit (table meaning_old_only_pool), and the pooled share says how many turns went in, so it is never read
+    as one turn's. Count only: nothing reads it as a pass.
+    """
+
+    TABLE = "meaning_old_only_pool"
+
+    def __init__(self, con) -> None:
+        """Intention: the pool so far read once (none yet = nothing pooled)."""
+        self.con = con
+        con.execute(f"CREATE TABLE IF NOT EXISTS {self.TABLE} (id INTEGER PRIMARY KEY, turns INTEGER, "
+                    "both INTEGER, old_only INTEGER)")
+        row = con.execute(f"SELECT turns, both, old_only FROM {self.TABLE} WHERE id = 1").fetchone()
+        self.turns, self.both, self.old_only = row if row else (0, 0, 0)
+
+    @staticmethod
+    def share(both: int, old_only: int) -> dict:
+        """Intention: the share and its 95% Wilson range; with no rows there is no share, said as None."""
+        n = both + old_only
+        if not n:
+            return {"rows": 0, "share": None, "low": None, "high": None}
+        p, z = old_only / n, 1.96
+        middle = (p + z * z / (2 * n)) / (1 + z * z / n)
+        half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / (1 + z * z / n)
+        return {"rows": n, "share": round(p, 4), "low": round(max(0.0, middle - half), 4),
+                "high": round(min(1.0, middle + half), 4)}
+
+    def file(self, both: int, old_only: int) -> dict:
+        """Intention: this turn's share and the pool's after this turn; the pool is written in the turn's commit."""
+        self.turns, self.both, self.old_only = self.turns + 1, self.both + both, self.old_only + old_only
+        self.con.execute(f"INSERT OR REPLACE INTO {self.TABLE} VALUES (1, ?, ?, ?)",
+                         (self.turns, self.both, self.old_only))
+        # Intention (BUILD_LOG 3032, Muse 3899): this turn carries its both/old_only counts too, so both lines have
+        # the same fields and the share can be checked from the face alone.
+        return {"count_only": True, "this_turn": dict(self.share(both, old_only), both=both, old_only=old_only),
+                "pooled": dict(self.share(self.both, self.old_only), turns=self.turns, both=self.both,
+                               old_only=self.old_only)}
 
 
 def _standing_members(con, before: dict) -> dict:
