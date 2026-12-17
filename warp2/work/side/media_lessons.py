@@ -136,12 +136,19 @@ class ClipReading:
 def _fits_in_all(looked: list) -> dict:
     """Intention (BUILD_LOG 3019): every clip's fits of this turn added into one - so a receipt says in one line
     whether the Eye's concepts were brought to their rows this turn, and a turn that fitted nothing says so."""
-    out = {"looks": 0, "fitted": 0, "steps": 0, "rose": 0}
+    out = {"looks": 0, "fitted": 0, "steps": 0}
+    # Intention (BUILD_LOG 3020): "rose" is a SHARE of the rows fitted, so the turn's is the mean over the clips that
+    # fitted anything - never a sum, which would read as more than every row there was.
+    rose, clips = 0.0, 0
     for clip in looked:
         fits = clip.get("fits")
         if isinstance(fits, dict):
             for key in out:
                 out[key] += int(fits.get(key) or 0)
+            if int(fits.get("fitted") or 0):
+                rose += float(fits.get("rose") or 0.0)
+                clips += 1
+    out["rose"] = round(rose / clips, 4) if clips else 0.0
     return out
 
 

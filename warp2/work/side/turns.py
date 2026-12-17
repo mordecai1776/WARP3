@@ -77,6 +77,7 @@ from warp2.work.side.make_eye import MakeEyeStep
 from warp2.work.side.make_code import MakeCodeStep
 from warp2.work.side.maths import MathStep
 from warp2.work.side.practice import PracticeStep
+from warp2.work.side.practice_draw import PracticeDrawStep
 from warp2.work.side.tag_catchup import TagCatchUpStep
 from warp2.work.side.tag_types import TagTypesStep
 from warp2.work.side.models_life import ModelLifeStep
@@ -158,6 +159,10 @@ ORDER = (RefineStep, DoctorSweepStep, MakeEyeStep, TagCatchUpStep, PracticeStep,
          # in loras ... keep the bulk on the eye still"; BUILD_LOG 1484): the house draws a person's ask once beside the
          # Eye's own work, and one house model learns a little of the Eye's tags (warp2/work/side/house_steps.py).
          HouseDrawStep, TagLoraStep,
+         # Intention (Andrew, 2026-11-22 16:50: "we need to get the action side fixed"; BUILD_LOG 3022): when no
+         # person waits, the Eye practises drawing one subject it has pictures of, so its draw action learns when
+         # drawing is right (warp2/work/side/practice_draw.py).
+         PracticeDrawStep,
          LogicStep, MathStep, FleetStep, ProofStep, PairsStep, BlenderStep, EyeStep, ChatStep, WiseMenStep, InflateStep, KeepOutputsStep,
          WebsStep, AssembleWebsStep, TagTypesStep, ModelLifeStep, GateCandlesStep, BreakDownStep,
          PictureConceptsStep, PicturePullStep,

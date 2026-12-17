@@ -1304,7 +1304,7 @@ class WarpEye:
         from .lesson_look import LessonLook
         return LessonLook(self).look_many(taken, labels, continuing=continuing, alongside=alongside)
 
-    def answer_with_actions(self, seen, did: str) -> None:
+    def answer_with_actions(self, seen, did: str, practice: bool = False) -> None:
         """The Eye's own actions, answering beside the WARP.
 
         Intention: each action a person approved (a need the Eye had) chose
@@ -1333,6 +1333,11 @@ class WarpEye:
             count["times"] += 1
             count["same"] += int(mine == wanted)
             count["did"] = count.get("did", 0) + int(done_here)
+            # Intention (BUILD_LOG 3022; handoff 2026-12-17 00:57Z, Muse 3801): a doing the WARP did only to practise
+            # (warp2/work/side/practice_draw.py - no person asked) is counted apart as well, so "did" can be read as
+            # what was asked for plus what was practised, never the two mixed with no way to tell them apart.
+            if practice and done_here:
+                count["practice_did"] = count.get("practice_did", 0) + 1
             # Intention (Andrew, 2026-11-30 16:25; BUILD_LOG 2464): the two sides are counted apart - how often it
             # is right WHEN THE WARP DID THE THING, and how often it is right when the WARP did not. Together they
             # say whether the action recognises the doing; `same` alone cannot, because a thing the WARP does 31
@@ -1362,11 +1367,13 @@ class WarpEye:
         pieces where doing it was right, not only rest."""
         self.answer_with_actions(self.eye.see(taken, quiet=True), did)
 
-    def answer_an_ask(self, words: str, did: str) -> None:
+    def answer_an_ask(self, words: str, did: str, practice: bool = False) -> None:
         """Intention (2026-11-22): a person asked in these words and the WARP did `did` (a picture was drawn for
-        it) - the Eye sees the words as text and its actions are answered and taught from that."""
+        it) - the Eye sees the words as text and its actions are answered and taught from that.
+        Intention (BUILD_LOG 3022): `practice` - the WARP did it to practise, not for a person; counted apart too."""
         data, meta = self.eye.heads.readers[WEB].read(str(words), Origin(maker="a person", how="captured"))
-        self.answer_with_actions(self.eye.see(self.eye.heads.take(WEB, data, meta), quiet=True), did)
+        self.answer_with_actions(self.eye.see(self.eye.heads.take(WEB, data, meta), quiet=True), did,
+                                 practice=practice)
 
     def _prompt_part(self, prompt) -> torch.Tensor:
         """What the say action reads of the prompt itself, the same at every word.

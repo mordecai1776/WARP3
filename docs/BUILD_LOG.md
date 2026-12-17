@@ -66066,3 +66066,112 @@ CHECK_FIXES.bat. Measured: 8 passed with the pair-reading law and the no-new-fau
 
 Not done: nothing reads "fits_this_turn" yet. The GUI's improving page and the next measure of whether the Eye is
 learning each modality are what it is for.
+
+## 3020 — what a fit had right is a share, not a count (2026-12-16)
+
+My own defect in 3019, found by measuring with it an hour later. `fitted_block` gives `right_before` and
+`right_after` as SHARES of the block's rows (0.7738 means 77% of them), and `Fits.saw` cut them to whole numbers -
+so every share under a half read as nothing. The first measure taken with the new instrument said "right 0 before,
+0 after" on every look of every clip, and the true numbers were 0.77 and 0.85.
+
+- `projects/behemoth_eye/eye/lesson_look.py` `Fits` - the shares are kept as they are and given back as a MEAN over
+  the looks that fitted, with "rose" the difference between those means.
+- `warp2/work/side/media_lessons.py` `_fits_in_all` - the turn's "rose" is the mean over the clips that fitted
+  anything, never a sum, which would read as more than every row there was.
+
+Tests: `test_a_lesson_says_what_its_fits_did.py` now holds the shares (and NEW `test_a_share_under_a_half_is_not_lost`
+holds the defect shut). 9 passed.
+
+## 3021 — one flat step no longer ends a fit (2026-12-16)
+
+THE FIT WAS STOPPING BEFORE ANYTHING WAS LEARNED. `_fitted` took the first step that did not lower the mean mistake
+as the last. The mistake does not fall step after step - it wobbles - so measured on the study's solids through the
+real lesson path, fits ran 1 and 2 steps (one ran 61), while the very same pair stepped by hand on the same kind of
+rows needed 200 steps to get its rows right (3018). Andrew's mastery-first directive is "repeat until mastered".
+
+A flat step is now the last only when there is nothing left to learn here, or when the block has been flat for as
+many steps in a row as it has rows - THE BLOCK'S OWN SIZE IS THE PATIENCE, so no number is set. A step that lowers
+the mistake clears it. The turn's end still ends the stepping, and so does a block whose weights have gone to
+nothing. The fit now says why it stopped: "every row right", "flat for as many steps as the block has rows",
+"nothing left to weigh", "the turn ended".
+
+Measured on the scratch Eye (4 labels, 3 clips each, 4 held, the whole lesson path - `_claude_scratch/firstlayer_1216`):
+
+| | the old rule | with patience |
+|---|---|---|
+| held clips right | 1 of 4 | **2 of 4** |
+| steps a clip | 0, 0, 0, 2, 1, 61, 2, 1, 2, 1, 2, 2 | 0, 0, 0, 13, 8, 1533, 296, 13, 57, 142, 111, 69 |
+| one fit reached every row right | never | yes, 0.0625 -> 1.0 on its rows |
+| the whole run | 205 s | 280 s |
+
+And the two things 3016 asked for are now both true: what feeds a label differs between labels (3017), AND THE
+ANSWER MOVES WITH THE CLIP - the cube clip answers cube, the octahedron clip answers octahedron, where before every
+clip answered octahedron at 0.182 give or take 0.0002.
+
+- `projects/behemoth_eye/eye/concept_blocks.py` `_fitted` - the patience, the reasons, and "every row right".
+- Archived first: `archive/2026_12_16_fit_patience/concept_blocks.py`.
+
+Tests: NEW `projects/behemoth_eye/eye/tests/test_a_flat_step_is_not_the_end_of_a_fit.py` (3) - a flat step no longer
+ends the fit; a fit stops once every row is right; a fit that never moves stops after as many flat steps as rows. In
+CHECK_FIXES.bat. 9 passed with the fits-receipt tests and the no-new-faults sweep.
+
+Measured and NOT fixed here: a concept is counted right on a row when its mistake is under a half, over all the
+rows - so with one row of its own against seven of other labels, a concept that REFUSES EVERYTHING is already right
+on 77-92% of them, which is exactly what the fits show (right_before 0.7738, 0.7929, 0.8546, 0.9237). The learning
+step already weighs the two sides the same (`weighted`); the measure that decides whether the fit is getting
+anywhere does not. That is the next measure.
+
+## 3022 — the Eye practises drawing, so its draw action can learn (Claude, 2026-12-17 02:10Z)
+
+THE DRAW ACTION HAD NEVER SEEN A DRAWING. answers.json: draw times 1,103, did 0. Drawing teaches the draw action
+(EyePictures.generate -> answer_an_ask, BUILD_LOG 2966), but no drawing round has run since the picture lessons became
+"change forms through the door" lessons, so nothing drew. Depth, which its lessons still do, is at did 32.
+
+NEW side step `practise_drawing` (warp2/work/side/practice_draw.py), in the turn order after the house's steps. When no
+person's ask is waiting, it draws ONE subject the Eye has pictures of and a concept for - the one practised least,
+by name when tied - in a child of its own (the picture Eye peaks near 6 GB; the memory ends with the child). The
+drawing goes to the Pictures tab and to state/visual_learning/practice_draws/; the counts per subject are in
+state/visual_learning/practice_draws.json. A person's waiting ask always comes first: practice gives way.
+
+The lesson is MARKED PRACTICE: answer_with_actions / answer_an_ask / generate take `practice`, and answers.json keeps
+"practice_did" beside "did" - so "did" can still be read as asked-for plus practised, never mixed with no way to
+tell. Its progress is how much the share right-when-drawn rose.
+
+Decided by protocol (Muse 3801 / BUILD_LOG 2967, handoff 2026-12-17 00:57Z). Archived first:
+`archive/2026_12_17_practice_draws/` (warp_eye.py, warp_pictures.py, turns.py, CHECK_FIXES.bat).
+
+Tests: NEW `warp2/work/side/tests/test_practice_draws_teach_draw.py` (4) - practice is counted apart (fails on the old
+code), least-practised subject goes next, a waiting ask makes practice give way, the step is in ORDER (fails on the
+old code). In CHECK_FIXES.bat. Also passed: test_andrews_design, test_no_new_faults, test_every_step_runs (the new
+verb), the depth/judged-turn tests, the start-up Eye tests. (test_restart's 3 console-flag tests fail in the Linux
+check box only: Windows flags are 0 there; not touched.)
+
+Watch: answers.json draw "did" and "practice_did" should rise from 0; did_same over did says whether it is learning
+when drawing is right.
+
+## 3023 — TRIED AND NOT PUT IN: the fit's mistake weighed by sides (2026-12-16)
+
+3021 left this open: a concept is counted right on a row when its mistake is under a half, and the mean is taken
+over ALL the rows - so with one row of its own against seven of other labels, a concept that REFUSES EVERYTHING is
+already right on seven of eight. The learning step weighs the two sides the same (`weighted`); the measure that
+decides whether the fit is getting anywhere did not.
+
+Built in the scratch only (`_claude_scratch/firstlayer_1216/run_balanced.py` - a patched copy of `_fitted`, nothing
+in the tree touched): the mean mistake taken as the mean of the two sides' own means, each weighing the same.
+
+Measured on the same four labels, three clips each, four held:
+
+| | 3021, as installed | the sides weighed the same |
+|---|---|---|
+| held clips right | 2 of 4 | 2 of 4 |
+| the whole run | 280 s | 1,190 s |
+| steps a clip | up to 1,533 | up to 7,737 |
+| the fits did rise more | up to 0.9375 | 0.9375, and 0.4546 where the installed rule rose 0.0 |
+
+It does see the imbalance - one fit started at 0.5038 right where the installed measure would have read 0.85 - and
+its fits rise where the installed ones sit still. But it answered no more held clips right and took 4.3 times as
+long, so BY THE MEASURE IT IS NOT AN IMPROVEMENT AND IT IS NOT PUT IN.
+
+Four held clips cannot tell 2 from 2. What would decide it is the live machine, which holds 50 sound clips, 27
+pictures, 6 solids and 5 videos apart - so this is to be measured again there, with the receipts 3019 and 3021 now carry,
+before it is tried again.

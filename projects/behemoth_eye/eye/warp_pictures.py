@@ -827,8 +827,11 @@ class EyePictures:
 
     def generate(self, tag, destination, seed=0, exploration: float = 0.0, *,
                  wide: int = 0, high: int = 0, conditioning=None,
-                 reference_code=None, **rest) -> dict:
+                 reference_code=None, practice: bool = False, **rest) -> dict:
         """Draw it, write it enlarged so a person can see it, and say how sure the subject's concept is.
+
+        Intention (BUILD_LOG 3022): `practice` - drawn by the warp's own practice (no person asked); the draw lesson
+        is marked so, and counted apart in answers.json ("practice_did").
 
         Intention: `exploration` is taken for callers that pass it; a
         different `seed` is what gives a different picture. A picture asked
@@ -850,7 +853,10 @@ class EyePictures:
         teach = getattr(self.warp, "answer_an_ask", None)
         if callable(teach):
             try:
-                teach(str(subject), "draw")
+                if practice:
+                    teach(str(subject), "draw", practice=True)
+                else:
+                    teach(str(subject), "draw")
                 # Intention (BUILD_LOG 2966): the lesson written at once, as the depth lessons are (Muse 2200, BUILD_LOG
                 # 2195). A round's draw part has no checkpoint after it and the Eye's paced save is held back, so the
                 # child ended with the draw lessons unwritten: answers.json showed draw "did" 0 after 13 drawn rounds.

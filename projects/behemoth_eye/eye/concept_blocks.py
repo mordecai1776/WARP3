@@ -86,28 +86,48 @@ def fitted_block(eye, name: str, block: list) -> dict:
 
 
 def _fitted(pair, name: str, block: list, clock=None) -> dict:
-    """Intention: the stepping itself — each step measured, the first that does not lower the mean mistake is the last."""
+    """Intention: the stepping itself — each step measured; a step that does not lower the mean mistake is the last
+    only once the concept has nothing left to get right, or once as many such steps have been taken in a row as the
+    block has rows.
+
+    Intention (BUILD_LOG 3021; Andrew's mastery-first directive, "repeat until mastered"): ONE FLAT STEP USED TO END
+    THE FIT. Measured 2026-12-16 on the study's solids through the real lesson path: fits ran 1, 2 and 61 steps and
+    the concept came out right on NONE of the rows it had just been fitted on, every time, in every look - while the
+    very same pair, stepped by hand on the very same kind of rows, was right on 3 of 12 at step 50 and on 12 of 12 by
+    step 200 (BUILD_LOG 3018). The mistake does not fall step after step; it wobbles, and the first wobble ended the
+    lesson long before anything was learned. So a flat step is now only the last when there is nothing left to learn
+    here, or when the block has been flat for as many steps in a row as it has rows - the block's own size is the
+    patience, so no number is set. The turn's end still ends it, as before, and a block whose weights have gone to
+    nothing still ends.
+    """
     wrong = mistakes(pair, block)
     before = last = sum(wrong) / len(wrong)
     right_before = sum(w < 0.5 for w in wrong) / len(wrong)
-    steps = 0
+    steps, flat, why = 0, 0, ""
     while True:
         inputs, labels, weights = weighted(block, wrong)
         if sum(weights) <= 0.0:
+            why = "nothing left to weigh"
             break
         pair.learn_block(inputs, labels, weights, scale=False)
         steps += 1
         wrong = mistakes(pair, block)
         now = sum(wrong) / len(wrong)
-        if now >= last:
-            last = now
-            break
+        # Intention: a step that lowered the mistake clears the patience - the fit is moving again.
+        flat = flat + 1 if now >= last else 0
         last = now
+        if all(w < 0.5 for w in wrong):
+            why = "every row right"
+            break
+        if flat >= len(block):
+            why = "flat for as many steps as the block has rows"
+            break
         # Intention (2026-11-01, measured on the 20:39 turn: out-of-time blocks ran 1-17 s past their part's end): the
         # stepping stops at the turn's end once a step is taken, keeping it (eye/turn_clock.py).
         from .turn_clock import over
         if over(clock):
+            why = "the turn ended"
             break
     return {"concept": name, "steps": steps, "pieces": len(block), "before": round(before, 4), "after": round(last, 4),
             "right_before": round(right_before, 4), "right_after": round(sum(w < 0.5 for w in wrong) / len(wrong), 4),
-            "mistakes": [round(w, 4) for w in wrong]}
+            "why": why, "mistakes": [round(w, 4) for w in wrong]}

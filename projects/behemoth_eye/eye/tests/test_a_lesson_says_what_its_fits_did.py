@@ -23,14 +23,22 @@ def test_a_lesson_that_fitted_nothing_says_so():
 
 
 def test_the_fits_of_a_lesson_are_added_up():
-    """Intention: a lesson's looks say one thing together - the steps in all, and how much better the concept got."""
+    """Intention: a lesson's looks say one thing together - the steps in all, and how much better the concept got.
+    What it had right is a SHARE of the rows, so the lesson's is the mean of them, never their sum."""
     fits = Fits()
-    fits.saw({"steps": 12, "right_before": 1, "right_after": 3, "why": "stopped rising", "node": {"steps": 2}})
-    fits.saw({"steps": 8, "right_before": 3, "right_after": 4, "why": "the turn ended"})
+    fits.saw({"steps": 12, "right_before": 0.0, "right_after": 0.5, "why": "stopped rising", "node": {"steps": 2}})
+    fits.saw({"steps": 8, "right_before": 0.5, "right_after": 1.0, "why": "the turn ended"})
     said = fits.said()
     assert said["fitted"] == len(("one", "another")) and said["steps"] == 20
-    assert said["right_before"] == 4 and said["right_after"] == 7 and said["rose"] == 3
+    assert said["right_before"] == 0.25 and said["right_after"] == 0.75 and said["rose"] == 0.5
     assert said["nodes_fitted"] == 1 and said["why"] == "the turn ended"
+
+
+def test_a_share_under_a_half_is_not_lost():
+    """Intention (BUILD_LOG 3020): one row right of three is 0.3333, not nothing - the defect this test holds shut."""
+    fits = Fits()
+    fits.saw({"steps": 3, "right_before": 0.0, "right_after": 0.3333})
+    assert fits.said()["right_after"] == 0.3333 and fits.said()["rose"] == 0.3333
 
 
 def test_a_fit_that_says_nothing_about_its_steps_is_still_a_fit():

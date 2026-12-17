@@ -323,6 +323,11 @@ class Fits:
     before and after, and why it stopped (eye/concept_blocks.fitted_block). One look's numbers say little; a lesson's
     say whether the concept is being brought to its rows at all. Nothing is set here - looks that fitted nothing
     (a check row, a label with no pair yet, a turn with nothing kept) are counted as such and leave the rest alone.
+
+    Intention (BUILD_LOG 3020): right_before and right_after are SHARES of the block's rows (0..1), not counts - a
+    fit of three rows with one right says 0.3333. They are kept as they are and given back as a mean over the looks
+    that fitted; cutting them to whole numbers made every share under a half read as nothing (my own defect, found
+    by measuring 2026-12-16: every look said "right 0 before, 0 after" whatever it had done).
     """
 
     def __init__(self) -> None:
@@ -330,8 +335,8 @@ class Fits:
         self.looks = 0
         self.fitted = 0
         self.steps = 0
-        self.right_before = 0
-        self.right_after = 0
+        self.right_before = 0.0
+        self.right_after = 0.0
         self.why: str = ""
         self.nodes = 0
 
@@ -342,8 +347,8 @@ class Fits:
             return
         self.fitted += 1
         self.steps += int(fitted.get("steps") or 0)
-        self.right_before += int(fitted.get("right_before") or 0)
-        self.right_after += int(fitted.get("right_after") or 0)
+        self.right_before += float(fitted.get("right_before") or 0.0)
+        self.right_after += float(fitted.get("right_after") or 0.0)
         if fitted.get("why"):
             self.why = str(fitted["why"])
         if isinstance(fitted.get("node"), dict):
@@ -352,9 +357,10 @@ class Fits:
     def said(self) -> dict:
         """Intention: the lesson's fits in words a receipt can carry - and how much better the concept got on the
         rows it was fitted on, which is the one number that says whether the fitting is doing anything."""
-        rose = self.right_after - self.right_before
+        over = float(self.fitted) if self.fitted else 1.0
+        before, after = self.right_before / over, self.right_after / over
         return {"looks": self.looks, "fitted": self.fitted, "steps": self.steps,
-                "right_before": self.right_before, "right_after": self.right_after, "rose": rose,
+                "right_before": round(before, 4), "right_after": round(after, 4), "rose": round(after - before, 4),
                 "nodes_fitted": self.nodes, "why": self.why}
 
 
