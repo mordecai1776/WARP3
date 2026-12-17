@@ -66175,3 +66175,26 @@ long, so BY THE MEASURE IT IS NOT AN IMPROVEMENT AND IT IS NOT PUT IN.
 Four held clips cannot tell 2 from 2. What would decide it is the live machine, which holds 50 sound clips, 27
 pictures, 6 solids and 5 videos apart - so this is to be measured again there, with the receipts 3019 and 3021 now carry,
 before it is tried again.
+
+## 3024 — MEASURED, NOT CHANGED: the start gate waits for steps that never touch the card (2026-12-16)
+
+Found while waiting on it twice tonight. `Supervisor._run` takes a mark on the graphics card for EVERY isolated
+step, whatever the step does, and the start gate waits for every fresh mark before it runs (BUILD_LOG 1471). So a
+step that is pure numpy holds the gate.
+
+Measured on the live machine tonight:
+
+- `keep_in_the_pieces_book` is a CPU step - its whole hour was inside `vault_way._find_subparts`, numpy indexing
+  (`state/diagnostics/late_keep_in_the_pieces_book_1797471213.txt`, every thread read under the lock). It held
+  `use.3768.9` and my gated PREFLIGHT waited behind it from 19:32 to past 20:21 local.
+- Its measured turn is 1,133 s mean, 1,340 s recent, 5,096 s at most (`state/deadlines.json`, 26 turns) - so it is
+  not hung, and a restart drains for up to 85 minutes behind it.
+- No step waited for another step all night: the journal has no `card_wait_seconds` above zero in its last 25 MB.
+  The waiting that costs is the GATE waiting, and it waits for holders that cannot cause what it guards against
+  (the gate exists because a deploy's tests failed on "CUDA error: out of memory", 1470).
+
+What would fix it: a step's mark says whether it has actually taken the card, and the gate waits only for marks that
+say so. A step that reaches the card after a gate has started still waits there, before any CUDA work, so nothing
+collides. NOT BUILT TONIGHT: the card is chosen in a dozen places (`warp2/house/*`, `warp2/models/backends.py`,
+`projects/behemoth_eye/eye/small_device.py` and more), so there is no one place to take the mark late, and getting
+this wrong brings back the very OOM 1471 closed. It needs one door to the card first.
