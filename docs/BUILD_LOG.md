@@ -66590,3 +66590,43 @@ the mean mistake is above where the fit began. One step's worth of harm instead 
 every row right, the block's own patience, nothing left to weigh and the turn's end all end it as before.
 
 Tests: `test_a_flat_step_is_not_the_end_of_a_fit.py` + 1 (a fit that goes past where it began stops there). 10 passed.
+
+## 3039 — the one-door picture test gets his file header (2026-12-17, Claude hourly run)
+
+The warp's own header check (`warp2/integrity/discipline.py`) would name
+`projects/behemoth_eye/eye/made_of/tests/test_everything_is_shown_as_a_picture.py` (new in 3037): its first line
+was "# Pathway: ..." and not "# WARP3/<path>". Added that first line; nothing else changed. It was the only file
+changed in the last three hours without the header. Archived first: `archive/2026_12_17_picture_test_header/`.
+Tests: that file 4 passed, `warp2/train/tests/test_code_front.py` passed; start gate checked in the VM before the
+pending 3035 reload: andrews_design + no_new_faults 68 passed, painter/tensegrity/waiting/chat 62 passed (3 restart
+tests fail only in the Linux VM, where the Windows "hidden window" flag is 0; they passed on Windows at 09:06).
+
+## 3040 — each practice drawing names the drawing code it ran on (2026-12-17, Claude hourly run)
+
+WHY: Muse 3911 (its own view, not Andrew's word) asked that the first practice drawing on the 3036 fix say which
+code it ran on, so a later reader can tell at a glance which drawings came before the fix and which after. SEEN: the
+one practice drawing so far (10:48Z) ended in an error, and a child that ends in an error sends no "loaded" record
+("the child sent none"), so nothing on the record said which `warp_pictures.py` it drew with. Taken on its merits:
+one small read, nothing decided by it.
+
+THE CHANGE (`warp2/work/side/practice_draw.py`): NEW `DrawnBy.of(model)` - the file of the class that drew, its
+sha256 and when it was saved, read from disk in the process that drew, right after it drew (named "disk ... not proof
+of what was loaded"). The step's value now carries it as `drawn_by`. {} when the file cannot be read; a missing mark
+never undoes a drawing. Nothing else changed.
+
+- Archived first: `archive/2026_12_17_practice_draw_names_its_code/`.
+- Test: NEW `test_a_drawing_names_the_code_it_ran_on` in `warp2/work/side/tests/test_practice_draws_teach_draw.py`
+  (fails on the old code: no `DrawnBy`; file already in CHECK_FIXES.bat). 5 passed. The start gate's no-new-faults
+  check caught my unmarked `except` before any reload; marked with its reason. andrews_design + no_new_faults +
+  code_front + this file: all passed.
+- No restart: warp2/ changed, so the warp reloads itself once the source has settled (about two hours of quiet).
+
+
+### Codex worker audit1010 — filtered held-picture trial sample aligned (2026-12-17 08:23 CST)
+
+27550 receipt42bcc27583960665ba2a387c8bd9b3b7 failed40examples/38answers: door rejected heldpictures, labels filtered but digest originals and standards test_x not filtered. trial.py now carries accepted raw identities/tensors/labels together; digestguard/training/refusal unchanged. Exact originals archive/2026_12_17_filtered_trial_sample/. New no-production-Eye regression rejected middlepicture, failed oldsource4/3, passes fixed; standing-sample tests+no_new_faults total6passed29.51s. Added CHECK_FIXES entry; header/part scans clear, scopedgitdiffcheckpass newlinewarningsonly. No heavylesson/startup rerun/restart by Codex; naturalconfirmationpending. Separate preexisting standards training-set difference not changed. Failedtrial score/previous/delta unknown. Relay958 text/parent verified; next959.
+
+
+### Codex worker audit1011 — scored held-sample counts filed (2026-12-17 09:27 CST)
+
+trial.py held_sample now names raw/refused/accepted/standard_test beside accepted digest. No additional training or changed refusal; unscored early exits remain unscored. Originals archive/2026_12_17_trial_sample_counts/. Regression covers rejectedmiddle and refused0, preserves identities/order/standards/digest/counts; standing+no_new_faults total7passed28.07s, header/part scans/scopeddiffcheckclear. No real Eye lesson/startup rerun/restart. Natural958/959confirmationpending; standard training-set difference remains open. No newjournalerrors. Relay959 text/parent verified; Muse3917 answered; next960.

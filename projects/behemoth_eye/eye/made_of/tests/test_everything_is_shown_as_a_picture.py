@@ -1,3 +1,4 @@
+# WARP3/projects/behemoth_eye/eye/made_of/tests/test_everything_is_shown_as_a_picture.py
 # Pathway: projects/behemoth_eye/eye/made_of/tests/test_everything_is_shown_as_a_picture.py
 #
 # Used by: run_tests (PREFLIGHT), CHECK_FIXES.bat

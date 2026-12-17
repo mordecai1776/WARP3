@@ -1117,6 +1117,7 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   design/tests/test_andrews_words_2026_12_13_few_fire.py ^
   warp2/capability/tests/test_a_try_runs_in_a_child_and_ends_in_the_runner.py ^
   warp2/capability/tests/test_a_trials_pictures_go_to_the_eye_as_changes.py ^
+  warp2/capability/tests/test_a_filtered_picture_trial_keeps_its_actual_sample.py ^
   warp2/tests/test_no_error_is_dropped_without_a_word.py ^
   warp2/work/side/tests/test_a_depth_turn_files_each_phase_as_it_goes.py ^
   warp2/record/tests/test_a_child_step_says_the_runner_peak_around_it.py ^

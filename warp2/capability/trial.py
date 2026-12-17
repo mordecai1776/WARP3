@@ -198,6 +198,8 @@ class EyeTrial:
             return self.notes.add(dict(base, said=f"only {len(labels)} usable examples", shape="thin"))
         cut = max(1, len(labels) // 5)
         train_x, train_y, test_x, test_y = inputs[cut:], labels[cut:], inputs[:cut], labels[:cut]
+        # Intention: retain the raw identity of exactly the held rows that are scored, including door refusals.
+        test_values = [shape["pairs"][i][0] for i in kept[:cut]]
         classes = sorted(set(labels))
         part = f"task: {task['id']}"
         # Intention: the Eye's own names for the two kinds of part
@@ -256,17 +258,20 @@ class EyeTrial:
         from warp2.make.measure_read import measure_read
         if as_changes is not None:
             import numpy as np
-            eye_test, kept_test_y = [], []
-            for picture, label in zip(test_x, test_y):
+            eye_test, kept_test_x, kept_test_y, kept_test_values = [], [], [], []
+            for picture, label, value in zip(test_x, test_y, test_values):
                 arr = (np.clip(picture.detach().cpu().numpy(), 0.0, 1.0) * 255.0).round().astype(np.uint8)
                 given = next(iter(as_changes.lessons(arr)), None)   # (form bytes, door) or none (BUILD_LOG 2882)
                 if given is not None:
                     eye_test.append(given)
+                    kept_test_x.append(picture)
                     kept_test_y.append(label)
+                    kept_test_values.append(value)
             if not eye_test:
                 return {"task": task["id"], "dataset": dataset,
                         "said": "no held-out picture in this task compressed smaller as picture changes"}
-            test_y = kept_test_y
+            # Intention: the standards, labels and digest describe the same accepted held pictures as the Eye.
+            test_x, test_y, test_values = kept_test_x, kept_test_y, kept_test_values
             read_back = measure_read(book, part, eye_test)
             guessed = [max(shares, key=shares.get) for shares in read_back]
         else:
@@ -299,6 +304,9 @@ class EyeTrial:
         except Exception as error:  # noqa: BLE001 — the try is noted whether or not the check could run
             extra = {"rate_error": f"{type(error).__name__}: {error}"[:300]}
         extra["took"] = took
+        # Intention: make the scored subset checkable without treating a refused picture as an answer.
+        extra["held_sample"] = {"raw": cut, "refused": cut - len(test_y), "accepted": len(test_y),
+                                "standard_test": len(test_x)}
         extra["by_chance"] = round(by_chance.at_least_this_well(right_count, len(test_y), guessing), 4)
         if first:
             extra["parts_first"] = first
@@ -307,7 +315,7 @@ class EyeTrial:
         # Intention (Codex 729, BUILD_LOG 2522): the unseen examples' digest, so a later measure of this row can tell
         # a changed score from a changed sample (warp2/capability/sample_digest.py).
         from warp2.capability.sample_digest import sample_digest
-        extra["unseen_digest"] = sample_digest([shape["pairs"][i][0] for i in kept[:cut]], list(test_y))
+        extra["unseen_digest"] = sample_digest(test_values, list(test_y))
         return self.notes.add(dict(base, shape=shape["kind"], examples=len(labels), classes=len(classes),
                                    right=round(right, 4), guessing=round(guessing, 4), unseen=len(test_y),
                                    seconds=seconds, split=read.get("split", ""), said=said, **extra))

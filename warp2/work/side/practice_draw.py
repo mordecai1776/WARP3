@@ -26,7 +26,8 @@
 #    fixed". (Andrew, 2026-10-25): "just get it training on the simplest
 #    things and making pictures I can see in the picture tab".
 #    Build by protocol: Muse 3801 / BUILD_LOG 2967, handoff 2026-12-17 00:57Z;
-#    BUILD_LOG 3022.
+#    BUILD_LOG 3022. Each drawing names the drawing code it ran on (DrawnBy,
+#    BUILD_LOG 3040, Muse 3911).
 # ============================================================================
 """The Eye practises drawing one subject it has pictures of, when no person is waiting."""
 from __future__ import annotations
@@ -50,6 +51,28 @@ class PracticeChoice:
         if not able:
             return ""
         return min(able, key=lambda s: (int((drawn or {}).get(s, 0)), s))
+
+
+class DrawnBy:
+    """Which drawing code a practice drawing ran on (BUILD_LOG 3040)."""
+
+    @staticmethod
+    def of(model) -> dict:
+        """Intention: the file of the class that drew, its sha256 and when it was saved, read from disk in the
+        process that drew, right after it drew - so a later reader tells at a glance which drawings came before a
+        fix to that file and which after (Muse 3911). Named "disk", because a file read is not proof of what was
+        loaded. {} when the file cannot be read: a missing mark never undoes a drawing."""
+        import hashlib
+        import sys
+        from datetime import datetime, timezone
+        try:
+            path = Path(sys.modules[type(model).__module__].__file__)
+            data = path.read_bytes()
+            saved = datetime.fromtimestamp(path.stat().st_mtime, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        except (KeyError, AttributeError, TypeError, OSError):  # fault: ok - no mark; the drawing stands
+            return {}
+        return {"file": path.name, "sha256": hashlib.sha256(data).hexdigest(), "saved": saved,
+                "is": "disk, read after the drawing - not proof of what was loaded"}
 
 
 def _file_name(subject: str, count: int) -> str:
@@ -141,7 +164,7 @@ class PracticeDrawStep(Step):
         after = dict((getattr(model.warp, "answers", {}) or {}).get("draw", {}))
         self._show(subject, where)
         return {"did": "drew", "subject": subject, "image": str(where), "practice_count": count + 1,
-                "draw_before": before, "draw_after": after}
+                "draw_before": before, "draw_after": after, "drawn_by": DrawnBy.of(model)}
 
     def _show(self, subject: str, where: Path) -> None:
         """Intention: the drawing in the Pictures tab; a failed line never undoes the lesson."""
