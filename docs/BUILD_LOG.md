@@ -66198,3 +66198,21 @@ say so. A step that reaches the card after a gate has started still waits there,
 collides. NOT BUILT TONIGHT: the card is chosen in a dozen places (`warp2/house/*`, `warp2/models/backends.py`,
 `projects/behemoth_eye/eye/small_device.py` and more), so there is no one place to take the mark late, and getting
 this wrong brings back the very OOM 1471 closed. It needs one door to the card first.
+
+## 3025 — with the fit fixed, the whole-tags are what the labels rest on (2026-12-16)
+
+The same measure again, now that a fit runs to the end (3021): the scratch Eye taught the study's four solids by the
+real lesson path, WITHOUT the tags of the whole (the path as it was before 3014) against WITH them and their
+value names (3014 + 3017).
+
+| the same four held clips | without the tags of the whole | with them |
+|---|---|---|
+| held clips right | **0 of 4** | **2 of 4** |
+| what the Eye said | nothing at all - no label fires, the shares are empty | the cube clip says cube, the octahedron clip says octahedron |
+
+Taught the same twelve clips either way. So the exact change form alone gives a label's concept NOTHING to rest on -
+the Eye sees one long input it cannot break up - and the tags of the whole are what it rests on. Measured under the
+broken fit (3015, 3016) this looked like 1 of 4 either way, because every answer was frozen; the comparison could
+not be made until the fit worked.
+
+Both halves of 3016 are closed: what feeds a label differs between labels, and the answer moves with the clip.
