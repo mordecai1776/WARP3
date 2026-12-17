@@ -66294,3 +66294,57 @@ fails - the late dump is written but the frozen body's own name is not in it. Th
 one line and its note (`git diff`), on the card branch only, and a plain function body takes the same path it always
 did, so this is not from here. It matters, because that dump is how a stuck child is found at all - it is what
 found tonight's three-hour step. Not chased tonight.
+
+## 3029 — THE CEILING UNDER EVERYTHING: the Eye has 256 places for 21,380 names (2026-12-16)
+
+Found by following a measure that made no sense. Band-wise tags (the next thing 3027 named as worth building) were
+measured in the scratch first: the same measures taken on each band of the clip, named for their band and their
+value, on the same four sound labels. The result was 1 of 4 - no better than the plain tags - with 967 token
+concepts against 90 and 476,728 dependency links against 3,723. More than a hundred times the structure for the
+same answer. That is not how a representation fails; that is how a space fills up.
+
+So I measured the space. `projects/behemoth_eye/eye/space.py`:
+
+```
+SPACE_WIDTH = 256
+_name_place(name) -> blake2b(name)[:4] % 256, and a sign of plus or minus one
+```
+
+EVERY TAG NAME GOES TO ONE OF 256 PLACES, by a hash of its name, with a plus or minus sign. A row's tag side is the
+sum of the names on it, each at its place. Two names on the same place are added together; two on the same place
+with opposite signs CANCEL.
+
+Measured on the live Eye (`_claude_scratch/space_1216/live_space.py`, reading state/models/eye/concept_web.json):
+
+| | |
+|---|---|
+| concept names | 21,380 |
+| places in the shared space | 256 |
+| names that share their place with at least one other | **21,380 - every single one** |
+| names on a place, on average | 83.5 |
+| the most on one place | 108 |
+| places where the pluses and minuses cancel exactly | 13 |
+
+And on names alone (`space.py`): of 4,000 fresh names, 3,744 landed on a place an earlier one already held.
+
+The file's own note says "Names are spread over it by hashing, so any number of concepts fits; a wider space only
+makes two names less likely to share a place." At 256 places and 21,380 names, "less likely" is every name, 83 deep.
+
+WHAT THIS EXPLAINS, all of it measured earlier and none of it explained until now:
+
+- Why labels came to rest on the same handful of tokens (3016): the tokens are not distinguishable in a row.
+- Why only 102 of 337 upper concepts are fed.
+- Why the whole-tags worked at all - there are only about 36 of them a clip, so they mostly miss each other.
+- Why band-wise tags made it worse: 967 names into 256 places is mush.
+- Why the hand fit found 11 of 12 taught rows distinct and not 12 - two clips already collided at 79 names.
+
+This is Andrew's own principle turned on its head: "instead of hard limits there should be a design to make the need
+to have said limit not exist. To where the design of the program itself is the limitation needed." A fixed 256 is a
+hard limit, and it is now the limit on everything the Eye can tell apart.
+
+NOT CHANGED, AND NOT TO BE CHANGED WITHOUT HIM: the width is the input width of every pair ever built
+(`pairs/fronts.py VECTOR_WIDTH`, `VectorFront(in_width, out_width)` fixed at a pair's birth), so widening it is a
+migration of every pair in the Eye, not a setting. The ways out, for him to choose between: a space as wide as the
+names need (and the pairs rebuilt or grown into it); more than one place a name, so collisions are partial instead
+of total; or names placed by what they mean rather than by a hash, so the ones that collide are the ones that
+belong together.
