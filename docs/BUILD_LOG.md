@@ -66268,3 +66268,29 @@ the Eye as its own input.
 That is the next build, and it is now worth making: a band form beside the exact change form in
 `warp2/work/side/change_form.py`, its door entry carrying the scale, taught as its own part the way 2587 added the
 web-tag parts. The exact form stays last and stays exact, so nothing about putting the clip back changes.
+
+## 3028 — a body with no card work takes no turn on the card (2026-12-16)
+
+3024 measured it; this fixes the half that is safe to fix. Every isolated step took a mark on the graphics card
+whatever it did, and a start gate waits for every mark before it runs (1471). The gate is there because a deploy's
+tests failed on "CUDA error: out of memory" - a body with no card work in it cannot cause that, so holding the gate
+behind it buys nothing.
+
+A BODY NOW SAYS THIS OF ITSELF. `warp2/record/supervisor.py` takes the mark only when the body does not say
+`uses_card = False`, so everything that says nothing is treated exactly as before. `warp2/pieces_book/warp_turn.py`
+`PiecesTurn` says it: nothing under `warp2/pieces_book/` imports torch, which a test holds on the files themselves,
+so a worker who adds torch there breaks that test and not the warp.
+
+Measured on the live machine tonight: that step held the card from 01:32 UTC for nearly three hours - 4,510 s of
+processor time in one child, 43 MB held, every other step and my start gate behind it.
+
+- Archived first: `archive/2026_12_16_card_free_step/`.
+- Tests: NEW `warp2/record/tests/test_a_body_with_no_card_work_takes_no_card_turn.py` (3) - a body that says nothing
+  still takes its turn; a body with no card work takes none; the pieces book's declaration is true on the files. In
+  CHECK_FIXES.bat. 3 passed.
+
+FOUND, NOT FROM THIS CHANGE: `warp2/record/tests/test_supervisor.py::test_a_late_body_reports_where_it_is_from_the_process_that_is_stuck`
+fails - the late dump is written but the frozen body's own name is not in it. The whole change to supervisor.py is
+one line and its note (`git diff`), on the card branch only, and a plain function body takes the same path it always
+did, so this is not from here. It matters, because that dump is how a stuck child is found at all - it is what
+found tonight's three-hour step. Not chased tonight.

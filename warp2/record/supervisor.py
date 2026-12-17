@@ -444,8 +444,14 @@ class Supervisor:
             isolated = isolate
         # Intention (BUILD_LOG 1471): A CHILD STEP WAITS WHILE A START GATE HAS THE CARD, before its clock
         # starts, so the wait is said on the outcome and never taught to the step's measured cost.
+        # Intention (BUILD_LOG 3028): unless the body says it never touches the card (`uses_card = False`). The gate
+        # waits for every mark on the card, and it is there because a deploy's tests failed on "CUDA error: out of
+        # memory" - a body with no card work in it cannot cause that, so holding the gate behind it buys nothing.
+        # Measured 2026-12-16: keep_in_the_pieces_book, which imports no torch anywhere under it, held the card for
+        # nearly three hours of processor work with a gate behind it. A body says this of itself, so a body that
+        # says nothing is treated as before.
         mark, card_wait, waited_for = (None, 0.0, [])
-        if isolated:
+        if isolated and bool(getattr(target, "uses_card", True)):
             mark, card_wait, waited_for = self.turn.step(verb, self.stop)
             if mark is None and self.stop.raised():
                 got = self._outcome(verb, "halted", seconds=0.0, error="STOP raised while waiting for the card")

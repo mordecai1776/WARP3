@@ -54,6 +54,13 @@ HOME, SOURCE, TURNS = "pieces_book", ("tags", "dehydrated"), "turns.json"
 class PiecesTurn:
     """Intention: one turn of it, as plain values (the state folder) so it crosses into a spawned child."""
 
+    # Intention (BUILD_LOG 3028): THIS TURN NEVER TOUCHES THE GRAPHICS CARD, so it takes no turn on it. Every
+    # isolated step used to take a mark on the card whatever it did, and a start gate waits for every mark before it
+    # runs (1471) - measured 2026-12-16: this step held the card from 01:32 UTC for nearly three hours of pure
+    # processor work (4,510 s of it in one child, 43 MB held), with a gate and every other step behind it. Nothing
+    # under warp2/pieces_book/ imports torch, which a test holds, so there is nothing here for the card to serve.
+    uses_card = False
+
     def __init__(self, state) -> None:
         """Intention: the state folder, kept as text."""
         self.state = str(state)
