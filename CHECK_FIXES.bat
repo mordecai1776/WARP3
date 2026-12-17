@@ -1105,6 +1105,7 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/house/held_small/tests/test_after_the_prompt_the_floor_is_half_the_start.py ^
   warp2/pieces_book/tests/test_a_subpart_sweep_weighs_its_hits_whole.py ^
   warp2/pieces_book/tests/test_an_exact_vault_hit_is_made_again_before_it_is_kept.py ^
+  warp2/pieces_book/tests/test_the_vault_is_asked_once_per_file.py ^
   warp2/room/tests/test_a_step_the_drive_cannot_hold_stands_aside.py ^
   warp2/webs/connect/tests/test_a_held_webs_file_ends_the_connect_turn_not_the_webs.py ^
   projects/behemoth_eye/eye/held_small/tests/test_a_file_kept_only_small_waits_out_a_page_still_being_written.py ^

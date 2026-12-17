@@ -3,7 +3,7 @@
 # ============================================================================
 #  Pathway   : WARP3/warp2/pieces_book/parts.py
 #  Used by   : warp2/pieces_book/run.py; tests/.
-#  Uses      : warp2/pieces_book/{kept,state,timing}.py, pieces_book/compiled/door.py (the compiled walk); numpy; (stdlib) concurrent.futures, math, multiprocessing, os, time.
+#  Uses      : warp2/pieces_book/{kept,named,state,timing,vault_way}.py, pieces_book/compiled/door.py (the compiled walk); numpy; (stdlib) concurrent.futures, math, multiprocessing, os, time.
 #  Description:
 #    A FILE KEPT IN PARTS THAT ARE READ SIDE BY SIDE. The file's ways are mined
 #    once over the whole file; then the file is walked in parts, each with a
@@ -89,6 +89,7 @@ def write_parts(f: np.ndarray, ways: list, named: tuple) -> tuple:
     """Intention (1510q): the file walked in each count to try; the walk that takes the least room is the one given
     back (the one in more parts when two take the same) - proven on the file, not chosen for it."""
     best = None
+    _ask_vault_once(f, named)
     for count in counts_to_try(int(f.size)):
         detail = {"count": count, "fields": int(f.size), "stream_bytes": None}
         with phase("part_count", detail):
@@ -98,6 +99,19 @@ def write_parts(f: np.ndarray, ways: list, named: tuple) -> tuple:
         if best is None or room < best[0]:
             best = (room, got)
     return best[1]
+
+
+def _ask_vault_once(f: np.ndarray, named: tuple) -> None:
+    """Intention (BUILD_LOG 3030): the vault asked for the whole file's fields once, before any part is walked. Each
+    part's walk asks the vault for its own fields, and when the vault is bigger than free RAM each ask streams the
+    whole vault from disk (about 8 minutes on the live machine, whatever the ask's size) - so a file in 20 parts paid
+    20 sweeps, near three hours of a step the whole loop waits on. Asked here once, every part's ask finds its
+    fields already asked and sweeps nothing; the ways found are the same, because each value's cheapest way is
+    weighed over the whole vault alone, not over the other values asked beside it."""
+    from warp2.pieces_book.named import VAULT
+    if VAULT in named:
+        from warp2.pieces_book import vault_way
+        vault_way.look(f)
 
 
 def _walk_one(part: np.ndarray, ways: list, named: tuple) -> dict:

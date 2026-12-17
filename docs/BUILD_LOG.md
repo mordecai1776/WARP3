@@ -66348,3 +66348,28 @@ migration of every pair in the Eye, not a setting. The ways out, for him to choo
 names need (and the pairs rebuilt or grown into it); more than one place a name, so collisions are partial instead
 of total; or names placed by what they mean rather than by a hash, so the ones that collide are the ones that
 belong together.
+
+## 3030 — a file in parts asks the vault once, not once per part (2026-12-17, Claude hourly run)
+
+MEASURED FIRST. `keep_in_the_pieces_book` held the whole loop from 01:33 UTC: past 8,300 s at 03:52, with no
+journal entry behind it (its old measured most was 5,096 s). The turn's own receipt
+(state/diagnostics/pieces_book_turns/4b1c9e8d...json) shows why: the file (170,175 fields) is walked in 20 parts,
+each part's walk asks the vault for its own fields, and the vault is bigger than free RAM, so each ask streams the
+whole vault from disk - `vault_subparts` 388 to 557 s EACH, about the same whether it asked for 51 values or 244.
+20 parts x ~480 s = the step. The later counts (10, 5, 2, 1) cost nothing: their fields were already asked.
+
+THE FIX. `warp2/pieces_book/parts.py` `write_parts` now asks the vault once for the whole file before the first
+part is walked (`_ask_vault_once`, only when the vault is among the named ways). Every part's own ask then finds
+its fields already asked and sweeps nothing. The ways found are the same: each value's cheapest way is weighed over
+the whole vault alone, not against the other values asked beside it. Expected: one sweep (~8-10 min) instead of 20.
+
+- Archived first: `archive/2026_12_17_vault_asked_once/parts.py`.
+- Tests: NEW `warp2/pieces_book/tests/test_the_vault_is_asked_once_per_file.py` (2) - the whole file is asked
+  before any part is walked (fails on the old code); a part asked after its file sweeps nothing. In CHECK_FIXES.bat.
+  All of warp2/pieces_book/tests pass (118; numba ones skip in the VM). `test_the_sweep_is_faster_than_the_old_loop`
+  failed once under load in the full run and passed alone - a timing test, noted.
+- Start-up tests in the VM: test_no_new_faults passes. test_andrews_design fails 4 there only for "no module named
+  torch", and test_restart 3 only on Windows console flags (QUIET is 0 off Windows) - the VM, not this change.
+- No restart asked: warp2/ changed, so the warp reloads after the running step ends (it is on its last parts).
+  Next run: read the next `keep_in_the_pieces_book` receipt - one `vault_subparts` with all the sought values, and
+  the step's seconds.
