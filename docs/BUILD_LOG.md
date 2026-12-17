@@ -65977,3 +65977,92 @@ BUT THE ANSWER STILL DOES NOT MOVE (0.1853 / 0.1393 / 0.0017 on all four held sh
 WHAT THAT SAYS: a token that is on everything cannot tell anything apart. Text works because a word's NAME differs between texts. For the measures of the whole to work as tokens, the NAME has to differ when the measure differs - which is what his own value tags already do for values ("the layer's place and width and the value, so the same value in the same layer is the same tag in every array", made_of/layer_tags.py). Naming by the value needs the measure cut at a width the data justifies, which is the same cut rule layers.py already works out from a set of numbers, kept over the arrays seen (as the web-tag book keeps its forms).
 So the build, in order: (1) each whole-measure named by ITS VALUE at a width taken from the spread of that measure over the arrays seen, not by the measure alone; (2) re-run this four-shape measure - the shares must move with the clip, and a label's feeders must differ between labels; (3) then sound.
 NOT done: all of (1) to (3). The weight on a same-named tag is not useless - it is what the Eye would need if it weighed its feeders by their strength rather than their presence - but nothing measured today says it does, and the naming is the shorter way to the same end.
+
+## 3017 — a measure of the whole array is named by its value (2026-12-16)
+
+What 3014 gave the Eye was a tag for each measure of the whole array, with the measure's share as the tag's weight.
+Measured on 2026-12-16 (3016): that cannot tell anything apart, because the NAME is the same on every array - three of
+four labels came to rest on the very same four tokens, and the Eye's answer moved by 0.0001 between a cube and an
+icosahedron. A tag's name is what a concept rests on; its weight is only how much of it is there.
+
+So each measure is now ALSO given as a tag named by its value, the way a value tag carries a value: `<of:filled:3>`,
+`<of:band:0:7>`. Where the value sits is said in steps over the spread that measure has shown across the arrays seen,
+and how many steps there are is the whole root of how many arrays that is - the same rule the door cuts its windows
+by. No step count is set.
+
+- NEW `projects/behemoth_eye/eye/made_of/whole_tags.py` `Measures` - the book beside the Eye
+  (`state/models/eye/whole_measures.json`): for each measure its lowest, its highest and how many arrays it has seen.
+  Three numbers a measure, so the book cannot grow with the data. `place()` gives None until two arrays have been
+  seen, because one array is no spread; `of_the_whole(data, book=...)` puts the value-named tags in front of the
+  plain ones and then takes this array into the spread.
+- `warp2/work/side/change_form.py` - `AsChanges(modality, state=None)` opens that book when it is given the state
+  folder, and keeps it after each clip.
+- `warp2/work/side/media_lessons.py` - hands the state folder over.
+
+Measured (the study's 106 solids, 6 held, 6 labels, nearest by shared tokens): the measures alone told 1 of 6 apart;
+named by value, 4 of 6, and anything from 6 steps to 32 gave the same 4 - the count does not matter once it comes
+from the data. Named by order instead (which band holds most, the measures ranked) told 1 of 6, so it was not built.
+Named by the step the data itself gives (the typical difference between two arrays) came to 56-105 steps a measure
+and told 3 of 6 - too fine, so the whole root stands.
+
+Measured through the real lesson path (a scratch Eye, 4 labels, 3 clips each, 4 held - `_claude_scratch/firstlayer_1216`):
+the value-named tokens are made from the third clip on (19 token concepts -> 69), and WHAT FEEDS A LABEL NOW DIFFERS
+BETWEEN LABELS (before, three of four labels rested on the same four tokens; now each rests on its own set, 2,398
+dependency links against 387). The Eye still answered 1 of 4, and its shares still barely move between shapes - that
+half of 3016 is NOT closed, and 3018 says where it actually sits.
+
+Tests: NEW `projects/behemoth_eye/eye/made_of/tests/test_a_measure_of_the_whole_is_named_by_its_value.py` (4) - with
+no book nothing is named by its value; a measure is named by where its value sits; two arrays that are not alike do
+not carry the same value names; the book is kept and read back. `warp2/work/side/tests/test_volumes_are_taught_as_change_forms.py`
+updated - it still expected the ONE input of before 3014 (missed in 3014, found here). In CHECK_FIXES.bat.
+Measured: made_of 80 passed, the two change-form test files 10 passed.
+
+## 3018 — the tokens carry enough; the pair is not being brought to them (2026-12-16)
+
+A straight measure, to find out whether the fault is the tokens or what is done with them
+(`_claude_scratch/fit_1216/fit.py`): a PopPair of the Eye's own kind, four classes, taught BY HAND on rows made only
+of the whole-tags of the study's solids - 12 taught clips, 4 held.
+
+- step 1-50: 3 of 12 right on the clips it was taught.
+- step 100: 11 of 12. Step 200: 12 of 12, and it holds there.
+- held clips it was never taught: 1 of 4 early, 2 of 4 from step 300.
+- the row is 256 numbers wide (the shared name space), 79 token names in all; 11 of the 12 taught rows are not alike.
+
+So the Eye's own pair learns these tokens, given the passes. Through the lesson path the same four labels answered
+1 of 4, with shares that move by less than 0.0002 between a cube and an icosahedron - the answer of a pair that is
+still sitting at what it was born with.
+
+Two things are measured and not yet explained:
+
+- `LessonSet.look` does not carry up what the fit did. Each look fits the label's concept on the lesson's kept rows
+  (`FitUntilStill`, 2763) and says how many steps it took and how many rows it had right before and after - and that
+  is thrown away at `LessonSet.look`, which returns only what was made. So nothing on a turn's receipt, in the
+  journal or in the GUI says whether a label's concept was fitted at all, for any modality. That is the next build.
+- The Eye's concepts are not in the folder after the run that made them (a fresh `EyeBook` on the same state has no
+  label pairs), so a scratch run can only be read from inside its own process. Whether that is the save path or the
+  scratch Eye not being saved is not yet known.
+
+## 3019 — a lesson says what its fits did (2026-12-16)
+
+Andrew, 2026-12-16: "an indication that the eye is training on all of the modalities", "but is it learning all of
+them". Neither could be answered from the outside, and this is why.
+
+Every look fits the label's concept on the lesson's kept rows (FitUntilStill, 2763): its own pieces as "is", the
+other labels' as "is not", stepped while the mistake still falls. It says how many steps that took and how many of
+the rows it had right before and after. `LessonSet.look` threw all of it away and returned only what was made - so
+no receipt, no journal row and no page in the GUI said whether a label's concept had been fitted once or not at all,
+in any modality.
+
+- `projects/behemoth_eye/eye/lesson_look.py` - NEW `Fits`: one lesson's looks' fits added up - looks, how many of
+  them fitted, steps in all, right before, right after, how much it ROSE, how many activation nodes were fitted, and
+  why the last fit stopped. A look that fitted nothing (a check row, a label with no pair yet, nothing kept) counts
+  as a look and adds nothing; no number is guessed. `LessonSet.look` hands it back under "fits".
+- `warp2/work/side/media_lessons.py` - each clip's line on the receipt carries its "fits", and the turn carries
+  "fits_this_turn" (looks, fitted, steps, rose) - so sound, pictures, video and the 3-D solids all say it.
+
+Tests: NEW `projects/behemoth_eye/eye/tests/test_a_lesson_says_what_its_fits_did.py` (3) - a lesson that fitted
+nothing says so; the fits of a lesson are added up; a fit that says nothing about its steps is still a fit. In
+CHECK_FIXES.bat. Measured: 8 passed with the pair-reading law and the no-new-faults sweep.
+
+Not done: nothing reads "fits_this_turn" yet. The GUI's improving page and the next measure of whether the Eye is
+learning each modality are what it is for.

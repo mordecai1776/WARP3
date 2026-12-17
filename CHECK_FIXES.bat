@@ -1167,6 +1167,8 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/gate/tests/test_a_gate_look_is_bounded_by_what_it_measures.py ^
   warp2/work/side/tests/test_the_eyes_held_apart_answer_is_a_graded_answer.py ^
   projects/behemoth_eye/eye/made_of/tests/test_what_the_whole_array_is_like_is_given_with_it.py ^
+  projects/behemoth_eye/eye/made_of/tests/test_a_measure_of_the_whole_is_named_by_its_value.py ^
+  projects/behemoth_eye/eye/tests/test_a_lesson_says_what_its_fits_did.py ^
   warp2/gate/tests/test_gate_looks_are_shared_a_hundred_at_a_time.py ^
   warp2/gate/tests/test_the_gate_counts_as_weighed_only_once_swept.py ^
   warp2/vault/mined/tests/test_a_broken_vault_lookup_is_made_again_from_its_record.py ^

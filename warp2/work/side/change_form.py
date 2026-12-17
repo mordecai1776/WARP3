@@ -77,15 +77,19 @@ def kind_for(modality: str) -> ChangeKind:
 class AsChanges:
     """Intention: each clip of a turn as its change form under the door's name; the turn's sizes counted."""
 
-    def __init__(self, modality: str) -> None:
-        """Intention: the kind for this head's clips, and counts kept from nothing."""
+    def __init__(self, modality: str, state=None) -> None:
+        """Intention: the kind for this head's clips, counts kept from nothing, and - given the warp's state folder -
+        the book of what each measure of the whole has spread over, so a measure can be named by its value."""
         self.kind = kind_for(modality)
         self.counts = {"clips": 0, "form_bytes": 0, "raw_bytes": 0, "refused_not_smaller": 0}
+        from projects.behemoth_eye.eye.made_of.whole_tags import Measures
+        self.measures = Measures(state) if state is not None else None
 
     def lessons(self, data) -> list:
         """Intention: the clip as the Eye's inputs for one look - what its WHOLE is like (through the web door, first
         so a short turn always sees it) and its exact change form - or none when the form is not smaller than its
-        raw data."""
+        raw data. Each measure of the whole is also named by its value, placed against the spread the book beside the
+        Eye has seen (BUILD_LOG 3017), so two clips that are not alike do not carry the same tokens."""
         from projects.behemoth_eye.eye.made_of.size_check import NotSmallerThanRaw
         from projects.behemoth_eye.eye.made_of.whole_tags import of_the_whole
         try:
@@ -96,7 +100,9 @@ class AsChanges:
         self.counts["clips"] += 1
         self.counts["form_bytes"] += len(form)
         self.counts["raw_bytes"] += int(np.asarray(data).nbytes)
-        whole = of_the_whole(data)
+        whole = of_the_whole(data, book=self.measures)
+        if self.measures is not None:
+            self.measures.keep()
         self.counts["whole_tags"] = len(whole)
         return ([(whole, "web")] if whole else []) + [(form, self.kind.door)]
 

@@ -133,6 +133,18 @@ class ClipReading:
         return again
 
 
+def _fits_in_all(looked: list) -> dict:
+    """Intention (BUILD_LOG 3019): every clip's fits of this turn added into one - so a receipt says in one line
+    whether the Eye's concepts were brought to their rows this turn, and a turn that fitted nothing says so."""
+    out = {"looks": 0, "fitted": 0, "steps": 0, "rose": 0}
+    for clip in looked:
+        fits = clip.get("fits")
+        if isinstance(fits, dict):
+            for key in out:
+                out[key] += int(fits.get(key) or 0)
+    return out
+
+
 class MediaLessons:
     """One turn of lessons from one source of clips into one part of the Eye."""
 
@@ -227,7 +239,9 @@ class MediaLessons:
             # Intention (BUILD_LOG 2829; Andrew 2026-12-08 23:46: "WE ARE GOING FOR EXACTLY RECREATION TO GO TO THE
             # EYE"): the clip as its exact change form, read back to its exact changes by the Eye's own head.
             from warp2.work.side.change_form import AsChanges
-            form = AsChanges(self.modality)
+            # Intention (BUILD_LOG 3017): the state folder is handed over so the measures of the whole can be named
+            # by their value against the spread the book beside the Eye has seen.
+            form = AsChanges(self.modality, self.state)
         elif self.as_web_tags:
             from warp2.work.side.web_tag_form import AsWebTags
             form = AsWebTags(self.state)
@@ -265,7 +279,10 @@ class MediaLessons:
                            "new_concepts": said["new_concepts"], "made": len(said["made"]),
                            "memory": clip_memory.end(data),
                            # Intention (BUILD_LOG 2935): what fed the label's concept when it was chosen, and after.
-                           "fed_by": fed_by, "fed_by_after": need.feeders(label)})
+                           "fed_by": fed_by, "fed_by_after": need.feeders(label),
+                           # Intention (BUILD_LOG 3019): WHETHER THE LABEL'S CONCEPT WAS ACTUALLY FITTED on this
+                           # clip's looks, and whether it got better on the rows it was fitted on.
+                           "fits": said.get("fits")})
             # Intention (BUILD_LOG 2472): the FIRST clip of the turn pays for the part being made ready in this
             # child process, so its seconds are the warm-up's, not a clip's.
             timing.measured(time.monotonic() - began, warming=not taught)
@@ -323,6 +340,9 @@ class MediaLessons:
         return {"taught": len(taught), "clips": taught, "taught_in_all": progress["taught"], "held_checked": checked,
                 "form": self._form_said(), "web_tags": web_tags,
                 "looked": looked, "made_this_turn": sum(x["made"] for x in looked), "grew": grew,
+                # Intention (BUILD_LOG 3019): the turn's fitting in one line - how many looks fitted the label's
+                # concept, how many steps that took in all, and how many more kept rows it had right afterwards.
+                "fits_this_turn": _fits_in_all(looked),
                 "held_checked_this_turn": len(checked_now), "adapters_set_aside": aside.this_turn(),
                 "held_right": held.share(), "held_read": len(held.answers), "classes": len(classes),
                 "seconds_per_clip": round(float(progress["seconds_per_clip"]["mean"]), 1),

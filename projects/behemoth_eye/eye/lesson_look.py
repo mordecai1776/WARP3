@@ -316,6 +316,48 @@ class GivenRow:
         return row, WEB
 
 
+class Fits:
+    """What the looks' fits of a label's concept did, added up over a lesson.
+
+    Intention (BUILD_LOG 3019): a fit says how many steps it took, how many of the kept rows the concept had right
+    before and after, and why it stopped (eye/concept_blocks.fitted_block). One look's numbers say little; a lesson's
+    say whether the concept is being brought to its rows at all. Nothing is set here - looks that fitted nothing
+    (a check row, a label with no pair yet, a turn with nothing kept) are counted as such and leave the rest alone.
+    """
+
+    def __init__(self) -> None:
+        """Intention: nothing seen yet."""
+        self.looks = 0
+        self.fitted = 0
+        self.steps = 0
+        self.right_before = 0
+        self.right_after = 0
+        self.why: str = ""
+        self.nodes = 0
+
+    def saw(self, fitted) -> None:
+        """Intention: one look's fit taken in; None (nothing fitted) still counts as a look."""
+        self.looks += 1
+        if not isinstance(fitted, dict):
+            return
+        self.fitted += 1
+        self.steps += int(fitted.get("steps") or 0)
+        self.right_before += int(fitted.get("right_before") or 0)
+        self.right_after += int(fitted.get("right_after") or 0)
+        if fitted.get("why"):
+            self.why = str(fitted["why"])
+        if isinstance(fitted.get("node"), dict):
+            self.nodes += 1
+
+    def said(self) -> dict:
+        """Intention: the lesson's fits in words a receipt can carry - and how much better the concept got on the
+        rows it was fitted on, which is the one number that says whether the fitting is doing anything."""
+        rose = self.right_after - self.right_before
+        return {"looks": self.looks, "fitted": self.fitted, "steps": self.steps,
+                "right_before": self.right_before, "right_after": self.right_after, "rose": rose,
+                "nodes_fitted": self.nodes, "why": self.why}
+
+
 class LessonSet:
     """Intention: a task's lesson - its inputs (a clip's windows, an answer's windows) each looked at with
     "<task>: <label>" on it - and a task's answer read by quiet looks, added into one."""
@@ -332,10 +374,18 @@ class LessonSet:
 
     def look(self, task: str, inputs, label: str, classes=()) -> dict:
         """Intention: every input looked at (at least one; the rest while the turn has time); what was made said -
-        the new concepts and every hidden one made under them."""
+        the new concepts and every hidden one made under them, AND WHAT THE FITS DID (BUILD_LOG 3019).
+
+        Intention (BUILD_LOG 3018, 3019): every look fits the label's concept on the lesson's kept rows
+        (FitUntilStill, 2763) and says how many steps that took and how many rows it had right before and after -
+        and all of it was thrown away here, so nothing on a turn's receipt, in the journal or in the GUI said whether
+        a label's concept had been fitted at all, in any modality. Measured 2026-12-16: a scratch Eye answered 1 of 4
+        held shapes with shares that moved by less than 0.0002, and there was no way to tell from the outside whether
+        its pairs had been stepped once or a thousand times. The fits are now added up and handed back."""
         readers = self.warp.eye.heads.readers
         siblings = [self.name(task, c) for c in classes]
         made, new, looked, checks = [], 0, 0, 0
+        fits = Fits()
         # Intention (BUILD_LOG 2706): one span over every input, so the held pieces' sides built for the first look
         # are handed to the looks after it.
         from .sides_read_once import open_here
@@ -345,11 +395,13 @@ class LessonSet:
                     break
                 array, modality = GivenRow.of(row, readers)
                 said = self.lesson.look(array, modality, self.name(task, label), siblings)
+                fits.saw(said.get("fitted"))
                 made += said["made"]
                 new += int(said["new"])
                 checks += int(said["check"])
                 looked += 1
-        return {"looked": looked, "of": len(inputs), "check_rows": checks, "new_concepts": new, "made": made}
+        return {"looked": looked, "of": len(inputs), "check_rows": checks, "new_concepts": new, "made": made,
+                "fits": fits.said()}
 
     def right(self, task: str, lessons: list, classes):
         """Intention (BUILD_LOG 2707): the share of lessons ((inputs, wanted class)) whose wanted class's concept

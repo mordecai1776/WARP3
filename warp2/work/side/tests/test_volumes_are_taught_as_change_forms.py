@@ -36,13 +36,16 @@ def test_the_figures_are_drawn_as_volumes_and_listed():
 
 
 def test_a_volume_goes_in_as_its_form_and_comes_back_exactly():
-    """Intention: one input under "volume changes", smaller than the raw volume, and the very volume from it."""
+    """Intention: the exact form under "volume changes" is the LAST input, smaller than the raw volume, and the very
+    volume comes back from it. What the whole volume is like goes in first, through the web door (BUILD_LOG 3014), so
+    a turn with time for one input only still sees something about the whole - that one is not what puts it back."""
     from projects.behemoth_eye.eye.made_of.array_changes import ArrayForm
     from warp2.work.side.change_form import AsChanges
     volume = drawn("octahedron", 1)
     given = AsChanges("volume").lessons(volume)
-    assert len(given) == 1 and given[0][1] == "volume changes" and len(given[0][0]) < volume.nbytes
-    assert np.array_equal(ArrayForm.read(given[0][0]), volume)
+    assert [row[1] for row in given] == ["web", "volume changes"]
+    assert len(given[-1][0]) < volume.nbytes
+    assert np.array_equal(ArrayForm.read(given[-1][0]), volume)
 
 
 def test_the_step_is_the_warps_own_and_in_its_focus():
