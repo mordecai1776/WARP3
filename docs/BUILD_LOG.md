@@ -66984,3 +66984,27 @@ Tests: warp2/builders/tests/test_the_record_is_read_whole_and_part_by_part.py co
 Loads: nothing in the live loop read warp2/workers, so nothing is lost by its withdrawal.
 
 Open: who should answer for which part is still NOT given out - by_area says who has held the most in each part, and nothing yet writes an owner down, hands a worker its area, or checks that a part's pieces are the best that can be there and still match the intention their notes give.
+
+## 3068 — the web note reads one web at a time, so it writes again (2026-12-18, Claude, hourly run)
+
+Measured (webs turn receipt 19:38Z, evidence 734d490b...): the web_tags part of assemble_webs took 1,467 s and wrote 0 of 2,324 webs, 0 joined, 0 left, 107,047,060 waiting - and the talk line shows the same "0 of ~2,300 webs done" on every turn of at least the last six. Why: note() read EVERY member of every web, and everything already written, into Python sets before it began, and its 300 s share was counted from the start, so the share was always spent before the first web. The whole webs turn also peaked at 34.4 GB this time (the meaning part ended at 31.0 GB), and this read is the part after it.
+
+What: warp2/webs/web_tags.py. note() reads a web's members (now, and as last noted) only when it comes to that web. NEW _waiting() makes the same "still waiting" count (|now ^ noted| over every web) inside SQLite on the numbered tables, so no name becomes a Python string. NEW _gone() finds the webs no longer formed. When a note finishes, web_noted is no longer wiped and written again whole: every web there was already brought to what it holds, web by web, so only the gone webs' rows are deleted - the same end.
+
+Archive: archive/2026_12_18_web_note_reads_one_web_at_a_time/ (web_tags.py, CHECK_FIXES.bat).
+Tests: NEW warp2/webs/tests/test_web_note_reads_one_web_at_a_time.py (3; 2 fail on the old code: it read 800 member rows for a turn that reached one web). All warp2/webs tests + design/tests/test_andrews_design.py: 209 passed. PREFLIGHT in the VM: 130 passed (the same 3 test_restart Windows-flag fails and the tkinter conftest, VM-only). Added to CHECK_FIXES.bat.
+Loads: warp2/ change - the warp reloads itself; the next webs turn uses it.
+
+Open, plainly: 107 M members wait to be written as KG facts, and the meaning webs move by hundreds of thousands a turn. Even writing for its whole share each turn, the note will not catch up at this size. Whether every meaning-web member belongs in the KG as its own fact is a design question, not settled here.
+
+## 3069 — holding a streamed layer for the rest of an answer was tried and is NOT put in (2026-12-18, Claude session)
+
+BUILD_LOG 3065 left this open: the streaming path puts every layer back to meta the moment its forward ends, so a model is read off the book again for every token - Qwen3-8B answered in 671 s for 48 tokens. BUILD_LOG 1951h answered exactly that on the other path by keeping a weight once read for the rest of one answer while the device keeps at least half the room it began with. I built the same rule here and measured it.
+
+What was tried: floating_buffer kept a layer after its forward while the device still had half the room it began with, with two guards so nothing measured was weakened - nothing held until a layer was asked a SECOND time (one forward, a prompt read or an adapter being put on, behaved exactly as before), and nothing held while an adapter was on the model (peft asks the same base weight many times; held_one_at_a_time is that path's own answer). TextRunner.let_go_held let the streamed layers go with everything else. All 279 tests of warp2/house and warp2/house/held_small passed with it in, plus 7 new ones of its own.
+
+Measured, and this is why it is out: the same model, the same prompt, the same 48 tokens - 671 s without the hold, and WITH the hold the answer had not finished after 20 minutes. While it ran, free RAM on the machine was 1,112 MB of 16,043 MB. The hold does what it says; the trouble is where it holds. This model runs on the processor (its resident parts are a 1.19 GB embedding and the card had less free), so every held layer takes RAM the whole machine needs - the live warp included - and the machine ran short, which costs more than the reads saved. The job was stopped by its own pid.
+
+Not put in. floating_buffer.py and text_runner.py are back as BUILD_LOG 3065 left them; the seven tests are kept in archive/2026_12_18_hold_tried_not_put_in/ and their line is out of CHECK_FIXES.bat. The one-device fix of 3065 stays - that one is proven.
+
+What this measurement says for next time: the hold is worth having only where the room it takes is not the room the whole machine needs - that is, on a CARD, when the resident parts fit it, so that holding takes card room and not RAM. That is unmeasured and is the shape of the next attempt. The other way to the same end is fewer reads rather than held weights: the book's own read speed (43-60 MB/s measured while keeping the 8B small) is what sets the per-token cost, and a faster read helps every answer whether or not anything is held.

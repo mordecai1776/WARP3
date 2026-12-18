@@ -609,6 +609,7 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/webs/tests/test_eat_old.py ^
   warp2/ask/tests/test_each_round_part_says_its_memory.py ^
   warp2/webs/tests/test_web_note_in_turns.py ^
+  warp2/webs/tests/test_web_note_reads_one_web_at_a_time.py ^
   warp2/store/tests/test_kg_batch_write.py ^
   warp2/integrity/tests/test_batch_write_parts_noted.py ^
   warp2/webs/tests/test_web_note_says_progress.py ^
