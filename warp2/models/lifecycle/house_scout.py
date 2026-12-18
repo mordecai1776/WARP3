@@ -16,6 +16,13 @@
 #    and never holds a whole model at once, so neither test fits it. This one:
 #      - takes only a licence the fetcher would accept (the same frozen set),
 #        so nothing is found that would be refused at the door;
+#      - takes only an architecture THIS TREE CAN ACTUALLY LOAD: the
+#        repository's own config.json names its model type, and a type the
+#        installed transformers does not know cannot be loaded at all. Found
+#        the hard way on 2026-12-18: Qwen3.5-9B was fetched whole, 18 GB, and
+#        then refused with "Transformers does not recognize this architecture"
+#        (`qwen3_5`, transformers 4.57.6). One small read of config.json
+#        before a download now answers that;
 #      - asks for the weights the fetcher would ask for (weights_wanted), so a
 #        repository is sized by the files that would actually be downloaded;
 #      - JUDGES BY THE LAYER: no single layer can be bigger than the shard
@@ -63,6 +70,26 @@ class HouseScout:
         """Intention: the time limit and how the Hub is read (a test gives its own)."""
         self.timeout = float(timeout)
         self.get = get or (lambda url: _get(url, self.timeout))
+
+    def kind_of(self, repo: str) -> str:
+        """Intention: the model type the repository's own config.json names; "" when it names none or cannot be
+        read. One small read, before any weights are downloaded."""
+        said = self.get(f"https://huggingface.co/{urllib.parse.quote(repo, safe='/')}/resolve/main/config.json")
+        if not isinstance(said, dict):
+            return ""
+        return str(said.get("model_type") or "")
+
+    @staticmethod
+    def known_here(kind: str) -> bool:
+        """Intention: whether the transformers this tree has installed knows that model type. A type it does not
+        know cannot be loaded, however open its licence and however well its layers fit."""
+        if not kind:
+            return False
+        try:
+            from transformers.models.auto.configuration_auto import CONFIG_MAPPING_NAMES
+        except ImportError:  # fault: ok - with no transformers nothing here can be judged, so nothing is refused
+            return True
+        return str(kind) in CONFIG_MAPPING_NAMES
 
     def term_for(self, weakest_kind: str) -> str:
         """Intention: the search word for the kind of work that most needs a better model - the fleet's own words."""
@@ -123,12 +150,16 @@ class HouseScout:
             licence = self.licence_of(repo, row)
             if licence not in OPEN_LICENCES:
                 continue
+            # Intention: one small read before gigabytes - an architecture this tree cannot load is no candidate.
+            kind = self.kind_of(repo)
+            if not self.known_here(kind):
+                continue
             sized = self.weights(repo)
             if not sized["bytes"] or not sized["biggest"]:
                 continue
             if sized["biggest"] > int(layer_room) or sized["bytes"] > int(disk_free):
                 continue
-            found.append({"name": name, "repo": repo, "licence": licence, "term": term,
+            found.append({"name": name, "repo": repo, "licence": licence, "kind": kind, "term": term,
                           "taken": sized["taken"], "bytes": sized["bytes"], "biggest": sized["biggest"],
                           "downloads": int(row.get("downloads") or 0)})
             if len(found) >= int(most):

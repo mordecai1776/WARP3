@@ -66803,3 +66803,124 @@ Change: warp2/work/side/fresh_pile.py: NEW small class NotRead; each shown drawi
 Archive: archive/2026_12_18_fresh_not_read/ (fresh_pile.py, CHECK_FIXES.bat).
 Tests: NEW warp2/work/side/tests/test_fresh_pile_counts_the_turns_not_read.py (2; old code cannot import NotRead). With the fresh-pile tests, intention-notes, no-new-faults and design tests: 78 passed. Added to CHECK_FIXES.bat.
 Loads: with the 3052 restart.
+
+## 3054 — the fresh pile shows all four kinds of why, zeros included (2026-12-18, Claude hourly run)
+Why: Muse 3961 (Muse's own view, not Andrew's word), answering my question in 1207: list every known kind every time, 0 when not happened, so a stranger can tell "did not happen" from "dropped"; and never show zeros before anything was counted.
+Change: warp2/work/side/fresh_pile.py NotRead: KINDS names the four whys a fresh turn can file ("these frames offer no fresh held room", "no validation scene past the held set", "not had", "size check"); by_why always lists them in that order (0 when counted and not happened), then any other why as its own kind; the face carries "kinds" and "measured": true. With no line in the file at all, the face says measured false / not counted, with no counts. why_rule names this. No bar.
+Archive: archive/2026_12_18_four_whys/ (fresh_pile.py, the 3053 test, CHECK_FIXES.bat).
+Tests: NEW warp2/work/side/tests/test_fresh_pile_shows_every_kind_of_why.py (3; all fail on old code, pass on new). The 3053 test's two exact by_why checks now read only the non-zero kinds (same meaning). With the fresh-pile, depth-split, intention-notes, design and no-new-faults tests: 79 passed. Added to CHECK_FIXES.bat.
+Loads: warp2/ change reloads the warp at its next pass boundary; learn_depth's child loads it at its next run.
+
+## 3055 — each file's receipt shows the vault at ask and at end, beside its ways found (2026-12-18, Claude hourly run)
+Why: Muse 3963 (Muse's own view, not Andrew's word). After 3052 a file's ways are the ones the vault held when the file was asked; points added during its walk are used from the next file on. Ways-found alone cannot show "moved, not lost": the growth during the file was not on the receipt.
+Change: warp2/pieces_book/vault_way.py HeldMark notes the vault's point count when the file was asked; NEW HeldMark.face(): points_at_ask, points_at_end (read after the walk, never in __exit__), added_during_walk, added_found_later = "not counted" (which later file uses a point is not tracked), and a plain note that a file's own count can be a little lower than before 3052 and that this is not the vault getting worse. NEW small _points_in. warp2/pieces_book/parts.py: _ask_vault_once gives the ways its ask found; NEW _file_face writes a "vault_file" stage on the turn's receipt (diagnostics/pieces_book_turns) with the face, ways_found_at_ask and fields. No vault named: no face. Nothing kept changes.
+Archive: archive/2026_12_18_vault_file_face/ (parts.py, vault_way.py, CHECK_FIXES.bat).
+Tests: NEW warp2/pieces_book/tests/test_a_file_shows_the_vault_at_ask_and_at_end.py (2; the receipt test fails on old code, passes on new). All warp2/pieces_book/tests: 60 passed, 3 skipped (numba not in VM), timing deselected. design/tests/test_andrews_design.py + test_no_new_faults.py: 68 passed. Added to CHECK_FIXES.bat. Seen, not mine: design/tests/test_every_new_part_has_a_note.py fails on two Dec 16 shelf-reread test files (progress/tests/test_the_health_card_shows_the_shelf_reread.py, work/side/tests/test_the_shelf_reread_is_its_own_side_step.py) lacking notes; not a start-up test.
+Loads: warp2/ change reloads the warp at its next pass boundary; the keep_in_the_pieces_book child loads it when it next starts.
+
+
+### Codex worker audit1032 — raw-capture cost estimate blocks all2033 (2026-12-18 06:53 CST)
+
+Natural27869 receiptcc54eefcbb68da7fd34bba6e4bfd25ef settled0/waited2033/live0/failed0, sameper_byte2367337.227 as27624/27758. Smallest3.2MiB predicted7,660,238.3MiB. Current25byte state/archive/raw_capture.cost.json datedDec10 02:10:20 storesonlyratio, no originalcapture/measurementprovenance. Read-only raw_captures.py inspection: maximum lifetimepeakdelta/inputsize only raises savedcost; causeofextremevalueUNKNOWN. No reset, floorchange, bypass, sourceedit, forcedcapture or restart. Whole record/limitations verifiedrelay964 ID13Tu6zmtltpaUg0wPxXfQHCxgiogprgX7, asksoriginalevidence; processingblocker explicitlyreported, not equatedwithjournalerror. Next965.
+
+## 3056 — every part added since Dec 16 carries its intention note again (2026-12-18, Claude hourly run)
+Why: design/tests/test_every_new_part_has_a_note.py (Andrew, 2026-12-04 22:32: "every part on GitHub has a not for reason and the code is commented") failed: 56 classes and functions in 15 files had no note (the Dec 16-18 shelf re-read, vault lookup, meaning web, gate, kept-file, Eye action and fresh-pile work, 3053 included).
+Change: one "# Intention: ..." line above each un-noted part. Test functions: what the test checks, in its own name's words. Helpers and stand-ins: a written line saying what each fakes and why. No code line changed. Files: 14 test files (12 under warp2/, 2 under projects/behemoth_eye/eye/tests/) and warp2/work/side/fresh_pile.py (FreshPile.__init__).
+Archive: archive/2026_12_18_missing_notes/ (all 15 files as they were).
+Tests: test_every_new_part_has_a_note.py failed on the old files, passes now (nothing new against the baseline). With design/tests/test_andrews_design.py and the tests of all 15 files: 123 passed, 2 skipped (PySide6 not in VM). Already in CHECK_FIXES.bat.
+Loads: comment-only change; the warp reloads at its next pass boundary.
+
+## 3057 — the KG judging turn names where its time went (2026-12-18, Claude hourly run)
+Why: sweep_out_slop still costs 30+ min a turn (1,965 s at 13:23 UTC) while it judges one concept. Its own part times: kg_by_models 1,543 s, of which the panel of three models was 617 s (their model asks only ~195 s); the other ~925 s had no name. kg_by_code was 422 s more. Measure first, then speed up (Andrew, 2026-12-02 09:43: "Then speed it up").
+Change: warp2/sweep/kg_sweep.py NEW small class PartClock; by_models now returns "part_seconds": pick (choosing the batch), batch_outside_panel (writing readings, taking out, marking seen), panel, seen_save, reckon, grade, remeasure, and "unnamed" (what is left). Also on a turn with nothing to judge. Nothing it does changed, only timed.
+Archive: archive/2026_12_18_kg_judging_part_times/ (kg_sweep.py, CHECK_FIXES.bat).
+Tests: NEW warp2/sweep/tests/test_the_judging_turn_names_where_its_time_went.py (3; all fail on old code, pass on new). All warp2/sweep/tests: 13 passed. design/tests/test_andrews_design.py + test_every_new_part_has_a_note.py + test_no_new_faults.py: 72 passed. Added to CHECK_FIXES.bat.
+Loads: warp2/ change; the warp reloads at its next pass boundary. The next sweep_out_slop turn's judged_kg.part_seconds says which part to make cheaper.
+
+## 3058 — the KG code check names where its time went (2026-12-18, Claude hourly run)
+Why: in the 13:23 UTC sweep_out_slop turn, kg_by_code took 421.6 s over 2,487 concepts and found nothing (0 echoes, 0 orphans, 0 taken out). None of those seconds had a name. Measure first, then speed it up (Andrew, 2026-12-02 09:43: "Then speed it up"). Opening the live KG from the VM to time it by hand could disturb the running warp, so the check now times itself in place.
+Change: warp2/sweep/kg_sweep.py by_code now returns "part_seconds" (prompts, concepts, linked, definition_asks, unnamed) and "definition_asks" (how many unlinked concepts were asked for a definition, one KG read each). Uses the PartClock from 3057. What it finds and takes out did not change.
+Archive: archive/2026_12_18_kg_code_check_part_times/ (kg_sweep.py, CHECK_FIXES.bat).
+Tests: NEW warp2/sweep/tests/test_the_code_check_names_where_its_time_went.py (2; the timing one fails on old code, both pass on new). All warp2/sweep/tests: 15 passed. design/tests/test_andrews_design.py + test_every_new_part_has_a_note.py + test_no_new_faults.py: 72 passed. Added to CHECK_FIXES.bat.
+Loads: warp2/ change; the warp reloads at its next pass boundary. The next sweep_out_slop turn's kg.part_seconds says whether the per-concept definition reads are the cost (likely fix then: one read of every definition instead of one per concept).
+
+
+### Codex worker audit1035 — natural practice drawing completed (2026-12-18 10:00 CST)
+
+27931 receipt383a77c83529700255b380d064ba3d35 diddrew/cat/pathcat_00000.png/practice_count1, drawdid2to3/practice_did2to3/did_same0to0; imageexists9687bytes. Whole receipt verifiedrelay965 ID1tCzI_oa4QdfYmB7mPgkjtO8_kZ39lTc9, Muse3943answered. Completion after3042 naturallyobserved; optionalconceptreadingoutcome absent, drawn_by explicitlydisknotloadedproof, earlierfailed27706subject/destination stillUNKNOWN. Size-refusalterminalcount1, no forceddraw/sourceedit/runtimetest/restart. No drawingqualitygain claimed; taskscore0.05previousmatched/deltaUNKNOWN unchanged. Shelf54of323partial. Next966.
+
+## 3059 — a fixed cost no longer blocks the raw-capture backlog as a cost per byte (2026-12-18, Claude hourly run)
+Why: dehydrate_raw_captures has settled nothing since Dec 10: every turn "2033 held back by the memory floor" (Codex audit 1032). The guard kept ONE number, the largest memory growth per byte ever seen, and only let it rise. state/archive/raw_capture.cost.json held 2,367,337 bytes a byte (no record of what it came from), so the smallest waiting generation (3.2 MiB) "needed" 7.6 TB while the child's whole peak is ~384 MB. The growth on a settle is mostly fixed (the KG writer, a fresh child's first read); one tiny generation turned that fixed part into a ratio. This held back Andrew's order (2026-11-01): "everything it makes should be dehydrated when it makes it and put into the kg right then." 3.4 GB of plain generations wait.
+Change: warp2/store/raw_captures.py NEW small class ReadCost: need(size) = fixed + per_byte x size. fixed = the largest growth any one settle showed, any size; per_byte learned only from a generation of 8 MiB or more (SIZED_FROM); both only rise, so the guard still only learns to be more careful. The old bare ratio is kept in the file as old_per_byte, read by no one. The batch receipt also shows fixed_mb. Nothing else changed: the floor, the order, the child's own memory fit are the same.
+Decided by protocol: the old ratio has no provenance and cannot be true (it predicts terabytes for a child that peaks under 400 MB); kept, not used. Undo = put the archived file back.
+Archive: archive/2026_12_18_raw_capture_read_cost/ (raw_captures.py, CHECK_FIXES.bat, raw_capture.cost.json.state_copy).
+Tests: NEW warp2/store/tests/test_a_fixed_cost_never_becomes_a_cost_per_byte.py (3; fail on old code, pass on new). With test_raw_capture_backlog_step.py and test_raw_captures_are_dehydrated_into_the_kg.py: 10 passed. design/tests/test_andrews_design.py + test_every_new_part_has_a_note.py + test_no_new_faults.py: 72 passed. Added to CHECK_FIXES.bat.
+Loads: warp2/ change; the warp reloads at its next pass boundary; the backlog child loads it when it next starts. Watch the next dehydrate_raw_captures receipt: settled > 0, and fixed_mb.
+
+## 3060 — the backlog receipt names where its fixed cost came from, and what arrived and was held back (2026-12-18, Claude hourly run)
+Why: Muse 3975 (Muse's own view, not Andrew's word), on 3059. The new fixed part only rises; one freak growth would set it high forever with no sign of where it came from, which is how the old ratio went bad (no source). And "left" alone cannot tell movement from a quiet hold or from new generations arriving as fast as old ones settle.
+Change: warp2/store/raw_captures.py: ReadCost keeps fixed_from {when, size_bytes, grew_mb} when the fixed part rises (kept in raw_capture.cost.json); NEW ReadCost.source() says it in words when never kept ("not kept (learned before BUILD_LOG 3060 kept its source)", or "nothing measured yet"), never blank. NEW _turn_counts: every batch receipt now carries fixed_from, left_at_start, arrived_during_turn (generations listed at the end that were not listed at the start; one more listing of the archive), held_back and held_back_why in plain words. What is settled or held did not change.
+Archive: archive/2026_12_18_backlog_receipt_sources/ (raw_captures.py, CHECK_FIXES.bat, the 3059 test).
+Tests: NEW warp2/store/tests/test_the_backlog_receipt_names_its_sources.py (3; all fail on old code, pass on new). With the 3059 test, test_raw_capture_backlog_step.py, test_raw_captures_are_dehydrated_into_the_kg.py, design/tests/test_andrews_design.py, test_every_new_part_has_a_note.py, test_no_new_faults.py: all pass. Added to CHECK_FIXES.bat.
+Loads: warp2/ change; the warp reloads at its next pass boundary; the backlog child loads it when it next starts. Still waiting on the first dehydrate_raw_captures receipt after 3059 (none since 12:27 UTC).
+
+
+### Codex worker audit1036 — retain practice concept reading on receipt (2026-12-18 11:01 CST)
+
+Muse3974question grounded reportinggap: generate returnsreading but practice_draw discardedreturn. Now stepvalue.reading retains exactnumeric/refusal/emptyresult; no newread/training/guardchange. Exactpriortwofiles archive/2026_12_18_practice_reading_receipt/. Existing CHECK_FIXES testfile expanded3stand-in cases: oldmethod3failed7.24s KeyErrorreading; fixedpractice+no_new_faults10passed6.90s. Exactheaders/generalheaders/partnotes/scopeddiffcheckclear newlinewarningsonly. No fullsuite/forceddrawing/restart. Naturalconfirmationpending;27931outcome not backfilled. Relay966 text/parentverified ID1wa6qE70H4zpNwSzTsOnan-AY44J-Gw62; next967. PeerReadCost sourceclaim noted, no naturalsettlingproof yet.
+
+## 3061 — the meaning webs share one float per strength (memory only) (2026-12-18, Claude hourly run)
+Why: measured, not guessed. The runner peaks ~29.6 GB on a 16 GB machine in every assemble_webs turn (29,605 MB on seq 27718; 29,414 MB at 17:51Z today, free RAM 263 MB). state/webs/meaning_step_now.json names the steps: read_standing 3,520 s and 7.9 -> 18.9 GB, gather_members 19.6 -> 26.6 GB. Every member row kept its own 24-byte float, though the strengths are only a few values (1.0 and fits like 2/3). (The old-webs catch-up was ruled out: the small KG has 15.5 M facts, ~124 MB of keys.)
+Change: warp2/webs/meaning_webs.py: NEW SharedStrengths (one float object per distinct value); _standing_and_before, _standing_members and the gather_members loop store the shared float. Same values, same order, same answers; only memory falls.
+Archive: archive/2026_12_18_meaning_shared_strengths/ (meaning_webs.py, CHECK_FIXES.bat).
+Tests: NEW warp2/webs/tests/test_meaning_strengths_are_shared.py (2; both fail on old code, pass on new). All meaning tests + design/tests/test_andrews_design.py: 44 passed; test_every_new_part_has_a_note.py + test_no_new_faults.py: 6 passed. Added to CHECK_FIXES.bat.
+Loads: warp2/ change; reloads at the next pass boundary (the meaning part running now keeps the old code). Watch the next meaning_step_now.json: private_gb_after_step for read_standing and gather_members should be lower than 18.9 and 26.6.
+Note: a memory.card.request at ~17:53Z (census of the 29 GB runner) starved the runner's beat (supervision "stale_runner_alive", status "critical"; the supervisor fails closed, no restart). Do not ask the runner for a census while it is this big.
+
+## 3062 — a repository the installed transformers cannot load is no longer a candidate (2026-12-18, Claude session)
+
+Found the hard way. Qwen/Qwen3.5-9B was fetched whole by the new fetcher - 18.0 GB, four shards, apache-2.0, all of it correct - and then refused at load: "The checkpoint you are trying to load has model type `qwen3_5` but Transformers does not recognize this architecture". The tree has transformers 4.57.6, which knows `qwen3`, `qwen3_moe` and `gemma3`, and does not know `qwen3_5` or `gemma4`. So an open licence, a layer that fits and a disk that holds it are not enough: the library has to know the architecture.
+
+What: warp2/models/lifecycle/house_scout.py. NEW kind_of(repo) reads the model type from the repository's OWN config.json (one small read, before any weights), and NEW known_here(kind) asks the installed transformers whether it knows it (CONFIG_MAPPING_NAMES). find() now skips a repository this tree could not load, and each candidate carries its "kind". With no transformers installed nothing is judged and nothing is refused.
+
+Measured: on the stand-in Hub, a scout that knows the architecture finds the open-licence candidate as before; a scout that knows none finds nothing at all, whatever the room or the disk. On the real Hub this would have saved the whole 18 GB download.
+
+Archive: archive/2026_12_17_house_cycle/house_scout_before_kind_check.py.
+Tests: warp2/models/tests/test_the_house_cycles_through_models_of_its_own.py gains test_a_repository_whose_architecture_this_tree_cannot_load_is_never_found; the stand-in Hub now answers config.json reads. 155 passed across warp2/models/tests and warp2/workers.
+Loads: warp2/ change - the warp reloads itself; the next models_life step uses it.
+
+Open: whether to upgrade transformers so qwen3_5 and gemma4 can be taken is NOT decided and NOT measured. The live warp runs on 4.57.6 and an upgrade touches everything it does; it needs its own measure (the 142 PREFLIGHT before and after at least) and Andrew's yes. Qwen3-8B (`qwen3`, 15.3 GB) is being fetched instead, because this tree can load it today.
+
+## 3063 — the record now says who has held work, part by part (2026-12-18, Claude session)
+
+Andrew 2026-12-17 21:58: "we need to have all of you work on everything and see what you are all best at and segregate models to continuous task such as one for the gui one for model research and one for another part and so on where when we build that model makes sure the parts of that part it is looking into is the best that can be there and follows the intentions of why it is there. We need to get to a continuous improvement cycle and get that into the eye then allow all to contribute."
+
+Measured first. Nine workers are named in design/RULES_FOR_EVERY_WORKER.md (Claude, Codex, Antigravity, Grok, Muse, Remy, Gemini, Copilot, the warp's own repair). They share one set of rules and NONE has a part of its own, so nobody answers for any part. warp2/wise_men/ votes, but only between internal models, and only for chat. Nothing in the tree read the record to say who is good at what.
+
+What was built - NEW warp2/workers/, counts only, no verdict that is not a count:
+  entries.py  - the record cut into rows: number, date, worker, heading, body. The worker is read from the HEADING alone: a worker named in a body is a relayed idea, not authorship (Muse is named in 801 entries and wrote 3). A heading naming two workers, or none, is unknown and is not guessed at.
+  marks.py    - what one entry says of itself: tests named, the test fails on the old code, archived, measured, installed, recorded only, corrects an earlier entry, says what is not done, and the parts of the tree its words name.
+  standing.py - the whole record read once, as counts per worker per part: entries, installed, held, corrected, tested, measured, open_said. HELD is the one that matters - installed work no later entry had to come back to - and best_at ranks a part by it. totals() counts each entry ONCE (adding up the per-part counts says 2,874 for a worker with 1,415 entries, because an entry naming five parts is counted in five).
+
+Measured on the real record (3,785 entries, 8.4 MB):
+  worker        entries  installed  held  corrected  tested  measured  open said
+  Claude           1415        222   221          4     491       594          7
+  Antigravity       161         27    27          0       1        14          0
+  Codex             638          5     5          0       5       128          0
+  Muse                3          0     0          0       0         2          0
+  Where each has held the most: warp2/work Claude 83/358, Antigravity 14/54; projects/behemoth_eye Claude 57/336, Antigravity 12/50; warp2/tests Antigravity 7/23 and Claude 0/70; docs Antigravity 1/50; state/control Claude 23/121, Antigravity 9/36.
+
+PLAINLY, THE BIAS IN THESE NUMBERS: "installed", "tested" and "open said" are read from the WORDS of an entry (an "Archive:" line, a "Tests:" line, "fails on the old code"). Those are rule 7's own words and only one worker writes them. Codex shows 5 installed of 638 entries not because it built five things but because its entries are prose and name neither an archive nor its tests in a form anything can read. So these counts measure "recorded the way the rules ask" at least as much as "built something that held" - and THAT is itself the finding: the rules exist, and the recording half of them is followed by one worker. Nobody can tell who is good at what until every worker's entry carries the same four lines.
+
+A defect in my own code, found by its own test: an entry number was read as `^#{2,3} (\d+)`, which matched the YEAR of the oldest headings (### 2026-08-27), so entry "2026" existed. Fixed at the cause - a number is digits not followed by a dash or more digits.
+
+Archive: nothing (a new package).
+Tests: NEW warp2/workers/tests/test_the_record_says_where_each_worker_has_held.py (8). Added to CHECK_FIXES.bat.
+Loads: a new package, read by nothing in the live loop yet - no reload needed.
+
+Open, plainly:
+  - Nothing reads this yet. There is no turn step keeping it current, no owners file, and no area given to anyone.
+  - The counts are style-biased as described. The fix is one entry format for every worker, which is rule 7 already.
+  - "work on everything, then segregate" has not started: this only reads what has already happened.
+  - Nothing of this is in the Eye yet, and nothing judges whether a part is "the best that can be there" or still matches the intention its notes give. Those are the next two pieces.
+  - Which chat is which name in the record is still unanswered (Codex = ChatGPT? Muse = Grok's chat?), so two of them may be the same worker counted apart.

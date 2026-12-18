@@ -45,6 +45,11 @@ TREES = {
 }
 
 
+# Intention: the model type each repository's own config.json names.
+KINDS = {"good/Open-8B": "a_kind_this_tree_knows", "shut/Closed-8B": "a_kind_this_tree_knows",
+         "huge/Giant-70B": "a_kind_this_tree_knows", "wide/Spread-9B": "a_kind_this_tree_knows"}
+
+
 def _hub(asked=None):
     """Intention: a Hub that answers the search with PAGE and each tree from TREES, remembering what was asked."""
     def get(url):
@@ -56,13 +61,33 @@ def _hub(asked=None):
             return TREES.get(repo, [])
         if "/api/models?" in url:
             return PAGE
+        if url.endswith("/resolve/main/config.json"):
+            repo = url.split("huggingface.co/", 1)[1].split("/resolve/", 1)[0]
+            return {"model_type": KINDS.get(repo, "a_kind_this_tree_knows")}
         return {}
     return get
 
 
+def _scout(asked=None):
+    """Intention: a scout on the stand-in Hub that knows the stand-in architecture (the real one asks the
+    installed transformers, which knows nothing of these made-up names)."""
+    scout = HouseScout(get=_hub(asked))
+    scout.known_here = staticmethod(lambda kind: kind == "a_kind_this_tree_knows")
+    return scout
+
+
+def test_a_repository_whose_architecture_this_tree_cannot_load_is_never_found():
+    """Intention: found the hard way - Qwen3.5-9B was downloaded whole, 18 GB, then refused with "Transformers
+    does not recognize this architecture". One read of config.json before the download answers that."""
+    scout = HouseScout(get=_hub())
+    scout.known_here = staticmethod(lambda kind: False)
+    assert scout.find("instruct", layer_room=40 * GB, disk_free=500 * GB, known=set(), most=4) == []
+    assert HouseScout(get=_hub()).kind_of("good/Open-8B") == "a_kind_this_tree_knows"
+
+
 def test_a_repository_is_taken_only_when_every_layer_fits_the_room():
     """Intention: judged by the biggest shard - no layer can be bigger than the shard that holds it."""
-    found = HouseScout(get=_hub()).find("instruct", layer_room=4 * GB, disk_free=50 * GB, known=set(), most=4)
+    found = _scout().find("instruct", layer_room=4 * GB, disk_free=50 * GB, known=set(), most=4)
     assert [row["name"] for row in found] == ["open-8b"]
     # the weights alone are sized: a config of 900 bytes is not part of what has to fit anywhere
     assert found[0]["biggest"] == 3 * GB and found[0]["bytes"] == 5 * GB
@@ -71,20 +96,20 @@ def test_a_repository_is_taken_only_when_every_layer_fits_the_room():
 
 def test_a_licence_the_fetcher_would_refuse_is_never_found():
     """Intention: nothing is found that the door would turn away - the same frozen set decides both."""
-    found = HouseScout(get=_hub()).find("instruct", layer_room=40 * GB, disk_free=500 * GB, known=set(), most=4)
+    found = _scout().find("instruct", layer_room=40 * GB, disk_free=500 * GB, known=set(), most=4)
     assert "closed-8b" not in [row["name"] for row in found]
     assert "giant-70b" in [row["name"] for row in found]
 
 
 def test_a_whole_download_bigger_than_the_disk_is_passed_over():
     """Intention: the one place a whole model does have to fit is the disk."""
-    found = HouseScout(get=_hub()).find("instruct", layer_room=4 * GB, disk_free=10 * GB, known=set(), most=4)
+    found = _scout().find("instruct", layer_room=4 * GB, disk_free=10 * GB, known=set(), most=4)
     assert [row["name"] for row in found] == ["open-8b"]
 
 
 def test_a_model_already_known_is_not_found_again():
     """Intention: the ledger, the roster and the cold store are all "already tried"."""
-    found = HouseScout(get=_hub()).find("instruct", layer_room=4 * GB, disk_free=50 * GB, known={"open-8b"}, most=4)
+    found = _scout().find("instruct", layer_room=4 * GB, disk_free=50 * GB, known={"open-8b"}, most=4)
     assert found == []
 
 
@@ -117,7 +142,7 @@ def test_the_turn_fetches_one_model_into_the_house(tmp_path, monkeypatch):
     repository, the folder it goes in, and the weight patterns the fetcher is to ask for."""
     from warp2.models.lifecycle import cold
     monkeypatch.setattr(cold, "ColdStore", lambda *a, **k: types.SimpleNamespace(names=lambda: set()))
-    tend, started = _tending(tmp_path, HouseScout(get=_hub()))
+    tend, started = _tending(tmp_path, _scout())
     said = tend.turn()
     assert said["did"] == "fetching" and said["model"] == "open-8b" and said["repo"] == "good/Open-8B"
     assert started["do"] == "fetch_house" and started["taken"] == ["*.safetensors"]
@@ -127,7 +152,7 @@ def test_the_turn_fetches_one_model_into_the_house(tmp_path, monkeypatch):
 def test_a_fetched_model_joins_the_roster_as_a_house_candidate(tmp_path):
     """Intention: the roster is written by the parent when the fetch ENDED fetched - never by the child, so a
     half download is never a model the fleet tries."""
-    tend, _ = _tending(tmp_path, HouseScout(get=_hub()))
+    tend, _ = _tending(tmp_path, _scout())
     job = {"do": "fetch_house", "name": "open-8b", "folder": str(tmp_path / "held" / "open-8b"),
            "found": {"repo": "good/Open-8B", "licence": "apache-2.0", "downloads": 900,
                      "bytes": 5 * GB, "biggest": 3 * GB}, "status": str(tmp_path / "nothing.jsonl")}
@@ -142,7 +167,7 @@ def test_a_fetched_model_joins_the_roster_as_a_house_candidate(tmp_path):
 
 def test_a_fetch_that_did_not_end_fetched_adds_nothing(tmp_path):
     """Intention: a refused or failed fetch leaves the roster alone."""
-    tend, _ = _tending(tmp_path, HouseScout(get=_hub()))
+    tend, _ = _tending(tmp_path, _scout())
     job = {"do": "fetch_house", "name": "open-8b", "folder": str(tmp_path / "held" / "open-8b"),
            "found": {}, "status": str(tmp_path / "nothing.jsonl")}
     tend._finish(job, {"ended": "refused", "said": "licence 'other' is not one that lets it be used here"})

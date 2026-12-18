@@ -995,6 +995,11 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   projects/behemoth_eye/eye/tests/test_the_warps_door_to_the_eye_takes_dehydrated_tags_only.py ^
   warp2/store/tests/test_the_judges_verdict_reaches_the_grade.py ^
   warp2/sweep/tests/test_the_judging_keeps_up.py ^
+  warp2/sweep/tests/test_the_judging_turn_names_where_its_time_went.py ^
+  warp2/sweep/tests/test_the_code_check_names_where_its_time_went.py ^
+  warp2/store/tests/test_a_fixed_cost_never_becomes_a_cost_per_byte.py ^
+  warp2/store/tests/test_the_backlog_receipt_names_its_sources.py ^
+  warp2/webs/tests/test_meaning_strengths_are_shared.py ^
   warp2/store/tests/test_the_warp_builds_its_own_layers.py ^
   warp2/store/tests/test_a_turn_writes_notes_and_then_insight.py ^
   warp2/work/side/tests/test_a_reload_does_not_wait_out_a_round.py ^
@@ -1194,8 +1199,11 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/work/side/tests/test_fresh_pile_splits_deep_and_shallow.py ^
   warp2/work/side/tests/test_depth_split_recounts_from_the_file_alone.py ^
   warp2/pieces_book/tests/test_a_growing_vault_is_swept_once_per_file.py ^
+  warp2/pieces_book/tests/test_a_file_shows_the_vault_at_ask_and_at_end.py ^
   warp2/work/side/tests/test_fresh_pile_counts_the_turns_not_read.py ^
+  warp2/work/side/tests/test_fresh_pile_shows_every_kind_of_why.py ^
   warp2/work/side/tests/test_depth_parts_carry_intention_notes.py ^
+  warp2/workers/tests/test_the_record_says_where_each_worker_has_held.py ^
   design/tests/test_no_new_faults.py
 
 
