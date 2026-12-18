@@ -12,6 +12,20 @@
 #    Claude's), its date, the files it names, and the time its body says it
 #    was written. The record of who changed what, as the builders themselves
 #    wrote it.
+#    THE HEADING IS READ IN EVERY SHAPE THE BUILDERS ACTUALLY WRITE IT
+#    (2026-12-18). Measured: of 2,763 numbered headings the reader saw 2,705
+#    and missed 49 - among them EVERY entry from 3017 to 3064, because those
+#    are written "## 3044 - a title (2026-12-18, Claude session)": a number
+#    with no dot after it, a dash instead, and the author inside the brackets
+#    beside the date. A heading it cannot read is a build nobody is scored
+#    for, so the number and the dot are now both optional and the author is
+#    taken from the brackets however they are filled.
+#    AND THE AUTHOR IS READ AS A WORKER. The same worker signs itself five
+#    ways - "Claude", "Claude, hourly run", "Claude, chat session",
+#    "Claude, 2026-12-08", "Claude, asked by Andrew" - and each was scored as
+#    a different builder. `worker_of` gives the worker those all belong to and
+#    `how_of` keeps the rest of what the author said, so one worker has one
+#    score and how it was working is not lost.
 #  User intention (Andrew, 2026-10-31): "giving scores for the hourly models
 #    that make changes". BUILD_LOG 1005.
 # ============================================================================
@@ -27,7 +41,31 @@ LOG = "docs/BUILD_LOG.md"
 # Intention: "## 997. Title - 2026-10-30 (Antigravity)" — the number, the title, the date, the author.
 # Intention (BUILD_LOG 1641c): a builder's own series is written with a letter after the number ("## 1638c."); the
 # number is read without it. Unread, every file such an entry named was "unknown" to the gate (2026-11-14 12:05).
-HEADING = re.compile(r"^## (\d+)[a-z]?\.\s+(.*?)\s*(?:[-–—]\s*)?(\d{4}-\d{2}-\d{2})?\s*(?:\(([^()]+)\))?\s*$")
+HEADING = re.compile(r"^## (\d+)[a-z]?\.?\s+(.*?)\s*(?:[-–—]\s*)?(\d{4}-\d{2}-\d{2})?\s*(?:\(([^()]+)\))?\s*$")
+
+# Intention: the workers this tree has had (design/RULES_FOR_EVERY_WORKER.md), and the warp's own repair.
+WORKERS = ("Claude", "Codex", "Antigravity", "Grok", "Muse", "Remy", "Gemini", "Copilot", "the gate", "unknown")
+
+
+def worker_of(author: str) -> str:
+    """Intention: the worker an author line belongs to. "Claude, hourly run", "Claude, chat session" and
+    "Claude, 2026-12-08" are one worker with one score, not three builders. An author naming no known worker is
+    given back as it was written, never guessed at."""
+    said = str(author or "").strip()
+    for who in WORKERS:
+        if re.search(rf"(^|[^A-Za-z]){re.escape(who)}([^A-Za-z]|$)", said, re.I):
+            return who
+    return said
+
+
+def how_of(author: str) -> str:
+    """Intention: what the author line said BESIDES the worker - "hourly run", "chat session", "asked by Andrew".
+    "" when it said only the worker, so nothing of how it was working is lost by naming the worker."""
+    said = str(author or "").strip()
+    who = worker_of(said)
+    rest = re.sub(rf"(^|[^A-Za-z]){re.escape(who)}([^A-Za-z]|$)", r"\1\2", said, count=1, flags=re.I)
+    # Intention: taking a word out of the middle leaves two spaces where there was one; one space is meant.
+    return re.sub(r"\s{2,}", " ", rest).strip(" ,;-").strip()
 # Intention: a path the entry names — a file of the tree, in backticks or bare.
 PATH = re.compile(r"`?((?:warp2|projects|design|docs|eye)/[A-Za-z0-9_./-]+\.(?:py|md|bat|json))`?")
 # Intention: the Eye's files are often named from their own package ("eye/errors/makers.py").
@@ -48,6 +86,16 @@ class Entry:
     date: str
     body: str = ""
     line: int = 0
+
+    @property
+    def worker(self) -> str:
+        """Intention: the one worker this entry's author line belongs to - what a score is kept against."""
+        return worker_of(self.author)
+
+    @property
+    def how(self) -> str:
+        """Intention: how that worker was working when it wrote this, when the author line says."""
+        return how_of(self.author)
 
     def files(self, root: Path | None = None) -> list:
         """Intention: the tree files this entry names (only those that exist, when a root is given)."""

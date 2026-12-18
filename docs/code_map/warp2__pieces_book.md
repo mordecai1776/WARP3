@@ -1,6 +1,6 @@
 # `warp2/pieces_book`
 
-41 files of code (4,564 lines), 9 test files (805 lines). Made by `bench/code_map.py` from each file's own header.
+43 files of code (5,050 lines), 17 test files (1,438 lines). Made by `bench/code_map.py` from each file's own header.
 
 > The pieces book: files kept as walks over mined ways, read back exactly.
 
@@ -205,7 +205,7 @@ THE NUMBER MINE'S BOX SAVES. A number the mine makes is kept as where the mine m
 - **Uses:** warp2/number_mine/settings.py (COUNT, named); warp2/pieces_book/cut.py (TOP).
 - **User intention:** the mine keeps every point it finds; when a needed piece meets a mined point it becomes a special case in the book. (16:03): "we are mapping out the space to the vault and probably gaining very little." BUILD_LOG 1420b.
 
-### `warp2/pieces_book/miner.py` (218 lines)
+### `warp2/pieces_book/miner.py` (263 lines)
 
 THE MINER: THE WAYS WORTH OFFERING FOR A FILE, FOUND IN THE FILE ITSELF. The book's ways are tried first, one try each, no search. Then new ones on a stretch of the file: settings (which places back to look at), each kept when it gets more fields right than chance would - at least the square root of the stretch, the same line that says a distance is the file's shape; then 'same as' and 'same step again' for the commonest distances; then box rules (a field back, plus or minus another, moved as last time) under the settings that hold the most. Everything is counting: no model. It maps the space a little at a time and is not judged by what it gains today (Andrew 16:03). How many candidates it tried is given back for the ledger. BUILD_LOG 2566: the caller's mining time is checked before each candidate, not only after a complete stretch; an ended turn returns the ways already known or found.
 
@@ -245,12 +245,12 @@ ONE FILE HELD IN THE PIECES BOOK'S FORM, UNDER ITS OWN NAME. `keep_one` proves t
 - **Uses:** warp2/pieces_book/{choose,cuts,miner,named,parts}.py; warp2/equation_book/kept_files.py (PIECES, read); warp2/corpus/kinds/framing.py (joined, apart); warp2/util.py (atomic_write_bytes, sha256_hex); (stdlib) json, pathlib.
 - **User intention:** "When it gets fast enough on said parts it needs to have the warp hold them in that form." (2026-11-19 15:11): "ok sounds good do it". BUILD_LOG 1520d.
 
-### `warp2/pieces_book/parts.py` (180 lines)
+### `warp2/pieces_book/parts.py` (218 lines)
 
 A FILE KEPT IN PARTS THAT ARE READ SIDE BY SIDE. The file's ways are mined once over the whole file; then the file is walked in parts, each with a guesser of its own, so no part waits on another and the parts are read back in processes of their own. How many parts follows from the file's size the way the miner's stretch does (the fourth root of its fields), so there is no set count; the count kept with a file is read from its kept form. BUILD_LOG 1510q: that count is only where the trying starts - the file is also walked in half as many parts, and half again, down to one, and the form that takes the least room is the one kept (as many parts as can be when two take the same). Measured 2026-11-19: big number files take no more room in parts; small text files take far more, and are kept whole.
 
 - **Used by:** warp2/pieces_book/run.py; tests/.
-- **Uses:** warp2/pieces_book/{kept,state,timing}.py, pieces_book/compiled/door.py (the compiled walk); numpy; (stdlib) concurrent.futures, math, multiprocessing, os, time.
+- **Uses:** warp2/pieces_book/{kept,named,state,timing,vault_way}.py, pieces_book/compiled/door.py (the compiled walk); numpy; (stdlib) concurrent.futures, math, multiprocessing, os, time.
 - **User intention:** "When it gets fast enough on said parts it needs to have the warp hold them in that form." (2026-11-19 14:23): "then get to it". BUILD_LOG 1440p.
 
 ### `warp2/pieces_book/reader.py` (100 lines)
@@ -260,6 +260,20 @@ THE SAME OFFERS, ONE FIELD AT A TIME (a reader). `Setting` keeps one mask up as 
 - **Used by:** warp2/pieces_book/kept.py; tests/.
 - **Uses:** warp2/pieces_book/{hashing,offers}.py.
 - **User intention:** the tag system and compression by function "are both easy forms for the eye to learn on and it learns higher and higher forms each time". (03:21): "all we need is one among thousands to be right". BUILD_LOG 1640p.
+
+### `warp2/pieces_book/reread.py` (243 lines)
+
+THE SHELF RE-READ: every file on the shelf in use of each cut is read back again, now, and checked against the sha256 it was kept with. Keep time proved each file came back the same on the day it was shelved; this proves the shelf still comes back the same today (a vault part went to zeros on 2026-12-14). One file can take over a minute to read back, so a re-read goes on across calls: each file's answer is added to reread.going.jsonl as it is had, a call stops when its seconds are spent, and the next call carries on where it stopped. When every file is done the record reread.json is written (the count checked, the count not the same, EACH one not the same named with why) and the going file is kept under its finish time (reread-<when>.jsonl), never deleted. The record carries its wall time and its summed reading time apart (BUILD_LOG 3007; reread_length.py).
+
+- **Used by:** warp2/progress/shelf_reread.py (the health card reads its record); warp2/work/side/shelf_reread.py (the warp's own side step: reread_all, due, longest_file); run by hand: python -m warp2.pieces_book.reread <state> [<seconds> [<pieces_book root>]].
+- **Uses:** warp2/pieces_book/{reread_length (base_of, read_seconds_of), run (give_back), shelf (Shelf, lines_of), turn (current, edition), cuts (CUTS)}.py; warp2/record/kept_file.py (read_kept, write_kept); warp2/work/side/failures.py (lines_backwards, _seconds: state/journals/continuous.jsonl read from its end, never written); (stdlib) json, os, sys, time, pathlib.
+
+### `warp2/pieces_book/reread_length.py` (55 lines)
+
+THE LENGTH OF A FINISHED SHELF RE-READ, two numbers never mixed into one: its wall time (first answer to its end, waits for other work included) and its reading time (the summed seconds each file took to read back - the work's own cost). The rest before the next re-read and the "stale" line are set from the reading time. When the reading time was not measured for every answer, the wall time is used and the basis SAYS so; it is never swapped in silently. Read only: numbers from a record. User intention (Andrew's protocol: measure it, show it; temperatures, not bars; Muse 3859 on BUILD_LOG 3006, her own view): "Rest between re-reads: set from summed read seconds ... Wall time still goes on the face, apart ... If summed read seconds are missing, say 'not measured'."
+
+- **Used by:** warp2/pieces_book/reread.py (_finish writes read_seconds; due() rests by it); warp2/progress/shelf_reread.py (the card's "took" and "stale" words).
+- **Uses:** (nothing outside the standard library).
 
 ### `warp2/pieces_book/run.py` (255 lines)
 
@@ -301,11 +315,11 @@ ONE TURN OF THE PIECES BOOK: A LITTLE EACH RUN. In the time it is given: (1) fil
 - **Uses:** warp2/pieces_book/{run,shelf,holds,book,miner,cuts}.py; warp2/equation_book/kept_files.py (read); warp2/record/kept_file.py (read_kept, write_kept); (stdlib) math, time, pathlib.
 - **User intention:** "have it mine a little each run and a little each time it saves something ... keep track of what holds what fields or parts of combinations of fields". (02:41): "cover as much of the permutation space that we can at the start because we don't know what will pay off." BUILD_LOG 1710p.
 
-### `warp2/pieces_book/vault_way.py` (457 lines)
+### `warp2/pieces_book/vault_way.py` (555 lines)
 
 A FIELD KEPT AS A PLACE IN THE VAULT'S MINE. The writer's side: `use` says which vault this process keeps files against; `look` takes a file's fields before it is walked and asks the vault for all of them at once (each number is asked once - again only after the vault has grown); `where`, `near`, `part`, `shift_part` and `join` say the cheapest way found, or None. Only the writer reads the vault; the reader regenerates every number by formula with no vault at hand. OUT-OF-CORE / ON-DEMAND: `near`, `part`, `shift_part` and `join` never require the whole vault or a giant substring table to fit in memory. When the vault does not fit free RAM, `_nearest` queries only the compressed blocks touched on disk (`points.nearest`), and `_pieces` streams one compressed block at a time (`points.iter_blocks`), checking only the digit lengths actually needed by the queried fields.
 
-- **Used by:** warp2/pieces_book/{named,kept,warp_turn}.py; tests/.
+- **Used by:** warp2/pieces_book/{named,kept,parts,warp_turn}.py; tests/.
 - **Uses:** warp2/vault/mined/{points,rule,shifts,yields}.py; numpy; (stdlib) math.
 - **User intention:** when a needed piece meets a mined point it becomes a special case in the book. (2026-11-20 03:35): "It should be using the vault as storage for the mine". (05:45): "all ways a number can be created to include the adjustments and shifts that can be done". (14:25): "It should be able to use any smaller part of any number created to build parts of the data and that is after alterations and shifts as well".
 
@@ -317,7 +331,7 @@ ONE FIELD THROUGH THE WALK. The ways are taken in the order the book trusts them
 - **Uses:** warp2/pieces_book/{named,offers}.py; the State and Out it is handed.
 - **User intention:** the tag system and compression by function "are both easy forms for the eye to learn on and it learns higher and higher forms each time". (03:21): "all we need is one among thousands to be right". BUILD_LOG 1640p.
 
-### `warp2/pieces_book/warp_turn.py` (127 lines)
+### `warp2/pieces_book/warp_turn.py` (134 lines)
 
 THE PIECES BOOK'S TURN INSIDE THE WARP. Each turn, in the turn's time: the next file of the KG's dehydrated folder that is on no shelf yet is kept on the shelf of its proven cut (its ways mined, a little digging after the save) and read back; when every file is on a shelf, one shelf has its own turn - kept again when its book has grown, else dug into - the shelves taking it in turn. The shelves are under the store (pieces_book/). THE WARP'S OWN FILES ARE ONLY READ: nothing is held in place of a file here (some readers of the KG's segments open them without the door, so that waits). What was done is handed back for the journal. The mining keeps to the turn's time; walking a big file does not stop half way, so a turn can run past its time by that walk.
 
@@ -327,12 +341,20 @@ THE PIECES BOOK'S TURN INSIDE THE WARP. Each turn, in the turn's time: the next 
 
 ## Tests
 
+- `warp2/pieces_book/tests/test_a_file_shows_the_vault_at_ask_and_at_end.py` - Each file's receipt shows the ways found when it was asked, beside the vault's points then and after its walk (BUILD_LOG 3055, Muse 3963), so "moved to the next file, not lost" can be checked.
+- `warp2/pieces_book/tests/test_a_growing_vault_is_swept_once_per_file.py` - A vault that grows while a file's parts are walked is still swept once for the file (BUILD_LOG 3052).
 - `warp2/pieces_book/tests/test_a_source_kept_before_the_move_is_read_here.py` - A shelf entry kept before the move names its source under WARP2's state folder; the pieces book reads it from the same place in this warp's state folder.
+- `warp2/pieces_book/tests/test_a_subpart_sweep_weighs_its_hits_whole.py` - The vault's sub-part sweep picks the cheapest hit for each sought value in whole batches, with the same answer (ties too) as the old one-hit-at-a-time loop, and much faster.
 - `warp2/pieces_book/tests/test_a_turn_keeps_its_stage_times.py` - The real keeper returns exact bytes while separately retaining the stages it reached.
+- `warp2/pieces_book/tests/test_an_exact_vault_hit_is_made_again_before_it_is_kept.py` - An exact vault hit (points.find) is kept only when the rule makes its number again at the place it names; a broken look-up that hands back a wrong place is dropped and counted, never kept as a file's form.
+- `warp2/pieces_book/tests/test_box_rules_hold_only_rules_that_pay.py` - The add-and-subtract rules a stretch keeps are the same, in the same order, as when every rule tried was held at once and the distances were asked 1, 2, 3 ...; but a rule that does not pay the first time is let go (its gain can only fall), and the distances are asked strongest repeat first.
 - `warp2/pieces_book/tests/test_each_vault_sweep_leaves_its_size_and_time.py` - A vault sub-part sweep and a nearest-number search each leave a timed stage in the turn's receipt.
 - `warp2/pieces_book/tests/test_first_walk_keeps_backend_evidence.py` - Observe the actual first backend decision and call without warming or rerunning it.
 - `warp2/pieces_book/tests/test_mining_observes_its_turn_inside_a_stretch.py` - BUILD_LOG 2566. A mining stretch checks its caller's time before each candidate, rather than only after a whole stretch.
 - `warp2/pieces_book/tests/test_part_counts_keep_their_costs.py` - Each completed candidate keeps its measured byte cost without changing the smallest-form choice.
 - `warp2/pieces_book/tests/test_the_compiled_walk_keeps_the_same_bytes.py` - Proves the compiled walk is the Python walk, bit for bit: - for files of numbers, of words and of the warp's own code, the two kept streams it writes are the very bytes the Python walk writes, with the same counts (which way kept how many fields, ways tried, each way's right and tried); - reading them back gives every field, and the Python walk reads the compiled walk's streams the same (the forms are one form); - a file held through one_file.keep_one comes back the same.
 - `warp2/pieces_book/tests/test_the_pieces_book_gives_files_back.py` - Records with noise between their steady fields, made here: the cut gives the bytes back; a reader's offers are the writer's offers; the miner finds a setting that looks past the noise and a box rule between fields; two files kept over one book read back the same and take less than they are.
+- `warp2/pieces_book/tests/test_the_reread_names_why_and_a_book_error_pulls_it_forward.py` - BUILD_LOG 3006 (Muse 3857, by Andrew's protocol): a pieces-book turn that ended in error after the last clean re-read pulls the next one forward, once; the record names why each re-read was begun; the card says "stale" when the time since the last re-read is more than twice its own length, with the numbers beside the word.
+- `warp2/pieces_book/tests/test_the_reread_rests_by_its_reading_time.py` - BUILD_LOG 3007 (Muse 3859, her own view, taken by Andrew's protocol): a finished re-read's record carries its summed reading seconds apart from its wall time; the rest before the next one and the card's "stale" line are set from the reading time; the card shows both lengths side by side; when reading was not timed for every answer the sum is not made up and the wall basis is named.
+- `warp2/pieces_book/tests/test_the_vault_is_asked_once_per_file.py` - A file walked in parts sweeps the vault once for the whole file, not once per part (BUILD_LOG 3030).
 - `warp2/pieces_book/tests/test_the_warp_s_turn_of_the_pieces_book.py` - A made state folder with two dehydrated files: each turn keeps the next one on a shelf and leaves the file itself as it was; with none waiting a shelf has its own turn; the step says what was kept and is in the warp's order of turns.

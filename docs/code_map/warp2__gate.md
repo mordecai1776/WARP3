@@ -1,6 +1,6 @@
 # `warp2/gate`
 
-19 files of code (4,574 lines), 9 test files (1,663 lines). Made by `bench/code_map.py` from each file's own header.
+19 files of code (4,781 lines), 12 test files (1,961 lines). Made by `bench/code_map.py` from each file's own header.
 
 ## Code
 
@@ -12,20 +12,20 @@ The gate. What a kind of work is allowed to be, stated in the same object that d
 - **Uses:** nothing at import time, by design.
 - **User intention:** "every action type needs its own safegaurds and have its avaialble actions restricted to a smaller set... what the model sees is a lign of pure intention without the gruff of lauange. The pure intention can be tested."
 
-### `warp2/gate/calls_exist.py` (249 lines)
+### `warp2/gate/calls_exist.py` (401 lines)
 
 Every `module.a.b` the code reaches for is looked up for real: the module is imported in a child process and each name is asked for in turn. A name that is not there is a call that will crash the first time it runs — `bpy.data.asset_levels` on 2026-09-24 passed every check the gate had, and does not exist. Blender's modules (bpy, bmesh, mathutils, ...) only exist inside Blender, so they are looked up there. A module that cannot be imported at all is "could not tell", not a refusal: the names clause already catches names that come from nowhere.
 
-- **Used by:** warp2/gate/checks.py (the clause ITS_CALLS_EXIST).
+- **Used by:** warp2/gate/checks.py (the clause ITS_CALLS_EXIST), warp2/gate/owed.py and warp2/gate/candles.py (BOOK - many files' looks answered a hundred at a time, BUILD_LOG 2998), warp2/sweep/work_sweep.py (missing_many).
 - **Uses:** stdlib ast, json, sys, tempfile, pathlib; warp2/record/children.py (run_watched — the look happens in its own process, so nothing the code imports runs in the loop), warp2/models/patience.py (how long the look may be silent, learned; a look cut off is "could not tell", never a refusal), projects/image_video_to_blender/environment_and_compute_probe.py (detect_blender — Blender's own modules are looked up inside Blender).
 - **User intention:** "is their output not slop?" — the gate must know whether the code works, not only how it looks.
 
-### `warp2/gate/candles.py` (293 lines)
+### `warp2/gate/candles.py` (330 lines)
 
 Standard candles for the gate. Two fixed yardsticks the gate is measured against every time its code changes: * PROVEN GOOD — code a test run proved (the verified training examples). A clause that refuses one of these is refusing work that is known to work: the gate is too tight there. * THE CROWD — every answer the record kept from the models whose weights never change, each with what the gate said then. The answers cannot move, so if the verdicts move the gate moved. Many flips one way is the gate swinging to an extreme.
 
 - **Used by:** warp2/work/side/gate_candles.py (GateCandlesStep — weighs the gate once each time its code changes), warp2/gate/tests/ test_candles.py.
-- **Uses:** warp2/gate/contracts.py (contract_for — the same clauses the gate judges with, called WITHOUT the gate's scoreboard, so weighing the gate never counts as the gate judging), warp2/record/ evidence.py (Evidence — the answers the record kept), warp2/gate/ mend.py (Mend — the door's own mechanical fixes), the training datasets (state/datasets/<skill>/{train,test}.jsonl); stdlib hashlib, json, pathlib.
+- **Uses:** warp2/gate/contracts.py (contract_for — the same clauses the gate judges with, called WITHOUT the gate's scoreboard, so weighing the gate never counts as the gate judging), warp2/record/ evidence.py (Evidence — the answers the record kept), warp2/gate/ mend.py (Mend — the door's own mechanical fixes), warp2/gate/ calls_exist.py (BOOK — the rows' calls looked up a hundred at a look, BUILD_LOG 2998), warp2/record/kept_file.py (read_kept, write_kept — the count of starts, BUILD_LOG 3000), the training datasets (state/datasets/<skill>/{train,test}.jsonl); stdlib hashlib, json, pathlib, time.
 - **User intention:** "we have to find the sweet spot where it kicks out the bad and lets in the good and forms a knowledge of the different through the crowd that should be given by the models that do not change and all that act like a standard candle ... without that the entire system would just train to one extreme or another. Just make sure that is not the case."
 
 ### `warp2/gate/checks.py` (1,062 lines)
@@ -92,12 +92,12 @@ Mechanical fixes for refusals that have exactly one right answer: a name used wi
 - **Uses:** stdlib ast, io, sys, tokenize, typing (to know which names they hold); warp2/gate/import_table.py (what accepted files imported), warp2/gate/header_mend.py (the required header, from facts), warp2/gate/self_import.py (a file's imports of itself taken out).
 - **User intention:** "build things into the right system to keep those from happening again." "it should warn me the warp should fix it itself." On 09-17 `projects/game_builder/rules.py` was refused three times for the same missing `Grid`, and `warp_internal_model_bridge.py` twice for `Any`, after the model had been told the reason. A small model does not always learn from being told.
 
-### `warp2/gate/owed.py` (134 lines)
+### `warp2/gate/owed.py` (152 lines)
 
 What each file OWES: the rules it was made before and does not meet yet. A file that owes a rule is let through for it when changed (warp2/gate/grandfather.py) and is brought up to it as work of its own.
 
 - **Used by:** warp2/work/side/gate_candles.py (after each new version of the gate, every project file is swept for the rules it does not meet yet), warp2/work/truth.py (`_update_done` — does the file meet the rule now), warp2/work/sources.py (`owed_updates`).
-- **Uses:** warp2/gate/contracts.py (contract_for), warp2/store/store.py (an owed rule is an attribute fact on the file: `owes:<clause>` = the complaint); stdlib pathlib.
+- **Uses:** warp2/gate/contracts.py (contract_for), warp2/gate/calls_exist.py (BOOK - the sweep's calls looked up a hundred files a look), warp2/store/store.py (an owed rule is an attribute fact on the file: `owes:<clause>` = the complaint); stdlib pathlib.
 - **User intention:** "things should be grandfathered in but there should be a system to update things like that."
 
 ### `warp2/gate/placeholder_notes.py` (75 lines)
@@ -158,12 +158,15 @@ Checks that may never refuse. They exist to catch the shapes that satisfy every 
 
 ## Tests
 
+- `warp2/gate/tests/test_a_gate_look_is_bounded_by_what_it_measures.py` - The gate's look at whether a call exists waits the REACH the patience book works out from the looks that answered - not `whole`, which only doubles on a miss and which nothing else waits on (it stood at 21,600 s for "gate look" and 6.1e18 s for a model on 2026-12-15).
 - `warp2/gate/tests/test_candles.py` - The gate held to its standard candles: proven-good code must get through, a fixed crowd's verdicts moving says the gate moved, and the narrowed hand-back check lets a validator in while still refusing a hand-back.
+- `warp2/gate/tests/test_gate_looks_are_shared_a_hundred_at_a_time.py` - BUILD_LOG 2998.
 - `warp2/gate/tests/test_grandfather.py` - Grandfathering held to its rule — a change is judged on what it changes — and the debt it leaves held to being paid: stated once, made into work, and ended only when the file on disk meets the rule.
 - `warp2/gate/tests/test_mend.py` - A refusal with exactly one right answer is mended; anything with two answers, or none, is left alone. The mended file passes the same check that refused it.
 - `warp2/gate/tests/test_proof.py` - Proof held to one rule: a pass is a statement about two specific files, and nothing becomes proof by asserting that it is.
 - `warp2/gate/tests/test_runs_checks.py` - The gate knows whether code works, not only how it looks: the three kinds of slop the gate accepted on 2026-09-24 are refused, and the honest shapes next to them are not.
 - `warp2/gate/tests/test_self_import.py` - A file that imports itself is refused on every code spine and mended by taking the import out; a package's __init__ is left alone; practice is told what its skill is.
 - `warp2/gate/tests/test_the_gate.py` - The gate held to its own rules: every clause is tested by its own two examples, nothing is judged by a rule it was not shown, a watch can never refuse, and the gate keeps a scoreboard about itself.
+- `warp2/gate/tests/test_the_gate_counts_as_weighed_only_once_swept.py` - BUILD_LOG 3000. The candle file used to be written BEFORE the debt sweep, so a sweep cut off by a restart was never run again for that gate: its debts were left unstated and nothing said so.
 - `warp2/gate/tests/test_the_gate_keeps_the_tree_rule.py` - Fix 7.2 (check D12).
 - `warp2/gate/tests/test_the_intention_is_read_in_the_code.py` - Whether a file is about its intention is read in its code — names, calls, values — not in its comments or docstrings, where the header writer copies the intention itself.

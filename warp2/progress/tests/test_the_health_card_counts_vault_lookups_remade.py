@@ -8,6 +8,7 @@
 import os
 
 
+# Intention: the health record as read, with free RAM and commit held steady so only the vault line varies.
 def _health(tmp_path, monkeypatch):
     from warp2.progress.health import Health
     from warp2.work import memory_gate
@@ -16,6 +17,7 @@ def _health(tmp_path, monkeypatch):
     return Health(tmp_path, clock=lambda: 100).read()
 
 
+# Intention: checks that: no vault reads as not measured.
 def test_no_vault_reads_as_not_measured(tmp_path, monkeypatch):
     from warp2.progress.vault_remakes import remakes_words
     health = _health(tmp_path, monkeypatch)
@@ -23,6 +25,7 @@ def test_no_vault_reads_as_not_measured(tmp_path, monkeypatch):
     assert remakes_words(health["vault_remakes"]) == "not measured"
 
 
+# Intention: checks that: a whole vault reads zero not a missing line.
 def test_a_whole_vault_reads_zero_not_a_missing_line(tmp_path, monkeypatch):
     from warp2.progress.vault_remakes import remakes_words
     (tmp_path / "vault" / "mined").mkdir(parents=True)
@@ -31,6 +34,7 @@ def test_a_whole_vault_reads_zero_not_a_missing_line(tmp_path, monkeypatch):
     assert remakes_words(health["vault_remakes"]) == "0"
 
 
+# Intention: checks that: each set aside lookup is counted with the last time.
 def test_each_set_aside_lookup_is_counted_with_the_last_time(tmp_path, monkeypatch):
     from warp2.progress.vault_remakes import remakes_words
     from warp2.vault.mined import small
@@ -47,6 +51,7 @@ def test_each_set_aside_lookup_is_counted_with_the_last_time(tmp_path, monkeypat
     assert line.startswith("2 · last ")
 
 
+# Intention: checks that: the card carries the line.
 def test_the_card_carries_the_line(tmp_path, monkeypatch):
     import pytest
     pytest.importorskip("PySide6")

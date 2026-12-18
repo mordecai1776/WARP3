@@ -1,6 +1,6 @@
 # `warp2/progress`
 
-14 files of code (1,239 lines), 4 test files (480 lines). Made by `bench/code_map.py` from each file's own header.
+16 files of code (1,446 lines), 7 test files (703 lines). Made by `bench/code_map.py` from each file's own header.
 
 ## Code
 
@@ -52,7 +52,7 @@ Every progress and health reading, gathered into one dict. A reading that fails 
 - **Uses:** warp2/progress/{training,graded,steps,decisions,health,session, changes,disagreement,verdict}.py, warp2/record/swallowed.py (noted).
 - **User intention:** "lets do that now so I can give feedback ... put as much care to it as has been put to the rest of the warp."
 
-### `warp2/progress/graded.py` (60 lines)
+### `warp2/progress/graded.py` (106 lines)
 
 Every graded answer, by day: how many, what share passed, the mean score — and which way the daily pass share is going. A day with few answers says less, so the count is shown beside it.
 
@@ -60,13 +60,13 @@ Every graded answer, by day: how many, what share passed, the mean score — and
 - **Uses:** warp2/progress/{files,trend}.py; reads state/training/outputs.jsonl (warp2/train/outputs.py — every answer, graded).
 - **User intention:** "everything every model does must be kept as training"; 2026-10-16: is it improving as a whole.
 
-### `warp2/progress/health.py` (104 lines)
+### `warp2/progress/health.py` (112 lines)
 
 Is the machine well: is the runner beating, is the watcher there, when and why it last restarted, and how much memory is free — the last free figure the runner said (web.log) and the last the watcher measured (status.json), each with how old it is. Read only; it asks nothing.
 
 - **Used by:** warp2/progress/gather.py.
 - **Uses:** warp2/progress/files.py; reads state/control/{watcher.beat, restart.last.json, status.json}, state/lanes/{card.beat, web.beat, web.log}.
-- **User intention:** tonight's 381 MB and the restart that left no window were invisible — "is the gui fit for the program".
+- **User intention:** tonight's 381 MB and the restart that left no window were invisible — "is the gui fit for the program". BUILD_LOG 3002: it also says how many vault look-ups were found broken and made again (warp2/progress/vault_remakes.py). BUILD_LOG 3004: and the last shelf re-read - files checked, how many not the same (warp2/progress/shelf_reread.py).
 
 ### `warp2/progress/per_thing.py` (101 lines)
 
@@ -84,7 +84,14 @@ What this run of the warp has done since it opened: how many steps, how many end
 - **Uses:** warp2/progress/files.py; reads the end of state/journals/continuous.jsonl (warp2/record/journal.py).
 - **User intention:** no silent degradation; 2026-09-24: "tests must show visual cues ... what failed, where it is stuck".
 
-### `warp2/progress/steps.py` (54 lines)
+### `warp2/progress/shelf_reread.py` (106 lines)
+
+The shelf re-read as the card shows it: how many shelf files were read back and checked, how many did not come back the same, and when. A re-read still going shows its count so far. Zero reads as zero; no re-read filed yet reads as "not re-read yet"; a record that cannot be read says so. With the last re-read's measured length (BUILD_LOG 3006, Muse 3857) the card says how long ago it ended and how long it took, and "stale" first when the time since is more than twice its own length (its rest plus one more re-read) - the word never without its numbers. BUILD_LOG 3007 (Muse 3859): that length is the summed reading time, the wall time shown beside it, apart; with no reading time measured the card says "reading not measured" and "stale (by wall time)". Read only.
+
+- **Used by:** warp2/progress/health.py (the health card down the right).
+- **Uses:** warp2/pieces_book/reread_length.py (base_of, wall_seconds_of); reads state/store/pieces_book/{reread.json, reread.going.jsonl} (written by warp2/pieces_book/reread.py); warp2/record/kept_file.py (read_kept); warp2/pieces_book/shelf.py (lines_of).
+
+### `warp2/progress/steps.py` (57 lines)
 
 Each side step's measured progress: how many times it was measured, the running mean and spread (Welford, as turns.py keeps them), the smoothed progress and its rate. Only side_progress.json is read — side_gains.json holds the old rule's made-up gains and is left unread on purpose (turns.py, fix 6.1).
 
@@ -108,6 +115,14 @@ Which way a run of numbers is going: the slope of the straight line through them
 - **Uses:** nothing.
 - **User intention:** "Nothing is a solid bar. Everything is temperatures"; "is there any indication that we're on that route?"
 
+### `warp2/progress/vault_remakes.py` (44 lines)
+
+How many vault look-ups have been found broken, set aside and made again from their record, and when the last one was. Zero reads as zero; only a missing vault reads as not measured. Read only.
+
+- **Used by:** warp2/progress/health.py (the health card down the right).
+- **Uses:** reads state/vault/mined/broken/ (warp2/vault/mined/small.py moves a broken look-up there, BUILD_LOG 3001).
+- **User intention:** a part that can go wrong with no sign gets a count on a face Andrew reads, so a second time cannot be missed.
+
 ### `warp2/progress/verdict.py` (114 lines)
 
 The answer to "is it improving?" in plain words, from four signs read from the record: training rounds (promoted, or getting closer), graded answers (the daily pass share's heat), side steps (how many show measured progress) and decision points (whether an action model is right more often than its rule). Each sign says its own tone; the answer is "Yes", "Starting to", or "Not yet". A sign with nothing behind it says so — it is never counted as good.
@@ -119,6 +134,9 @@ The answer to "is it improving?" in plain words, from four signs read from the r
 ## Tests
 
 - `warp2/progress/tests/__init__.py` - Package marker. Empty on purpose — test modules import what they test directly, so nothing here should ever run at collection time.
+- `warp2/progress/tests/test_graded_answers_are_counted_for_each_model.py` - BUILD_LOG 2977: the graded answers by day are counted for each model apart, so the "Is it improving?" page can draw one graph a model.
 - `warp2/progress/tests/test_live_memory_health.py` - current memory stays distinct from old watcher and image samples.
 - `warp2/progress/tests/test_progress_readings.py` - Each reading is built only from what the files say: a number nobody measured stays None, the old made-up gains are never read, and the verdict never calls a sign good when nothing is behind it.
+- `warp2/progress/tests/test_the_health_card_counts_vault_lookups_remade.py` - the health card counts vault look-ups found broken and made again; zero reads as zero, and only a missing vault reads as not measured (BUILD_LOG 3002).
+- `warp2/progress/tests/test_the_health_card_shows_the_shelf_reread.py` - every shelf file is read back again and checked; each one that does not come back the same is named in the record, and the count checked / not the same is on the health card (BUILD_LOG 3004).
 - `warp2/progress/tests/test_what_a_thing_learned_costs_is_read_from_the_record.py` - THE SECONDS ONE THING LEARNED COSTS, step by step, read from the record the steps already keep - no new measuring. A step that does not say how much it learned is left out rather than guessed at.

@@ -1,6 +1,6 @@
 # `warp2/capability`
 
-15 files of code (1,972 lines), 17 test files (1,713 lines). Made by `bench/code_map.py` from each file's own header.
+15 files of code (2,000 lines), 20 test files (1,999 lines). Made by `bench/code_map.py` from each file's own header.
 
 ## Code
 
@@ -116,7 +116,7 @@ Every task models are trained to do, as the Hugging Face hub lists them (image c
 - **Uses:** warp2/chat_learning/datasets.py (get_json — one web page as JSON); stdlib json, pathlib.
 - **User intention:** 2026-09-24: "it should look for anything a model has been trained to do and try to get the eye to do it and take notes on how it does."
 
-### `warp2/capability/trial.py` (294 lines)
+### `warp2/capability/trial.py` (322 lines)
 
 One try of the Eye at one task on one dataset: the examples are split four to one, the Eye's part for the task learns the four and is asked the one it has not seen, and what it got right is set against what always giving the commonest answer would get. The try is written down whatever happens — a dataset that could not be read, or a shape the Eye cannot take, is a note too. BUILD_LOG (2026-11-04): when the dataset cannot be read or is not shaped for the Eye, and the hub's card names the classes of a picture dataset, the warp makes its own from picture search (SearchedSet) and tries on that; the note says it was made so. A renamed dataset is noted under its new name, with the old one beside it. BUILD_LOG 1477 (2026-11-09): each try's note says where its time went (parts first, the lesson, what grew) and the memory free around it.
 
@@ -128,11 +128,14 @@ One try of the Eye at one task on one dataset: the examples are split four to on
 
 - `warp2/capability/tests/__init__.py` - Makes warp2/capability/tests a package.
 - `warp2/capability/tests/test_a_dataset_it_cannot_read_is_made_from_search.py` - A renamed dataset is read under its new name; a gated one is not read and says it needs a login; the viewer's own reason is said; the classes a hub card names are read; and when a dataset cannot be read but its card names the classes of a picture dataset, the try is made on pictures found by searching each class, labelled with it.
+- `warp2/capability/tests/test_a_filtered_picture_trial_keeps_its_actual_sample.py` - A held picture rejected by the exact-form door is absent from the score digest and standard learners' test inputs alike.
 - `warp2/capability/tests/test_a_grown_concept_gets_its_parts_first.py` - A concept pair bigger than the Eye's average pair (its positive or its negative side) is the sign it lacks its prerequisite parts; the parts are named by the models, a part the Eye already has is linked at once, the rest are found by search and taught as concepts of their own while the whole is held from growing, then linked; a concept flagged again is asked one level deeper; the side step answers a pending flag in a child; and a try teaches the parts already known for its classes before the task itself (bottom up).
 - `warp2/capability/tests/test_a_link_is_on_disk_the_moment_it_is_made.py` - A part link is written to prerequisites.json the moment the search makes it, and the child's Eye save at the end of a search is forced - never held back by the save pace.
 - `warp2/capability/tests/test_a_readable_try_is_measured_again_so_there_is_a_line.py` - THE STANDING MEASURE. A try that gave a readable score becomes a pair - task, dataset, examples - and is measured again at the same size, so the Eye's own curve can be read. The turns alternate, so new things are still tried.
 - `warp2/capability/tests/test_a_standing_row_keeps_its_unseen_sample.py` - BUILD_LOG 2522 (Codex 729): a try's note keeps the digest of the unseen examples it was scored on; the same examples give the same digest, other examples another; and a standing line says whether its first and last measures were on the same unseen sample, with each one's unseen count.
+- `warp2/capability/tests/test_a_trials_pictures_go_to_the_eye_as_changes.py` - A picture task on an Eye that takes only the dehydrated form is taught and scored as picture changes (BUILD_LOG 2842): each picture is one (form bytes, door) input from AsChanges.lessons, to the task's own "as changes" part.
 - `warp2/capability/tests/test_a_trials_pictures_go_to_the_eye_as_web_tags.py` - BUILD_LOG 2640.
+- `warp2/capability/tests/test_a_try_runs_in_a_child_and_ends_in_the_runner.py` - The Eye's try at a model task runs in a child (BUILD_LOG 2882): the step hands back a child body of plain values; the child chooses and tries with no loop, store or thread, saves its Eye before it ends, and hands back plain values; the runner drops its own Eye unsaved and does the ending (KG facts, the thread) itself, with the same answer keys the inline step gives.
 - `warp2/capability/tests/test_a_try_says_how_often_a_guesser_does_as_well.py` - The chance that answering at the guessing rate gets at least a score is worked out exactly: a coin gets 2 or more of 2 a quarter of the time, any score at least none always, all of many almost never; the two scores read on 2026-12-03 (5 of 20 against 40%, 10 of 20 against 50%) come out as luck.
 - `warp2/capability/tests/test_a_try_says_where_its_time_went.py` - A try's note says how long the parts-first teaching, the lesson and the growth notes each took, and the memory free before and after the lesson.
 - `warp2/capability/tests/test_capability.py` - The task list is read and kept; a dataset's rows are read in the shape the Eye takes (a picture or a text in, a named class out) or said to be another shape; a try is noted with what the Eye got right against guessing; and a task the Eye cannot do gets one project, once.

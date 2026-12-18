@@ -36,6 +36,7 @@ def test_sizing_a_pair_does_not_copy_it():
     """Intention: pair_bytes never calls kept() on a pair that can say what it holds (old code did, and fails)."""
     pair = _pair()
 
+    # Intention: fail loudly if sizing a pair copies its weights.
     def no_copy():
         raise AssertionError("kept() copies every weight; sizing must not call it")
     pair.kept = no_copy

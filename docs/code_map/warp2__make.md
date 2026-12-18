@@ -1,6 +1,6 @@
 # `warp2/make`
 
-51 files of code (4,687 lines), 34 test files (2,830 lines). Made by `bench/code_map.py` from each file's own header.
+51 files of code (4,722 lines), 34 test files (2,830 lines). Made by `bench/code_map.py` from each file's own header.
 
 ## Code
 
@@ -308,7 +308,7 @@ How each settled job really turned out, one line each, so anything that judges o
 - **Uses:** warp2/make/home.py; stdlib json.
 - **User intention:** the tags "should also judge weather it was right".
 
-### `warp2/make/practice.py` (155 lines)
+### `warp2/make/practice.py` (158 lines)
 
 Practice on what needs it most (training_needs.py), one turn at a time: - the Eye at a level: it answers every passed piece of work at that level again without being shown the answer; the ones it gets wrong are taught again, and how many it got right is its practice score; - the models at a level, or an agent role: the model with the weakest record there is asked again exactly what was asked for the newest passed piece of work, and every model judges its new answer with the passed one beside it; a pass is a lesson like any other; - a gate rule: the open updates that pay that rule go to the front of the queue, so the models practise exactly that fix. BUILD_LOG (2026-11-05): turn() can leave out kinds of need already tried this turn elsewhere (the Eye's, in a child process).
 
@@ -388,12 +388,12 @@ Everything made that not every model has tagged yet, tagged by the ones that hav
 - **Uses:** warp2/make/{lessons,library,scoring,ledger,outcomes,home}.py, warp2/chat_learning/asking.py (ask).
 - **User intention:** "lets have the newest things made during the run that were not tagged by everything be tagged by everything in the general training".
 
-### `warp2/make/training_needs.py` (112 lines)
+### `warp2/make/training_needs.py` (144 lines)
 
 What needs training most, measured and ranked, one number each from 0 (fine) to 1 (can do nothing): each maker at each level of making (the models, the Eye's parts, the Eye's master) by the scores its answers earned, each agent role by the trust the models have earned in it, each gate rule by how often it refuses, and each task the Eye cannot do. A record with little in it counts for little either way (n/(n+1)), so an untried area reads as needing it. Written to state/make/training_needs.json each time so the cockpit can show it.
 
 - **Used by:** warp2/work/loop.py (the training phase orders its round by it), warp2/make/practice.py (the top need is what is practised), warp2/ui/make_tab.py (shown).
-- **Uses:** warp2/make/{ledger,trust}.py, warp2/research/weak_spots.py, warp2/makers/skills.py (ranked).
+- **Uses:** warp2/make/{ledger,trust}.py, warp2/research/weak_spots.py, warp2/record/kept_file.py (the Eye's tree reading, BUILD_LOG 2927), warp2/makers/skills.py (ranked).
 - **User intention:** "have a system to what needs the most training it should also look for what it needs to pratice on."
 
 ### `warp2/make/training_rows.py` (69 lines)

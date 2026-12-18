@@ -20,6 +20,8 @@
 #    (4 places: the mean of two 3-place depths), so the four counts can be re-counted from the jsonl alone.
 #    BUILD_LOG 3053 (Muse 3959): the turns NOT read are counted on the face too (NotRead), by kind of why, beside
 #    the read count and any broken lines, with whether the three close against every line in the file.
+#    BUILD_LOG 3054 (Muse 3961): the four known kinds of why always show, in a fixed order, 0 when counted and not
+#    happened; their names ride on the face ("kinds"); with no line in the file, it says "not counted", not zeros.
 #  User intention (Andrew, 2026-11-22): nothing is thrown away.
 # ============================================================================
 from __future__ import annotations
@@ -31,6 +33,7 @@ from pathlib import Path
 class FreshPile:
     """Intention: keep every fresh look, in order, and say what the pile holds so far."""
 
+    # Intention: the pile lives in fresh_looks.jsonl in the folder given; no broken line counted yet.
     def __init__(self, folder: Path) -> None:
         self.path = Path(folder) / "fresh_looks.jsonl"
         self.broken = 0
@@ -114,8 +117,11 @@ class NotRead:
     of the face alone can tell "none skipped" from "many skipped"; read + not read + broken lines closes against
     every line in the file, and a gap shows instead of hiding. A zero is shown as a zero."""
 
+    KINDS = ("these frames offer no fresh held room", "no validation scene past the held set", "not had", "size check")
     RULE = ("why grouped by kind: 'size check' (why starts 'size check:'), 'not had' (why holds ': not had ('), "
-            "else the why as filed; the full why stays on each line of fresh_looks.jsonl")
+            "else the why as filed; the four known kinds (named in 'kinds') are always listed, in that order, 0 when "
+            "counted and not happened; any other why is listed after them as its own kind; the full why stays on "
+            "each line of fresh_looks.jsonl")
 
     @staticmethod
     def kind(why: str) -> str:
@@ -129,13 +135,19 @@ class NotRead:
 
     @staticmethod
     def of(rows: list, read: int, broken: int) -> dict:
-        """Intention: turns not read, by kind of why, beside the read count, the broken lines and whether they close."""
-        by_why: dict = {}
+        """Intention: turns not read, by kind of why, beside the read count, the broken lines and whether they close.
+        Muse 3961 (BUILD_LOG 3054): the four known kinds always show, 0 when not happened, so a stranger can tell
+        "did not happen" from "dropped"; with no line in the file at all, nothing was counted, so it says so instead
+        of showing zeros."""
+        lines = len(rows) + broken
+        if lines == 0:
+            return {"measured": False, "is": "no line yet in fresh_looks.jsonl - not counted, so no zeros shown",
+                    "kinds": list(NotRead.KINDS), "why_rule": NotRead.RULE}
+        by_why: dict = {k: 0 for k in NotRead.KINDS}
         for r in rows:
             if not r.get("read"):
                 k = NotRead.kind(r.get("why"))
                 by_why[k] = by_why.get(k, 0) + 1
         not_read = sum(by_why.values())
-        lines = len(rows) + broken
-        return {"turns_seen": lines, "turns_read": read, "turns_not_read": not_read, "by_why": by_why,
+        return {"measured": True, "kinds": list(NotRead.KINDS), "turns_seen": lines, "turns_read": read, "turns_not_read": not_read, "by_why": by_why,
                 "broken_lines": broken, "closes": read + not_read + broken == lines, "why_rule": NotRead.RULE}

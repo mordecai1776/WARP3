@@ -1,6 +1,6 @@
 # `warp2/graph_play`
 
-5 files of code (669 lines), 6 test files (393 lines). Made by `bench/code_map.py` from each file's own header.
+5 files of code (682 lines), 7 test files (437 lines). Made by `bench/code_map.py` from each file's own header.
 
 > The knowledge graph's self-play (Evolve on Graph), its public and private sides, and the paper as facts.
 
@@ -30,7 +30,7 @@ One round of the graph playing against itself (Evolve on Graph, arXiv 2610.35598
 - **Uses:** graph_play/shapes.py, warp2/chat_learning/asking.py (ask_why_id, json_in), warp2/train/training_blocks.py (TrainingBlock), warp2/chat_learning/files.py; stdlib json, math, random, time. Each ask a round makes is kept on its line ("asks": role, model, house request id, seconds, characters) - BUILD_LOG 2328. BUILD_LOG 2445: an answer is matched by its plain name (plain_name) - quotes, leading colons and a space after a dot are not part of it.
 - **User intention:** "Evolve on graph ... try to add that in too" (asked: all of it); "just get it all in there". BUILD_LOG 894.
 
-### `warp2/graph_play/shapes.py` (151 lines)
+### `warp2/graph_play/shapes.py` (164 lines)
 
 Questions from the graph's own shapes (the paper's "symbolically verifiable topology synthesis"). A shape is sampled on facts that are true now and that the reader may see: a chain of one, two or three links from an anchor; a join (what two anchors both lead to); or a chain that ends in a join. The shape is then run on the graph as a query from its anchors, and its COMPLETE answer set kept — so every answer can be checked, with no person and no vote. A shape whose set is empty, too big, or has no names is dropped.
 
@@ -51,6 +51,7 @@ The graph's public and private sides. Each thing in the graph (a subject) is on 
 - `warp2/graph_play/tests/__init__.py` - The graph play tests as a package, as warp2/store/tests is (BUILD_LOG 894).
 - `warp2/graph_play/tests/test_a_right_answer_is_scored_right_however_its_name_is_marked.py` - A graph-play answer that names the right thing is scored right even when the name carries marks that are not part of it: a leading colon or space (names made from ids like "x::_journal"), wrapping quotes, a space after a dot.
 - `warp2/graph_play/tests/test_a_round_asks_keep_to_its_turn.py` - BUILD_LOG 2446: every ask a graph-play round makes keeps to the turn the round runs in. On 2026-11-30 one round held the runner from 08:16 UTC past 10:55, each granite ask allowed 6432 s; nothing tied the asks to the round's turn.
+- `warp2/graph_play/tests/test_a_wide_walk_is_stopped_not_finished.py` - BUILD_LOG 2804: evolve_on_graph ran 6,000+ s (3.5x its usual) walking a hub's links, each thing checked on the dehydrated KG.
 - `warp2/graph_play/tests/test_each_play_ask_keeps_its_request_id.py` - BUILD_LOG 2328: a graph-play round keeps one line per ask it made - role, model, the house request id, seconds and characters heard - so a long house answer joins its parent round by the id alone (Codex 649).
 - `warp2/graph_play/tests/test_graph_play.py` - The graph playing against itself (BUILD_LOG 894): shapes sampled on the graph give their complete answer sets; a question naming a hidden thing is thrown out; answers are scored by F1 on the set and the question's reward is highest when the scores are mixed; a round writes its question and answers as weighted blocks and is kept; the paper is in the graph, on the public side; the private sides: another's private things are not seen, the public ones are, and what is already in the graph stays the owner's.
 - `warp2/graph_play/tests/test_sides_by_kind.py` - The graph's sides by kind (BUILD_LOG 1155): world knowledge, research, concepts, webs, the Eye's knowledge, web pages and the warp's own code are public with nothing said; his projects, the archive, the state, the design words, things he asked, work on his projects, and any kind not named are his; what is said for a thing wins; a fact is public only when both its ends are.

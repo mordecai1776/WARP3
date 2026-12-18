@@ -43,6 +43,7 @@ def _zero_blocks(home, index):
     path.write_bytes(bytes(path.stat().st_size))
 
 
+# Intention: checks that: a zeroed block is named broken not read as points.
 def test_a_zeroed_block_is_named_broken_not_read_as_points(tmp_path):
     home, index, numbers, _ = _vault(tmp_path)
     _zero_blocks(home, index)
@@ -52,6 +53,7 @@ def test_a_zeroed_block_is_named_broken_not_read_as_points(tmp_path):
         small.load(home, index, points.PLACE)
 
 
+# Intention: checks that: a read finds the right places after the part is made again.
 def test_a_read_finds_the_right_places_after_the_part_is_made_again(tmp_path):
     home, index, numbers, places = _vault(tmp_path)
     want = {int(n): tuple(int(x) for x in p) for n, p in zip(numbers.tolist(), places.tolist())}
@@ -66,6 +68,7 @@ def test_a_read_finds_the_right_places_after_the_part_is_made_again(tmp_path):
     assert set(numbers.tolist()) <= set(again.tolist())
 
 
+# Intention: checks that: a stream of blocks gives each number once across a mend.
 def test_a_stream_of_blocks_gives_each_number_once_across_a_mend(tmp_path):
     home, index, numbers, _ = _vault(tmp_path)
     _zero_blocks(home, index)

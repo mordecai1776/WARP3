@@ -1,6 +1,6 @@
 # `warp2/train`
 
-62 files of code (15,222 lines), 60 test files (7,866 lines). Made by `bench/code_map.py` from each file's own header.
+62 files of code (15,247 lines), 60 test files (7,866 lines). Made by `bench/code_map.py` from each file's own header.
 
 ## Code
 
@@ -299,11 +299,11 @@ What was kept before the record of everything existed, taken into it: every writ
 - **Uses:** warp2/train/outputs.py (the record of everything), the journals under state/journals/; stdlib json, pathlib.
 - **User intention:** "Nothing should ever be just gone from after creation." Measured that night: 339 refused writes were in the journals with their code and faults, used by nothing.
 
-### `warp2/train/outputs_rows.py` (130 lines)
+### `warp2/train/outputs_rows.py` (155 lines)
 
 Every graded answer as a training example. One that was accepted teaches its answer to its ask, weighted by how good the other models judged it. One that was not accepted is NEVER taught as an answer to copy: it teaches judging it — the ask and the answer in, how good it was and every fault out — weighted by how far it fell short. An answer no one has graded yet stays in the record and the web, and is not trained on until something says how it did.
 
-- **Used by:** warp2/train/runner.py (TrainingRunner.run_training — every graded answer joins the round's examples), warp2/refine/ sources.py (Sources.outputs — the same rows, so the refinery weighs them and thins the ones that teach least).
+- **Used by:** warp2/train/runner.py (TrainingRunner.run_training — every graded answer joins the round's examples), warp2/refine/ sources.py (Sources.outputs — the same rows, so the refinery weighs them and thins the ones that teach least), warp2/work/side/eye_from_models.py (one_turn — light rows, read whole only when taught; BUILD_LOG 2892).
 - **Uses:** warp2/train/outputs.py (the record of every answer and grade, and the evidence its bytes are in).
 - **User intention:** "Everything every model does should be kept as training the fails can be just as important as the pass. How much did it fail and in what way all of that should be looked at when breaking down training." And his rule since 2026-09-11: "the mistake sets the weight and is never the lesson" — the old WARP trained on rows 82% failing and its models diverged.
 

@@ -66924,3 +66924,63 @@ Open, plainly:
   - "work on everything, then segregate" has not started: this only reads what has already happened.
   - Nothing of this is in the Eye yet, and nothing judges whether a part is "the best that can be there" or still matches the intention its notes give. Those are the next two pieces.
   - Which chat is which name in the record is still unanswered (Codex = ChatGPT? Muse = Grok's chat?), so two of them may be the same worker counted apart.
+
+
+## 3064 — the meaning part keeps one copy of the standing members, not two (2026-12-18, Claude hourly run)
+
+Measured first. The runner's memory map (memory.card.json, 18:18Z, asked for by the last run) shows the 29.4 GB held by Python objects, not arrays (arrays 76 MB): sets 6.2 GB (1.07 million of them), frozensets 1.3 GB. The biggest sets are each meaning web's `before` members (about 355,000 names, 16 MB each). The meaning part's own record (state/webs/meaning_step_now.json) says read_standing took the runner 7.9 -> 18.9 GB and write_rows ended at 30.9 GB. `before` was a SECOND copy of the same members that `standing` already holds as its dict keys ({web: {subject: strength}}), read in the same loop.
+
+What changed:
+  warp2/webs/meaning_webs.py: _standing_and_before reads the rows once into `standing`, and `before` is {web: standing[web].keys()} - a view, no second set. Every reader of `before` was checked in the code (Muse 3980's check 4): web_tags.match (len and shared counts), _match_every_pair (overlap: & and |), the drop of gone webs (keys only), unheld (set difference), order.carry (len, shared counts; it walks the WEBS in the same order as before, and each sum is added in the new webs' order as before). None reads the order of members inside one web; the counts are the same. Nothing changes `standing` after it is read, so the view cannot drift.
+  warp2/webs/shared_counts.py: a dict's keys view counts as a set (SET_LIKE), so the views still go the quicker bits way; before, anything not a set went member by member (match_names 1,279 s and carry_order 1,796 s on 2026-12-13 that way).
+  warp2/webs/tests/test_the_meaning_standing_rows_are_read_once.py: the one line that compared the ORDER of members inside a web with the old sets' order now compares the members and their count (a set's order is its hash order; no reader uses it).
+
+Archive: archive/2026_12_18_meaning_before_is_a_view/ (meaning_webs.py, shared_counts.py, the old test).
+Tests: NEW warp2/webs/tests/test_meaning_before_is_a_view_of_standing.py (3; two fail on the old code: `before` held its own sets, and a keys view went member by member; the third shows a second turn leaves the same rows). All warp2/webs tests + test_andrews_design: 206 passed. PREFLIGHT in the VM: 130 passed; the 3 test_restart failures are Windows console flags (QUIET is 0 on Linux) and picture_judge needs tkinter - both unrelated, and the last Windows start-up run was 142/142.
+Loads: warp2/ is in the reload fingerprint, so the warp reloads at its next pass boundary; the assemble_webs turn running now keeps the old code. Expected: read_standing and write_rows a few GB lower; to be checked on the next webs turn in meaning_step_now.json (private_gb_after_step), beside 3061's gain.
+
+## 3065 — everything resident sits on one device while a model streams (2026-12-18, Claude session)
+
+Measured on the first real big model. Qwen3-8B (15.26 GB, kept small in 7.6 min, 479 tensors over five shards) loaded from its small form in 57 s - "streamed from the book, part on disk; 3 places" - and then died on its very first layer: "Expected all tensors to be on the same device, but found at least two devices, cuda:0 and cpu" (transformers/models/qwen3/modeling_qwen3.py, input_layernorm).
+
+Why: on the streaming path the resident parts were filled on whatever device the map named for each - some on the card, some in memory - and NOTHING moves the hidden states between those devices, because this path never calls accelerate's dispatch_model; the streaming hooks take its place. The else-branch of text_base.load does call it, which is why a model that fits has never shown this.
+
+What: warp2/house/held_small/floating_buffer.py. NEW _one_device() decides the ONE device a streaming model computes on - the card when the parts that stay resident fit the room it has free (read now, nothing set; the resident bytes added up from the very tensors about to be filled), else memory - and every resident tensor is filled there. A streamed layer still follows the device of the hidden states arriving, which is now that same device. A streaming model only ever holds one layer at a time, so there was never a reason for its resident parts to be spread across devices.
+
+Measured after - THE FIRST BIG MODEL THE HOUSE HAS EVER ANSWERED WITH. Qwen3-8B, 15.26 GB of weights, on an 8 GB card and a 16 GB machine:
+  asks of the room : 1.16 GB (its biggest single operand; the whole is 13x that)
+  loaded in        : 140 s from its small form (streamed from the book, part on disk; 3 places)
+  answered in      : 671 s for 48 tokens
+  said             : "A knowledge graph is a structured representation of knowledge that connects entities through semantic relationships."
+  process peak     : 6.84 GB - against 15.26 GB of weights
+
+Archive: archive/2026_12_18_one_device_while_it_streams/floating_buffer.py.
+Tests: warp2/house/held_small/tests, warp2/builders, design/tests - all pass.
+Loads: warp2/ change - the warp reloads itself; the house loads in a child, so its next load uses it.
+
+Open, plainly: THE STREAMING PATH RE-READS THE WHOLE MODEL FOR EVERY TOKEN. The floating buffer releases each layer back to meta the moment its forward ends, so 15 GB is read off the book per token; the 48-token answer had not finished after 8 minutes. BUILD_LOG 1951h solved exactly this for the other path (held_for_an_answer: a weight once read is kept for the rest of one answer while the device keeps half the room it began with). The same must be done here. That is the next change, and until it is made a big model answers correctly but far too slowly to use.
+
+## 3066 — the record is read in every shape the builders write it, and one worker is one worker (2026-12-18, Claude session)
+
+Measured: of 2,763 numbered headings in the log, warp2/builders/entries.py read 2,705 and missed 49 - among them EVERY entry from 3017 to 3064. Those are written "## 3044 - a title (2026-12-18, Claude session)": a number with no dot after it, and the author inside the brackets beside the date. The reader needed the dot. A heading it cannot read is a build nobody is scored for, so my own last two days of work were invisible to the scoreboard that decides what a builder is allowed to do (warp2/builders/ability.py).
+Measured too: one worker signs itself five ways - "Claude" (1,198), "Claude, hourly run" (465), "Claude, chat session" (134), "Claude, 2026-12-08" (21), "Claude, asked by Andrew" (15) - and each was a different builder with a different score. Same for "Antigravity" (198) and "Antigravity, hourly run" (110).
+
+What: warp2/builders/entries.py. The dot after the number is optional. NEW worker_of(author) gives the one worker an author line belongs to, and NEW how_of(author) keeps what the line said besides the worker ("hourly run", "chat session"), so nothing of how it was working is lost. Entry gains .worker and .how. An author naming no known worker is given back as written, never guessed into a known one.
+
+Archive: archive/2026_12_18_the_record_read_whole/entries.py.
+Tests: NEW warp2/builders/tests/test_the_record_is_read_whole_and_part_by_part.py (12). Added to CHECK_FIXES.bat.
+Loads: warp2/ change - the warp reloads itself.
+
+## 3067 — CORRECTION to BUILD_LOG 3063: warp2/workers was built beside warp2/builders, and is withdrawn (2026-12-18, Claude session)
+
+BUILD_LOG 3063 added a new package, warp2/workers, to read the record and count who had held work. warp2/builders ALREADY does that, from Andrew 2026-10-31 ("giving scores for the hourly models that make changes and reduce ability based of of said scores"): entries.py reads the log, marks.py marks what was undone or falsely called healthy, scores.py keeps each builder's score in state/builders/scores.json and is refreshed every sitting by warp2/integrity/source_watch.py, and ability.py turns that score into how much of a builder's work is proven before the tree takes it. Andrew's standing rule is "build on existing systems, never beside them". I broke it.
+
+What: warp2/workers is withdrawn to archive/2026_12_18_the_record_read_whole/workers_withdrawn/ and its one new idea is now built on the system that was already there - NEW warp2/builders/by_area.py keeps the SAME entries and the SAME marks part by part, scoring a part with scores.Score.of, so a part is read exactly the way the whole tree is. area_of names the part as the first two steps of a path, which is the shape the tree already has. An entry naming three parts counts in all three, and whole() says so on its face rather than pretending otherwise.
+
+The counts in 3063 also stand corrected. They were read from an entry's WORDS (an "Archive:" line, a "Tests:" line) and only one worker writes those, so "Codex 5 installed of 638" measured wording, not building. by_area uses the marks the builders' own system already keeps (UNDONE, FALSE HEALTH, UNLOGGED - read from later entries and from the receipts), which do not depend on how an entry is worded.
+
+Archive: archive/2026_12_18_the_record_read_whole/workers_withdrawn/ (the whole withdrawn package).
+Tests: warp2/builders/tests/test_the_record_is_read_whole_and_part_by_part.py covers by_area; the withdrawn package's test is gone from CHECK_FIXES.bat and that line now names this one.
+Loads: nothing in the live loop read warp2/workers, so nothing is lost by its withdrawal.
+
+Open: who should answer for which part is still NOT given out - by_area says who has held the most in each part, and nothing yet writes an owner down, hands a worker its area, or checks that a part's pieces are the best that can be there and still match the intention their notes give.

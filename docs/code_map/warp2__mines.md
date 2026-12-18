@@ -1,6 +1,6 @@
 # `warp2/mines`
 
-9 files of code (1,068 lines), 5 test files (520 lines). Made by `bench/code_map.py` from each file's own header.
+9 files of code (1,073 lines), 5 test files (465 lines). Made by `bench/code_map.py` from each file's own header.
 
 > The warp's mines: places it digs for better ways, and what the Eye is taught from them.
 
@@ -70,7 +70,7 @@ THE PERMUTATION SPACE OF ONE FORM, AND HOW THE MINE WALKS IT. A point is every k
 - **Uses:** warp2/mines/compression/knobs.py (KNOBS, FORMS, ladder, means_anything).
 - **User intention:** "we need to try to cover as much of the permutation space that we can at the start because we don't know what will pay off ... It should however get faster over time as more exceptions are found and we cover more data." 2026-11-29 18:06: "is the compression mine looking with all permutations that have been said before about it." BUILD_LOG 2436.
 
-### `warp2/mines/lessons.py` (251 lines)
+### `warp2/mines/lessons.py` (256 lines)
 
 A PART OF THE EYE LEARNS FROM BOTH MINES. Each mine reads one change at a time against the current best and keeps every reading for ever: * the lab's mine - a setting of the Eye's own concept pairs; * the compression mine - a knob of the way the warp writes what it writes. Both say the same thing in the end: THIS CHANGE, ON THIS THING, CAME OUT BETTER OR IT DID NOT. One part of the Eye ("mines: a change that comes out better") is taught exactly that, from both mines together: the piece is the change (which mine, what was turned, which way, by how much), and whether it is the concept is whether it won. So what the mines find is INSIDE the Eye, not only in their records - and the Eye can be asked about a change before a mine spends a reading on it. Where it got to is kept (state/mines/taught.json), so each reading is taught once and a turn of any length carries on where the last ended.
 
@@ -83,5 +83,5 @@ A PART OF THE EYE LEARNS FROM BOTH MINES. Each mine reads one change at a time a
 - `warp2/mines/compression/tests/__init__.py` - 
 - `warp2/mines/compression/tests/test_the_compression_mine_reads_a_knob_and_moves_the_best.py` - THE COMPRESSION MINE.
 - `warp2/mines/tests/__init__.py` - 
-- `warp2/mines/tests/test_a_mines_lesson_that_does_not_fit_is_halved.py` - A MINES LESSON THAT DOES NOT FIT THE TURN IS HALVED, NOT LOST.
+- `warp2/mines/tests/test_a_mines_lesson_is_looked_at_while_the_turn_has_time.py` - A mines lesson is the Eye's own looks: each reading looked at with whether it won on it, so "won" and "lost" are concepts of the Eye under the whole.
 - `warp2/mines/tests/test_a_part_of_the_eye_learns_from_both_mines.py` - ONE PART OF THE EYE IS TAUGHT WHAT BOTH MINES FOUND.

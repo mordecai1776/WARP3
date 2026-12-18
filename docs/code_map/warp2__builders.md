@@ -1,6 +1,6 @@
 # `warp2/builders`
 
-9 files of code (1,097 lines), 4 test files (325 lines). Made by `bench/code_map.py` from each file's own header.
+11 files of code (1,436 lines), 6 test files (533 lines). Made by `bench/code_map.py` from each file's own header.
 
 > The builders that change WARP3: their scores from the record, and the ability their scores give them.
 
@@ -22,9 +22,17 @@ What a builder's score lets it do, as a gradient and never a band: the share of 
 - **Uses:** (nothing but the scores handed in).
 - **User intention:** "reduce ability based of of said scores"; (2026-09-25) "the models must be able to improve ALL parts of the warp itself ... they just have to prove the new parts in a project first"; (2026-09-23) "the parts/size system should be smooth (gradient, not a hard switch)". BUILD_LOG 1005.
 
-### `warp2/builders/entries.py` (123 lines)
+### `warp2/builders/by_area.py` (117 lines)
 
-The build log read as what it is: one entry per build, each with its number, its author (the name in brackets at the end of its heading; "Claude" when the heading names none, as the early entries were all Claude's), its date, the files it names, and the time its body says it was written. The record of who changed what, as the builders themselves wrote it.
+THE SAME SCORE, PART BY PART. warp2/builders already scores each builder over the WHOLE tree (scores.py) and turns that into what it is allowed to do (ability.py). This reads the very same entries and the very same marks and keeps them by the PART of the tree each entry names, so a question like "who should answer for the GUI" has an answer from the record instead of from reputation. A part is the first two steps of a path (warp2/house, projects/behemoth_eye, design/tests) - the shape the tree itself has. An entry that names files in three parts counts once in each of the three: it did work in all of them. `whole()` therefore does not add up to scores.py's own count, and says so.
+
+- **Used by:** warp2/builders/tests/; (next) whoever gives an area to a worker.
+- **Uses:** warp2/builders/entries.py (LogEntries, worker_of), warp2/builders/marks.py (Marks), warp2/builders/scores.py (Score.of - the same score, so one part is read the same way as the whole tree); stdlib collections, pathlib.
+- **User intention:** "we need to have all of you work on everything and see what you are all best at and segregate models to continuous task such as one for the gui one for model research and one for another part and so on."
+
+### `warp2/builders/entries.py` (171 lines)
+
+The build log read as what it is: one entry per build, each with its number, its author (the name in brackets at the end of its heading; "Claude" when the heading names none, as the early entries were all Claude's), its date, the files it names, and the time its body says it was written. The record of who changed what, as the builders themselves wrote it. THE HEADING IS READ IN EVERY SHAPE THE BUILDERS ACTUALLY WRITE IT (2026-12-18). Measured: of 2,763 numbered headings the reader saw 2,705 and missed 49 - among them EVERY entry from 3017 to 3064, because those are written "## 3044 - a title (2026-12-18, Claude session)": a number with no dot after it, a dash instead, and the author inside the brackets beside the date.
 
 - **Used by:** warp2/builders/marks.py, warp2/builders/scores.py, warp2/builders/triage.py, warp2/builders/tests/.
 - **Uses:** docs/BUILD_LOG.md (read); (stdlib) re, datetime, pathlib.
@@ -54,13 +62,21 @@ What the record says against a builder's entries — marks, each a thing that ca
 - **Uses:** warp2/builders/entries.py; state/receipts/receipts.jsonl and state/deadlines.json (read); (stdlib) json, re, datetime.
 - **User intention:** "giving scores for the hourly models that make changes and reduce ability based of of said scores". Measured 2026-10-30: ten hourly entries called a seven-hour step with no result "continuous Eye pipeline execution" and "sustained supervisor health". BUILD_LOG 1005.
 
-### `warp2/builders/notes.py` (166 lines)
+### `warp2/builders/notes.py` (178 lines)
 
 WHETHER EVERY PART OF THE CODE SAYS WHY IT IS THERE. Every .py file the tree holds (tests and projects too - all of it goes to GitHub) is read and three things are counted, by file: header      - a field of the file's header that is not there: Pathway, Used by, Uses, Description, User intention (one for each field missing; all five when the file has no header at all) part        - a class or function with no note: no docstring, no comment on the line above it (above its decorators when it has them) and no comment as its first line unreadable  - a file Python cannot read at all, so its parts cannot be checked The baseline holds what was missing on the day this was written. A file may never have MORE missing than its baseline, and a file not in the baseline may have none - so nothing new goes out without its notes. A note written into an old file lowers its count; --rebase records that.
 
 - **Used by:** design/tests/test_every_new_part_has_a_note.py (every worker's CHECK_FIXES run), `python -m warp2.builders.notes` (the report; --rebase writes the baseline).
 - **Uses:** design/plans/notes_baseline.json (what was missing on 2026-12-04, by file and kind), warp2/record/kept_file.py (the baseline read and written whole); (stdlib) ast, pathlib, sys.
 - **User intention:** "Intention notes of what a part of the code is meant to do and why it is there in reference to the code as a whole will be on every part of the code ... Each file will also have a header". (2026-12-04 22:32): "We need to make sure every part on GitHub has a not for reason and the code is commented."
+
+### `warp2/builders/open_work.py` (162 lines)
+
+EVERY THING NOT DONE, IN ONE FILE ANY BUILDER CAN READ. The build log says what is not done inside each entry ("Not yet:", "NOT FIXED:", "Still open", "Next:", "Not done", "**Open item**", and the numbered list of an entry headed STILL OPEN). This reads the whole log and writes each of those passages under the entry it came from, newest first, into docs/OPEN_WORK.md. An item is taken off only when a later entry says so in its own words: a line "Closes <entry>" (the whole entry's open passage) or "Closes <entry>.<n>" (item n of a numbered list). Nothing else is decided here: an item still listed may have been done without saying so - check the newer entries before starting it, and when you finish one, write its "Closes" line in your entry and run this again.
+
+- **Used by:** `python -m warp2.builders.open_work` (writes docs/OPEN_WORK.md; run after every BUILD_LOG entry); the hourly WARP3 watch + relay run and every other builder (Muse, Grok, Codex, Claude) read docs/OPEN_WORK.md to pick up work; warp2/builders/tests/test_open_work_lists_every_not_done.py.
+- **Uses:** docs/BUILD_LOG.md (read only); (stdlib) re, pathlib, sys.
+- **User intention:** "are the thing not done being put in the build log"; (14:57): "make sure all of them are in there so other models can work on it as well".
 
 ### `warp2/builders/scores.py` (108 lines)
 
@@ -83,4 +99,6 @@ When the start gate fails, the changes since the last good start are set aside b
 - `warp2/builders/tests/__init__.py` - Package marker. Empty on purpose.
 - `warp2/builders/tests/test_builders_are_scored_and_set_aside_by_score.py` - The record scores the builders and the gate acts on the scores: the log is read into entries with authors and files; a later entry undoing an earlier one, and a health claim made while a step was open longer than it had ever taken, are marks; the score is the share held less the share marked, weighed by evidence; the ability is a gradient; and a failed gate sets aside the lowest-scoring builder's changes first, puts their good copies back, keeps the set-aside files, and logs it.
 - `warp2/builders/tests/test_no_kept_bytecode_is_older_than_its_source.py` - NO KEPT BYTECODE IN THE TREE IS OLDER THAN THE CODE IT WAS MADE FROM.
+- `warp2/builders/tests/test_open_work_lists_every_not_done.py` - Every not-done passage of the build log reaches docs/OPEN_WORK.md under its entry, newest first; the numbered items of a STILL OPEN entry each stand alone; and a later entry's "Closes" line - and only that - takes one off.
 - `warp2/builders/tests/test_the_gate_never_makes_a_failed_start_worse.py` - A failed start is never made worse by the triage: a set-aside that leaves more tests failing, or tests that can no longer be gathered, is put back at once, as it was, and the triage stops; the gate's counts are read from its own output; an entry written in a builder's own series ("## 1638c.") is read, and what came after the last good start is read from where the log ended then, not from the numbers.
+- `warp2/builders/tests/test_the_record_is_read_whole_and_part_by_part.py` - Two things the scoreboard could not do, both measured on 2026-12-18: * of 2,763 numbered headings it read 2,705 and missed 49, among them every entry from 3017 to 3064 - those are written "## 3044 - a title (2026-12-18, Claude session)", with no dot after the number, and the reader needed the dot.

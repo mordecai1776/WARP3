@@ -461,13 +461,33 @@ class HeldMark:
     hold ends, sees the growth and asks again, as BUILD_LOG 2234 wants."""
 
     def __enter__(self) -> "HeldMark":
-        """Intention: growth is not acted on until the hold ends."""
+        """Intention: growth is not acted on until the hold ends; the vault's point count when the file was asked is
+        noted, for the file's face (BUILD_LOG 3055)."""
+        self.points_at_ask = _points_in(_now["mark"])
         _hold["on"] = True
         return self
+
+    def face(self) -> dict:
+        """Intention (BUILD_LOG 3055, Muse 3963): what a reader needs to check that the file's ways were not lost, only
+        moved - the vault's points when the file was asked and now, after its walk, and how many were added between.
+        Read after the hold, never inside __exit__, so a failed walk is never hidden by a failed read."""
+        end = _points_in(points.mark(_now["home"])) if _now["home"] is not None else None
+        ask = getattr(self, "points_at_ask", None)
+        return {"points_at_ask": ask, "points_at_end": end,
+                "added_during_walk": end - ask if ask is not None and end is not None else None,
+                "added_found_later": "not counted (which later file uses a point added here is not tracked)",
+                "note": ("this file's ways are the ones the vault held when the file was asked; points added during "
+                         "its walk are used from the next file on, so its own count can be a little lower than the "
+                         "old code (before BUILD_LOG 3052) gave - that is not the vault getting worse")}
 
     def __exit__(self, *exc) -> None:
         """Intention: growth is acted on again at the next ask."""
         _hold["on"] = False
+
+
+def _points_in(mark):
+    """Intention: how many points a vault mark (its parts, its point count) says the vault held; None when not looked."""
+    return int(mark[1]) if mark else None
 
 
 def look(fields) -> int:

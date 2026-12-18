@@ -89,8 +89,9 @@ def write_parts(f: np.ndarray, ways: list, named: tuple) -> tuple:
     """Intention (1510q): the file walked in each count to try; the walk that takes the least room is the one given
     back (the one in more parts when two take the same) - proven on the file, not chosen for it."""
     best = None
-    _ask_vault_once(f, named)
-    with _vault_held(named):
+    found = _ask_vault_once(f, named)
+    held = _vault_held(named)
+    with held:
         for count in counts_to_try(int(f.size)):
             detail = {"count": count, "fields": int(f.size), "stream_bytes": None}
             with phase("part_count", detail):
@@ -99,7 +100,17 @@ def write_parts(f: np.ndarray, ways: list, named: tuple) -> tuple:
                 detail["stream_bytes"] = room
             if best is None or room < best[0]:
                 best = (room, got)
+    _file_face(found, held, int(f.size))
     return best[1]
+
+
+def _file_face(found, held, fields: int) -> None:
+    """Intention (BUILD_LOG 3055, Muse 3963): the file's vault face on the turn's receipt - ways found when the file
+    was asked, beside the vault's points then and after the walk - so "moved, not lost" can be checked, not trusted."""
+    if not hasattr(held, "face"):
+        return
+    with phase("vault_file", dict(held.face(), ways_found_at_ask=found, fields=fields)):
+        pass
 
 
 def _vault_held(named: tuple):
@@ -112,17 +123,19 @@ def _vault_held(named: tuple):
     return nullcontext()
 
 
-def _ask_vault_once(f: np.ndarray, named: tuple) -> None:
+def _ask_vault_once(f: np.ndarray, named: tuple):
     """Intention (BUILD_LOG 3030): the vault asked for the whole file's fields once, before any part is walked. Each
     part's walk asks the vault for its own fields, and when the vault is bigger than free RAM each ask streams the
     whole vault from disk (about 8 minutes on the live machine, whatever the ask's size) - so a file in 20 parts paid
     20 sweeps, near three hours of a step the whole loop waits on. Asked here once, every part's ask finds its
     fields already asked and sweeps nothing; the ways found are the same, because each value's cheapest way is
-    weighed over the whole vault alone, not over the other values asked beside it."""
+    weighed over the whole vault alone, not over the other values asked beside it. Gives how many ways the ask
+    found (BUILD_LOG 3055), None when the vault is not named."""
     from warp2.pieces_book.named import VAULT
     if VAULT in named:
         from warp2.pieces_book import vault_way
-        vault_way.look(f)
+        return vault_way.look(f)
+    return None
 
 
 def _walk_one(part: np.ndarray, ways: list, named: tuple) -> dict:

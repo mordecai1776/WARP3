@@ -20,6 +20,8 @@ from __future__ import annotations
 
 from types import SimpleNamespace
 
+import pytest
+
 from projects.behemoth_eye.eye.warp_eye import WarpEye
 from warp2.work.side.practice_draw import DrawnBy, PracticeChoice, PracticeDrawStep
 
@@ -100,3 +102,40 @@ def test_a_drawing_names_the_code_it_ran_on() -> None:
     assert mark["saved"].endswith("Z")
     nowhere = type("Nowhere", (), {"__module__": "no_such_module_here"})()
     assert DrawnBy.of(nowhere) == {}
+
+
+@pytest.mark.parametrize("reading", [{"cat": 0.6, "not cat": 0.4},
+                                     {"not read": "NotSmallerThanRaw: form exceeds raw"}, {}])
+def test_a_practice_receipt_keeps_the_generators_reading(monkeypatch, tmp_path, reading) -> None:
+    """Intention: a completed drawing keeps its actual concept reading, refusal or empty result beside its count."""
+    from warp2.ask.visual import VisualLearning
+
+    class Drawing:
+        """Intention: a stand-in generator returns the existing reading contract without loading or teaching an Eye."""
+
+        def __init__(self):
+            """Intention: one known subject and empty action counts for this stand-in."""
+            self.seen = {"cat": ["a.png"]}
+            self.eye = SimpleNamespace(concepts=SimpleNamespace(pairs={"cat": object()}))
+            self.warp = SimpleNamespace(answers={})
+
+        def generate(self, subject, where, seed, practice):
+            """Intention: save a stand-in image and count the draw, returning a reading independently of completion."""
+            assert (subject, seed, practice) == ("cat", 0, True)
+            where.parent.mkdir(parents=True, exist_ok=True)
+            where.write_bytes(b"stand-in drawing")
+            self.warp.answers["draw"] = {"did": 1, "practice_did": 1}
+            return {"reading": reading}
+
+    model = Drawing()
+    monkeypatch.setattr(VisualLearning, "_model", lambda self: model)
+    step = PracticeDrawStep(SimpleNamespace(root=tmp_path, state=tmp_path))
+    monkeypatch.setattr(step, "_ask_waits", lambda: False)
+    shown = []
+    monkeypatch.setattr(step, "_show", lambda subject, where: shown.append((subject, where)))
+    result = step.draw()
+    assert result["did"] == "drew" and result["practice_count"] == 1
+    assert result["reading"] == reading
+    assert result["draw_after"] == {"did": 1, "practice_did": 1}
+    assert step._drawn() == {"cat": 1}
+    assert shown == [("cat", tmp_path / "visual_learning/practice_draws/cat_00000.png")]

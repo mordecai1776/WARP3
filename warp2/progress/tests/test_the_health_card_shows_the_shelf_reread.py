@@ -8,6 +8,7 @@
 import json
 
 
+# Intention: the health record as read, with free RAM and commit held steady so only the shelf line varies.
 def _health(tmp_path, monkeypatch):
     from warp2.progress.health import Health
     from warp2.work import memory_gate
@@ -16,6 +17,7 @@ def _health(tmp_path, monkeypatch):
     return Health(tmp_path, clock=lambda: 100).read()
 
 
+# Intention: checks that: no reread reads as not reread yet.
 def test_no_reread_reads_as_not_reread_yet(tmp_path, monkeypatch):
     from warp2.progress.shelf_reread import reread_words
     health = _health(tmp_path, monkeypatch)
@@ -23,6 +25,7 @@ def test_no_reread_reads_as_not_reread_yet(tmp_path, monkeypatch):
     assert reread_words(health["shelf_reread"]) == "not re-read yet"
 
 
+# Intention: checks that: a bad shelf file is named and counted.
 def test_a_bad_shelf_file_is_named_and_counted(tmp_path, monkeypatch):
     from warp2.pieces_book import reread, run
     from warp2.progress.shelf_reread import reread_words
@@ -31,6 +34,7 @@ def test_a_bad_shelf_file_is_named_and_counted(tmp_path, monkeypatch):
     for i, name in enumerate(("good.bin", "bad.bin", "also.bin")):
         Shelf(shelf).add(name, b"x" * (i + 1), 1, [], b"", b"")
 
+    # Intention: a stand-in give_back: one named file fails as a bad shelf file would; the rest come back.
     def back(folder, name, say=print):
         if name == "bad.bin":
             raise ValueError("bad.bin read from the shelf is not the file that was kept")
@@ -45,6 +49,7 @@ def test_a_bad_shelf_file_is_named_and_counted(tmp_path, monkeypatch):
     assert words.startswith("3 checked, 1 not the same · ")
 
 
+# Intention: checks that: a clean reread reads zero.
 def test_a_clean_reread_reads_zero(tmp_path, monkeypatch):
     from warp2.progress.shelf_reread import reread_words
     home = tmp_path / "store" / "pieces_book"
@@ -53,6 +58,7 @@ def test_a_clean_reread_reads_zero(tmp_path, monkeypatch):
     assert reread_words(_health(tmp_path, monkeypatch)["shelf_reread"]) == "323 checked, 0 not the same · 2026-12-16T10:30:00Z"
 
 
+# Intention: checks that: the card carries the line.
 def test_the_card_carries_the_line(tmp_path, monkeypatch):
     import pytest
     pytest.importorskip("PySide6")
@@ -60,6 +66,7 @@ def test_the_card_carries_the_line(tmp_path, monkeypatch):
     assert dict(health_lines(_health(tmp_path, monkeypatch), {}))["Shelf re-read"] == "not re-read yet"
 
 
+# Intention: checks that: a reread goes on across calls and shows so far.
 def test_a_reread_goes_on_across_calls_and_shows_so_far(tmp_path, monkeypatch):
     from warp2.pieces_book import reread, run
     from warp2.progress.shelf_reread import reread_words
@@ -69,6 +76,7 @@ def test_a_reread_goes_on_across_calls_and_shows_so_far(tmp_path, monkeypatch):
         Shelf(shelf).add(name, b"x" * (i + 1), 1, [], b"", b"")
     read = []
 
+    # Intention: a stand-in give_back: one named file fails as a bad shelf file would; the rest come back.
     def back(folder, name, say=print):
         read.append(name)
         if name == "a.bin":

@@ -1,6 +1,6 @@
 # `projects/single_point_of_truth`
 
-57 files of code (22,963 lines), 38 test files (6,676 lines). Made by `bench/code_map.py` from each file's own header.
+59 files of code (23,320 lines), 40 test files (6,766 lines). Made by `bench/code_map.py` from each file's own header.
 
 ## Code
 
@@ -218,6 +218,14 @@ THE MAIN TEST. Start at a single node and train ONE image against 100% generated
 - **Uses:** spot/{config,train,analysis}; (stdlib) argparse, json, shutil, pathlib, dataclasses.
 - **User intention:** Every clause of "it should first test a single node ... across the changeable factors ... stopped when no better than a random network ... any improvement should let it continue ... save the models ... test up to where it trains up to 100% with the augments."
 
+### `projects/single_point_of_truth/spot/alarm_order.py` (222 lines)
+
+THE FALSE ALARMS, GROUPED, BROKEN DOWN AND PUT IN ORDER - steps 2 to 5 of Andrew's five (BUILD_LOG 2776 kept each alarm, step 1). An alarm is how much a network taught one figure called an unseen figure its own. group     - figures whose alarms rise and fall together over every run and depth are one group: each figure is joined to the figure its alarms follow most closely, and the joined chains are the groups. Nothing is set: the alarms decide. break down - each figure's make-up is measured from its own geometry: its dimension, corners, edges, whether it is curved, and the corners of its outline as seen (the most common outline over turns). For each group, the parts every member shares with the taught figure are what that group's alarm is made of (the cube's outline is a hexagon: the hexagon shares the outline).
+
+- **Used by:** `python -m spot.alarm_order <rows.jsonl> ...` (writes results/ALARM_ORDER.md); tests/test_false_alarms_are_grouped_broken_down_and_ordered.py.
+- **Uses:** spot/solids.py (geometry, dimension, orientation_dimension, random_rotation, ALL_FIGURES - each figure's own measured make-up); the alarm rows written by state/diagnostics/kg35/pictures_ladder.py (alarm_by_figure, pictures, depth, truth); numpy; (stdlib) json, sys, itertools, pathlib.
+- **User intention:** "Each one of those false alarms is a representation of what is there. It can be classified, it can be broken down, it can be synthesized. The same way, there are is. The main thing is we need to break things down and get things in order." (2026-12-09 15:01): "Quit leaveing tings not done get it done" (closes 2832.3).
+
 ### `projects/single_point_of_truth/spot/allocate.py` (103 lines)
 
 _(no description in its header)_
@@ -292,12 +300,13 @@ ALL EIGHT MODELS LOOKING AT ONE SCENE AT THE SAME TIME. EIGHT since 2026-08-02: 
 - **Uses:** numpy, torch (guarded); spot/{model,scene,reform,smear, solids,device,config}.py.
 - **User intention:** "We should also do test with combined models." And 2026-07-24: an ensemble of single-concept models producing a multi-colour concept map, background black.
 
-### `projects/single_point_of_truth/spot/expressible.py` (1,363 lines)
+### `projects/single_point_of_truth/spot/expressible.py` (1,397 lines)
 
 THE DUAL — CAPABILITY TO EXPRESS THE FORM IN THE PIXEL FIELD, READ FROM BELOW AND FROM ABOVE. TWO ARMS, TWO DERIVATIONS, AND THEY MEET. Neither is the other's mirror and neither is a rescaling of the other; they are limited by different things and they are computed from different facts. BOTTOM-UP   `express`. MEASURED, by rasterising. At small sizes the grid cannot carry the form — a cube and an octahedron are the same handful of pixels — and capability climbs as pixels are added. Limited by the GRID. This is an ACHIEVEMENT: it says what the raster demonstrably does hold. TOP-DOWN    `contain`. DERIVED, in closed form, no raster at all. Once the figure outgrows the frame the picture holds a FRAGMENT, and structure that is not in the frame cannot identify anything. Limited by the FRAME. This is an UPPER BOUND: it says what could at best still be there.
 
 - **Used by:** motion.py (per-figure size floor and the trained band), scene.py (via motion), report.py, gui.py, tests/test_expressible.py, run_expressible.py.
 - **Uses:** numpy; spot/{solids,determinism,paths}.
+- **User intention:** "lets do a dual from a top down and expected bottom up of capability to express in the pixel field." "We will just have one at x and one at 10 x size. as a ratio of course" "add a soft search to infinity ... and if something falls outside of expected account for" / "wait 20 to 100" "lets also hve the pattern continue in 100 to 1000 and in that pattern from 10000 and so on ...
 
 ### `projects/single_point_of_truth/spot/figures.py` (377 lines)
 
@@ -306,6 +315,14 @@ THE PAPER'S PLATES, GENERATED FROM THE RUN'S OWN ROWS. Every number in this proj
 - **Used by:** run_all.py (written at startup and at the end of a run), tests/test_figures.py. Nothing imports it during training.
 - **Uses:** (stdlib only) json, math, pathlib, statistics; spot/paths.py, spot/report.py for loading, spot/patterns.py for the swept axis.
 - **User intention:** "is there anything more we can improve to include the paper."
+
+### `projects/single_point_of_truth/spot/flat_kind.py` (101 lines)
+
+FLAT BECAUSE SURE, OR FLAT BECAUSE EMPTY. Andrew (2026-12-08 22:35) reads a curve going flat as the point sought - all uncertainty ruled out. A network under weight decay went flat the other way: every weight pulled to nought, so it answers nothing about anything (BUILD_LOG 2767 notes). Each row is read as: empty  - every score is exactly what a network that answers nothing gives: finds 0.5 (chance), label, void and alarm 0. Not a number chosen: what a map of noughts scores. sure   - it tells everything apart with nothing left in doubt: it finds its figure in every taught and every new picture (finds 1.0), and scores void and unseen figures below nought. moving - anything else.
+
+- **Used by:** `python -m spot.flat_kind <rows.jsonl> ...` (writes results/FLAT_KIND.md); tests/test_flat_because_sure_is_told_from_flat_because_empty.py.
+- **Uses:** the rows written by state/diagnostics/kg35/pictures_ladder.py (taught/held finds and labels, void, alarms, by depth); (stdlib) json, sys, pathlib.
+- **User intention:** "gone flat. That should be the real value we're seeking towards. Going flat means all of the uncertainty in the equation has been ruled out." (2026-12-09 15:01): "Quit leaveing tings not done get it done" (closes 2832.5).
 
 ### `projects/single_point_of_truth/spot/grade.py` (287 lines)
 
@@ -464,7 +481,9 @@ THE ONLY MEASUREMENTS. Two things, read off four zones. 1. finds_image — CAN I
 - `projects/single_point_of_truth/tests/test_ensemble.py` - THE COMBINED-MODEL READING, PINNED AT BOTH ENDS. `owner_share` is the ensemble's headline: on a scene containing figure X, how often does X's own model outscore all five others on X's own strokes.
 - `projects/single_point_of_truth/tests/test_every_module_imports.py` - THE ROT TRIPWIRE.
 - `projects/single_point_of_truth/tests/test_expressible.py` - THE DUAL SCALE CURVE, AND THE FOUR DEFECTS IT ALREADY HAD. Every test in the second half of this file is a defect that was live and was caught by building the curve rather than by reasoning about it.
+- `projects/single_point_of_truth/tests/test_false_alarms_are_grouped_broken_down_and_ordered.py` - Figures whose alarms rise and fall together are one group; each figure's make-up is measured from its geometry (the cube's outline has 6 corners, as the hexagon's does); the group that fires at the fewest pictures comes first; and what a firing figure shares with the taught one is named as a candidate concept of it.
 - `projects/single_point_of_truth/tests/test_figures.py` - A FIGURE THAT DISAGREES WITH ITS DATA IS WORSE THAN NO FIGURE. These plates go in a paper, so the failure that matters is not a crash — it is a plate that renders beautifully and plots the wrong thing.
+- `projects/single_point_of_truth/tests/test_flat_because_sure_is_told_from_flat_because_empty.py` - A row of exactly the scores a network of noughts gives is empty; a row that finds every taught and new picture and scores void and unseen figures below nought is sure; a run whose last step moved least is steady.
 - `projects/single_point_of_truth/tests/test_grade.py` - THE MEASURING STICK HAS TO BE MEASURED FIRST.
 - `projects/single_point_of_truth/tests/test_gui_draws.py` - THE GUI SMOKE TEST — every drawing path executed, with no display. WHY IT IS NEEDED.
 - `projects/single_point_of_truth/tests/test_it_actually_learns.py` - THE TEST THAT WAS MISSING, AND ITS ABSENCE COST A WHOLE RUN. Forty-nine tests checked that the scene is built correctly, that no cheap statistic leaks, that every canvas replays, that the panels draw, that the budget is conserved.

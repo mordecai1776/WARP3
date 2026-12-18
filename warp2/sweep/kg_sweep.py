@@ -37,6 +37,7 @@
 # ============================================================================
 from __future__ import annotations
 
+import contextlib
 import re
 import time
 
@@ -106,11 +107,20 @@ def take_out(store, cid: str, why: str, say=None) -> int:
 
 
 def by_code(store, apply: bool = True) -> dict:
-    """Intention: echoes and orphans taken out (or only listed)."""
-    prompts = _own_prompts()
-    concepts = _concepts(store)
-    linked = _linked(store)
+    """Intention: echoes and orphans taken out (or only listed).
+    Intention (BUILD_LOG 3058): it also says where its seconds went - reading the prompts, the concepts, the links,
+    the definition asks (and how many), taking out - because measured 2026-12-18 13:23 UTC it took 421.6 s and
+    found nothing (0 echoes, 0 orphans over 2,487 concepts), and no part of that time had a name."""
+    began = time.monotonic()
+    clock = PartClock()
+    with clock.timing("prompts"):
+        prompts = _own_prompts()
+    with clock.timing("concepts"):
+        concepts = _concepts(store)
+    with clock.timing("linked"):
+        linked = _linked(store)
     echoes, orphans = [], []
+    definition_asks = 0
     for cid, row in concepts.items():
         name = " ".join(re.sub(r"[^a-z0-9]+", " ", row["name"].lower()).split())
         # Intention: three words or more, word for word from a prompt — two
@@ -118,8 +128,12 @@ def by_code(store, apply: bool = True) -> dict:
         # also happens to name.
         if len(name.split()) >= 3 and f" {name} " in f" {prompts} ":
             echoes.append(cid)
-        elif cid not in linked and not store.current(subject=cid, attr="definition"):
-            orphans.append(cid)
+        elif cid not in linked:
+            definition_asks += 1
+            with clock.timing("definition_asks"):
+                has_definition = bool(store.current(subject=cid, attr="definition"))
+            if not has_definition:
+                orphans.append(cid)
     taken, refused = 0, []
     if apply:
         for cid in echoes:
@@ -135,7 +149,15 @@ def by_code(store, apply: bool = True) -> dict:
     # Intention (2509): what the gate refused is said here too, so a sweep that took nothing says why rather than
     # looking as though it found nothing.
     return {"concepts": len(concepts), "echoes": echoes, "orphans": orphans, "facts_taken_out": taken,
-            "the_gate_refused": refused}
+            "the_gate_refused": refused, "definition_asks": definition_asks,
+            "part_seconds": _code_check_seconds(clock, began)}
+
+
+def _code_check_seconds(clock: "PartClock", began: float) -> dict:
+    """Intention (BUILD_LOG 3058): the code check's named parts and what is left unnamed (taking out, mostly)."""
+    out = {name: round(spent, 3) for name, spent in clock.kept.items()}
+    out["unnamed"] = round(max(0.0, time.monotonic() - began - sum(clock.kept.values())), 3)
+    return out
 
 
 def _line(store, cid: str, name: str) -> str:
@@ -225,6 +247,36 @@ def add_receipts(total: dict, more: dict) -> dict:
     return total
 
 
+class PartClock:
+    """Intention (BUILD_LOG 3057): seconds kept per named part of one judging turn, added up when a part runs more
+    than once, and the rest of the turn (what no part names) shown as "unnamed" - so a slow turn
+    says where its time went instead of only how long it took."""
+
+    # Intention: an empty clock; nothing timed yet.
+    def __init__(self) -> None:
+        self.kept = {}
+
+    # Intention: one part timed, its seconds added to the part's own total even if the part fails.
+    @contextlib.contextmanager
+    def timing(self, name: str):
+        began = time.monotonic()
+        try:
+            yield
+        finally:
+            self.kept[name] = self.kept.get(name, 0.0) + (time.monotonic() - began)
+
+    # Intention: every part's seconds; the batch split into the panel and the rest of the batch (writing the
+    # readings, taking out, marking seen); and what is left of the whole turn once every named part is taken off.
+    def seconds(self, began: float, panels: float) -> dict:
+        whole = time.monotonic() - began
+        out = {name: round(spent, 3) for name, spent in self.kept.items() if name != "batch"}
+        batch = self.kept.get("batch", 0.0)
+        out["panel"] = round(float(panels), 3)
+        out["batch_outside_panel"] = round(max(0.0, batch - float(panels)), 3)
+        out["unnamed"] = round(max(0.0, whole - sum(self.kept.values())), 3)
+        return out
+
+
 def by_models(state, store, fleet, ledger, room: int = 0, seconds: float = 0.0) -> dict:
     """Intention: the newest unjudged concepts judged by every model - BATCH AFTER BATCH WHILE THE TURN HAS TIME
     (BUILD_LOG 2525).
@@ -241,13 +293,19 @@ def by_models(state, store, fleet, ledger, room: int = 0, seconds: float = 0.0) 
     rounds, judged_now, taken_all, refused_all, readings = 0, 0, [], [], 0
     # Intention (BUILD_LOG 2632): every batch's panel receipts and seconds, summed for the turn.
     receipts, panels = {}, 0.0
+    # Intention (BUILD_LOG 3057): THE TURN'S OWN SECONDS SPLIT INTO ITS PARTS, so the time outside the panel has a
+    # name. Measured 2026-12-18: kg_by_models took 1,542 s to judge ONE concept; the panel was 617 s of it, and the
+    # other 925 s had no name - choosing the batch, the three upkeep jobs, or saving what was seen.
+    parts = PartClock()
     while True:
-        batch = _a_batch(store, seen, concepts, room)
+        with parts.timing("pick"):
+            batch = _a_batch(store, seen, concepts, room)
         if not batch:
             break
         rounds += 1
         judged_now += len(batch)
-        answer = _one_batch(state, store, fleet, ledger, seen, batch)
+        with parts.timing("batch"):
+            answer = _one_batch(state, store, fleet, ledger, seen, batch)
         taken_all += answer["taken_out"]
         refused_all += answer["the_gate_refused"]
         readings += answer["readings"]
@@ -255,18 +313,23 @@ def by_models(state, store, fleet, ledger, room: int = 0, seconds: float = 0.0) 
         panels += float(answer.get("panel_seconds", 0.0))
         if seconds <= 0.0 or time.monotonic() - began >= float(seconds):
             break
-    seen.save()
+    with parts.timing("seen_save"):
+        seen.save()
     # Intention: the three upkeep jobs once for the whole turn, not once a batch - each is a read of the store.
-    reckoned = calibration.reckon(store, ledger, most=max(judged_now, 1))
-    graded = sureness.grade_what_is_judged(store, ledger, most=max(judged_now, 1))
-    remeasured = sureness.measure_again(store, ledger, most=max(judged_now, 1))
+    with parts.timing("reckon"):
+        reckoned = calibration.reckon(store, ledger, most=max(judged_now, 1))
+    with parts.timing("grade"):
+        graded = sureness.grade_what_is_judged(store, ledger, most=max(judged_now, 1))
+    with parts.timing("remeasure"):
+        remeasured = sureness.measure_again(store, ledger, most=max(judged_now, 1))
+    part_seconds = parts.seconds(began, panels)
     if not rounds:
         return {"did": "nothing", "why": "every concept has been judged as it looks now", "reckoned": reckoned,
-                "graded": graded, "remeasured": remeasured}
+                "graded": graded, "remeasured": remeasured, "part_seconds": part_seconds}
     return {"did": "judged", "judged": judged_now, "batches": rounds, "readings": readings,
             "taken_out": taken_all, "the_gate_refused": refused_all, "reckoned": reckoned, "graded": graded,
             "remeasured": remeasured, "seconds": round(time.monotonic() - began, 1),
-            "judge_receipts": receipts, "panel_seconds": round(panels, 3)}
+            "judge_receipts": receipts, "panel_seconds": round(panels, 3), "part_seconds": part_seconds}
 
 
 def _one_batch(state, store, fleet, ledger, seen, batch: list) -> dict:

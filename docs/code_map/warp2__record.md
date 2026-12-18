@@ -1,6 +1,6 @@
 # `warp2/record`
 
-39 files of code (7,991 lines), 44 test files (6,072 lines). Made by `bench/code_map.py` from each file's own header.
+41 files of code (8,567 lines), 52 test files (6,595 lines). Made by `bench/code_map.py` from each file's own header.
 
 ## Code
 
@@ -68,12 +68,12 @@ The tamper-evidence, and nothing else. Links one entry to the one before it by h
 - **Uses:** warp2/util.py (canonical, sha256_hex).
 - **User intention:** Every action, including refusals, is recorded and attributable, and the chain is what makes the record tamper-evident rather than merely long. Kept as its own file because linking is one job: the journal decides WHAT to write, this decides only that what was written cannot be quietly changed. Stdlib only — the thing that records a failure must not be able to fail on an import.
 
-### `warp2/record/child_card.py` (83 lines)
+### `warp2/record/child_card.py` (91 lines)
 
-A child's memory card. The runner already answers state/control/memory.card.request with memory.card.json, but a step that runs in a child process (train_eye, learn_true_image, ...) holds its own memory, and nothing could look inside it. Now every isolated child watches for state/control/memory.child.request; the first child to see it takes it and writes memory.child.json (what it holds, by shape and owner, with its pid) and memory.child.stacks.txt.
+A child's memory card. The runner already answers state/control/memory.card.request with memory.card.json, but a step that runs in a child process (train_eye, learn_true_image, ...) holds its own memory, and nothing could look inside it. Now every isolated child watches for state/control/memory.child.request; the first child to see it takes it and writes memory.child.json (what it holds, by shape and owner, with its pid) and memory.child.stacks.txt. BUILD_LOG 2731: memory.child.<pid>.request reaches only that live child and writes matching PID-named JSON/stacks files; the generic lane remains available. Existing children need a naturally fresh load.
 
 - **Used by:** warp2/record/supervisor.py (_child, inside every isolated child).
-- **Uses:** warp2/control/inside.py (answer_memory); stdlib pathlib, threading.
+- **Uses:** warp2/control/inside.py (answer_memory); stdlib os, pathlib, threading.
 - **User intention:** "Then do so" — find what fills the warp's memory, then cut it. Muse-1028 (2026-11-01): the probe-shape test for entry 1052 is open on the child side until a child card exists.
 
 ### `warp2/record/child_startup.py` (81 lines)
@@ -84,7 +84,7 @@ Keep the first actual startup boundaries under one spawned-child identity.
 - **Uses:** kept_file.py; stdlib contextvars, os, pathlib, time, uuid.
 - **User intention:** Andrew (2026-11-09): work uses measured compute; nothing unmeasured is a number.
 
-### `warp2/record/children.py` (444 lines)
+### `warp2/record/children.py` (470 lines)
 
 Running an outside command so that it can actually be stopped — in its own process group, watched against a deadline and against ALL_STOP, and killed with everything it started.
 
@@ -172,6 +172,13 @@ Whether a running body is still alive. The child touches a file from a thread of
 - **Uses:** warp2/settings.py; stdlib os, tempfile, threading, time.
 - **User intention:** "we should take away the deadlines and have it more reactive ... and have a master deadline way after that that will take care of when it runs off the rails or freezes." The deadline was a PREDICTION — a verb's measured mean plus four spreads, times three — and a prediction has to be set for the worst case and then it cuts off the honest one. It killed training at 602 s with a complete dataset twice in one run.
 
+### `warp2/record/intent_now.py` (48 lines)
+
+THE INTENT KEY OF THE STEP NOW RUNNING. Every altering step writes its intent (a key, receipts.key_for) BEFORE its body runs, and its journal line carries the same key as "receipt" after. While the body runs, this file holds that key and verb, so work done deep inside the step (a Giver settlement inside do_work) can name the exact step it belongs to - no guessing from pid and time, and it still holds when the step never writes its journal line (a cut-off do_work keeps its intent line). A context variable, not a global: two steps in two threads or tasks each see their own key; code outside any step sees none. User intention (Andrew, 2026-10-16 standing grant; defect rule 7: no silent degradation).
+
+- **Used by:** warp2/record/resume.py (Resume.step: the intent key of the step whose body is running), warp2/given/settle_bracket.py (each Giver bracket line names the step it ran inside).
+- **Uses:** stdlib contextvars, contextlib.
+
 ### `warp2/record/journal.py` (635 lines)
 
 One lane of the record: an append-only, hash-chained JSONL file of entries, rotated by size WITHOUT breaking the chain, where any value too big to be a fact about what happened is stored in the evidence lane and referred to by digest.
@@ -180,13 +187,21 @@ One lane of the record: an append-only, hash-chained JSONL file of entries, rota
 - **Uses:** warp2/record/chain.py (links entries), warp2/record/bounds.py (keeps entries and their cost small), warp2/record/evidence.py (holds anything too big to inline), warp2/record/slice.py (traces artifact history), warp2/util.py, warp2/tags/dehydrated/lane_source.py (closed segments held small, BUILD_LOG 1503).
 - **User intention:** Lanes, not one log. WARP put everything in one journal (249 MB) and everything else in one ledger (2.1 GB); the research on durable execution is blunt that identity, conversation, execution, receipts and observability are different records with different retentions. This file is the EXECUTION lane and knows nothing about the others. One writer per piece of state (Clean): the pathway serialises actions, so this file assumes a single appender and does not pretend to arbitrate.
 
-### `warp2/record/kept_file.py` (54 lines)
+### `warp2/record/kept_file.py` (61 lines)
 
-One rule for every JSON file a step keeps between turns: ONLY A MISSING FILE IS A FRESH START. An existing file that cannot be read (locked, torn, not JSON) stops the caller with the reason and is never replaced - measured 2026-11-07 (design/plans/AUDIT_2026-11-07.md, group A): about twenty-five places read a kept file, took "unreadable" as "nothing kept", and then wrote the fresh default over the real one, losing every lesson row, place, streak, ledger or ability the file held. Writes go whole under a temporary name and are moved into place, so a cut mid-write never leaves a torn file for the next reader.
+One rule for every JSON file a step keeps between turns: ONLY A MISSING FILE IS A FRESH START. An existing file that cannot be read (locked, torn, not JSON) stops the caller with the reason and is never replaced - measured 2026-11-07 (design/plans/AUDIT_2026-11-07.md, group A): about twenty-five places read a kept file, took "unreadable" as "nothing kept", and then wrote the fresh default over the real one, losing every lesson row, place, streak, ledger or ability the file held. Writes go whole under a temporary name and are moved into place, so a cut mid-write never leaves a torn file for the next reader. 2946 - the temporary file's bytes are forced to the disk before the move, so a hard stop of the machine cannot leave a zero-filled file.
 
 - **Used by:** warp2/work/side/true_image_lessons.py (WellPlace), warp2/work/side/depth_lessons.py, warp2/work/side/concept_datasets.py, warp2/work/side/eye.py, warp2/work/side/refine.py, warp2/work/side/turns.py, warp2/capability/components.py (ComponentBook).
 - **Uses:** (stdlib) json, os, pathlib.
 - **User intention:** "Clean is nothing left behind."
+
+### `warp2/record/loaded_code.py` (233 lines)
+
+Says WHICH BUILD a child step actually ran (BUILD_LOG 2888, Codex 875, Muse 3588). In the child, after the step's code is imported, it hashes the code objects of the step's own function and of every function it calls into from our own code (warp2/ and projects/), following the calls down as far as they go. The standard library and outside packages are not walked: the Python implementation and version in the receipt pin those. The count of functions hashed is said. The walk has no cap: it can never pass the number of functions our own code defines, and measured walks from real steps took 45-89 functions in 0.1-0.2 s (BUILD_LOG 2888), so nothing is left out. The file bytes of the step's module are hashed in a separate field labelled as a disk read, never as proof of what was loaded.
+
+- **Used by:** warp2/record/supervisor.py (a child step's "loaded" receipt, and the runner's own "writer" hash).
+- **Uses:** psutil (this process's start time); stdlib hashlib, os, platform, sys, time, types.
+- **User intention:** "nothing runs outside the one guarded pathway, everything is checked, guarded and recorded."
 
 ### `warp2/record/locks.py` (396 lines)
 
@@ -196,7 +211,7 @@ The one cross-process mutex. One owner touches a shared file at a time, no matte
 - **Uses:** warp2/record/stop.py (the one runtime home), warp2/settings.py, warp2/util.py; stdlib os, threading, time, and msvcrt on Windows or fcntl elsewhere.
 - **User intention:** "One owner touches a shared file at a time, no matter which valid doorway reached the storage layer."
 
-### `warp2/record/pathway.py` (387 lines)
+### `warp2/record/pathway.py` (397 lines)
 
 The one guarded pathway. Every action goes: STOP check -> guard -> already done? -> supervised body with a deadline -> recorded, whatever happened. It assembles the lanes once and owns the order they are written in.
 
@@ -204,7 +219,7 @@ The one guarded pathway. Every action goes: STOP check -> guard -> already done?
 - **Uses:** warp2/record/stop.py, warp2/record/deadline.py, warp2/record/supervisor.py, warp2/record/journal.py, warp2/record/evidence.py, warp2/record/receipts.py, warp2/record/resume.py, warp2/record/stamp.py, warp2/record/processes.py (is an intent's writer still running), warp2/record/doing_now.py (the lane's 'now' file - the step it is in, 2026-11-21). Each entry carries "stepped_past" when the body stepped past errors (warp2/record/swallowed.py, 2026-10-17).
 - **User intention:** "All of it through automated actions we can build in" — one pathway, so that health, score, record and kill are guarantees rather than things a caller remembered. Andrew 2026-08-27: the body may run in a supervised child, but nothing runs outside this door. Every outcome is recorded, including the ones where nothing ran.
 
-### `warp2/record/processes.py` (356 lines)
+### `warp2/record/processes.py` (410 lines)
 
 Exactly which processes belong to this system, verified by identity rather than by name — so a halt kills what it owns and nothing else, and says precisely why when it declines.
 
@@ -236,12 +251,12 @@ Put the machine back to a clean start, in named parts, keeping everything it tak
 - **Uses:** warp2/util.py (now_iso); stdlib pathlib, shutil.
 - **User intention:** "you need to be able to reset all of the systems." WHY THIS IS NEEDED AND WHY IT IS NEEDED NOW. Every reading the machine makes about itself is shaped by what it has already done — how competent it thinks it is, which mistake it thinks is worst, which references it has been trained on, which units it is holding down and why. After a run of behaviour that turned out to be wrong, those readings are wrong too, and no amount of fixing the code changes what is already written down.
 
-### `warp2/record/resume.py` (113 lines)
+### `warp2/record/resume.py` (119 lines)
 
 The policy that turns receipts into recovery: a step whose receipt says it completed is not run again — its recorded result is handed back instead.
 
 - **Used by:** warp2/record/pathway.py (wraps every step that must not be paid for twice).
-- **Uses:** warp2/record/receipts.py (what has already been done), warp2/record/processes.py (who is writing the intent).
+- **Uses:** warp2/record/receipts.py (what has already been done), warp2/record/processes.py (who is writing the intent), warp2/record/intent_now.py (the running step's key, BUILD_LOG 2878).
 - **User intention:** Answering the measured cost of WARP's kills: the last run ended by ALL_STOP mid-generation and everything it had done that hour was paid for again from the start. A kill should cost the current step, not the run. Kept as its own file because the RECORD of what happened and the POLICY of what to skip are different responsibilities, and only the second one is a judgement call that might change.
 
 ### `warp2/record/retention.py` (176 lines)
@@ -284,7 +299,7 @@ The stop state, and only the state. Lives OUTSIDE the synced tree, with a small 
 - **Uses:** warp2/util.py (atomic_write_bytes, ensure_dir, now_iso); stdlib json, os, pathlib.
 - **User intention:** "Stop is a kill switch, never a cooperative flag." Two measured lessons from WARP are built in. (1) The runtime state must not live in the synced folder — locks written into OneDrive were an incident of their own. (2) The suite itself once raised the REAL stop three times and Andrew was told he had done it; so the runtime home is resolved from one function that a test harness can point somewhere else, and nowhere else.
 
-### `warp2/record/supervisor.py` (732 lines)
+### `warp2/record/supervisor.py` (916 lines)
 
 Runs one action body and stays in control of it: watches whether it is still beating, records a stack when it goes quiet, cancels it when it has stopped, and kills it the moment STOP is raised. One master deadline, far out, catches a body that never freezes and never finishes. Isolation is decided by measurement, not by preference. An isolated outcome names its child's process id ("child_pid", 2026-10-22), so a cut-off receipt can be joined to the progress lines that child wrote under its own mark. A child step takes the warp's share of the graphics card first (BUILD_LOG 1471): while a start gate is waiting for the card or holding it, no new child starts; the wait is said on the outcome ("card_wait_seconds", "card_waited_for") and is not counted in the step's own cost.
 
@@ -319,11 +334,18 @@ The one way a file changes. Intent recorded before the bytes move, the exact pre
 ## Tests
 
 - `warp2/record/tests/__init__.py` - Package marker. Empty on purpose — test modules import what they test directly, so nothing here should ever run at collection time.
+- `warp2/record/tests/test_a_body_with_no_card_work_takes_no_card_turn.py` - holds the law that a body which says it never touches the graphics card takes no turn on it, so a start gate is not held behind processor work - and that a body which says nothing still takes its turn, as before.
 - `warp2/record/tests/test_a_chat_turn_that_taught_words_worked.py` - A train_chat scenario can teach the say pair words without teaching any tag. Measured 2026-11-02 22:11 UTC (journal seq 13868): 5 words taught, speaker.pt lessons 18 -> 19, yet the receipt said worked False, "nothing taught".
 - `warp2/record/tests/test_a_child_answers_a_memory_card.py` - A step running in a child process answers state/control/memory.child.request with memory.child.json, as the runner answers memory.card.request.
 - `warp2/record/tests/test_a_child_error_says_where.py` - A Python error inside an isolated child writes its whole traceback into the dump file the record points at.
+- `warp2/record/tests/test_a_child_memory_request_can_name_one_pid.py` - Build2731 - a shared child lane cannot identify which simultaneous worker takes a probe.
+- `warp2/record/tests/test_a_child_step_is_judged_only_alone.py` - The rise in the runner's lifetime peak around a child step is judged against the bar only when no other step ran in the runner while the child ran (BUILD_LOG 2886, Muse 3582).
+- `warp2/record/tests/test_a_child_step_says_the_runner_bytes.py` - A step run in a child says the runner's own committed memory before and after it, beside "isolated" (BUILD_LOG 2859, Codex 850), so one record shows whether moving a step to a child (2858) kept its growth out of the runner.
+- `warp2/record/tests/test_a_child_step_says_the_runner_peak_around_it.py` - A step run in a child says the runner's lifetime peak read right before the child starts and right after it ends, with both read times, on the same line as the child's own peak (BUILD_LOG 2885, Muse 3579), so the bar "under 1 GB kept by the runner" (Muse 3577) is read from one line.
+- `warp2/record/tests/test_a_child_step_says_which_build_it_ran.py` - A child step says which build it ran (BUILD_LOG 2888, Codex 875, Muse 3588): the code of its step and of every function of ours it calls, hashed in the child, the count of functions hashed, the Python that pins the rest, and the runner's own receipt writer hashed as loaded.
 - `warp2/record/tests/test_a_hard_crash_says_where.py` - A child process that dies hard — a crash no Python error handler sees — leaves the stack it died in, in its dump file, and the journal row names that file. 2026-11-09 (BUILD_LOG 1472): the crash is now a real one on Windows too.
 - `warp2/record/tests/test_a_judged_fail_is_something_taught.py` - teach_eye_what_was_made teaches its judgement parts every stage, passed or failed.
+- `warp2/record/tests/test_a_kept_file_is_on_disk_before_it_is_moved_in.py` - BUILD_LOG 2946. A kept file's bytes are forced to the disk (fsync) before the temporary file is moved over the real one.
 - `warp2/record/tests/test_a_lane_says_what_it_is_doing.py` - While a step runs, the lane's 'now' file names it and when it started; after it ends, the file names the step that ended, how it ended and how long it took - no watcher, window or model needed to read it.
 - `warp2/record/tests/test_a_receipt_names_its_child.py` - An isolated step's outcome, and its journal entry, carry the child's process id — also when the master deadline cut the child off — so the receipt can be joined to the progress lines the child wrote under its own mark (a mark starts with the child's process id).
 - `warp2/record/tests/test_a_slow_answer_is_not_gone.py` - On Windows a process's start time comes from PowerShell, which can take longer than its timeout when memory is short.
@@ -358,6 +380,7 @@ The one way a file changes. Intent recorded before the bytes move, the exact pre
 - `warp2/record/tests/test_stepped_past_is_on_the_record.py` - An error a step's body catches and goes on from is counted on THAT step's outcome, by place and error kind — inline and in a child — so a step that ends "ok" while hiding an error is visible in the record.
 - `warp2/record/tests/test_stop.py` - Holds the stop to the three things that make it a kill switch: it lives outside the tree, a person can see and drop it, and lifting it is explicit.
 - `warp2/record/tests/test_supervisor.py` - Holds the supervisor to the one thing it exists for: a body that will not end can be ENDED, and every path out of it is recorded.
+- `warp2/record/tests/test_the_dead_man_waits_as_long_as_the_machine_makes_it.py` - The dead man's count is twice the longest the stack reader has really waited between wakes, never less than two periods - so a busy machine is not read as a frozen child.
 - `warp2/record/tests/test_the_gate_has_the_card_alone.py` - The start gate and the warp's steps take turns on the graphics card (BUILD_LOG 1471): a gate waits for the steps already on the card and then holds it alone for its whole run; a step does not start while a gate is waiting or holding; a mark whose holder is gone is not obeyed; a child inside a holder does not ask again; two gates take turns.
 - `warp2/record/tests/test_the_warps_own_work_runs_while_it_works.py` - The WARP's own long work is ended when it is still, never for being slow: a real child that works past its seconds finishes; a real child that sleeps past them is ended and said to have been still; without the mark a working child is ended at its seconds as before (so code a model wrote keeps its limit).
 - `warp2/record/tests/test_util.py` - The four primitives, held to being the SAME four everywhere: one clock format, one canonical form, one digest, one write that cannot tear.

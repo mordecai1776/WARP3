@@ -44,6 +44,7 @@ def _journal(tmp_path, *entries):
                                                 for t, v, e in entries))
 
 
+# Intention: checks that: a book error after the last reread pulls it forward.
 def test_a_book_error_after_the_last_reread_pulls_it_forward(tmp_path):
     from warp2.pieces_book import reread
     _record(tmp_path)
@@ -53,6 +54,7 @@ def test_a_book_error_after_the_last_reread_pulls_it_forward(tmp_path):
     assert now is True and "pieces book" in why and "reshape" in why
 
 
+# Intention: checks that: a book error before the last reread does not.
 def test_a_book_error_before_the_last_reread_does_not(tmp_path):
     from warp2.pieces_book import reread
     _record(tmp_path)
@@ -60,6 +62,7 @@ def test_a_book_error_before_the_last_reread_does_not(tmp_path):
     assert reread.due(tmp_path, now=5000.0)[0] is False
 
 
+# Intention: checks that: the record names why it was begun.
 def test_the_record_names_why_it_was_begun(tmp_path, monkeypatch):
     from warp2.pieces_book import reread, run
     shelf = tmp_path / "store" / "pieces_book" / "bytes" / "edition-0001"
@@ -74,6 +77,7 @@ def test_the_record_names_why_it_was_begun(tmp_path, monkeypatch):
     assert (tmp_path / "store" / "pieces_book" / record["answers"].replace(".jsonl", ".why.json")).is_file()
 
 
+# Intention: checks that: the card says stale with its numbers.
 def test_the_card_says_stale_with_its_numbers(tmp_path):
     from warp2.progress.shelf_reread import reread_words, shelf_reread
     _record(tmp_path)

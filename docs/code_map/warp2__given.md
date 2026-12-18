@@ -1,6 +1,6 @@
 # `warp2/given`
 
-12 files of code (709 lines), 5 test files (412 lines). Made by `bench/code_map.py` from each file's own header.
+13 files of code (848 lines), 8 test files (682 lines). Made by `bench/code_map.py` from each file's own header.
 
 > What a model is given with its work, chosen and measured.
 
@@ -22,12 +22,12 @@ The two arms of one skill part for one model at one sub-task: the tries where th
 - **Uses:** nothing.
 - **User intention:** measure each skill with and without, per model (research: SKILL0, arXiv 2604.02268 - a skill's help rises, peaks and falls as the model learns it; Beyond Gain, arXiv 2610.32322 - the verdict belongs to the skill and the model together).
 
-### `warp2/given/giver.py` (191 lines)
+### `warp2/given/giver.py` (203 lines)
 
 WHETHER EACH SKILL PART GOES TO THE MODEL, try by try. * choose(): the counting rule (rule.py) says how often to hold the part for this sub-task and model. The part's ACTION PAIR - a decision point "give_<sub-task>_<part>" with choices give and hold, a part of the WARP's Eye like every decision (warp2/decide/) - is asked every time, reading the work (piece.py) and the counts (tags.py), and shadows the rule; once it is surely better than the rule (graduated: two standard errors, the decide/ standard) its share is used instead. The choice is drawn from the share, so both arms keep being measured while either is unsure.
 
 - **Used by:** warp2/work/loop.py (Loop.giver - made once, handed to the worker at use), warp2/models/worker.py (choose before a part goes into a prompt; saw / dropped after the try), warp2/run.py (`skills` - what each model is given and why).
-- **Uses:** warp2/given/arms.py, rule.py, label.py, tags.py, tries.py, states.py, parts.py, piece.py, skill_tree.py, skill_concepts.py; warp2/decide/ (a Decider per point - the action pair, through the WARP's Eye); warp2/record/swallowed.py (noted); stdlib random, pathlib.
+- **Uses:** warp2/given/arms.py, rule.py, label.py, tags.py, tries.py, states.py, parts.py, piece.py, skill_tree.py, skill_concepts.py, settle_bracket.py (each settlement measured, BUILD_LOG 2877); warp2/decide/ (a Decider per point - the action pair, through the WARP's Eye); warp2/record/swallowed.py (noted); stdlib random, pathlib.
 - **User intention:** skills that a model has taken in, or that hurt it, must not keep being given; specialise to the task and break it into smaller ones; each with its own concept pairs; "Action pairs are meant to be things that the computer does". 20:56: "the concept side should be a hierarchy of of skills done". Research: claude/skills_help_hurt_research_2026_11_14.md.
 
 ### `warp2/given/label.py` (29 lines)
@@ -61,6 +61,13 @@ HOW OFTEN TO HOLD A PART BACK, from its two arms - a share, never a cut: hold = 
 - **Used by:** warp2/given/giver.py (the counting rule's share; the Eye's action pair takes over only once it is surely better).
 - **Uses:** warp2/given/arms.py (the two rates), warp2/given/states.py (not covered); stdlib math.
 - **User intention:** skills given only while they help the model, held once it has learned them or when they hurt, never dropped where nothing covers the work. Research: SKILL0 (arXiv 2604.02268, skills withdrawn as they are learned), The Regression Tax (arXiv 2607.22520, skills break work the model could already do), Beyond Gain (arXiv 2610.32322, never retire what is not covered).
+
+### `warp2/given/settle_bracket.py` (127 lines)
+
+A PASSIVE MEASURE AROUND EACH GIVER SETTLEMENT. For every ticket the Giver settles (the action pair taught through the WARP's Eye, then the Eye saved) and every skill kept, one line goes into state/diagnostics/giver_brackets.jsonl: when, which process, which ticket (id, sub-task key, part, model), what was done (settled, no point, failed), private memory before and after, and the seconds. It forces nothing: no teaching, no save, no replay - it only reads the memory counters around the work the try already does. So the record can say how many settlements one do_work made and what each one cost, which the whole-step grew_mb (BUILD_LOG 2857) cannot split. A failure to measure or to write is said (noted) and never stops the settlement.
+
+- **Used by:** warp2/given/giver.py (Giver._settle, Giver._keep_skill - each Eye touch of a try's tickets is bracketed here).
+- **Uses:** warp2/control/inside.py (_process_memory: this process's private and working memory, Windows counters); warp2/record/swallowed.py (noted); warp2/record/intent_now.py (the intent key of the step this runs inside, BUILD_LOG 2878); stdlib json, os, time, pathlib.
 
 ### `warp2/given/skill_concepts.py` (73 lines)
 
@@ -105,7 +112,10 @@ Every try of a skill part, one line each, in state/practice/given.jsonl, beside 
 ## Tests
 
 - `warp2/given/tests/__init__.py` - The tests of warp2/given/: the counting rule across the four states, the giver choosing, counting and keeping every try, the action pairs and the hierarchy of skills done in the Eye, and the worker giving or holding each skill part and telling how the try went.
+- `warp2/given/tests/test_a_bracket_says_its_caller_and_a_step_its_peak.py` - (1) A Giver bracket line with no step intent says who called it and why no intent was there (a thread, or outside any step), so the first inferred line can be traced; a line with an intent stays as it was.
+- `warp2/given/tests/test_a_giver_bracket_names_its_step_by_intent_key.py` - A Giver bracket written inside a step's body carries that step's intent key (the same key the step's journal line carries as "receipt") and says its join is exact; one written outside any step says its join is only inferred by pid+time.
 - `warp2/given/tests/test_a_skill_part_is_held_once_the_model_does_as_well_without_it.py` - The counting rule across the four states: nothing held before it has been tried; works -> given; taken in -> held (the room it takes tips it); hurts -> held; not covered -> given.
+- `warp2/given/tests/test_every_giver_settlement_is_measured_by_ticket.py` - Each ticket the Giver settles writes one line in state/diagnostics/giver_brackets.jsonl, keyed by the ticket, saying what was done (settled / no_point / failed) with memory before and after - and a settlement that fails is still written and never stops the try.
 - `warp2/given/tests/test_the_giver_chooses_counts_and_keeps_every_try.py` - The giver with simulated models: one that passes only with the part is given it; one that passes only without it soon has it held; one that passes either way has it held once it costs room.
 - `warp2/given/tests/test_the_skills_done_form_a_hierarchy_from_the_skill_bible.py` - The path of a skill done runs from the root of the skill bible's tree: syntax over testing over architecture, syntax over data_processing over net_tokens, every kind of work under syntax; a skill after more than one sits under the deepest; practice is the skill practised; a sub-task the bible does not describe is its own root.
 - `warp2/given/tests/test_the_worker_gives_or_holds_skill_parts_and_says_how_the_try_went.py` - The worker with a Giver: a held part is left out of the prompt and a given one is in; the obligations are always there; how the gate judged the try is told back and written; the second model's try is its own; a model that raises counts nothing; with no Giver, or no model named, every part is given exactly as before.

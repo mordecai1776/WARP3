@@ -18,6 +18,7 @@ from __future__ import annotations
 import json
 
 
+# Intention: put exactly these term rows in the made-up web home, clearing any before.
 def _terms(state, rows):
     from warp2.webs.home import db
     con = db(state)
@@ -66,10 +67,13 @@ def test_a_new_web_says_when_its_tags_may_fold_two_prefixes():
     forms = forms_of([{"kind:a", "kind:b"}, {"kind:a", "place:b"}, {"kind:q", "kind:r"}, {"kind:z", "size:z"}])
     assert forms["b"] == {"kind:b", "place:b"}
 
+    # Intention: a record that keeps in memory what it was handed, so the test can read it back.
     class _Record(NewWebRecord):
+        # Intention: start as if one name ('a') was already kept and nothing is new.
         def __init__(self):
             self.kept = {"new": [], "names": ["a"]}
 
+        # Intention: hold the lines handed in, so the test can check what each new web says it is.
         def keep(self, lines, counts, names):
             self.lines = lines
 

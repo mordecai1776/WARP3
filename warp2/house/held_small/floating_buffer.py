@@ -15,6 +15,18 @@
 #    its forward pass finishes. No second copy of the weights is written to an
 #    offload folder, and the model runs even when the original `.safetensors`
 #    files have been sent to deep storage.
+#    EVERYTHING RESIDENT SITS ON ONE DEVICE WHILE A MODEL STREAMS (2026-12-18).
+#    The parts that stay resident used to be filled on whatever device the map
+#    named for each - some on the card, some in memory - and nothing moved the
+#    hidden states between them, because this path never calls accelerate's
+#    dispatch_model (the streaming hooks take its place). Qwen3-8B loaded that
+#    way in 57 s and then died on its first layer: "Expected all tensors to be
+#    on the same device, but found at least two devices, cuda:0 and cpu".
+#    A streaming model only ever holds ONE layer at a time, so there is no
+#    reason for its resident parts to be split across devices: they are all
+#    filled on one device now - the card when the resident parts fit its free
+#    room, else memory - and each streamed layer still follows the device of
+#    the hidden states that arrive, which is that same device.
 #  User intention (Andrew, 2026-11-11 17:55, 21:31): "Yes like it has a
 #    floating storage that buffers" - "And in some cases you can run the model
 #    in one part at a time in the same way so the part can be larger".
@@ -24,6 +36,23 @@
 from __future__ import annotations
 
 from warp2.house.held_small.filled import NotFilled, device_of
+
+
+# Intention: where a kept tensor's size sits in its place (see weights_form.WeightsForm) - the place's fourth part.
+PLACE_BYTES = 3  # fault: ok - the kept place's own shape, not a choice of ours
+
+
+def _kept_bytes(kept) -> int:
+    """Intention: how many bytes a kept tensor is, from its place; nought when the place does not say."""
+    if not isinstance(kept, dict):
+        return 0
+    place = kept.get("place")
+    if isinstance(place, (list, tuple)) and len(place) > PLACE_BYTES:
+        try:
+            return int(place[PLACE_BYTES])
+        except (ValueError, TypeError):  # fault: ok - a place that does not say its bytes says nothing
+            return 0
+    return 0
 
 
 def _first_tensor_device(item, fallback: str = "cpu"):
@@ -56,11 +85,15 @@ class FloatingLayerBuffer:
         self.loads = 0
         self.releases = 0
         self.hooks = []
+        # Intention: the one device every resident part is filled on, and the one a streamed layer computes on.
+        # Decided when the parts are filled (fill_and_attach), from what the card has free then.
+        self.run_on = "cpu"
 
     def fill_and_attach(self, model) -> int:
         """Intention: validate all model tensors exist in `tensors`, fill non-disk tensors, and hook disk modules."""
         from accelerate.utils import set_module_tensor_to_device
         state_keys = set(model.state_dict().keys())
+        self.run_on = self._one_device(model, state_keys)
         own_buffers = {name for name, _value in model.named_buffers()} - state_keys
         strangers = sorted(set(self.tensors) - state_keys - own_buffers)
         if strangers:
@@ -88,7 +121,7 @@ class FloatingLayerBuffer:
                 mod_prefix = self._disk_module_for(name)
                 disk_tensors.setdefault(mod_prefix, []).append(name)
             else:
-                target_dev = "cpu" if str(where) == "disk" else where
+                target_dev = self.run_on
                 val = self.door.tensor(self.tensors[name])
                 set_module_tensor_to_device(
                     model,
@@ -119,6 +152,31 @@ class FloatingLayerBuffer:
 
         model._floating_buffer = self
         return filled_count + len(streamed_names)
+
+    def _one_device(self, model, state_keys) -> str:
+        """Intention: the one device this model computes on while it streams. The card when the parts that stay
+        resident fit the room it has free, else memory. Nothing is set: the resident bytes are added up from the
+        very tensors that are about to be filled, and the card's free room is read now."""
+        resident = 0
+        for name in state_keys:
+            if name not in self.tensors:
+                continue
+            if str(device_of(name, self.device_map)) != "disk":
+                resident += _kept_bytes(self.tensors[name])
+        card = self._card_device()
+        if not card:
+            return "cpu"
+        from warp2.room.split_load import card_free
+        free = card_free()
+        return card if resident and free and resident < free else "cpu"
+
+    def _card_device(self) -> str:
+        """Intention: the card the map names, as a device string; "" when the map names none."""
+        for where in self.device_map.values():
+            said = str(where)
+            if said.startswith("cuda"):
+                return said
+        return ""
 
     def _disk_module_for(self, tensor_name: str) -> str:
         """Intention: find the module name in `device_map` mapped to `'disk'` that owns `tensor_name`."""

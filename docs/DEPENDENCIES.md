@@ -4,17 +4,17 @@ Every package imported anywhere in the tree that is neither Python's own nor thi
 
 | module | installed as | files that import it | one of them |
 |---|---|---:|---|
-| `numpy` | numpy 2.4.4 | 500 | `bench/float_fields_bench.py` |
-| `torch` | torch 2.11.0+cu128 | 417 | `projects/adaptive_layers_by_attention/front_rig/carried.py` |
-| `pytest` | pytest 9.0.3 | 325 | `design/tests/test_every_by_hand_tool_imports.py` |
-| `PIL` | pillow 12.2.0 | 122 | `projects/behemoth_eye/eye/augment.py` |
-| `PySide6` | PySide6 6.11.2 | 55 | `bench/gui_shots.py` |
+| `numpy` | numpy 2.4.4 | 581 | `bench/float_fields_bench.py` |
+| `torch` | torch 2.11.0+cu128 | 489 | `design/tests/test_andrews_words_2026_12_13_few_fire.py` |
+| `pytest` | pytest 9.0.3 | 367 | `design/tests/test_andrews_design.py` |
+| `PIL` | pillow 12.2.0 | 123 | `projects/behemoth_eye/eye/augment.py` |
+| `PySide6` | PySide6 6.11.2 | 61 | `bench/gui_shots.py` |
+| `psutil` | psutil 7.2.2 | 48 | `projects/adaptive_layers_by_attention/src/adaptive_layers/analysis.py` |
 | `adaptive_layers` | not installed here | 46 | `projects/adaptive_layers_by_attention/check_status.py` |
-| `psutil` | psutil 7.2.2 | 38 | `projects/adaptive_layers_by_attention/src/adaptive_layers/analysis.py` |
-| `qfluentwidgets` | PySide6-Fluent-Widgets 1.11.3 | 30 | `warp2/app/pages/capability.py` |
-| `transformers` | transformers 4.57.6 | 20 | `warp2/house/held_small/picture_parts.py` |
+| `qfluentwidgets` | PySide6-Fluent-Widgets 1.11.3 | 31 | `warp2/app/pages/capability.py` |
+| `transformers` | transformers 4.57.6 | 21 | `warp2/house/held_small/picture_parts.py` |
+| `pygame` | not installed here | 12 | `projects/game_builder/found/asteroids.py` |
 | `numba` | numba 0.68.1 | 10 | `projects/behemoth_eye/eye/held_small/zipf_lane.py` |
-| `pygame` | not installed here | 9 | `projects/game_builder/found/asteroids.py` |
 | `safetensors` | safetensors 0.8.0 | 9 | `warp2/house/held_small/tests/test_a_house_model_is_kept_small_and_loaded_from_there.py` |
 | `tokenizers` | tokenizers 0.22.2 | 8 | `warp2/house/held_small/tests/test_a_house_model_is_kept_small_and_loaded_from_there.py` |
 | `pandas` | not installed here | 7 | `projects/adaptive_layers_by_attention/src/adaptive_layers/desktop_gui.py` |
@@ -31,6 +31,7 @@ Every package imported anywhere in the tree that is neither Python's own nor thi
 | `tomli` | not installed here | 3 | `projects/adaptive_layers_by_attention/src/adaptive_layers/config.py` |
 | `typer` | typer 0.25.1 | 3 | `projects/adaptive_layers_by_attention/src/adaptive_layers/cli.py` |
 | `pypdf` | pypdf 7.1.1 | 2 | `warp2/research/tests/test_a_paper_is_kept_whole_or_says_where_it_is.py` |
+| `test_depth_lessons` | not installed here | 2 | `warp2/work/side/tests/test_a_depth_turn_files_each_phase_as_it_goes.py` |
 | `OpenGL` | not installed here | 1 | `projects/game_builder/found/pac_man.py` |
 | `ai` | not installed here | 1 | `projects/game_builder/found/frogger.py` |
 | `airllm` | airllm 3.1.0 | 1 | `warp2/models/airllm.py` |
@@ -50,12 +51,13 @@ Every package imported anywhere in the tree that is neither Python's own nor thi
 | `matplotlib` | not installed here | 1 | `projects/adaptive_layers_by_attention/tools/plot_run.py` |
 | `mcp` | not installed here | 1 | `warp2/external.py` |
 | `mss` | not installed here | 1 | `projects/game_builder/found/t.py` |
+| `pacman` | not installed here | 1 | `projects/game_builder/found/pacman.py` |
 | `project` | not installed here | 1 | `projects/adaptive_layers_by_attention/_retired_phantom_tests/test_002.py` |
 | `pyflakes` | pyflakes 3.4.0 | 1 | `projects/single_point_of_truth/tests/test_no_undefined_names.py` |
+| `qpong` | not installed here | 1 | `projects/game_builder/found/pong.py` |
 | `scipy` | scipy 1.17.1 | 1 | `projects/behemoth_eye/eye/sound_head/makers.py` |
 | `settings` | not installed here | 1 | `projects/game_builder/found/q_bert.py` |
 | `source` | not installed here | 1 | `projects/game_builder/found/galaga.py` |
-| `test_depth_lessons` | not installed here | 1 | `warp2/work/side/tests/test_depth_receipt_names_the_eye_home.py` |
 | `test_hierarchy` | not installed here | 1 | `warp2/app/tests/test_eye_tree.py` |
 | `test_reader_yes_chance` | not installed here | 1 | `projects/centering_image/tests/test_a_failed_reader_says_what_it_said.py` |
 | `test_training` | not installed here | 1 | `projects/centering_image/tests/test_spaces.py` |

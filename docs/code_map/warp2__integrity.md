@@ -1,6 +1,6 @@
 # `warp2/integrity`
 
-9 files of code (1,177 lines), 9 test files (663 lines). Made by `bench/code_map.py` from each file's own header.
+9 files of code (1,177 lines), 10 test files (699 lines). Made by `bench/code_map.py` from each file's own header.
 
 ## Code
 
@@ -87,3 +87,4 @@ The twin scores. How complex a thing is, how sure we are it is right, and the ri
 - `warp2/integrity/tests/test_project_debt.py` - Fix 7.3 (check H2).
 - `warp2/integrity/tests/test_source_watch.py` - A changed source file that breaks the tree's rules is caught at the next start: written down, told to Andrew, and offered as work. The first start only records; an unchanged tree says nothing.
 - `warp2/integrity/tests/test_the_files_the_runner_named_keep_the_discipline.py` - check_changed_source (2026-12-04 07:06 and 09:02 UTC) named eleven parts "breaking" (and the tree test two more): eleven functions with no intention note and two files with no header.
+- `warp2/integrity/tests/test_the_flagged_files_keep_his_header_and_notes.py` - BUILD_LOG 2703 - check_changed_source (seq 24150) named three files as breaking: growing.py's two `change` parts had no intention note, and two house tests had headers without the padded field names.

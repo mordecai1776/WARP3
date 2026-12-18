@@ -1,6 +1,6 @@
 # `warp2/store`
 
-84 files of code (18,682 lines), 59 test files (8,418 lines). Made by `bench/code_map.py` from each file's own header.
+84 files of code (18,920 lines), 65 test files (8,797 lines). Made by `bench/code_map.py` from each file's own header.
 
 ## Code
 
@@ -163,7 +163,7 @@ Brings across the two things worth carrying from WARP: what it actually built or
 - **Uses:** warp2/store/store.py (the door); stdlib json, re, time.
 - **User intention:** "Your intentions and what's proven, nothing else." The 50,000-item backlog stays in WARP, where it remains readable. ONE FINDING CHANGED HOW THIS IS DONE: WARP's 3,737 `intention` nodes were NOT written by Andrew — they are "Auto-captured by Wave 1 intention scanner", source_agent Local-Qwen14B, and its own build log says the graph "contains zero nodes Andrew wrote". Carrying them would import a model's wishes as the user's.
 
-### `warp2/store/checks.py` (164 lines)
+### `warp2/store/checks.py` (195 lines)
 
 THE THREE PASSES OVER THE INFERENCE WEB: LOGIC, MATHS, AND THE COMMON ERRORS THAT ARE NEITHER. Andrew, 2026-12-01: "This inference web should also passed over by the logic system that looks for errors in logic and is kept in the same kg, the math system that is the same, and the common error system that dose that for nonlogic errors." WHAT A FINDING IS: ANOTHER NOTE. A pass that finds something writes a note about the note, `by` the pass - so it is kept in the same KG, graded as it is written, tagged in the upkeep like everything else, read as a CONTENDER against what the note says, and judged by the judging system that already chooses between contenders. Nothing here reports anywhere else, and nothing here changes a note it disagrees with: it says what it found and stands beside it.
 
@@ -379,7 +379,7 @@ The questions a person has open, and what they hold. An open question is a hold 
 - **Uses:** warp2/store/store.py, warp2/util.py.
 - **User intention:** A refusal is a user-set hard limit — the only kind of hard limit allowed. This is the surface where he sets one, on one thing, in his own words.
 
-### `warp2/store/raw_captures.py` (491 lines)
+### `warp2/store/raw_captures.py` (573 lines)
 
 A cascade's raw capture generation, dehydrated into the KG: the generation is a thing, `eye:cascade:<cascade id>:capture:<generation>`, contained by its cascade `eye:cascade:<cascade id>`, with one fact for its manifest, one for its tag summary and one per field of its records (`record:<field>`, the field's JSON). The store keeps a small value in the tag itself and a big one in the evidence by digest, as it does for every fact. Read back, the facts give the generation's files byte for byte; only when they do is the original compressed in place (compact_records.json → .gz, verified again) — and every such change is written to state/archive/ raw_capture.dehydrated.jsonl with its path, sizes and SHA-256.
 
@@ -483,7 +483,7 @@ THE KG'S THINGS IN THE ORDER OF THEIR NAMES, WITHOUT READING THE NAMES. The book
 - **Uses:** warp2/store/small_kg/{kg,names,sorted_pages}.py (a book number's code is (number << 2) | 2, as codes.py Codes.book makes it - here on a whole column at once); numpy.
 - **User intention:** "it should have no limit and just load what it is looking at and it should have things nested like any other normal system". BUILD_LOG 2030o.
 
-### `warp2/store/small_kg/kg.py` (766 lines)
+### `warp2/store/small_kg/kg.py` (823 lines)
 
 THE STORE'S QUESTIONS, ANSWERED FROM THE DEHYDRATED TAG KG. What is true now (by subject, relation, object, attr, value), what derives what, how connected each thing is, which things carry an attribute, what was true at a moment, everything ever said of a thing, a walk outward along the relations, a search of the words, whether a key stands and what it said, how often a fact was said again. Each question finds the facts it needs by the ways the build wrote (each tag knows the facts it is part of), unfolds only the pages those facts are on, and turns codes into text only for what it hands back - in the shape the store's old view handed back, so every caller reads it as before. The part of the record not folded in yet is the edge (edge.py), asked the same way.
 
@@ -507,7 +507,7 @@ THE PAGES THAT FIND A SIGNATURE. Written once by the build from the book's own s
 - **Uses:** warp2/store/small_kg/{names,pack,layout,fact_pages}.py; numpy.
 - **User intention:** "everything's in its smallest form until it's about to be used."
 
-### `warp2/store/small_kg/names.py` (318 lines)
+### `warp2/store/small_kg/names.py` (360 lines)
 
 THE BOOK'S SIGNATURES, BY NUMBER AND BY TEXT, READ FROM THE BOOK ITSELF. The record's book (dehydrated/web_tagged/book-NNNN.*) holds every signature once, as nests of pieces; its pages are the only place a name's text is kept. A number is turned into its text by reading only the stretch of its page that holds it (the build marks where each stretch of MARK signatures starts). A text is turned into its number through pages of (hash of the text, number) in hash order, and a beginning of a text into the numbers of every signature that begins so through pages of numbers in the order of their texts - each page kept by function in a pack and unfolded when asked. Each whole word of a signature knows the signatures it is in, through pages of (hash of the word, number) in hash order - how the words of the facts are searched.
 
@@ -515,7 +515,7 @@ THE BOOK'S SIGNATURES, BY NUMBER AND BY TEXT, READ FROM THE BOOK ITSELF. The rec
 - **Uses:** warp2/equation_book/kept_files.py, warp2/corpus/convert/kg_book.py (a freed page read from the pages' corpus), warp2/tags/dehydrated/nests.py (a signature as its pieces), warp2/store/small_kg/{pack,codes, sorted_pages}.py.
 - **User intention:** "The KG should be the dehydrated tag one." (13:24): "unfold parts of that as needed".
 
-### `warp2/store/small_kg/pack.py` (108 lines)
+### `warp2/store/small_kg/pack.py` (134 lines)
 
 MANY KEPT PARTS IN ONE FILE. Each part of the small KG (a column of a page of facts, a page of an index) is kept by the function book on its own - keep_values for a column of numbers, keep_bytes for a run of bytes - and the kept parts are written one after another in one pack file. At the end of the file is where each part starts (itself kept by the function book) and, in the last eight bytes, where that list starts. Reading part i reads only its bytes and unfolds only it; what was unfolded stays a while (cache.py) for the next question.
 
@@ -679,13 +679,18 @@ The Web Formation System. Defines named webs as lenses over relations and tags i
 
 - `warp2/store/small_kg/tests/__init__.py` - Package marker. Empty on purpose.
 - `warp2/store/small_kg/tests/test_a_build_says_its_phase_times.py` - BUILD_LOG 2197 (Grok 721). A small-KG build writes, beside built_in_seconds, the seconds each of its phases took, and says them in its progress lines; the phases add up to (about) the whole.
+- `warp2/store/small_kg/tests/test_a_failed_pack_read_says_where.py` - A pack part read that fails (web receipt 129499: OSError 22 in kept()) must still fail with the same errno, but its message must name the pack file, the part, where it starts, its length and the file's size now, so the cause can be found the next time it happens (Grok 1047, Muse 3327).
 - `warp2/store/small_kg/tests/test_a_new_build_keeps_only_what_is_new.py` - BUILD_LOG 2194.
 - `warp2/store/small_kg/tests/test_a_question_naming_both_ends_reads_the_smaller.py` - A question that names a fact's subject and its object (and no attribute) is read from whichever end has fewer pages of facts.
+- `warp2/store/small_kg/tests/test_an_attribute_read_says_where_its_time_went.py` - derive_work's research_lift is one attributed("state") read; it took 15-40 s a pass on 2026-12-08 while the KG's catch-up read 0 entries in 0.0 s, so nothing said where the time went.
 - `warp2/store/small_kg/tests/test_both_index_sources_agree_on_one_build.py` - BUILD_LOG 2205 (promised in claude-639; Grok 730 asked for the stronger hash).
 - `warp2/store/small_kg/tests/test_ended_since_fold_is_not_rebuilt_each_step.py` - Which folded facts still stand is asked at every step of a walk.
+- `warp2/store/small_kg/tests/test_the_kg_file_has_every_note.py` - The change check (check_changed_source) found _PartClock.__init__ in kg.py with no intention note after BUILD_LOG 2788. This keeps every part of kg.py noted. BUILD_LOG 2789.
 - `warp2/store/small_kg/tests/test_the_kg_is_the_dehydrated_tag_one.py` - The store answers from the record held small, and answers right.
 - `warp2/store/small_kg/tests/test_the_kg_opens_when_book_page_files_are_freed.py` - THE SMALL KG OPENS AND READS WHEN THE BOOK'S PAGE FILES ARE FREED. Once a page's own files are taken out (BUILD_LOG 2474) only the pages' corpus holds them.
+- `warp2/store/small_kg/tests/test_the_names_part_says_what_it_unfolded.py` - The first derive_work after the 2788 reload (2026-12-08 03:39 UTC) said its research_lift read took 42.8 s, all of it turning codes into names (lock 0, pages 0.03).
 - `warp2/store/tests/__init__.py` - Package marker. Empty on purpose.
+- `warp2/store/tests/test_a_fixed_cost_never_becomes_a_cost_per_byte.py` - one tiny generation that grew a lot on its settle must not make every later generation "need" terabytes (BUILD_LOG 3059: 2,033 held back since Dec 10 by a kept ratio of 2,367,337 bytes a byte).
 - `warp2/store/tests/test_a_layer_is_what_a_thing_stands_on.py` - THAT NOBODY HAS TO LABEL A LAYER, AND THAT A RING CANNOT HANG IT. The whole worth of working a layer out instead of declaring it is that it is right the moment a thing is written and there is nothing to keep consistent.
 - `warp2/store/tests/test_a_model_works_from_its_dashboard.py` - The model dashboard: the slice decides what a model sees, the web each fact is in decides the panel it shows up in, every key the slice gave is kept, the board names what the model can do, and closing it keeps nothing.
 - `warp2/store/tests/test_a_note_says_what_it_proves_and_what_it_does_not.py` - THAT A NOTE IS THE FOUR THINGS IT IS SUPPOSED TO BE, AND THAT A SECOND MAKER'S NOTE CONTENDS RATHER THAN REPLACES. Those are the two things the layers above rest on.
@@ -718,6 +723,7 @@ The Web Formation System. Defines named webs as lenses over relations and tags i
 - `warp2/store/tests/test_repeated_tag.py` - A fact said again is the same tag (one fact, no second copy in the lane), and the repeating is reduced to the knowledge that it repeated: counted in the view as it happens, written to the lane as one `repeated` tag per fact at the seal, read back on a rebuild.
 - `warp2/store/tests/test_store.py` - Holds the store to the four promises the audit demanded of it: a fact is small, nothing is overwritten, the view can be destroyed without loss, and the questions WARP actually asks are the ones it answers well.
 - `warp2/store/tests/test_tagnet.py` - Holds the configuration weights to the two things Andrew asked them to separate — how much a reading has been used, and how well it did — and to choosing the best without ever silencing the rest.
+- `warp2/store/tests/test_the_backlog_receipt_names_its_sources.py` - BUILD_LOG 3060 (Muse 3975): the fixed part of the memory guard keeps where it came from (when, size, growth) and says so in words when it was never kept; each turn's receipt carries the waiting count at its start, the generations that arrived during it, and how many were held back with the reason.
 - `warp2/store/tests/test_the_bottom_layer_is_the_sources.py` - THAT THE BOTTOM LAYER IS THE SOURCES AND NOT EVERY FILE IN THE TREE, and that the list of kinds TELLS ON ITSELF when it goes stale.
 - `warp2/store/tests/test_the_cockpit_learns_per_model_per_tag.py` - THAT WHAT A MODEL NEEDS IS LEARNED PER TAG, AND THAT NOTHING THAT CAME BEFORE CHANGED.
 - `warp2/store/tests/test_the_cookbook.py` - Holds the cookbook to the half WARP did not build: a recipe is a promotion of something already proven, it arrives unasked, and both whether it was correct and whether it helped are counted.

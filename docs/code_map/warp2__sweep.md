@@ -1,6 +1,6 @@
 # `warp2/sweep`
 
-6 files of code (600 lines), 4 test files (281 lines). Made by `bench/code_map.py` from each file's own header.
+6 files of code (683 lines), 6 test files (452 lines). Made by `bench/code_map.py` from each file's own header.
 
 ## Code
 
@@ -20,13 +20,13 @@ A slop file taken out of the tree and made again: moved (never deleted) to archi
 - **Uses:** warp2/work/queue.py (reopen — the one writer of a unit's state); stdlib shutil, time, pathlib.
 - **User intention:** archive and remake — "old parts of code if saved will be moved to their own folder."
 
-### `warp2/sweep/kg_sweep.py` (294 lines)
+### `warp2/sweep/kg_sweep.py` (377 lines)
 
 Slop taken out of the knowledge graph. There is no list of junk words (Andrew's rule, 2026-09-08); what is taken out is found three ways: 1. echoes — a concept whose name is words from the warp's own prompts, which a model copied back instead of saying something; 2. orphans — a concept with a name and nothing else: no definition, no link to anything, nothing that supports it; 3. judged wrong — the newest concepts, a batch a turn, with their definitions and links, judged by every model; the items most of the judges' weight calls wrong are taken out. Taken out means marked untrue with the reason (store.invalidate): the record keeps them, and they can be put back.
 
 - **Used by:** warp2/work/side/doctor.py, warp2/run.py (`sweep`).
 - **Uses:** warp2/store/store.py (current, pairs, invalidate — a fact is marked untrue with its reason, never deleted), warp2/store/retiring.py (may_go — the gate: a user intention is never retired, gathered data only when it tells nothing others do not), warp2/store/calibration.py (reckon — what each judge said against what turned out to be true, onto that model's own score), warp2/store/sureness.py (grade_what_is_judged — the verdict put on the grade, which is what reaches a model's context; measure_again — the old unmeasured magnitudes restated), warp2/make/ {judges,scoring,agents/*}.py (the prompts, and every model judging), warp2/sweep/seen.py.
-- **User intention:** "a doctor sweep of the work and the kg to get rid of slop." Chose: mark untrue, keep the history. 2026-11-17 (BUILD_LOG 1714): the judges see the state here, as everywhere else they judge; a batch judged wrong is also noted as a mistake.
+- **User intention:** "a doctor sweep of the work and the kg to get rid of slop." Chose: mark untrue, keep the history. 2026-11-17 (BUILD_LOG 1714): the judges see the state here, as everywhere else they judge; a batch judged wrong is also noted as a mistake. 2026-12-09 (BUILD_LOG 2823): any_waiting_to_be_judged - a yes/no that stops at the first concept waiting, for the doctor's `behind` between steps.
 
 ### `warp2/sweep/made_by_the_loop.py` (48 lines)
 
@@ -56,5 +56,7 @@ Slop taken out of the work. Two looks: Only files whose bytes are exactly what t
 
 - `warp2/sweep/tests/__init__.py` - Package marker. Empty on purpose.
 - `warp2/sweep/tests/test_sweep.py` - The doctor's sweep: a file the loop wrote that cannot work is archived and its build reopened, a person's file is never touched, and the KG's echoes and orphans are marked untrue while real concepts stay.
+- `warp2/sweep/tests/test_the_code_check_names_where_its_time_went.py` - BUILD_LOG 3058. Measured 2026-12-18 13:23 UTC: the KG code check took 421.6 s over 2,487 concepts and found nothing (0 echoes, 0 orphans); none of that time had a name.
 - `warp2/sweep/tests/test_the_judging_keeps_up.py` - BUILD_LOG 2525. The judging is what the grade, the confidence and every judge's own score all rest on, and it went one batch per turn on every other turn of a step that comes round about once a day - months to go over 2,407 concepts once.
+- `warp2/sweep/tests/test_the_judging_turn_names_where_its_time_went.py` - BUILD_LOG 3057. Measured 2026-12-18: the KG judging took 1,542 s to judge one concept; the panel was 617 s of it and the other 925 s had no name.
 - `warp2/sweep/tests/test_the_sweeps_judges_see_the_state.py` - BUILD_LOG 1714: the doctor's sweeps give the judges the warp's state, as staging, the agents' review, the whole-file evaluation and practice do (1713) - so each judge's sight (1708) counts in the sweeps' verdicts too.

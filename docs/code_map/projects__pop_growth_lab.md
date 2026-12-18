@@ -1,6 +1,6 @@
 # `projects/pop_growth_lab`
 
-66 files of code (7,377 lines), 20 test files (1,720 lines). Made by `bench/code_map.py` from each file's own header.
+69 files of code (7,973 lines), 23 test files (1,902 lines). Made by `bench/code_map.py` from each file's own header.
 
 > The lab's processes run on the processor, so the warp keeps the graphics card.
 
@@ -168,6 +168,14 @@ EVERY RULE OVER A LONG STRETCH, FROM THE SAME KEPT PAIR. Each rule gets a copy o
 - **Used by:** by hand: python -m pop_growth_lab.lab.long_run <seconds> <how many pairs> <state>; tests.
 - **Uses:** lab/real.py (RealStuck, biggest_pairs), lab/measure.py (unseen), lab/stuck.py (ROWS, batch_seed), lab/rules (every_rule); stdlib json, sys, time, pathlib.
 - **User intention:** "all of it"; 2026-10-01: "it should prefer when smaller models do better".
+
+### `projects/pop_growth_lab/lab/master_over_pairs.py` (138 lines)
+
+EVERY ACTIVATED PAIR FEEDS THE MASTER. Each concept has a pair in each modality and a raw pair above them (stacked.py). Here one set of instances is met by every concept at once - the same two numbers shown in every modality, each concept's rule saying whether it is there. For each instance and each set of modalities there, the master reads what EVERY pair said: each concept's modality pairs (nought for a modality not there) and its raw pair, and which modalities were there. It answers every concept at once, "is" or "is not" for each - so a concept can be read with the help of every other concept's pairs (corner from a_high's and b_high's). It is taught on the taught instances until its loss stops falling, and read on instances never shown, beside each concept's own raw pair.
+
+- **Used by:** lab/stacked_run.py (main - after every concept of a seed is taught); tests/test_the_master_reads_every_activated_pair.py.
+- **Uses:** lab/stacked.py (NAMES, own_row, strength, raw_inputs, every_set, RawPair), lab/concept_world.py (WORLD, WIDTH - every concept's rule on the same numbers), lab/modalities.py (MODALITIES); torch, numpy.
+- **User intention:** "We also need all activated network pairs feed into the master as well as what ever else it feeds into". (2026-12-09 15:01): "Quit leaveing tings not done get it done" (closes 2832.2).
 
 ### `projects/pop_growth_lab/lab/measure.py` (69 lines)
 
@@ -368,6 +376,22 @@ A NETWORK MADE TO A SHAPE AND TAUGHT WHOLE. To know the least a task needs, netw
 - **Uses:** behemoth_eye/pairs/pop_net.py (PopNet), pairs/fronts.py (VECTOR), pairs/node_reading.py (active); lab/grow.py (grow), lab/ways/base.py (Way, incoming_row, column_of, usual_size), lab/measure.py (unseen), lab/stuck.py (ROWS, batch_seed); torch; stdlib time.
 - **User intention:** "find the best path that we can get go from one node to the least amount needed"; 14:42: "then lets get it done" (the true least, by a search over made shapes).
 
+### `projects/pop_growth_lab/lab/stacked.py` (321 lines)
+
+A CONCEPT AS A CONCEPT IN EACH MODALITY, AND ONE RAW CONCEPT ABOVE THEM. The same thing is met in several modalities at once: an instance is one pair of numbers shown as text, a picture, a sound and a 3-D volume, and any of those may be there or not. Two ways of answering whether an instance is the concept: stacked - each modality's own concept pair says how sure it is. IT READS ONLY ITS OWN MODALITY: what that modality's head sees of the piece (its looks, rung by rung down to where every point is seen - the rows the head gives its own adapter), before anything is put into the space all modalities share - so it is as wide as that modality is, not as wide as the shared space (Andrew 2026-12-07 22:53).
+
+- **Used by:** lab/stacked_run.py; tests/test_a_raw_concept_reads_its_modality_concepts.py.
+- **Uses:** lab/modalities.py (MODALITIES, POOL, in_turn, road), lab/cost.py (weights_in_use); the Eye's own heads and looks (behemoth_eye/eye/concept_cycle.py sides_of, first_looks, line_of; ladder/looks.py children - rung by rung, BUILD_LOG 2843), its pair (behemoth_eye/pairs/pop_pair.py); torch, numpy.
+- **User intention:** "We need all modalities to feed into concepts in that modality and then into a higher pair for the raw concept because I don't think their size will allow for us to have them all go into one and keep the system small." (2026-11-27 17:02 he had said the lab and the Eye should use one network a concept, not one a modality; this measures the two side by side.)
+
+### `projects/pop_growth_lab/lab/stacked_run.py` (137 lines)
+
+STACKED AGAINST ONE. For each concept and seed: a concept pair for each modality, taught and read ONLY on its own modality's rows - as wide as that modality, not the shared space (each from one node, to rest, the time given the cap); one network taught on every modality evenly (four times the cap - the same time in all); the raw concept's pair taught on the modality pairs' answers for instances never in the held set. Both ways read on held instances (stacked.compared). Each written as it comes (results/stacked.jsonl), a table at the end (results/STACKED.md).
+
+- **Used by:** run by hand or by the lane (python -m pop_growth_lab.lab.stacked_run <seconds> <seeds> [concepts]).
+- **Uses:** lab/stacked.py, lab/master_over_pairs.py (Master, Shared - BUILD_LOG 2843), lab/concept_world.py (concept), lab/plug_run.py (taught), lab/modalities.py (POOL); stdlib json, sys, time, pathlib.
+- **User intention:** modality concepts feeding a higher pair for the raw concept, to keep the system small; 16:16: "We also need all activated network pairs feed into the master as well" - after each seed's concepts, a master reads every one of their pairs (master_over_pairs.py), results/MASTER.md.
+
 ### `projects/pop_growth_lab/lab/stuck.py` (77 lines)
 
 A REAL POP NETWORK TAUGHT UNTIL IT STOPS GETTING BETTER. The network is the Eye's own (PopNet, a vector front), taught the task batch after batch, growing by itself as the Eye's networks do. It is stuck when the loss over the latest stretch of batches is no lower than over the stretch before (the stretch is as long as the probe holds batches) and no node has come or gone for two stretches. What it is then is kept once (`kept`), and `again` gives a new copy of that very network to each way.
@@ -532,8 +556,10 @@ TODAY'S START, ONLY THE WIRING CHANGED. The node starts as it does today (nothin
 - `projects/pop_growth_lab/tests/test_a_change_of_structure_is_kept_when_as_right_for_fewer_weights.py` - As right means not below by more than the reading's own noise - wider on fewer rows; a change pays only when it is as right AND uses fewer weights; fewer weights never make up for answers that are not as right.
 - `projects/pop_growth_lab/tests/test_a_concept_is_met_in_different_mixes_of_modalities.py` - A concept's taught pieces follow the mix of modalities asked for - smoothly, not in blocks, a modality at nought never taught - while the pieces never shown are spread over every modality, so the concept is read in each one apart, also in one it never met.
 - `projects/pop_growth_lab/tests/test_a_hidden_concept_is_divided_out_and_tried_elsewhere.py` - Description length counts a shared part once; the node that took up the load is found from the readings; what a node says becomes a concept of its own on the same pieces, taught to an Eye hidden concept pair that reads the piece alone; it is matched against the known concepts; and the run divides a part out, plugs it back and offers it to another concept.
+- `projects/pop_growth_lab/tests/test_a_raw_concept_reads_its_modality_concepts.py` - The raw concept's pair reads only the modality concepts' answers and which modalities are there.
 - `projects/pop_growth_lab/tests/test_concepts_are_merged_and_each_keeps_its_name.py` - Two concepts are merged only when one pair says both for fewer bits (straight or turned over); merges are taken biggest saving first with no chain of carriers; a merged-away name is still a concept of its own name, answered by the carrying pair, and fires where that pair says "is not" when it is the opposite; the run teaches, weighs, merges and tries the merged names plugged in.
 - `projects/pop_growth_lab/tests/test_concepts_go_into_concepts_the_eyes_way.py` - The world's concepts say truly what they are made of and can be taught bottom up; a taught lower concept goes into a higher one as the Eye's tags do - its name at its strength and its loud nodes, only where it fires, in the tag half, with nothing's width changed; and the run sets alone beside plugged.
+- `projects/pop_growth_lab/tests/test_every_activated_pair_feeds_the_master.py` - Verifies that every activated pair feeds the master (closes 2832.2): 1.
 - `projects/pop_growth_lab/tests/test_every_rule_runs_on_a_real_network.py` - Every rule runs its turns on the Eye's own network from the same start; the rule that changes nothing ends with the nodes it began with; the line to beat and today's rule come first in the table.
 - `projects/pop_growth_lab/tests/test_every_rung_in_every_modality.py` - A rung is a concept; ONE network - the Eye's concept pair, made as the Eye makes it - is taught it from text, pictures, sound and 3-D together, each piece brought down the Eye's own road (head, looks, adapter) into the shared space.
 - `projects/pop_growth_lab/tests/test_every_setting_is_changed_alone.py` - Every setting the pop network is born with is found by walking its own config - none listed by hand - and each is changed alone: every one is either varied or said as left with its reason, so none is missed.
@@ -545,5 +571,6 @@ TODAY'S START, ONLY THE WIRING CHANGED. The node starts as it does today (nothin
 - `projects/pop_growth_lab/tests/test_the_eyes_kept_pairs_are_counted_and_the_merge_is_dry_run.py` - A pair's kind is read from its name; two real pairs are weighed with each one's own count of rows (same answers merge, different answers do not, an opposite merges turned over); an Eye with nothing kept gives an empty count and writes nothing into the Eye.
 - `projects/pop_growth_lab/tests/test_the_lab_is_a_mine_that_goes_on.py` - A reading is compared by noise that comes from the data (rows never shown; work's own spread between seeds); a candidate is one setting changed and a smaller step changes less; the mine does one reading at a time - the best first, then candidates, a whole seed before the next; a clear loss ends a candidate; the step shrinks by square roots; the limit is where nothing is told apart, and it is worked out again when a seat has more rows or a new seat comes (only the new is read); a real reading rests by itself; the mine writes its next line, a watch at its limit; the watch puts the mine back on new data and gives way to a waiting run.
 - `projects/pop_growth_lab/tests/test_the_lab_refines_a_kept_pair_and_holds_the_current_best.py` - Better means more right with less and nothing is allowed for "close"; a pair is tried every way on copies and the pair itself is left as it was; a proposal is given only when a way is better; the current best is kept in one file, empty meaning the Eye's own, and a replaced value goes into its history.
+- `projects/pop_growth_lab/tests/test_the_master_reads_every_activated_pair.py` - The master reads every concept's modality pairs and raw pair (nought for a modality not there) and which modalities were there, and answers every concept at once.
 - `projects/pop_growth_lab/tests/test_the_plan_of_ten.py` - The ten things planned 2026-11-27 15:57, each checked on the Eye's own network or on made-up lines: several nodes at once, grow then tidy, a node folded into all its neighbours, a fresh start at the found shape, rungs of real rows, more seeds where it is too close to call, readings that follow the shape, batches as a cost, teaching speed as a move, one table at the end.
 - `projects/pop_growth_lab/tests/test_what_a_refined_pair_is_better_related_to.py` - "One answer" is the share of the commoner answer; a yardstick below it (or inside its noise) is not sound; the strongest of the three is the one a gain is counted against; the table says each.

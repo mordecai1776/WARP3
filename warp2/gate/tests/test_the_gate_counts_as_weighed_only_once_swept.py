@@ -26,6 +26,7 @@ from warp2.gate.candles import GateCandles
 class Rows:
     """Intention: an empty yardstick, so weighing is quick and certain."""
 
+    # Intention: no rows, so weighing ends at once.
     def rows(self) -> list:
         return []
 
@@ -33,6 +34,7 @@ class Rows:
 class NoMend:
     """Intention: a door that mends nothing."""
 
+    # Intention: mend nothing and say nothing.
     def mend(self, *args, **kwargs):
         return None
 
@@ -48,6 +50,7 @@ def _candles(tmp_path) -> GateCandles:
     return GateCandles(tmp_path, tmp_path / "state", good=Rows(), crowd=Rows(), mend=NoMend())
 
 
+# Intention: stand in for a sweep that is cut off partway.
 def _cut(_report):
     raise CutOff()
 

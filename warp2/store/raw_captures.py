@@ -328,27 +328,90 @@ LIVE_SECONDS = 600.0
 # largest it has seen (raw_capture.cost.json), so the guard only ever learns to be more careful.
 FIRST_PER_BYTE = 7.4
 COST_NAME = "raw_capture.cost.json"
+# Intention: the smallest generation whose growth is read as cost per byte (below it the fixed part dominates).
+SIZED_FROM = 8 * 2**20
 
 
-def _per_byte(state: Path) -> float:
-    """Intention: the largest cost per byte of records measured in this state so far, else FIRST_PER_BYTE."""
-    try:
-        got = json.loads((Path(state) / "archive" / COST_NAME).read_text(encoding="utf-8")).get("per_byte")
-        return max(float(got), FIRST_PER_BYTE)
-    except (OSError, ValueError, TypeError, AttributeError):
-        return FIRST_PER_BYTE
+class ReadCost:
+    """What settling one generation is expected to take from commit memory: a fixed part plus a part per byte.
+
+    Intention (BUILD_LOG 3059): the old guard kept ONE number, the largest growth-per-byte ever seen, and only let it
+    rise. Growth on a settle is mostly fixed (the KG writer's own buffers, the first read in a fresh child), so one
+    tiny generation turned that fixed part into 2,367,337 bytes a byte (kept since Dec 10, with no record of what
+    it came from), and every generation since then has "needed" terabytes: 2,033 held back, none settled, against
+    Andrew's "everything it makes should be dehydrated when it makes it" (2026-11-01). Now the two are kept apart:
+    `fixed` is the largest growth any one settle has shown, whatever its size; `per_byte` is learned only from a
+    generation big enough (SIZED_FROM) that its size, not the fixed part, is what grew. Both still only rise, so
+    the guard still only learns to be more careful. A bare old ratio is kept in the file as `old_per_byte`, read
+    by no one, never thrown away.
+    """
+
+    def __init__(self, fixed: float = 0.0, per_byte: float = FIRST_PER_BYTE, old_per_byte: float | None = None,
+                 fixed_from: dict | None = None):
+        """Intention: a cost with nothing measured yet is the first measured ratio and no fixed part."""
+        self.fixed = float(fixed)
+        self.per_byte = max(float(per_byte), FIRST_PER_BYTE)
+        self.old_per_byte = old_per_byte
+        # Intention (Muse 3975, BUILD_LOG 3060): where the fixed part came from (when, the generation's size, how much
+        # it grew), so a freak growth that set it high shows on the face instead of hiding as the old ratio did.
+        self.fixed_from = fixed_from
+
+    def source(self) -> dict | str:
+        """Intention: the fixed part's source for a receipt; said in words when it was never kept, never blank."""
+        if self.fixed_from:
+            return self.fixed_from
+        if self.fixed <= 0:
+            return "nothing measured yet"
+        return "not kept (learned before BUILD_LOG 3060 kept its source)"
+
+    @classmethod
+    def load(cls, state: Path) -> "ReadCost":
+        """Intention: the cost kept by the last batch (a later batch may run in another process)."""
+        try:
+            got = json.loads((Path(state) / "archive" / COST_NAME).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return cls()
+        if not isinstance(got, dict):
+            return cls()
+        try:
+            if "fixed" in got:
+                return cls(got.get("fixed") or 0.0, got.get("per_byte") or FIRST_PER_BYTE, got.get("old_per_byte"),
+                           got.get("fixed_from"))
+            old = got.get("per_byte")
+            return cls(old_per_byte=None if old is None else float(old))
+        except (TypeError, ValueError):
+            return cls()
+
+    def need(self, size: int) -> float:
+        """Intention: the commit memory settling `size` bytes of records is expected to take."""
+        return self.fixed + self.per_byte * size
+
+    def learn(self, size: int, grew: float) -> bool:
+        """Intention: one settle's measured growth raises the fixed part, and the per-byte part only when big."""
+        learned = False
+        if grew > self.fixed:
+            self.fixed, learned = float(grew), True
+            self.fixed_from = {"when": time.strftime("%Y-%m-%d %H:%M:%S"), "size_bytes": int(size),
+                               "grew_mb": round(grew / 2**20, 1)}
+        if size >= SIZED_FROM and grew / size > self.per_byte:
+            self.per_byte, learned = grew / size, True
+        return learned
+
+    def keep(self, state: Path) -> None:
+        """Intention: the cost written for the next batch, the old ratio carried along unread."""
+        path = Path(state) / "archive" / COST_NAME
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(".tmp")
+        row = {"fixed": round(self.fixed, 1), "per_byte": round(self.per_byte, 3)}
+        if self.old_per_byte is not None:
+            row["old_per_byte"] = self.old_per_byte
+        if self.fixed_from:
+            row["fixed_from"] = self.fixed_from
+        tmp.write_text(json.dumps(row), encoding="utf-8")
+        os.replace(tmp, path)
 
 
-def _keep_per_byte(state: Path, per_byte: float) -> None:
-    """Intention: the measured cost per byte kept for the next batch (a later batch may run in another process)."""
-    path = Path(state) / "archive" / COST_NAME
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps({"per_byte": round(float(per_byte), 3)}), encoding="utf-8")
-    os.replace(tmp, path)
-
-
-def _room_for(size: int, per_byte: float) -> bool:
+def _room_for(size: int, cost: ReadCost) -> bool:
     """Whether reading `size` bytes of records leaves the runner's memory floor free.
 
     Intention: the same floor the loop waits on between passes (warp2/work/memory_gate.py floor_bytes, against free
@@ -360,7 +423,25 @@ def _room_for(size: int, per_byte: float) -> bool:
         free = _commit_free()
     if free is None:
         return True
-    return free - size * per_byte >= floor_bytes()
+    return free - cost.need(size) >= floor_bytes()
+
+
+def _turn_counts(state: Path, order: list, done: int, waited: int) -> dict:
+    """What a turn's receipt adds so movement can be told from a quiet hold or a moving total.
+
+    Intention (Muse 3975, BUILD_LOG 3060): "left" alone can read as stuck while new generations arrive as fast as
+    old ones settle, or as moving while the guard holds a growing share. So the receipt carries the waiting count at
+    the start of the turn, the generations that arrived during it (listed now, not listed at the start), and how
+    many were held back this turn with the reason in plain words.
+    """
+    before = {str(entry) for entry, _ in order}
+    try:
+        after = {str(entry) for entry, _ in backlog_order(Path(state) / "archive" / "raw_capture")}
+        arrived = len(after - before)
+    except OSError:
+        arrived = "not counted (the archive could not be listed again)"
+    return {"left_at_start": len(order), "arrived_during_turn": arrived, "held_back": waited,
+            "held_back_why": ("not enough free memory above the floor to read them" if waited else "none held back")}
 
 
 def batch(state: Path, seconds: float | None = None, limit: int | None = None, out=None, pace: bool = False,
@@ -382,7 +463,7 @@ def batch(state: Path, seconds: float | None = None, limit: int | None = None, o
         from warp2.store.store import Store, store_home
         store = Store(store_home(state), run="raw_capture_backlog")
     began, done, waited, failed, bytes_in, bytes_out, live = time.monotonic(), 0, 0, 0, 0, 0, 0
-    per_byte, learned = _per_byte(state), False
+    cost, learned = ReadCost.load(state), False
     order = backlog_order(state / "archive" / "raw_capture")
     looked, smallest = 0, None
     from warp2.work.memory_gate import floor_bytes, free_commit_bytes
@@ -402,7 +483,7 @@ def batch(state: Path, seconds: float | None = None, limit: int | None = None, o
                     continue
             except OSError:
                 continue
-            if not _room_for(size, per_byte):
+            if not _room_for(size, cost):
                 waited += 1
                 # Intention (Remy 2026-11-01): a batch that held everything back says how tight it was, so whether
                 # the guard or the machine was the reason can be read from its receipt (04:50 and 06:44 held all 5114).
@@ -416,10 +497,8 @@ def batch(state: Path, seconds: float | None = None, limit: int | None = None, o
                 if out:
                     out(f"failed {entry.name}: {type(exc).__name__}: {exc}")
                 continue
-            if size:
-                grew = max(0, _peak() - peak_before) / size
-                if grew > per_byte:
-                    per_byte, learned = grew, True
+            if size and cost.learn(size, max(0, _peak() - peak_before)):
+                learned = True
             if row.get("done") == "verified":
                 done += 1
                 bytes_in += int(row.get("bytes") or 0)
@@ -434,7 +513,7 @@ def batch(state: Path, seconds: float | None = None, limit: int | None = None, o
         if own:
             store.close()
     if learned:
-        _keep_per_byte(state, per_byte)
+        cost.keep(state)
     # Intention: a batch that settled nothing says so in the pathway's own words (pathway.py `_judged`: "nothing"
     # with its why), so its receipt reads worked: false — whether nothing was left or everything left had to wait.
     why = "" if done else ("no generation left to settle" if not order else
@@ -442,12 +521,15 @@ def batch(state: Path, seconds: float | None = None, limit: int | None = None, o
     summary = {"did": "dehydrated" if done else "nothing", **({"why": why} if why else {}),
                "settled": done, "waited": waited, "live": live, "failed": failed,
                "left": max(0, len(order) - done), "bytes_before": bytes_in, "bytes_after": bytes_out,
-               "per_byte": round(per_byte, 3), "seconds": round(time.monotonic() - began, 1)}
+               "per_byte": round(cost.per_byte, 3),
+               "fixed_mb": round(cost.fixed / 2**20, 1), "fixed_from": cost.source(),
+               **_turn_counts(state, order, done, waited),
+               "seconds": round(time.monotonic() - began, 1)}
     if waited:
         summary.update({"free_commit_mb_at_start": None if free_at_start is None else int(free_at_start // 2**20),
                         "floor_mb": int(floor_bytes() // 2**20),
                         "smallest_waiting_mb": round((smallest or 0) / 2**20, 1),
-                        "smallest_needs_mb": round((smallest or 0) * per_byte / 2**20, 1)})
+                        "smallest_needs_mb": round(cost.need(smallest or 0) / 2**20, 1)})
     if out:
         out(json.dumps(summary))
     return summary

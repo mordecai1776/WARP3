@@ -6,6 +6,8 @@
 #              web already there); warp2/webs/order.py (carry - how many of an old web's members each new web
 #              holds); warp2/webs/tests/test_shared_members_are_counted_the_quicker_way.py.
 #  Uses      : numpy (a set of members as one number of bits).
+#              BUILD_LOG 3064: a dict's keys view counts as a set (no member twice), so the
+#              meaning webs' `before`, now views, still go the quicker way.
 #  Description:
 #    How many members two sets share, for every set of one list against
 #    every set of another - only where they share any. Two ways give the
@@ -23,6 +25,11 @@
 # ============================================================================
 """How many members every two sets share - counted member by member or as bits, whichever takes fewer steps."""
 from __future__ import annotations
+
+from collections.abc import KeysView
+
+# Intention (BUILD_LOG 3064): what holds each member at most once - a set, or the keys of a dict.
+SET_LIKE = (set, frozenset, KeysView)
 
 
 def held_by(sets: dict) -> dict:
@@ -98,12 +105,12 @@ def shared_counts(groups: list, sets: dict) -> list:
     against every set. Counted from what is given, so small or thinly shared webs go member by member as before
     and the meaning webs (each thing in about 130 of 933 webs) go by bits - match_names took 1,279 s and
     carry_order 1,796 s of a turn counting them member by member (journal, 2026-12-13).
-    A group or a set given as anything but a set may name a member twice, which the member way counts twice: that
-    is counted by member, as before.
+    A group or a set given as anything but a set (or a dict's keys, BUILD_LOG 3064) may name a member twice, which
+    the member way counts twice: that is counted by member, as before.
     """
     if not groups or not sets:
         return [{} for _ in groups]
-    if not all(isinstance(members, (set, frozenset)) for members in list(sets.values()) + list(groups)):
+    if not all(isinstance(members, SET_LIKE) for members in list(sets.values()) + list(groups)):
         return by_member(groups, sets)
     count = held_by(sets)
     steps_by_member = sum(count.get(member, 0) for group in groups for member in group)

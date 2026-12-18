@@ -9,6 +9,7 @@
 import json
 
 
+# Intention: a made-up shelf holding the named files, small and different in size.
 def _shelf(tmp_path, names):
     from warp2.pieces_book.shelf import Shelf
     shelf = tmp_path / "store" / "pieces_book" / "bytes" / "edition-0001"
@@ -16,6 +17,7 @@ def _shelf(tmp_path, names):
         Shelf(shelf).add(name, b"x" * (i + 1), 1, [], b"", b"")
 
 
+# Intention: checks that: the step is in the warps order.
 def test_the_step_is_in_the_warps_order():
     from warp2.work.side import turns
     from warp2.work.side.shelf_reread import ShelfRereadStep
@@ -24,6 +26,7 @@ def test_the_step_is_in_the_warps_order():
     assert ShelfRereadStep.verb == "reread_the_shelves"
 
 
+# Intention: checks that: a turn reads and finishes and each answer is timed.
 def test_a_turn_reads_and_finishes_and_each_answer_is_timed(tmp_path, monkeypatch):
     from warp2.pieces_book import reread, run
     from warp2.work.side.shelf_reread import ShelfRereadTurn
@@ -38,6 +41,7 @@ def test_a_turn_reads_and_finishes_and_each_answer_is_timed(tmp_path, monkeypatc
     assert reread.longest_file(tmp_path) == max(r["seconds"] for r in rows)
 
 
+# Intention: checks that: done it rests as long as it took then reads again.
 def test_done_it_rests_as_long_as_it_took_then_reads_again(tmp_path, monkeypatch):
     from warp2.pieces_book import reread
     home = tmp_path / "store" / "pieces_book"
@@ -51,6 +55,7 @@ def test_done_it_rests_as_long_as_it_took_then_reads_again(tmp_path, monkeypatch
     assert reread_turn(tmp_path)["did"] == "resting"
 
 
+# Intention: checks that: a file not the same bumps the next reread.
 def test_a_file_not_the_same_bumps_the_next_reread(tmp_path):
     from warp2.pieces_book import reread
     home = tmp_path / "store" / "pieces_book"
@@ -61,6 +66,7 @@ def test_a_file_not_the_same_bumps_the_next_reread(tmp_path):
     assert now is True and "not the same" in why
 
 
+# Intention: checks that: a reread going is carried on and none yet starts one.
 def test_a_reread_going_is_carried_on_and_none_yet_starts_one(tmp_path):
     from warp2.pieces_book import reread
     assert reread.due(tmp_path)[0] is True

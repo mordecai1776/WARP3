@@ -31,6 +31,7 @@ from behemoth_eye.eye.warp_eye import WarpEye  # noqa: E402
 class _StandInEye:
     """Intention: just enough of an Eye - two actions, and a record of what each was taught."""
 
+    # Intention: two actions (draw, depth) with one choice each, and an empty list of what was taught.
     def __init__(self):
         self.actions = SimpleNamespace(pairs={"draw": SimpleNamespace(choices=["pixels"]),
                                               "depth": SimpleNamespace(choices=["depth map"])})
@@ -56,6 +57,7 @@ def _seen(kind: str, depth: str):
                                                {"action": "depth", "choice": depth, "strength": 0.5}])
 
 
+# Intention: checks that: rest picks are counted beside rest pieces per kind.
 def test_rest_picks_are_counted_beside_rest_pieces_per_kind():
     warp = _warp()
     warp.answer_with_actions(_seen("picture", "depth map"), "")
@@ -74,12 +76,14 @@ def test_rest_picks_are_counted_beside_rest_pieces_per_kind():
         == warp.answers_by_kind.line("depth")
 
 
+# Intention: checks that: a look carries the kind of piece it was.
 def test_a_look_carries_the_kind_of_piece_it_was():
     names = {f.name for f in dataclasses.fields(Seen)}
     assert "kind" in names
     assert next(f for f in dataclasses.fields(Seen) if f.name == "kind").default == ""
 
 
+# Intention: checks that: a look with no kind is counted as unknown.
 def test_a_look_with_no_kind_is_counted_as_unknown():
     warp = _warp()
     warp.answer_with_actions(SimpleNamespace(actions=[]), "")

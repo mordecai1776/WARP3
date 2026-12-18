@@ -20,6 +20,8 @@
 #              (table meaning_new_only_pool), as its own line. BUILD_LOG 3035 adds new_only_by_old_band:
 #              the new-only rows by how far their OLD strength sat from the cut (jitter at the line vs real
 #              disagreement about belonging).
+#              BUILD_LOG 3061: SharedStrengths - one float per distinct strength, read and gathered (memory only).
+#              BUILD_LOG 3064: `before` is a view of each web's standing members, not a second copy of them.
 #  Description:
 #    The meaning webs, by Formal Concept Analysis: a web is the largest set
 #    of things that share exactly a set of tags. For the same tags there is
@@ -221,6 +223,9 @@ def write(state_dir) -> dict:
         set_apart = arbiter.apart_set(con)
         took.mark("clear_and_index")
         made, intents = [], []
+        # Intention (BUILD_LOG 3061): the fits of this turn share one float per value too (gather_members grew the
+        # runner 19.6 -> 26.6 GB on 2026-12-18).
+        fits = SharedStrengths()
         for extent, intent in found:
             hub = _name(intent)
             near = set().union(*(by_tag.get(t, set()) for t in intent))
@@ -229,7 +234,7 @@ def write(state_dir) -> dict:
                 tags = things[subject]
                 fit = 1.0 if subject in extent else len(tags & intent) / len(intent)
                 if fit >= (1.0 if subject in extent else vigilance) and (hub, subject) not in set_apart:
-                    held[subject] = fit
+                    held[subject] = fits.one(fit)
             made.append((hub, len(extent), held))
             intents.append(intent)
         took.mark("gather_members")
@@ -752,24 +757,43 @@ def _standing_members(con, before: dict) -> dict:
     out: dict = {wid: {} for wid in before}
     if not before:
         return out
+    shared = SharedStrengths()
     for web, subject, strength in con.execute(
             "SELECT m.web, m.subject, m.strength FROM member m JOIN web w ON w.id = m.web WHERE w.kind = ?",
             (MEANING,)):
-        out.setdefault(web, {})[sys.intern(subject)] = float(strength)
+        out.setdefault(web, {})[sys.intern(subject)] = shared.one(strength)
     return out
 
 
+class SharedStrengths:
+    """Intention (BUILD_LOG 3061): one float object for each distinct strength, so millions of member rows that hold
+    the same few fits (1.0, 2/3, ...) share it instead of each row keeping its own 24-byte float. Same values, same
+    answers; only less memory - read_standing grew the runner 7.9 -> 18.9 GB on 2026-12-18 (meaning_step_now.json)."""
+
+    def __init__(self) -> None:
+        """Intention: no strength seen yet."""
+        self._seen: dict = {}
+
+    def one(self, strength) -> float:
+        """Intention: the float for this strength - the same object every time the same value comes."""
+        value = float(strength)
+        return self._seen.setdefault(value, value)
+
+
 def _standing_and_before(con) -> tuple:
-    """Intention (BUILD_LOG 2949): ({web: set of members}, {web: {subject: strength}}) for the meaning webs as
-    they stand, from ONE read of their rows. The sets are what order.members_of gives (same webs, same order,
-    same members added in the same order); the strengths are what _standing_members gives."""
-    before: dict = {}
+    """Intention (BUILD_LOG 2949): ({web: its members}, {web: {subject: strength}}) for the meaning webs as
+    they stand, from ONE read of their rows. The webs come in the order order.members_of gives, with the same
+    members; the strengths are what _standing_members gives.
+    Intention (BUILD_LOG 3064): each web's members in `before` are a VIEW of the keys of its row in `standing`,
+    not a second set of the same names - the runner held both copies through the whole meaning part (30.9 GB at
+    write_rows, 2026-12-18; sets were 6.2 GB of its Python objects). A view counts, compares and is met like a
+    set; nothing that reads `before` reads the order its members come in (only how many, and which)."""
     standing: dict = {}
     one = sys.intern
+    shared = SharedStrengths()
     for web, subject, strength in con.execute(
             "SELECT m.web, m.subject, m.strength FROM member m JOIN web w ON w.id = m.web WHERE w.kind = ?",
             (MEANING,)):
-        subject = one(subject)
-        before.setdefault(web, set()).add(subject)
-        standing.setdefault(web, {})[subject] = float(strength)
+        standing.setdefault(web, {})[one(subject)] = shared.one(strength)
+    before = {web: members.keys() for web, members in standing.items()}
     return before, standing

@@ -1,6 +1,6 @@
 # `warp2/tags`
 
-65 files of code (9,849 lines), 45 test files (5,533 lines). Made by `bench/code_map.py` from each file's own header.
+66 files of code (10,210 lines), 46 test files (5,672 lines). Made by `bench/code_map.py` from each file's own header.
 
 > The tag lane's closed segments, held small and read back exactly.
 
@@ -118,7 +118,7 @@ THE WARP READS THE LANE IN ITS SMALL FORM. A lane's closed segments that were wr
 - **Uses:** warp2/tags/dehydrated/{book,segment_reader,small_bytes}.py; (stdlib) json, threading, pathlib.
 - **User intention:** "Now we need to get everything training and working on the dehydrated forms." (20:03): "It should not change what it sees just make it all in dehydrated tag forms." BUILD_LOG 1503.
 
-### `warp2/tags/dehydrated/live_small.py` (286 lines)
+### `warp2/tags/dehydrated/live_small.py` (440 lines)
 
 THE KG'S LIVE SEGMENT WRITTEN SMALL AS EACH LINE GOES IN. The closed segments are written small by the upkeep; the live segment (tags.jsonl) was written plain and only taken in once it closed, so for as long as a segment was open its facts were in the KG in no dehydrated form at all. Here each line, as the lane writes it, is also written to the live segment's small bytes (state/store/tags/dehydrated/web_tagged/live/). * The bytes and the book's new page are put on disk every `EVERY` lines and whenever the lane is asked to sync, so a stop loses no more than the lines since the last one - and what it holds is said in at.json (how many lines, the hash the first line followed, the order number and time the next line steps from), so a restart goes on from there instead of writing the segment again from its first line.
 
@@ -157,6 +157,14 @@ One small segment read back into the lines the lane wrote, with the book. Each l
 - **Used by:** warp2/tags/dehydrated/whole_lane.py; anything that reads the lane back.
 - **Uses:** warp2/tags/dehydrated/{book,entry_form,time_value,varint}.py; (stdlib) json.
 - **User intention:** "The graph itself should be all dehydrated. All of it. Every piece, every part, into both tags and web tags." (2026-09-24): web tags "form new web forms only when needed and the rest are existing web tags with alterations noted." (18:52): "We don't need to throw any of that out." BUILD_LOG 1502.
+
+### `warp2/tags/dehydrated/segment_waits.py` (199 lines)
+
+HOW LONG EACH CLOSED SEGMENT OF THE KG'S LANE WAITED FOR ITS PAGE. A segment closes (it is moved into the lane's archive and never written again, so its file's last-written time is when it closed); the upkeep (keep_the_kg_small) later writes it small and puts its page down. While it waits, the KG's live small form cannot follow (live_small.py, BUILD_LOG 2814) and the newer facts are held as plain rows. This says, in the upkeep's receipt, each segment it paged and how many seconds it had waited since it closed, and the one still waiting longest - so the cost of the wait is seen before anyone changes the order of the work (Muse 3379: "file the wait"; the protocol: measure first). Nothing here changes what the upkeep does or when it runs.
+
+- **Used by:** warp2/work/side/keep_kg_small.py (KeepKgSmallStep.body - the upkeep's receipt); tests.
+- **Uses:** (stdlib) time, pathlib, re, datetime; the runner's journal (state/journals/continuous.jsonl) to find when the warp itself was down.
+- **User intention:** "The graph itself should be all dehydrated. All of it." BUILD_LOG 2815.
 
 ### `warp2/tags/dehydrated/segment_writer.py` (75 lines)
 
@@ -285,7 +293,7 @@ SOUND AND VIDEO CLIPS IN THE DEHYDRATED FORM - the same door the pictures go thr
 - **Used by:** projects/behemoth_eye/eye/heads/readers.py (SoundSamplesReader.read - small_clip), projects/behemoth_eye/eye/heads/video.py (VideoReader.read - small_clip), warp2/work/side/media_lessons.py (MediaLessons - keep_clip, is_small), warp2/tags/media/door.py (MediaDoor.keep_file - clip_modality, keep_clip_file: the keeping walk takes clips in, BUILD_LOG 2210), warp2/tags/media/tests/test_sound_and_video_are_kept_small.py.
 - **Uses:** warp2/tags/media/pictures.py (small_home_of, _door - the one door for a small-form folder), warp2/tags/media/door.py (MediaDoor.keep_media, read_media, has), projects/behemoth_eye/eye/heads/ metadata.py (Metadata.from_dict), heads/readers.py (SoundSamplesReader) and heads/video.py (VideoReader) - to read a clip's file, warp2/tags/media/state_walk.py (SOUNDS, VIDEOS), warp2/record/kept_file.py (write_kept); (stdlib) os, pathlib.
 
-### `warp2/tags/media/door.py` (677 lines)
+### `warp2/tags/media/door.py` (678 lines)
 
 THE DEHYDRATED MEDIA & DATASET DOOR. Stores and works with images (2-D), video (2-D in time), audio (time / 1-D in time), 3-D volumes (3-D and 3-D in time), and datasets as dehydrated tags backed by a TensorBook: - Every 2-D, video, or 3-D spatial item carries its Flower-of-Life 3+5 angle signature (`<fl:...>`, `angle_deg`, `scale`, `centre`, `radial_rings`, `three_angles`, `five_angles`), so rotated or scaled views share their flower tag and differ only in angle/scale tags. - Video and 3-D-in-time clips separate frames along time using Form 1 (`BaseDiff`) against the clip's base frame so static regions are kept once plus exact frame differences and `time` tags. - Sparse 3-D volumes and audio segments use Form 3 (`SetGroup`) and Form 2 (`Chunked`) in the TensorBook and read back bit-for-bit even when the original media files are moved to deep storage.
 
@@ -450,13 +458,13 @@ A FLOATING NUMBER AS THE THREE FIELDS IT IS MADE OF - its sign, its exponent, an
 - **Uses:** (stdlib) nothing of the warp - numpy only, so it can be used anywhere a tensor is.
 - **User intention:** "we need to use tags like this for all structure types that we can find as well"; and his standing rule that the Eye's kept-back forms are the thing to get small. BUILD_LOG 2487.
 
-### `warp2/tags/structure/lessons.py` (140 lines)
+### `warp2/tags/structure/lessons.py` (147 lines)
 
 THE EYE TAUGHT ON THE DEHYDRATED FORM, AND THEN USED AS ONE MORE WAY IN IT. Andrew, 2026-12-01 04:37: "lets get it in there and working and have the eye training on the dehydrated form." His standing directive since 2026-11 was already this: train on the dehydrated tags of all past work. WHAT IT LEARNS: given a part's KIND and what last stood in that kind, WHICH WAY THE MIXTURE WILL TRUST for the next part. Three ways are on offer (plain, in its kind, after its kind's last) and the dehydration already measures which of them wins each time, so every part read is a lesson with a right answer that cost nothing to make. The Eye learns to call it before the fact.
 
 - **Used by:** warp2/work/side/dehydrated_lessons.py (the turn that runs it), warp2/tags/structure/tests/test_the_eye_learns_the_dehydrated_form.py.
-- **Uses:** warp2/tags/structure/made_of.py (Made - the parts and the ways over them), warp2/tags/structure/ways.py (TINY); projects/behemoth_eye/eye/heads.py (WEB - the head a row of words is read through); warp2/record/kept_file.py (read_kept, write_kept - where it got to); (stdlib) pathlib.
-- **User intention:** "have the eye training on the dehydrated form"; and his rule from the same night - nothing is an atom while it is made of smaller things that repeat. BUILD_LOG 2483.
+- **Uses:** warp2/tags/structure/made_of.py (Made - the parts and the ways over them), warp2/tags/structure/ways.py (TINY); projects/behemoth_eye/eye/heads.py (WEB - the head a row of words is read through); warp2/record/kept_file.py (read_kept, write_kept - where it got to); projects/behemoth_eye/eye/lesson_look.py (LessonSet, TurnLeft - a lesson as a whole look, BUILD_LOG NNNN); projects/behemoth_eye/eye/turn_clock.py (turn); (stdlib) pathlib.
+- **User intention:** "have the eye training on the dehydrated form"; and his rule from the same night - nothing is an atom while it is made of smaller things that repeat. BUILD_LOG 2483. (2026-12-05): "The eye works of of fucking concepts not god dam classes and the concepts should feed into bigger concepts".
 
 ### `warp2/tags/structure/made_of.py` (197 lines)
 
@@ -526,6 +534,7 @@ WHEN A TAG STARTS TO USE LESS DATA THAN NOT HAVING IT - which is the only honest
 
 - `warp2/tags/dehydrated/tests/__init__.py` - The tests of the tag lane held small.
 - `warp2/tags/dehydrated/tests/test_a_form_four_segment_lives_in_its_own_file.py` - THE CORPUS PATH, PROVEN FOR FORM 4 (the proof BUILD_LOG 2504/2505 said had to come before form 4 is asked for).
+- `warp2/tags/dehydrated/tests/test_a_live_form_follows_pages_put_down_beside_it.py` - Seen on the live warp 2026-12-08 (BUILD_LOG 2814): the runner's live form was begun while a closed segment still waited for its page, so it marked the book too early; when the page was put down - and later when a child closed the segment - the runner went on writing a page that no longer followed, and every reader that opened the form set it aside (17 times that day).
 - `warp2/tags/dehydrated/tests/test_a_process_holds_the_lanes_book_once.py` - A process that writes the KG's lane holds the lane's whole book once. The reader of the closed segments borrows the writer's book when that book was read from the same pages, and keeps none of its own; what it reads is the same either way.
 - `warp2/tags/dehydrated/tests/test_a_segment_is_kept_as_ratio_sets_and_opens_to_the_very_bytes.py` - FORM 3. A set of whole numbers kept as a ratio of its own offset from Zipf's law comes back exactly - empty, one number, one number over and over, a long tail - and sets written one after another are read one after another.
 - `warp2/tags/dehydrated/tests/test_a_segment_kept_as_its_fields_opens_back_the_same.py` - THAT FORM 4 OPENS BACK TO THE VERY FORM-2 BYTES, AND THAT NOTHING THAT WOULD NOT IS EVER HANDED ON.

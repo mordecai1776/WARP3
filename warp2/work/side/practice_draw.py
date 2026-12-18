@@ -158,13 +158,15 @@ class PracticeDrawStep(Step):
         count = int(drawn.get(subject, 0))
         before = dict((getattr(model.warp, "answers", {}) or {}).get("draw", {}))
         where = Path(self.shared.state) / "visual_learning" / "practice_draws" / _file_name(subject, count)
-        model.generate(subject, where, seed=count, practice=True)
+        generated = model.generate(subject, where, seed=count, practice=True)
         drawn[subject] = count + 1
         write_kept(self._book(), drawn)
         after = dict((getattr(model.warp, "answers", {}) or {}).get("draw", {}))
         self._show(subject, where)
         return {"did": "drew", "subject": subject, "image": str(where), "practice_count": count + 1,
-                "draw_before": before, "draw_after": after, "drawn_by": DrawnBy.of(model)}
+                "draw_before": before, "draw_after": after, "drawn_by": DrawnBy.of(model),
+                # Intention: keep the generator's concept reading or named refusal, without inventing a score.
+                "reading": generated["reading"]}
 
     def _show(self, subject: str, where: Path) -> None:
         """Intention: the drawing in the Pictures tab; a failed line never undoes the lesson."""

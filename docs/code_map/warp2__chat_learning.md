@@ -1,6 +1,6 @@
 # `warp2/chat_learning`
 
-16 files of code (2,302 lines), 12 test files (1,138 lines). Made by `bench/code_map.py` from each file's own header.
+18 files of code (2,527 lines), 15 test files (1,345 lines). Made by `bench/code_map.py` from each file's own header.
 
 > The chat's learning system.
 
@@ -30,6 +30,14 @@ Choosing at a known point of certainty. What is best can never be known; a choic
 - **Uses:** (stdlib) math.
 - **User intention:** "you cant ever know what is best ever on anything. You have to make a choice at a known point of certainty. That was what the entire tensegrity system was meant to provide and in the view of the absolute add that way of thinking to the situation."
 
+### `warp2/chat_learning/cuts.py` (96 lines)
+
+THE HISTORY A RESPONSE IS GIVEN IS A CUT OF THE CONVERSATION, AND EVERY CUT IS JUDGED LATER. Each time the Eye looks at a response, or answers, the turns it was given as history (eye/conversation_look.py ConversationCut) are written down here a line each - which conversation, which turns of how many, how the cut was made, the response and what was agreed of it. The judge step reads the cuts it has not seen (since its place) and its word on each - IMPROVED, BEST POSSIBLE or FAILED, with its reason - is written beside the cuts (cut_verdicts.jsonl), keyed by the cut's own key, so how well each kind of cut does can be read and the cut made better from it.
+
+- **Used by:** warp2/chat_learning/lessons.py (see, speak - each response's history cut, written down), warp2/chat_learning/learning.py (_eye_answer - the cut the Eye answered from), warp2/work/side/turn_judge.py (the judge reads the cuts and writes its word on each), warp2/chat_learning/tests/test_a_conversation_cut_is_written_and_judged_later.py.
+- **Uses:** (stdlib) json, pathlib.
+- **User intention:** "The history should be a cut of the conversation and that should be something that is judged later." BUILD_LOG 2718.
+
 ### `warp2/chat_learning/datasets.py` (185 lines)
 
 Finding datasets and reading their conversations, from three places: * the Hugging Face hub — its search, most downloaded first, and the dataset viewer's rows, read a page at a time (no library needed); * the web — what research finds, with every Hugging Face dataset it names; * local files — .jsonl and .json under state/datasets/local. Every row is turned into a conversation ([{role, content}]) from the shapes datasets usually have: messages or conversations (role and content, or from and value), a dialog of alternating lines, prompt and response, instruction and output, question and answer. A row that is none of these is left alone. How pages are fetched (`get`) and how the web is searched (`look`) are given by the caller, so all of it runs without a network in tests. A row that asks about a picture is marked (about_a_picture, BUILD_LOG 1118): the chat's models never see the picture.
@@ -37,6 +45,14 @@ Finding datasets and reading their conversations, from three places: * the Huggi
 - **Used by:** warp2/chat_learning/learning.py; tests.
 - **Uses:** (stdlib) json, pathlib, re, time, urllib. Web research's fetcher (warp2/research/look.py web_fetcher) is given by the caller.
 - **User intention:** "at this point we need to start looking up datasets" — the Hugging Face hub, web research and local files.
+
+### `warp2/chat_learning/even_share.py` (36 lines)
+
+WHAT IS LEFT OF THE TURN, SHARED EVENLY AMONG THE PARTS STILL TO RUN. A chat lesson is three parts in order - the conversation looked at in its one instance, each agreed tag trained, the answer learned to say. Measured 2026-12-06 on a 300 s turn: the looks took 302 s, the tag training 161 s more, and saying got one step (0.3 s), so the Eye could never say an answer. Now each part is given its even share of what is left when it starts; what one part leaves unused goes to the parts after it. Outside a turn nothing is limited (None).
+
+- **Used by:** warp2/chat_learning/learning.py (ChatLearning._act - the lessons' time shared among seeing, teaching and speaking), warp2/chat_learning/tests/test_the_lessons_time_is_shared_evenly.py.
+- **Uses:** projects/behemoth_eye/eye/lesson_look.py (TurnLeft - what is left of the turn).
+- **User intention:** "The chat should work and be trained the same way as the rest of it". (2026-10-02): "long waits for a possible failure are not acceptable". BUILD_LOG 2710.
 
 ### `warp2/chat_learning/eye_said.py` (81 lines)
 
@@ -54,7 +70,7 @@ Read validated state and persist it atomically, quarantining corruption.
 - **Uses:** stdlib JSON, os, time, pathlib; warp2.util atomic writes.
 - **User intention:** saved learning state must survive interruption without silently accepting malformed or partial files.
 
-### `warp2/chat_learning/learning.py` (407 lines)
+### `warp2/chat_learning/learning.py` (431 lines)
 
 One turn of the chat's learning: 1. every real chat turn waiting is acted out again: every model answers what Andrew said, beside the answer he was given, and all of it is tagged and learned from; 2. one scenario is acted out, chosen for what most needs teaching — the tag the Eye answers worst — from the rows in use first, then dehydrated rows that match, then datasets looked up — by the search words a model gave for the tag, asked once — (local files, the Hugging Face hub, what the web names), then made up by a model; a dataset's first usable row is used and the rest of the page is dehydrated; 3. the Eye sees it, is taught every agreed tag and to say the answers that went on (lessons.py), and the ledger takes every score; the Eye answers beside the models once it can speak; 4. a row stays in use while any tag it taught is still not answered right; otherwise it is dehydrated; 5.
 
@@ -77,13 +93,13 @@ A chat turn has two parts: asking the models (the conversation, its answers and 
 - **Used by:** warp2/chat_learning/learning.py (ChatLearning._act); warp2/chat_learning/tests/test_the_say_lesson_keeps_its_share.py.
 - **Uses:** projects/behemoth_eye/eye/turn_clock.py (the turn's one clock), projects/behemoth_eye/eye/turn_split.py (a turn split by measured pace), warp2/chat_learning/files.py; (stdlib) time, contextlib, pathlib.
 
-### `warp2/chat_learning/lessons.py` (186 lines)
+### `warp2/chat_learning/lessons.py` (250 lines)
 
 The Eye learning from one acted-out conversation. 1. It sees the conversation as it went, one turn at a time, as one continuing source (chat is continual input): each turn is a web — who said it, what they said (its words are tokens), and the tags the models agreed it is — with the previous response beside it, so the previous response part is formed from the conversation itself. 2. Every tag agreed on any answer is taught from every answer given at every step: the answers it was agreed on are what it is, the others what it is not. An answer is taught from its words alone, never its tags, so what is learned is what the words show. A tag the Eye has no concept for gets a synthetic pair of its name (a token given with no concept). Teaching is tensegrity's, in the time the turn was given; a tag out of time is taught as one weighted block (fix 7.5). 3.
 
 - **Used by:** warp2/chat_learning/learning.py; tests.
 - **Uses:** projects/behemoth_eye/eye/warp_eye.py (WarpEye: the Eye, its pieces; learn_to_say; the Eye's train_set and block_set), projects/behemoth_eye/eye/heads (WEB; web.TOKEN), projects/behemoth_eye/eye/tensegrity/trainable.py (TrainingBudgetExpired), warp2/chat_learning/{ledger,tagging}.py.
-- **User intention:** "we can have them all learn off of this and form the previous response part from this".
+- **User intention:** "we can have them all learn off of this and form the previous response part from this". (2026-12-05): "The eye works of of fucking concepts not god dam classes and the concepts should feed into bigger concepts".
 
 ### `warp2/chat_learning/scenario.py` (67 lines)
 
@@ -109,7 +125,7 @@ The models act out one scenario. The person's side is the real conversation's ow
 - **Uses:** warp2/chat_learning/{asking,tagging,ledger,certainty}.py; warp2/models/turn_wait.py (asks keep to the turn).
 - **User intention:** "a simulation with the other models ... have all of them tag the responses of each other to simulated scenarios". "gives the best to convey a said thing".
 
-### `warp2/chat_learning/speaker.py` (142 lines)
+### `warp2/chat_learning/speaker.py` (147 lines)
 
 Who speaks in the chat: the one that best conveys what was said. What Andrew said is read by the Eye, and each tag the chat has been taught that the Eye finds in it counts by how strongly the Eye finds it. Every speaker is valued by the teaching ledger: each model by what it has taught and conveyed of those tags (ledger.conveys), the Eye by what it conveyed on scenarios held back from its teaching (ledger.held) — what it does on what it never learned; the best speaks. With nothing yet to tell them apart, each is valued by all it has conveyed, and the first model speaks when there is no record at all — as the chat always did. The Eye's own words are used only when it is chosen, and a model answers if it has nothing to say. One speaker a turn: the choice is made from the record, not by asking everyone.
 
@@ -137,6 +153,7 @@ Real chat turns, waiting to be learned from. Each turn of the WARP's chat — wh
 
 - `warp2/chat_learning/tests/__init__.py` - Package marker for the chat-learning tests.
 - `warp2/chat_learning/tests/test_a_bad_chat_turn_is_set_aside.py` - Fix 6.4 (check E6).
+- `warp2/chat_learning/tests/test_a_conversation_cut_is_written_and_judged_later.py` - A response's history is a cut of its conversation; each cut is written down with what was kept, what was left out and the response; the judge step reads the cuts it has not seen, and its word on each is kept beside the cuts and goes on the Eye's record.
 - `warp2/chat_learning/tests/test_a_lesson_claims_its_setup.py` - BUILD_LOG 1117 (Muse-1093, Antigravity-306): a lesson pays a fixed setup before its first row, so its claim is setup + rows x cost per row.
 - `warp2/chat_learning/tests/test_a_slow_page_has_a_whole_call_time.py` - A page that trickles in (each piece inside the per-read timeout, the whole far past it) is given up at its whole-call time, not waited out; a page bigger than its size is given up too; a normal page still reads.
 - `warp2/chat_learning/tests/test_an_answer_measured_to_teach_worse_is_left_out.py` - NEVER TEACH FROM WHAT MEASURED WORSE. A teaching score is how much the rest of the set's loss fell when the Eye was taught one tag from that answer, so a negative score is an answer measured to make the Eye worse at that thing.
@@ -144,6 +161,8 @@ Real chat turns, waiting to be learned from. Each turn of the WARP's chat — wh
 - `warp2/chat_learning/tests/test_chat_teaching_has_its_turns_time.py` - Fix 7.5 (and check C6 for the chat): the chat's teaching has the time its turn was given. Each agreed tag's tensegrity map gets what is left; a tag out of time is taught as one weighted block.
 - `warp2/chat_learning/tests/test_held_scenarios_get_a_turn.py` - Repeated training cannot consume the held-back evaluation turn.
 - `warp2/chat_learning/tests/test_silence_earns_no_trust.py` - The chat's tagging can agree again (BUILD_LOG 1118): a tagger that gives no tags earns no trust, even when nothing was agreed; the trust earned under the old rule is forgotten once and only once; taggers are shown the names already in use; a row about a picture is no conversation for the chat; and with a silent model and two that tag alike, the reply gets an agreed tag.
+- `warp2/chat_learning/tests/test_the_eye_speaks_when_its_say_pair_is_in_its_book.py` - The say pair is kept in the Eye's tensor book, not as a file; the chat speaker counts the Eye as a speaker when the book holds it and it has learned to say something, and not before.
 - `warp2/chat_learning/tests/test_the_lessons_claim_what_finishing_takes.py` - BUILD_LOG 1115 (Muse-1092): the lessons' share of a chat turn is claimed by what finishing this set takes - rows expected times the latest cost of one row, at least one row - so a small set that finished early does not starve a bigger set on the next turn.
+- `warp2/chat_learning/tests/test_the_lessons_time_is_shared_evenly.py` - A chat lesson's parts each get an even share of what is left of the turn when they start; what one leaves goes on to the rest; outside a turn nothing is limited.
 - `warp2/chat_learning/tests/test_the_say_lesson_keeps_its_share.py` - BUILD_LOG 1113: a chat turn's asking runs in its own part of the turn and the rest is kept for the lessons, so the say lesson does not start after the turn is spent.
 - `warp2/chat_learning/tests/test_what_the_eye_said_in_chat_is_written_down.py` - THE EYE'S OWN CHAT RECORD. It answers every turn and the ledger had no row for it, because no tagger ever agreed a tag on its answer - so nothing said how its talking was going.

@@ -28,6 +28,7 @@ def _home(tmp_path):
     return home
 
 
+# Intention: checks that: the record carries the summed reading seconds.
 def test_the_record_carries_the_summed_reading_seconds(tmp_path, monkeypatch):
     from warp2.pieces_book import reread, run
     shelf = _home(tmp_path) / "bytes" / "edition-0001"
@@ -40,12 +41,14 @@ def test_the_record_carries_the_summed_reading_seconds(tmp_path, monkeypatch):
     assert record["read_seconds"] == round(sum(a["seconds"] for a in answers), 3)
 
 
+# Intention: checks that: an untimed answer leaves the sum unmade.
 def test_an_untimed_answer_leaves_the_sum_unmade():
     from warp2.pieces_book.reread_length import read_seconds_of
     assert read_seconds_of([{"seconds": 2.0}, {"why": ""}]) is None
     assert read_seconds_of([{"seconds": 2.0}, {"seconds": 1.5}]) == 3.5
 
 
+# Intention: checks that: the rest is the reading time not the wall time.
 def test_the_rest_is_the_reading_time_not_the_wall_time(tmp_path):
     from warp2.pieces_book import reread
     # Wall 10 h (stretched across passes), reading 1 h.
@@ -56,6 +59,7 @@ def test_the_rest_is_the_reading_time_not_the_wall_time(tmp_path):
     assert reread.due(tmp_path, now=36000.0 + 1800.0)[0] is False
 
 
+# Intention: checks that: a wall only rest says so.
 def test_a_wall_only_rest_says_so(tmp_path):
     from warp2.pieces_book import reread
     (_home(tmp_path) / "reread.json").write_text(json.dumps({"checked": 3, "not_matching": 0, "began_at": 1000.0,
@@ -63,6 +67,7 @@ def test_a_wall_only_rest_says_so(tmp_path):
     assert "wall time (reading not measured)" in reread.due(tmp_path, now=5000.0)[1]
 
 
+# Intention: checks that: the card shows both lengths and stale by reading.
 def test_the_card_shows_both_lengths_and_stale_by_reading(tmp_path):
     from warp2.progress.shelf_reread import reread_words, shelf_reread
     (_home(tmp_path) / "reread.json").write_text(json.dumps({"checked": 3, "not_matching": 0, "when": "W",

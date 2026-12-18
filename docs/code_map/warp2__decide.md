@@ -1,6 +1,6 @@
 # `warp2/decide`
 
-10 files of code (1,004 lines), 6 test files (486 lines). Made by `bench/code_map.py` from each file's own header.
+10 files of code (1,044 lines), 7 test files (589 lines). Made by `bench/code_map.py` from each file's own header.
 
 ## Code
 
@@ -20,13 +20,13 @@ What a model's probability has actually meant so far. Each raw answer falls in o
 - **Uses:** nothing outside the standard library.
 - **User intention:** Everything scored must be trainable, with one universal confidence. Measured 2026-09-18: WARP said it was 80-99% sure of 294 file writes and 47% were accepted. A confidence nobody checks against the record is a guess with a number on it.
 
-### `warp2/decide/decider.py` (197 lines)
+### `warp2/decide/decider.py` (221 lines)
 
 One decision point: asked with the tags that describe the case and the rule's own answer; answers with calibrated probabilities and whether it has graduated. Settled later with what actually happened, which it learns from. Rebuilt from its ledger at start — or, when the saved Eye already holds its part taught on the ledger's first rows, carried on from there with only the newer rows.
 
 - **Used by:** warp2/decide/registry.py (one per decision point), warp2/decide/ladder.py (the rungs above and below it), warp2/given/giver.py (give or hold each skill part; drop).
 - **Uses:** warp2/decide/{model,calibration,standing,ledger}.py.
-- **User intention:** "a system to make and use action models that never use text." Shadow until it can do the work; used once it has shown it can.
+- **User intention:** "a system to make and use action models that never use text." Shadow until it can do the work; used once it has shown it can. LET GO WITH THE EYE (BUILD_LOG 2890): when the runner gives memory back and puts the Eye down, the decider drops its part of it too (`let_go`) and keeps its open decisions; the part comes back from the saved Eye the next time it is used (`_back`).
 
 ### `warp2/decide/gate_features.py` (170 lines)
 
@@ -60,13 +60,13 @@ The action model for one decision: a part of the WARP's one Eye whose classes ar
 - **Uses:** projects/behemoth_eye/eye/warp_eye.py (EyeBook — the WARP's one Eye; each decision is a part of it), projects/behemoth_eye/ pairs/fronts.py (VECTOR). Features go to the Eye as tag-tokens; a proven action of the Eye (WarpEye.proven, act) decides.
 - **User intention:** "a system to make and use action models that never use text." And 2026-09-19: "everywhere the eye trains or is use it should be replaced for now in the warp"; then: "get the eye in place of the pop network in all places where the master is the entire eye and all the rest are just parts."
 
-### `warp2/decide/registry.py` (51 lines)
+### `warp2/decide/registry.py` (67 lines)
 
 Every decision point, made the first time it is asked for. A point that has a way to learn from past runs is seeded from them once.
 
 - **Used by:** warp2/decide/__init__.py, warp2/work/loop.py, warp2/run.py, warp2/ask/window.py (handed to Talk).
 - **Uses:** warp2/decide/decider.py, warp2/decide/gate_features.py (seeding).
-- **User intention:** The system should make its own model for a new task. A new kind of decision gets its own model the moment it is first asked about.
+- **User intention:** The system should make its own model for a new task. A new kind of decision gets its own model the moment it is first asked about. LET GO WITH THE EYE (BUILD_LOG 2890): every decider this process made is known (a weak set), so putting the Eye down (warp2/models/free_card.py) can make each drop its part of it (`let_go_everywhere`).
 
 ### `warp2/decide/standing.py` (145 lines)
 
@@ -90,5 +90,6 @@ The decision "what kind of turn is this": a picture, a clip, a project, a commen
 - `warp2/decide/tests/test_cockpit_tags.py` - The gate-acceptance decision gets the case's history from the cockpit: the few tags that brought most of the narrowed KG view, with their share in steps, and how many tags it came from.
 - `warp2/decide/tests/test_decisions.py` - A decision model is made when first asked, learns from outcomes, is scored only on decisions it had not learned from, graduates only when it beats the rule by more than its noise, and is rebuilt the same from its ledger.
 - `warp2/decide/tests/test_ladder.py` - The smallest proven rung answers: an automation first, the action model once its record says it is not worse than the bigger model, the bigger model otherwise. The bigger model's answers are what the small one is measured against.
+- `warp2/decide/tests/test_putting_the_eye_down_frees_the_deciders_part.py` - BUILD_LOG 2890. Putting the Eye down to give memory back must free it: the decision points held their parts of the Eye, a part holds its Eye, so the old code freed nothing (do_work grew the runner 28 GB and gave back 0 MB on 2026-12-12).
 - `warp2/decide/tests/test_standing_against_base.py` - A decision model is also scored against the plainest guess — how often each outcome has happened so far — not only against the rule it shadows.
 - `warp2/decide/tests/test_who_writes_sees_history.py` - The "who writes" ranking asks the gate_accepts model before any file exists. It now gets the case's cockpit history as the same kg tags the gate decision gets after writing; with no history, the tags are as before.

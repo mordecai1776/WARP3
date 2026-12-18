@@ -29,6 +29,7 @@ from warp2.work.side import depth_lessons  # noqa: E402
 class Hypersim(depth_frames.HypersimFrames):
     """Intention: six validation scenes, no hub."""
 
+    # Intention: nothing to set up; the scenes are fixed.
     def __init__(self) -> None:
         pass
 

@@ -42,6 +42,7 @@ class Frames:
 
 def _measured(monkeypatch):
     """Intention: HeldApartAverage run with a door that refuses the noisy frame by the size check."""
+    # Intention: refuse the noisy frame by the size check; take every other one as it is.
     def take(warp, photo):
         if photo == "noisy.png":
             raise NotSmallerThanRaw("a picture form of 1.34 of its raw bytes is not a dehydrated form")

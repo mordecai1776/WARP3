@@ -1,6 +1,6 @@
 # `warp2/vault`
 
-22 files of code (2,956 lines), 8 test files (1,303 lines). Made by `bench/code_map.py` from each file's own header.
+22 files of code (3,032 lines), 9 test files (1,381 lines). Made by `bench/code_map.py` from each file's own header.
 
 > The mine's store in the vault: every paying number with the place that makes it, added to at every touch.
 
@@ -94,7 +94,7 @@ EVERY PERMUTATION OF THE BOX RULE, BY NUMBER. The mine's first combinations keep
 - **Uses:** warp2/number_mine/settings.py (COUNT, named - the first combinations, kept as they are).
 - **User intention:** "We should have a limit on how deep things mine and focus on new permutations." (2026-11-17 22:42): the permutations that can be inside the rules of all kinds. BUILD_LOG 0445x.
 
-### `warp2/vault/mined/points.py` (333 lines)
+### `warp2/vault/mined/points.py` (365 lines)
 
 THE POINTS THE MINE HAS FOUND, ON DISK IN THE VAULT. A point is a number and the place that makes it. They are kept in parts: for each part one file of the numbers in rising order (numbers-NNNNNN.npy) and one of their places in the same order (places-NNNNNN.npy), both plain arrays - nothing is packed, so a number is found by halving the open file and only the few pages looked at are read. `add` writes a new part (a number made at more than one place keeps its cheapest) and then settles the parts: while the newest holds at least half as many points as the one before it, and both fit the memory free now, the two are made one - so the parts stay few however long the store grows. `find` gives the places of the numbers asked for, the cheapest when several parts have one. Nothing is ever taken out.
 
@@ -134,12 +134,12 @@ THE SHIFTS DONE TO A MADE NUMBER, EACH ABLE TO BE UNDONE. A shift is a kind and 
 - **Uses:** numpy.
 - **User intention:** "we need to look for all ways a number can be created to include the adjustments and shifts that can be done." (2026-11-17 05:09): all of the shifts must be reversible. BUILD_LOG 0600z.
 
-### `warp2/vault/mined/small.py` (225 lines)
+### `warp2/vault/mined/small.py` (269 lines)
 
 ONE PART OF THE VAULT'S POINTS, KEPT SMALL. Three files for part N. runs-N.bin IS THE RECORD: every run (permutation, seed digits, starter) that has a point in the part, once, with the rows it holds - enough to make every number of the part again by the rule. look-N.bin and blocks-N.bin are the look-up, made from the points and able to be made again from the record alone (`remake`; a part whose look-up is missing is remade when it is next wanted): the points in rising order of number in blocks (a block is about the root of the part's count), each block the steps from one number to the next, then which run, row and box of each, every number written only as long as it is; look-N.bin says how many points, the block length, each block's first number and its bytes. A number is found by halving the first numbers and reading one block.
 
 - **Used by:** warp2/vault/mined/points.py; tests/.
-- **Uses:** warp2/vault/mined/rule.py (paying - a run made again); warp2/corpus/varint.py (pack, unpack); warp2/corpus/kinds/framing.py (joined, apart); numpy; (stdlib) math, os, pathlib.
+- **Uses:** warp2/vault/mined/rule.py (paying - a run made again); warp2/corpus/varint.py (pack, unpack); warp2/corpus/kinds/framing.py (joined, apart); numpy; (stdlib) math, os, pathlib, time.
 - **User intention:** "Look for ways to keep the vault small and still hold where numbers are in the generation". (05:45): "Let's do 5 and 2" - only the runs that pay written down as the record, and the look-up with each run written once. BUILD_LOG 0600z.
 
 ### `warp2/vault/mined/touch.py` (55 lines)
@@ -185,6 +185,7 @@ The deep verify. Decompresses and re-hashes every stored object, and checks that
 ## Tests
 
 - `warp2/vault/mined/tests/__init__.py` - Package marker. Empty on purpose.
+- `warp2/vault/mined/tests/test_a_broken_vault_lookup_is_made_again_from_its_record.py` - BUILD_LOG 3001.
 - `warp2/vault/mined/tests/test_every_save_and_bringing_back_adds_to_the_vault.py` - The mine's store in the vault: a dig adds points and moves on from where the last one stopped, and every point's place makes its number again; the parts are joined and a number keeps its cheapest place; a second digger is turned away; a save and a bringing back each add to the vault and write a line in its ledger; a file with numbers the vault holds is kept by their places and read back with no vault at hand; the warp's turn of the pieces book adds to the vault.
 - `warp2/vault/mined/tests/test_out_of_core_shifted_parts_joins_and_guided_frontier.py` - PROVES THE THREE CONTINUAL-IMPROVEMENT UPGRADES: 1. Out-of-core operation: VAULT_NEAR, VAULT_PART and VAULT_SHIFT_PART still compress and round-trip identically when free RAM is 0 and points.everything() returns None (no RAM wall). 2.
 - `warp2/vault/tests/__init__.py` - Package marker. Empty on purpose.

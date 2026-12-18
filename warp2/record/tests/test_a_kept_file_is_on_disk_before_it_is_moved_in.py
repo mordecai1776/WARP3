@@ -24,10 +24,12 @@ def _watch(monkeypatch):
     calls = []
     real_fsync, real_replace = os.fsync, os.replace
 
+    # Intention: note each flush to disk, then flush for real.
     def fsync(fd):
         calls.append(("fsync", fd))
         return real_fsync(fd)
 
+    # Intention: note each move-in, then move for real, so the order flush-then-move can be checked.
     def replace(src, dst):
         calls.append(("replace", str(src), str(dst)))
         return real_replace(src, dst)
@@ -60,6 +62,7 @@ def test_a_failed_fsync_leaves_the_old_file_untouched(tmp_path, monkeypatch):
     target = tmp_path / "kept.json"
     kept_file.write_kept(target, {"old": True})
 
+    # Intention: a flush that fails as a lost disk would.
     def broken(fd):
         raise OSError("disk gone")
 

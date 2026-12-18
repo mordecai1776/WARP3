@@ -39,7 +39,9 @@ def test_one_read_gives_what_the_two_reads_gave(tmp_path):
     before, standing = meaning_webs._standing_and_before(con)
     con.close()
     assert before and before == two_before and list(before) == list(two_before)
-    assert all(list(before[w]) == list(two_before[w]) for w in before)
+    # Intention (BUILD_LOG 3064): the same members for each web; the order members come in within one web is not
+    # read by anything (they are a view of the standing row's keys now, not a set).
+    assert all(set(before[w]) == set(two_before[w]) and len(before[w]) == len(two_before[w]) for w in before)
     assert standing == two_standing
 
 
@@ -51,6 +53,7 @@ def test_a_write_reads_the_meaning_rows_once_before_writing(tmp_path, monkeypatc
     calls = []
     real = order.members_of
 
+    # Intention: count each read of a kind's members, then read for real.
     def counted(con, kind):
         calls.append(kind)
         return real(con, kind)

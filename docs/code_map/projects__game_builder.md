@@ -1,6 +1,6 @@
 # `projects/game_builder`
 
-31 files of code (7,521 lines), 6 test files (586 lines). Made by `bench/code_map.py` from each file's own header.
+34 files of code (7,935 lines), 7 test files (639 lines). Made by `bench/code_map.py` from each file's own header.
 
 ## Code
 
@@ -25,7 +25,7 @@ Turns a game card into build work: an area of the game_builder project whose art
 - **Uses:** projects/game_builder/{cards,interface}.py; the Projects board it is handed (warp2/store/projects.py `add_area`).
 - **User intention:** "we need to make it actually able to code games." Chosen: as project work, through the normal build and gate path. Andrew, 2026-11-08 20:44: "try to make those games either as good as it is seen or better." A copy's spec (game_spec.py) goes into the intention too, so the builder is told every thing, move and rule the found copy has; a card that gains a spec is commissioned again, the same as one that gains a copy (BUILD_LOG 1466).
 
-### `projects/game_builder/fetch_copy.py` (219 lines)
+### `projects/game_builder/fetch_copy.py` (237 lines)
 
 FILES OF THE GAMES IT WANTS TO MAKE. For a game on a card that has no copy yet, an open copy of that game is looked for on GitHub: public repositories that name the game, written in Python, with a licence that lets it be used (MIT, BSD, Apache, GPL and the like - "no licence" is never taken). From the first such repository, the Python file that is most the game (it names the game, then the longest) is put in projects/game_builder/found/<game>.py, where the card shelf turns it into a card made from a copy, and the game is coded again from it. Beside it, found/sources/<game>.json keeps where it came from: the repository, its licence, its author, the file's address and when it was fetched. A game tried and not found is noted too, so it is not asked for every turn; it is asked again once every other card has had its turn.
 
@@ -78,6 +78,22 @@ _(no description in its header)_
 _(no description in its header)_
 
 
+### `projects/game_builder/found/pacman.py` (34 lines)
+
+an open copy of the game, fetched from https://github.com/BaggerFast/Pacman (file run.py, author BaggerFast, licence MIT); where it came from is kept in found/sources/pacman.json. The copy's own text follows unchanged.
+
+- **Used by:** projects/game_builder/cards.py (cards_from_copies: the card made from this copy).
+- **Uses:** nothing of the warp - another author's game, kept as it was found.
+- **User intention:** games "should be able to look for new games that it wants to make, look for files they can find of those games, and try to make those games either as good as it is seen or better."
+
+### `projects/game_builder/found/pong.py` (189 lines)
+
+an open copy of the game, fetched from https://github.com/QPong/QPong (file main.py, author QPong, licence Apache-2.0); where it came from is kept in found/sources/pong.json. The copy's own text follows unchanged.
+
+- **Used by:** projects/game_builder/cards.py (cards_from_copies: the card made from this copy).
+- **Uses:** nothing of the warp - another author's game, kept as it was found.
+- **User intention:** games "should be able to look for new games that it wants to make, look for files they can find of those games, and try to make those games either as good as it is seen or better." Copyright 2022 the original author or authors. Licensed under the Apache License, Version 2.0 (the "License"); you may not use this file except in compliance with the License.
+
 ### `projects/game_builder/found/q_bert.py` (84 lines)
 
 _(no description in its header)_
@@ -97,6 +113,14 @@ _(no description in its header)_
 
 _(no description in its header)_
 
+
+### `projects/game_builder/found/space_invaders.py` (173 lines)
+
+an open copy of the game, fetched from https://github.com/Amegma/Galaxy-Attack (file constants.py, author Amegma, licence MIT); where it came from is kept in found/sources/space_invaders.json. The copy's own text follows unchanged.
+
+- **Used by:** projects/game_builder/cards.py (cards_from_copies: the card made from this copy).
+- **Uses:** nothing of the warp - another author's game, kept as it was found.
+- **User intention:** games "should be able to look for new games that it wants to make, look for files they can find of those games, and try to make those games either as good as it is seen or better."
 
 ### `projects/game_builder/found/t.py` (239 lines)
 
@@ -202,6 +226,7 @@ Define valid game states, actions, transitions, and win/loss conditions.
 
 - `projects/game_builder/tests/conftest.py` - 
 - `projects/game_builder/tests/test_a_copy_is_fetched_with_its_licence.py` - A game on a card gets an open copy fetched: only a repository with an open licence is read, the file most the game is kept in found/, its source (repository, licence, author, address) is kept beside it, and the card shelf then turns it into a card made from the copy.
+- `projects/game_builder/tests/test_a_found_copy_says_why_it_is_kept.py` - A game copy the warp finds is kept with a header in Andrew's form - where it came from, its licence, why it is kept - and the copy's own text after it, unchanged.
 - `projects/game_builder/tests/test_builder.py` - 
 - `projects/game_builder/tests/test_coded_games.py` - A game found as a copy or a description becomes a card and then build work with the interface in its intention; a coded game is played only when it reads clean and passes the interface check.
 - `projects/game_builder/tests/test_games_are_read_measured_and_chosen.py` - A found copy is read into its spec (by its code, and by a model when one answers in JSON); the spec goes into the build work and a card that gains one is commissioned again; a made game is measured by playing it; new games and variants are chosen from what is on the shelf and measured.

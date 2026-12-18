@@ -1000,6 +1000,7 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/store/tests/test_a_fixed_cost_never_becomes_a_cost_per_byte.py ^
   warp2/store/tests/test_the_backlog_receipt_names_its_sources.py ^
   warp2/webs/tests/test_meaning_strengths_are_shared.py ^
+  warp2/webs/tests/test_meaning_before_is_a_view_of_standing.py ^
   warp2/store/tests/test_the_warp_builds_its_own_layers.py ^
   warp2/store/tests/test_a_turn_writes_notes_and_then_insight.py ^
   warp2/work/side/tests/test_a_reload_does_not_wait_out_a_round.py ^
@@ -1203,7 +1204,7 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/work/side/tests/test_fresh_pile_counts_the_turns_not_read.py ^
   warp2/work/side/tests/test_fresh_pile_shows_every_kind_of_why.py ^
   warp2/work/side/tests/test_depth_parts_carry_intention_notes.py ^
-  warp2/workers/tests/test_the_record_says_where_each_worker_has_held.py ^
+  warp2/builders/tests/test_the_record_is_read_whole_and_part_by_part.py ^
   design/tests/test_no_new_faults.py
 
 

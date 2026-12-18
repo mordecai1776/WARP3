@@ -1,6 +1,6 @@
 # `warp2/models`
 
-32 files of code (5,872 lines), 24 test files (2,830 lines). Made by `bench/code_map.py` from each file's own header.
+33 files of code (6,186 lines), 25 test files (3,014 lines). Made by `bench/code_map.py` from each file's own header.
 
 ## Code
 
@@ -60,13 +60,13 @@ The models available, their standing per kind of work, the choice between them, 
 - **Uses:** warp2/train/outputs.py (every answer kept — `outputs`, set by warp2/models/roster.py), warp2/store/tagnet.py (the weights are the SAME mechanism the tag network uses), warp2/record/deadline.py (cost is measured seconds), warp2/settings.py, warp2/tags/lookups.py (scoped delivery).
 - **User intention:** "add weights to tagnet configurations that way it can find the best by use" — "well use and how well it did". A model is a configuration of the same kind, so it gets the same scoreboard rather than a second one.
 
-### `warp2/models/free_card.py` (91 lines)
+### `warp2/models/free_card.py` (99 lines)
 
 Asks Ollama to put down every model it is holding on the graphics card, so a training round or a check that needs the whole card gets it. Ollama keeps a model loaded for a while after its last answer; that is right for work that asks again soon, and wrong for the one step that needs the card to itself. Nothing is lost — the next ask loads the model again.
 
 - **Used by:** warp2/train/runner.py (before a training round), warp2/train/candidate_check.py (before a check child loads a model).
 - **Uses:** projects/behemoth_eye/eye/warp_eye.py (its open-Eye registry, only if it is already loaded); torch (only to let the card's cache go); stdlib gc, json, sys, urllib.
-- **User intention:** 2026-09-24: the training round ran out of card memory ("CUDA error: out of memory") right after a 9B model had answered, and "we need to get the models working" — each step must be able to use the machine it runs on.
+- **User intention:** 2026-09-24: the training round ran out of card memory ("CUDA error: out of memory") right after a 9B model had answered, and "we need to get the models working" — each step must be able to use the machine it runs on. BUILD_LOG 2890: the decision points' parts of the Eye are let go with it (warp2/decide/registry.py let_go_everywhere); they held the Eye alive, so putting it down freed nothing.
 
 ### `warp2/models/harvest.py` (207 lines)
 
@@ -124,6 +124,14 @@ Where retired models go: their weights compressed, their scores kept for good. W
 - **Uses:** warp2/record/stop.py (runtime_dir — off OneDrive), warp2/util.py; stdlib gzip, json, shutil, pathlib.
 - **User intention:** "Compress the file and keep the scores and have it get rid of the worst of those when it needs space".
 
+### `warp2/models/lifecycle/house_scout.py` (168 lines)
+
+MODELS THE HOUSE ITSELF COULD RUN, FOUND ON THE HUB AND JUDGED BY THE LAYER. The older scout looks for GGUF files for Ollama and refuses a model whose whole file is bigger than the card; the house holds no GGUF and never holds a whole model at once, so neither test fits it. This one: - takes only a licence the fetcher would accept (the same frozen set), so nothing is found that would be refused at the door; - takes only an architecture THIS TREE CAN ACTUALLY LOAD: the repository's own config.json names its model type, and a type the installed transformers does not know cannot be loaded at all. Found the hard way on 2026-12-18: Qwen3.5-9B was fetched whole, 18 GB, and then refused with "Transformers does not recognize this architecture" (`qwen3_5`, transformers 4.57.6).
+
+- **Used by:** warp2/models/lifecycle/tend.py (the fleet's turn, while only internal models are used).
+- **Uses:** the Hugging Face Hub API (public, read-only); warp2/house/fetch_model.py (OPEN_LICENCES, weights_wanted - the same licence rule and the same choice of weights the fetcher itself makes); warp2/models/lifecycle/scout.py (TERMS, _get); stdlib json, re, urllib.
+- **User intention:** "We should have the ability to run models from the warp itself instead of Ollama, and that should be cycling through models." 20:47: "Build it to be able to take anything and judge by the layer." 2026-09-23: "look for new models to add in the mix and try with everything along with a system to remove models that are deemed not worthy to keep."
+
 ### `warp2/models/lifecycle/ollama.py` (83 lines)
 
 The few things asked of the local Ollama server: which models it holds and how big, where a model's weights file is, pulling one, and deleting one.
@@ -132,15 +140,15 @@ The few things asked of the local Ollama server: which models it holds and how b
 - **Uses:** stdlib json, os, pathlib, urllib.
 - **User intention:** the fleet finds and drops models by itself; Ollama is where most of this machine's models live.
 
-### `warp2/models/lifecycle/pull.py` (85 lines)
+### `warp2/models/lifecycle/pull.py` (128 lines)
 
-The slow half of the fleet's life, in a process of its own so the loop never waits on it: pulling a new model (gigabytes), or retiring one (compress its weights into the cold store, then delete it from Ollama). Every step is a line in its status file; the last line says how it ended.
+The slow half of the fleet's life, in a process of its own so the loop never waits on it: pulling a new model (gigabytes), fetching one into the house itself and keeping it small, or retiring one (compress its weights into the cold store, then delete it from Ollama). Every step is a line in its status file; the last line says how it ended.
 
 - **Used by:** warp2/models/lifecycle/tend.py, which starts it as its own process and reads what it writes.
-- **Uses:** warp2/models/lifecycle/{ollama,cold}.py; stdlib json, sys.
+- **Uses:** warp2/models/lifecycle/{ollama,cold}.py; warp2/house/fetch_model.py and warp2/house/held_small/door.py (a house fetch and its small form); stdlib json, sys.
 - **User intention:** the machine's own work is split up, so it never holds the whole loop — "just not if it is on its own work".
 
-### `warp2/models/lifecycle/roster_edit.py` (84 lines)
+### `warp2/models/lifecycle/roster_edit.py` (104 lines)
 
 The two changes the fleet's life makes to models.json: add a model to try, and retire one — never delete an entry, so what was tried stays written.
 
@@ -156,13 +164,13 @@ Finds GGUF models on the Hugging Face Hub that this machine could run and has no
 - **Uses:** the Hugging Face Hub API (public, read-only); stdlib json, urllib.
 - **User intention:** "look for new models to add in the mix".
 
-### `warp2/models/lifecycle/tend.py` (251 lines)
+### `warp2/models/lifecycle/tend.py` (326 lines)
 
-One turn of the fleet's life, in this order: finish reading any job in flight; retire a model the record shows is not worth keeping; enlist a model Ollama already holds that the roster does not; and only then, with nothing in flight and no candidate still being tried, scout the Hub and start pulling one new model. One job at a time, never waited on.
+One turn of the fleet's life, in this order: finish reading any job in flight; retire a model the record shows is not worth keeping; enlist a model Ollama already holds that the roster does not; and only then, with nothing in flight and no candidate still being tried, scout the Hub and start pulling one new model. One job at a time, never waited on. WHILE ONLY INTERNAL MODELS ARE USED the middle two are skipped (there is no Ollama to enlist from or pull into) and the scout is the HOUSE scout instead: a repository the house itself could run, judged by the layer and fetched into the house's own store, then kept in its small form. Before 2026-12-17 the turn simply said "nothing" there, so the fleet never cycled at all while internal_only was set.
 
 - **Used by:** warp2/work/side/models_life.py (ModelLifeStep — one turn).
 - **Uses:** warp2/models/lifecycle/{ollama,worth,scout,cold,roster_edit, pull}.py, warp2/models/sizing.py (probe_cuda — how big the card is), warp2/record/processes.py (so ALL_STOP reaches the child), warp2/util.py; stdlib json, shutil, subprocess, sys.
-- **User intention:** "look for new models to add in the mix and try with everything along with a system to remove models that are deemed not worthy to keep." 2026-11-09 18:49: "we should not use ollama we need to use only internal models" - with "internal_only" in models.json nothing is enlisted from or pulled into Ollama; retiring still runs (BUILD_LOG 1483).
+- **User intention:** "look for new models to add in the mix and try with everything along with a system to remove models that are deemed not worthy to keep." 2026-11-09 18:49: "we should not use ollama we need to use only internal models" - with "internal_only" in models.json nothing is enlisted from or pulled into Ollama; retiring still runs (BUILD_LOG 1483). 2026-12-17 20:14: "We should have the ability to run models from the warp itself instead of Ollama, and that should be cycling through models."
 
 ### `warp2/models/lifecycle/worth.py` (77 lines)
 
@@ -278,11 +286,12 @@ The chance a model gives "yes" over "yes" and "no" at the first word of its answ
 - `warp2/models/tests/test_lifecycle.py` - A model is only unworthy when it fails at everything it is for with a capable peer in each; the scout only offers untried models that fit; the cold store keeps scores for good and clears the worst weights first; a turn makes at most one change.
 - `warp2/models/tests/test_model_analysis.py` - Tests for Model Analysis: empirical fingerprinting from receipts, inflection point detection, causal attribution to training events, and targeted remediation prescriptions.
 - `warp2/models/tests/test_model_customizer.py` - Tests for warp2/models/analysis.py, warp2/models/model_customizer.py, warp2/train/training_blocks.py.
-- `warp2/models/tests/test_only_internal_models_are_used.py` - With "internal_only": true in models.json: - no Ollama entry is enlisted (each is skipped with its reason) and the internal ones are; - the fleet's tending enlists and pulls nothing from Ollama; - the sub-concept guesses are asked of internal models only, through their own children; - an empty list of picture readers means none (Ollama is not looked for); - rewriting the roster keeps the setting.
+- `warp2/models/tests/test_only_internal_models_are_used.py` - With "internal_only": true in models.json: - no Ollama entry is enlisted (each is skipped with its reason) and the internal ones are; - the fleet's tending enlists and pulls nothing from Ollama, and cycles through models the HOUSE can run instead (Andrew 2026-12-17 20:14); - the sub-concept guesses are asked of internal models only, through their own children; - an empty list of picture readers means none (Ollama is not looked for); - rewriting the roster keeps the setting.
 - `warp2/models/tests/test_patience.py` - A model is never ended for being slow, only for going quiet; each time it is ended the next wait doubles; the room that worked is kept; and the Ollama child reads a streamed answer with its window from the roster.
 - `warp2/models/tests/test_roster.py` - The roster held to one rule: a machine with no models, or a roster with a mistake in it, still starts.
 - `warp2/models/tests/test_served_name.py` - An Ollama entry whose roster name is not the server's name is asked by the server's name.
 - `warp2/models/tests/test_sizing.py` - Proves sizing is about exact checkpoint bytes and actual sequence length, and that refusal says what smaller request would fit.
+- `warp2/models/tests/test_the_house_cycles_through_models_of_its_own.py` - While only internal models are used the fleet used to do nothing at all: tend.turn() said "only internal models are used" and stopped, because enlisting and pulling both mean Ollama.
 - `warp2/models/tests/test_the_wait_comes_back_down_to_what_worked.py` - A model's wait grows while it keeps missing and comes back to what the model needs as soon as it answers (BUILD_LOG 2342).
 - `warp2/models/tests/test_wheel_and_backends.py` - Tests AirLLM deadlines and simulated execution, weight manifest backups and drift detection, legacy model discovery, and ModelWheel cold lifecycle.
 - `warp2/models/tests/test_worker.py` - The worker held to two things: what the model is shown is exactly what it will be judged by, and the second model is only asked for when asking again plausibly helps.

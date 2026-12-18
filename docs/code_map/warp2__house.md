@@ -1,6 +1,6 @@
 # `warp2/house`
 
-36 files of code (5,608 lines), 75 test files (7,482 lines). Made by `bench/code_map.py` from each file's own header.
+36 files of code (6,004 lines), 82 test files (8,117 lines). Made by `bench/code_map.py` from each file's own header.
 
 > The WARP's own model house: language and picture models held inside the WARP, fitted to its room.
 
@@ -54,13 +54,13 @@ THE LORAS TEACH THE MODELS TO WORK IN DEHYDRATED TAGS. Every model the warp asks
 - **Uses:** warp2/train/outputs.py (every answer any model gave, kept with what it was asked), warp2/models/tag_door.py (as_answer_tags), warp2/record/evidence.py, warp2/store/store.py (store_home: where the kept bytes are).
 - **User intention:** "That is the reason why the [LoRAs] were put back in. It was not to make the models better. It was to make the models work with the dehydrated tag system." (2026-11-09 19:05): "add back in loras and training those new models to give adaptation to at least run from compressed tags".
 
-### `warp2/house/fetch_model.py` (81 lines)
+### `warp2/house/fetch_model.py` (124 lines)
 
-A MODEL FETCHED FOR THE HOUSE, ONLY WITH A LICENCE THAT LETS IT BE USED. The repository's licence is read from its card first; a repository with no licence, or one not on the list below, is refused and nothing is downloaded. Only what the house loads is taken: the configs, the tokenizer, and the half-size weights. Where it came from (the repository, its licence, its author, when) is kept beside it in warp2_source.json.
+A MODEL FETCHED FOR THE HOUSE, ONLY WITH A LICENCE THAT LETS IT BE USED. The repository's licence is read from its card first; a repository with no licence, or one not on the list below, is refused and nothing is downloaded. Only what the house loads is taken: the configs, the tokenizer, and the weights - WHICHEVER WEIGHTS THAT REPOSITORY HAS. The repository's own file list decides: half-size weights alone when it has them (the smallest download that still answers), else every safetensors file it holds, however its shards are named, else its older .bin files. Nothing is refused for its size: the house reads a layer at a time from the small form, so a model larger than this machine still answers (warp2/room/by_the_layer.py, warp2/house/held_small/book_linear.py).
 
 - **Used by:** GET_PICTURE_MODEL.bat, GET_PICTURE_READER.bat (python -m warp2.house.fetch_model <repo> <folder> [file patterns]).
 - **Uses:** huggingface_hub (model_info, snapshot_download); warp2/record/kept_file.py; stdlib sys, pathlib.
-- **User intention:** "holds models like ollama and comfy could inside the warp" - chosen: SD 1.5. Standing rule: the fetcher refuses repositories with no licence and records source, licence and author. (BUILD_LOG 1484.)
+- **User intention:** "holds models like ollama and comfy could inside the warp" - chosen: SD 1.5. Standing rule: the fetcher refuses repositories with no licence and records source, licence and author. (BUILD_LOG 1484.) 2026-12-17 20:45: "Then we need to change the house to take bigger models and have it work like deepseek in air llm ways." 20:47: "Build it to be able to take anything and judge by the layer."
 
 ### `warp2/house/held_small/__init__.py` (17 lines)
 
@@ -78,7 +78,7 @@ A TAG ADAPTER PUT ON FROM ITS SMALL FORM. peft puts the adapter on in its own wa
 - **Uses:** warp2/house/held_small/{door,model_files}.py; peft (only when an adapter is put on).
 - **User intention:** "We need to get the internal models all of them stored and working from the dehydrated tag form". (BUILD_LOG 1563.) BUILD_LOG 2271: while peft puts the adapter on, each base layer's weight is read off the book once (held_one_at_a_time) - peft asked each about 21 times, 384 of a 392 s coder load. BUILD_LOG 2273: and when the adapter's config says peft needs no base values (a plain LoRA), none is read at all (shapes_only) - the one read per layer was still ~20 of a ~22 s coder load.
 
-### `warp2/house/held_small/book_linear.py` (547 lines)
+### `warp2/house/held_small/book_linear.py` (719 lines)
 
 A frozen linear base reads its exact stored operand only while computing; backward reads it again.
 
@@ -102,15 +102,15 @@ A MODEL BUILT EMPTY AND FILLED FROM THE BOOK, ONE TENSOR AT A TIME. Each tensor 
 - **Uses:** accelerate (set_module_tensor_to_device), torch; what it is handed as `small` (warp2/house/held_small/small_fill.py) is asked `take` for each kept tensor.
 - **User intention:** the internal models "stored and working from the dehydrated tag form". 2026-11-11 21:31: memory used in the moment, in smaller parts. (BUILD_LOG 1562.)
 
-### `warp2/house/held_small/floating_buffer.py` (164 lines)
+### `warp2/house/held_small/floating_buffer.py` (222 lines)
 
-FLOATING LAYER BUFFER FROM THE TENSOR BOOK. When a language model does not fit in the card and memory together (`split to disk`), the layers assigned to `"disk"` stay on `meta` (taking zero memory while idle) and each offloaded module streams its tensors directly from the TensorBook just before its forward pass and releases them back to `meta` the moment its forward pass finishes. No second copy of the weights is written to an offload folder, and the model runs even when the original `.safetensors` files have been sent to deep storage.
+FLOATING LAYER BUFFER FROM THE TENSOR BOOK. When a language model does not fit in the card and memory together (`split to disk`), the layers assigned to `"disk"` stay on `meta` (taking zero memory while idle) and each offloaded module streams its tensors directly from the TensorBook just before its forward pass and releases them back to `meta` the moment its forward pass finishes. No second copy of the weights is written to an offload folder, and the model runs even when the original `.safetensors` files have been sent to deep storage. EVERYTHING RESIDENT SITS ON ONE DEVICE WHILE A MODEL STREAMS (2026-12-18). The parts that stay resident used to be filled on whatever device the map named for each - some on the card, some in memory - and nothing moved the hidden states between them, because this path never calls accelerate's dispatch_model (the streaming hooks take its place).
 
 - **Used by:** warp2/house/held_small/text_base.py (when a model is larger than card + memory and split to disk), tests/.
 - **Uses:** warp2/house/held_small/filled.py (device_of, NotFilled); accelerate (set_module_tensor_to_device), torch.
 - **User intention:** "Yes like it has a floating storage that buffers" - "And in some cases you can run the model in one part at a time in the same way so the part can be larger". BUILD_LOG 1581.
 
-### `warp2/house/held_small/hold_tally.py` (132 lines)
+### `warp2/house/held_small/hold_tally.py` (207 lines)
 
 WHAT ONE ANSWER READ FROM THE BOOK AND WHAT IT HELD. Each time a layer's weight is read off the book during an answer it is counted, with its bytes, and whether it was then held for the rest of the answer; each time a held weight is used again instead of read, that is counted too. `said()` gives the plain numbers that ride on the house's residency line, so a slow answer can be told apart: weights read again for every token (few held), or held and still slow. BUILD_LOG 2430: each device's ROOM during the answer is said too - the room at the start, the floor the hold kept, the answer's own keep, the lowest room seen, and what the answer's own work took beyond the weights it held (start less lowest less held). That last number is the measured margin a lower floor needs (Muse 2724: "the margin above the attention keep must be measured, not guessed").
 
@@ -230,7 +230,7 @@ THE HOUSE'S OWN RECORD OF WHAT IT HELD. After each request the house writes one 
 - **Uses:** warp2/house/keeper.py (own_bytes); stdlib json, os, time, pathlib.
 - **User intention:** get everything in working order. The 17:57-18:55 UTC house growth to 15-20 GB on 2026-11-18 could not be explained: no record said which model the house held, or where (Grok's open question, carried by Muse-2021/2024). BUILD_LOG 1972.
 
-### `warp2/house/server.py` (345 lines)
+### `warp2/house/server.py` (378 lines)
 
 THE HOUSE'S ONE PROCESS. It listens on this machine only (127.0.0.1, a port the machine gives it), says where in state/house/address.json, and answers one request at a time - so two models are never loaded at once by two askers. It is on the WARP's register, so ALL_STOP ends it, and it ends itself when ALL_STOP is raised, and when its own code has been written again since it started (BUILD_LOG 1706) - the next ask starts it anew on the new code. It fences itself (on Windows, a job object around its own process) to what it holds plus the room a new piece of work may take, measured again before every request.
 
@@ -270,7 +270,7 @@ What the card held when a house lesson ran out of memory, kept as measurements o
 - **Uses:** torch CUDA counters, nvidia-smi, and warp2/record/kept_file.py.
 - **User intention:** keep the evidence of an out-of-memory failure so it can be looked at afterwards (receipt 19202).
 
-### `warp2/house/text_runner.py` (413 lines)
+### `warp2/house/text_runner.py` (428 lines)
 
 ONE LANGUAGE MODEL, LOADED TO FIT. Its layers go where the room is (the card, the card and memory, or read from disk a layer at a time - warp2/room/split_load.py). Its tag adapter (a LoRA taught to read and write the Eye's tags, warp2/house/tag_lora.py) is put on when there is one, and the runner says when that adapter has been written again since it was loaded, so the house loads the newer one. An answer is the model's own words for one prompt, greedy, as long as asked - asked to answer without thinking first, and with any <think> block set aside (BUILD_LOG 1486). A yes/no question is also answered as the chance of "yes" read from the model's own next-token chances (BUILD_LOG 1706), so a judge's verdict is read from fixed options, not from its words.
 
@@ -302,9 +302,13 @@ DOES THE MODEL STILL ANSWER THE WARP'S OWN ASKS WITH SOMETHING THAT SAYS SOMETHI
 - `warp2/house/held_small/tests/test_a_made_not_saved_part_in_a_weight_file_is_passed_over.py` - Proves that a weight file holding a part the model makes for itself and does not save (the picture reader's position counters, as its real file does) still fills the model from the book, equal to the model read from that same file - and that a kept tensor the model has no place for at all still stops the filling.
 - `warp2/house/held_small/tests/test_a_model_is_run_from_the_rows_the_book_keeps.py` - Proves, end to end on a tiny language model made here: - separation epochs keep the weights whose rows repeat as their distinct rows (form 4), and the model filled the ordinary way from that book is still the model its weight files give, part for part; - asked for the small form, the two layers kept as rows are put in as layers RUN FROM those rows (their weights are never made whole), the model's own word table is left whole and tied, the answers are the same as the whole model's, and the tally says fewer rows were worked than asked for; - the text runner asks for it when the model carries no adapter, and the house says how many layers of each model it holds are run small.
 - `warp2/house/held_small/tests/test_a_model_is_taught_from_its_small_form.py` - Proves that the model a tag lesson teaches is filled from its small form when it has one (the book is what loads it, and it equals the model from its weight files part for part, with a new adapter carried on), and is read from its weight files when it has none.
+- `warp2/house/held_small/tests/test_a_ram_copy_keeps_the_warps_least_free_and_is_said.py` - BUILD_LOG 2690 (Grok 1001, carried by Muse 3177). A weight's RAM copy kept RAM at half of what was free at the first copy - with 2 GB free that is 1 GB, under the warp's own least free RAM (1,536 MB), so the runner could be left short.
+- `warp2/house/held_small/tests/test_a_ram_fall_is_split_into_own_and_others.py` - BUILD_LOG 2699 (Codex 808, carried by Muse 3191).
 - `warp2/house/held_small/tests/test_a_small_form_miss_is_said_with_its_trace.py` - When a model, an adapter, a reader or a picture model cannot be filled from its small form, the house still reads its files - and now says the miss WITH its trace.
 - `warp2/house/held_small/tests/test_a_small_form_skip_says_why.py` - A language model that is NOT filled from its small form - no weight files, no small form that matches them, or placed to disk with no memory limits - goes back to its weight files and now SAYS why.
 - `warp2/house/held_small/tests/test_a_streamed_base_loads_real_adapter_values.py` - both adapter loading routes retain real LoRA values beside an idle meta base.
+- `warp2/house/held_small/tests/test_a_weight_the_card_cannot_hold_waits_in_ram.py` - BUILD_LOG 2686. make_code's granite answers (2026-12-05 12:45-13:42Z) held 251 of 280 weights on the card and read the other 29 off the book again for every token: 162,980 MB read, 10 s a token.
+- `warp2/house/held_small/tests/test_after_the_prompt_the_floor_is_half_the_start.py` - BUILD_LOG 2854.
 - `warp2/house/held_small/tests/test_an_adapter_file_read_says_why.py` - When an adapter is not put on from its small form and its file is read instead, the house log says so and why - in every case, not only when something raised.
 - `warp2/house/held_small/tests/test_an_adapter_is_put_on_within_the_models_limits.py` - Proves that when a model was placed within limits (split between the card and memory), the adapter stage is handed those same limits - whether the adapter comes from the book or from its file - and that a model placed with no limits hands none.
 - `warp2/house/held_small/tests/test_an_adapter_put_on_reads_each_base_weight_once.py` - Putting a tag adapter on a base run from its book rows reads each base layer's weight off the book ONCE, and the model with its adapter gives the same answers as an ordinary model with the same adapter.
@@ -324,6 +328,7 @@ DOES THE MODEL STILL ANSWER THE WARP'S OWN ASKS WITH SOMETHING THAT SAYS SOMETHI
 - `warp2/house/tests/owned_house.py` - reap exact process handles started by one test on every exit path.
 - `warp2/house/tests/test_a_cut_answer_is_kept_on_the_residency_line.py` - A chat answer the house stopped at the asker's wait (BUILD_LOG 2178) says `cut` to the asker; its residency line must say `cut` too, so a clean cut can be seen from the house's own record. An answer that was not cut carries no `cut` mark.
 - `warp2/house/tests/test_a_door_answer_that_says_nothing_is_not_taught.py` - A door answer that is only a model's inside code ("#hidden_100"), one bare <token>, or a line of the prompt said back is not taught to the LoRAs; real words and real tags still are.
+- `warp2/house/tests/test_a_failed_answer_keeps_its_ram_low.py` - BUILD_LOG 2694 - an answer that fails part-way still says what it held and the least free RAM it saw (`weights.ram.lowest_mb`) on the house's line; before, only a finished answer wrote `weights`.
 - `warp2/house/tests/test_a_failed_answer_keeps_only_measured_counts.py` - failed generation keeps measured input counts and no invented output count.
 - `warp2/house/tests/test_a_failed_house_ask_keeps_its_reason.py` - A failed house ask keeps its reason on the house's own residency line ("why"), and an ask whose asker hung up before the answer could be sent is marked "asker_left" - kept as it was answered, not turned into a 500.
 - `warp2/house/tests/test_a_failed_house_ask_keeps_its_stack.py` - A failed house ask keeps its WHOLE stack on the house's own residency line ("stack"), not only its last line ("why"), so the place that failed can be found from the house's record afterwards. A good ask has none.
@@ -359,10 +364,12 @@ DOES THE MODEL STILL ANSWER THE WARP'S OWN ASKS WITH SOMETHING THAT SAYS SOMETHI
 - `warp2/house/tests/test_non_row_forms_stay_in_the_book.py` - Lane-coded weights do not become permanent dense model weights.
 - `warp2/house/tests/test_test_house_processes_are_owned.py` - a failed test reaps only servers it started.
 - `warp2/house/tests/test_the_ask_in_flight_is_named.py` - While a house ask is in flight, state/house/asking/<pid>.json names its request id, door and model, with no end; when it ends the same file says how and after how long.
+- `warp2/house/tests/test_the_fetcher_takes_whatever_weights_a_repo_has.py` - The fetcher used to ask only for *fp16.safetensors, so every repository that names its shards any other way came back with configs and no weights at all.
 - `warp2/house/tests/test_the_house_gives_room_back.py` - The house keeps its models only while the machine has room: with room for new work nothing is put down; with none, the model used longest ago goes, one a look, until there is room again or nothing is held; and the house's serving loop looks each time it wakes.
 - `warp2/house/tests/test_the_house_holds_models_inside_the_warp.py` - The house holds the WARP's own models, like Ollama and ComfyUI: - the shelf knows a language model from a picture model; - the keeper puts down the model used longest ago when room is needed; - a tiny language model answers through the house, and over HTTP the way Ollama is asked; a tiny picture model draws a picture; - a house that cannot start says why; - the Eye's mixes and ties become tag lessons both ways, half held back; - a model learns the new lessons once, on its adapter, kept only when the held-back lessons did not get worse, and the house loads the new adapter; - a model is fetched only with an open licence, with its record; - the roster asks a "house" model through the house.
 - `warp2/house/tests/test_the_house_keeps_a_model_whose_put_down_cannot_help.py` - Seen 2026-11-25 (state/house/residency): before each granite answer the keeper put the coder model down to fit granite's 6 GB need, though the coder held 0.03-0.34 GB and putting it down could never make 6 GB fit; the coder's next ask then waited ~50 s to load again instead of ~5 s.
 - `warp2/house/tests/test_the_house_keeps_what_it_held.py` - After every request it answers, the house writes one line to state/house/residency/<day>.jsonl: what was asked, how it went, where the model ran, every model then held with its size, and the house's own size.
+- `warp2/house/tests/test_the_house_names_who_asked_it_up.py` - The house's start line names who asked it up: the parent's pid, name and start time (UTC). A parent that cannot be read, or one that started after the house (a reused pid), is filed with "none", never guessed.
 - `warp2/house/tests/test_the_house_reads_pictures.py` - The house's own picture reader, in place of Ollama's: - a CLIP folder is a "reader" on the shelf, and is not enlisted to answer prompts; - a tiny CLIP gives a chance that a picture shows a subject, and with a real picture to hand the chance it is the same kind of thing; - the reader gives the evidence every reader gives, so a searched picture is judged: a high chance passes, a low one is "answered no"; - only the files named are fetched.
 - `warp2/house/tests/test_the_house_says_when_it_starts_and_why_it_ends.py` - The house writes a start line (its pid, port and code mark) and an end line saying why it ended: ALL_STOP, or its code written again.
 - `warp2/house/tests/test_the_house_stops_when_the_asker_has_gone.py` - BUILD_LOG 2178.

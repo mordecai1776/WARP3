@@ -1,6 +1,6 @@
 # `warp2/app`
 
-64 files of code (11,291 lines), 21 test files (2,016 lines). Made by `bench/code_map.py` from each file's own header.
+66 files of code (11,932 lines), 26 test files (2,518 lines). Made by `bench/code_map.py` from each file's own header.
 
 > What keeps the one window lean.
 
@@ -142,7 +142,7 @@ The Communications & Connections page in the one window: 1. Seed Hardware Check,
 - **Uses:** warp2/seed/bloom.py (probe_hardware, fit_hardware, recommend_for_device, record_bloom, spawn_instance), warp2/golem/surface.py (SurfaceGolem), warp2/app/parts/{page,cards,table,worker}.py, PySide6, qfluentwidgets.
 - **User intention:** "ok we need to also have the comunication system in as well does it have a way to do so also we need to change the gui to fit the new capabilities and on a outside note are the projects still being done because they should be and have a pathway where they can be accepted and added into the code as a capability that is what they were meant for."
 
-### `warp2/app/pages/eye_tree.py` (365 lines)
+### `warp2/app/pages/eye_tree.py` (371 lines)
 
 FIRST, WHAT THE EYE IS LEARNING (BUILD_LOG 2591; parts/eye_learning.py): tags or arrays through its door, parts taught and set aside, the web-tag lessons. Then: THE EYE'S HIERARCHY, SEEN.
 
@@ -158,7 +158,7 @@ The games the warp has coded: pick one and have the learning player take a turn 
 - **Uses:** warp2/app/chat_centre.py (shared — the Action Centre's game actions), warp2/app/parts/{page,cards}.py, warp2/app/theme.py.
 - **User intention:** the old Game Arena, in the one window.
 
-### `warp2/app/pages/home.py` (252 lines)
+### `warp2/app/pages/home.py` (258 lines)
 
 The machine at a glance: running or stopped (with the Stop / Resume button — the one control that must never be on another window), what it is doing now, then the numbers in one row (work done / open / set down, the KG's size and how fast it grew today, the gate, the models), then the outline as tiles — every capability coloured by how it last went (click one to open its tab) and every thing it holds as a number — a live chart of the work, and the last few things it did. Pictures first; words only where a picture cannot say it.
 
@@ -166,15 +166,15 @@ The machine at a glance: running or stopped (with the Stop / Resume button — t
 - **Uses:** warp2/app/parts/{page,cards,chart,table,tiles,worker}.py, warp2/app/theme.py, warp2/app/capabilities.py, warp2/app/pages/{capabilities,capability}.py (holdings, ago, ENDED — the outline), warp2/app/lean/last_read.py (the outline it last read, drawn at once when shown again - 1643c), warp2/record/stop.py (Halt — the resume), warp2/record/all_stop.py (the Stop: flag, then kill), warp2/ui/runner.py (start — the runner asked for on Resume), warp2/app/parts/standing_words.py (the pill, the doing line, local time).
 - **User intention:** "One launcher, one stop, one monitor." Runs show visual cues. 2026-11-08 (BUILD_LOG 1455; "The gui still doesn't say everything is going fix it"): the pill says paused for memory, a step taking long, or can't tell, and offers Start only when the runner is surely down; the doing line names the main runner's step in flight; times are in this machine's clock; a number not read shows "—", never 0.
 
-### `warp2/app/pages/improving.py` (209 lines)
+### `warp2/app/pages/improving.py` (238 lines)
 
-"Is it improving?" — the plain answer first, then the record behind it: training rounds against what each had to beat, graded answers by day, each side step's measured progress, every decision point's action model against its rule, how often the judges vote apart, what this run has done and where it broke, and the newest changes made to the warp. Everything is read from files the warp writes; a number nobody measured is shown as "—".
+"Is it improving?" — the plain answer first, then the record behind it: the graded answers by day as one graph a model (BUILD_LOG 2977), each graph made when it is first on the screen (BUILD_LOG 2978 - thirty-two made at once froze the window), every model on its own line (BUILD_LOG 2976 - the Eye's lesson kinds, its master and pairs, each action model, each trained skill model), each side step's measured progress, every decision point's action model against its rule, how often the judges vote apart, what this run has done and where it broke, and the newest changes made to the warp. Everything is read from files the warp writes; a number nobody measured is shown as "—".
 
 - **Used by:** warp2/app/lean/parts.py (second in the side menu).
-- **Uses:** warp2/app/parts/{page,cards,table,tone,verdict_banner, progress_charts,judge_rows}.py; draws snapshot["progress"] (warp2/progress/gather.py, read by warp2/ui/snapshot.py).
-- **User intention:** "I want to know if the entire system's improving as a whole"; "lets do that now so I can give feedback go wild on the redesign but put as much care to it as has been put to the rest of the warp."
+- **Uses:** warp2/app/parts/{page,cards,table,tone,verdict_banner, progress_charts,seen_chart,judge_rows,model_rows}.py; draws snapshot["progress"] (warp2/progress/gather.py, read by warp2/ui/snapshot.py).
+- **User intention:** "I want to know if the entire system's improving as a whole"; "lets do that now so I can give feedback go wild on the redesign but put as much care to it as has been put to the rest of the warp." (2026-12-15 12:25): "on the gui the did it improve tab lets have it seprate out all the modles and get rid of the passed boundry one" - asked which, he named the "Graded answers passed" card (and its chart by day) as the one to go, and every kind of model to stand on its own.
 
-### `warp2/app/pages/knowledge.py` (336 lines)
+### `warp2/app/pages/knowledge.py` (368 lines)
 
 The KG: a card for each web; a controls bar (kinds, relations, least grade, machinery, highlight a web or a relation; how many things, how deep, which layout, fit, let go of pins; a path between two things); the graph (the most joined things, the neighbourhood of a picked thing, or a path), with back and forward through what was looked at; and beside it the picked thing — every fact true of it now with its grade, what points to it and what it points to. Drag a dot to pin it, double-click to add its neighbours, right-click to take them away.
 
@@ -262,7 +262,7 @@ The small pieces every page is made of: the page frame, cards, tables, live char
 - **Uses:** nothing itself.
 - **User intention:** smallest parts, one job each.
 
-### `warp2/app/parts/cards.py` (214 lines)
+### `warp2/app/parts/cards.py` (220 lines)
 
 Cards: a number with what it means (StatCard), a titled card that holds anything (Panel), a thin bar of shares (ShareBar), and a coloured pill for a state (Pill), and name: value lines (KeyValue) that are written again in place, never made again on each reading (BUILD_LOG 2324).
 
@@ -278,15 +278,15 @@ A live line chart styled to the window: transparent, thin grid, time along the b
 - **Uses:** pyqtgraph (fast live plots, drawn on the GPU when OpenGL is there), warp2/app/theme.py.
 - **User intention:** GPU first; runs show visual cues.
 
-### `warp2/app/parts/eye_digest.py` (178 lines)
+### `warp2/app/parts/eye_digest.py` (219 lines)
 
 THE EYE'S HIERARCHY, SMALL ENOUGH FOR THE WINDOW. The Eye writes every relation it has as a list of [name, name, weight, sets] - measured 2026-11-09: 1,474,104 relations among 1,924 names, a 96 MB file that took 474 MB to read, read again each time the Eye saved, held by two parts of the window and drawn as 762,094 lines (the window sat at 3.9 GB). Here it is read ONCE per save, in a process of its own (so the reading's memory goes back to the machine when it ends), and kept as: - every name, once, in order (plain text - nothing is unpickled); - one square table of weights, a float32 per pair of names (1,924 names: 15 MB), empty where no relation stands; - the rest of the hierarchy (the tree, mixes, space, tasks) as it was. `Relations` answers what the pages ask - how many stand, the strongest (among some names, or for one name) - from the table, without lists.
 
 - **Used by:** warp2/app/pages/eye_tree.py (the Eye tab reads the hierarchy through it), warp2/app/tests/test_eye_tree.py.
-- **Uses:** state/models/eye/hierarchy.json (written by the Eye), warp2/record/kept_file.py; numpy; stdlib json, os, subprocess, sys.
+- **Uses:** state/models/eye/hierarchy.json (written by the Eye) and, since BUILD_LOG 2862, state/models/eye/hierarchy_relations/<side>/ (the relations as arrays, eye/hierarchy/relations_file.py), warp2/record/kept_file.py; numpy; stdlib json, os, subprocess, sys.
 - **User intention:** "Yes and let's change the window to work with more plain visuals if needed." (BUILD_LOG 1477.)
 
-### `warp2/app/parts/eye_learning.py` (37 lines)
+### `warp2/app/parts/eye_learning.py` (53 lines)
 
 The panel at the top of the Eye tab: what the Eye is being given and taught, in a few plain lines (eye_learning_reads.py). It reads a handful of small files and writes its lines again only when they differ.
 
@@ -294,12 +294,12 @@ The panel at the top of the Eye tab: what the Eye is being given and taught, in 
 - **Uses:** warp2/app/parts/cards.py (Panel, KeyValue), warp2/app/parts/eye_learning_reads.py (rows).
 - **User intention:** "just have what a person would want to see on each tab".
 
-### `warp2/app/parts/eye_learning_reads.py` (90 lines)
+### `warp2/app/parts/eye_learning_reads.py` (293 lines)
 
 WHAT A PERSON WANTS TO KNOW ABOUT THE EYE FIRST, IN PLAIN LINES: is it being given tags or arrays (the door's own count), how many of its parts are taught on tags and how many are set aside, how the sound and video lessons taught as web tags are going (clips taught, held-apart clips right), and how big the web-tag book is. Each line is read from one small file the Eye or its lessons already keep; a file that is not there gives no line, so nothing is shown that has not happened. Nothing big is opened: the web-tag book is only weighed.
 
 - **Used by:** warp2/app/parts/eye_learning.py (the panel at the top of the Eye tab); warp2/app/tests/test_the_eye_tab_says_what_the_eye_is_learning.py.
-- **Uses:** the Eye's own small kept files, read only: state/models/eye/{door.json, set_aside_parts.json, parts.json, array_web_tags.json (its size alone)}, state/sound_learning/esc50/progress_web_tags.json, state/video_learning/kinetics_mini/progress_web_tags.json; warp2/record/kept_file.py (read_kept); (stdlib) pathlib. No Qt.
+- **Uses:** the Eye's own small kept files, read only: state/models/eye/{door.json, set_aside_parts.json, parts.json, array_web_tags.json (its size alone)}, state/sound_learning/esc50/progress_web_tags.json, state/video_learning/kinetics_mini/progress_web_tags.json, and each lesson kind's progress_changes.json (sound_learning/esc50, picture_learning/curated, video_learning/kinetics_mini); warp2/record/kept_file.py (read_kept); (stdlib) pathlib. No Qt.
 - **User intention:** "clean it up and just have what a person would want to see on each tab". (16:45): the Eye is to "TAKE IN AND GIVE DEHYDRATED FORMS".
 
 ### `warp2/app/parts/flow.py` (190 lines)
@@ -318,12 +318,12 @@ A graph a person can move around in: things as glowing dots coloured by kind, li
 - **Uses:** PySide6 (QGraphicsView — drawn on the GPU through Qt), numpy (the layout), warp2/app/theme.py.
 - **User intention:** the KG seen as it is; "the best looking set up".
 
-### `warp2/app/parts/health_card.py` (130 lines)
+### `warp2/app/parts/health_card.py` (138 lines)
 
 How the machine is, always in view: whether the runner and the watcher are beating, how much memory is free (the runner's last word and the watcher's last measure, each with its age), how often it had to wait for memory, when and why it last restarted, and this run so far — steps, errors, and how long since its last entry. A long silence while the runner beats is a long step; while it does not, a stall.
 
 - **Used by:** warp2/app/parts/now_view.py (down the right, on every tab).
-- **Uses:** PySide6, qfluentwidgets, warp2/app/parts/{cards,tone,standing_words}.py (the memory floor the runner measures comes in the quick reading, warp2/app/feed.py).
+- **Uses:** PySide6, qfluentwidgets, warp2/app/parts/{cards,tone,standing_words}.py, warp2/progress/vault_remakes.py, warp2/progress/shelf_reread.py (BUILD_LOG 3004) (the memory floor the runner measures comes in the quick reading, warp2/app/feed.py).
 - **User intention:** the 381 MB and the restart that left no window were invisible — "is the gui fit for the program". 2026-11-08 (BUILD_LOG 1455): memory is drawn against the floor the runner really waits on (measured, not the 1536 MB setting), warmer as it nears it; an old measure says how old it is; a long step is the step in flight past its own usual time, named, not a set half hour of silence; with no health reading the pills say so instead of keeping old words.
 
 ### `warp2/app/parts/judge_rows.py` (75 lines)
@@ -366,6 +366,14 @@ WHAT THE LIBRARY TAB READS AND ASKS. Reading (BUILD_LOG 2010n): the KG and the s
 - **Uses:** warp2/corpus/convert/state_text.py (text_parts, file_back), warp2/store/store.py (Store, store_home), warp2/ask/inbox.py (Inbox, FILE, TAG, DISPUTE), warp2/research/paper_forms.py (as_form); (stdlib) tempfile, pathlib.
 - **User intention:** "we need to add a tab that allows the user to look at things in the kg as the rehydrated files in full. This should look like a file system that allows the user to look through the system via types and tags and other ways of separation and allow for search in the opened part. It should also be a place where the user can add new things to the kg themselves ... It should also allow the user to add their own tags or dispute tags that were on something." BUILD_LOG 1700L.
 
+### `warp2/app/parts/model_rows.py` (118 lines)
+
+EVERY MODEL ON ITS OWN LINE. The reading the page already has holds four kinds of model, each measured its own way; here each one is one row - what it is, how it is measured, where it stands now, which way it went, and on how much that rests. Nothing is worked out again and nothing is guessed: a model nobody measured shows "—". * the Eye's lesson kinds, the master and the pairs - each learning step's own measured progress (progress["steps"], side_progress.json): its level now where the step says one, its mean progress a turn; * the action models - each decision point's model against its rule (progress["decisions"]); * the trained skill models - each skill of the round ledger: its newest pass rate against its first (progress["training"]["rounds"]). Which step is which kind of model is told by the step's own name, listed here once.
+
+- **Used by:** warp2/app/pages/improving.py (the "Each model on its own" table); warp2/app/tests/test_each_model_has_its_own_line.py.
+- **Uses:** warp2/app/parts/tone.py (pct, number, age), warp2/app/theme.py (the colours).
+- **User intention:** "on the gui the did it improve tab lets have it seprate out all the modles and get rid of the passed boundry one" (asked which: the action models, the Eye's lesson kinds, the trained skill models, the master and the pairs - each on its own).
+
 ### `warp2/app/parts/now_view.py` (457 lines)
 
 What the warp is doing right now, always in view beside whatever page is open: for each lane (the card lane and the web lane), the capability that is running, the step, what it is on, how long ago, how it ended, what it said, and that capability's last few runs. Click the capability's name to open its tab. Read again on every quick reading (about a second), from the ends of the journals only.
@@ -389,11 +397,11 @@ The frame every page shares: a title, a line saying what the page is for, and a 
 - **Uses:** PySide6, qfluentwidgets (ScrollArea, TitleLabel, BodyLabel).
 - **User intention:** the window never freezes the thing it watches.
 
-### `warp2/app/parts/progress_charts.py` (102 lines)
+### `warp2/app/parts/progress_charts.py` (112 lines)
 
 The two charts that answer "is it improving": every training round's held-out pass rate against what it had to beat (a promoted round marked with a star, so none being there is plain to see), and graded answers by day (bars for the share that passed, a line for the mean score, the count of answers under each day). Drawn only from measured numbers — a round nobody measured leaves a gap, not a zero.
 
-- **Used by:** warp2/app/pages/improving.py.
+- **Used by:** warp2/app/pages/improving.py (DaysChart, DAYS_HEIGHT; RoundsChart is on no page since BUILD_LOG 2977).
 - **Uses:** pyqtgraph, PySide6, warp2/app/parts/chart.py (see_through), warp2/app/theme.py.
 - **User intention:** "is there any indication that we're on that route?"; runs "show visual cues".
 
@@ -404,6 +412,14 @@ Weights from -1 to 1 as bars out from a middle line: to the right in green when 
 - **Used by:** warp2/app/pages/eye_tree.py (relations, mixes, a group's strongest ties).
 - **Uses:** PySide6, warp2/app/theme.py.
 - **User intention:** "The shown data needs to be pruned out to what is needed to understand with more of a visuals centered concept".
+
+### `warp2/app/parts/seen_chart.py` (64 lines)
+
+A GRAPH IS MADE WHEN IT IS FIRST ON THE SCREEN, AND DRAWN AGAIN ONLY WHEN ITS NUMBERS CHANGED. The place of the graph is held at the graph's own height from the start, so the page is as long as it will be; the graph itself is made the first time its place is painted - Qt paints only what is in view - and what it was last handed is kept, so a graph further down the page costs nothing until someone scrolls to it.
+
+- **Used by:** warp2/app/pages/improving.py (one for each model's graded answers); warp2/app/tests/test_a_graph_is_made_when_it_is_seen.py.
+- **Uses:** PySide6 (QWidget, QVBoxLayout, QTimer).
+- **User intention:** "the did it improve tab is now to slow to even load properly"; (Andrew): the window never freezes the thing it watches.
 
 ### `warp2/app/parts/standing_words.py` (177 lines)
 
@@ -429,7 +445,7 @@ A picture card: the picture (click to open it full size), a line or two about it
 - **Uses:** PySide6 (QPixmap, QDesktopServices), qfluentwidgets. warp2/tags/media/pictures.py (is_there, bytes_of, where_file_is - asked of the small form; BUILD_LOG 1597c);
 - **User intention:** pictures seen and confirmed in one place.
 
-### `warp2/app/parts/tiles.py` (139 lines)
+### `warp2/app/parts/tiles.py` (140 lines)
 
 Small cards laid out in a grid that fits the width it has — as many across as there is room for, so nothing is squeezed or left in a long table. Two kinds: * Tile — one capability: a dot in the colour of how it last ended, its name, how long ago and how many runs, and a thin bar of how its runs have ended; clicking opens its tab; * HeldTile — one thing the warp holds: its number large, what it is under it.
 
@@ -493,7 +509,7 @@ Each verb's whole record across the warp's journals — how many runs, how many 
 - **Uses:** stdlib json, pathlib, threading.
 - **User intention:** "make sure the gui does not show things it does not do". (Measured that day: the capability tabs counted only each journal's last 2,000 lines, so a step that ran yesterday read "never · 0 runs", and steps that never once succeeded had tabs.)
 
-### `warp2/app/theme.py` (95 lines)
+### `warp2/app/theme.py` (133 lines)
 
 The look, in one place: the Fluent dark theme, the accent, and the few colours the pages use for meaning — good, warning, bad, and one colour for each proof grade and each kind of thing in the KG. Pages ask here; no page picks its own colours.
 
@@ -501,15 +517,15 @@ The look, in one place: the Fluent dark theme, the accent, and the few colours t
 - **Uses:** qfluentwidgets (setTheme, setThemeColor), warp2/app/parts/kg_filter.py (kind_of — one rule for what kind a thing is).
 - **User intention:** "the best looking set up we can get".
 
-### `warp2/app/ui_stall.py` (187 lines)
+### `warp2/app/ui_stall.py` (248 lines)
 
 THE WINDOW SAYS WHEN IT FROZE, FOR HOW LONG, AND WHERE. A timer on the window's own thread beats; a small thread beside it watches the beats. When the window's thread has not beaten for longer than a person notices, the watcher takes that thread's stack - again each time the silence doubles - and when the beats come back it writes one line: how long, the stacks, the machine's free memory at the worst of it, and how many pages this process had to read back from disk during it. A freeze that is the window's own work shows the same line of the tree in every stack; a freeze that is the machine reading the window's memory back from the page file shows many page reads and stacks anywhere. The lines of this window's own run are in state/diagnostics/ui_stalls.jsonl; the run before is kept beside it (ui_stalls.before.jsonl), and older runs are not kept.
 
 - **Used by:** warp2/app/window.py (WarpWindow: `keep_watch` once for the application).
-- **Uses:** PySide6 (QTimer, only in `keep_watch`); psutil (free memory, this process's page faults); stdlib json, sys, threading, time, traceback, pathlib.
+- **Uses:** PySide6 (QTimer, only in `keep_watch`); psutil (free memory, this process's page faults); stdlib faulthandler, json, threading, time, pathlib.
 - **User intention:** "I thought we had already finished the moment to moment ram system why is the gui still freezing up."
 
-### `warp2/app/window.py` (301 lines)
+### `warp2/app/window.py` (303 lines)
 
 The one window: a Fluent side menu down the left with every page, the page in the middle, what the warp is doing now always in view down the right, one feed reading the machine for all of them. Every capability has its own tab under Capabilities, and a new one appears when the warp grows one. LEAN (BUILD_LOG 1642c): every page and every capability's tab is in the menu from the start, but each is only a small empty slot until it is shown; the page is made when its tab is shown and let go when another is - so the window holds one page at a time, not all of them (it made every page at start: 2,210 widgets on a scratch workspace, 7.4 GB private on the real one, 2026-11-09).
 
@@ -520,10 +536,14 @@ The one window: a Fluent side menu down the left with every page, the page in th
 ## Tests
 
 - `warp2/app/tests/__init__.py` - Package marker. Empty on purpose.
+- `warp2/app/tests/test_a_graph_is_made_when_it_is_seen.py` - A graph's place makes no graph until it is painted, makes it once when it is, hands it what was kept for it, and draws it again only when its numbers changed.
 - `warp2/app/tests/test_a_table_filled_again_touches_only_what_changed.py` - A table filled with the reading it already shows makes no cell; one changed cell changes one cell and keeps the others as they were; rows coming or going still show the right words; the picked row stays picked.
+- `warp2/app/tests/test_a_watch_ends_with_its_window.py` - The window's freeze watch ends when the window it watches is gone - the beat stopped, the watcher told to leave, and the application holding no watch - so a closed window leaves nothing behind that takes the stack of other threads.
 - `warp2/app/tests/test_app.py` - The one window proven without a screen: it opens on a real (scratch) workspace, every page draws a reading without falling over and only the page shown is held (BUILD_LOG 1642c), the chat shows the conversation and keeps what he typed, the layouts are the same every time, and the chart history thins without losing its ends.
 - `warp2/app/tests/test_capability_tabs.py` - Every capability is found and gets its own tab, a new kind of work in the record grows a new tab, a capability's tab shows its runs whole, the Now view shows what each lane is doing, the outline lists every capability, and the code structure tab reads a file's header, parts and links.
+- `warp2/app/tests/test_each_model_has_its_own_line.py` - BUILD_LOG 2976: on the "Is it improving?" page every model has its own line - the Eye's master and pairs, each of its lesson kinds, each action model, each trained skill model - and the "Graded answers passed" card and its chart by day are gone.
 - `warp2/app/tests/test_eye_tree.py` - The Eye tree tab reads the hierarchy the Eye writes and draws it: every group a dot, the opposite cut marked, a picked group's facts and ties, the strongest relations, one name with its mix; and down the right, what the Eye uses now — its group ringed in the tree, and a click on a name going there; the strongest ties in use as plain bars, the names found by name; and the 96 MB hierarchy read small, in its own process, only when the Eye wrote it again (BUILD_LOG 1477).
+- `warp2/app/tests/test_gui_matches_live_eye_and_thins_layout.py` - Checks BUILD_LOG 2848 (Antigravity): the Eye tab reads what the live Eye has (depth lessons, model judging, speech, actions, delta saves, paused steps), hides old web-tag rows once change-form rows exist, and gives its data as glanceable cards.
 - `warp2/app/tests/test_judge_rows.py` - The judges panel on the "Is it improving?" page says the disagreement reading as it is: real shares as percents, "—" for what nobody measured, and an empty reading without falling over.
 - `warp2/app/tests/test_key_value_keeps_its_lines.py` - A KeyValue written again and again keeps the lines it has: no new widget is made while the number of pairs stays the same, so nothing waits on Qt's deferred delete.
 - `warp2/app/tests/test_kg_view.py` - The KG view's controls proven: filters by kind, relation, grade and machinery; the most joined things; a neighbourhood to a depth; the shortest path; the suggestions; and on screen — the controls redraw the graph, a path is drawn and lit, expanding adds and collapsing takes the same things away, a moved dot stays pinned, back and forward walk the views.
@@ -538,5 +558,6 @@ The one window: a Fluent side menu down the left with every page, the page in th
 - `warp2/app/tests/test_the_window_says_what_is_going.py` - The window says what is true: the main runner's step in flight with its usual time, paused for memory, can't tell (never "not running" with a Start beside a live runner), times in this machine's clock, colours as temperatures, and outcomes the journals write coloured.
 - `warp2/app/tests/test_the_window_says_when_it_froze_and_where.py` - A silence of the window's thread shorter than a person notices writes nothing; a longer one is written when the beats come back, with a stack taken when it was noticed and again each time it doubled, the free memory, and the pages read back during it; this run's file starts fresh with the last run's kept beside it.
 - `warp2/app/tests/test_the_window_words_add_no_known_fault.py` - The window's words (Build 1455) added three faults of known kinds - two times cut to a set width ([:19]) and an unmarked except that returned None - so the start gate failed and set aside most of the tree (BUILD_LOG 1457-1460).
+- `warp2/app/tests/test_ui_stall_fixes_and_win32_process_times.py` - BUILD_LOG 2851 - process start times read through Win32 GetProcessTimes (no powershell.exe), a KeyValue that does not redraw an unchanged value, and the Home Eye card that opens the Eye.
 - `warp2/app/tests/test_waiting_is_not_progress.py` - request context and fresh heartbeats never invent completed work.
 - `warp2/app/tests/test_window_says_what_is_true.py` - The window shows only what the warp does: a capability that never ended well has no tab, run counts are the whole record, the task "worked on now" is the one the runner says, a lane is "running" only while its newest step is fresh, and the run state pill follows the real state.

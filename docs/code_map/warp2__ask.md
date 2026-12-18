@@ -1,6 +1,6 @@
 # `warp2/ask`
 
-43 files of code (17,150 lines), 66 test files (8,965 lines). Made by `bench/code_map.py` from each file's own header.
+45 files of code (17,364 lines), 67 test files (9,113 lines). Made by `bench/code_map.py` from each file's own header.
 
 ## Code
 
@@ -60,7 +60,7 @@ Dual-tier image duplicate detection system: 1. Exact matching via SHA-256 byte d
 - **Uses:** PIL (Image), hashlib, pathlib, typing. warp2/tags/media/pictures.py (open_picture - a picture is opened from its small form first; BUILD_LOG 1591c); warp2/tags/media/pictures.py (is_there, bytes_of - asked of the small form; BUILD_LOG 1596c; pictures_in - a folder's sent pictures too; BUILD_LOG 1601c);
 - **User intention:** "there needs to be a system to look for ducplicates"
 
-### `warp2/ask/depth_frames.py` (160 lines)
+### `warp2/ask/depth_frames.py` (176 lines)
 
 Exact depth maps to learn from: the Hypersim frames (photo-real rendered rooms, so every pixel's depth is exact — no holes, no sensor noise), a full-size 1024 x 768 colour picture and its depth in millimetres per frame. Fetched one frame at a time as the lessons need them, kept in state/visual_learning/real_world/hypersim/, the place in the list kept on disk so a restart goes on where it was. One frame of the dataset's own validation part is kept apart, never taught, for the drawings shown; the first frame of each of the next validation scenes (a fixed set, never the named frame) is kept apart beside it (BUILD_LOG 746). peek() (BUILD_LOG 810): the coming frames read without moving the place.
 
@@ -164,12 +164,12 @@ Project-backed media generation for still images and animated videos. Generates 
 - **Uses:** projects/centering_image/{generator,image_search}.py, projects/behemoth_eye/eye/warp_pictures.py (EyePictures — the WARP's one Eye), warp2/ask/picture_size.py (the size asked for), PIL (Pillow), numpy, hashlib, json, time, re. warp2/tags/media/pictures.py (is_there, bytes_of, where_file_is - asked of the small form; BUILD_LOG 1597c; pictures_in - a folder's pictures, sent ones too; BUILD_LOG 1601c; moved - a confirmed picture's small form goes with it; BUILD_LOG 1606c);
 - **User intention:** "we can add some functions for image and video generation to the user interface" "make some more things to support created images" "it should do it automaticaly it should always be proactive like that" "The image should say what it is trying to make and look for more suporting images each time it retrains" "It should also always say what it is trying to make" "It should also show refrence images that it finds to varifay what the image is"
 
-### `warp2/ask/media_clips.py` (138 lines)
+### `warp2/ask/media_clips.py` (167 lines)
 
-Real sound and real video to learn from, one clip at a time, fetched when a lesson needs it and kept on disk (nothing thrown away), the place in the list kept so a restart goes on where it was. ClipList: the shared part - the list of (where it comes from, its name, its label) made once and kept, the place, the next clip fetched and kept, and the clips held apart (never taught) for measuring. SoundClips: ESC-50 - 2,000 five-second WAV recordings of 50 kinds of everyday sound (dog, rain, siren ...), from its own GitHub home; its fifth fold is held apart, as its makers intend. VideoClips: Kinetics-mini on the Hugging Face hub - short clips of people doing things (archery, bowling ...), one folder a label; its "val" part is held apart. User intention (Andrew, 2026-11-23 10:57, "suere" - to: a sound step feeding real audio to the Eye, and a video reader with a step that teaches from it).
+Real sound and real video to learn from, one clip at a time, fetched when a lesson needs it and kept on disk (nothing thrown away), the place in the list kept so a restart goes on where it was. ClipList: the shared part - the list of (where it comes from, its name, its label) made once and kept, the place, the next clip fetched and kept, and the clips held apart (never taught) for measuring. With a need given for each label (`next_by_need`), the labels take turns in the measure of their need. SoundClips: ESC-50 - 2,000 five-second WAV recordings of 50 kinds of everyday sound (dog, rain, siren ...), from its own GitHub home; its fifth fold is held apart, as its makers intend. VideoClips: Kinetics-mini on the Hugging Face hub - short clips of people doing things (archery, bowling ...), one folder a label; its "val" part is held apart.
 
 - **Used by:** warp2/work/side/sound_lessons.py (SoundClips), warp2/work/side/video_lessons.py (VideoClips), warp2/ask/tests/test_media_clips.py.
-- **Uses:** warp2/ask/hub_pictures.py (_get, fetch - the same web calls the picture and depth pulls use), warp2/record/kept_file.py (read_kept, write_kept); (stdlib) csv, io, pathlib.
+- **Uses:** warp2/ask/hub_pictures.py (_get, fetch - the same web calls the picture and depth pulls use), warp2/ask/need_turns.py (NeedTurns - the labels' turns by need, BUILD_LOG 2935), warp2/record/kept_file.py (read_kept, write_kept); (stdlib) csv, io, pathlib.
 
 ### `warp2/ask/model_learning.py` (534 lines)
 
@@ -178,6 +178,13 @@ ModelLearning: Tests fleet models, analyzes competence, tracks flaws, and writes
 - **Used by:** warp2/ask/tests/test_model_learning.py, warp2/run.py, warp2/work/side/fleet.py
 - **Uses:** warp2/models/analysis.py, warp2/store/problem_web.py, warp2/store/store.py, warp2/store/tagnet.py, warp2/util.py
 - **User intention:** Not written down in this file yet; noted to ask Andrew (2026-09-18).
+
+### `warp2/ask/need_turns.py` (57 lines)
+
+Whose turn it is when each has a need. Every turn, each name's credit grows by its share of all the need there is; the name with the most credit takes the turn and pays one turn for it. So over time each name is taken in the measure of its need - twice the need, twice the turns - with no name ever left out and no chance in it: the same needs give the same turns. With every need the same, the names simply go round. The credits are plain data, kept by whoever uses this between turns. User intention (Andrew, 2026-12-13 17:33, to the list of what was not done - "the lesson chooser by thinness"): "then continue". Project rule (smooth): "nothing is done in chunks. Everything is done at a gradient that can be weighted".
+
+- **Used by:** warp2/ask/media_clips.py (ClipList.next_by_need - which label's clip is taught next); warp2/ask/tests/test_the_next_clip_goes_to_the_thinnest_tree.py.
+- **Uses:** nothing outside the standard library.
 
 ### `warp2/ask/online_concepts.py` (189 lines)
 
@@ -331,6 +338,14 @@ Shared reader-gated image learning. Every searched reference is judged by the re
 - **Uses:** centering_image generator/readers, record locks/stop, util, ask/practice_choice.py (which subject to practise), ask/blank.py (a blank picture scores 0 before any reader is asked), ask/picture_round.py (a round in small parts), work/memory_floor.py (the memory floor before each weigher reading). warp2/tags/media/pictures.py (is_there, bytes_of - asked of the small form; BUILD_LOG 1596c);
 - **User intention:** "it should just keep retraining with new internet data and retraining until it gives one that the reader says is what was asked for"; "The reader should check the internet data as well and only give what matches"; "it should also be able to break that down when parts need to be trained." The earlier shape of this file -- failed images trained as negatives, and only human-confirmed references ever used -- is recorded in `generate`, with why each half of it had to go.
 
+### `warp2/ask/volume_clips.py` (112 lines)
+
+3-D VOLUMES TO LEARN FROM. The warp had a 3-D door ("volume changes", BUILD_LOG 2826) and no 3-D data. These are the single point of truth study's own 3-D figures - tetrahedron, octahedron, cube, icosahedron, dodecahedron, sphere - each drawn as a solid wire frame in a cube of points at a turn of its own (the study's own random turns), one channel of bytes: (1, side, side, side). A figure a label; each clip is drawn the first time it is asked for and kept as a .npy file, then read from there. The last turns of each figure are held apart.
+
+- **Used by:** warp2/work/side/media_lessons.py (lessons_of("volume") - the 3-D lessons, as change forms); warp2/work/side/tests/test_volumes_are_taught_as_change_forms.py.
+- **Uses:** warp2/ask/media_clips.py (ClipList - the list, the place, held apart); projects/single_point_of_truth/ spot/solids.py (geometry, dimension, random_rotation, ALL_FIGURES - read from its file, it needs only numpy); numpy; (stdlib) importlib, io, pathlib.
+- **User intention:** "We need to set dehydration as a universal input" - a sound, a video and a 3-D volume as their change forms. (2026-12-09 15:01): "Quit leaveing tings not done get it done" (closes 2832.9).
+
 ### `warp2/ask/waiting.py` (131 lines)
 
 Whether a person is waiting on this machine right now. One small file, one question, and a mark that cannot outlive the process that raised it.
@@ -406,6 +421,7 @@ The user action centre: modern AI chat interface with past conversation browsing
 - `warp2/ask/tests/test_talking_to_the_warp.py` - The conversation held to what it promises: the facts answer first, a model only talks, and nothing reaches the store without a yes.
 - `warp2/ask/tests/test_the_catalog_is_read_once_per_change.py` - The newest catalog picture for a subject is found as before; asked again with the catalog unchanged it is not read again; once the catalog changes, the new picture is found.
 - `warp2/ask/tests/test_the_eye_trainer_needs_a_reader.py` - With no vision reader running, the eye trainer says "not judged" and neither draws nor trains; a score at the target with a reader saying the subject is not there is not a pass.
+- `warp2/ask/tests/test_the_next_clip_goes_to_the_thinnest_tree.py` - Inside a lesson step the next clip was simply the next in the list, whatever the Eye's trees looked like. BUILD_LOG 2935: the labels take turns in the measure of how thin each label's concept's tree is.
 - `warp2/ask/tests/test_the_next_reference_hashes_only_what_it_uses.py` - That the first usable confirmed reference is found by checking the rows that could be used, one at a time, not by hashing every picture; and that a picture whose bytes changed is still passed over.
 - `warp2/ask/tests/test_the_round_verdict_stands.py` - The picture round's verdict is the verdict: make_project_image and the asked step pass it on unchanged, the status agrees with it, and nothing trained is reported as zero updates, not a made-up count.
 - `warp2/ask/tests/test_the_window.py` - The window comes up, and stays up whatever it cannot reach.
