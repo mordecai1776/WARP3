@@ -9,6 +9,7 @@
 #    (2026-10-26, BUILD_LOG 696: match looks only at old webs a group shares a member with.)
 #    (2026-10-26, BUILD_LOG 701: note writes in turns of a few minutes, keeping what it wrote.)
 #    (2026-11-06, BUILD_LOG 1271: match may keep names at their own, lower bar - the name bar.)
+#    (2026-12-18, BUILD_LOG 3068: note reads one web's members at a time; the waiting count is made in SQLite.)
 #    Web tags, formed by use, in families:
 #      match — each group found this turn is matched to the web tags already
 #              there by how much they share; a group that shares enough (the
@@ -117,12 +118,48 @@ def parents(con, pairs: list) -> None:
             con.execute("INSERT OR REPLACE INTO web_parent VALUES (?, ?)", (wid, parent))
 
 
-def _noted(con) -> dict:
-    """Intention: {web: set of members} as last written into the KG."""
-    out: dict = {}
-    for web, subject in con.execute("SELECT web, subject FROM web_noted"):
-        out.setdefault(web, set()).add(subject)
-    return out
+def _members(con, table: str, wid: str) -> set:
+    """Intention (BUILD_LOG 3068): one web's members in this table (member: as the webs hold them now; web_noted:
+    as last written into the KG) - read for that web alone, when the note comes to it."""
+    return {subject for (subject,) in con.execute(f"SELECT subject FROM {table} WHERE web = ?", (wid,))}
+
+
+def _waiting(con, noted_kinds) -> int:
+    """Members still to join or leave, over every web there: |now ^ noted| summed, counted inside SQLite.
+
+    Intention (BUILD_LOG 3068): THE SAME COUNT, WITHOUT HOLDING EVERY MEMBER. Before, this count came from every
+    member of every web read into Python sets at the start of the note. Measured 2026-12-18 (webs turn receipt,
+    evidence 734d490b...): the web_tags part took 1,467 s with 107,047,060 waiting, spent its whole 300 s share on
+    that reading and wrote 0 of 2,324 webs - every turn. Here it is |now| + |noted| - 2 |both|, counted on the
+    numbered tables when they are held small (warp2/webs/held_small.py), so no name is made into a string.
+    """
+    from warp2.webs.held_small import held
+    small = held(con, "member") and held(con, "web_noted")
+    member, noted = ("member_n", "web_noted_n") if small else ("member", "web_noted")
+    kinds = ",".join("?" * len(noted_kinds))
+    con.execute("DROP TABLE IF EXISTS temp.note_webs")
+    con.execute("CREATE TEMP TABLE note_webs (n PRIMARY KEY, noted INTEGER)")
+    source = "FROM web w JOIN name nm ON nm.text = w.id" if small else "FROM web w"
+    key = "nm.id" if small else "w.id"
+    con.execute(f"INSERT OR IGNORE INTO temp.note_webs SELECT {key}, w.kind IN ({kinds}) {source}", tuple(noted_kinds))
+    now = con.execute(f"SELECT COUNT(*) FROM temp.note_webs k CROSS JOIN {member} t ON t.web = k.n "
+                      f"WHERE k.noted").fetchone()[0]
+    had = con.execute(f"SELECT COUNT(*) FROM temp.note_webs k CROSS JOIN {noted} t ON t.web = k.n").fetchone()[0]
+    both = con.execute(f"SELECT COUNT(*) FROM temp.note_webs k CROSS JOIN {noted} t ON t.web = k.n WHERE k.noted "
+                       f"AND EXISTS (SELECT 1 FROM {member} x WHERE x.web = t.web AND x.subject = t.subject)").fetchone()[0]
+    con.execute("DROP TABLE IF EXISTS temp.note_webs")
+    return int(now) + int(had) - 2 * int(both)
+
+
+def _gone(con) -> list:
+    """Intention (BUILD_LOG 3068): the webs last written into the KG that are no longer formed, sorted."""
+    from warp2.webs.held_small import held
+    if held(con, "web_noted"):
+        rows = con.execute("SELECT nm.text FROM name nm WHERE nm.id IN (SELECT DISTINCT web FROM web_noted_n) "
+                           "AND nm.text NOT IN (SELECT id FROM web)")
+    else:
+        rows = con.execute("SELECT DISTINCT web FROM web_noted WHERE web NOT IN (SELECT id FROM web)")
+    return sorted(str(w) for (w,) in rows)
 
 
 def note(state_dir, store, noted_kinds=("use", "meaning", "task", "practice"), seconds=None, clock=None) -> dict:
@@ -155,17 +192,14 @@ def note(state_dir, store, noted_kinds=("use", "meaning", "task", "practice"), s
 
     con = db(state_dir)
     webs = {wid: (kind, name) for wid, kind, name in con.execute("SELECT id, kind, name FROM web")}
-    now: dict = {}
-    for web, subject in con.execute("SELECT m.web, m.subject FROM member m JOIN web w ON w.id = m.web "
-                                    "WHERE w.kind IN (%s)" % ",".join("?" * len(noted_kinds)), noted_kinds):
-        now.setdefault(web, set()).add(subject)
-    before = _noted(con)
+    # Intention (BUILD_LOG 3068): each web's members are read when the note comes to that web, not all at once
+    # before it starts - the all-at-once read alone outlasted the turn's share (see _waiting).
     family = {c: p for c, p in con.execute("SELECT child, parent FROM web_parent")}
     said = {"made": 0, "joined": 0, "left": 0, "ended": 0, "more_to_do": False}
     # Intention (2026-10-26, muse-628): EACH TURN SAYS HOW FAR IT GOT — webs
     # done and left, members written, members still waiting — so a reader
     # mid-run can tell a slow note from a stuck one, not only at the end.
-    waiting_at_start = sum(len(now.get(w, set()) ^ before.get(w, set())) for w in webs)
+    waiting_at_start = _waiting(con, noted_kinds)
     said.update({"webs": len(webs), "webs_done": 0})
     # Intention: the joins are written as one batch (lock, view check and disk
     # sync shared, warp2/store/store.py `batch`): one at a time they cost ~140 ms
@@ -177,7 +211,9 @@ def note(state_dir, store, noted_kinds=("use", "meaning", "task", "practice"), s
                 said["more_to_do"] = True
                 break
             subject = KG_PREFIX + wid
-            if wid not in before and not store.current(subject=subject, attr="kind"):
+            now_w = _members(con, "member", wid) if kind in noted_kinds else set()
+            before_w = _members(con, "web_noted", wid)
+            if not before_w and not store.current(subject=subject, attr="kind"):
                 store.assert_fact(subject, "has", attr="kind", value="web")
                 store.assert_fact(subject, "has", attr="web_kind", value=kind)
                 if wid in family:
@@ -185,14 +221,14 @@ def note(state_dir, store, noted_kinds=("use", "meaning", "task", "practice"), s
                 said["made"] += 1
             store.assert_fact(subject, "has", attr="name", value=str(name)[:200])
             joined, left = [], []
-            for member in sorted(now.get(wid, set()) - before.get(wid, set())):
+            for member in sorted(now_w - before_w):
                 if out_of_time():
                     said["more_to_do"] = True
                     break
                 store.assert_fact(subject, "contains", member)
                 joined.append(member)
                 said["joined"] += 1
-            for member in sorted(before.get(wid, set()) - now.get(wid, set())):
+            for member in sorted(before_w - now_w):
                 if said["more_to_do"] or out_of_time():
                     said["more_to_do"] = True
                     break
@@ -212,13 +248,15 @@ def note(state_dir, store, noted_kinds=("use", "meaning", "task", "practice"), s
     if said["more_to_do"]:
         con.close()
         return said
-    for wid in sorted(set(before) - set(webs)):
+    gone = _gone(con)
+    for wid in gone:
         for fact in store.current(subject=KG_PREFIX + wid, attr="kind"):
             store.invalidate(fact["key"], reason="the web is no longer formed by use")
         said["ended"] += 1
+    # Intention (BUILD_LOG 3068): every web there was brought to what it holds now, web by web, above; so what
+    # web_noted still holds beyond the webs now is only the webs no longer formed - the same end as writing it
+    # all again from what the webs hold, without holding it all.
     with con:
-        con.execute("DELETE FROM web_noted")
-        con.executemany("INSERT INTO web_noted VALUES (?, ?)",
-                        [(w, s) for w, members in now.items() for s in members])
+        con.executemany("DELETE FROM web_noted WHERE web = ?", [(w,) for w in gone])
     con.close()
     return said

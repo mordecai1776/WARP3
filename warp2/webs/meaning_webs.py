@@ -22,6 +22,8 @@
 #              disagreement about belonging).
 #              BUILD_LOG 3061: SharedStrengths - one float per distinct strength, read and gathered (memory only).
 #              BUILD_LOG 3064: `before` is a view of each web's standing members, not a second copy of them.
+#              warp2/webs/later_fit.py (BUILD_LOG 3070): LaterFitCount counts the fits a later concept lowered
+#              in the same web (count only).
 #  Description:
 #    The meaning webs, by Formal Concept Analysis: a web is the largest set
 #    of things that share exactly a set of tags. For the same tags there is
@@ -48,6 +50,7 @@ from pathlib import Path
 
 from warp2.webs import settings
 from warp2.webs.home import db, tick
+from warp2.webs.later_fit import LaterFitCount
 
 MEANING = "meaning"
 
@@ -257,10 +260,14 @@ def write(state_dir) -> dict:
         matched_by: dict = {}
         for (hub, _size, _held), intent, wid in zip(made, intents, ids):
             matched_by.setdefault(wid, []).append((hub, intent))
+        # Intention (BUILD_LOG 3070, Muse 3984): how often the later concept's fit lowers an earlier one in the
+        # same web is counted before it is judged - count only, the join is as it was.
+        later_fit = LaterFitCount()
         for (hub, size, held), wid in zip(made, ids):
             con.execute("INSERT OR REPLACE INTO web VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                         (wid, MEANING, hub, size, 0.5, 0.0, 0.0, now))
-            wanted.setdefault(wid, {}).update(held)
+            later_fit.add(wanted.setdefault(wid, {}), held)
+            wanted[wid].update(held)
         # Intention (BUILD_LOG 929): ONLY THE DIFFERENCE IS WRITTEN. Measured 2026-10-29 after 914: every web's
         # membership shifts a little whenever terms change, so "kept whole" never fired and all 7 million rows
         # were still deleted and written again (the meaning part: 860 s). Now a web's rows that did not change are
@@ -332,7 +339,7 @@ def write(state_dir) -> dict:
             "vigilance": vigilance, "name_bar": keep_name, "why_rewritten": why.as_dict(),
             "row_totals": totals.as_dict(), "churn_by_cut": churn.as_dict(),
             "flip_back": flips.as_dict(), "left_by_new_fit": left_fit.as_dict(),
-            "old_only_share": share_line, "new_only_share": mirror_line,
+            "old_only_share": share_line, "new_only_share": mirror_line, "later_fit": later_fit.as_dict(),
             "seconds_by_step": took.as_dict(), "private_gb_after_step": took.memory_dict(), "new_webs": new_webs}
 
 

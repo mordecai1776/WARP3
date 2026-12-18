@@ -50,6 +50,37 @@ def header_gaps(lines: list) -> list:
     return [field for field in FIELDS if field.lower() not in head]
 
 
+def header_of(path) -> dict:
+    """Intention: a file's header as its fields - {"Pathway": ..., "Description": ..., "User intention": ...} - read
+    from the first block of comment lines, however long it is. A field the header does not carry is not in the
+    answer at all, so nothing invents one. This is how a part of the tree says what it is there for, in the words
+    whoever built it wrote (Andrew, 2026-12-17: a part must "follow the intentions of why it is there")."""
+    try:
+        lines = Path(path).read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:  # fault: ok - a file that cannot be read carries no header to give back
+        return {}
+    top = []
+    for line in lines:
+        if line.strip() and not line.lstrip("\ufeff").startswith("#"):
+            break
+        top.append(line.lstrip("\ufeff").lstrip("#").rstrip())
+    said: dict = {}
+    field = ""
+    for line in top:
+        head = line.strip()
+        # Intention: the rule lines that box a header in are not words anyone wrote about the file.
+        if head and set(head) <= {"="}:
+            field = ""
+            continue
+        found = next((one for one in FIELDS if head.lower().startswith(one.lower())), "")
+        if found and ":" in head:
+            field = found
+            said[field] = head.split(":", 1)[1].strip()
+        elif field and head:
+            said[field] = (said[field] + " " + head).strip()
+    return said
+
+
 def _noted(node, lines: list) -> bool:
     """Intention: whether one class or function carries a note - a docstring, a comment just above it (above its
     decorators when it has them), or a comment as the first line inside it."""

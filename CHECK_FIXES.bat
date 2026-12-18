@@ -610,6 +610,7 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/ask/tests/test_each_round_part_says_its_memory.py ^
   warp2/webs/tests/test_web_note_in_turns.py ^
   warp2/webs/tests/test_web_note_reads_one_web_at_a_time.py ^
+  warp2/webs/tests/test_meaning_counts_fits_a_later_concept_lowered.py ^
   warp2/store/tests/test_kg_batch_write.py ^
   warp2/integrity/tests/test_batch_write_parts_noted.py ^
   warp2/webs/tests/test_web_note_says_progress.py ^
@@ -1206,6 +1207,7 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/work/side/tests/test_fresh_pile_shows_every_kind_of_why.py ^
   warp2/work/side/tests/test_depth_parts_carry_intention_notes.py ^
   warp2/builders/tests/test_the_record_is_read_whole_and_part_by_part.py ^
+  warp2/builders/tests/test_a_part_of_the_tree_is_given_to_whoever_keeps_it.py ^
   design/tests/test_no_new_faults.py
 
 

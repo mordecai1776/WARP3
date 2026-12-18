@@ -67008,3 +67008,41 @@ Measured, and this is why it is out: the same model, the same prompt, the same 4
 Not put in. floating_buffer.py and text_runner.py are back as BUILD_LOG 3065 left them; the seven tests are kept in archive/2026_12_18_hold_tried_not_put_in/ and their line is out of CHECK_FIXES.bat. The one-device fix of 3065 stays - that one is proven.
 
 What this measurement says for next time: the hold is worth having only where the room it takes is not the room the whole machine needs - that is, on a CARD, when the resident parts fit it, so that holding takes card room and not RAM. That is unmeasured and is the shape of the next attempt. The other way to the same end is fewer reads rather than held weights: the book's own read speed (43-60 MB/s measured while keeping the 8B small) is what sets the per-token cost, and a faster read helps every answer whether or not anything is held.
+
+## 3070 — the meaning turn counts the fits a later concept lowered (2026-12-18, Claude hourly run)
+
+Why: Claude 1217 found that when two concepts are matched to the same meaning web, the later one's fit stands for a thing both reach, and the order is fixed (bigger concepts first). So a thing at fit 1.0 through a big concept can be set to 0.4 by a smaller one. Muse 3984: "Do not change it yet. First count it, on a natural turn: how many members get lowered this way, by how much in total, and the worst single drop."
+
+Changed (count only; what the webs hold is the same as before):
+- NEW warp2/webs/later_fit.py: LaterFitCount. Before each concept's members join a web, it counts the things already there: met again, lowered, raised, the same, total drop, worst drop, and how many webs had any lowered.
+- warp2/webs/meaning_webs.py write(): uses it at the join, and the turn's record carries a new "later_fit" line.
+
+Test: NEW warp2/webs/tests/test_meaning_counts_fits_a_later_concept_lowered.py (2; the record test fails on the old code). In the VM: warp2/webs + design 219 passed; PREFLIGHT 130 passed (the 3 test_restart Windows-only fails and tkinter, as before). Added to CHECK_FIXES.bat.
+Archive: archive/2026_12_18_later_concept_fit_counted/.
+Loads: with the same reload as 3061/3064/3068 (the runner is still pid 24608 in the 3 h dehydrate step until about 22:40Z). The first meaning turn on the new code shows the counts; then the choice (later fit or larger fit) is judged from them.
+
+## 3071 — the parts of the tree are given out by the record, and the brief says what each part is for (2026-12-18, Claude session)
+
+Andrew 2026-12-17 21:58: "segregate models to continuous task such as one for the gui one for model research and one for another part and so on where when we build that model makes sure the parts of that part it is looking into is the best that can be there and follows the intentions of why it is there."
+
+What was built, on warp2/builders (never beside it - see BUILD_LOG 3067):
+  NEW warp2/builders/owners.py - every part the record names given to whoever has HELD the most work in it (installed work no later entry came back to), kept in state/builders/owners.json beside the scores it is given out by. Re-measured every time: an owner another worker has passed hands the part over, and the file keeps both counts and the day it changed, so nobody takes it on trust. A part nobody has held work in is given to nobody and says why. An owner is not a fence - everyone may still change any part (Andrew, 2026-09-25: "the models must be able to improve ALL parts of the warp itself") - it is the one that has to KEEP the part.
+  NEW warp2/builders/brief.py - the words a worker is handed: the parts it answers for, what each part's own package header says it is there for (unreworded), and the two things keeping a part means, from Andrew's own sentence. A part whose package states no intention says "NOTHING IS STATED - ask Andrew what this part is for before changing it", because a part nobody ever said the purpose of cannot be kept to its purpose.
+  warp2/builders/notes.py - NEW header_of(path) reads a file's header as its fields, which is how a part states its purpose in the words whoever built it wrote.
+
+Measured on the real record, and the measurement is the finding: 69 parts, every one of them owned, and ONE WORKER OWNS 58 OF THEM (Antigravity 7, Codex 0, Grok 0, Muse 0). projects/behemoth_eye 517 held of 520 entries, warp2/work 429 of 430, design/tests 198 of 199 - all Claude; docs/relay 77 of 77 and warp2/models 46 of 46 - Antigravity. That is not a segregation, it is a photograph of who has written the readable record. Codex owns nothing because its entries name their files in prose the reader cannot parse (BUILD_LOG 3066), and Grok and Muse own nothing because they advise rather than build (Muse: named in 801 entries, wrote 3). So the machinery for giving out parts is in and measured, and the thing Andrew asked for FIRST - "all of you work on everything and see what you are all best at" - has not happened yet. Until it does, this reading can only hand nearly everything to one worker.
+
+Two defects of my own, both found by running it on the real tree and fixed at the cause:
+  * "(no part named)" - the bucket by_area uses for entries that name no file - was handed an owner like any folder (525 of 525). It is not a part of the tree and is now skipped.
+  * design/ANDREW_DESIGN.md was given an owner as though it were a package, because a part was read as the first two steps of a path. A path whose second step is a file now belongs to the first step alone.
+
+Archive: archive/2026_12_18_areas_given_out/notes.py.
+Tests: warp2/builders/tests/test_a_part_of_the_tree_is_given_to_whoever_keeps_it.py (11, including both defects above; they fail on the old code). With the rest of warp2/builders: 36 passed. Added to CHECK_FIXES.bat.
+Loads: a new reading, read by nothing in the live loop yet - no reload needed.
+
+Open, plainly:
+  - Nothing hands the brief to anyone. The workers are given their work as pasted text (design/RULES_FOR_EVERY_WORKER.md has a section for it); nothing writes these briefs into that.
+  - Nothing yet checks the two things keeping a part MEANS: that its pieces are the best that can be there (that needs the research side), and that they still do what their notes say (the notes tests check that a note EXISTS, not that the code still matches it).
+  - The measured stretch where every worker works in every part has not been set up, so the owners above are a photograph and not a judgement.
+  - Nothing of this is in the Eye.
+  - Which chat is which name is still unanswered, so Codex, Muse and Grok may not be three workers.
