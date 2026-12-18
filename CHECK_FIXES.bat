@@ -1186,6 +1186,7 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/work/side/tests/test_a_held_frame_that_fails_the_size_check_stays_listed.py ^
   warp2/room/tests/test_a_model_is_judged_by_its_biggest_layer.py ^
   warp2/house/tests/test_the_fetcher_takes_whatever_weights_a_repo_has.py ^
+  warp2/models/tests/test_the_house_cycles_through_models_of_its_own.py ^
   design/tests/test_no_new_faults.py
 
 

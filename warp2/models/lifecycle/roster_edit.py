@@ -61,6 +61,26 @@ class RosterEdit:
         self._write(data)
         return entry
 
+    def add_house(self, name: str, folder: str, found: dict) -> dict:
+        """Intention: a model the house itself holds, added to try on every kind of work. "how": "house" is what
+        tells the fleet to run it inside the warp instead of asking Ollama (Andrew 2026-12-17: "We should have the
+        ability to run models from the warp itself instead of Ollama"). It is a candidate like any other: it is
+        tried on everything and kept or retired by what it measures, never by where it came from."""
+        data = self.read()
+        rows = data["models"] if isinstance(data, dict) else data
+        if any(str(r.get("name")) == str(name) for r in rows):
+            return {}
+        entry = {"name": str(name), "how": "house", "path": str(folder), "role": "candidate",
+                 "kinds": list(EVERY_KIND), "seconds": 60, "max_tokens": 2048,
+                 "context_budget": 8192, "trainable": False, "enabled": True,
+                 "note": f"found by the house scout {now_iso().split('T')[0]}: {found.get('repo')} "
+                         f"({found.get('licence')}), "
+                         f"{found.get('downloads')} downloads, {found.get('bytes')} bytes in weights, "
+                         f"biggest shard {found.get('biggest')} bytes - every layer fits the room"}
+        rows.append(entry)
+        self._write(data)
+        return entry
+
     def retire(self, name: str, why: str) -> dict:
         """Turn a model off, with the reason. The row stays, so it can be read or turned back on."""
         data = self.read()

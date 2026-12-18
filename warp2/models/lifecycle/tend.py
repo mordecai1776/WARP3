@@ -13,12 +13,20 @@
 #    model Ollama already holds that the roster does not; and only then, with
 #    nothing in flight and no candidate still being tried, scout the Hub and
 #    start pulling one new model. One job at a time, never waited on.
+#    WHILE ONLY INTERNAL MODELS ARE USED the middle two are skipped (there is
+#    no Ollama to enlist from or pull into) and the scout is the HOUSE scout
+#    instead: a repository the house itself could run, judged by the layer and
+#    fetched into the house's own store, then kept in its small form. Before
+#    2026-12-17 the turn simply said "nothing" there, so the fleet never
+#    cycled at all while internal_only was set.
 #  User intention (Andrew, 2026-09-23): "look for new models to add in the mix
 #    and try with everything along with a system to remove models that are
 #    deemed not worthy to keep."
 #    2026-11-09 18:49: "we should not use ollama we need to use only internal
 #    models" - with "internal_only" in models.json nothing is enlisted from or
 #    pulled into Ollama; retiring still runs (BUILD_LOG 1483).
+#    2026-12-17 20:14: "We should have the ability to run models from the warp
+#    itself instead of Ollama, and that should be cycling through models."
 # ============================================================================
 from __future__ import annotations
 
@@ -40,7 +48,7 @@ KV_HEADROOM_MB = 1024
 class Tending:
     """The fleet's life, one turn at a time."""
 
-    def __init__(self, root, state, fleet, refresh=None, scout=None, ollama=None) -> None:
+    def __init__(self, root, state, fleet, refresh=None, scout=None, ollama=None, house_scout=None) -> None:
         """Intention: keep the folders, fleet and roster, and the paths of the job and ledger files."""
         from warp2.models.lifecycle.roster_edit import RosterEdit
         self.root, self.state = Path(root), Path(state)
@@ -52,6 +60,8 @@ class Tending:
         self.ledger_path = self.home / "ledger.json"
         self._scout = scout
         self._ollama = ollama
+        # Intention: the house's own scout, made when it is first needed (a test gives its own).
+        self._house_scout = house_scout
 
     # -- the record of what was tried --------------------------------------
 
@@ -140,7 +150,8 @@ class Tending:
         # Intention (BUILD_LOG 1483): with only internal models, nothing is enlisted from Ollama or pulled into it.
         from warp2.models.internal import internal_only
         if internal_only(self.root):
-            return {"did": "nothing", "why": "only internal models are used (models.json)"}
+            # Intention (Andrew 2026-12-17 20:14): with no Ollama there is still a cycle to run - the house's own.
+            return self._scout_house_one()
         enlisted = self._enlist_held()
         if enlisted:
             return enlisted
@@ -157,6 +168,13 @@ class Tending:
             self.roster.add(job["name"], job["url"], job.get("found") or {})
             self._refreshed()
             return {"did": "enlisted", "model": job["name"], "why": "pulled; it is tried on every kind of work"}
+        # Intention: a house fetch joins the roster only when the weights are all there and kept small - the
+        # roster is written here and never by the child, so a half download is never a model the fleet tries.
+        if job["do"] == "fetch_house" and ended.get("ended") == "fetched":
+            self.roster.add_house(job["name"], job["folder"], job.get("found") or {})
+            self._refreshed()
+            return {"did": "enlisted", "model": job["name"], "how": "house",
+                    "why": f"fetched into the house ({ended.get('said')}); it is tried on every kind of work"}
         return {"did": f"{job['do']} {ended.get('ended')}", "model": job["name"], "said": ended.get("said")}
 
     def _refreshed(self) -> None:
@@ -211,6 +229,63 @@ class Tending:
         from warp2.models.sizing import probe_cuda
         total = int(probe_cuda().get("total_vram_mb") or 0)
         return max(0, total - KV_HEADROOM_MB) * 1024 * 1024
+
+    def _layer_room(self) -> dict:
+        """Intention: the room ONE layer has to fit, which is all the house ever holds at once - the card's own
+        room for weights, or this process's room when it is larger (a layer streamed to the processor lives
+        there). {"bytes", "where"} - so the reason a candidate was refused names which room was too small."""
+        from warp2.room.mine import my_room
+        card = self._budget_bytes()
+        room = int(my_room() or 0)
+        if card >= room:
+            return {"bytes": card, "where": "the card, less room for the context"}
+        return {"bytes": room, "where": "this process's room"}
+
+    def _house_store(self) -> Path:
+        """Intention: where the house keeps its models - beside the ones it already holds, else the machine's own
+        local app folder. Never inside the tree: OneDrive corrupts new model folders (BUILD_LOG, 2026-06-27)."""
+        for entry in self.roster.entries():
+            if str(entry.get("how")) == "house" and entry.get("path"):
+                parent = Path(str(entry["path"])).parent
+                if parent.name:
+                    return parent
+        return Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "hf_dl"
+
+    def _scout_house_one(self) -> dict:
+        """Intention: one model the house itself could run, found and fetched - at most one a turn, and only while
+        nothing else is being tried. Judged by the layer: a repository whose biggest shard fits the room is one
+        whose every layer fits it, because no layer can be bigger than the shard that holds it."""
+        entries = self.roster.entries()
+        trying = [e["name"] for e in entries if e.get("role") == "candidate" and e.get("enabled", True)]
+        if trying:
+            return {"did": "nothing", "why": f"{trying[0]} is still being tried"}
+        room = self._layer_room()
+        if not room["bytes"]:
+            return {"did": "nothing", "why": "no room measured, so nothing can be judged by the layer"}
+        where = self._house_store()
+        where.mkdir(parents=True, exist_ok=True)
+        free = shutil.disk_usage(where).free
+        weakest = min(("build", "test", "revise", "connect", "practice"),
+                      key=lambda k: max([r["performance"] for r in self.fleet.standing(k)] or [0]))
+        from warp2.models.lifecycle.cold import ColdStore
+        from warp2.models.lifecycle.house_scout import HouseScout
+        scout = self._house_scout or HouseScout()
+        known = ({str(e.get("name")) for e in entries} | set(self._ledger()["tried"]) | ColdStore().names())
+        try:
+            found = scout.find(scout.term_for(weakest), room["bytes"], free, known)
+        except Exception as exc:  # noqa: BLE001
+            return {"did": "nothing", "why": f"the Hub could not be read: {type(exc).__name__}"}
+        if not found:
+            return {"did": "nothing",
+                    "why": f"nothing new on the Hub has an open licence and a layer inside {room['bytes']} bytes "
+                           f"({room['where']})"}
+        pick = found[0]
+        self._start({"do": "fetch_house", "name": pick["name"], "repo": pick["repo"],
+                     "folder": str(where / pick["name"]), "taken": pick["taken"],
+                     "state": str(self.state), "found": pick})
+        return {"did": "fetching", "model": pick["name"], "repo": pick["repo"],
+                "why": f"weakest at {weakest}; biggest layer under {pick['biggest']} bytes fits {room['where']}; "
+                       f"{pick['bytes']} bytes to download"}
 
     def _scout_one(self) -> dict:
         """Find and start pulling one new model, if none is still being tried."""
