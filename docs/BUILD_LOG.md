@@ -66640,3 +66640,64 @@ Sourcecheck27595 receipt4cc517ba10f19a723d11d2867d6ae987 found6test headers lack
 ### Codex worker audit1020 — natural filtered picture-trial confirmation (2026-12-17 18:41 CST)
 
 27658 receipt56168baf28ffa551224742a7118e9fd9 completed image-to-3d/iso3d with held_sample raw40/refused2/accepted38/standard_test38 and unseen_digestfc3a7604dd92e06e on same receipt. Natural evidence SHA256 and count arithmetic checked; whole record posted/verified relay961 ID1SzIaVH1rkF_qpLky1APDNbnU8FVfdtXw. First observed two-refusal scored trial no longer crashes after958/959. Eye0.5789 equalsguessing0.5789, excess0; previousmatchedUNKNOWN/deltaUNKNOWN (older40sampleunknown, current38). No qualitygain/trainingdirection claimed; standards training-set difference stillopen. No source edits, replay, heavytest or restart. Exact-header recheck/drawingpending; shelfreread44of323. Next962.
+
+
+## 3041 — the Eye's action answers are counted by the kind of piece (2026-12-18, Claude hourly run)
+
+Why: answers.json says the Eye picked "depth" on 437 pieces where nobody did depth, but not what those pieces were. Muse 3938 asked for picks AND rest pieces per kind (picture, text, sound ...), so a rate per kind can be read.
+What: new small file projects/behemoth_eye/eye/actions_by_kind.py (ActionsByKind). Each look (Seen) now carries `kind` = the piece's modality as the Eye saw it (eye.py). answer_with_actions counts, per action and kind: rest_pieces, rest_picks, did, did_same. Written to its own file answers_by_kind.json beside answers.json, at both places answers.json is saved. answers.json itself is unchanged.
+Archive: archive/2026_12_18_actions_by_kind/ (warp_eye.py, eye.py, CHECK_FIXES.bat).
+Tests: projects/behemoth_eye/eye/tests/test_actions_are_counted_by_kind.py - 3 fail on the old code, pass on the new; with test_actions_are_taught_their_choice, test_actions_are_saved_alone, test_depth_action, test_andrews_design, test_no_new_faults, painter_training and the two tensegrity preflight tests: all pass. (test_restart's 3 console-flag tests fail in the Linux VM only - Windows flag is 0 there; unrelated, they pass on Andrew's machine.) Added to CHECK_FIXES.bat.
+Loads: projects/ change - picture children pick it up when they next start; the runner at its next restart. No restart spent on it (Muse 3938: ride the next one). Counts start from zero; old pieces are not split.
+
+
+### Codex worker audit1021 — natural drawing size refusal and identity retention limit (2026-12-17 19:43 CST)
+
+27706 receipt75835d9218248df4a6ff5f04fe361e8b failedNotSmallerThanRaw1.3447ofraw at _drawn_taken->picture_changes_reader->ChangeMap.of after save, beforepracticecount/display. Guardpreserved; no successfuldrawing/drawn_by/subject/destination confirmed. Wholefailure+trace filed relay962 ID1R_Wuf0mpK4knL_hJFq6n-pDoUZhfwyfg text/parentverified. Muse3940answered: matching trialnote and receipt havecounts+digest, no orderedacceptedidentitymanifest; exactsubset not independentlyreconstructible from inspectedartifacts. No historicalreconstruction, sourcechanges, runtimetest, replay or restart. Latesttaskscore0.5789, previousmatched/deltaUNKNOWN unchanged. Next963.
+
+
+## 3042 — a drawing too big to dehydrate still finishes its practice step (2026-12-18, Claude hourly run)
+
+Why: practise_drawing failed at 2026-12-18 01:01Z (and Codex audit 1021 saw the same): the drawing was made, saved and its draw lesson given, then reading "how sure is the subject's concept" turned the drawing into its change form, which was 1.34x its raw bytes, so NotSmallerThanRaw ended the whole step. The practice count was never kept and the same subject would be drawn again.
+What: EyePictures._drawn_reading (warp_pictures.py). The reading alone is left out by name ({"not read": "NotSmallerThanRaw: ..."}) and the step finishes. The size guard is kept: the Eye is never given a form that is not smaller (Andrew 2026-12-03, "TAKE IN AND GIVE DEHYDRATED FORMS").
+Archive: archive/2026_12_18_drawing_reading_refused/ (warp_pictures.py, CHECK_FIXES.bat).
+Tests: projects/behemoth_eye/eye/tests/test_a_drawing_too_big_to_read_still_finishes.py (3; fail on the old code, pass on the new). With test_a_drawing_is_read_in_its_dehydrated_form, test_a_drawing_keeps_its_draw_lesson, test_andrews_design, test_no_new_faults: all pass. Added to CHECK_FIXES.bat.
+Loads: projects/ change - the next practise_drawing child picks it up; no restart spent.
+Open: why drawings come out so noisy that their change form is bigger than raw is not looked at yet (a noisy drawing is itself a sign of a weak painter).
+
+
+## 3043 — a held frame that fails the size check stays in the set, listed as not read (2026-12-18, Claude hourly run)
+
+Why: Muse 3944 (Muse's own view, used on its merits): the never-taught frames the depth drawing is measured on are a fixed set; a frame dropped because its form fails the size check would shrink the set quietly and could make the line rise for the wrong reason. On the old code such a frame would have ended the whole learn_depth measuring step (NotSmallerThanRaw was not caught).
+What: HeldApartAverage.measured (warp2/work/side/depth_lessons.py). A frame refused by the size check is listed {"read": false, "why": "size check: ..."}; a frame that could not be had is listed "not had". The record now also says frames_in_set, frames_read, frames_not_read (each with why) and averaged_over "the frames read only". Guard kept: no frame that is not smaller is ever given to the Eye.
+Measured now (all 4 held Hypersim frames, picture change form vs raw): ai_003_010 0.333, ai_004_003 0.356, ai_004_004 0.229, ai_004_010 0.407 - all 4 pass, so nothing is left out today.
+Also seen: the only practice drawing ever saved (cat_00000.png, 64x64) has a mean step between neighbour pixels of 26 of 255 - it is noise, which is why its change form was 1.34x raw (BUILD_LOG 3042's open item): an untrained painter, not a fault in the form.
+Archive: archive/2026_12_18_held_frames_not_read/ (depth_lessons.py, CHECK_FIXES.bat).
+Tests: warp2/work/side/tests/test_a_held_frame_that_fails_the_size_check_stays_listed.py (3; all fail on the old code, pass on the new). With test_depth_reteaches_by_error, test_depth_lessons, test_depth_parts_carry_intention_notes, test_a_depth_turn_files_each_phase_as_it_goes, test_andrews_design, test_no_new_faults: all pass. Added to CHECK_FIXES.bat.
+Loads: warp2/ change - the warp reloads itself (supervisor shows "restarting" a few minutes); learn_depth runs in a child, so its next turn uses it.
+
+## 3044 — the house takes whatever weights a repository has, and judges a model by its biggest layer (2026-12-18, Claude session)
+
+Andrew 2026-12-17 20:45: "Then we need to change the house to take bigger models and have it work like deepseek in air llm ways." 20:47: "Build it to be able to take anything and judge by the layer."
+
+Measured first - the AirLLM part was already built. warp2/house/held_small/book_linear.py (BUILD_LOG 1951h, 2026-11-20) already reads each layer's exact stored operand only while it computes, and warp2/room/split_load.py already streams layers off disk when a model does not fit. Nothing refuses a model for its size on the loading side. Two doors did refuse one:
+  1. fetch_model.TAKEN asked only for "*fp16.safetensors", so a repository whose shards are named model-00001-of-00004.safetensors came back with configs, a tokenizer and NO WEIGHTS.
+  2. Every room judgement used the model's WHOLE size, even when its layers are read one at a time - so a 9B model asked the keeper to put every other model down for room it would never hold at once.
+
+What was built:
+  NEW warp2/room/by_the_layer.py - the biggest single stored operand of a model, read without loading anything: from a kept small form (each kept weight file's book names every tensor's place, whose fourth part is its bytes) or from a safetensors header (its first 8 bytes give the header length, the header gives each tensor's two offsets). Scaled to the type it loads as, like a whole size is. Nought when neither form can be read - and nought never shrinks a need.
+  warp2/room/split_load.py - NEW taken_bytes(folder, load_as): the whole size while the model is held whole, the biggest operand once its layers stream. placement() now also says "by_the_layer" on the streaming path.
+  warp2/house/text_runner.py - need() returns taken_bytes, so the keeper judges by the layer. Its docstring already promised "the bytes this model takes as it will be loaded"; it was returning the whole size regardless.
+  warp2/house/fetch_model.py - the repository's own file list now decides the weights taken: half-size alone when it has one (smallest download that still answers), else every safetensors however its shards are named, else .bin, else .pt; an unreadable list asks for every safetensors. Files named by hand (the .bat's own patterns) still win. The licence refusal is untouched and still runs before anything is downloaded.
+
+Measured after: a 20 MB stand-in model of two tensors (4 MB and 16 MB) asks for 20 MB when the room holds it and 16 MB when it does not; a .bin-only folder whose operands cannot be read still asks for its whole 20 MB. A repository listing model-00001-of-00002.safetensors is now asked for ["*.json","*.txt","*.model","*.safetensors"] where it used to be asked for "*fp16.safetensors" and given nothing.
+On this machine (RTX 5060, 8 GB): the fp16-only door was the real ceiling - fp16 of a 9B model is about 19 GB, and with layers streaming the room it actually asks for is its biggest layer, not 19 GB.
+
+Archive: archive/2026_12_17_by_the_layer/ (split_load.py, fetch_model.py, text_runner.py).
+Tests: NEW warp2/room/tests/test_a_model_is_judged_by_its_biggest_layer.py (7) and warp2/house/tests/test_the_fetcher_takes_whatever_weights_a_repo_has.py (7) - 14 passed. With warp2/room/tests, warp2/house/tests, warp2/house/held_small/tests, warp2/models/tests: 595 passed in 325 s. Added to CHECK_FIXES.bat. No new faults and no missing notes in any changed file (warp2.builders.faults.faults_in, warp2.builders.notes.missing_in: empty for all six).
+Loads: warp2/ change - the warp reloads itself; the house loads a model in a child, so its next load uses it.
+
+Open, plainly:
+  - No big model has been fetched or run yet. The first real measure (one bigger model fetched, kept small, answering, and coming back byte for byte) is not done.
+  - The fleet cycle still does nothing with internal_only set: warp2/models/lifecycle/tend.py enlists from and pulls into Ollama, and its scout looks for GGUF quant tags and refuses by whole file size against the card minus KV_HEADROOM_MB. A house scout (safetensors repositories, judged by the layer) is not built.
+  - A lane fault found on the way, not caused by this change: a pytest run writing into state/control/commands/out/ hit "The process cannot access the file because it is being used by another process" on every attempt and wrote 288 MB of that one line before it was stopped (my own job, PID verified, then its child 8580). The file is moved to archive/2026_12_17_by_the_layer/claude_layer1_redirect_errors.txt. That folder holds 1,570 files on OneDrive; Claude command output now goes to APEX/_claude_scratch/ instead.

@@ -217,12 +217,14 @@ class TextRunner:
         return was
 
     def need(self) -> int:
-        """Intention: the bytes this model takes as it will be loaded."""
+        """Intention: the bytes this model takes as it will be loaded. A model held whole asks for all of itself;
+        a model whose layers are read one at a time asks for its biggest single stored operand, which is all it
+        ever holds at once (warp2/room/by_the_layer.py, Andrew 2026-12-17: "judge by the layer")."""
         if self.small_home is not None:
             from warp2.house.held_small.door import door_of
             door_of(self.small_home)
-        from warp2.room.split_load import loaded_bytes
-        return loaded_bytes(self.path, self._type())
+        from warp2.room.split_load import taken_bytes
+        return taken_bytes(self.path, self._type())
 
     @staticmethod
     def _type() -> str:

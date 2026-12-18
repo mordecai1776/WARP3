@@ -4,7 +4,9 @@
 #  Pathway   : WARP3/warp2/room/split_load.py
 #  Used by   : warp2/models/backends.py (direct_model: a Hugging Face model
 #              loaded to answer).
-#  Uses      : warp2/room/mine.py (the room this process was given); torch
+#  Uses      : warp2/room/mine.py (the room this process was given);
+#              warp2/room/by_the_layer.py (the biggest single stored
+#              operand, for a model that streams); torch
 #              (the card's free memory, only when torch is already used);
 #              warp2/record/kept_file.py (the model's config.json); stdlib
 #              pathlib.
@@ -20,10 +22,19 @@
 #        answers - slowly, but whole.
 #    With no card, the room alone decides between all in memory and from disk.
 #    Every size is measured when the model is loaded; nothing is set.
+#    A MODEL THAT STREAMS IS JUDGED BY ITS BIGGEST LAYER, NOT BY ITS WHOLE SIZE
+#    (BUILD_LOG below, 2026-12-17). `taken_bytes` is what the model really asks
+#    of the room as it will be loaded: its whole size while it is held whole,
+#    and its biggest single stored operand once its layers are read one at a
+#    time - so a model larger than the machine no longer asks the keeper to put
+#    every other model down for room it will never hold at once.
 #  User intention (Andrew, 2026-11-09 17:45): "adapt this to the gui and all of
 #    the models with a splitting the way air llm does or something similar."
 #    18:37: "if it doesn't have enough, it needs to adjust. If it has more, it
 #    needs to adjust to that." (BUILD_LOG 1482.)
+#    2026-12-17 20:45: "Then we need to change the house to take bigger models
+#    and have it work like deepseek in air llm ways." 20:47: "Build it to be
+#    able to take anything and judge by the layer."
 # ============================================================================
 """Where a model's layers go: the card, the room, or disk, by what this machine has free now."""
 from __future__ import annotations
@@ -88,8 +99,24 @@ def card_free() -> int:
         return 0
 
 
+def taken_bytes(folder, load_as: str, room: int | None = None, card: int | None = None) -> int:
+    """Intention: what the model really asks of the room AS IT WILL BE LOADED - its whole size while it is held
+    whole, its biggest single stored operand once its layers are read one at a time. A biggest operand that cannot
+    be read leaves the whole size standing, so an unread size never shrinks a need."""
+    from warp2.room.by_the_layer import by_the_layer
+    from warp2.room.mine import my_room
+    whole = loaded_bytes(folder, load_as)
+    room = my_room() if room is None else int(room)
+    card = card_free() if card is None else int(card)
+    if whole <= card + room:
+        return whole
+    return by_the_layer(folder, load_as) or whole
+
+
 def placement(folder, load_as: str, offload_home, room: int | None = None, card: int | None = None) -> dict:
-    """{"where", "kwargs"}: where the layers go and what from_pretrained is told, from what is free now."""
+    """{"where", "kwargs"}: where the layers go and what from_pretrained is told, from what is free now. A placement
+    that streams also says "by_the_layer" - the biggest single stored operand - so what it asks of the room is the
+    layer it holds, not the model it never holds whole."""
     from warp2.room.mine import my_room
     size = loaded_bytes(folder, load_as)
     room = my_room() if room is None else int(room)
@@ -102,6 +129,7 @@ def placement(folder, load_as: str, offload_home, room: int | None = None, card:
                 "kwargs": {"device_map": "auto", "max_memory": memory} if card else {}}
     folder_out = Path(offload_home) / Path(folder).name
     folder_out.mkdir(parents=True, exist_ok=True)
-    return {"where": "split to disk", "size": size,
+    from warp2.room.by_the_layer import by_the_layer
+    return {"where": "split to disk", "size": size, "by_the_layer": by_the_layer(folder, load_as),
             "kwargs": {"device_map": "auto", "max_memory": memory, "offload_folder": str(folder_out),
                        "offload_state_dict": True}}

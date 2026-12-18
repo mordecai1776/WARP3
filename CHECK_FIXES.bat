@@ -1178,9 +1178,14 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/record/tests/test_a_body_with_no_card_work_takes_no_card_turn.py ^
   warp2/work/side/tests/test_practice_draws_teach_draw.py ^
   projects/behemoth_eye/eye/tests/test_a_drawing_is_read_in_its_dehydrated_form.py ^
+  projects/behemoth_eye/eye/tests/test_a_drawing_too_big_to_read_still_finishes.py ^
   warp2/gate/tests/test_gate_looks_are_shared_a_hundred_at_a_time.py ^
   warp2/gate/tests/test_the_gate_counts_as_weighed_only_once_swept.py ^
   warp2/vault/mined/tests/test_a_broken_vault_lookup_is_made_again_from_its_record.py ^
+  projects/behemoth_eye/eye/tests/test_actions_are_counted_by_kind.py ^
+  warp2/work/side/tests/test_a_held_frame_that_fails_the_size_check_stays_listed.py ^
+  warp2/room/tests/test_a_model_is_judged_by_its_biggest_layer.py ^
+  warp2/house/tests/test_the_fetcher_takes_whatever_weights_a_repo_has.py ^
   design/tests/test_no_new_faults.py
 
 
