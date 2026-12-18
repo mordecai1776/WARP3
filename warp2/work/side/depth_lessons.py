@@ -28,6 +28,8 @@
 #  BUILD_LOG 2198 (2026-11-23, Codex 569): a turn's receipt (said["eye"])
 #    names the Eye's home, whether its actions were saved, and its answer
 #    counts before and after the turn.
+#  BUILD_LOG 3049 (2026-12-18, Muse 3953): each fresh look is kept in visual_learning/fresh_looks.jsonl and
+#    counted as a pile (warp2/work/side/fresh_pile.py).
 #  BUILD_LOG 2883 (2026-12-11, Codex 873 / Muse 3576): each phase (loaded, train, save_depth, save_actions, save,
 #    shown) writes one line as it goes to state/visual_learning/depth_rounds.jsonl (warp2/work/side/depth_rounds.py).
 #  BUILD_LOG (2026-11-04): the set is still gone through in order (his word,
@@ -216,6 +218,24 @@ def take_photo(warp, photo):
     return warp.eye.heads.take("picture", arr, meta)
 
 
+class DepthShape:
+    """Intention: (Muse 3948, BUILD_LOG 3047): two numbers from the same two depth maps, kept beside each room's gap.
+
+    signed_m is the mean drawn depth minus the mean true depth, sign kept (below zero: drawn too near).
+    spread_ratio is the drawn map's spread over the true map's spread, each the mean distance from its own mean
+    depth (the same measure as the flat guess). Fitting toward a middle depth shows as signs split by room depth
+    with the ratio under 1; depth learning shows as signs near zero and the ratio rising toward 1.
+    """
+
+    @staticmethod
+    def of(drawn: np.ndarray, exact: np.ndarray) -> dict:
+        """Intention: {signed_m, spread_ratio}; the ratio is None for a room with no true spread."""
+        true_spread = float(np.abs(exact - exact.mean()).mean())
+        drawn_spread = float(np.abs(drawn - drawn.mean()).mean())
+        return {"signed_m": round(float(drawn.mean() - exact.mean()), 3),
+                "spread_ratio": round(drawn_spread / true_spread, 3) if true_spread > 0 else None}
+
+
 class HeldApartAverage:
     """Intention: the depth drawing measured on the named never-taught frame AND the never-taught frames beside it.
 
@@ -227,25 +247,82 @@ class HeldApartAverage:
     not be had is said, not counted.
     """
 
-    def measured(self, warp, frames, named_off: float, named_flat: float) -> dict:
+    def measured(self, warp, frames, named_off: float, named_flat: float, named_frame: str = "",
+                 named_shape: dict | None = None) -> dict:
         """Intention: each frame beside, and the average off and flat over the named one and those had."""
         from warp2.work.side.true_image_lessons import BESIDE_FRAMES
         offs, flats, beside = [float(named_off)], [float(named_flat)], []
-        for photo, depth, name in frames.held_apart_beside(BESIDE_FRAMES):
+        rows = frames.held_apart_beside(BESIDE_FRAMES)
+        for photo, depth, name in rows:
             if photo is None:
-                beside.append({"frame": str(name), "had": False})
+                beside.append({"frame": str(name), "had": False, "read": False, "why": "not had"})
                 continue
-            taken = take_photo(warp, photo)
+            # Intention (Muse 3944, BUILD_LOG 3043): a held frame whose form fails the size check stays in the set,
+            # listed as not read with the reason, every turn - never dropped, so the set's count does not move.
+            from projects.behemoth_eye.eye.made_of.size_check import NotSmallerThanRaw
+            try:
+                taken = take_photo(warp, photo)
+            except NotSmallerThanRaw as refused:
+                beside.append({"frame": str(name), "had": True, "read": False, "why": f"size check: {refused}"})
+                continue
             exact = depth_in_metres(depth)
             drawn = warp.depth.draw_depth(warp.eye, taken)
             off = round(float(np.abs(drawn - exact).mean()), 3)
             flat = round(float(np.abs(exact - exact.mean()).mean()), 3)
             offs.append(off)
             flats.append(flat)
-            beside.append({"frame": str(name), "had": True, "off_m": off, "flat_guess_m": flat})
+            # Intention (Muse 3948, BUILD_LOG 3047): the signed mean gap and the spread ratio beside the gap.
+            beside.append({"frame": str(name), "had": True, "read": True, "off_m": off, "flat_guess_m": flat,
+                           "gap_m": round(off - flat, 3), **DepthShape.of(drawn, exact)})
         off_all, flat_all = round(float(np.mean(offs)), 3), round(float(np.mean(flats)), 3)
-        return {"beside": beside, "frames_measured": len(offs), "off_m_all": off_all,
-                "flat_guess_m_all": flat_all, "gap_m_all": round(off_all - flat_all, 3)}
+        # Intention (Muse 3944): the face says frames in the set, read, and not read with why; the averages are over
+        # the frames read only, and say so.
+        not_read = [{"frame": b["frame"], "why": b["why"]} for b in beside if not b["read"]]
+        # Intention (Muse 3946, BUILD_LOG 3046): each room's gap on the face, against that room's own flat guess,
+        # the named frame first - four gaps show what one average hides (one room better while three get worse).
+        named = {"frame": str(named_frame) or "the named frame", "had": True, "read": True,
+                 "off_m": round(float(named_off), 3), "flat_guess_m": round(float(named_flat), 3),
+                 "gap_m": round(float(named_off) - float(named_flat), 3),
+                 **(named_shape or {"signed_m": None, "spread_ratio": None})}
+        return {"per_frame": [named] + beside,
+                "flat_is": "each room's own: the mean distance from that room's own mean depth; "
+                           "flat_guess_m_all is the mean of the read rooms' own flats",
+                "shape_is": "signed_m: mean drawn depth minus mean true depth, metres, sign kept (below zero: drawn "
+                            "too near); spread_ratio: drawn spread over true spread, each measured like the flat",
+                "beside": beside, "frames_measured": len(offs), "frames_in_set": 1 + len(rows),
+                "frames_read": len(offs), "frames_not_read": not_read, "averaged_over": "the frames read only",
+                "off_m_all": off_all, "flat_guess_m_all": flat_all, "gap_m_all": round(off_all - flat_all, 3)}
+
+
+class FreshHeldRoom:
+    """Intention: (Muse 3950, BUILD_LOG 3048): the four held rooms are the same rooms every turn, so turns are looks
+    at one set, not new samples. One more never-taught validation room, a different one each turn, is drawn and
+    measured the same way (off, flat, gap, signed_m, spread_ratio) and kept apart under "fresh_look" - it is never
+    taught and never counted in the held set's averages, so the old line keeps going unchanged.
+    """
+
+    def measured(self, warp, frames, turn: int) -> dict:
+        """Intention: the fresh room's row, or read false with why."""
+        from warp2.work.side.true_image_lessons import BESIDE_FRAMES
+        if not hasattr(frames, "held_apart_fresh"):
+            return {"read": False, "why": "these frames offer no fresh held room"}
+        photo, depth, name = frames.held_apart_fresh(BESIDE_FRAMES, int(turn))
+        if photo is None:
+            return {"frame": str(name), "read": False, "why": str(name)}
+        from projects.behemoth_eye.eye.made_of.size_check import NotSmallerThanRaw
+        try:
+            taken = take_photo(warp, photo)
+        except NotSmallerThanRaw as refused:
+            return {"frame": str(name), "read": False, "why": f"size check: {refused}"}
+        exact = depth_in_metres(depth)
+        drawn = warp.depth.draw_depth(warp.eye, taken)
+        off = round(float(np.abs(drawn - exact).mean()), 3)
+        flat = round(float(np.abs(exact - exact.mean()).mean()), 3)
+        # Intention (Muse 3955, BUILD_LOG 3050): the room's true mean depth kept whole, so the pile can be split
+        # into deep and shallow rooms and re-cut later from the file alone.
+        return {"frame": str(name), "read": True, "off_m": off, "flat_guess_m": flat, "gap_m": round(off - flat, 3),
+                "true_mean_m": round(float(exact.mean()), 3),
+                **DepthShape.of(drawn, exact), "is": "a different never-taught room each turn; not in the averages"}
 
 
 class ReplayPool:
@@ -513,7 +590,14 @@ class DepthLessonsStep(Step):
                     "nodes": int(warp.depth.pair.normal.nodes()), "image": str(where)}
         # Intention (2026-11-04): one frame made the number jump about (1.3 m, 0.5 m, 1.2 m apart in a row), so the
         # same never-taught frames the true-image lessons measure beside it are drawn too, and the average is kept.
-        measured.update(HeldApartAverage().measured(warp, frames, off, flat))
+        measured.update(HeldApartAverage().measured(warp, frames, off, flat, named_frame=str(name),
+                                                     named_shape=DepthShape.of(drawn, exact)))
+        # Intention (Muse 3950, BUILD_LOG 3048): one fresh never-taught room per drawing shown, kept apart.
+        measured["fresh_look"] = FreshHeldRoom().measured(warp, frames, len(progress.get("errors", [])))
+        # Intention (Muse 3953, BUILD_LOG 3049): every fresh look kept in order with its scene, counted as a pile.
+        from warp2.work.side.fresh_pile import FreshPile
+        measured["fresh_pile"] = FreshPile(Path(self.shared.state) / "visual_learning").added(
+            measured["fresh_look"], progress["taught"])
         # Intention (Muse-608, BUILD_LOG 673): node count and whether the weights moved, in the same record as the gap.
         measured.update(WeightsSince(self._progress_file().parent).measured(warp.depth.pair.normal))
         # Intention (Muse-609, BUILD_LOG 677): whether growth could have fired yet, and whether it did, in the same record.

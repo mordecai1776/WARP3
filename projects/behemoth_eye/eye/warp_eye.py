@@ -6,7 +6,8 @@
 #              warp2/train/block_pairs.py, warp2/work/side/eye.py (and its
 #              tests, test_eye_needs_and_names),
 #              eye/warp_pictures.py; eye/tests.
-#  Uses      : eye/sides_read_once.py (open_here - train_pending's held pieces built once, BUILD_LOG 2709),
+#  Uses      : eye/actions_by_kind.py (ActionsByKind - the action answers counted by kind of piece, BUILD_LOG 3041),
+#              eye/sides_read_once.py (open_here - train_pending's held pieces built once, BUILD_LOG 2709),
 #              eye/conversation_look.py (Conversation, ConversationLook - a conversation as one instance, for
 #              saying and learning to say, BUILD_LOG 2710),
 #              eye/lesson_look.py (LessonSet, LabelTaught, MasterTaught, WholeTag - a lesson as a whole look with
@@ -342,6 +343,9 @@ class WarpEye:
             self.eye.prerequisites = PrerequisiteBook()
         self.eye.prerequisites.restore(self._read_json("prerequisites.json", {}))
         self.answers = self._read_json("answers.json", {})
+        # Intention (BUILD_LOG 3041; Muse 3938): the same answers counted by the kind of piece, in their own file.
+        from .actions_by_kind import KIND_FILE, ActionsByKind
+        self.answers_by_kind = ActionsByKind(self._read_json(KIND_FILE, {}))
         self.speaking = self._read_json("speaking.json", {})
         said = self._read_torch("speaker.pt", None)
         if said is not None:
@@ -1344,6 +1348,11 @@ class WarpEye:
             # times in 1,444 is said right 97.9% of the time by never doing it at all.
             side = "did_same" if done_here else "rest_same"
             count[side] = count.get(side, 0) + int(mine == wanted)
+            # Intention (BUILD_LOG 3041; Muse 3938): the same answer counted by the kind of piece it was (picture,
+            # text, sound ...), so "the Eye said depth where nobody did depth" can be read per kind, as a rate.
+            by_kind = getattr(self, "answers_by_kind", None)
+            if by_kind is not None:
+                by_kind.count(name, getattr(seen, "kind", ""), done_here, mine, wanted)
             again = taught_again(count) if done_here else 0
             if again > 0:
                 self.eye.teach_action(name, seen, wanted, again=again)
@@ -2075,7 +2084,15 @@ class WarpEye:
         self.home.mkdir(parents=True, exist_ok=True)
         _atomic_torch(self.home / ACTIONS_FILE, actions_kept(self.eye))
         self._json_if_changed("answers.json", self.answers)
+        self._save_answers_by_kind()
         return True
+
+    def _save_answers_by_kind(self) -> None:
+        """Intention (BUILD_LOG 3041): the by-kind answer counts written beside answers.json, whenever it is."""
+        by_kind = getattr(self, "answers_by_kind", None)
+        if by_kind is not None:
+            from .actions_by_kind import KIND_FILE
+            self._json_if_changed(KIND_FILE, by_kind.rows)
 
     def _json_if_changed(self, name: str, value) -> bool:
         """Intention: one JSON file beside the Eye, written only when its contents changed.
@@ -2216,6 +2233,7 @@ class WarpEye:
                     lambda p: p.write_text(json.dumps(self.speaking, ensure_ascii=False), encoding="utf-8"))
         books.mark("speaking")
         self._json_if_changed("answers.json", self.answers)
+        self._save_answers_by_kind()
         books.mark("answers")
         self._json_if_changed("maps.json", self.eye.knowledge)
         books.mark("maps")

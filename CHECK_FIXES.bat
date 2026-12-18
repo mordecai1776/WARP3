@@ -1187,6 +1187,15 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/room/tests/test_a_model_is_judged_by_its_biggest_layer.py ^
   warp2/house/tests/test_the_fetcher_takes_whatever_weights_a_repo_has.py ^
   warp2/models/tests/test_the_house_cycles_through_models_of_its_own.py ^
+  warp2/work/side/tests/test_each_held_room_carries_its_own_gap.py ^
+  warp2/work/side/tests/test_each_room_carries_signed_gap_and_spread.py ^
+  warp2/work/side/tests/test_a_fresh_held_room_is_read_each_turn.py ^
+  warp2/work/side/tests/test_fresh_looks_pile_up_and_are_counted.py ^
+  warp2/work/side/tests/test_fresh_pile_splits_deep_and_shallow.py ^
+  warp2/work/side/tests/test_depth_split_recounts_from_the_file_alone.py ^
+  warp2/pieces_book/tests/test_a_growing_vault_is_swept_once_per_file.py ^
+  warp2/work/side/tests/test_fresh_pile_counts_the_turns_not_read.py ^
+  warp2/work/side/tests/test_depth_parts_carry_intention_notes.py ^
   design/tests/test_no_new_faults.py
 
 

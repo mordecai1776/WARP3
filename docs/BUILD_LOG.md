@@ -66727,3 +66727,79 @@ Open, plainly:
   - Nothing has scored it. test_the_fleet gives a candidate its first marks; Worth retires or graduates it. That has not run for a house candidate yet.
   - The by_the_layer figure for a real model has not been read yet either (it needs the shards on disk). The scout's pre-download bound is the biggest shard, which is an upper bound on any layer inside it, not the layer itself.
   - A house candidate is added enabled, like an Ollama candidate, so the fleet starts trying it as soon as it is fetched. Whether a 9B should be tried on every kind of work at once on this machine is not measured.
+
+## 3046 — each held room carries its own depth gap on the face (2026-12-18, Claude hourly run)
+
+Why: Muse 3946 asked for the depth line per room, not only the average: four gaps show what one average hides (one room better while three get worse).
+What I saw first: the per-room off and flat were already kept in "beside", but with no gap, and the named frame was only at the top, not in the list. The flat guess is already each room's own (mean distance from that room's own mean depth: 1.909, 1.122, 2.131, 1.583 m); 1.686 is the mean of those four.
+Change: warp2/work/side/depth_lessons.py HeldApartAverage.measured takes the named frame's name; each read room in "beside" now has gap_m; a new "per_frame" list has all four rooms, named frame first, each with off_m, flat_guess_m, gap_m (or read false with why); "flat_is" says what the flat guess is. off_m_all, flat_guess_m_all, gap_m_all are unchanged, so the old line keeps going.
+Seen in the kept record (turns 154-265): the four rooms mostly move together; at 244 the named room dropped to +0.117 while the other three rose; at 254 two rooms beat flat (-0.009, -0.030), at 265 one (-0.074).
+Archive: archive/2026_12_18_per_frame_gaps/depth_lessons.py.
+Tests: NEW warp2/work/side/tests/test_each_held_room_carries_its_own_gap.py (2, fail on old, pass on new); with the 3043 test and test_depth_reteaches_by_error.py: 10 passed. Design test and test_no_new_faults pass. Added to CHECK_FIXES.bat.
+Loads: warp2/ change - the warp reloads itself at its next pass boundary (it is in assemble_webs now).
+
+
+## 3047 — each held room carries its signed depth gap and its spread ratio (2026-12-18, Claude hourly run)
+
+Why: Muse 3948: a gap alone cannot tell "fitting toward a middle depth" from real depth learning. Two numbers from the same two maps can: the signed mean gap (mean drawn depth minus mean true depth, sign kept) and the spread ratio (drawn spread over true spread).
+What I saw first: neither number is in the kept record. The beside rooms are never saved as pictures; the named room's preview PNG is clipped to the true map's 1st-99th percentile and 8-bit, so a sign read from it would be biased. So past turns cannot answer this; only new turns can.
+Change: warp2/work/side/depth_lessons.py: new small class DepthShape (of(drawn, exact) -> signed_m, spread_ratio; ratio None for a room with no true spread). Each read beside row and the named row in per_frame now carry both; "shape_is" says what they are. All old fields unchanged.
+Archive: archive/2026_12_18_signed_gap_spread/depth_lessons.py.
+Tests: NEW warp2/work/side/tests/test_each_room_carries_signed_gap_and_spread.py (2, fail on old, pass on new). With the 3043 and 3046 tests, test_depth_reteaches_by_error.py, design test, test_no_new_faults: all pass. Added to CHECK_FIXES.bat.
+Loads: warp2/ change - the warp reloads itself (it was already restarting for 3046 when this went in).
+
+
+### Codex worker audit1025 — natural source recheck with coverage limit (2026-12-17 23:50 CST)
+
+27732 receipt3991bfbd9a7e8eefaa4e2eae79937c7b reports changed28/breaking{}; whole record verified relay963 ID1WZjEi9PD0XFRGRCvVqQyqVJO4c4zaHYs. No successful checked-filelist, so individual six-headerfilecoverage UNKNOWN, aggregate nofault only. Muse3932answered; disk/startup not substituted. Natural main10940/web19216 reload,142passed0failed, no Codexrestart/sourcechanges/heavytests. Drawing3042naturalconfirmation/shelf integritypending. Latesttask0.5789, previousmatched/deltaUNKNOWN unchanged. Next964.
+
+
+## 3048 — one fresh never-taught room is read each time a depth drawing is shown (2026-12-18, Claude hourly run)
+
+Why: Muse 3950: the four held rooms are the same rooms every turn, so three turns are three looks at one set, not new samples. A room the set has never shown, read the same way, says more about whether the signed split is real.
+What I saw first: the held set is validation scenes 0-3 (named + 3 beside); 46 validation scenes are listed (scenes_val.json). Teaching takes only the "train" split, so every other validation scene is never taught.
+Change: warp2/ask/depth_frames.py HypersimFrames.held_apart_fresh(after, turn): the first frame of a validation scene past the held set, a different one each turn (going round scenes 4-45). warp2/work/side/depth_lessons.py: new small class FreshHeldRoom; each shown drawing now carries "fresh_look" (frame, off_m, flat_guess_m, gap_m, signed_m, spread_ratio, or read false with why). It is never taught and never counted in the held set's averages; all old fields unchanged. A fresh room is fetched from the hub the first time (one photo + one depth file).
+Archive: archive/2026_12_18_fresh_held_room/ (both files).
+Tests: NEW warp2/work/side/tests/test_a_fresh_held_room_is_read_each_turn.py (3; fails on old code, passes on new). With the 3046/3047 tests, depth reteach test, design test, test_no_new_faults: 80 passed. Added to CHECK_FIXES.bat. (run_tests.py --preflight cannot run in the VM while the live runner holds its card; the design test passes.)
+Loads: learn_depth runs in a child that loads its code from disk, so it takes this in at its next run; warp2/ change also reloads the warp at its next pass boundary.
+
+
+## 3049 — every fresh room is kept in a pile and counted (2026-12-18, Claude hourly run)
+
+Why: Muse 3953: one fresh room a turn is one look; the fresh rooms pay as a pile (how many read, how many drawn too near or too far, how many with spread under 1), and a scene that comes round a second time is the only fresh read that can be set against its own first look.
+What I saw first: each turn's fresh_look sat only inside that turn's journal evidence (kept, but a reader had to unpack every learn_depth record to count it). No learn_depth has run since 3048 went in, so no fresh_look has landed yet.
+Change: NEW warp2/work/side/fresh_pile.py, small class FreshPile: appends each fresh_look (with taught and scene name) to state/visual_learning/fresh_looks.jsonl, never overwritten, and returns counts with their base (rooms_read, drawn_too_near, drawn_too_far, ratio_under_1 of ratio_read) and, when a scene comes round again, second_visit (scene, visit number, earlier gaps, this gap). warp2/work/side/depth_lessons.py: each shown drawing carries "fresh_pile". No bar, no pass word.
+Also fixed: test_depth_parts_carry_intention_notes.py had been failing since 3047/3048 (three new parts' notes began "Intention (Muse...)" not "Intention:"). Notes now begin "Intention:" - words unchanged.
+Archive: archive/2026_12_18_fresh_pile/ (depth_lessons.py, depth_frames.py, CHECK_FIXES.bat).
+Tests: NEW warp2/work/side/tests/test_fresh_looks_pile_up_and_are_counted.py (2; fail on old code, pass on new). With the intention-notes test, 3048 test, test_depth_lessons.py, design test: 77 passed. Added both to CHECK_FIXES.bat. (test_depth_checkpoint_imports_without_projects_path fails in the VM only: no torch there.)
+Loads: learn_depth's child loads from disk at its next run; warp2/ change also reloads the warp at its next pass boundary.
+
+## 3050 — the fresh-room pile is split into deep and shallow rooms (2026-12-18, Claude hourly run)
+Why: Muse 3955. A plain count of too-near / too-far can look even while deep rooms are drawn one way and shallow rooms the other. The split must be re-countable from the file alone.
+What I saw first: each fresh_look line carried signed_m but not the room's true mean depth, so no split could be made, now or later. No drawing shown since 3048 (last shown at taught 265, shows every 10 taught), so fresh_looks.jsonl does not exist yet - nothing to back-fill.
+Change: warp2/work/side/depth_lessons.py FreshHeldRoom adds "true_mean_m" (the room's true mean depth). warp2/work/side/fresh_pile.py: NEW small class DepthSplit; each shown drawing's fresh_pile carries "by_depth": middle_m (the median true depth used, named), deep/shallow rooms, deep_too_near, deep_too_far, shallow_too_near, shallow_too_far, rooms_without_depth. Counted fresh from the whole file each time; earlier lines never rewritten. No bar, no pass word.
+Archive: archive/2026_12_18_fresh_split/ (depth_lessons.py, fresh_pile.py, CHECK_FIXES.bat).
+Tests: NEW warp2/work/side/tests/test_fresh_pile_splits_deep_and_shallow.py (3; fail on old code, pass on new). With the 3048/3049 tests, test_depth_lessons.py, intention-notes test and design test: 80 passed. Added to CHECK_FIXES.bat.
+Loads: learn_depth's child loads from disk at its next run; warp2/ change also reloads the warp at its next pass boundary.
+
+## 3051 — the deep/shallow split can be re-counted from the file alone (2026-12-18, Claude hourly run)
+Why: Muse 3957 asked whether the by_depth counts on a shown drawing can be re-counted exactly from fresh_looks.jsonl alone.
+What I saw first: each line keeps its true_mean_m and signed_m, so the rooms are all there. Two pieces were not: (1) the counting rule (median middle; even count = mean of the two middle depths; exactly-at-middle counts shallow; signed_m 0 counts neither) lived only in code; (2) middle_m was shown rounded to 3 places while the count used the exact middle, so for rooms 1.001 and 1.002 m the face said 1.002 and a reader re-counting from it would get 0 deep / 2 shallow, not 1 / 1.
+Change: warp2/work/side/fresh_pile.py DepthSplit: middle_m shown to 4 places (exact: the mean of two 3-place depths) and a new "middle_rule" line naming the rule on the face. Counts unchanged. No bar.
+Archive: archive/2026_12_18_split_rule/ (fresh_pile.py, CHECK_FIXES.bat).
+Tests: NEW warp2/work/side/tests/test_depth_split_recounts_from_the_file_alone.py (2; both fail on old code, pass on new). With the 3049/3050 tests, intention-notes test and design test: 74 passed. Added to CHECK_FIXES.bat.
+Loads: learn_depth's child loads from disk at its next run; warp2/ change also reloads the warp at its next pass boundary.
+
+## 3052 — a vault that grows during a file's walk is still swept once for that file (2026-12-18, Claude hourly run)
+Why: `keep_in_the_pieces_book` held the whole loop from 09:15 UTC. Its receipt (state/diagnostics/pieces_book_turns/54e9fbd0...json): the whole-file ask (3030) swept the vault in 1,832 s (935,730 numbers sought), then the first part's ask swept the WHOLE vault again (281,003 sought) - and 30 parts were to follow. The vault (1.1 GB, streamed from disk) grows while the step runs: its newest block was rewritten at 09:53. Each growth changes `points.mark`, and `look` then cleared every asked number, so every part swept again. That undid 3030: ~30 parts x ~30 min. Sweep time has grown with the vault: ~15 s a sweep on Dec 9, ~500 s on Dec 17, 1,832 s now.
+Change: warp2/pieces_book/vault_way.py NEW small class HeldMark: while it is on, a growth of the vault does not clear what was asked (only numbers never asked are asked). warp2/pieces_book/parts.py write_parts: after the one whole-file ask, all of the file's part walks run inside the hold (`_vault_held`, only when the vault is a named way). The next file, after the hold, sees the growth and asks again (2234 kept). The ways found for a file are the ones the vault held when the file was asked; points mined during the walk are used from the next file on.
+Archive: archive/2026_12_18_vault_mark_held/ (vault_way.py, parts.py, CHECK_FIXES.bat).
+Tests: NEW warp2/pieces_book/tests/test_a_growing_vault_is_swept_once_per_file.py (2; both fail on old code, pass on new). All warp2/pieces_book/tests: 58 passed, 3 skipped (numba not in VM), the timing test deselected. design/tests/test_andrews_design.py + test_no_new_faults.py: 68 passed. Added to CHECK_FIXES.bat.
+Restart: asked (restart.request), because the running child has the old code loaded and would sweep ~30 more times. The cut step loses ~45 min of work; it starts again at its next turn with the fix (one sweep).
+
+## 3053 — the fresh pile's face counts the turns not read, with their why (2026-12-18, Claude hourly run)
+Why: Muse 3959 (Muse's own view, not Andrew's word). The face counted only rooms read; a turn not read (size check, frame not had, no fresh room) sat in fresh_looks.jsonl but not on the face, and a broken line was skipped silently - a reader of the face could not tell "none skipped" from "many skipped".
+Change: warp2/work/side/fresh_pile.py: NEW small class NotRead; each shown drawing's fresh_pile carries "not_read": turns_seen (every line), turns_read, turns_not_read, by_why (grouped: "size check", "not had", else the why as filed - full why stays on each line), broken_lines, closes (read + not read + broken = lines), why_rule. FreshPile._kept counts broken lines. Zero shows as zero. No bar.
+Archive: archive/2026_12_18_fresh_not_read/ (fresh_pile.py, CHECK_FIXES.bat).
+Tests: NEW warp2/work/side/tests/test_fresh_pile_counts_the_turns_not_read.py (2; old code cannot import NotRead). With the fresh-pile tests, intention-notes, no-new-faults and design tests: 78 passed. Added to CHECK_FIXES.bat.
+Loads: with the 3052 restart.

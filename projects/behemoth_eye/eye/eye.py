@@ -234,6 +234,9 @@ class Seen:
     carry_weights: dict = field(default_factory=dict)
     master_settled: object = field(default=None, repr=False)
     master_base_pooled: object = field(default=None, repr=False)
+    # Intention (BUILD_LOG 3041; Muse 3938): the kind of piece this look was of (its modality as the Eye saw it,
+    # after its head) - so the Eye's action answers can be counted per kind (eye/actions_by_kind.py).
+    kind: str = ""
 
 
 def looks_seen(layer, looks: list, shape_of, device) -> torch.Tensor:
@@ -740,7 +743,8 @@ class Eye:
                     carry_candidates=carry_candidates,
                     carry_weights=carry_weights,
                     master_settled=settled.detach(),
-                    master_base_pooled=base_pooled.detach())
+                    master_base_pooled=base_pooled.detach(),
+                    kind=str(getattr(taken, "modality", "") or ""))
 
     def stream(self, pieces) -> list:
         """Continual input from a source, in stages (continual.py).

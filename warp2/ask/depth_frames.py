@@ -144,6 +144,22 @@ class HypersimFrames:
         photo, depth = self.fetched("val", scene, frame)
         return photo, depth, f"{scene} frame {frame} (never taught)"
 
+    def held_apart_fresh(self, after: int, turn: int) -> tuple:
+        """Intention: (Muse 3950, BUILD_LOG 3048): one more never-taught room that is NOT in the fixed held set - the
+        first frame of a validation scene past the named one and the `after` beside it, a different one each turn
+        (turn picks it, going round the rest of the validation scenes) - so a pattern seen on the same four rooms gets
+        a look at a room the set has not shown. Returns (photo, depth, name), or (None, None, why) when none is had."""
+        rest = self.scenes("val")[1 + int(after):]
+        if not rest:
+            return None, None, "no validation scene past the held set"
+        scene = rest[int(turn) % len(rest)]
+        try:
+            frame = self.frames("val", scene)[0]
+            photo, depth = self.fetched("val", scene, frame)
+        except Exception as error:  # noqa: BLE001 - one fresh room missing must not stop the held-set check
+            return None, None, f"{scene}: not had ({type(error).__name__}: {error})"
+        return photo, depth, f"{scene} frame {frame} (never taught, fresh look)"
+
     def held_apart_beside(self, count: int) -> list:
         """Intention: (BUILD_LOG 746; Muse-657/659) a fixed set of `count` more frames never taught — the first frame
         of each of the next validation scenes, never the named frame's scene — to check the named line is no fluke.

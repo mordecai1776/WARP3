@@ -194,6 +194,23 @@ class EyePictures:
         form = PictureForm.write(np.asarray(pixels, dtype=np.uint8))
         return self.eye.heads.take(PICTURE_CHANGES, *self.eye.heads.readers[PICTURE_CHANGES].read(form, origin))
 
+    def _drawn_reading(self, subject: str, pixels) -> dict:
+        """How sure the subject's concept is of a drawing already made and saved.
+
+        Intention (BUILD_LOG 3042): a drawing whose change form is not smaller than its pixels is not a dehydrated
+        form, and the Eye must not be given it (Andrew 2026-12-03: "TAKE IN AND GIVE DEHYDRATED FORMS"; the size
+        guard stays). Before this, that refusal ended the whole practice step AFTER the drawing was drawn, saved
+        and its draw lesson given, so the practice count was never kept (Codex audit 1021). Now the reading alone
+        is left out, by name, and the drawing step finishes.
+        """
+        from .made_of.size_check import NotSmallerThanRaw
+        try:
+            taken = self._drawn_taken(pixels)
+        except NotSmallerThanRaw as refused:
+            return {"not read": f"{type(refused).__name__}: {refused}"}
+        strength = self.eye.readings(taken, [subject])[0][subject]
+        return {subject: (strength + 1.0) / 2.0, f"not {subject}": (1.0 - strength) / 2.0}
+
     def _picture(self, path, longest: int = 0) -> tuple:
         """Intention: a picture file as the picture head reads it, and as 0..1 RGB for the painter."""
         from PIL import Image
@@ -919,9 +936,7 @@ class EyePictures:
         picture.save(destination)
         reading = {}
         if subject in self.eye.concepts.pairs:
-            taken = self._drawn_taken(pixels)
-            strength = self.eye.readings(taken, [subject])[0][subject]
-            reading = {subject: (strength + 1.0) / 2.0, f"not {subject}": (1.0 - strength) / 2.0}
+            reading = self._drawn_reading(subject, pixels)
         return {"pixels": made.flatten().tolist(), "wide": made.shape[1], "high": made.shape[0],
                 "subject": subject, "reading": reading, "seed": int(seed), "model_id": self.model_id,
                 "canvas_health": health}

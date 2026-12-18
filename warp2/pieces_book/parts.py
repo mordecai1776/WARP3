@@ -90,15 +90,26 @@ def write_parts(f: np.ndarray, ways: list, named: tuple) -> tuple:
     back (the one in more parts when two take the same) - proven on the file, not chosen for it."""
     best = None
     _ask_vault_once(f, named)
-    for count in counts_to_try(int(f.size)):
-        detail = {"count": count, "fields": int(f.size), "stream_bytes": None}
-        with phase("part_count", detail):
-            got = walk_parts(f, ways, named, count)
-            room = sum(len(stream) for stream in got[0])
-            detail["stream_bytes"] = room
-        if best is None or room < best[0]:
-            best = (room, got)
+    with _vault_held(named):
+        for count in counts_to_try(int(f.size)):
+            detail = {"count": count, "fields": int(f.size), "stream_bytes": None}
+            with phase("part_count", detail):
+                got = walk_parts(f, ways, named, count)
+                room = sum(len(stream) for stream in got[0])
+                detail["stream_bytes"] = room
+            if best is None or room < best[0]:
+                best = (room, got)
     return best[1]
+
+
+def _vault_held(named: tuple):
+    """Intention (BUILD_LOG 3052): the vault taken as it was when the file was asked, for all of the file's parts -
+    so its growth during the walk does not make every part sweep it again. No hold when the vault is not named."""
+    from warp2.pieces_book.named import VAULT
+    if VAULT in named:
+        from warp2.pieces_book.vault_way import HeldMark
+        return HeldMark()
+    return nullcontext()
 
 
 def _ask_vault_once(f: np.ndarray, named: tuple) -> None:

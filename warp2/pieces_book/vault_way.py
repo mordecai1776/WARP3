@@ -2,7 +2,7 @@
 #
 # ============================================================================
 #  Pathway   : WARP3/warp2/pieces_book/vault_way.py
-#  Used by   : warp2/pieces_book/{named,kept,warp_turn}.py; tests/.
+#  Used by   : warp2/pieces_book/{named,kept,parts,warp_turn}.py; tests/.
 #  Uses      : warp2/vault/mined/{points,rule,shifts,yields}.py; numpy; (stdlib) math.
 #  Description:
 #    A FIELD KEPT AS A PLACE IN THE VAULT'S MINE. The writer's side: `use`
@@ -55,6 +55,8 @@ _shift_part: dict = {}
 _join: dict = {}
 # Intention (BUILD_LOG 3003): vault hits dropped because the rule did not make their number again, by way.
 _dropped: dict = {"exact": 0}
+# Intention (BUILD_LOG 3052): while one file's parts are walked, the vault's growth does not make every part ask again.
+_hold: dict = {"on": False}
 # Intention: extra fields added to a place by each vault way.
 NEAR_EXTRA = 4  # fault: ok shift kind, shift distance, before adjustment, after adjustment
 PART_EXTRA = 4  # fault: ok digits off end, digits taken, backwards or not, after adjustment
@@ -451,13 +453,30 @@ def dropped() -> dict:
     return dict(_dropped)
 
 
+class HeldMark:
+    """Intention (BUILD_LOG 3052): for one file's parts, the vault is taken as it was when the file was asked. The
+    vault grows while a file is walked (its newest block is rewritten every few minutes), and each growth cleared
+    every asked number, so each part swept the whole vault from disk again - 30 parts x 30 minutes on 2026-12-18,
+    the step the whole loop waits on. Inside the hold a part asks only numbers never asked; the next file, after the
+    hold ends, sees the growth and asks again, as BUILD_LOG 2234 wants."""
+
+    def __enter__(self) -> "HeldMark":
+        """Intention: growth is not acted on until the hold ends."""
+        _hold["on"] = True
+        return self
+
+    def __exit__(self, *exc) -> None:
+        """Intention: growth is acted on again at the next ask."""
+        _hold["on"] = False
+
+
 def look(fields) -> int:
     """Intention: the vault asked for every number of these fields not asked since it last grew; how many of them
     it holds or can make from what it holds (works both in-memory and out-of-core when the vault exceeds free RAM)."""
     if _now["home"] is None:
         return 0
     mark = points.mark(_now["home"])
-    if mark != _now["mark"]:
+    if mark != _now["mark"] and not (_hold["on"] and _now["mark"] is not None):
         _now.update(mark=mark, all=None, tried_all=False)
         _asked.clear()
         # Intention (BUILD_LOG 2234): the vault grew, so the ways values were named by from it are asked again.
