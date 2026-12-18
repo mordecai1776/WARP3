@@ -1,8 +1,8 @@
 # WARP3/projects/behemoth_eye/eye/tests/test_a_lesson_says_what_its_fits_did.py
-# Pathway: projects/behemoth_eye/eye/tests/test_a_lesson_says_what_its_fits_did.py
+# Pathway   : projects/behemoth_eye/eye/tests/test_a_lesson_says_what_its_fits_did.py
 #
-# Used by: run_tests (PREFLIGHT), CHECK_FIXES.bat
-# Uses: projects/behemoth_eye/eye/lesson_look.py (Fits)
+# Used by   : run_tests (PREFLIGHT), CHECK_FIXES.bat
+# Uses      : projects/behemoth_eye/eye/lesson_look.py (Fits)
 #
 # Description: holds the law that a lesson hands back what its looks' fits did - how many looks fitted the label's
 # concept, how many steps that took, and how many more of the kept rows it had right afterwards.

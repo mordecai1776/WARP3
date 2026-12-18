@@ -1,8 +1,8 @@
 # WARP3/warp2/record/tests/test_a_body_with_no_card_work_takes_no_card_turn.py
-# Pathway: warp2/record/tests/test_a_body_with_no_card_work_takes_no_card_turn.py
+# Pathway   : warp2/record/tests/test_a_body_with_no_card_work_takes_no_card_turn.py
 #
-# Used by: CHECK_FIXES.bat; pytest warp2/record/tests.
-# Uses: warp2/record/supervisor.py (Supervisor.run - the card turn), warp2/pieces_book/warp_turn.py (PiecesTurn,
+# Used by   : CHECK_FIXES.bat; pytest warp2/record/tests.
+# Uses      : warp2/record/supervisor.py (Supervisor.run - the card turn), warp2/pieces_book/warp_turn.py (PiecesTurn,
 #       the body that says it has no card work).
 #
 # Description: holds the law that a body which says it never touches the graphics card takes no turn on it, so a

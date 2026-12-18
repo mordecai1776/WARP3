@@ -728,3 +728,4 @@ Build note (2026-12-14, Claude, BUILD_LOG 2960): the research and the measure bo
 ## 2026-12-17 02:32 CST (WARP3) - all the inputs for the eye should be universal
 - (02:32, after the measures showed the fit fixed, the tags reaching the Eye in every modality, and the name space's width worth nothing) "All the inputs for the eye should be universal"
 - (02:36) "Everything was meant to be taken in as a picture and there is a universal systems for them"
+- (10:16) "The true idea for any data is that it is tuned into formulas that express data. For words it is easy and straightforward for audio and images ect it is a lot more difficult. It should be tags then connection tags that hold them into the right place for the image or thing. As more things are seen concepts fall out and even the connection tags fall into concepts to the point where it should eveuntly fall into what remains being less and less unknown static."

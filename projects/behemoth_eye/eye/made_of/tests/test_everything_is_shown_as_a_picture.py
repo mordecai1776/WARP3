@@ -1,8 +1,8 @@
 # WARP3/projects/behemoth_eye/eye/made_of/tests/test_everything_is_shown_as_a_picture.py
-# Pathway: projects/behemoth_eye/eye/made_of/tests/test_everything_is_shown_as_a_picture.py
+# Pathway   : projects/behemoth_eye/eye/made_of/tests/test_everything_is_shown_as_a_picture.py
 #
-# Used by: run_tests (PREFLIGHT), CHECK_FIXES.bat
-# Uses: projects/behemoth_eye/eye/made_of/as_a_picture.py, made_of/picture_changes.py (the one door)
+# Used by   : run_tests (PREFLIGHT), CHECK_FIXES.bat
+# Uses      : projects/behemoth_eye/eye/made_of/as_a_picture.py, made_of/picture_changes.py (the one door)
 #
 # Description: holds the law that any array - whatever its kind, shape or size of value - is shown to the Eye as ONE
 # picture of bytes, that the very same array comes back from it, and that the picture goes through the picture door.

@@ -1,8 +1,8 @@
 # WARP3/projects/behemoth_eye/eye/made_of/tests/test_a_measure_of_the_whole_is_named_by_its_value.py
-# Pathway: projects/behemoth_eye/eye/made_of/tests/test_a_measure_of_the_whole_is_named_by_its_value.py
+# Pathway   : projects/behemoth_eye/eye/made_of/tests/test_a_measure_of_the_whole_is_named_by_its_value.py
 #
-# Used by: run_tests (PREFLIGHT), CHECK_FIXES.bat
-# Uses: projects/behemoth_eye/eye/made_of/whole_tags.py
+# Used by   : run_tests (PREFLIGHT), CHECK_FIXES.bat
+# Uses      : projects/behemoth_eye/eye/made_of/whole_tags.py
 #
 # Description: holds the law that a measure of the whole array is also given as a tag NAMED BY ITS VALUE, placed in
 # the spread that measure has shown across the arrays the book beside the Eye has seen, with as many steps as the

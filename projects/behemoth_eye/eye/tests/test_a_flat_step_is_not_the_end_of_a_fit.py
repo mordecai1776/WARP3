@@ -1,8 +1,8 @@
 # WARP3/projects/behemoth_eye/eye/tests/test_a_flat_step_is_not_the_end_of_a_fit.py
-# Pathway: projects/behemoth_eye/eye/tests/test_a_flat_step_is_not_the_end_of_a_fit.py
+# Pathway   : projects/behemoth_eye/eye/tests/test_a_flat_step_is_not_the_end_of_a_fit.py
 #
-# Used by: run_tests (PREFLIGHT), CHECK_FIXES.bat
-# Uses: projects/behemoth_eye/eye/concept_blocks.py (_fitted)
+# Used by   : run_tests (PREFLIGHT), CHECK_FIXES.bat
+# Uses      : projects/behemoth_eye/eye/concept_blocks.py (_fitted)
 #
 # Description: holds the law that one step which does not lower the mean mistake no longer ends a fit - the fit goes
 # on until every row is right, until it has been flat for as many steps in a row as the block has rows, or until the

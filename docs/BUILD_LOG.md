@@ -66630,3 +66630,13 @@ never undoes a drawing. Nothing else changed.
 ### Codex worker audit1011 — scored held-sample counts filed (2026-12-17 09:27 CST)
 
 trial.py held_sample now names raw/refused/accepted/standard_test beside accepted digest. No additional training or changed refusal; unscored early exits remain unscored. Originals archive/2026_12_17_trial_sample_counts/. Regression covers rejectedmiddle and refused0, preserves identities/order/standards/digest/counts; standing+no_new_faults total7passed28.07s, header/part scans/scopeddiffcheckclear. No real Eye lesson/startup rerun/restart. Natural958/959confirmationpending; standard training-set difference remains open. No newjournalerrors. Relay959 text/parent verified; Muse3917 answered; next960.
+
+
+### Codex worker audit1016 — exact header fields and natural assembly evidence (2026-12-17 14:35 CST)
+
+Sourcecheck27595 receipt4cc517ba10f19a723d11d2867d6ae987 found6test headers lacking exact Pathway/Used by/Uses spacing. Earlier Codex notes checker was too permissive; exact integrity.discipline.header_problems_text is now required in worker validation. Archived current bytes archive/2026_12_17_exact_header_fields/, six comment-only repairs, all6beforefail/afterpass exactcheck, notes/parts clear, AST unchanged, scopedgitdiffcheckclear (newlinewarningsonly). No runtime test repetition/restart; first natural recheck pending. Assembly27590 receiptf0c20e1407d7d6088d2aaa35212d6f4e completed11807.422s and whole record filed relay960: stage-end private14.11..29.3GB, row/churn/share/flip fields; count-only/null and stage-end-vs-peak limitations explicit. No qualitygain claimed. Natural supervisorreload main19940/start142passed, one earlier datasetintent unconfirmed. Whole relay960 text/parentverified ID1Wr5RaCi91es5smmk-QShxB8psYAxnF4m; next961.
+
+
+### Codex worker audit1020 — natural filtered picture-trial confirmation (2026-12-17 18:41 CST)
+
+27658 receipt56168baf28ffa551224742a7118e9fd9 completed image-to-3d/iso3d with held_sample raw40/refused2/accepted38/standard_test38 and unseen_digestfc3a7604dd92e06e on same receipt. Natural evidence SHA256 and count arithmetic checked; whole record posted/verified relay961 ID1SzIaVH1rkF_qpLky1APDNbnU8FVfdtXw. First observed two-refusal scored trial no longer crashes after958/959. Eye0.5789 equalsguessing0.5789, excess0; previousmatchedUNKNOWN/deltaUNKNOWN (older40sampleunknown, current38). No qualitygain/trainingdirection claimed; standards training-set difference stillopen. No source edits, replay, heavytest or restart. Exact-header recheck/drawingpending; shelfreread44of323. Next962.

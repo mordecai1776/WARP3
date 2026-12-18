@@ -1,7 +1,7 @@
 # WARP3/warp2/capability/tests/test_a_filtered_picture_trial_keeps_its_actual_sample.py
-# Pathway: WARP3/warp2/capability/tests/test_a_filtered_picture_trial_keeps_its_actual_sample.py
-# Used by: pytest; CHECK_FIXES.bat.
-# Uses: capability trial/notes/sample_digest; numpy; stand-in picture/book/rate checker.
+# Pathway   : WARP3/warp2/capability/tests/test_a_filtered_picture_trial_keeps_its_actual_sample.py
+# Used by   : pytest; CHECK_FIXES.bat.
+# Uses      : capability trial/notes/sample_digest; numpy; stand-in picture/book/rate checker.
 # Description: A held picture rejected by the exact-form door is absent from
 #              the score digest and standard learners' test inputs alike.
 # User intention: self-tests measure and store only; compare the actual unseen sample.
