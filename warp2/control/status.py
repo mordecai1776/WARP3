@@ -103,9 +103,11 @@ def status(state=None) -> dict:
         # web lane (research) included, which the step in flight above does not cover (warp2/record/doing_now.py).
         # Intention (BUILD_LOG 3074): a reload waiting on settled source is counted on the face - hours waited,
         # pass ends passed, files waiting, "no cap on this wait" (warp2/control/reload_wait_count.py). Said only.
+        # Intention (BUILD_LOG 3082, Muse 4022): the pass and step in flight go with it, so "no pass end yet" names
+        # the measure it rests on and what the runner is doing.
         try:
             from warp2.control.reload_wait_count import face
-            workload["reload_wait"] = face(Path(state))
+            workload["reload_wait"] = face(Path(state), pass_now=workload.get("pass"), step_now=workload.get("step"))
         except Exception as exc:  # noqa: BLE001 - fault: ok a reading that fails says so and changes nothing else
             workload["reload_wait"] = {"failed": type(exc).__name__}
         from warp2.record.doing_now import read_now

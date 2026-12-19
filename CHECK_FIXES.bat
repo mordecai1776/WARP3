@@ -1140,6 +1140,9 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/control/tests/test_a_leftover_reload_flag_is_filed_before_removal.py ^
   warp2/control/tests/test_a_reload_wait_is_counted_on_the_face.py ^
   warp2/control/tests/test_an_audit_heading_closes_a_fix_entry.py ^
+  warp2/control/tests/test_a_wait_line_names_its_writer.py ^
+  warp2/control/tests/test_a_wait_line_says_what_its_hash_leaves_out.py ^
+  warp2/control/tests/test_a_wait_with_no_pass_end_says_so.py ^
   warp2/house/tests/test_the_house_names_who_asked_it_up.py ^
   warp2/room/tests/test_what_the_warp_holds_names_the_house_apart.py ^
   warp2/control/tests/test_the_supervisor_reads_the_runner_s_start_itself.py ^
@@ -1178,6 +1181,7 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/progress/tests/test_graded_answers_are_counted_for_each_model.py ^
   warp2/app/tests/test_a_graph_is_made_when_it_is_seen.py ^
   warp2/app/tests/test_a_watch_ends_with_its_window.py ^
+  warp2/app/tests/test_stall_stacks_are_packed_not_dropped.py ^
   warp2/gate/tests/test_a_gate_look_is_bounded_by_what_it_measures.py ^
   warp2/work/side/tests/test_the_eyes_held_apart_answer_is_a_graded_answer.py ^
   projects/behemoth_eye/eye/made_of/tests/test_what_the_whole_array_is_like_is_given_with_it.py ^
@@ -1212,6 +1216,7 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/builders/tests/test_a_part_of_the_tree_is_given_to_whoever_keeps_it.py ^
   warp2/builders/tests/test_a_header_still_says_what_its_file_uses.py ^
   warp2/work/side/tests/test_a_turn_gives_out_the_parts_and_reads_one.py ^
+  warp2/tests/test_a_builders_test_run_leaves_the_live_state_alone.py ^
   design/tests/test_no_new_faults.py
 
 

@@ -14,8 +14,14 @@
 #    the same line of the tree in every stack; a freeze that is the machine reading the window's memory back from
 #    the page file shows many page reads and stacks anywhere.
 #    The lines of this window's own run are in state/diagnostics/ui_stalls.jsonl; the run before is kept beside it
-#    (ui_stalls.before.jsonl), and older runs are not kept. The stacks themselves are in ui_stall_where.txt beside
-#    them (the run before in ui_stall_where.before.txt), written by faulthandler.
+#    (ui_stalls.before.jsonl). The stacks themselves are in ui_stall_where.txt beside them (the run before in
+#    ui_stall_where.before.txt), written by faulthandler.
+#    NOTHING IS THROWN AWAY, AND NO FILE GROWS WITHOUT END (BUILD_LOG 3081). Seen 2026-12-19: one window run of
+#    three days had written 169 MB of stacks into ui_stall_where.txt, a file OneDrive sends again on every write.
+#    Now, when the stacks file reaches ROLL_BYTES, it is packed (gzip) into diagnostics/ui_stall_kept/ and a fresh
+#    one is begun; and a "before" file that a newer run would replace is packed there first, not overwritten. Each
+#    packed file is named for when it was packed; each dump inside keeps its own "==== <time>" heading, so a
+#    stall line's "ui_stall_where.txt at <time>" is still found by that time.
 #    THE WATCHER NEVER WALKS PYTHON FRAMES (BUILD_LOG 2992). It used to take the window thread's stack with
 #    traceback.extract_stack while that thread was running, which sys._current_frames is documented not to be for,
 #    and that killed the process: measured 2026-12-15 on the app test folder - with the watch on, 2 of 3 runs died
@@ -31,7 +37,9 @@
 from __future__ import annotations
 
 import faulthandler
+import gzip
 import json
+import shutil
 import threading
 import time
 from pathlib import Path
@@ -40,6 +48,32 @@ from pathlib import Path
 NOTICED = 0.25  # fault: ok a fact about people (a quarter of a second is felt as a hitch), not a limit on the work
 FILE, BEFORE = "ui_stalls.jsonl", "ui_stalls.before.jsonl"
 WHERE, WHERE_BEFORE = "ui_stall_where.txt", "ui_stall_where.before.txt"
+# Intention (BUILD_LOG 3081): the size at which the stacks file is packed away and begun again, and where the packed
+# files are kept. Stacks text packs to a small part of its size, so keeping all of it costs little.
+ROLL_BYTES = 32 * 2 ** 20  # fault: ok a file size for OneDrive's sake, not a limit on what is kept
+KEPT = "ui_stall_kept"
+
+
+def packed_away(path, kept_dir, note: str):
+    """Intention (BUILD_LOG 3081): KEEP, DON'T DROP. The file is packed (gzip) into the kept folder under a name
+    that says when and why, and then removed from where it was - only after the packed copy is whole. Returns the
+    packed file's path, or None when there was nothing to pack."""
+    path, kept_dir = Path(path), Path(kept_dir)
+    if not path.exists():
+        return None
+    kept_dir.mkdir(parents=True, exist_ok=True)
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    target = kept_dir / f"{path.stem}.{note}.{stamp}{path.suffix}.gz"
+    number = 1
+    while target.exists():
+        target = kept_dir / f"{path.stem}.{note}.{stamp}-{number}{path.suffix}.gz"
+        number += 1
+    partial = target.with_name(target.name + ".part")
+    with path.open("rb") as source, gzip.open(partial, "wb") as out:
+        shutil.copyfileobj(source, out)
+    partial.replace(target)
+    path.unlink()
+    return target
 
 
 def _dumps_where(where):
@@ -56,6 +90,10 @@ def _dumps_where(where):
         """Intention: every thread's stack written now, and the line that points at it."""
         said = time.strftime("%Y-%m-%d %H:%M:%S")
         try:
+            # Intention (BUILD_LOG 3081): a stacks file that has reached ROLL_BYTES is packed away whole before
+            # this dump starts a fresh one - kept, and the live file stays small.
+            if where.exists() and where.stat().st_size >= ROLL_BYTES:
+                packed_away(where, where.parent / KEPT, "full")
             with where.open("a", encoding="utf-8") as out:
                 out.write(f"\n==== {said} - the window's thread went quiet ====\n")
                 out.flush()
@@ -153,19 +191,23 @@ class StallWatch:
 
 
 class StallBook:
-    """Intention: this run's stalls in one file; the run before kept beside it; nothing older."""
+    """Intention: this run's stalls in one file; the run before kept beside it; older ones packed, not dropped."""
 
     def __init__(self, state) -> None:
         """Intention: the file is started fresh - the last run's lines move beside it, replacing the ones there."""
         self.home = Path(state) / "diagnostics"
         self.home.mkdir(parents=True, exist_ok=True)
         self.file = self.home / FILE
+        kept = self.home / KEPT
+        # Intention (BUILD_LOG 3081): the run before the last is packed into the kept folder, not overwritten.
         if self.file.exists():
+            packed_away(self.home / BEFORE, kept, "before")
             self.file.replace(self.home / BEFORE)
-        # Intention (BUILD_LOG 2992): the stacks of this run are kept beside its lines, the run before them beside
-        # that, and nothing older - as the lines themselves are.
+        # Intention (BUILD_LOG 2992, 3081): the stacks of this run are kept beside its lines, the run before them
+        # beside that, and older ones packed in the kept folder - as the lines themselves are.
         self.where = self.home / WHERE
         if self.where.exists():
+            packed_away(self.home / WHERE_BEFORE, kept, "before")
             self.where.replace(self.home / WHERE_BEFORE)
 
     def write(self, line: dict) -> None:

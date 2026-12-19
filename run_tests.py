@@ -15,7 +15,8 @@
 #    and say so; BUILD_LOG 1471): each
 #    test's name, PASSED or FAILED in colour, a running count, and a notice
 #    when one test has been going a long time. The same lines, without the
-#    colour, go to state/diagnostics/tests.out.txt so they can be read after.
+#    colour, go to state/diagnostics/tests.out.txt so they can be read after
+#    (or under WARP3_GATE_STATE when a builder names a scratch folder, BUILD_LOG 3078).
 #  User intention (Andrew):
 #    2026-09-24: "who builds tests with no visual cues — how do you expect
 #    anyone to see when anything goes wrong." A test run must show what it is
@@ -39,8 +40,15 @@ import time
 import uuid
 from pathlib import Path
 
+# Intention (BUILD_LOG 3078): THE STATE FOLDER A TEST RUN WRITES INTO CAN BE NAMED, SO A RUN THAT IS NOT THE WARP'S OWN
+# START GATE NEVER TOUCHES THE LIVE WARP. Seen 2026-12-19 06:54Z: a builder's run of --preflight from the VM wrote over
+# the live state/diagnostics/tests.out.txt (left empty, so the 06:06 start's receipt was lost) and left a card "gate"
+# mark in the live state/locks/card that it could not remove. With WARP3_GATE_STATE set (a scratch folder), the plain
+# copy, the kept failures and the card turn all go there; unset, nothing changes ("state", as the warp's start uses).
+GATE_STATE = Path(os.environ.get("WARP3_GATE_STATE") or "state")
+
 # Intention: where the plain copy of everything the window shows is kept.
-OUT = Path("state") / "diagnostics" / "tests.out.txt"
+OUT = GATE_STATE / "diagnostics" / "tests.out.txt"
 
 # Intention (codex-476): each pytest process keeps its own failed reports;
 # a passing rerun must never replace the original assertion and fingerprints.

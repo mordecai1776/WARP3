@@ -26,6 +26,7 @@ class _Counting:
     """Intention: a connection that counts the member rows handed out to Python."""
 
     def __init__(self, con, seen: list) -> None:
+        """Intention: the real connection to pass through, and the list the member rows read are put in."""
         self.con, self.seen = con, seen
 
     def execute(self, sql, *args):
@@ -36,17 +37,21 @@ class _Counting:
         return rows
 
     def _counted(self, rows):
+        """Intention: each member row is put in the list as Python reads it, then handed on unchanged."""
         for row in rows:
             self.seen.append(row)
             yield row
 
     def __getattr__(self, name):
+        """Intention: anything else the note asks of the connection is the real connection's own."""
         return getattr(self.con, name)
 
     def __enter__(self):
+        """Intention: `with db(...)` still opens the real connection's transaction."""
         return self.con.__enter__()
 
     def __exit__(self, *exc):
+        """Intention: and closes it the real connection's way."""
         return self.con.__exit__(*exc)
 
 

@@ -5,7 +5,8 @@
 #  Used by   : warp2/run.py (_Reload.asked at each pass end, _Reload.look from the card beat),
 #              warp2/control/status.py (status - the wait on the face),
 #              warp2/control/tests/test_a_reload_wait_is_counted_on_the_face.py.
-#  Uses      : warp2/record/kept_file.py (read_kept, write_kept); stdlib json, re, time, pathlib.
+#  Uses      : warp2/record/kept_file.py (read_kept, write_kept); stdlib json, re, time, pathlib, os, hashlib,
+#              marshal; psutil when present (process start time).
 #  Description:
 #    HOW LONG NEW CODE HAS WAITED, COUNTED IN THE OPEN. The runner takes up a change to its own source only once it
 #    has settled (BUILD_LOG 914, 2780). There is no cap on that wait, and the record showed it rising: 2.0 to 7.5
@@ -20,13 +21,24 @@
 #    ANY HEADING CLOSES AN ENTRY (BUILD_LOG 3076, Muse 4007/4009): a "## " or "### " line (e.g. a Codex worker
 #    audit) ends the entry being read, so files named only in a no-edit audit after a fix entry are never credited
 #    to that fix. A "## NNNN" number used twice since the wait began is said as a fault, never merged in silence.
+#    EACH LINE NAMES ITS WRITER (BUILD_LOG 3079, Muse 4015): the waiting line ("writer") and the taken line
+#    ("taken_by") carry the writing process's pid, its start time (pid + start names one process), and the sha256 of
+#    the code that process LOADED - the marshalled code objects of the functions that write the line, hashed once
+#    at import - never a fresh read of the file on disk. What is not known is said "not known", never borrowed.
+#    NO PASS END YET, SAID AS A FACT (BUILD_LOG 3082, Muse 4022): while a wait has seen no pass end, the face says
+#    "no pass end yet" in plain words beside the numbers it rests on - the usual pass length and how many passes it
+#    was measured over (from the pass clock), or "not measured" - and the step in flight and since when. Past twice
+#    the usual pass it says so louder; that only changes the words, never what anyone does.
 #  User intention (Andrew, 2026-10-16): the warp reloads itself when its source changes. Andrew's rule: limits come
 #    from what is measured, so the measure comes first.
 # ============================================================================
 """Counts a waiting reload on the face, and keeps each wait's line when it is taken."""
 from __future__ import annotations
 
+import hashlib
 import json
+import marshal
+import os
 import re
 import time
 from pathlib import Path
@@ -62,7 +74,8 @@ class ReloadWaitCount:
                 "pass_ends_passed": passed + (1 if pass_end else 0),
                 "files_waiting": len(files), "files": files, "cap": NO_CAP,
                 "why": why_said(Path(self.locks).parent.parent / "docs" / "BUILD_LOG.md", files, first_seen),
-                "written": time.strftime("%Y-%m-%d %H:%M:%SZ", time.gmtime(now))}
+                "written": time.strftime("%Y-%m-%d %H:%M:%SZ", time.gmtime(now)),
+                "writer": writer_stamp()}
         self.locks.mkdir(parents=True, exist_ok=True)
         write_kept(self.waiting, line, indent=1)
         return line
@@ -77,6 +90,7 @@ class ReloadWaitCount:
         line["hours_waited"] = round((now - float(line["first_seen"])) / 3600, 2)
         line["taken"] = time.strftime("%Y-%m-%d %H:%M:%SZ", time.gmtime(now))
         line["taken_because"] = reason
+        line["taken_by"] = writer_stamp()
         self.locks.mkdir(parents=True, exist_ok=True)
         with self.history.open("a", encoding="utf-8") as out:
             out.write(json.dumps(line) + "\n")
@@ -84,9 +98,46 @@ class ReloadWaitCount:
         return line
 
 
-def face(state: Path, now: float | None = None) -> dict:
+NOT_KNOWN = "not known"
+LOADED_IS = ("sha256 of the marshalled (format 2) code objects of ReloadWaitCount.seen, ReloadWaitCount.taken and why_said, "
+             "as this process loaded them, hashed once at import; never the file on disk. "
+             "Covers these three functions only: helpers they call and globals they read are NOT covered, "
+             "so it is not a whole-module claim (Muse 4017)")
+
+
+def _process_started(pid: int) -> str:
+    """Intention: when this process started, as UTC text, so pid + start names one process; "not known" when it
+    cannot be read (no psutil, or the read failed) - never guessed."""
+    try:
+        import psutil
+        return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(float(psutil.Process(pid).create_time())))
+    except Exception:  # noqa: BLE001  # fault: ok the start time is said "not known", the line is still written
+        return NOT_KNOWN
+
+
+def _loaded_code_sha256() -> str:
+    """Intention: the hash of the code this process actually loaded for the parts that write the line, from the
+    code objects in memory (marshal), so a file changed on disk after load never changes it. "not known" on fault."""
+    try:
+        digest = hashlib.sha256()
+        for code in (ReloadWaitCount.seen.__code__, ReloadWaitCount.taken.__code__, why_said.__code__):
+            digest.update(marshal.dumps(code, 2))  # version 2: no refcount-dependent back-references, so the same code always hashes the same
+        return digest.hexdigest()
+    except Exception:  # noqa: BLE001  # fault: ok said "not known", never filled from the disk
+        return NOT_KNOWN
+
+
+def writer_stamp() -> dict:
+    """Intention (Muse 4015): who wrote this line - pid, process start, loaded-code hash (worked out at import)."""
+    pid = os.getpid()
+    return {"pid": pid, "process_started": _process_started(pid), "loaded_code_sha256": _LOADED,
+            "loaded_code_is": LOADED_IS}
+
+
+def face(state: Path, now: float | None = None, pass_now: dict | None = None, step_now: dict | None = None) -> dict:
     """Intention: the wait as the status face shows it: hours waited now, pass ends passed, files waiting, the
-    plain words "no cap on this wait", and a flag (only a flag) when it is longer than any wait before."""
+    plain words "no cap on this wait", and a flag (only a flag) when it is longer than any wait before. With no
+    pass end yet, the plain fact and the measure behind it (no_pass_end_words, BUILD_LOG 3082)."""
     count = ReloadWaitCount(state)
     line = _read(count.waiting)
     if not line:
@@ -100,7 +151,33 @@ def face(state: Path, now: float | None = None) -> dict:
             "cap": NO_CAP, "longest_before_hours": longest}
     if longest is not None and hours > longest:
         said["flag"] = f"longer than any wait before ({hours:.1f} h against {longest:.1f} h)"
+    if not said["pass_ends_passed"]:
+        said["no_pass_end"] = no_pass_end_words(hours, pass_now, step_now)
     return said
+
+
+def no_pass_end_words(hours: float, pass_now: dict | None, step_now: dict | None) -> str:
+    """Intention (Muse 4022): "no pass end yet" as a fact, not an alarm - with the usual pass and the count of
+    passes it was measured over, or "not measured"; the step in flight and since when if known; and louder words
+    only past twice the usual pass. Never "stuck" or "hung": a long pass is not a fault until shown to be one."""
+    pass_now = pass_now if isinstance(pass_now, dict) else {}
+    step_now = step_now if isinstance(step_now, dict) else {}
+    words = f"no pass end yet, {hours:.2f} h waited"
+    usual, count = pass_now.get("usual_seconds"), pass_now.get("passes")
+    if isinstance(usual, (int, float)) and usual > 0 and isinstance(count, int) and count > 0:
+        usual_h = usual / 3600
+        words += f"; usual pass {usual_h:.1f} h over {count} passes (pass clock)"
+        if hours > 2 * usual_h:
+            words += "; more than twice the usual pass"
+    else:
+        words += "; usual pass not measured"
+    if isinstance(pass_now.get("running_seconds"), (int, float)):
+        words += f"; this pass running {pass_now['running_seconds'] / 3600:.1f} h"
+    if step_now.get("verb"):
+        since = step_now.get("since")
+        when = time.strftime("%H:%MZ", time.gmtime(float(since))) if isinstance(since, (int, float)) else "a time not known"
+        words += f"; in {step_now['verb']} since {when}"
+    return words
 
 
 def longest_before(state: Path) -> float | None:
@@ -169,3 +246,6 @@ def _read(path: Path) -> dict:
     """Intention: the kept waiting line; {} only when there is no file (nothing is waiting). A file that cannot be
     read stops with UnreadableKept (warp2/record/kept_file.py) - the callers say so; it is never taken as empty."""
     return read_kept(path, dict)
+
+
+_LOADED = _loaded_code_sha256()  # Intention: hashed once, when this module was loaded (Muse 4015).
