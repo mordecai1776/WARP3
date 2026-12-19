@@ -1138,6 +1138,8 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/room/tests/test_the_owed_program_names_its_parent.py ^
   warp2/room/tests/test_the_owed_program_shows_its_chain.py ^
   warp2/control/tests/test_a_leftover_reload_flag_is_filed_before_removal.py ^
+  warp2/control/tests/test_a_reload_wait_is_counted_on_the_face.py ^
+  warp2/control/tests/test_an_audit_heading_closes_a_fix_entry.py ^
   warp2/house/tests/test_the_house_names_who_asked_it_up.py ^
   warp2/room/tests/test_what_the_warp_holds_names_the_house_apart.py ^
   warp2/control/tests/test_the_supervisor_reads_the_runner_s_start_itself.py ^

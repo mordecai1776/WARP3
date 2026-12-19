@@ -4,7 +4,7 @@
 #  Pathway   : WARP3/warp2/control/status.py
 #  Used by   : warp2/control/watcher.py (when state/control/status.request
 #              appears).
-#  Uses      : warp2/record/doing_now.py (read_now - each lane's step, 2026-11-21), warp2/control/files.py, warp2/control/terminal_packet.py (WatcherCheck, when the runner asks), warp2/control/regions.py (when asked
+#  Uses      : warp2/control/reload_wait_count.py (face, BUILD_LOG 3074), warp2/record/doing_now.py (read_now - each lane's step, 2026-11-21), warp2/control/files.py, warp2/control/terminal_packet.py (WatcherCheck, when the runner asks), warp2/control/regions.py (when asked
 #              for "regions"), warp2/control/memory_samples.py; stdlib json, subprocess, time.
 #  Description:
 #    How the machine is doing, from outside it: free and total memory, how
@@ -101,6 +101,13 @@ def status(state=None) -> dict:
             workload["pass"] = {"failed": type(exc).__name__}
         # Intention (2026-11-21, "each lane says what step it's in"): every lane's own 'now' file beside it - the
         # web lane (research) included, which the step in flight above does not cover (warp2/record/doing_now.py).
+        # Intention (BUILD_LOG 3074): a reload waiting on settled source is counted on the face - hours waited,
+        # pass ends passed, files waiting, "no cap on this wait" (warp2/control/reload_wait_count.py). Said only.
+        try:
+            from warp2.control.reload_wait_count import face
+            workload["reload_wait"] = face(Path(state))
+        except Exception as exc:  # noqa: BLE001 - fault: ok a reading that fails says so and changes nothing else
+            workload["reload_wait"] = {"failed": type(exc).__name__}
         from warp2.record.doing_now import read_now
         workload["lanes_now"] = {run: read_now(Path(state), run) for run in ("continuous", "web")}
     return {"when": time.strftime("%Y-%m-%d %H:%M:%S"),

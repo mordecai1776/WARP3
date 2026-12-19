@@ -36,7 +36,7 @@
 #                python -m warp2.run assist    (higher model bridge & escalated tasks)
 #                python -m warp2.run projects [open <name> <what for>]
 #                python -m warp2.run projects area <project> <area> <what for>
-#  Uses      : warp2/work/loop.py and, through it, every other piece;
+#  Uses      : warp2/work/loop.py and, through it, every other piece; warp2/control/reload_wait_count.py (BUILD_LOG 3074);
 #              warp2/improve/promote.py (proven improvements swapped in at start);
 #              warp2/work/card_beat.py (the card lane's beat and its stuck check);
 #              warp2/control/person_ended.py (a person ending the run takes
@@ -529,6 +529,10 @@ class _Reload:
         self.settled = SettledSource()
         self.first_seen = None
         self._looked = 0.0
+        # Intention (BUILD_LOG 3074, Muse 3992/3995/3998): the wait is counted in the open while it happens -
+        # hours waited, pass ends passed, files waiting (warp2/control/reload_wait_count.py). It decides nothing.
+        from warp2.control.reload_wait_count import ReloadWaitCount
+        self.wait_count = ReloadWaitCount(state)
         # Intention (2026-10-18): a runner the watcher started does not leave
         # for a reload while no watcher beats — nothing else would start it
         # again (warp2/control/watcher_alive.py).
@@ -546,12 +550,14 @@ class _Reload:
                     f"reload.{time.strftime('%Y%m%d-%H%M%S')}.consumed"))
             except OSError:
                 pass
+            self._count_taken("a reload was requested")
             self.fired = True
             return "a reload was requested"
         now = _source_snapshot(self.root)
         if now != self.snapshot:
             if self.first_seen is None:
                 self.first_seen = time.time()
+            self._count_seen(now, pass_end=True)
             # Intention (BUILD_LOG 914): still being edited — changed again since the last pass — so wait a pass,
             # unless it has settled by quiet time or by age (BUILD_LOG 2780).
             if now != self.last_seen and not self.settled.why(self.snapshot, now, self.first_seen):
@@ -564,6 +570,7 @@ class _Reload:
             # nothing here.
             from warp2.control.changed_source import write_down
             write_down(self.state, self.root, self.snapshot, now)
+            self._count_taken("the source changed")
             self.fired = True
             return "the source changed"
         self.last_seen = now
@@ -584,6 +591,7 @@ class _Reload:
             return ""
         if self.first_seen is None:
             self.first_seen = time.time()
+        self._count_seen(now, pass_end=False)
         reason = self.settled.why(self.snapshot, now, self.first_seen)
         if not reason:
             return ""
@@ -595,6 +603,23 @@ class _Reload:
             noted("warp2/run.py:_Reload.look writing reload.flag", exc)
             return ""
         return reason
+
+    def _count_seen(self, now_snapshot: tuple, pass_end: bool) -> None:
+        """Intention (BUILD_LOG 3074): the waiting change's line on the face; a failed write is noted and the
+        reload door goes on as before - the count must never hold up or force a reload."""
+        try:
+            self.wait_count.seen(self.first_seen, self.snapshot, now_snapshot, pass_end)
+        except Exception as exc:  # noqa: BLE001 - fault: ok the count only says; the door does not depend on it
+            from warp2.record.swallowed import noted
+            noted("warp2/run.py:_Reload counting the wait", exc)
+
+    def _count_taken(self, reason: str) -> None:
+        """Intention (BUILD_LOG 3074): the reload is taken - the wait's whole line is kept in the history."""
+        try:
+            self.wait_count.taken(reason)
+        except Exception as exc:  # noqa: BLE001 - fault: ok the count only says; the door does not depend on it
+            from warp2.record.swallowed import noted
+            noted("warp2/run.py:_Reload keeping the wait's line", exc)
 
 
 def _source_snapshot(root: Path) -> tuple[tuple[str, int, int], ...]:

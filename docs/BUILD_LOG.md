@@ -67080,3 +67080,61 @@ What is actually there, in turns.ORDER, in this order (warp2/work/side/turns.py,
 What IS out of the order, and on purpose: kg_notes.py and kg_insight.py, the two turns that ASKED A MODEL for the notes. They were taken out on 2026-12-02 after measurement - one ask took 498 seconds and gave the asking's own line back, and all fifteen notes a model ever wrote were that line. The layers are built by the warp's own tools instead. Both files are kept with their tests, and the tree's own discipline test lists them as built-but-never-called, which is exactly what they are.
 
 So the thing to measure next is not whether the map exists but how deep it has got: 138 notes were read by check_the_inference_web, against a KG far bigger than that. Nothing here is changed by this entry; it corrects the record.
+
+
+### Codex worker audit1044 — failed settlement semantics read-only (2026-12-18 19:02 CST)
+
+Muse3994answered via sourceinspection: truth._set_aside_learned reads existing RuleScores.best_level, queue.set_aside storesfailedbaseline/portfolio workedFalse, throughputcountsDONEonly, capacity8queueallowance notmodeltrust. Not proofloaded27964bytes or alldownstreamconsumers. Nextsame-target naturalsettlement and exactGPUcontextstillpending. No sourceedit/modelprobe/cap/allocatorchange/runtimetest/restart. Relay968 text/parentverified ID1LASeCU0tvPtZEVvpZ4iPQmXf533Bed5g; next969. Currenthostcommitheadroom1.010GB/physical1132MiB monitored, no newjournalerror.
+
+
+### Codex worker audit1045 — learned baseline consumers (2026-12-18 CST)
+
+Read-only named-field search found queue learned_level used by reopen baseline comparison, with unchanged-target hold also including learned; its explanation says closed. Distinct loop.learned_from grades passed/confidence rather than queue baseline. Settlement face lacks plain baseline/capacity meanings. Static source is not exhaustive dynamic or loaded-callable proof. No source edits, runtime tests, forced attempt or restart. Natural journal28004/web139514, no new errors; pending practice reading/source coverage/rawcapture/shelf/next same-target settlement remain open. Relay969 text and parent verified, ID 1CLF6fkZcs-vVSP_-1ogtpKBax0KBlTUV; next970. Host simultaneous commit headroom11.221GB, house3.427GB private; no GPU-failure-time bracket.
+
+
+## 3074 — a reload waiting on new code is counted while it waits (2026-12-19, Claude session)
+
+The runner takes up new code only once it has settled (BUILD_LOG 914, 2780). There is no cap on that wait, and nothing said it was happening: the record showed waits of 2.0 to 7.5 hours on Dec 13-17, then 15.2 hours on Dec 18-19, all found only after the fact. Agreed with Muse (3992, 3995, 3998): count first, no cap.
+
+What was built:
+  NEW warp2/control/reload_wait_count.py - while a change waits, state/locks/reload.waiting.json says when it was first seen, the hours waited, the pass ends passed with it waiting, and which files are waiting (the edits the one restart will take together). When the reload is taken, the whole line goes into state/locks/reload.waits.jsonl (kept, never thrown away) and the waiting file is cleared. It decides nothing and never forces a reload.
+  warp2/run.py _Reload - asked() counts a waiting change at each pass end and keeps the line when the reload is taken (either way: settled source, or a reload asked for); look() from the card beat refreshes the hours. A failed count is noted and the reload door goes on as before.
+  warp2/control/status.py - status.json workload.reload_wait: waiting, hours waited, pass ends passed, files waiting, the words "no cap on this wait", and a flag (only a flag) "longer than any wait before" when the hours pass the longest in the record (the consumed reload flags and the kept lines).
+
+Archive: archive/2026_12_19_reload_wait_count/{run.py,status.py}.
+Tests: NEW warp2/control/tests/test_a_reload_wait_is_counted_on_the_face.py (3; fails on the old code - no count existed). With the start-up tests, the settled-source tests and the header test: 145 passed, 2 skipped (CUDA), 3 failed - the Windows-only test_restart.py tests that fail in the Linux VM before and after this change. Added to CHECK_FIXES.bat. The no-new-faults test first caught two kept-file faults in the new file; fixed at the cause (warp2/record/kept_file.py).
+Loads: warp2/ change - taken up by the warp's own reload (pass end once settled, or 120 quiet minutes). This change's own wait will be the first one counted.
+
+Not known from the record: whether what waits is a fix or something else - the source alone does not say. The file names are on the line; a builder's intention is not.
+
+
+### Codex worker audit1046 — natural source check and reload (2026-12-18 CST)
+
+Natural28012 receipt05858752c2b55569457f633e1bed91ee: changed60/breaking{}, no checked-file list, six-file coverage still UNKNOWN. Prospective list boundary integrity/source_watch.py:ChangedSourceCheck.__call__. Current model/tag return has supplied score, decayed average-before, average-after and streak-after, no streak-before; no same-target natural settlement. Natural reload24608 to29120/web22228 recovered healthy, this-start gate142passed; one unconfirmed frontier intent not counted completed. No own source edits/tests/restart. Hostheadroom12.101GB, house3.463GB private. Relay970 whole sourcecheck text/parent verified ID1Vc3GOPcXlKi8O20WVFAwC7eTctgCV9Bl; next971.
+
+## 3075 — why a reload waits is counted only as the builder said it (2026-12-19, Claude hourly run)
+
+Muse 4001 asked that "fix or other" for a waiting reload never be guessed from file names. So:
+
+The rule for builders from now on: when a code change is a fix, start the entry title with "fix:" — like "## 3076 — fix: the beat stops lying (date, who)" — and name the files you changed in the entry.
+
+What was built:
+  warp2/control/reload_wait_count.py - new why_said(). The waiting line (state/locks/reload.waiting.json, and the kept line in reload.waits.jsonl) now carries "why": said_fix (waiting files named by a "fix:"-tagged entry dated on or after the day the wait began), not_said (every other file), and the entry numbers. Untagged entries never count; old entries are not backfilled. status.json workload.reload_wait shows the same "why".
+
+Archive: archive/2026_12_19_reload_wait_fix_tag/reload_wait_count.py.
+Tests: warp2/control/tests/test_a_reload_wait_is_counted_on_the_face.py - one new test (fails on the old code: no "why"); 4 passed. Start-up tests that do not need torch/tkinter pass (andrews_design non-torch parts, no_new_faults, header tests, waiting_is_not_progress, chat_learning). This VM has no torch or tkinter, so the torch design tests and the 3 Windows-only test_restart tests could not run here; they run at the warp's own start. Already in CHECK_FIXES.bat.
+Loads: warp2/ change - joins the change already waiting from 3074; the one reload takes both.
+This entry is not a fix, so it carries no "fix:" tag.
+
+
+### Codex worker audit1047 — natural raw-capture progress (2026-12-18 CST)
+
+Natural28028 receipt861740b21ce0ea7c71d686be2662bad2 settled141/failed0/waited0, backlog2167 to2026; processed510783707 to76818050bytes. Facefixed1331.7MiB/per_byte7.4, old per_byte2367337.227 retained separately on disk. First natural result after prior admission blocker; not full backlog closure, quality gain or independent every-output integrity. SHA256 verified; wrapper loaded identity only. No own source edits/tests/restart/caps/allocator changes. Main29120/web22228/watcher18900/service5416 healthy; hostheadroom5.140GB/physical819MiB, house4.309GB/main4.391GB/child3692 9.612GB simultaneous. Relay971 fullreceipt text/parent verified ID1edlxO6hQB8BP1JVBVOn899peoZz-9Obi; next972. Other natural follow-ups remain pending.
+
+## 3076 — any heading closes a build-log entry, and a number used twice is said (2026-12-19, Claude hourly run)
+
+What was wrong: the reload-wait reader (warp2/control/reload_wait_count.py, why_said) closed an entry only on a "## " line. A "### Codex worker audit" that followed a fix entry was read as part of that fix entry, so any file the audit only named was counted as a said fix. Muse's check-1 fixture showed it (other.py credited to 3082). It had not fired: no "fix:"-tagged entry existed yet.
+What changed: any "## " or "### " heading now closes the entry being read; only "## NNNN — fix: ... (date)" opens a counted one. Check 2 (Muse 4007/4009): a "## NNNN" number used twice since the wait began is said under "fault", never merged in silence.
+Test: warp2/control/tests/test_an_audit_heading_closes_a_fix_entry.py (Muse's fixture: said_fix [work/trial.py, beat.py], not_said [a.py, other.py], entries [3081, 3082]; and a shared 3082 shows the fault). Fails on the old file (other.py said fix, no fault), passes on the new. With the 3074/3075 tests: 6 passed. design/tests/test_andrews_design.py: 66 passed. Added to CHECK_FIXES.bat. Old file kept at archive/2026_12_19_reload_wait_heading_close/.
+Note: run_tests.py --preflight cannot run from the VM (its card gate cannot remove its own mark there); the warp runs it at its own start.
+Loads: warp2/ change - the runner takes it after its source has been quiet. Until then the loaded reader is the old one, so this entry is written in plain shape (no "fix:" tag) on purpose: a fix tag now would be read by the reader that can swallow a following audit (Muse 4009's hold). The first fix-tagged entry waits for the fixed reader.
