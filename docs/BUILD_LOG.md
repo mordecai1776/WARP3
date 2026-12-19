@@ -67051,3 +67051,32 @@ Open, plainly:
 ### Codex worker audit1043 — work attempt CUDA memory failure (2026-12-18 18:04 CST)
 
 27963 receipt45bdb4a627b0c1396d0cac98d00972d0 outcomeok contains Granitehouse500/CUDA OutOfMemory atscaled_dot_product_attention, tried1.53GiB/freeGPU0 pererror; files{} and settlement27964passedfalse/targetstillowesno_import_time_effects. Not usablebuildprogress. Wholefailure+settlement verifiedrelay967 ID1SCi5koCtIKXV3_eyB-CqNNlzfAfOgGdm. Failuretimeprompttokens/residentcontexts/independentGPUcensusUNKNOWN; laterCPUcommitheadroom notGPUevidence. No sourceedit/allocatorchange/cap/modelprobe/restart. Taskscore0.05previousmatched/deltaUNKNOWN unchanged; buildqualityUNKNOWN. Next968.
+
+## 3072 — a header is checked against the code it describes, and the parts are given out by a turn (2026-12-18, Claude session)
+
+Andrew's standing rule for every file: "Each file will also have a header that will have all files that are using said file and what files it uses." warp2/integrity/discipline.py has always checked that the header FIELDS are there. Nothing ever checked whether what they say is still TRUE, and a header that no longer matches the code is worse than a missing one, because it is read and believed.
+
+What was built:
+  warp2/integrity/discipline.py - NEW imported_in(text, inside=False) reads the modules a file imports; NEW header_of_text(text) reads a header as its fields from text alone; NEW uses_problems(path, root) names what the header's "Uses" does not say the file imports. Only the imports at the TOP of a file count by default. Measured both ways first: counting imports made inside functions as well says 6,674 files of 9,407 and 26,572 unsaid imports, because the warp imports inside functions on purpose to keep its load small and no header has ever listed those.
+  NEW warp2/builders/keeping.py - one PART of the tree read against its own headers, for the worker that answers for it, skipping the folders that hold copies rather than source (state, vault, archive, the bytecode cache - reading those made the drift look four times worse than it is).
+  NEW warp2/work/side/worker_areas.py, in turns.ORDER - the turn that gives out every part to whoever has held the most work in it (writing state/builders/owners.json, re-measured every turn) and reads ONE part against its own headers: the part looked at longest ago, so a turn's work does not grow with the tree and no part is forgotten. It says on the loop's line who answers for what and what it read.
+
+Measured over the tree's own source, before anything was built on it: 3,547 files, 1,987 of them import something their own header does not say, 5,102 unsaid imports in all. By part: projects/behemoth_eye 449 of 762, warp2/work 212 of 356, warp2/house 81 of 118, warp2/store 81 of 149, warp2/app 73 of 92. The furthest off is warp2/work/loop.py, which imports 52 modules at its top and names a handful. So this is a reading an owner works through, NOT a rule the tree is failed by: failing it today would fail more than half the tree at once. Whether it becomes a rule is Andrew's call.
+
+A defect of my own, found by the tree's own discipline test: fetch_house (warp2/models/lifecycle/pull.py, BUILD_LOG 3045) took `state: str = "state"`, a path relative to wherever the child happened to be started. The state folder now comes from the job, which tend already puts there.
+
+Archive: archive/2026_12_18_a_header_that_is_true/discipline.py, archive/2026_12_18_areas_given_out/{notes.py,turns.py}.
+Tests: NEW warp2/builders/tests/test_a_header_still_says_what_its_file_uses.py (8) and warp2/work/side/tests/test_a_turn_gives_out_the_parts_and_reads_one.py (3). With warp2/builders and the house cycle's own tests: 57 passed. Added to CHECK_FIXES.bat. bench/code_map.py and bench/clarity_maps.py run, so the maps and docs/SIDE_STEPS.md carry the new step.
+Loads: warp2/ change - the warp reloads itself; the new step takes its first turn after that.
+
+Open: the other half of keeping a part - that its pieces are "the best that can be there" - is not built. That one needs the research side, and it is the next piece.
+
+## 3073 — CORRECTION: the inference map exists and is wired; what is out of the order is the model-asking version (2026-12-18, Claude session)
+
+On 2026-12-17 I told Andrew "the inference map does not exist" and that check_the_inference_web only checks notes. That was wrong, and this entry is the correction.
+
+What is actually there, in turns.ORDER, in this order (warp2/work/side/turns.py, BUILD_LOG 2500 and 2534): KgOwnNotesStep (a note on each piece of data - the four things Andrew asked for on 2026-12-01: the shortest full accurate description, what it proves, what it does not prove, what it infers), KgCombineStep (the layer above, which stops when the web stops getting deeper), KgChecksStep (the logic, maths and common-error passes over what the other two wrote), KgNoteContestStep (every note put before every model as a judge, round after round, the best set to stand - Andrew 2026-12-03: "they should compete to stay"), JudgeTurnsStep (one model at a time judges every new finished turn). The shape of a note is warp2/store/notes.py, and a note is ordinary facts in the same store, one layer above what it is about.
+
+What IS out of the order, and on purpose: kg_notes.py and kg_insight.py, the two turns that ASKED A MODEL for the notes. They were taken out on 2026-12-02 after measurement - one ask took 498 seconds and gave the asking's own line back, and all fifteen notes a model ever wrote were that line. The layers are built by the warp's own tools instead. Both files are kept with their tests, and the tree's own discipline test lists them as built-but-never-called, which is exactly what they are.
+
+So the thing to measure next is not whether the map exists but how deep it has got: 138 notes were read by check_the_inference_web, against a KG far bigger than that. Nothing here is changed by this entry; it corrects the record.

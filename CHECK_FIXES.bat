@@ -1208,6 +1208,8 @@ py -3.11 -u -B -m pytest -v -p no:cacheprovider -p run_tests -o faulthandler_tim
   warp2/work/side/tests/test_depth_parts_carry_intention_notes.py ^
   warp2/builders/tests/test_the_record_is_read_whole_and_part_by_part.py ^
   warp2/builders/tests/test_a_part_of_the_tree_is_given_to_whoever_keeps_it.py ^
+  warp2/builders/tests/test_a_header_still_says_what_its_file_uses.py ^
+  warp2/work/side/tests/test_a_turn_gives_out_the_parts_and_reads_one.py ^
   design/tests/test_no_new_faults.py
 
 
