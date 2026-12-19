@@ -67046,3 +67046,8 @@ Open, plainly:
   - The measured stretch where every worker works in every part has not been set up, so the owners above are a photograph and not a judgement.
   - Nothing of this is in the Eye.
   - Which chat is which name is still unanswered, so Codex, Muse and Grok may not be three workers.
+
+
+### Codex worker audit1043 — work attempt CUDA memory failure (2026-12-18 18:04 CST)
+
+27963 receipt45bdb4a627b0c1396d0cac98d00972d0 outcomeok contains Granitehouse500/CUDA OutOfMemory atscaled_dot_product_attention, tried1.53GiB/freeGPU0 pererror; files{} and settlement27964passedfalse/targetstillowesno_import_time_effects. Not usablebuildprogress. Wholefailure+settlement verifiedrelay967 ID1SCi5koCtIKXV3_eyB-CqNNlzfAfOgGdm. Failuretimeprompttokens/residentcontexts/independentGPUcensusUNKNOWN; laterCPUcommitheadroom notGPUevidence. No sourceedit/allocatorchange/cap/modelprobe/restart. Taskscore0.05previousmatched/deltaUNKNOWN unchanged; buildqualityUNKNOWN. Next968.

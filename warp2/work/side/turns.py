@@ -113,6 +113,7 @@ from warp2.work.side.turn_judge import JudgeTurnsStep
 from warp2.work.side.tag_repair import TagRepairStep
 from warp2.work.side.kg_own_layers import KgCombineStep, KgOwnNotesStep
 from warp2.work.side.sentence_roles import SentenceRolesStep
+from warp2.work.side.worker_areas import WorkerAreasStep
 from warp2.record.swallowed import noted
 
 
@@ -265,6 +266,12 @@ ORDER = (RefineStep, DoctorSweepStep, MakeEyeStep, TagCatchUpStep, PracticeStep,
          # judged "and continue to be judged ... and if it thinks it is not better than what it can to it make
          # another submission of the note"): the notes on each piece of data put before every model as a judge,
          # the best set to stand, an unhappy judge's own note asked for - round after round.
+         # Intention (Andrew, 2026-12-17 21:58: "segregate models to continuous task such as one for the gui one
+         # for model research and one for another part ... where when we build that model makes sure the parts of
+         # that part it is looking into is the best that can be there and follows the intentions of why it is
+         # there"): every part of the tree given to whoever has held the most work in it, and one part a turn read
+         # against its own headers (warp2/work/side/worker_areas.py).
+         WorkerAreasStep,
          KgNoteContestStep,
          # Intention (BUILD_LOG 2609; Andrew 2026-12-04 00:46: "set these kind of results as failures and tack them
          # on the models recorded ... each model take turns playing the role of judged ... The pass conditions

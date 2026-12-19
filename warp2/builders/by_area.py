@@ -85,10 +85,11 @@ class ByArea:
                 row["held"] += int(not was_marked)
         return {who: dict(parts) for who, parts in out.items()}
 
-    def score_in(self, worker: str, area: str) -> float:
+    def score_in(self, worker: str, area: str, counts=None) -> float:
         """Intention: the worker's score in one part, by the same sum the whole-tree score uses - so a part is
-        read the same way as the tree, and one entry in a part stays a whisper beside a hundred."""
-        row = self.counts().get(worker, {}).get(area)
+        read the same way as the tree, and one entry in a part stays a whisper beside a hundred. `counts` lets a
+        caller that already has the reading hand it in rather than making it again."""
+        row = (counts if counts is not None else self.counts()).get(worker, {}).get(area)
         if not row:
             return 0.0
         return Score.of(row["entries"], row["marked"])
@@ -97,10 +98,13 @@ class ByArea:
         """Intention: who should answer for one part, most first - by held work, then by score. Counts only, no
         cutoff: nobody is refused for being under a number, and a worker with nothing there is not in the list."""
         found = []
-        for who, parts in self.counts().items():
+        counts = self.counts()
+        for who, parts in counts.items():
             row = parts.get(area)
             if row and row["entries"]:
-                found.append({"worker": who, **row, "score": Score.of(row["entries"], row["marked"])})
+                # Intention: one place scores a part - score_in, so best_at and anyone asking a single worker's
+                # standing in a part get the same number by the same sum.
+                found.append({"worker": who, **row, "score": self.score_in(who, area, counts)})
         return sorted(found, key=lambda one: (one["held"], one["score"]), reverse=True)
 
     def areas(self) -> list:

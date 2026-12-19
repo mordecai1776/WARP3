@@ -125,6 +125,9 @@ def test_a_part_is_scored_the_same_way_the_whole_tree_is(tmp_path):
     from warp2.builders.scores import Score
     by = _by_area(tmp_path)
     assert by.score_in("Claude", "warp2/house") == Score.of(2, 0)
+    # the same number whether the reading is handed in or made again
+    assert by.score_in("Claude", "warp2/house", by.counts()) == Score.of(2, 0)
+    assert by.best_at("warp2/house")[0]["score"] == by.score_in("Claude", "warp2/house")
     assert by.score_in("Antigravity", "warp2/house") == Score.of(1, 1)
     assert by.score_in("Codex", "warp2/house") == 0.0
 

@@ -49,6 +49,77 @@ def header_problems_text(text: str, rel: str) -> list:
     return [f"{rel}: header is missing '{field.strip()}'" for field in REQUIRED if field not in text]
 
 
+def imported_in(text: str, inside: bool = False) -> set:
+    """Intention: the modules a file's code imports, as the names it imports them by. By default only the imports
+    at the TOP of the file - what it needs before it can even be loaded - because that is what this tree's headers
+    have always named. `inside` adds the imports made inside functions as well; measured 2026-12-18, counting
+    those makes two files in three look wrong (26,572 unsaid imports over the tree), because the warp imports
+    inside functions on purpose to keep its load small, and no header has ever listed them all."""
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:  # fault: ok - a file that does not parse is a problem the other checks already name
+        return set()
+    walk = ast.walk(tree) if inside else tree.body
+    found = set()
+    for node in walk:
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                found.add(alias.name)
+        elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
+            found.add(node.module)
+    return found
+
+
+def uses_problems_text(text: str, rel: str) -> list:
+    """Intention: what the header's "Uses" does not say that the code actually imports. The header is the only
+    place this tree records where a file sits in the whole (Andrew: "Each file will also have a header that will
+    have all files that are using said file and what files it uses"), and a header that no longer matches the
+    code is worse than none: it is read and believed. A module counts as named when its last part appears in the
+    "Uses" words, so "warp2/room/mine.py" names warp2.room.mine and "stdlib ast, pathlib" names both. Only what
+    the code imports and the header does NOT say is reported; a header may say more than the code imports (a file
+    it uses by path, a tool it runs), and that is not drift."""
+    said = (header_of_text(text) or {}).get("Uses", "").lower()
+    out = []
+    for name in sorted(imported_in(text)):
+        if name.startswith("__future__"):
+            continue
+        last = name.rsplit(".", 1)[-1].lower()
+        if last and last not in said and name.lower() not in said:
+            out.append(f"{rel}: the header's Uses does not say it imports {name}")
+    return out
+
+
+def header_of_text(text: str) -> dict:
+    """Intention: a header read as its fields from text alone - the same reading warp2/builders/notes.py does of a
+    file, kept here so the per-file rules need no file on disk."""
+    from warp2.builders.notes import FIELDS
+    top = []
+    for line in text.splitlines():
+        if line.strip() and not line.lstrip("\ufeff").startswith("#"):
+            break
+        top.append(line.lstrip("\ufeff").lstrip("#").rstrip())
+    said: dict = {}
+    field = ""
+    for line in top:
+        head = line.strip()
+        if head and set(head) <= {"="}:
+            field = ""
+            continue
+        found = next((one for one in FIELDS if head.lower().startswith(one.lower())), "")
+        if found and ":" in head:
+            field = found
+            said[field] = head.split(":", 1)[1].strip()
+        elif field and head:
+            said[field] = (said[field] + " " + head).strip()
+    return said
+
+
+def uses_problems(path: Path, root: Path) -> list:
+    """Intention: one file's header against its own imports."""
+    text = Path(path).read_text(encoding="utf-8", errors="replace")
+    return uses_problems_text(text, Path(path).relative_to(root).as_posix())
+
+
 def header_problems(path: Path, root: Path) -> list:
     """What is wrong with one file's header, in the words the suite uses."""
     text = Path(path).read_text(encoding="utf-8", errors="replace")

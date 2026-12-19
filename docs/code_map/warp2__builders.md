@@ -1,6 +1,6 @@
 # `warp2/builders`
 
-11 files of code (1,436 lines), 6 test files (533 lines). Made by `bench/code_map.py` from each file's own header.
+14 files of code (1,765 lines), 8 test files (825 lines). Made by `bench/code_map.py` from each file's own header.
 
 > The builders that change WARP3: their scores from the record, and the ability their scores give them.
 
@@ -22,7 +22,15 @@ What a builder's score lets it do, as a gradient and never a band: the share of 
 - **Uses:** (nothing but the scores handed in).
 - **User intention:** "reduce ability based of of said scores"; (2026-09-25) "the models must be able to improve ALL parts of the warp itself ... they just have to prove the new parts in a project first"; (2026-09-23) "the parts/size system should be smooth (gradient, not a hard switch)". BUILD_LOG 1005.
 
-### `warp2/builders/by_area.py` (117 lines)
+### `warp2/builders/brief.py` (81 lines)
+
+WHAT ONE WORKER IS ANSWERING FOR, IN WORDS IT CAN BE HANDED. An owner is no use as a line in a file: the workers here are given their work as text (design/RULES_FOR_EVERY_WORKER.md has a section headed "Paste into every hourly worker's prompt"). This writes that text for one worker: the parts it answers for, what each part's own package header says it is there for - in the words whoever built it wrote, never reworded - and the two things keeping a part means, from Andrew's own sentence: that its pieces are the best that can be there, and that they still do what their notes say they are there for. A part whose package states no intention is said to state none. That is worth seeing: a part nobody ever said the purpose of cannot be kept to its purpose, and the first job in it is to ask Andrew what it is for.
+
+- **Used by:** warp2/builders/tests/; (next) the turn step that hands each worker its standing brief.
+- **Uses:** warp2/builders/owners.py (who answers for which part), warp2/builders/notes.py (header_of - a part's own stated intention), stdlib pathlib.
+- **User intention:** "when we build that model makes sure the parts of that part it is looking into is the best that can be there and follows the intentions of why it is there."
+
+### `warp2/builders/by_area.py` (125 lines)
 
 THE SAME SCORE, PART BY PART. warp2/builders already scores each builder over the WHOLE tree (scores.py) and turns that into what it is allowed to do (ability.py). This reads the very same entries and the very same marks and keeps them by the PART of the tree each entry names, so a question like "who should answer for the GUI" has an answer from the record instead of from reputation. A part is the first two steps of a path (warp2/house, projects/behemoth_eye, design/tests) - the shape the tree itself has. An entry that names files in three parts counts once in each of the three: it did work in all of them. `whole()` therefore does not add up to scores.py's own count, and says so.
 
@@ -46,6 +54,14 @@ The faults every worker keeps making, found by reading the code (design/plans/AU
 - **Uses:** design/plans/faults_baseline.json (the faults known on 2026-11-07, by file and kind); (stdlib) ast, json, pathlib, re, sys.
 - **User intention:** "make sure there's no more bullshit ... like that in there"; 2026-11-07 04:01: "set the automation for Claude to look for errors like these and other common errors that are being made within the construction of the warp ... make sure that all of the automations follow that."
 
+### `warp2/builders/keeping.py` (89 lines)
+
+WHAT KEEPING A PART MEANS, PART ONE: THE HEADERS STILL TELL THE TRUTH. Andrew's standing rule for every file: "Each file will also have a header that will have all files that are using said file and what files it uses." warp2/integrity/discipline.py has always checked that the header FIELDS are there; nothing checked whether what they say is still true. A header that no longer matches the code is worse than a missing one, because it is read and believed. This reads one part of the tree and says which of its files import something their own header does not name, so the worker that answers for that part can see its own work (warp2/builders/owners.py). Only the imports at the TOP of a file are counted - what it needs before it can be loaded - because the warp imports inside functions on purpose to keep its load small, and no header has ever listed those.
+
+- **Used by:** warp2/builders/tests/; (next) the turn step that hands each owner the state of its own part.
+- **Uses:** warp2/integrity/discipline.py (uses_problems - the one copy of the per-file rules), warp2/builders/by_area.py (area_of - what part a file belongs to); stdlib pathlib.
+- **User intention:** "when we build that model makes sure the parts of that part it is looking into is the best that can be there and follows the intentions of why it is there." (Project standard): "Each file will also have a header that will have all files that are using said file and what files it uses."
+
 ### `warp2/builders/last_good.py` (64 lines)
 
 A copy of each watched source file as it was the last time the gate let the warp start — the tree that is known to run. One copy per file, under state/builders/last_good/<path>, refreshed for the files that changed at every good start; bounded by the tree's own size. When a start fails, a set-aside change is put back to this.
@@ -62,7 +78,7 @@ What the record says against a builder's entries — marks, each a thing that ca
 - **Uses:** warp2/builders/entries.py; state/receipts/receipts.jsonl and state/deadlines.json (read); (stdlib) json, re, datetime.
 - **User intention:** "giving scores for the hourly models that make changes and reduce ability based of of said scores". Measured 2026-10-30: ten hourly entries called a seven-hour step with no result "continuous Eye pipeline execution" and "sustained supervisor health". BUILD_LOG 1005.
 
-### `warp2/builders/notes.py` (178 lines)
+### `warp2/builders/notes.py` (209 lines)
 
 WHETHER EVERY PART OF THE CODE SAYS WHY IT IS THERE. Every .py file the tree holds (tests and projects too - all of it goes to GitHub) is read and three things are counted, by file: header      - a field of the file's header that is not there: Pathway, Used by, Uses, Description, User intention (one for each field missing; all five when the file has no header at all) part        - a class or function with no note: no docstring, no comment on the line above it (above its decorators when it has them) and no comment as its first line unreadable  - a file Python cannot read at all, so its parts cannot be checked The baseline holds what was missing on the day this was written. A file may never have MORE missing than its baseline, and a file not in the baseline may have none - so nothing new goes out without its notes. A note written into an old file lowers its count; --rebase records that.
 
@@ -77,6 +93,14 @@ EVERY THING NOT DONE, IN ONE FILE ANY BUILDER CAN READ. The build log says what 
 - **Used by:** `python -m warp2.builders.open_work` (writes docs/OPEN_WORK.md; run after every BUILD_LOG entry); the hourly WARP3 watch + relay run and every other builder (Muse, Grok, Codex, Claude) read docs/OPEN_WORK.md to pick up work; warp2/builders/tests/test_open_work_lists_every_not_done.py.
 - **Uses:** docs/BUILD_LOG.md (read only); (stdlib) re, pathlib, sys.
 - **User intention:** "are the thing not done being put in the build log"; (14:57): "make sure all of them are in there so other models can work on it as well".
+
+### `warp2/builders/owners.py` (120 lines)
+
+WHO ANSWERS FOR WHICH PART, GIVEN OUT BY THE RECORD. Nine workers build this tree under one set of rules and none of them has a part of its own, so the same part gets rebuilt by three hands and nobody answers for it. An owner here is not a right and not a fence: everyone may still change any part (that is Andrew's standing rule - "the models must be able to improve ALL parts of the warp itself"). The owner is the one that has to KEEP the part - to see that its pieces are the best that can be there and still do what their own notes say they are there for. Given out by HELD work: installed work in that part that no later entry had to come back to, which by_area reads from the same entries and marks the whole-tree score is read from. A part nobody has held work in has NO owner, and says so; none is guessed. Re-measured every time it is given out.
+
+- **Used by:** warp2/builders/tests/; (next) the turn step that keeps the owners current and hands each worker its brief.
+- **Uses:** warp2/builders/by_area.py (who has held what, part by part), warp2/builders/notes.py (header_of - a part's own stated intention), warp2/record/kept_file.py (the kept owners file), stdlib pathlib.
+- **User intention:** "segregate models to continuous task such as one for the gui one for model research and one for another part and so on where when we build that model makes sure the parts of that part it is looking into is the best that can be there and follows the intentions of why it is there."
 
 ### `warp2/builders/scores.py` (108 lines)
 
@@ -97,6 +121,8 @@ When the start gate fails, the changes since the last good start are set aside b
 ## Tests
 
 - `warp2/builders/tests/__init__.py` - Package marker. Empty on purpose.
+- `warp2/builders/tests/test_a_header_still_says_what_its_file_uses.py` - The per-file rules have always checked that a header HAS its fields; nothing checked whether what they say is still true, and a header that no longer matches the code is worse than a missing one because it is read and believed.
+- `warp2/builders/tests/test_a_part_of_the_tree_is_given_to_whoever_keeps_it.py` - Nine workers, one set of rules, no part of their own - so the same part gets rebuilt by three hands and nobody answers for it.
 - `warp2/builders/tests/test_builders_are_scored_and_set_aside_by_score.py` - The record scores the builders and the gate acts on the scores: the log is read into entries with authors and files; a later entry undoing an earlier one, and a health claim made while a step was open longer than it had ever taken, are marks; the score is the share held less the share marked, weighed by evidence; the ability is a gradient; and a failed gate sets aside the lowest-scoring builder's changes first, puts their good copies back, keeps the set-aside files, and logs it.
 - `warp2/builders/tests/test_no_kept_bytecode_is_older_than_its_source.py` - NO KEPT BYTECODE IN THE TREE IS OLDER THAN THE CODE IT WAS MADE FROM.
 - `warp2/builders/tests/test_open_work_lists_every_not_done.py` - Every not-done passage of the build log reaches docs/OPEN_WORK.md under its entry, newest first; the numbered items of a STILL OPEN entry each stand alone; and a later entry's "Closes" line - and only that - takes one off.

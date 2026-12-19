@@ -2,13 +2,13 @@
 
 Every package in the tree: how much is in it and what it says it is. Each links to a page listing every file with the description from that file's own header. Made by `bench/code_map.py`; run it again after a change and the map is current.
 
-**In all:** 1,847 files of code, 355,842 lines, and 1,647 test files.
+**In all:** 1,852 files of code, 356,447 lines, and 1,652 test files.
 
 ## `warp2/`
 
 | package | code files | lines | test files | what it says it is |
 |---|---:|---:|---:|---|
-| [`warp2/work`](code_map/warp2__work.md) | 144 | 29,790 | 212 | The loop — what to do next, how much may be open at once, and when a thing is finished. Empty of imports so one module can be used without loading the rest. |
+| [`warp2/work`](code_map/warp2__work.md) | 145 | 29,890 | 213 | The loop — what to do next, how much may be open at once, and when a thing is finished. Empty of imports so one module can be used without loading the rest. |
 | [`warp2/store`](code_map/warp2__store.md) | 84 | 18,920 | 65 | The store — what WARP3 knows, held as facts and projected into something queryable. Empty of imports so one module of it can be used without loading the rest. |
 | [`warp2/ask`](code_map/warp2__ask.md) | 45 | 17,364 | 67 | The user action centre: where a person asks the warp for something, and where what they asked for is turned into things the warp already knows. |
 | [`warp2/train`](code_map/warp2__train.md) | 62 | 15,247 | 60 | Package entrypoint for training, LoRA management, and practice generation. |
@@ -17,8 +17,8 @@ Every package in the tree: how much is in it and what it says it is. Each links 
 | [`warp2/record`](code_map/warp2__record.md) | 41 | 8,567 | 52 | The record — what WARP3 writes down about what it did. Kept empty of imports so that a module of the record can be used without loading the rest of it. |
 | [`warp2/ui`](code_map/warp2__ui.md) | 11 | 7,050 | 9 | Package entrypoint for UI and observer cockpit. |
 | [`warp2/corpus`](code_map/warp2__corpus.md) | 48 | 6,799 | 28 | Every kind of file kept its least way, exactly - the ways, what was learned about them, and where it is kept. |
+| [`warp2/webs`](code_map/warp2__webs.md) | 37 | 6,192 | 48 | The connection KG: several interconnected webs over the base (the store's dehydrated tags), assembled continually from use. |
 | [`warp2/models`](code_map/warp2__models.md) | 33 | 6,186 | 25 | What actually does the work. Which model is chosen, what it is told, what is done with what it says, and how its standing changes afterwards. |
-| [`warp2/webs`](code_map/warp2__webs.md) | 36 | 6,087 | 46 | The connection KG: several interconnected webs over the base (the store's dehydrated tags), assembled continually from use. |
 | [`warp2/house`](code_map/warp2__house.md) | 36 | 6,004 | 82 | The WARP's own model house: language and picture models held inside the WARP, fitted to its room. |
 | [`warp2/control`](code_map/warp2__control.md) | 34 | 5,735 | 47 | Remote control of the warp from outside the machine: a small watcher on Windows takes a request file and does a full restart (runner, window, fresh bytecode), then writes down what happened. |
 | [`warp2/pieces_book`](code_map/warp2__pieces_book.md) | 43 | 5,050 | 17 | The pieces book: files kept as walks over mined ways, read back exactly. |
@@ -34,10 +34,10 @@ Every package in the tree: how much is in it and what it says it is. Each links 
 | [`warp2/equation_book`](code_map/warp2__equation_book.md) | 27 | 2,075 | 5 | The equation book: a file's binary as one number, kept as the recipe that makes it. |
 | [`warp2/capability`](code_map/warp2__capability.md) | 15 | 2,000 | 20 | The Eye taking on what models are trained to do: the list of tasks (tasks.py), a task's examples (examples.py), one try (trial.py), the notes on every try (notes.py), and a project opened when a task needs one (project_maker.py). |
 | [`warp2/parts`](code_map/warp2__parts.md) | 19 | 1,768 | 7 | Doing a task in its smallest parts. |
+| [`warp2/builders`](code_map/warp2__builders.md) | 14 | 1,765 | 8 | The builders that change WARP3: their scores from the record, and the ability their scores give them. |
 | [`warp2/progress`](code_map/warp2__progress.md) | 16 | 1,446 | 7 | The readings that answer "is it improving?" and "is it healthy?" — each read from a file the warp already writes, never from a default. |
-| [`warp2/builders`](code_map/warp2__builders.md) | 11 | 1,436 | 6 | The builders that change WARP3: their scores from the record, and the ability their scores give them. |
 | [`warp2/makers`](code_map/warp2__makers.md) | 11 | 1,271 | 5 | Games, code and general practice: one loop, used three times. |
-| [`warp2/integrity`](code_map/warp2__integrity.md) | 9 | 1,177 | 10 | Looking at the work after it is done. The twin scores, what they catch, and the root-cause probing that follows a measured weakness. |
+| [`warp2/integrity`](code_map/warp2__integrity.md) | 9 | 1,248 | 10 | Looking at the work after it is done. The twin scores, what they catch, and the root-cause probing that follows a measured weakness. |
 | [`warp2/projects`](code_map/warp2__projects.md) | 8 | 1,105 | 5 | The half of a project that faces the machine. warp2/store/projects.py says what a project IS — a name, a home, and areas with intentions. |
 | [`warp2/mines`](code_map/warp2__mines.md) | 9 | 1,073 | 5 | The warp's mines: places it digs for better ways, and what the Eye is taught from them. |
 | [`warp2/causal`](code_map/warp2__causal.md) | 8 | 1,066 | 1 | Package entrypoint for decentralized causal inference and discovery. |

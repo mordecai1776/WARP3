@@ -8,7 +8,7 @@
 - train.epochs = 2 (the mine, 2026-12-10 21:11: nowhere worse on 74 seat-seeds (37 seats), better past the noise on 1)
 
 The panel: 91 seats - 3 made-up rungs and 88 of the Eye's pairs (2423 rows never shown in all; most on one seat 128).
-Readings against this best: the best itself on 378 of 182 seat-seeds; 5425 of candidates (101 candidates begun).
+Readings against this best: the best itself on 378 of 182 seat-seeds; 5518 of candidates (107 candidates begun).
 Smallest step reached: x2.
 The mine's check on itself - settings that cannot matter (18 begun, 18 finished): told from the best in 17, passed as better in 3. Any of either is the noise the measure lets through.
 
@@ -17,4 +17,4 @@ The mine's check on itself - settings that cannot matter (18 begun, 18 finished)
 | the change | better on | worse (inside the noise) on | read on |
 |---|---|---|---|
 | data.batch_size: 16 x 0.5 -> 8 | 0 | 0 | 182 |
-| signals.group_size_weight: 0.14686116739173183 x 0.5 -> 0.07343058369586591 | 0 | 1 | 45 |
+| signals.node_pull_weight: 1.0227378766904873 x 0.5 -> 0.5113689383452437 | 0 | 1 | 8 |

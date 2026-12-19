@@ -1,6 +1,6 @@
 # `warp2/work`
 
-144 files of code (29,790 lines), 212 test files (23,577 lines). Made by `bench/code_map.py` from each file's own header.
+145 files of code (29,890 lines), 213 test files (23,667 lines). Made by `bench/code_map.py` from each file's own header.
 
 ## Code
 
@@ -1045,7 +1045,7 @@ THE JUDGE OF EVERYTHING NEW THE WARP DOES. A warp step of its own. Each turn it 
 - **Uses:** warp2/work/side/step.py (Step); warp2/publish/sent_builds.py (SentBuilds - what was sent to GitHub, build by build); warp2/chat_learning/cuts.py (CutRecord, line_for - the history cuts of conversations, BUILD_LOG 2718); warp2/train/outputs.py (Outputs - each model's record: what it gave, and how it was graded); warp2/record/kept_file.py; (stdlib) json, math, re, pathlib.
 - **User intention:** "We simply set these kind of results as failures and tack them on the models recorded and we will have each model take turns playing the role of judged of this kind of failures. The pass conditions should be improvement or proof best possible on current machine." "We should make the judge a new warp step that goes over anything new". BUILD_LOG 2609. (2026-12-04 22:56): "The judge should do the things sent to GitHub as well." BUILD_LOG 2663.
 
-### `warp2/work/side/turns.py` (1,286 lines)
+### `warp2/work/side/turns.py` (1,293 lines)
 
 Gives the side steps their turns inside Loop.run. At most one side step a pass, chosen in rotation from the ones the cadence says are due, and each one run through the pathway so it has a stop check, a deadline and a journal entry.
 
@@ -1099,6 +1099,14 @@ One stage of a 3 wise men round each turn (warp2/wise_men). Chat only; the older
 - **Used by:** warp2/work/side/turns.py (ORDER).
 - **Uses:** warp2/wise_men/rounds.py (WiseRound), warp2/models/roster.py (read — who is legacy), the loop's fleet, the shared training-block ingestor, warp2/work/side/step.py.
 - **User intention:** "Lets have the old system in there as well it is for self work and the 3 wise men is just for chat."
+
+### `warp2/work/side/worker_areas.py` (93 lines)
+
+THE TURN THAT GIVES OUT THE PARTS AND LOOKS AT ONE OF THEM. Nine workers build this tree and none had a part of its own, so the same part was rebuilt by three hands and nobody answered for it. Each turn this step: * gives every part the record names to whoever has HELD the most work in it, writing state/builders/owners.json (re-measured every turn, so an owner another worker has passed hands the part over); * reads ONE part against its own headers - the part looked at longest ago - and says how many of its files say less than they use. One part a turn, so a turn's work does not grow with the tree. It says what it did in plain words on the loop's line, so whoever is watching sees who answers for what without opening a file.
+
+- **Used by:** warp2/work/side/turns.py (ORDER); warp2/work/side/tests/.
+- **Uses:** warp2/work/side/step.py (Step); warp2/builders/owners.py (Owners - who answers for which part), warp2/builders/brief.py (Brief - the words a worker is handed), warp2/builders/keeping.py (Keeping - a part read against its own headers); stdlib time, pathlib.
+- **User intention:** "segregate models to continuous task such as one for the gui one for model research and one for another part and so on where when we build that model makes sure the parts of that part it is looking into is the best that can be there and follows the intentions of why it is there. We need to get to a continuous improvement cycle."
 
 ### `warp2/work/sources.py` (890 lines)
 
@@ -1183,6 +1191,7 @@ The web lane as a process: research items, new questions and the dataset search,
 - `warp2/work/side/tests/test_a_round_turn_is_once.py` - A TRAINING ROUND IS EVERY DUE STEP ONCE.
 - `warp2/work/side/tests/test_a_step_fallen_behind_goes_next.py` - A side step whose upkeep has fallen behind (Step.behind) is given the next turn that is not training, ahead of the steps that have waited longer; once it is no longer behind the steps take turns as before.
 - `warp2/work/side/tests/test_a_steps_turn_fits_one_unit_of_its_work.py` - A step's turn is the longest of its usual turn and its biggest single unit of work, and never shorter than the turn it had before.
+- `warp2/work/side/tests/test_a_turn_gives_out_the_parts_and_reads_one.py` - The parts of the tree were given out by a reading nothing ever ran, so nobody was ever actually handed one.
 - `warp2/work/side/tests/test_a_turn_is_not_a_chunk.py` - THE SHARED PACE, AND THE TURN THAT IS NOT A CHUNK. A step that does the same small thing over and over does as many as its turn has time for and leaves the rest where the next turn picks it up.
 - `warp2/work/side/tests/test_a_turn_refused_for_room_is_given_back.py` - (BUILD_LOG 2290) A side step the supervisor refused because the machine had no room for it did none of its work: it is not failed (no streak, no repair, no gain recorded) and its turn is given back, so it is not made to wait a whole measured spacing.
 - `warp2/work/side/tests/test_a_turns_receipt_names_the_adapters_it_set_aside.py` - A turn's receipt names the adapters set aside during that turn - only those, with the line adapters.py wrote (key, widths, the old one's held-back score) - and an Eye with no lines yet gives none.

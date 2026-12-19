@@ -1,6 +1,6 @@
 # `warp2/webs`
 
-36 files of code (6,087 lines), 46 test files (3,859 lines). Made by `bench/code_map.py` from each file's own header.
+37 files of code (6,192 lines), 48 test files (4,003 lines). Made by `bench/code_map.py` from each file's own header.
 
 ## Code
 
@@ -156,7 +156,15 @@ Where the connection KG lives: state/webs/ — one small database for the links,
 - **Uses:** warp2/webs/held_small.py (the largest tables held with every name kept once, BUILD_LOG 1506); warp2/corpus/convert/webs.py (the webs given back from their corpus form when their file is not there, BUILD_LOG 1638c); stdlib sqlite3, pathlib.
 - **User intention:** clean — the layers kept apart.
 
-### `warp2/webs/meaning_webs.py` (800 lines)
+### `warp2/webs/later_fit.py` (60 lines)
+
+When several concepts are matched to ONE meaning web, their members join under that web one concept after another, and for a thing reached by two of them the later concept's fit stands (the order is fixed: bigger concepts first, smaller ones later). That can LOWER a thing's belonging: fit 1.0 through a big concept, then 0.4 through a smaller one. This counts it, and changes nothing: how many things were met again by a later concept, how many had their fit lowered, raised or left the same, the total drop and the worst single drop. Count only - no membership reads it. Whether the later fit or the larger fit should stand is a meaning choice; the counts are what it will be judged from.
+
+- **Used by:** warp2/webs/meaning_webs.py (write - before each concept's members join a web).
+- **Uses:** nothing beyond Python.
+- **User intention:** "Do not change it yet. First count it, on a natural turn: how many members get lowered this way, by how much in total, and the worst single drop." BUILD_LOG 3070.
+
+### `warp2/webs/meaning_webs.py` (807 lines)
 
 The meaning webs, by Formal Concept Analysis: a web is the largest set of things that share exactly a set of tags. For the same tags there is one answer, so they are provable, not guessed. Only webs that hold at least the iceberg share of things are kept (a learned setting). Then, like Adaptive Resonance, a thing that shares only part of a web's tags joins it if the part is at least the vigilance (learned), with that part as its strength — so membership is a gradient, not in or out. Which web is more general than which is kept too, so the webs link. Tags are read a few at a time: as many new things as are known already plus one, and as many of the oldest again, so the work grows with the KG, never all at once.
 
@@ -284,9 +292,9 @@ The use webs: groups found in the use links' strengths. Leiden is used when it i
 - **Uses:** warp2/webs/home.py, warp2/webs/settings.py (resolution), warp2/webs/arbiter.py (members set apart by the oracle), warp2/webs/eat_old.py (the old webs' links, given), warp2/webs/web_tags.py (existing web tags keep their names); igraph + leidenalg when they are installed (pip), else the small local-moving version below.
 - **User intention:** webs "that continually self assemble from use."
 
-### `warp2/webs/web_tags.py` (225 lines)
+### `warp2/webs/web_tags.py` (263 lines)
 
-(2026-10-26, BUILD_LOG 696: match looks only at old webs a group shares a member with.) (2026-10-26, BUILD_LOG 701: note writes in turns of a few minutes, keeping what it wrote.) (2026-11-06, BUILD_LOG 1271: match may keep names at their own, lower bar - the name bar.) Web tags, formed by use, in families: match — each group found this turn is matched to the web tags already there by how much they share; a group that shares enough (the learned vigilance) IS that web tag, kept under its own name with its change noted; a new web tag is made only when no existing one fits, and it is the child of the web it shares most with, if any — so the webs grow in families. note  — what changed written into the KG, where it is in tags like everything else: a new web tag and its parent, who joined, who left (ended with the why, never deleted), and a web tag no longer formed (ended, with its why).
+(2026-10-26, BUILD_LOG 696: match looks only at old webs a group shares a member with.) (2026-10-26, BUILD_LOG 701: note writes in turns of a few minutes, keeping what it wrote.) (2026-11-06, BUILD_LOG 1271: match may keep names at their own, lower bar - the name bar.) (2026-12-18, BUILD_LOG 3068: note reads one web's members at a time; the waiting count is made in SQLite.) Web tags, formed by use, in families: match — each group found this turn is matched to the web tags already there by how much they share; a group that shares enough (the learned vigilance) IS that web tag, kept under its own name with its change noted; a new web tag is made only when no existing one fits, and it is the child of the web it shares most with, if any — so the webs grow in families.
 
 - **Used by:** warp2/webs/{use_webs,meaning_webs}.py (match), warp2/webs/builder.py (note).
 - **Uses:** warp2/webs/home.py, the store's one door (web tags in the KG), warp2/webs/shared_counts.py (how many members a group shares with each web there, BUILD_LOG 2934).
@@ -313,6 +321,7 @@ The use webs: groups found in the use links' strengths. Leiden is used when it i
 - `warp2/webs/tests/test_eat_old.py` - The old webs eaten whole: copied as they stood; every thing tagged with its old webs through the tag system; each old web a new web whose members hold it by their share of facts; crossings and same-name links kept; stopping and running again carries on; what arrives later is caught up; and the builder waits until it is done.
 - `warp2/webs/tests/test_meaning_before_is_a_view_of_standing.py` - The meaning webs' `before` holds each web's members as a VIEW of its standing row's keys, not as a second set of the same names (BUILD_LOG 3064): the runner held both copies through the whole meaning part (30.9 GB at write_rows on 2026-12-18; sets were 6.2 GB of its Python objects).
 - `warp2/webs/tests/test_meaning_concepts_are_found_as_numbers_of_bits.py` - The webs step held the runner for 5 and 10 hours a turn (2026-12-12 and 2026-12-13), and no Eye lesson runs while it does.
+- `warp2/webs/tests/test_meaning_counts_fits_a_later_concept_lowered.py` - When two concepts join the same meaning web, the later one's fit stands. The turn's record now counts how often that lowered a thing's fit, the total drop and the worst drop - and the join itself is unchanged.
 - `warp2/webs/tests/test_meaning_counts_flip_back.py` - The meaning turn keeps its near-cut joined and left rows, and the next turn counts how many of them flipped back (left rows back, joined rows gone again), so a two-turn hold can be judged on the record.
 - `warp2/webs/tests/test_meaning_counts_left_by_new_fit.py` - The rows that left a meaning web are counted by their NEW fit below the cut beside their OLD strength, as one overlap line, with the rows that left with no fit counted apart by kind and old band. Count only.
 - `warp2/webs/tests/test_meaning_files_the_old_only_share.py` - The old-only rows are counted by the band their new fit fell to, apart from all leavers; the share old_only / (both + old_only) is filed each turn with its 95% range, and pooled over turns with the turn count.
@@ -335,6 +344,7 @@ The use webs: groups found in the use links' strengths. Leiden is used when it i
 - `warp2/webs/tests/test_the_practice_web.py` - The practice web (BUILD_LOG 1075): Andrew's design tests become given practices on the files they guard; an undone build becomes a "do not repeat" practice and a build proven by a test that failed on the old code becomes a proven one, warmer when newer; the base takes as many new practices as it holds plus one each turn, through the arbiter; a practice no longer found is closed, not deleted; and a model's focus on a file, or on a part of it, is offered that file's practices.
 - `warp2/webs/tests/test_the_webs_ask_the_kg_only_through_the_store.py` - The connection web reads the KG only through the store's own package: no file of warp2/webs asks the store's working view (its SQL table of facts) itself, so when the store answers its questions from the KG's corpus form the webs keep working with it.
 - `warp2/webs/tests/test_web_note_in_turns.py` - That writing the webs into the KG (web_tags.note) stops when its turn's share of time is spent, keeps what it wrote, carries on next turn from there, and when it finishes ends exactly as the one-go note did: the same facts in the KG and web_noted equal to what the webs hold.
+- `warp2/webs/tests/test_web_note_reads_one_web_at_a_time.py` - That the web note reads a web's members only when it comes to that web (a short turn reads only the webs it reaches), that its waiting count is still the members to join or leave over every web, and that a web no longer formed is ended and cleared from web_noted when the note finishes.
 - `warp2/webs/tests/test_web_note_says_progress.py` - Muse-628 (2026-10-26): each 300-second turn of the web-tag note should say how far it got — webs done, webs left, members written, members still waiting — so a reader mid-run can tell a slow note from a stuck one.
 - `warp2/webs/tests/test_web_tags_match_fast.py` - BUILD_LOG 696. assemble_webs grew from 4 min to 20 min to stuck (2026-10-26), inside web_tags.match, which compared every group with every old web. 1) match must not compare a group with old webs it shares nothing with.
 - `warp2/webs/tests/test_webs.py` - The connection KG proven part by part: links grow only from work that passed and fade; the use webs are connected and come out the same with or without Leiden; the meaning webs are the formal concepts; the arbiter's rules hold; settings learn; given leads until done has a record; the research seeds once; a builder turn runs end to end; the context slice is handed what the webs hold.

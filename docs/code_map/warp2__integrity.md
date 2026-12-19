@@ -1,6 +1,6 @@
 # `warp2/integrity`
 
-9 files of code (1,177 lines), 10 test files (699 lines). Made by `bench/code_map.py` from each file's own header.
+9 files of code (1,248 lines), 10 test files (699 lines). Made by `bench/code_map.py` from each file's own header.
 
 ## Code
 
@@ -28,7 +28,7 @@ Root-cause probing on a measured weakness. It produces hypotheses and what would
 - **Uses:** warp2/integrity/twin.py, warp2/store/store.py (read only), warp2/settings.py.
 - **User intention:** Diagnostic probing on measured weakness, without mutating anything and without spawning a watcher. A guess that says how to test itself is worth something; a guess that acts on itself is a second unaccountable writer.
 
-### `warp2/integrity/discipline.py` (162 lines)
+### `warp2/integrity/discipline.py` (233 lines)
 
 The per-file rules every WARP3 source file keeps: the pathway on the first line, the five header fields, and an intention note on every function and class, at any depth (methods and parts inside parts too). One copy of the rules, read by the test suite and by the running machine.
 

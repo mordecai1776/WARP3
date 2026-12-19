@@ -67,7 +67,7 @@ def retire(base: str, name: str, status: Path, scores: dict, entry: dict) -> dic
     return {"ended": "retired", "said": f"kept {kept.get('bytes', 0)} bytes cold", "cold": kept.get("file", "")}
 
 
-def fetch_house(repo: str, name: str, folder: str, taken, status: Path, state: str = "state") -> dict:
+def fetch_house(repo: str, name: str, folder: str, taken, status: Path, state) -> dict:
     """Intention: one model fetched into the house's own store and kept in its small form, each step said as it
     goes. Nothing is enlisted here - the roster is written by the parent once this ends "fetched", so a half
     download never becomes a model the fleet tries. A model whose weights arrive but whose small form fails is
@@ -113,8 +113,10 @@ def main(argv=None) -> int:
         if job["do"] == "pull":
             ended = pull(job["base"], job["name"], status)
         elif job["do"] == "fetch_house":
+            # Intention: the state folder comes from the job (tend puts its own there); a default of "state"
+            # would keep the small form wherever the child happened to be started (2026-12-18).
             ended = fetch_house(job["repo"], job["name"], job["folder"], job.get("taken") or [], status,
-                                state=job.get("state") or "state")
+                                state=job["state"])
         else:
             ended = retire(job["base"], job["name"], status, job.get("scores") or {}, job.get("entry") or {})
     except Exception as exc:
